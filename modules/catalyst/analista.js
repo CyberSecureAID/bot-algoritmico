@@ -127,25 +127,102 @@ function receta(estr) {
   };
 }
 
-const L = (a, lang) => a[lang === 'es' ? 1 : 0];
+/* ─────────────────────────────────────────────────────────────────────────
+   Mensajes del analista. REGLA DE ORO: nunca revelan la estrategia (que es de
+   pago). No se nombran lineas de tendencia, medias, Bollinger, Worden ni "paso
+   2 de 3". El analista solo LEE el mercado en lenguaje llano y dice QUE HACER
+   (esperar, prepararse, entrar, apartarse), como un analista escribiendo en
+   vivo. El progreso interno (receta) solo decide el tono; nunca se muestra.
+   ───────────────────────────────────────────────────────────────────────── */
+function guion(escena, call, sym, px, rot) {
+  const r = (rot || 0) % 2;
+  const dirEn = call ? 'uptrend' : 'downtrend', dirEs = call ? 'tendencia alcista' : 'tendencia bajista';
+  const insEn = call ? 'call' : 'put', insEs = call ? 'call' : 'put';
+  const at = px != null ? (' near ' + P(px)) : '', atEs = px != null ? (' cerca de ' + P(px)) : '';
+  const B = {
+    lejos: [
+      { t: ['Not your moment', 'No es tu momento'],
+        x: [`Right now ${sym} is not showing a clearly defined ${dirEn}. There is nothing to trade here yet.`,
+            `Ahora mismo ${sym} no muestra una ${dirEs} claramente definida. Todavía no hay nada que operar aquí.`],
+        d: ['Be patient. Stay out for now.', 'Ten paciencia. Quédate fuera por ahora.'] },
+      { t: ['Not your moment', 'No es tu momento'],
+        x: [`${sym} is not giving a clean ${dirEn} to work with right now. Better to stay out and let it develop.`,
+            `${sym} no está dando una ${dirEs} limpia para trabajar ahora mismo. Mejor quédate fuera y deja que se desarrolle.`],
+        d: ['Hold off. Nothing to do here.', 'Aguanta. Nada que hacer aquí.'] }
+    ],
+    vigilar: [
+      { t: ['Forming, not yet', 'Se está formando'],
+        x: [`${sym} is starting to move your way, but it is not confirmed. Keep watching, hands off.`,
+            `${sym} empieza a moverse a tu favor, pero sin confirmar. Sigue observando, sin tocar nada.`],
+        d: ['Watch and wait.', 'Observa y espera.'] },
+      { t: ['Forming, not yet', 'Se está formando'],
+        x: [`Something is building on ${sym}, but it is too early to act. Let it show its hand.`,
+            `Se está armando algo en ${sym}, pero es muy pronto para actuar. Deja que muestre su juego.`],
+        d: ['Just watch for now.', 'Solo observa por ahora.'] }
+    ],
+    cerca: [
+      { t: ['Getting into position', 'Tomando posición'],
+        x: [`${sym} is getting into position. Stay sharp, but do not act yet.`,
+            `${sym} se está poniendo en posición. Mantente atento, pero no actúes todavía.`],
+        d: ['Get ready.', 'Prepárate.'] },
+      { t: ['Getting close', 'Ya está cerca'],
+        x: [`${sym} is close now. The moment is coming, keep your eyes on it.`,
+            `${sym} ya está cerca. El momento se acerca, no le quites el ojo.`],
+        d: ['Get ready.', 'Prepárate.'] }
+    ],
+    listo: [
+      { t: ['One confirmation away', 'A una confirmación'],
+        x: [`${sym} only needs one more confirmation. If it holds on the next candle, you are clear to act.`,
+            `A ${sym} solo le falta una confirmación más. Si aguanta en la próxima vela, tienes vía libre para actuar.`],
+        d: [`Prepare your ${insEn}.`, `Prepara tu ${insEs}.`] },
+      { t: ['Almost there', 'Casi listo'],
+        x: [`Almost there on ${sym}. Have your ${insEn} ready and wait for it to confirm.`,
+            `Casi listo en ${sym}. Ten tu ${insEs} preparado y espera a que confirme.`],
+        d: [`Prepare your ${insEn}.`, `Prepara tu ${insEs}.`] }
+    ],
+    entra: [
+      { t: ['This is the moment', 'Este es el momento'],
+        x: [`Everything is in place on ${sym}${at}. You can take your ${insEn} now.`,
+            `Todo está en su lugar en ${sym}${atEs}. Puedes tomar tu ${insEs} ahora.`],
+        d: ['Take the position now.', 'Toma la posición ahora.'] },
+      { t: ['This is the moment', 'Este es el momento'],
+        x: [`${sym} is confirming${at}. This is your entry, take the ${insEn}.`,
+            `${sym} está confirmando${atEs}. Esta es tu entrada, toma el ${insEs}.`],
+        d: ['Take it now.', 'Tómala ahora.'] }
+    ],
+    invalida: [
+      { t: ['Not clean anymore', 'Ya no está limpio'],
+        x: [`${sym} moved against what we needed, the moment is gone. Do not force it.`,
+            `${sym} se movió en contra de lo que necesitábamos, el momento se fue. No lo fuerces.`],
+        d: ['Stand down. Wait for a cleaner one.', 'Apártate. Espera uno más limpio.'] },
+      { t: ['Not clean anymore', 'Ya no está limpio'],
+        x: [`This is no longer clean on ${sym}. Let it go and wait for a better moment.`,
+            `Esto ya no está limpio en ${sym}. Déjalo ir y espera un mejor momento.`],
+        d: ['Let it go. A better one will come.', 'Déjalo ir. Vendrá uno mejor.'] }
+    ]
+  };
+  const arr = B[escena] || B.vigilar;
+  const m = arr[r % arr.length];
+  return { titulo: { en: m.t[0], es: m.t[1] }, txt: { en: m.x[0], es: m.x[1] }, hacer: { en: m.d[0], es: m.d[1] } };
+}
 
 export function leerCatalyst(velas, estr, rot) {
   const s = señales(velas);
   const sym = (estr && estr._sym) || 'this stock';
-  if (!s) return { escena: 'vigilar', prox: 0.2, lado: estr.lado, nivel: null,
+  const call = estr.lado === 'call';
+  if (!s) return { escena: 'vigilar', prox: 0.18, lado: estr.lado, nivel: null,
     titulo: { en: 'Reading the tape', es: 'Leyendo el precio' },
-    txt: { en: `Loading enough history on ${sym} to read the setup.`, es: `Cargando suficiente historial de ${sym} para leer el setup.` },
-    hacer: { en: 'Hold on a moment.', es: 'Espera un momento.' } };
+    txt: { en: `Give me a moment to read ${sym}.`, es: `Dame un momento para leer ${sym}.` },
+    hacer: { en: 'Hold on.', es: 'Espera.' } };
 
   const r = receta(estr);
   const total = r.pasos.length;
   const nivel = s.ma20;
-  // primer paso sin cumplir
+  // primer paso sin cumplir -> cuanto del setup esta hecho (SOLO para el tono)
   let hecho = 0; for (let i = 0; i < total; i++) { if (r.pasos[i].test(s)) hecho++; else break; }
   const invalida = r.inval(s);
 
-  // escena a partir del progreso
-  let escena, paso = r.pasos[Math.min(hecho, total - 1)];
+  let escena;
   if (invalida && hecho < total) escena = 'invalida';
   else if (hecho >= total) escena = 'entra';
   else if (hecho === total - 1) escena = 'listo';
@@ -153,28 +230,7 @@ export function leerCatalyst(velas, estr, rot) {
   else if (hecho === 0 && r.lejos(s)) escena = 'lejos';
   else escena = 'vigilar';
 
-  const nStr = `${Math.min(hecho + 1, total)}/${total}`;
-  let titulo, txt, hacer, prox;
-  if (escena === 'entra') {
-    titulo = { en: 'This is the entry', es: 'Esta es la entrada' };
-    txt = { en: `${sym}: every requirement of the setup is complete near ${P(nivel)}.`, es: `${sym}: todos los requisitos del setup están cumplidos cerca de ${P(nivel)}.` };
-    hacer = { en: L(r.entra, 'en'), es: L(r.entra, 'es') };
-    prox = 1;
-  } else if (escena === 'invalida') {
-    titulo = { en: 'Setup cancelled', es: 'Setup cancelado' };
-    txt = { en: `${sym} broke the setup before it completed. A broken setup is a no, not a discount.`, es: `${sym} rompió el setup antes de completarse. Un setup roto es un no, no un descuento.` };
-    hacer = { en: 'Stand aside. Wait for a fresh one.', es: 'Hazte a un lado. Espera uno nuevo.' };
-    prox = 0.1;
-  } else if (escena === 'lejos') {
-    titulo = { en: 'Not your moment', es: 'No es tu momento' };
-    txt = { en: `${sym} is not in this setup yet. Step 1: ${L(paso.txt, 'en')}`, es: `${sym} todavía no está en este setup. Paso 1: ${L(paso.txt, 'es')}` };
-    hacer = { en: L(paso.do, 'en'), es: L(paso.do, 'es') };
-    prox = 0.15;
-  } else {
-    titulo = { en: `${nStr} · ${L(paso.tit, 'en')}`, es: `${nStr} · ${L(paso.tit, 'es')}` };
-    txt = { en: `${sym} near ${P(nivel)}. ${L(paso.txt, 'en')}`, es: `${sym} cerca de ${P(nivel)}. ${L(paso.txt, 'es')}` };
-    hacer = { en: L(paso.do, 'en'), es: L(paso.do, 'es') };
-    prox = 0.3 + 0.6 * (hecho / total);
-  }
-  return { escena, prox, lado: estr.lado, nivel, titulo, txt, hacer };
+  const prox = escena === 'entra' ? 1 : escena === 'invalida' ? 0.1 : escena === 'lejos' ? 0.15 : (0.3 + 0.55 * (hecho / total));
+  const g = guion(escena, call, sym, escena === 'entra' ? s.px : null, rot);
+  return { escena, prox, lado: estr.lado, nivel, titulo: g.titulo, txt: g.txt, hacer: g.hacer };
 }

@@ -10,7 +10,7 @@
 
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
-import { leerCatalyst } from './analista.js?v=3';
+import { leerCatalyst } from './analista.js?v=4';
 import * as D from './datos.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=8';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -321,7 +321,7 @@ function pintarAnalista() {
   if (!S.anOpen) { col.style.display = 'none'; return; }
   col.style.display = 'flex';
   const lang = S.lang, e = S.estr;
-  const dis = lang === 'es' ? 'No es asesoría financiera. Jesús solo da soporte para que no ejecutes mal la estrategia. Operar conlleva riesgo.' : 'Not financial advice. Jesús only supports you so you do not mis execute the strategy. Trading carries risk.';
+  const dis = lang === 'es' ? 'No es asesoría financiera. Jesús solo te da soporte para que actúes en el momento correcto. Operar conlleva riesgo.' : 'Not financial advice. Jesús only supports you so you act at the right time. Trading carries risk.';
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const TAG = { lejos: ['WAIT', 'ESPERA'], vigilar: ['WATCH', 'VIGILA'], cerca: ['CLOSE', 'CERCA'], listo: ['READY', 'LISTO'], entra: ['GO', 'ENTRA'], invalida: ['OFF', 'FUERA'] };
   const cards = S.feed.map((m, i) => {
