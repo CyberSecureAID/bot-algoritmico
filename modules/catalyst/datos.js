@@ -21,10 +21,13 @@ export function setKey(k) { try { const v = String(k || '').trim(); if (v) local
 const BASE = 'https://api.twelvedata.com';
 /* Temporalidades que sirve Twelve Data (como en los demas servicios: varias, no solo 3). */
 const TF_MAP = { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '2h': '2h', '4h': '4h', '1D': '1day', '1W': '1week' };
-const TF_SEC = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '1D': 86400, '1W': 604800 };
+/* Temporalidades que Twelve Data NO sirve nativas: se AGREGAN desde un intervalo base
+   (3m = 3x1min, 6h = 6x1h, 48h = 2x1day), agrupando por tiempo. Asi existen sin inventar dato. */
+const TF_AGG = { '3m': { base: '1m', mult: 3 }, '6h': { base: '1h', mult: 6 }, '48h': { base: '1D', mult: 2 } };
+const TF_SEC = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '1D': 86400, '48h': 172800, '1W': 604800 };
 /* TTL de caché: intradía corto, diario/semanal largo. Protege los créditos y hace
    que moverse entre acciones y temporalidades no dispare una petición cada vez. */
-const TTL = { '1m': 60e3, '5m': 90e3, '15m': 150e3, '30m': 240e3, '1h': 300e3, '2h': 600e3, '4h': 900e3, '1D': 1800e3, '1W': 3600e3 };
+const TTL = { '1m': 60e3, '3m': 90e3, '5m': 90e3, '15m': 150e3, '30m': 240e3, '1h': 300e3, '2h': 600e3, '4h': 900e3, '6h': 600e3, '1D': 1800e3, '48h': 1800e3, '1W': 3600e3 };
 
 /* Acciones/ETF de EE.UU. con opciones líquidas (put/call). El dominio sirve para
    el logo; si falla, la interfaz pinta un monograma, así nunca hay imagen rota. */
@@ -75,10 +78,34 @@ function fetchTO(url, ms = 7000) {
 
 /* Velas: primero caché fresca, luego Twelve Data. Sintéticas solo si de verdad
    no hay forma (clave mala/red caída/timeout), para que la interfaz nunca quede vacía. */
+/* Agrupa velas base en buckets de `sec` segundos (alineados por epoch): OHLC real del bucket. */
+function agregar(base, sec) {
+  if (!base || !base.length) return base;
+  const out = [], mapa = new Map();
+  for (const v of base) {
+    const b = Math.floor(v.time / sec) * sec;
+    let g = mapa.get(b);
+    if (!g) { g = { time: b, open: v.open, high: v.high, low: v.low, close: v.close, volume: v.volume || 0 }; mapa.set(b, g); out.push(g); }
+    else { g.high = Math.max(g.high, v.high); g.low = Math.min(g.low, v.low); g.close = v.close; g.volume += (v.volume || 0); }
+  }
+  return out.sort((a, b2) => a.time - b2.time);
+}
+
 export async function velas(symbol, tf, limit = 500) {
   const key = `cat_v_${symbol}_${tf}`;
   const c = leerCache(key);
   if (c && c.velas && Date.now() - c.ts < (TTL[tf] || 180e3)) return { velas: c.velas, demo: false, cache: true };
+  // Temporalidad agregada: pide el intervalo BASE y la arma aqui.
+  const ag = TF_AGG[tf];
+  if (ag) {
+    const want = Math.min(limit, 340), base = await velas(symbol, ag.base, Math.min(5000, want * ag.mult));
+    if (base && base.velas && base.velas.length && !base.demo) {
+      const arr = agregar(base.velas, TF_SEC[tf]).slice(-limit);
+      if (arr.length) { guardarCache(key, arr, tf); return { velas: arr, demo: false, agg: true }; }
+    }
+    if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
+    return { velas: agregar(sinteticas(symbol, ag.base, want * ag.mult), TF_SEC[tf]).slice(-limit), demo: true };
+  }
   const k = clave();
   try {
     const int = TF_MAP[tf] || '1h';
