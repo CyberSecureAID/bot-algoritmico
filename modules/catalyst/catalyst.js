@@ -220,8 +220,21 @@ async function montarChart() {
 
 function rafLoop() {
   if (!$('cat-overlay')) { S._raf = null; return; }
-  pintarBarra(); posicionarPin();
+  pintarBarra(); posicionarPin(); animarVela();
   S._raf = requestAnimationFrame(rafLoop);
+}
+/* Mueve la ultima vela hacia el precio objetivo con suavizado (ease-out), unas 12
+   veces por segundo, y actualiza el precio de la barra superior con ella. */
+function animarVela() {
+  const a = S._pxAnim; if (!a || !S.serie || !S.velas.length) return;
+  const now = performance.now(); if (a._last && now - a._last < 80) return; a._last = now;
+  const p = Math.min(1, (now - a.t0) / a.dur), e = 1 - Math.pow(1 - p, 3);
+  const px = a.from + (a.to - a.from) * e;
+  const u = S.velas[S.velas.length - 1];
+  u.close = px; if (px > u.high) u.high = px; if (px < u.low) u.low = px;
+  try { S.serie.update({ time: u.time, open: u.open, high: u.high, low: u.low, close: u.close }); } catch (_) {}
+  pintarPx({ last: px, chgPct: a.chg });
+  if (p >= 1) S._pxAnim = null;
 }
 function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
 
@@ -359,10 +372,13 @@ async function precioEnVivo() {
   if (!S.velas.length) return;
   const t = await D.ticker(S.activo.s).catch(() => null);
   if (!t || !S.velas.length) return;
+  // VELA EN STREAM: no se salta al nuevo precio, se fija como OBJETIVO y animarVela()
+  // la lleva ahi suavemente frame a frame (solo recorre precios reales entre dos
+  // cotizaciones), para que la vela respire como en Footprint sin inventar ticks
+  // ni gastar mas creditos de la clave compartida.
   const u = S.velas[S.velas.length - 1];
-  u.close = t.last; if (t.last > u.high) u.high = t.last; if (t.last < u.low) u.low = t.last;
-  try { S.serie.update({ time: u.time, open: u.open, high: u.high, low: u.low, close: u.close }); } catch (_) {}
-  pintarPx(t);
+  S._pxAnim = { from: u.close, to: t.last, t0: performance.now(), dur: 9000, chg: t.chgPct };
+  if (t.last > u.high) u.high = t.last; if (t.last < u.low) u.low = t.last;
 }
 function pintarPx(t) {
   const px = t ? t.last : (S.velas.length ? S.velas[S.velas.length - 1].close : 0);
