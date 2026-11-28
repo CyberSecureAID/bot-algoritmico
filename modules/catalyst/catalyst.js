@@ -149,8 +149,9 @@ function pintarTfs() { const el = $('cat-tfsel-n'); if (el) el.textContent = (TF
 function menuTfs() {
   if ($('cat-tfmenu')) { cerrarMenus(); return; }
   cerrarMenus();
-  const m = document.createElement('div'); m.className = 'cat-menu cat-tfmenu'; m.id = 'cat-tfmenu';
-  m.innerHTML = TFS.map((t) => `<button class="cat-tfm-it ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('');
+  // Menu AISLADO por id, igual que #lq-tfmenu: sin la clase .cat-menu para que su base no lo pise.
+  const m = document.createElement('div'); m.id = 'cat-tfmenu';
+  m.innerHTML = TFS.map((t) => `<button type="button" class="cat-tfm-it ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('');
   document.body.appendChild(m);
   const r = $('cat-tfsel').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.querySelectorAll('.cat-tfm-it').forEach((b) => b.onclick = () => { S.tf = b.getAttribute('data-tf'); pintarTfs(); cerrarMenus(); cargar(); });
@@ -268,6 +269,7 @@ function aplicarVisibilidad() {
   // vez de dejar un oscilador que la estrategia no usa.
   ensureWorden(!!cfg.worden);
   const lbl = $('cat-osclabel'); if (lbl) lbl.style.display = cfg.worden ? '' : 'none';
+  const wrap = $('cat-cvwrap'); if (wrap) wrap.classList.toggle('con-osc', !!cfg.worden);   // el logo sube si hay panel abajo
   try { if (S.ind.pmLine) { S.serie.removePriceLine(S.ind.pmLine); S.ind.pmLine = null; } } catch (_) {}
   if (cfg.pm && S._ma20 != null) {
     try { S.ind.pmLine = S.serie.createPriceLine({ price: S._ma20, color: 'rgba(232,184,75,.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Midpoint' }); } catch (_) {}
@@ -408,7 +410,7 @@ function pintarBarra() {
 }
 
 /* ───────── menu de acciones ───────── */
-function cerrarMenus() { document.querySelectorAll('.cat-menu').forEach((m) => m.remove()); }
+function cerrarMenus() { document.querySelectorAll('.cat-menu, #cat-tfmenu').forEach((m) => m.remove()); }
 function menuActivos() {
   if (document.querySelector('.cat-menu')) { cerrarMenus(); return; }
   const m = document.createElement('div'); m.className = 'cat-menu';
@@ -466,11 +468,20 @@ function estilos() {
   .cat-tfsel:hover{border-color:#C9A84B}
   /* Temporalidades servidas IGUAL que Liquidity Pools (#lq-tfmenu / .lq-tfmenu-it):
      rejilla de 3 columnas, cuadros de 42px, y el activo con el degradado dorado. */
-  .cat-tfmenu{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;min-width:210px;padding:6px;background:#12161c;border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.6);animation:catTfMenu .16s ease}
+  /* COPIA LITERAL de #lq-tfmenu / .lq-tfmenu-it. Es un menu AISLADO por id (no
+     lleva la clase .cat-menu): asi la base compartida ".cat-menu button" no puede
+     pisar estos estilos (era la causa del hover gris con texto casi negro y del
+     hueco a la derecha). */
+  #cat-tfmenu{position:fixed;z-index:12000;background:#12161c;border:1px solid #2b3139;border-radius:14px;
+    padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.6);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;
+    min-width:210px;max-height:60vh;overflow-y:auto;animation:catTfMenu .16s ease}
   @keyframes catTfMenu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-  .cat-tfm-it{min-height:42px;padding:0;display:grid;place-items:center;border:1px solid transparent;border-radius:10px;background:rgba(255,255,255,.04);color:#c7cdd6;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:13px;cursor:pointer}
-  .cat-tfm-it:hover{border-color:#3a424c;color:#eaecef}
-  .cat-tfm-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#E8B84B}
+  #cat-tfmenu .cat-tfm-it{min-height:42px;border-radius:10px;border:1px solid transparent;
+    background:rgba(255,255,255,.04);color:#c7cdd6;font-family:'IBM Plex Mono',monospace;font-weight:700;
+    font-size:13px;cursor:pointer}
+  #cat-tfmenu .cat-tfm-it:hover{border-color:#3a424c;color:#eaecef}
+  #cat-tfmenu .cat-tfm-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);
+    color:#3a2800;border-color:#E8B84B}
   .cat-pxbox{display:flex;flex-direction:column;justify-content:center;line-height:1.1;margin-left:2px;flex:none}
   .cat-px{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px}
   .cat-chg{font-family:'IBM Plex Mono',monospace;font-size:11px}.cat-chg.up{color:#2ee86a}.cat-chg.dn{color:#ff5b6e}
@@ -491,8 +502,12 @@ function estilos() {
   .cat-cvwrap{flex:1;position:relative;min-width:0}
   .cat-cv{position:absolute;inset:0;cursor:crosshair}
   .cat-cv canvas,.cat-cv td{cursor:crosshair}
-  .cat-wm{position:absolute;left:60px;bottom:200px;z-index:3;opacity:.72;pointer-events:none}
-  .cat-wm img{height:34px;width:auto;filter:drop-shadow(0 2px 10px rgba(0,0,0,.98))}
+  /* Marca de agua: COPIA de .lq-marca (Liquidity): esquina inferior izquierda, justo sobre
+     el eje de fechas. Si la estrategia trae el panel Worden abajo, sube por encima de el
+     (como resuelve Multichart ese caso) via la clase con-osc que pone aplicarVisibilidad(). */
+  .cat-wm{position:absolute;left:56px;bottom:30px;z-index:3;opacity:.72;pointer-events:none;user-select:none}
+  .cat-wm img{height:40px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
+  .cat-cvwrap.con-osc .cat-wm{bottom:170px}
   .cat-leg{position:absolute;left:60px;top:10px;z-index:4;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#c4ccd4;background:rgba(5,7,10,.72);border:1px solid #1c232c;border-radius:7px;padding:4px 9px;pointer-events:none;opacity:0;transition:opacity .12s}
   .cat-leg.on{opacity:1}.cat-leg b{color:#fff}.cat-leg .u{color:#2ee86a}.cat-leg .d{color:#ff5b6e}
   .cat-osclabel{position:absolute;left:60px;bottom:140px;transform:translateY(-6px);font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#7c868f;background:rgba(5,7,10,.7);padding:2px 7px;border-radius:6px;pointer-events:none;z-index:3}
