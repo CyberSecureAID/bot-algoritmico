@@ -11,6 +11,8 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia } from './estrategia1.js?v=2';
+const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 import * as D from './datos.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=8';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -40,7 +42,7 @@ const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', a
 const GRUPO_IND = {
   // Cambio de tendencia: la LINEA DE TENDENCIA (trazada sola) + medias 20/40 para verla romper.
   // Sin Bollinger: asi el escenario se distingue a simple vista del de Rebote.
-  'Cambio de tendencia':   { ma20: 1, ma40: 1, ma100: 0, ma200: 0, bb: 0, worden: 0, pm: 0, trend: 1 },
+  'Cambio de tendencia':   { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 0, worden: 0, pm: 0, trend: 1 },   // SOLO la media de 20 (la que pide la diapositiva)
   // Efecto iman: distancia a la media 20, Bollinger 15m y el Worden Stochastics como CONFIRMACION.
   'Efecto imán':           { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 1, pm: 0, trend: 0 },
   // Rebote en punto medio: tendencia de fondo (100/200), la media 20 como punto medio y Bollinger Dia/Hora.
@@ -91,6 +93,7 @@ export async function abrirCatalyst() {
       <button class="cat-tfsel" id="cat-tfsel"><b id="cat-tfsel-n">15m</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="cat-pxbox"><b class="cat-px" id="cat-px">—</b><span class="cat-chg" id="cat-chg"></span></div>
       <div class="cat-strat" id="cat-strat"></div>
+      <div class="cat-s1ban" id="cat-s1ban" style="display:none"><i></i><b>Go to 15m to validate</b><span>Time lost <em id="cat-s1ban-t">00:00</em></span></div>
       <div class="cat-top-r">
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
         <button class="cat-ico" id="cat-gear" title="Alert email">${IC.gear}</button>
@@ -99,9 +102,11 @@ export async function abrirCatalyst() {
     <div class="cat-stage">
       <div class="cat-cvwrap" id="cat-cvwrap">
         <div class="cat-cv" id="cat-cv"></div>
+        <canvas class="cat-fx" id="cat-fx"></canvas>
         <div class="cat-wm"><img src="${LOGO}" alt=""></div>
         <div class="cat-leg" id="cat-leg"></div>
         <div class="cat-pin" id="cat-pin" style="display:none"></div>
+        <div class="cat-pin-box" id="cat-pin-box" style="display:none"></div>
         <div class="cat-osclabel" id="cat-osclabel">Worden Stochastics</div>
         <button class="cat-present" id="cat-present" title="Back to the latest price" style="display:none">${IC.present}</button>
         <div class="cat-spin" id="cat-spin">Loading…</div>
@@ -115,6 +120,7 @@ export async function abrirCatalyst() {
   $('cat-coin').onclick = (e) => { e.stopPropagation(); menuActivos(); };
   $('cat-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs(); };
   $('cat-present').onclick = vistaDefecto;
+  if (S.estr && S.estr.tfEntrada) S.tf = S.estr.tfEntrada;   // la estrategia manda su temporalidad (la 1 arranca en 1h)
   pintarCoin(); pintarTfs(); pintarStrat(); pintarAnalista();
   await montarChart();
   if (!S._timer) S._timer = setInterval(tic, 12000);
@@ -132,6 +138,7 @@ function cerrar() {
 function tic() {
   if (S._fetchAt && Date.now() - S._fetchAt > 150000) { cargar(); return; }
   precioEnVivo();                                  // mueve la ultima vela (como un stream)
+  if (esS1()) s1Evaluar(S.velas, S._r20, S.tf);
   empujarFeed(); pintarAnalista(); actualizarEntrada();
 }
 
@@ -169,6 +176,7 @@ function pintarStrat() {
   }).join('');
   $('cat-strat').querySelectorAll('.cat-sx').forEach((b) => b.onclick = () => {
     S.estr = porId(b.getAttribute('data-id'));
+    s1Reset();                                      // cada estrategia arranca limpia
     if (S.estr.tfEntrada) { S.tf = S.estr.tfEntrada; pintarTfs(); }
     S.feed = []; S.lastKey = ''; pintarStrat(); cargar();
   });
@@ -220,8 +228,35 @@ async function montarChart() {
 
 function rafLoop() {
   if (!$('cat-overlay')) { S._raf = null; return; }
-  pintarBarra(); posicionarPin(); animarVela();
+  pintarBarra(); posicionarPin(); animarVela(); pintarFx(); pintarBanner();
   S._raf = requestAnimationFrame(rafLoop);
+}
+/* Canvas fx encima de la grafica (como el fx de Multichart): aqui se dibuja la
+   estrategia 1 (linea de tendencia animada, ruptura, vela de confirmacion). */
+function pintarFx() {
+  const cv = $('cat-fx'), wrap = $('cat-cvwrap'); if (!cv || !wrap) return;
+  const W = wrap.clientWidth, H = wrap.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  if (!S.chart || !S.serie) return;
+  let x1 = W; try { x1 = S.chart.timeScale().width() || W; } catch (_) {}
+  if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);
+  // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
+  const c = S._pinConn;
+  if (c) {
+    const rgb = c.long ? '46,232,106' : '255,91,110';
+    const ex = Math.max(c.bx + 10, Math.min(c.bx + c.bw - 10, c.x)), ey = c.by > c.y ? c.by : c.by + c.bh;
+    g.save(); g.strokeStyle = `rgba(${rgb},.8)`; g.setLineDash([3, 4]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(ex, ey); g.stroke(); g.restore();
+  }
+}
+/* Cartel de la estrategia 1 junto a las estrategias: ir a 15m, con el tiempo perdido. */
+function pintarBanner() {
+  const b = $('cat-s1ban'); if (!b) return;
+  const seg = esS1() ? s1TiempoPerdido(S.tf) : null;
+  if (seg == null) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
+  if (b.style.display === 'none') b.style.display = 'inline-flex';
+  const t = $('cat-s1ban-t'); const mm = ('0' + Math.floor(seg / 60)).slice(-2), ss = ('0' + (seg % 60)).slice(-2);
+  if (t && t.textContent !== mm + ':' + ss) t.textContent = mm + ':' + ss;
 }
 /* Mueve la ultima vela hacia el precio objetivo con suavizado (ease-out), unas 12
    veces por segundo, y actualiza el precio de la barra superior con ella. */
@@ -247,6 +282,7 @@ async function cargar() {
     S.velas = velas; S._fetchAt = Date.now();
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     recalc();
+    if (esS1()) { s1Cargar(S.velas, S.tf, S.activo.s); s1Evaluar(S.velas, S._r20, S.tf); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' });
     vistaDefecto();
     const t = await D.ticker(S.activo.s).catch(() => null);
@@ -293,6 +329,7 @@ function recalc() {
   const tr = lineaTendencia(v, S.estr.lado === 'call');
   try { S.ind.trend.setData(cl(tr)); } catch (_) {}
   // arrays CRUDOS (alineados por indice) para la manito sobre cada linea
+  S._r20 = r20;
   S._lin = [['ma20', r20, S.ind.ma20], ['ma40', r40, S.ind.ma40], ['ma100', r100, S.ind.ma100], ['ma200', r200, S.ind.ma200], ['trend', tr, S.ind.trend], ['bbA', bb.alta, S.ind.bbA], ['bbB', bb.baja, S.ind.bbB]];
   const w = worden(v, 14, 3, 3);
   S._wData = { k: cl(w.k), s: cl(w.señal) };               // se cachea; se aplica si el panel existe
@@ -323,7 +360,7 @@ function aplicarVisibilidad() {
   set(S.ind.ma20, cfg.ma20); set(S.ind.ma40, cfg.ma40);
   set(S.ind.ma100, cfg.ma100); set(S.ind.ma200, cfg.ma200);
   set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb); set(S.ind.bbB, cfg.bb);
-  set(S.ind.trend, cfg.trend);
+  set(S.ind.trend, cfg.trend && !esS1());          // en la estrategia 1 la linea la traza su motor (fx)
   // Worden Stochastics: SOLO en Efecto iman (es su confirmacion de compra). En el
   // resto se quita su panel para que la grafica de precio ocupe todo el alto, en
   // vez de dejar un oscilador que la estrategia no usa.
@@ -400,7 +437,7 @@ function pintarLeg(p) {
 function hhmm() { const d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function empujarFeed() {
   const e = S.estr; e._sym = S.activo.s;
-  const m = leerCatalyst(S.velas, e, S.seq);
+  const m = esS1() ? s1Mensaje(S.activo.s) : leerCatalyst(S.velas, e, S.seq);
   if (!m) return;
   const key = e.id + ':' + m.escena;
   if (key === S.lastKey && S.feed.length) return;
@@ -448,31 +485,36 @@ function pintarAnalista() {
 function actualizarEntrada() {
   const top = S.feed[0];
   const live = top && top.escena === 'entra';
-  const pin = $('cat-pin');
+  const pin = $('cat-pin'), box = $('cat-pin-box');
   try { if (S.ind.entryLine) { S.serie.removePriceLine(S.ind.entryLine); S.ind.entryLine = null; } } catch (_) {}
-  if (!live || !S.velas.length) { S.pin = null; if (pin) { pin.style.display = 'none'; pin.innerHTML = ''; } return; }
+  if (!live || !S.velas.length) { S.pin = null; S._pinConn = null; if (pin) pin.style.display = 'none'; if (box) box.style.display = 'none'; return; }
   const long = top.lado === 'call';
   const ult = S.velas[S.velas.length - 1];
   const px = ult.close;
   try { S.ind.entryLine = S.serie.createPriceLine({ price: px, color: long ? '#2ee86a' : '#ff5b6e', lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: long ? 'LONG' : 'SHORT' }); } catch (_) {}
   S.pin = { long, price: px, time: ult.time, txt: long ? 'LONG' : 'SHORT' };
-  const box = `<div class="cat-pin-box"><i class="cat-pin-tip"></i><b>${S.pin.txt}</b><span>${fmtPx(px)}</span></div>`;
-  const dot = `<span class="cat-pin-dot"></span>`, line = `<span class="cat-pin-line"></span>`;
-  if (pin) { pin.className = 'cat-pin ' + (long ? 'long' : 'short'); pin.innerHTML = long ? dot + line + box : box + line + dot; }
+  if (pin) pin.className = 'cat-pin ' + (long ? 'long' : 'short');
+  if (box) { box.className = 'cat-pin-box ' + (long ? 'long' : 'short'); box.innerHTML = `<b>${S.pin.txt}</b><span>${fmtPx(px)}</span>`; }
   posicionarPin();
 }
+/* La tachuela: el PUNTO va en la vela de entrada; la caja 3D se coloca en una ZONA LIMPIA
+   (sin velas ni media), abajo para LONG y arriba para SHORT si cabe, y se unen con una
+   linea punteada que dibuja pintarFx(). Nunca encima del precio. */
 function posicionarPin() {
-  const pin = $('cat-pin'); const p = S.pin;
-  if (!pin || !p || !S.chart || !S.serie) { if (pin) pin.style.display = 'none'; return; }
+  const pin = $('cat-pin'), box = $('cat-pin-box'); const p = S.pin;
+  const ocultar = () => { if (pin) pin.style.display = 'none'; if (box) box.style.display = 'none'; S._pinConn = null; };
+  if (!pin || !box || !p || !S.chart || !S.serie) { ocultar(); return; }
   let x = null, y = null;
   try { x = S.chart.timeScale().timeToCoordinate(p.time); } catch (_) {}
   try { y = S.serie.priceToCoordinate(p.price); } catch (_) {}
-  if (x == null || y == null) { pin.style.display = 'none'; return; }
-  const cv = $('cat-cv'); const W = cv ? cv.clientWidth : 800;
-  x = Math.max(66, Math.min(W - 66, x));
-  pin.style.left = Math.round(x) + 'px';
-  pin.style.top = Math.round(y) + 'px';
-  pin.style.display = 'flex';
+  if (x == null || y == null) { ocultar(); return; }
+  pin.style.left = Math.round(x) + 'px'; pin.style.top = Math.round(y) + 'px'; pin.style.display = 'block';
+  const wrap = $('cat-cvwrap'); const H = wrap.clientHeight, W = wrap.clientWidth; let x1 = W; try { x1 = S.chart.timeScale().width() || W; } catch (_) {}
+  if (box.style.display === 'none') box.style.display = 'flex';
+  const bw = box.offsetWidth || 96, bh = box.offsetHeight || 40;
+  const z = zonaLimpia(S.velas, S.chart, S.serie, S._r20, H, x1, x, bw, bh, p.long ? 'abajo' : 'arriba');
+  box.style.left = Math.round(z.x) + 'px'; box.style.top = Math.round(z.y) + 'px';
+  S._pinConn = { x, y, bx: z.x, by: z.y, bw, bh, long: p.long };
 }
 
 /* ───────── geometria para la barra de dibujo (igual que Multichart) ───────── */
@@ -595,6 +637,15 @@ function estilos() {
   .cat-cvwrap{flex:1;position:relative;min-width:0}
   .cat-cv{position:absolute;inset:0;cursor:crosshair}
   .cat-cv canvas,.cat-cv td{cursor:crosshair}
+  .cat-fx{position:absolute;inset:0;z-index:4;pointer-events:none}
+  /* Cartel de la estrategia 1: junto a las estrategias, corto (cabe en movil), con el tiempo perdido */
+  .cat-s1ban{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid rgba(255,91,110,.55);background:rgba(255,91,110,.1);color:#ffd7dc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;white-space:nowrap;flex:none;animation:catBanIn .25s ease}
+  .cat-s1ban i{width:8px;height:8px;border-radius:50%;background:#ff5b6e;box-shadow:0 0 0 0 rgba(255,91,110,.6);animation:catBanDot 1.1s ease-out infinite}
+  .cat-s1ban b{font-weight:700;color:#fff}
+  .cat-s1ban span{color:#ffb3bd}.cat-s1ban em{font-style:normal;font-weight:700;color:#fff;margin-left:4px}
+  @keyframes catBanDot{0%{box-shadow:0 0 0 0 rgba(255,91,110,.6)}100%{box-shadow:0 0 0 9px rgba(255,91,110,0)}}
+  @keyframes catBanIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  @media(max-width:680px){.cat-s1ban{font-size:10.5px;padding:0 8px}.cat-s1ban span{font-size:0}.cat-s1ban em{font-size:10.5px;margin-left:0}}
   /* manito sobre la linea de un indicador (como .mc-cap.hit en Multichart) */
   .cat-cv.hit,.cat-cv.hit canvas,.cat-cv.hit td{cursor:pointer}
   .cat-indtip{position:absolute;z-index:8;pointer-events:none;display:none;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#eaecef;background:rgba(12,14,18,.96);border:1px solid #2b3139;border-radius:6px;padding:3px 8px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.5)}
@@ -610,23 +661,15 @@ function estilos() {
   .cat-present{position:absolute;right:66px;bottom:160px;width:34px;height:34px;border-radius:50%;border:1px solid #29313b;background:rgba(11,14,18,.9);color:#E8B84B;cursor:pointer;place-items:center;z-index:8}.cat-present svg{width:15px;height:15px}
   .cat-spin{position:absolute;inset:0;display:grid;place-items:center;color:#7c868f;font-family:'IBM Plex Mono',monospace;font-size:12px;background:rgba(5,7,10,.5);pointer-events:none;z-index:7}
   /* tachuela: punto + linea punteada + etiqueta alejada */
-  .cat-pin{position:absolute;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center}
-  .cat-pin.long{transform:translate(-50%,0)}
-  .cat-pin.short{transform:translate(-50%,-100%)}
-  .cat-pin-dot{width:9px;height:9px;border-radius:50%;flex:none}
-  .cat-pin-line{width:0;height:52px;flex:none}
-  .cat-pin.long .cat-pin-dot{background:#2ee86a;box-shadow:0 0 9px rgba(46,232,106,.9)}
-  .cat-pin.short .cat-pin-dot{background:#ff5b6e;box-shadow:0 0 9px rgba(255,91,110,.9)}
-  .cat-pin.long .cat-pin-line{border-left:2px dotted rgba(46,232,106,.6)}
-  .cat-pin.short .cat-pin-line{border-left:2px dotted rgba(255,91,110,.6)}
-  .cat-pin-box{position:relative;display:flex;flex-direction:column;align-items:center;padding:5px 13px;border-radius:11px;line-height:1}
+  /* Tachuela: el punto en la vela; la caja 3D aparte, en zona limpia (la une una linea punteada en el canvas fx) */
+  .cat-pin{position:absolute;z-index:6;pointer-events:none;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%)}
+  .cat-pin.long{background:#2ee86a;box-shadow:0 0 9px rgba(46,232,106,.9)}
+  .cat-pin.short{background:#ff5b6e;box-shadow:0 0 9px rgba(255,91,110,.9)}
+  .cat-pin-box{position:absolute;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:6px 14px;border-radius:11px;line-height:1}
   .cat-pin-box b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.11em}
   .cat-pin-box span{font-family:'IBM Plex Mono',monospace;font-size:10px;margin-top:3px}
-  .cat-pin-tip{position:absolute;left:50%;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent}
-  .cat-pin.long .cat-pin-tip{top:-7px;border-bottom:8px solid #16a34a}
-  .cat-pin.long .cat-pin-box{background:linear-gradient(180deg,#2ee86a,#16a34a);color:#fff;box-shadow:0 10px 20px rgba(0,0,0,.6),0 0 16px rgba(46,232,106,.5)}
-  .cat-pin.short .cat-pin-tip{bottom:-7px;border-top:8px solid #e11d48}
-  .cat-pin.short .cat-pin-box{background:linear-gradient(180deg,#ff5b6e,#e11d48);color:#ffe24a;box-shadow:0 10px 20px rgba(0,0,0,.6),0 0 16px rgba(255,91,110,.5)}
+  .cat-pin-box.long{background:linear-gradient(180deg,#2ee86a,#16a34a);color:#fff;box-shadow:0 10px 20px rgba(0,0,0,.6),0 0 16px rgba(46,232,106,.5)}
+  .cat-pin-box.short{background:linear-gradient(180deg,#ff5b6e,#e11d48);color:#ffe24a;box-shadow:0 10px 20px rgba(0,0,0,.6),0 0 16px rgba(255,91,110,.5)}
   .cat-an-col{width:330px;flex:none;border-left:1px solid #1a2029;background:#070a0e;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
   @media(max-width:900px){.cat-an-col{width:280px}}
   @media(max-width:680px){.cat-stage{flex-direction:column}.cat-an-col{width:auto;border-left:0;border-top:1px solid #1a2029;max-height:46%}}
