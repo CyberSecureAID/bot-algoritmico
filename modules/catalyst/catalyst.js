@@ -38,9 +38,12 @@ const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', a
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
 const GRUPO_IND = {
-  'Cambio de tendencia':   { ma20: 1, ma40: 1, ma100: 0, ma200: 0, bb: 0, pm: 0 },
-  'Efecto imán':           { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, pm: 0 },
-  'Rebote en punto medio': { ma20: 1, ma40: 0, ma100: 1, ma200: 1, bb: 1, pm: 1 }
+  // Cambio de tendencia: linea de tendencia + ruptura de la media 20; base Bollinger Hora.
+  'Cambio de tendencia':   { ma20: 1, ma40: 1, ma100: 0, ma200: 0, bb: 1, worden: 0, pm: 0 },
+  // Efecto iman: distancia a la media 20, Bollinger 15m y el Worden Stochastics como CONFIRMACION.
+  'Efecto imán':           { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 1, pm: 0 },
+  // Rebote en punto medio: tendencia de fondo (100/200), la media 20 como punto medio y Bollinger Dia/Hora.
+  'Rebote en punto medio': { ma20: 1, ma40: 0, ma100: 1, ma200: 1, bb: 1, worden: 0, pm: 1 }
 };
 const LADO_TXT = { call: { en: 'LONG', es: 'LONG' }, put: { en: 'SHORT', es: 'SHORT' } };
 const fmtPx = (x) => '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -184,12 +187,9 @@ async function montarChart() {
   S.ind.ma20 = linea('#E8B84B', 2); S.ind.ma40 = linea('#49b6ff', 2);
   S.ind.ma100 = linea('rgba(122,102,216,.8)', 1); S.ind.ma200 = linea('rgba(255,143,191,.65)', 1);
   S.ind.bbA = linea('rgba(120,150,200,.5)', 1); S.ind.bbM = linea('rgba(120,150,200,.3)', 1); S.ind.bbB = linea('rgba(120,150,200,.5)', 1);
-  // Worden en su PROPIO panel: escala 0..100, lineas 20/50/80, etiqueta. (Sin volumen: estorbaba.)
-  S.ind.wK = chart.addSeries(LC.LineSeries, { color: '#2ee86a', lineWidth: 2, priceLineVisible: false, lastValueVisible: true }, 1);
-  S.ind.wS = chart.addSeries(LC.LineSeries, { color: '#ff5b6e', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, 1);
-  try { S.ind.wK.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) }); } catch (_) {}
-  [20, 50, 80].forEach((lv) => { try { S.ind.wK.createPriceLine({ price: lv, color: 'rgba(255,255,255,.18)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true }); } catch (_) {} });
-  try { const ps = chart.panes(); if (ps[1]) ps[1].setHeight(140); } catch (_) {}
+  // Worden Stochastics: su panel NO se crea aqui. Solo existe cuando la estrategia
+  // lo usa (Efecto iman); ensureWorden() lo crea o lo quita, asi no queda un panel
+  // vacio con su eje 0..100 asomando en las estrategias que no lo ocupan.
   // cruceta: leyenda OHLC en vivo (reacciona al tocar, como Multichart)
   try { chart.subscribeCrosshairMove((p) => pintarLeg(p)); } catch (_) {}
   // boton "volver al presente"
@@ -235,8 +235,27 @@ function recalc() {
   const bb = bollinger(v, 20, 2);
   S.ind.bbA.setData(cl(bb.alta)); S.ind.bbM.setData(cl(bb.media)); S.ind.bbB.setData(cl(bb.baja));
   const w = worden(v, 14, 3, 3);
-  S.ind.wK.setData(cl(w.k)); S.ind.wS.setData(cl(w.señal));
+  S._wData = { k: cl(w.k), s: cl(w.señal) };               // se cachea; se aplica si el panel existe
+  if (S.ind.wK) { try { S.ind.wK.setData(S._wData.k); S.ind.wS.setData(S._wData.s); } catch (_) {} }
   aplicarVisibilidad();
+}
+/* Crea o quita el panel del Worden Stochastics segun lo use la estrategia. Al
+   quitarlo (removeSeries deja el panel sin series y la libreria lo elimina), la
+   grafica de precio recupera TODO el alto y no asoma ningun eje 0..100. */
+function ensureWorden(on) {
+  const LC = S.LC, chart = S.chart; if (!chart || !LC) return;
+  if (on && !S.ind.wK) {
+    S.ind.wK = chart.addSeries(LC.LineSeries, { color: '#2ee86a', lineWidth: 2, priceLineVisible: false, lastValueVisible: true }, 1);
+    S.ind.wS = chart.addSeries(LC.LineSeries, { color: '#ff5b6e', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, 1);
+    try { S.ind.wK.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) }); } catch (_) {}
+    [20, 50, 80].forEach((lv) => { try { S.ind.wK.createPriceLine({ price: lv, color: 'rgba(255,255,255,.18)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true }); } catch (_) {} });
+    if (S._wData) { try { S.ind.wK.setData(S._wData.k); S.ind.wS.setData(S._wData.s); } catch (_) {} }
+    try { const ps = chart.panes(); if (ps[1]) ps[1].setHeight(140); } catch (_) {}
+  } else if (!on && S.ind.wK) {
+    try { chart.removeSeries(S.ind.wK); } catch (_) {}
+    try { chart.removeSeries(S.ind.wS); } catch (_) {}
+    S.ind.wK = null; S.ind.wS = null;
+  }
 }
 function aplicarVisibilidad() {
   const cfg = GRUPO_IND[S.estr.grupo] || GRUPO_IND['Cambio de tendencia'];
@@ -244,6 +263,11 @@ function aplicarVisibilidad() {
   set(S.ind.ma20, cfg.ma20); set(S.ind.ma40, cfg.ma40);
   set(S.ind.ma100, cfg.ma100); set(S.ind.ma200, cfg.ma200);
   set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb); set(S.ind.bbB, cfg.bb);
+  // Worden Stochastics: SOLO en Efecto iman (es su confirmacion de compra). En el
+  // resto se quita su panel para que la grafica de precio ocupe todo el alto, en
+  // vez de dejar un oscilador que la estrategia no usa.
+  ensureWorden(!!cfg.worden);
+  const lbl = $('cat-osclabel'); if (lbl) lbl.style.display = cfg.worden ? '' : 'none';
   try { if (S.ind.pmLine) { S.serie.removePriceLine(S.ind.pmLine); S.ind.pmLine = null; } } catch (_) {}
   if (cfg.pm && S._ma20 != null) {
     try { S.ind.pmLine = S.serie.createPriceLine({ price: S._ma20, color: 'rgba(232,184,75,.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Midpoint' }); } catch (_) {}
