@@ -38,13 +38,16 @@ const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', a
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
 const GRUPO_IND = {
-  // Cambio de tendencia: linea de tendencia + ruptura de la media 20; base Bollinger Hora.
-  'Cambio de tendencia':   { ma20: 1, ma40: 1, ma100: 0, ma200: 0, bb: 1, worden: 0, pm: 0 },
+  // Cambio de tendencia: la LINEA DE TENDENCIA (trazada sola) + medias 20/40 para verla romper.
+  // Sin Bollinger: asi el escenario se distingue a simple vista del de Rebote.
+  'Cambio de tendencia':   { ma20: 1, ma40: 1, ma100: 0, ma200: 0, bb: 0, worden: 0, pm: 0, trend: 1 },
   // Efecto iman: distancia a la media 20, Bollinger 15m y el Worden Stochastics como CONFIRMACION.
-  'Efecto imán':           { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 1, pm: 0 },
+  'Efecto imán':           { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 1, pm: 0, trend: 0 },
   // Rebote en punto medio: tendencia de fondo (100/200), la media 20 como punto medio y Bollinger Dia/Hora.
-  'Rebote en punto medio': { ma20: 1, ma40: 0, ma100: 1, ma200: 1, bb: 1, worden: 0, pm: 1 }
+  'Rebote en punto medio': { ma20: 1, ma40: 0, ma100: 1, ma200: 1, bb: 1, worden: 0, pm: 1, trend: 0 }
 };
+/* Nombres de cada linea para el rotulo de la manito (dinamica de Multichart). */
+const NOMBRE_IND = { ma20: 'MA 20', ma40: 'MA 40', ma100: 'MA 100', ma200: 'MA 200', trend: 'Trend line', bbA: 'Bollinger', bbB: 'Bollinger' };
 const LADO_TXT = { call: { en: 'LONG', es: 'LONG' }, put: { en: 'SHORT', es: 'SHORT' } };
 const fmtPx = (x) => '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -185,12 +188,26 @@ async function montarChart() {
   S.chart = chart;
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   const linea = (color, w) => chart.addSeries(LC.LineSeries, { color, lineWidth: w, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  // Grosor 2 y colores OPACOS, como dibuja Multichart sus medias (antes 100/200 iban a
+  // grosor 1 y translucidas: "hilos" que apenas se definian).
   S.ind.ma20 = linea('#E8B84B', 2); S.ind.ma40 = linea('#49b6ff', 2);
-  S.ind.ma100 = linea('rgba(122,102,216,.8)', 1); S.ind.ma200 = linea('rgba(255,143,191,.65)', 1);
-  S.ind.bbA = linea('rgba(120,150,200,.5)', 1); S.ind.bbM = linea('rgba(120,150,200,.3)', 1); S.ind.bbB = linea('rgba(120,150,200,.5)', 1);
+  S.ind.ma100 = linea('#8f7cf0', 2); S.ind.ma200 = linea('#ff8fbf', 2);
+  S.ind.bbA = linea('rgba(120,150,200,.6)', 2); S.ind.bbM = linea('rgba(120,150,200,.35)', 1); S.ind.bbB = linea('rgba(120,150,200,.6)', 2);
+  // Linea de tendencia (Cambio de tendencia): la que la estrategia pide trazar; se traza sola.
+  S.ind.trend = chart.addSeries(LC.LineSeries, { color: '#f4d089', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   // Worden Stochastics: su panel NO se crea aqui. Solo existe cuando la estrategia
   // lo usa (Efecto iman); ensureWorden() lo crea o lo quita, asi no queda un panel
   // vacio con su eje 0..100 asomando en las estrategias que no lo ocupan.
+  // Manito sobre la linea de un indicador (dinamica de Multichart: hitInd). Con una
+  // herramienta de dibujo activa manda la barra, asi que no se interfiere.
+  const wrap = $('cat-cvwrap'), cvEl = $('cat-cv');
+  wrap.addEventListener('mousemove', (e) => {
+    if (NIV.herr && NIV.herr !== 'cursor') { cvEl.classList.remove('hit'); tipInd(null); return; }
+    const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const h = hitIndicador(x, y);
+    cvEl.classList.toggle('hit', !!h); tipInd(h, x, y);
+  });
+  wrap.addEventListener('mouseleave', () => { cvEl.classList.remove('hit'); tipInd(null); });
   // cruceta: leyenda OHLC en vivo (reacciona al tocar, como Multichart)
   try { chart.subscribeCrosshairMove((p) => pintarLeg(p)); } catch (_) {}
   // boton "volver al presente"
@@ -226,15 +243,44 @@ async function cargar() {
   if (gen === S.gen && sp) sp.style.display = 'none';
 }
 
+/* Linea de tendencia automatica para Cambio de tendencia: une los pivotes (maximos de
+   la tendencia bajista previa cuando se busca el cambio AL ALZA; minimos de la alcista
+   cuando se busca A LA BAJA) de las ultimas velas con una regresion y la prolonga hasta
+   la vela actual. Es la linea que la estrategia pide trazar; aqui aparece sola para que
+   el escenario se vea de verdad. Devuelve un array alineado por indice (null antes). */
+function lineaTendencia(velas, alza) {
+  const n = velas.length, out = velas.map((c) => ({ time: c.time, value: null }));
+  if (n < 30) return out;
+  const N = Math.min(120, n), i0 = n - N;
+  const H = (i) => velas[i].high, L = (i) => velas[i].low;
+  // T: donde TERMINA la tendencia previa (el minimo si buscamos el cambio al alza; el maximo si a la baja)
+  let T = i0; for (let i = i0; i < n; i++) { if (alza ? L(i) < L(T) : H(i) > H(T)) T = i; }
+  if (T - i0 < 8) return out;
+  // A: ancla al inicio del tramo (su maximo en la bajista / su minimo en la alcista)
+  let A = i0; for (let i = i0; i <= T; i++) { if (alza ? H(i) > H(A) : L(i) < L(A)) A = i; }
+  if (T - A < 4) return out;
+  // B: borde del casco convexo desde A: la recta que BORDEA todos los maximos (o minimos) del tramo
+  let m = alza ? -Infinity : Infinity, B = -1;
+  for (let i = A + 2; i <= T; i++) { const s = ((alza ? H(i) : L(i)) - (alza ? H(A) : L(A))) / (i - A); if (alza ? s > m : s < m) { m = s; B = i; } }
+  if (B < 0 || !isFinite(m)) return out;
+  const yA = alza ? H(A) : L(A);
+  for (let i = A; i < n; i++) out[i].value = yA + m * (i - A);   // prolongada hasta la vela actual
+  return out;
+}
 function recalc() {
   const v = S.velas; if (!v || !v.length) return;
   const cl = (a) => a.filter((p) => p.value != null);
-  const m20 = cl(sma(v, 20));
-  S.ind.ma20.setData(m20); S.ind.ma40.setData(cl(sma(v, 40)));
-  S.ind.ma100.setData(cl(sma(v, 100))); S.ind.ma200.setData(cl(sma(v, 200)));
+  const r20 = sma(v, 20), r40 = sma(v, 40), r100 = sma(v, 100), r200 = sma(v, 200);
+  const m20 = cl(r20);
+  S.ind.ma20.setData(m20); S.ind.ma40.setData(cl(r40));
+  S.ind.ma100.setData(cl(r100)); S.ind.ma200.setData(cl(r200));
   S._ma20 = m20.length ? m20[m20.length - 1].value : null;
   const bb = bollinger(v, 20, 2);
   S.ind.bbA.setData(cl(bb.alta)); S.ind.bbM.setData(cl(bb.media)); S.ind.bbB.setData(cl(bb.baja));
+  const tr = lineaTendencia(v, S.estr.lado === 'call');
+  try { S.ind.trend.setData(cl(tr)); } catch (_) {}
+  // arrays CRUDOS (alineados por indice) para la manito sobre cada linea
+  S._lin = [['ma20', r20, S.ind.ma20], ['ma40', r40, S.ind.ma40], ['ma100', r100, S.ind.ma100], ['ma200', r200, S.ind.ma200], ['trend', tr, S.ind.trend], ['bbA', bb.alta, S.ind.bbA], ['bbB', bb.baja, S.ind.bbB]];
   const w = worden(v, 14, 3, 3);
   S._wData = { k: cl(w.k), s: cl(w.señal) };               // se cachea; se aplica si el panel existe
   if (S.ind.wK) { try { S.ind.wK.setData(S._wData.k); S.ind.wS.setData(S._wData.s); } catch (_) {} }
@@ -264,6 +310,7 @@ function aplicarVisibilidad() {
   set(S.ind.ma20, cfg.ma20); set(S.ind.ma40, cfg.ma40);
   set(S.ind.ma100, cfg.ma100); set(S.ind.ma200, cfg.ma200);
   set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb); set(S.ind.bbB, cfg.bb);
+  set(S.ind.trend, cfg.trend);
   // Worden Stochastics: SOLO en Efecto iman (es su confirmacion de compra). En el
   // resto se quita su panel para que la grafica de precio ocupe todo el alto, en
   // vez de dejar un oscilador que la estrategia no usa.
@@ -274,6 +321,36 @@ function aplicarVisibilidad() {
   if (cfg.pm && S._ma20 != null) {
     try { S.ind.pmLine = S.serie.createPriceLine({ price: S._ma20, color: 'rgba(232,184,75,.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Midpoint' }); } catch (_) {}
   }
+}
+
+/* ───────── manito sobre los indicadores (COPIA de hitInd de Multichart) ─────────
+   Recorre cada linea VISIBLE en el rango que se ve, pasa cada punto a pixeles con la
+   misma libreria y mide la distancia del cursor al segmento: a menos de 5px hay hit. */
+const distSeg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / L; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (ax + t * dx), py - (ay + t * dy)); };
+function hitIndicador(x, y) {
+  const chart = S.chart, serie = S.serie; if (!chart || !serie || !S._lin) return null;
+  let ts, vr; try { ts = chart.timeScale(); vr = ts.getVisibleLogicalRange(); } catch (_) { return null; } if (!vr) return null;
+  const iA = Math.max(0, Math.floor(vr.from)), iB = Math.min(S.velas.length - 1, Math.ceil(vr.to));
+  for (const [key, arr, ser] of S._lin) {
+    if (!ser || !arr) continue; let vis = true; try { vis = ser.options().visible !== false; } catch (_) {} if (!vis) continue;
+    let px = null, py = null;
+    for (let i = iA; i <= iB; i++) {
+      const p = arr[i]; if (!p || p.value == null) { px = null; continue; }
+      let cx = null, cy = null; try { cx = ts.logicalToCoordinate(i); cy = serie.priceToCoordinate(p.value); } catch (_) {}
+      if (cx == null || cy == null) { px = null; continue; }
+      if (px != null && x >= Math.min(px, cx) - 3 && x <= Math.max(px, cx) + 3 && distSeg(x, y, px, py, cx, cy) < 5) return { key, value: p.value };
+      px = cx; py = cy;
+    }
+  }
+  return null;
+}
+/* Rotulo pequeno junto al cursor con el nombre y el valor de la linea tocada. */
+function tipInd(h, x, y) {
+  let t = $('cat-indtip');
+  if (!h) { if (t) t.style.display = 'none'; return; }
+  if (!t) { t = document.createElement('div'); t.id = 'cat-indtip'; t.className = 'cat-indtip'; $('cat-cvwrap').appendChild(t); }
+  t.textContent = `${NOMBRE_IND[h.key] || h.key} · ${fmtPx(h.value)}`;
+  t.style.left = (x + 14) + 'px'; t.style.top = (y - 26) + 'px'; t.style.display = 'block';
 }
 
 /* precio en vivo: mueve la ULTIMA vela con el ultimo precio (stream simulado;
@@ -502,6 +579,9 @@ function estilos() {
   .cat-cvwrap{flex:1;position:relative;min-width:0}
   .cat-cv{position:absolute;inset:0;cursor:crosshair}
   .cat-cv canvas,.cat-cv td{cursor:crosshair}
+  /* manito sobre la linea de un indicador (como .mc-cap.hit en Multichart) */
+  .cat-cv.hit,.cat-cv.hit canvas,.cat-cv.hit td{cursor:pointer}
+  .cat-indtip{position:absolute;z-index:8;pointer-events:none;display:none;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#eaecef;background:rgba(12,14,18,.96);border:1px solid #2b3139;border-radius:6px;padding:3px 8px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.5)}
   /* Marca de agua: COPIA de .lq-marca (Liquidity): esquina inferior izquierda, justo sobre
      el eje de fechas. Si la estrategia trae el panel Worden abajo, sube por encima de el
      (como resuelve Multichart ese caso) via la clase con-osc que pone aplicarVisibilidad(). */
