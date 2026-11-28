@@ -462,7 +462,8 @@ function estilos() {
   .cat-anbtn.on{box-shadow:0 0 0 2px rgba(201,168,75,.35)}
   .cat-stage{flex:1;display:flex;min-height:0}
   .cat-cvwrap{flex:1;position:relative;min-width:0}
-  .cat-cv{position:absolute;inset:0}
+  .cat-cv{position:absolute;inset:0;cursor:crosshair}
+  .cat-cv canvas,.cat-cv td{cursor:crosshair}
   .cat-wm{position:absolute;left:60px;bottom:200px;z-index:3;opacity:.72;pointer-events:none}
   .cat-wm img{height:34px;width:auto;filter:drop-shadow(0 2px 10px rgba(0,0,0,.98))}
   .cat-leg{position:absolute;left:60px;top:10px;z-index:4;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#c4ccd4;background:rgba(5,7,10,.72);border:1px solid #1c232c;border-radius:7px;padding:4px 9px;pointer-events:none;opacity:0;transition:opacity .12s}
