@@ -24,7 +24,7 @@
  */
 import { swings, tendencia, calcularTendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
 
-export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
+export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
 
 const aMotor = (velas) => velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close }));
@@ -401,7 +401,9 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
   const Y = (p) => { try { const c = serie.priceToCoordinate(p); return c == null ? null : c; } catch (_) { return null; } };
   const geo = geometria(velas, chart, serie, x1); S1._geo = geo; if (!geo) return;
   const { xA, yA, xE, yE, k, band, iA } = geo;
-  const alc = L.tipo === 'alcista', rgb = alc ? '43,245,158' : '255,77,110';
+  const alc = L.tipo === 'alcista';
+  const _es = S1.estilo || {}, oc = !!_es.oculto, gro = _es.grosor || 1, inten = _es.inten || 1;
+  const rgb = _es.rgb || (alc ? '43,245,158' : '255,77,110');
   const T = performance.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(T * 2.2);
   const xT = xA + (xE - xA) * S1.trazo, yT = yA + (yE - yA) * S1.trazo;
   const hv = S1.drag ? S1.drag.tipo : S1.hover;
@@ -410,17 +412,18 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
   if (S1.rotura && S1.tfLinea === '1h') { const x = X(S1.rotura.time); if (x != null && x > xA && x < xE) { xR = x; yR = yA + k * (x - xA); } }
   const CUT = 4;   // corte visible en la ruptura
   g.save();
+  if (!oc) {
   // banda (zona), partida en dos si hay ruptura
   const banda = (x0, y0, x1b, y1b) => { g.beginPath(); g.moveTo(x0, y0 - band); g.lineTo(x1b, y1b - band); g.lineTo(x1b, y1b + band); g.lineTo(x0, y0 + band); g.closePath(); g.fill(); };
-  g.fillStyle = `rgba(${rgb},${(hv === 'banda' ? 0.1 : 0.055) + 0.02 * pulse})`;
+  g.fillStyle = `rgba(${rgb},${Math.min(0.32, ((hv === 'banda' ? 0.1 : 0.055) + 0.02 * pulse) * inten).toFixed(3)})`;
   if (xR == null || xT <= xR) banda(xA, yA, xT, yT);
   else { banda(xA, yA, xR - CUT, yR - k * CUT); banda(xR + CUT, yR + k * CUT, xT, yT); }
   // bordes solidos sutiles y central punteada (estatica: la luz es la que fluye)
   const tramos = (xR == null || xT <= xR) ? [[xA, yA, xT, yT, false]] : [[xA, yA, xR - CUT, yR - k * CUT, false], [xR + CUT, yR + k * CUT, xT, yT, true]];
   for (const [x0, y0, x1b, y1b] of tramos) {
-    g.strokeStyle = `rgba(${rgb},${hv === 'borde' ? 0.7 : 0.3})`; g.lineWidth = hv === 'borde' ? 1.5 : 1; g.setLineDash([]);
+    g.strokeStyle = `rgba(${rgb},${hv === 'borde' ? 0.7 : 0.3})`; g.lineWidth = (hv === 'borde' ? 1.5 : 1) * gro; g.setLineDash([]);
     g.beginPath(); g.moveTo(x0, y0 - band); g.lineTo(x1b, y1b - band); g.moveTo(x0, y0 + band); g.lineTo(x1b, y1b + band); g.stroke();
-    g.setLineDash([7, 6]); g.strokeStyle = `rgba(${rgb},0.55)`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1b, y1b); g.stroke(); g.setLineDash([]);
+    g.setLineDash([7, 6]); g.strokeStyle = `rgba(${rgb},0.55)`; g.lineWidth = 1.4 * gro; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1b, y1b); g.stroke(); g.setLineDash([]);
   }
   // LUZ FLUIDA que recorre las 3 lineas; tras la ruptura, el tramo posterior va al reves
   if (S1.trazo >= 1) for (const [x0, y0, x1b, y1b, inv] of tramos) {
@@ -433,6 +436,7 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
     L.ptsT.forEach((t) => { const i = idxDe(velas, t); if (i < 0) return; const x = XI(i), y = Y(L.pA + L.m * (i - iA)); if (x == null || y == null) return; g.beginPath(); g.arc(x, y, 3, 0, 6.2832); g.fillStyle = `rgb(${rgb})`; g.fill(); g.strokeStyle = '#0b0f16'; g.lineWidth = 1.2; g.stroke(); });
     const manija = (x, y, on) => { g.save(); g.shadowColor = `rgba(${rgb},.9)`; g.shadowBlur = on ? 14 : 6; g.fillStyle = on ? `rgb(${rgb})` : 'rgba(11,15,22,.95)'; g.strokeStyle = `rgb(${rgb})`; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, on ? 6.5 : 5, 0, 6.2832); g.fill(); g.stroke(); g.restore(); };
     manija(geo.hxA, geo.hyA, hv === 'A'); manija(Math.min(xE, x1 - 4), yE, hv === 'E');
+  }
   }
   // ── VELA DE CONFIRMACION: capsula adaptativa (color de la vela) + recuadro en zona limpia
   //    (arrastrable, minimizable, SIEMPRE unido por la punteada)
