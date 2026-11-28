@@ -30,13 +30,14 @@ const IC = {
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   chev: '▾',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-  present: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>'
+  present: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>',
+  ind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="1.9" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.9" fill="currentColor" stroke="none"/></svg>'
 };
 
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
 const TFS = [{ id: '1m', n: '1m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '1D', n: '1D' }, { id: '1W', n: '1W' }];
-const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null };
+const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
@@ -106,6 +107,7 @@ export async function abrirCatalyst() {
         <div class="cat-cv" id="cat-cv"></div>
         <canvas class="cat-fx" id="cat-fx"></canvas>
         <div class="cat-wm"><img src="${LOGO}" alt=""></div>
+        <button class="cat-indbtn" id="cat-indbtn" title="Indicators"><i>${IC.ind}</i>Indicators<em class="cat-chev">${IC.chev}</em></button>
         <div class="cat-leg" id="cat-leg"></div>
         <div class="cat-pin" id="cat-pin" style="display:none"></div>
         <div class="cat-pin-box" id="cat-pin-box" style="display:none"></div>
@@ -121,6 +123,7 @@ export async function abrirCatalyst() {
   $('cat-anbtn').onclick = () => { S.anOpen = !S.anOpen; pintarAnalista(); };
   $('cat-coin').onclick = (e) => { e.stopPropagation(); menuActivos(); };
   $('cat-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs(); };
+  $('cat-indbtn').onclick = (e) => { e.stopPropagation(); menuIndicadores(); };
   $('cat-present').onclick = vistaDefecto;
   if (S.estr && S.estr.tfEntrada) S.tf = S.estr.tfEntrada;   // la estrategia manda su temporalidad (la 1 arranca en 1h)
   pintarCoin(); pintarTfs(); pintarStrat(); pintarAnalista();
@@ -179,6 +182,7 @@ function pintarStrat() {
   $('cat-strat').querySelectorAll('.cat-sx').forEach((b) => b.onclick = () => {
     S.estr = porId(b.getAttribute('data-id'));
     s1Reset();                                      // cada estrategia arranca limpia
+    S.indU = {};                                    // los indicadores elegidos vuelven al default de la estrategia
     if (S.estr.tfEntrada) { S.tf = S.estr.tfEntrada; pintarTfs(); }
     S.feed = []; S.lastKey = ''; pintarStrat(); cargar();
   });
@@ -446,6 +450,45 @@ function aplicarVisibilidad() {
   if (cfg.pm && S._ma20 != null) {
     try { S.ind.pmLine = S.serie.createPriceLine({ price: S._ma20, color: 'rgba(232,184,75,.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Midpoint' }); } catch (_) {}
   }
+  // Panel de indicadores del cliente: lo que el usuario elige GANA sobre el default de la estrategia.
+  // (La iluminacion del VWAP Pro ya recorre toda linea visible, asi que al encender una, se ilumina.)
+  for (const gid of ['ma2040', 'ma100200', 'bb']) {
+    if (S.indU[gid] == null) continue;
+    indGrupoKeys(gid).forEach((k) => set(S.ind[k], S.indU[gid]));
+  }
+  const ib = $('cat-indbtn'); if (ib) ib.classList.toggle('on', indAlgunoVisible());
+}
+/* Series que controla cada toggle del cliente. En E1 la media de 20 es el CENTRO de la
+   estrategia (siempre visible): el toggle "MA 20/40" añade/quita la 40; en las demas, ambas. */
+function indGrupoKeys(gid) {
+  if (gid === 'ma2040') return esS1() ? ['ma40'] : ['ma20', 'ma40'];
+  if (gid === 'ma100200') return ['ma100', 'ma200'];
+  if (gid === 'bb') return esS1() ? ['bbA', 'bbB'] : ['bbA', 'bbM', 'bbB'];
+  return [];
+}
+const indVisible = (k) => { try { return S.ind[k] && S.ind[k].options().visible !== false; } catch (_) { return false; } };
+const indGrupoOn = (gid) => indGrupoKeys(gid).every((k) => indVisible(k));
+const indAlgunoVisible = () => indVisible('ma40') || indVisible('ma100') || indVisible('ma200');
+/* Menu de indicadores (estilo Multichart): los que usa el cliente. Toca y se enciende/apaga. */
+function menuIndicadores() {
+  if ($('cat-indmenu')) { cerrarMenus(); return; }
+  cerrarMenus();
+  const defs = [
+    { id: 'ma2040', nom: 'MA 20 / 40', sub: 'Short-term trend', dots: ['#E8B84B', '#49b6ff'] },
+    { id: 'ma100200', nom: 'MA 100 / 200', sub: 'Long-term trend', dots: ['#8f7cf0', '#ff8fbf'] },
+    { id: 'bb', nom: 'Bollinger (20)', sub: 'Volatility · midpoint', dots: ['#7e96c8'] }
+  ];
+  const m = document.createElement('div'); m.id = 'cat-indmenu';
+  m.innerHTML = defs.map((d) => `<button type="button" class="cat-irow ${indGrupoOn(d.id) ? 'on' : ''}" data-id="${d.id}">
+      <span class="cat-idots">${d.dots.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+      <span class="cat-itxt"><b>${d.nom}</b><em>${d.sub}</em></span><span class="cat-ick">${IC.check || '✓'}</span></button>`).join('');
+  document.body.appendChild(m);
+  const r = $('cat-indbtn').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.querySelectorAll('.cat-irow').forEach((b) => b.onclick = (e) => {
+    e.stopPropagation(); const gid = b.getAttribute('data-id'); const on = !indGrupoOn(gid);
+    S.indU[gid] = on; aplicarVisibilidad(); b.classList.toggle('on', indGrupoOn(gid));
+  });
+  setTimeout(() => document.addEventListener('click', function cl(ev) { const sel = $('cat-indbtn'); if (!m.contains(ev.target) && sel && !sel.contains(ev.target)) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
 }
 
 /* ───────── manito sobre los indicadores (COPIA de hitInd de Multichart) ─────────
@@ -636,7 +679,7 @@ function pintarBarra() {
 }
 
 /* ───────── menu de acciones ───────── */
-function cerrarMenus() { document.querySelectorAll('.cat-menu, #cat-tfmenu').forEach((m) => m.remove()); }
+function cerrarMenus() { document.querySelectorAll('.cat-menu, #cat-tfmenu, #cat-indmenu').forEach((m) => m.remove()); }
 function menuActivos() {
   if (document.querySelector('.cat-menu')) { cerrarMenus(); return; }
   const m = document.createElement('div'); m.className = 'cat-menu';
@@ -717,6 +760,24 @@ function estilos() {
   #cat-tfmenu .cat-tfm-it:hover{border-color:#3a424c;color:#eaecef}
   #cat-tfmenu .cat-tfm-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);
     color:#3a2800;border-color:#E8B84B}
+  /* Boton de indicadores (arriba a la izquierda, donde antes salia la leyenda OHLC) + su menu
+     con el estilo de las filas de Multichart. La iluminacion ya la pone cometas() al hacerlos visibles. */
+  .cat-indbtn{position:absolute;left:12px;top:10px;z-index:5;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 9px;border-radius:9px;border:1px solid #29313b;background:rgba(10,14,20,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#c4ccd4;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .14s,color .14s}
+  .cat-indbtn i{display:inline-flex}.cat-indbtn i svg{width:16px;height:16px}
+  .cat-indbtn .cat-chev{font-style:normal;color:#7c868f;font-size:10px}
+  .cat-indbtn:hover{border-color:#C9A84B;color:#eaecef}
+  .cat-indbtn.on{border-color:#C9A84B;color:#E8B84B;background:rgba(232,184,75,.1)}
+  #cat-indmenu{position:fixed;z-index:12000;background:#12161c;border:1px solid #2b3139;border-radius:14px;padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:5px;min-width:238px;animation:catTfMenu .16s ease}
+  #cat-indmenu .cat-irow{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;border:1px solid #242c35;background:rgba(255,255,255,.015);color:#eaecef;cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  #cat-indmenu .cat-irow:hover{border-color:#3a424c;background:rgba(255,255,255,.05)}
+  #cat-indmenu .cat-irow.on{border-color:#E8B84B;background:rgba(232,184,75,.1)}
+  #cat-indmenu .cat-idots{display:inline-flex;gap:3px;flex:0 0 auto}
+  #cat-indmenu .cat-idots i{width:10px;height:10px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  #cat-indmenu .cat-itxt{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
+  #cat-indmenu .cat-itxt b{font-size:13px;font-weight:700}
+  #cat-indmenu .cat-itxt em{font-style:normal;font-size:10.5px;color:#8b95a1}
+  #cat-indmenu .cat-ick{opacity:0;color:#E8B84B;font-weight:900;font-size:13px;flex:0 0 auto}
+  #cat-indmenu .cat-irow.on .cat-ick{opacity:1}
   .cat-pxbox{display:flex;flex-direction:column;justify-content:center;line-height:1.1;margin-left:2px;flex:none}
   .cat-px{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px}
   .cat-chg{font-family:'IBM Plex Mono',monospace;font-size:11px}.cat-chg.up{color:#2ee86a}.cat-chg.dn{color:#ff5b6e}
