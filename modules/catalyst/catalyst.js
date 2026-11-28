@@ -13,7 +13,7 @@ import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=10';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
-import * as D from './datos.js?v=7';
+import * as D from './datos.js?v=8';
 import { enviarSenal } from './correo.js?v=3';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -36,7 +36,7 @@ const IC = {
 
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
-const TFS = [{ id: '1m', n: '1m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '1D', n: '1D' }, { id: '1W', n: '1W' }];
+const TFS = [{ id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '1D', n: '1D' }, { id: '48h', n: '48H' }, { id: '1W', n: '1W' }];
 const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
@@ -196,7 +196,7 @@ async function montarChart() {
     layout: { background: { type: 'solid', color: '#05070a' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, attributionLogo: false },
     grid: { vertLines: { color: 'rgba(255,255,255,.028)' }, horzLines: { color: 'rgba(255,255,255,.028)' } },
     rightPriceScale: { borderColor: '#222b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
-    timeScale: { borderColor: '#222b35', timeVisible: S.tf !== '1D' && S.tf !== '1W', secondsVisible: false, rightOffset: 4, barSpacing: 7, minBarSpacing: 0.5 },
+    timeScale: { borderColor: '#222b35', timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h', secondsVisible: false, rightOffset: 4, barSpacing: 7, minBarSpacing: 0.5 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: '#C9A84B', width: 1, style: 3, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: '#C9A84B', labelBackgroundColor: '#8f6a1a' } }
   });
   S.chart = chart;
@@ -359,7 +359,7 @@ async function cargar(soft) {
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     recalc();
     if (esS1()) { s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft); s1Evaluar(S.velas, S._r20, S.tf); }
-    if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' });
+    if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) vistaDefecto();   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.s).catch(() => null);
     pintarPx(t);
