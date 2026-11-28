@@ -31,7 +31,7 @@ const aMotor = (velas) => velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l
 const idxDe = (velas, t) => { let lo = 0, hi = velas.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].time === t) return m; if (velas[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 
 export function s1Reset() {
-  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null });
+  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0 });
   if (S1._anim) cancelAnimationFrame(S1._anim); S1._anim = null;
 }
 
@@ -62,13 +62,31 @@ export function s1Cargar(velas, tf, sym, ma20) {
   // Solo pivotes CONFIRMADOS: el extremo en curso puede ser la propia vela que rompe.
   const zzC = { ...zz, altos: zz.altos.filter((p) => !p.enCurso), bajos: zz.bajos.filter((p) => !p.enCurso) };
   S1._piv = { altos: zzC.altos.map((p) => ({ t: velas[p.i].time, p: p.p })), bajos: zzC.bajos.map((p) => ({ t: velas[p.i].time, p: p.p })) };
-  const L = calcularTendencia(v, zzC, tnd);
+  /* La zona de la TENDENCIA PREVIA: se prueban las dos envolventes (sobre maximos y bajo
+     minimos) y se exige coherencia: la de maximos tiene que bajar y la de minimos subir
+     (el motor de Smart Pools clasifica por el tramo reciente y, justo cuando el cambio ya
+     empezo, puede llamar "alcista" a una bajista y trazar bajo minimos que descienden).
+     Gana la que toca mas puntos; en empate, la que diga el motor. */
+  const cand = [];
+  for (const dir of ['bajista', 'alcista']) {
+    const Lx = calcularTendencia(v, zzC, { dir }); if (!Lx || !Lx.pts || !Lx.pts.length) continue;
+    const coherente = dir === 'bajista' ? Lx.m < 0 : Lx.m > 0; if (!coherente) continue;
+    const tmp = { tipo: Lx.tipo, m: Lx.m, tA: velas[Lx.pts[0].i].time, pA: Lx.m * Lx.pts[0].i + Lx.b };
+    const toques = Math.max(Lx.pts.length, puntosTocados(velas, tmp).length);
+    cand.push({ L: Lx, toques, pref: (tnd && tnd.dir === dir) ? 1 : 0 });
+  }
+  cand.sort((a, b) => (b.toques - a.toques) || (b.pref - a.pref));
+  const L = cand.length ? cand[0].L : calcularTendencia(v, zzC, tnd);
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
   linea.ptsT = puntosTocados(velas, linea); if (linea.ptsT.length < 2) linea.ptsT = L.pts.map((p) => velas[p.i].time);
   if (tf === '1h') {
-    if (S1.fase === 'confirmada' && S1.tfLinea === '1h') { /* ya confirmada: se conserva la linea congelada */ }
+    const propia = S1.linea && S1.tfLinea === '1h' && S1.linea.manual;            // editada a mano: manda el usuario
+    const enMarcha = S1.tfLinea === '1h' && (S1.fase === 'rotura' || S1.fase === 'confirmada');
+    const misma = S1.linea && S1.tfLinea === '1h' && S1.linea.tipo === linea.tipo && S1.linea.tA === linea.tA && Math.abs(S1.linea.m - linea.m) < 1e-9;
+    if (propia || enMarcha) { /* se conserva la zona: el procedimiento sigue sobre ella */ }
+    else if (misma) { S1.linea.ptsT = linea.ptsT; }                                     // misma zona: no se vuelve a trazar
     else { S1.linea = linea; S1.tfLinea = '1h'; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1.fase = 'linea'; S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; animarTrazo(); }
   } else if (tf === '15m' && (S1.fase === 'confirmada' || S1.fase === 'valida' || S1.fase === 'noCorresponde')) {
     S1.linea = linea; S1.tfLinea = '15m';
@@ -78,7 +96,18 @@ export function s1Cargar(velas, tf, sym, ma20) {
     S1.fase = (L.tipo === S1.nuevo && ladoOk) ? 'valida' : 'noCorresponde';
     // la ENTRADA va en el MISMO horario en que se cumplio en la hora: la vela de 15m que contiene ese momento
     S1.entrada = null;
-    if (S1.fase === 'valida' && S1.confirm) { let k = -1; for (let i = 0; i < n; i++) { if (velas[i].time <= S1.confirm.time) k = i; else break; } if (k < 0) k = n - 1; const e = velas[k]; S1.entrada = { time: e.time, high: e.high, low: e.low, price: e.close }; }
+    if (S1.fase === 'valida' && S1.confirm) {
+      /* La vela de 15m del momento exacto en que se cumplio la hora: si la vela de la hora
+         sigue formandose, el instante en que se detecto; si ya cerro, la primera vela de 15m
+         de esa hora que cierra por encima del nivel que la hora cruzo (si ninguna, la ultima). */
+      const C = S1.confirm, h0 = C.evT != null ? C.evT : C.time, h1 = h0 + 3600, nv = C.evNivel != null ? C.evNivel : C.nivel;
+      let k = -1;
+      if (C.live && S1.confirmAt) { const tAt = Math.floor(S1.confirmAt / 1000); for (let i = 0; i < n; i++) { if (velas[i].time <= tAt) k = i; else break; } }
+      else { for (let i = 0; i < n; i++) { if (velas[i].time < h0) continue; if (velas[i].time >= h1) break; k = i; if (nv != null && velas[i].close > nv) break; } }
+      if (k < 0) { for (let i = 0; i < n; i++) { if (velas[i].time <= h0) k = i; else break; } }
+      if (k < 0) k = n - 1;
+      const e = velas[k]; S1.entrada = { time: e.time, high: e.high, low: e.low, price: e.close };
+    }
     animarTrazo();
   } else {
     S1.linea = linea; S1.tfLinea = tf; animarTrazo();   // otra temporalidad: solo se muestra la linea
@@ -93,55 +122,68 @@ function animarTrazo() {
   S1._anim = requestAnimationFrame(paso);
 }
 
-/* Evalua RUPTURA (2) y CONFIRMACION (3) en 1h, con la zona congelada o ajustada. */
+/* Evalua RUPTURA (2) y CONFIRMACION (3) en 1h, con la zona congelada o ajustada.
+   Se recorre en cada tic: la confirmacion es SIEMPRE la vela mas reciente que cumple
+   (incluida la que se esta formando), para avisar antes de que cierre. */
 export function s1Evaluar(velas, ma20, tf) {
   if (!S1.linea || tf !== '1h' || S1.tfLinea !== '1h' || !velas.length || !ma20) return S1.fase;
-  if (S1.fase === 'confirmada') {
-    if (S1.confirmAt && Date.now() - S1.confirmAt > 3600e3) { S1.confirm = null; S1.confirmAt = null; S1.rotura = null; S1.fase = 'linea'; }
-    return S1.fase;
-  }
   const n = velas.length, iA = idxDe(velas, S1.linea.tA); if (iA < 0) return S1.fase;
   let iUlt = iA; S1.linea.ptsT.forEach((t) => { const i = idxDe(velas, t); if (i > iUlt) iUlt = i; });
-  const desde = Math.max(iA + 1, iUlt + 1, 1);
+  /* El ULTIMO punto de la zona cuenta como llegada: si la zona va por debajo y el precio la
+     toca ahi y la respeta, esa vela ya es el detonante (no hace falta que vuelva). */
+  const desde = Math.max(iA + 1, iUlt, 1);
+  /* Tolerancia = la banda que se ve dibujada (en precio). Antes de tener geometria, 0.35 ATR. */
+  const tol = (S1._bandP > 0) ? S1._bandP : Math.max((S1._atr || 0) * 0.35, Math.abs(velas[n - 1].close) * 0.0008);
   if (!S1.rotura) {
-    /* DETONANTE y DIRECCION (regla unificada):
-       la zona es un limite. El precio tiene que LLEGAR a ella (tocarla o entrar en la banda) y el
-       lado por el que CIERRA al salir decide la direccion del cambio: por encima -> alcista (LONG),
-       por debajo -> bajista (SHORT). Cubre la diapositiva (linea bajista por arriba, el precio la
-       rompe hacia arriba -> LONG) y la linea alcista por debajo que el precio toca y respeta -> LONG,
-       con sus espejos. La banda (3 lineas) es la tolerancia que filtra mechas y picos. */
-    const tol = Math.max((S1._atr || 0) * 0.35, Math.abs(velas[n - 1].close) * 0.0008);
+    /* DETONANTE: la zona es un limite. El precio tiene que LLEGAR a ella (tocarla, entrar en la
+       banda o atravesarla de un salto) y el CIERRE salir por ENCIMA (estrategia 1 = al alza; la
+       salida por abajo es la estrategia 2). Cubre la diapositiva (zona bajista por arriba rota
+       hacia arriba) y la zona alcista por debajo que el precio toca y respeta. */
     let tocada = false, abajo = false;
     for (let i = desde; i < n; i++) {
       const lv = s1Valor(velas, i); if (lv == null) continue; const c = velas[i];
       const top = lv + tol, bot = lv - tol;
       if (c.low <= top && c.high >= bot) tocada = true;         // el precio llego a la zona
-      if (abajo && c.close > top) tocada = true;                // venia por debajo y la atraveso de un salto (hueco): tambien llego
+      if (abajo && c.close > top) tocada = true;                // venia por debajo y la atraveso de un salto (hueco)
       abajo = c.close < bot;
       if (!tocada) continue;
-      /* Estrategia 1 es "al alza": solo cuenta la salida por ARRIBA de la zona (la de la baja es la estrategia 2).
-         Si el cierre sale por abajo, la zona tiene que volver a tocarse. */
       if (c.close > top) { S1.nuevo = 'alcista'; S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
-      if (c.close < bot) tocada = false;
+      if (c.close < bot) tocada = false;                        // salio por abajo: la zona tiene que volver a tocarse
     }
   }
-  const alza = S1.nuevo === 'alcista';
-  if (S1.rotura && !S1.confirm) {
+  if (S1.rotura) {
+    /* CONFIRMACION: vela verde que CRUZA la media de 20 y cierra por encima (venia de abajo).
+       Se queda con la MAS RECIENTE, incluida la que se esta formando ahora mismo. El cruce
+       puede darse un poco ANTES de la ruptura (la media va retrasada): se mira desde 14 velas
+       antes del detonante. El momento en que "se cumple la hora" es el ULTIMO de los dos
+       hechos (ruptura o cruce) y de ahi cuenta el tiempo perdido. */
     const m = (i) => (ma20[i] && ma20[i].value);
-    for (let i = Math.max(S1.rotura.i, 1); i < n; i++) {
+    let best = -1, nivel = null;
+    for (let i = Math.max(S1.rotura.i - 14, 1); i < n; i++) {
       const c = velas[i], mi = m(i); if (mi == null) continue;
-      const color = alza ? c.close > c.open : c.close < c.open;        // vela del color del cambio
-      const cierraDelLado = alza ? c.close > mi : c.close < mi;        // cierra al otro lado de la media 20
-      if (!color || !cierraDelLado) continue;
-      // CRUCE REAL de la media en el tramo de la reversion: el precio venia del otro lado de la media
-      // en algun punto de las 30 velas previas a la ruptura (o entre la ruptura y esta vela). En una
-      // bajista la linea toca los maximos (por encima de la media), asi que el cruce suele ocurrir
-      // ANTES de romper la linea; lo que no se acepta es que el precio llevara todo ese tramo del
-      // lado correcto sin haber cruzado nunca.
-      let cruzo = false;
-      for (let j = Math.max(1, S1.rotura.i - 30); j <= i && !cruzo; j++) { const mj = m(j), pj = velas[j - 1], mjp = m(j - 1); if (mj == null) continue; if (alza ? (velas[j].open <= mj || velas[j].low <= mj || (mjp != null && pj.close <= mjp)) : (velas[j].open >= mj || velas[j].high >= mj || (mjp != null && pj.close >= mjp))) cruzo = true; }
-      if (!cruzo) continue;
-      S1.confirm = { time: c.time, i, high: c.high, low: c.low }; S1.confirmAt = Date.now(); S1.fase = 'confirmada'; break;
+      if (!(c.close > c.open && c.close > mi)) continue;
+      /* Cruce real y RECIENTE: esta vela abre o pincha por debajo de la media, o alguna de las dos
+         anteriores cerro por debajo (el cruce pudo darse en una vela roja y confirmarse en la verde). */
+      let cruza = c.open <= mi || c.low <= mi;
+      for (let j = i - 1; j >= Math.max(1, i - 2) && !cruza; j--) { const mj = m(j); if (mj != null && velas[j].close <= mj) cruza = true; }
+      if (!cruza) continue;
+      best = i; nivel = mi;
+    }
+    if (best < 0) {
+      if (S1.confirm) { S1.confirm = null; S1.confirmAt = null; S1.entrada = null; }
+      S1.fase = 'rotura';
+    } else {
+      const c = velas[best], iR = S1.rotura.i, ahora = Date.now();
+      const tC = best === n - 1 ? ahora : (c.time + 3600) * 1000, tR = iR === n - 1 ? ahora : (velas[iR].time + 3600) * 1000;
+      const ultimoEsRotura = iR > best;                                   // el hecho mas reciente
+      const live = ultimoEsRotura ? iR === n - 1 : best === n - 1;
+      const evT = ultimoEsRotura ? velas[iR].time : c.time, evNivel = ultimoEsRotura ? S1.rotura.price : nivel;
+      if (!S1.confirm || S1.confirm.time !== c.time || S1.confirm.evT !== evT) {
+        S1.confirm = { time: c.time, i: best, high: c.high, low: c.low, live, nivel, evT, evNivel };
+        S1.confirmAt = Math.max(tC, tR);
+        S1.card.pos = null; S1.card.min = false; S1.card.anim = null;
+      } else { Object.assign(S1.confirm, { i: best, high: c.high, low: c.low, live, nivel, evNivel }); if (live) S1.confirmAt = Math.min(S1.confirmAt, ahora); }
+      S1.fase = 'confirmada';
     }
   }
   return S1.fase;
@@ -150,7 +192,7 @@ export function s1Evaluar(velas, ma20, tf) {
 /* Segundos de tiempo perdido desde la confirmacion mientras se sigue en 1h (tope 1h). */
 export function s1TiempoPerdido(tf) {
   if (S1.fase !== 'confirmada' || tf !== '1h' || !S1.confirmAt) return null;
-  return Math.min(3599, Math.floor((Date.now() - S1.confirmAt) / 1000));
+  return Math.max(0, Math.min(3599, Math.floor((Date.now() - S1.confirmAt) / 1000)));
 }
 
 /* ── ZONA LIMPIA: donde poner un rotulo sin tapar el precio (mide velas y media 20 en ±130px). */
@@ -204,6 +246,7 @@ function geometria(velas, chart, serie, x1) {
   const xE = x1, yE = yA + k * (xE - xA);              // SALIDA: borde derecho (hacia el infinito)
   if (L.band == null) { let b = 9; try { const h = Math.abs(Y(velas[iB].high) - Y(velas[iB].low)); if (isFinite(h)) b = Math.max(6, Math.min(16, h * 0.6)); } catch (_) {} L.band = b; }
   const hxA = Math.max(10, xA), hyA = yA + k * (hxA - xA);
+  try { const p0 = serie.coordinateToPrice(yA), p1 = serie.coordinateToPrice(yA + L.band); if (p0 != null && p1 != null && isFinite(p0 - p1)) S1._bandP = Math.abs(p0 - p1); } catch (_) {}
   return { xA, yA, xE, yE, k, band: L.band, iA, hxA, hyA };
 }
 
@@ -264,7 +307,8 @@ export function s1DragEnd(velas) {
   const era = S1.drag.tipo; S1.drag = null; const L = S1.linea;
   if (era === 'card' || !L) return true;
   const pts = puntosTocados(velas, L); if (pts.length) L.ptsT = pts;
-  if (S1.tfLinea === '1h' && S1.fase !== 'confirmada') { S1.rotura = null; S1.confirm = null; S1.nuevo = null; S1.fase = 'linea'; }
+  /* La zona cambio de sitio: el procedimiento se vuelve a leer sobre la zona nueva. */
+  if (S1.tfLinea === '1h') { S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1.nuevo = null; S1.fase = 'linea'; S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; }
   return true;
 }
 
@@ -343,7 +387,7 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
       g.fillStyle = `rgba(${cb},${capOn ? .22 : .13})`; redondeado(g, cx0, cy0, cwt, ch, r); g.fill();
       g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; redondeado(g, cx0 + 2, cy0 + 2, cwt - 4, ch - 4, Math.max(2, r - 2)); g.stroke();
       // recuadro
-      const eyebrow = 'CONFIRMATION', t1 = alz ? 'Bullish confirmation candle' : 'Bearish confirmation candle', t2 = 'Formed after the break, conditions met', t3 = 'Go to 15m now to validate';
+      const eyebrow = 'CONFIRMATION', t1 = alz ? 'Bullish confirmation candle' : 'Bearish confirmation candle', t2 = S1.confirm.live ? 'Forming right now, conditions showing' : 'Every hourly condition is met', t3 = 'Go to 15m now to validate';
       g.font = 'bold 10.5px "IBM Plex Mono",monospace'; const w1 = g.measureText(t1).width;
       g.font = '9.5px "IBM Plex Mono",monospace'; const w2 = Math.max(g.measureText(t2).width, g.measureText(t3).width);
       const w = Math.max(w1, w2) + 44, h = 58;
@@ -410,7 +454,9 @@ export function s1Mensaje(sym) {
     leyendo:       { escena: 'vigilar', prox: .15, t: ['Reading the tape', 'Leyendo el precio'], x: [`Give me a moment to read ${sym} on the hour.`, `Dame un momento para leer ${sym} en la hora.`], d: ['Hold on.', 'Espera.'] },
     linea:         { escena: 'vigilar', prox: .25, t: ['Hour · 2 conditions to go', 'Hora · faltan 2 condiciones'], x: [`We are mid procedure on ${sym}. Two conditions on the hour still have to show up before this is anything. I will tell you as each one lands. Probability 25%.`, `Estamos a mitad del procedimiento en ${sym}. Faltan dos condiciones en la hora antes de que esto sea algo. Te aviso según caiga cada una. Probabilidad 25%.`], d: ['Wait. Nothing to do yet.', 'Espera. Nada que hacer todavía.'] },
     rotura:        { escena: 'cerca', prox: .5, t: ['Hour · 1 condition to go', 'Hora · falta 1 condición'], x: [`First trigger on ${sym}. One condition left on the hour; it is not an entry yet. Probability 50%.`, `Primer detonante en ${sym}. Falta una condición en la hora; aún no es entrada. Probabilidad 50%.`], d: ['Stay sharp. Do not act yet.', 'Atento. No actúes todavía.'] },
-    confirmada:    { escena: 'listo', prox: .8, t: ['Hour complete · last step on 15m', 'Hora completa · último paso en 15m'], x: [`All conditions on the hour are met on ${sym}, exactly as you see on the chart. One step left: switch to 15m and validate it there. Every second counts.`, `Todas las condiciones de la hora están cumplidas en ${sym}, tal como lo ves en la gráfica. Falta un paso: cambia a 15m y valídalo allí. Cada segundo cuenta.`], d: ['Switch to 15m now.', 'Cambia a 15m ahora.'] },
+    confirmada:    (S1.confirm && S1.confirm.live)
+      ? { escena: 'listo', prox: .8, t: ['Hour complete · forming right now', 'Hora completa · se está formando ahora'], x: [`Every condition on the hour is showing on ${sym} on the candle forming right now, exactly as you see on the chart. One step left: switch to 15m and validate it there. Every second counts.`, `Todas las condiciones de la hora se están dando en ${sym} en la vela que se forma ahora mismo, tal como lo ves en la gráfica. Falta un paso: cambia a 15m y valídalo allí. Cada segundo cuenta.`], d: ['Switch to 15m now.', 'Cambia a 15m ahora.'] }
+      : { escena: 'listo', prox: .8, t: ['Hour complete · last step on 15m', 'Hora completa · último paso en 15m'], x: [`All conditions on the hour are met on ${sym}, exactly as you see on the chart. One step left: switch to 15m and validate it there. Every second counts.`, `Todas las condiciones de la hora están cumplidas en ${sym}, tal como lo ves en la gráfica. Falta un paso: cambia a 15m y valídalo allí. Cada segundo cuenta.`], d: ['Switch to 15m now.', 'Cambia a 15m ahora.'] },
     noCorresponde: { escena: 'vigilar', prox: .55, t: ['15m does not line up yet', '15m no corresponde aún'], x: [`The hour is done, but 15m on ${sym} does not line up with it yet. Do not force it; wait for 15m to agree.`, `La hora está hecha, pero 15m en ${sym} todavía no corresponde. No lo fuerces; espera a que 15m coincida.`], d: ['Wait for 15m to agree.', 'Espera a que 15m coincida.'] },
     valida:        { escena: 'entra', prox: 1, t: [`Validated · ${pos}`, `Validado · ${pos}`], x: [`15m lines up with the hour on ${sym}. Every condition is met. This is your ${pos}: take the ${lado} now.`, `15m corresponde con la hora en ${sym}. Todas las condiciones están cumplidas. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
   };
