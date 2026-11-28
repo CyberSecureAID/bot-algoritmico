@@ -475,44 +475,45 @@ function aplicarVisibilidad() {
   }
   // Panel de indicadores del cliente: lo que el usuario elige GANA sobre el default de la estrategia.
   // (La iluminacion del VWAP Pro ya recorre toda linea visible, asi que al encender una, se ilumina.)
-  for (const gid of ['ma2040', 'ma100200', 'bb']) {
-    if (S.indU[gid] == null) continue;
-    indGrupoKeys(gid).forEach((k) => set(S.ind[k], S.indU[gid]));
+  for (const id of ['ma20', 'ma40', 'ma100', 'ma200', 'bb']) {
+    if (S.indU[id] == null) continue;
+    indKeys(id).forEach((k) => set(S.ind[k], S.indU[id]));
   }
   const ib = $('cat-indbtn'); if (ib) ib.classList.toggle('on', indAlgunoVisible());
 }
-/* Series que controla cada toggle del cliente. En E1 la media de 20 es el CENTRO de la
-   estrategia (siempre visible): el toggle "MA 20/40" añade/quita la 40; en las demas, ambas. */
-function indGrupoKeys(gid) {
-  if (gid === 'ma2040') return esS1() ? ['ma40'] : ['ma20', 'ma40'];
-  if (gid === 'ma100200') return ['ma100', 'ma200'];
-  if (gid === 'bb') return esS1() ? ['bbA', 'bbB'] : ['bbA', 'bbM', 'bbB'];
+/* Series que controla cada indicador del panel (individuales, para poder quitar la MA 20 sola). */
+function indKeys(id) {
+  if (id === 'bb') return esS1() ? ['bbA', 'bbB'] : ['bbA', 'bbM', 'bbB'];
+  if (id === 'ma20' || id === 'ma40' || id === 'ma100' || id === 'ma200') return [id];
   return [];
 }
 const indVisible = (k) => { try { return S.ind[k] && S.ind[k].options().visible !== false; } catch (_) { return false; } };
-const indGrupoOn = (gid) => gid === 'trend' ? !(S1.estilo && S1.estilo.oculto) : indGrupoKeys(gid).every((k) => indVisible(k));
+const indOn = (id) => id === 'trend' ? !(S1.estilo && S1.estilo.oculto) : indKeys(id).every((k) => indVisible(k));
 const indAlgunoVisible = () => indVisible('ma40') || indVisible('ma100') || indVisible('ma200');
 /* Menu de indicadores (estilo Multichart): los que usa el cliente. Toca y se enciende/apaga. */
 function menuIndicadores() {
   if ($('cat-indmenu')) { cerrarMenus(); return; }
   cerrarMenus();
-  const defs = [
-    { id: 'ma2040', nom: 'MA 20 / 40', sub: 'Short-term trend', dots: ['#E8B84B', '#49b6ff'] },
-    { id: 'ma100200', nom: 'MA 100 / 200', sub: 'Long-term trend', dots: ['#8f7cf0', '#ff8fbf'] },
-    { id: 'bb', nom: 'Bollinger (20)', sub: 'Volatility · midpoint', dots: ['#7e96c8'] }
+  const secs = [
+    ['Moving averages', [
+      { id: 'ma20', nom: 'MA 20', dot: '#E8B84B' }, { id: 'ma40', nom: 'MA 40', dot: '#49b6ff' },
+      { id: 'ma100', nom: 'MA 100', dot: '#8f7cf0' }, { id: 'ma200', nom: 'MA 200', dot: '#ff8fbf' }
+    ]],
+    ['Bands', [{ id: 'bb', nom: 'Bollinger (20)', dot: '#7e96c8' }]]
   ];
-  if (esS1()) defs.push({ id: 'trend', nom: 'Trend zone', sub: 'Auto · strategy line', dots: [(S1.estilo && S1.estilo.rgb) ? `rgb(${S1.estilo.rgb})` : '#2bf59e'] });
+  if (esS1()) secs.push(['Strategy', [{ id: 'trend', nom: 'Trend zone', dot: (S1.estilo && S1.estilo.rgb) ? `rgb(${S1.estilo.rgb})` : '#2bf59e' }]]);
   const m = document.createElement('div'); m.id = 'cat-indmenu';
-  m.innerHTML = defs.map((d) => `<button type="button" class="cat-irow ${indGrupoOn(d.id) ? 'on' : ''}" data-id="${d.id}">
-      <span class="cat-idots">${d.dots.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
-      <span class="cat-itxt"><b>${d.nom}</b><em>${d.sub}</em></span><span class="cat-ick">${IC.check || '✓'}</span></button>`).join('');
+  m.innerHTML = `<div class="cat-ihdr">Indicators</div>` + secs.map(([lbl, rows]) =>
+    `<div class="cat-isec">${lbl}</div>` + rows.map((d) => `<button type="button" class="cat-irow ${indOn(d.id) ? 'on' : ''}" data-id="${d.id}">
+      <i class="cat-idot" style="background:${d.dot}"></i><span class="cat-iname">${d.nom}</span><span class="cat-isw"><i></i></span></button>`).join('')
+  ).join('');
   document.body.appendChild(m);
   const r = $('cat-indbtn').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.querySelectorAll('.cat-irow').forEach((b) => b.onclick = (e) => {
-    e.stopPropagation(); const gid = b.getAttribute('data-id'); const on = !indGrupoOn(gid);
-    if (gid === 'trend') { if (S1.estilo) S1.estilo.oculto = !on; }
-    else { S.indU[gid] = on; aplicarVisibilidad(); }
-    b.classList.toggle('on', indGrupoOn(gid));
+    e.stopPropagation(); const id = b.getAttribute('data-id'); const on = !indOn(id);
+    if (id === 'trend') { if (S1.estilo) S1.estilo.oculto = !on; }
+    else { S.indU[id] = on; aplicarVisibilidad(); }
+    b.classList.toggle('on', indOn(id));
   });
   setTimeout(() => document.addEventListener('click', function cl(ev) { const sel = $('cat-indbtn'); if (!m.contains(ev.target) && sel && !sel.contains(ev.target)) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
 }
@@ -568,7 +569,7 @@ function pintarSetbar(bar, target) {
   bar.querySelectorAll('[data-k]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.bbCfg.k = Math.max(1, Math.min(4, +(S.bbCfg.k + (+b.dataset.k)).toFixed(1))); recalc(); pintarSetbar(bar, target); });
   const cb = bar.querySelector('[data-a="color"]'); if (cb) cb.onclick = (e) => { e.stopPropagation(); setbarColorPop(cb, target, bar); };
   const del = bar.querySelector('[data-a="del"]'); if (del) del.onclick = (e) => { e.stopPropagation();
-    if (esTrend) { if (S1.estilo) S1.estilo.oculto = true; } else if (esBB) { S.indU.bb = false; aplicarVisibilidad(); } else { S.indU[target === 'ma40' || target === 'ma20' ? 'ma2040' : 'ma100200'] = false; aplicarVisibilidad(); }
+    if (esTrend) { if (S1.estilo) S1.estilo.oculto = true; } else if (esBB) { S.indU.bb = false; aplicarVisibilidad(); } else { S.indU[target] = false; aplicarVisibilidad(); }
     cerrarSetbar(); };
 }
 function setbarColorPop(anchor, target, bar) {
@@ -859,17 +860,18 @@ function estilos() {
   .cat-indbtn .cat-chev{font-style:normal;color:#7c868f;font-size:10px}
   .cat-indbtn:hover{border-color:#C9A84B;color:#eaecef}
   .cat-indbtn.on{border-color:#C9A84B;color:#E8B84B;background:rgba(232,184,75,.1)}
-  #cat-indmenu{position:fixed;z-index:12000;background:#12161c;border:1px solid #2b3139;border-radius:14px;padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:5px;min-width:238px;animation:catTfMenu .16s ease}
-  #cat-indmenu .cat-irow{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;border:1px solid #242c35;background:rgba(255,255,255,.015);color:#eaecef;cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-  #cat-indmenu .cat-irow:hover{border-color:#3a424c;background:rgba(255,255,255,.05)}
-  #cat-indmenu .cat-irow.on{border-color:#E8B84B;background:rgba(232,184,75,.1)}
-  #cat-indmenu .cat-idots{display:inline-flex;gap:3px;flex:0 0 auto}
-  #cat-indmenu .cat-idots i{width:10px;height:10px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-  #cat-indmenu .cat-itxt{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
-  #cat-indmenu .cat-itxt b{font-size:13px;font-weight:700}
-  #cat-indmenu .cat-itxt em{font-style:normal;font-size:10.5px;color:#8b95a1}
-  #cat-indmenu .cat-ick{opacity:0;color:#E8B84B;font-weight:900;font-size:13px;flex:0 0 auto}
-  #cat-indmenu .cat-irow.on .cat-ick{opacity:1}
+  #cat-indmenu{position:fixed;z-index:12000;background:linear-gradient(180deg,#141922,#0d1117);border:1px solid #28303a;border-radius:15px;padding:7px;box-shadow:0 20px 50px rgba(0,0,0,.66);display:flex;flex-direction:column;gap:1px;width:232px;animation:catTfMenu .16s ease}
+  #cat-indmenu .cat-ihdr{font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:13.5px;color:#eaecef;padding:5px 8px 3px}
+  #cat-indmenu .cat-isec{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1.3px;text-transform:uppercase;color:#616b76;padding:9px 8px 4px}
+  #cat-indmenu .cat-irow{display:flex;align-items:center;gap:11px;width:100%;padding:8px 9px;border-radius:9px;border:none;background:transparent;color:#cdd4dc;cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',system-ui,sans-serif;transition:background .13s}
+  #cat-indmenu .cat-irow:hover{background:rgba(255,255,255,.05)}
+  #cat-indmenu .cat-idot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 7px currentColor}
+  #cat-indmenu .cat-iname{flex:1;font-size:13px;font-weight:600;white-space:nowrap}
+  #cat-indmenu .cat-isw{width:34px;height:19px;border-radius:19px;background:#2b333d;flex:0 0 auto;position:relative;transition:background .17s;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+  #cat-indmenu .cat-isw i{position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#8b95a1;transition:left .17s,background .17s;box-shadow:0 1px 2px rgba(0,0,0,.5)}
+  #cat-indmenu .cat-irow.on .cat-iname{color:#fff}
+  #cat-indmenu .cat-irow.on .cat-isw{background:linear-gradient(180deg,#f7db8d,#E8B84B 60%,#c79426)}
+  #cat-indmenu .cat-irow.on .cat-isw i{left:17px;background:#2a1c00}
   .cat-pxbox{display:flex;flex-direction:column;justify-content:center;line-height:1.1;margin-left:2px;flex:none}
   .cat-px{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px}
   .cat-chg{font-family:'IBM Plex Mono',monospace;font-size:11px}.cat-chg.up{color:#2ee86a}.cat-chg.dn{color:#ff5b6e}
