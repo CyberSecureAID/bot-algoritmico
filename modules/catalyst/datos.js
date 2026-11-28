@@ -55,6 +55,8 @@ export const ACTIVOS = [
    interfaz pinta el monograma, asi nunca queda una imagen rota. */
 export const logoDe = (a) => a && a.s ? `https://financialmodelingprep.com/image-stock/${a.s}.png` : '';
 export const logoAlt = (a) => a && a.s ? `https://assets.parqet.com/logos/symbol/${a.s}?format=png&size=80` : '';
+/* Tercera fuente, por DOMINIO de la empresa/emisor (cubre QQQ, BA, DIS... cuando las dos anteriores no lo tienen). */
+export const logoDom = (a) => a && a.dom ? `https://logo.clearbit.com/${a.dom}?size=80` : '';
 
 function leerCache(key) { try { const o = JSON.parse(sessionStorage.getItem(key) || localStorage.getItem(key) || 'null'); return o; } catch (_) { return null; } }
 function guardarCache(key, velas, tf) {

@@ -31,7 +31,7 @@ const aMotor = (velas) => velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l
 const idxDe = (velas, t) => { let lo = 0, hi = velas.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].time === t) return m; if (velas[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 
 export function s1Reset() {
-  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null });
+  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null });
   if (S1._anim) cancelAnimationFrame(S1._anim); S1._anim = null;
 }
 
@@ -58,6 +58,7 @@ export function s1Cargar(velas, tf, sym, ma20) {
   if (S1._sym !== sym) { s1Reset(); S1._sym = sym; }
   const v = aMotor(velas);
   const atr = calcularATR(v), zz = swings(v, atr), tnd = tendencia(v, zz);
+  S1._atr = atr;
   // Solo pivotes CONFIRMADOS: el extremo en curso puede ser la propia vela que rompe.
   const zzC = { ...zz, altos: zz.altos.filter((p) => !p.enCurso), bajos: zz.bajos.filter((p) => !p.enCurso) };
   S1._piv = { altos: zzC.altos.map((p) => ({ t: velas[p.i].time, p: p.p })), bajos: zzC.bajos.map((p) => ({ t: velas[p.i].time, p: p.p })) };
@@ -68,13 +69,16 @@ export function s1Cargar(velas, tf, sym, ma20) {
   linea.ptsT = puntosTocados(velas, linea); if (linea.ptsT.length < 2) linea.ptsT = L.pts.map((p) => velas[p.i].time);
   if (tf === '1h') {
     if (S1.fase === 'confirmada' && S1.tfLinea === '1h') { /* ya confirmada: se conserva la linea congelada */ }
-    else { S1.linea = linea; S1.tfLinea = '1h'; S1.dir = L.tipo; S1.nuevo = L.tipo === 'bajista' ? 'alcista' : 'bajista'; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.fase = 'linea'; S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; animarTrazo(); }
+    else { S1.linea = linea; S1.tfLinea = '1h'; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1.fase = 'linea'; S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; animarTrazo(); }
   } else if (tf === '15m' && (S1.fase === 'confirmada' || S1.fase === 'valida' || S1.fase === 'noCorresponde')) {
     S1.linea = linea; S1.tfLinea = '15m';
     // 5. tendencia "totalmente" en la nueva direccion: zona del mismo tipo Y precio del lado correcto de su media 20
     const n = velas.length, m = ma20 && ma20[n - 1] && ma20[n - 1].value, c = velas[n - 1].close;
     const ladoOk = (m == null) ? true : (S1.nuevo === 'alcista' ? c > m : c < m);
     S1.fase = (L.tipo === S1.nuevo && ladoOk) ? 'valida' : 'noCorresponde';
+    // la ENTRADA va en el MISMO horario en que se cumplio en la hora: la vela de 15m que contiene ese momento
+    S1.entrada = null;
+    if (S1.fase === 'valida' && S1.confirm) { let k = -1; for (let i = 0; i < n; i++) { if (velas[i].time <= S1.confirm.time) k = i; else break; } if (k < 0) k = n - 1; const e = velas[k]; S1.entrada = { time: e.time, high: e.high, low: e.low, price: e.close }; }
     animarTrazo();
   } else {
     S1.linea = linea; S1.tfLinea = tf; animarTrazo();   // otra temporalidad: solo se muestra la linea
@@ -99,13 +103,27 @@ export function s1Evaluar(velas, ma20, tf) {
   const n = velas.length, iA = idxDe(velas, S1.linea.tA); if (iA < 0) return S1.fase;
   let iUlt = iA; S1.linea.ptsT.forEach((t) => { const i = idxDe(velas, t); if (i > iUlt) iUlt = i; });
   const desde = Math.max(iA + 1, iUlt + 1, 1);
-  const alza = S1.nuevo === 'alcista';
   if (!S1.rotura) {
+    /* DETONANTE y DIRECCION (regla unificada):
+       la zona es un limite. El precio tiene que LLEGAR a ella (tocarla o entrar en la banda) y el
+       lado por el que CIERRA al salir decide la direccion del cambio: por encima -> alcista (LONG),
+       por debajo -> bajista (SHORT). Cubre la diapositiva (linea bajista por arriba, el precio la
+       rompe hacia arriba -> LONG) y la linea alcista por debajo que el precio toca y respeta -> LONG,
+       con sus espejos. La banda (3 lineas) es la tolerancia que filtra mechas y picos. */
+    const tol = Math.max((S1._atr || 0) * 0.35, Math.abs(velas[n - 1].close) * 0.0008);
+    let tocada = false;
     for (let i = desde; i < n; i++) {
       const lv = s1Valor(velas, i); if (lv == null) continue; const c = velas[i];
-      if (alza ? c.close > lv : c.close < lv) { S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
+      const top = lv + tol, bot = lv - tol;
+      if (c.low <= top && c.high >= bot) tocada = true;         // el precio llego a la zona
+      if (!tocada) continue;
+      /* Estrategia 1 es "al alza": solo cuenta la salida por ARRIBA de la zona (la de la baja es la estrategia 2).
+         Si el cierre sale por abajo, la zona tiene que volver a tocarse. */
+      if (c.close > top) { S1.nuevo = 'alcista'; S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
+      if (c.close < bot) tocada = false;
     }
   }
+  const alza = S1.nuevo === 'alcista';
   if (S1.rotura && !S1.confirm) {
     const m = (i) => (ma20[i] && ma20[i].value);
     for (let i = Math.max(S1.rotura.i, 1); i < n; i++) {
@@ -147,6 +165,27 @@ export function zonaLimpia(velas, chart, serie, ma20, H, x1, tx, w, h, prefer) {
   const y = usaArriba ? Math.max(6, minY - 22 - h) : Math.min(H - EJE - h - 4, maxY + 22);
   const x = Math.max(6, Math.min(x1 - w - 6, tx - w / 2 + 44));
   return { x, y, arriba: usaArriba };
+}
+
+/* ── LADO LIMPIO: coloca un rotulo A UN LADO del punto (derecha si cabe, si no izquierda),
+   a la altura del punto si ese hueco esta libre de velas y media 20; si no, justo encima o
+   debajo de lo ocupado en esa franja. Devuelve {x, y, lado:'der'|'izq'}. */
+export function ladoLimpio(velas, chart, serie, ma20, H, x1, tx, ty, w, h) {
+  const ts = chart.timeScale(), EJE = 26, GAP = 58;
+  const ocupado = (x0, xw) => { let minY = H, maxY = 0; for (let i = 0; i < velas.length; i++) { let cx; try { cx = ts.logicalToCoordinate(i); } catch (_) { cx = null; } if (cx == null || cx < x0 - 6 || cx > x0 + xw + 6) continue; let yh, yl; try { yh = serie.priceToCoordinate(velas[i].high); yl = serie.priceToCoordinate(velas[i].low); } catch (_) { continue; } if (yh != null && yh < minY) minY = yh; if (yl != null && yl > maxY) maxY = yl; const m = ma20 && ma20[i] && ma20[i].value; if (m != null) { let ym; try { ym = serie.priceToCoordinate(m); } catch (_) { ym = null; } if (ym != null) { if (ym < minY) minY = ym; if (ym > maxY) maxY = ym; } } } return { minY, maxY }; };
+  const cands = [];
+  if (tx + GAP + w <= x1 - 6) cands.push({ x: tx + GAP, lado: 'der' });
+  if (tx - GAP - w >= 6) cands.push({ x: tx - GAP - w, lado: 'izq' });
+  if (!cands.length) cands.push({ x: Math.max(6, Math.min(x1 - w - 6, tx - w / 2)), lado: 'der' });
+  for (const c of cands) {
+    const o = ocupado(c.x, w), y0 = Math.max(6, Math.min(H - EJE - h - 4, ty - h / 2));
+    if (o.maxY < o.minY || y0 + h < o.minY - 8 || y0 > o.maxY + 8) return { x: c.x, y: y0, lado: c.lado };   // libre a la altura del punto
+    const arriba = o.minY - 14 - h, abajo = o.maxY + 14;
+    if (arriba >= 6 && (ty - (arriba + h) <= (abajo - ty) || abajo + h > H - EJE - 4)) return { x: c.x, y: arriba, lado: c.lado };
+    if (abajo + h <= H - EJE - 4) return { x: c.x, y: abajo, lado: c.lado };
+    if (arriba >= 6) return { x: c.x, y: arriba, lado: c.lado };
+  }
+  const z = zonaLimpia(velas, chart, serie, ma20, H, x1, tx, w, h, 'arriba'); return { x: z.x, y: z.y, lado: 'der' };
 }
 
 /* Geometria de la zona en pixeles (se guarda para la edicion). */
@@ -223,7 +262,7 @@ export function s1DragEnd(velas) {
   const era = S1.drag.tipo; S1.drag = null; const L = S1.linea;
   if (era === 'card' || !L) return true;
   const pts = puntosTocados(velas, L); if (pts.length) L.ptsT = pts;
-  if (S1.tfLinea === '1h' && S1.fase !== 'confirmada') { S1.rotura = null; S1.confirm = null; S1.fase = 'linea'; }
+  if (S1.tfLinea === '1h' && S1.fase !== 'confirmada') { S1.rotura = null; S1.confirm = null; S1.nuevo = null; S1.fase = 'linea'; }
   return true;
 }
 
@@ -308,7 +347,7 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
       const w = Math.max(w1, w2) + 44, h = 58;
       let bx, by;
       if (S1.card.pos) { bx = Math.max(2, Math.min(x1 - w - 2, S1.card.pos.x)); by = Math.max(2, Math.min(H - h - 2, S1.card.pos.y)); }
-      else { const z = zonaLimpia(velas, chart, serie, ma20, H, x1, x, w, h, alz ? 'arriba' : 'abajo'); bx = z.x; by = z.y; }
+      else { const z = ladoLimpio(velas, chart, serie, ma20, H, x1, x, (yH + yL) / 2, w, h); bx = z.x; by = z.y; }   // A UN LADO, no recto hacia arriba
       // animacion de minimizar (se encoge hacia la capsula) / restaurar (crece desde la capsula)
       let sc = 1, cxC = cx0 + cwt / 2, cyC = cy0 + ch / 2, ox = bx, oy = by, visible = !S1.card.min;
       const an = S1.card.anim;
@@ -321,9 +360,10 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
       if (visible) {
         // conector punteado: del extremo de la capsula al borde mas cercano del recuadro (NUNCA se suelta)
         const rect = { x: ox, y: oy, w: w * sc, h: h * sc };
-        const arriba = rect.y + rect.h <= cy0, abajo = rect.y >= cy0 + ch;
-        const ax = x, ay = arriba ? cy0 : (abajo ? cy0 + ch : cy0 + ch / 2);
-        const ex = Math.max(rect.x, Math.min(rect.x + rect.w, ax)), ey = arriba ? rect.y + rect.h : (abajo ? rect.y : rect.y + rect.h / 2);
+        const der = rect.x >= cx0 + cwt, izq = rect.x + rect.w <= cx0, arriba = !der && !izq && rect.y + rect.h <= cy0, abajo = !der && !izq && rect.y >= cy0 + ch;
+        const ax = der ? cx0 + cwt : (izq ? cx0 : x), ay = (der || izq) ? cy0 + ch / 2 : (arriba ? cy0 : (abajo ? cy0 + ch : cy0 + ch / 2));
+        const ex = der ? rect.x : (izq ? rect.x + rect.w : Math.max(rect.x, Math.min(rect.x + rect.w, ax)));
+        const ey = (der || izq) ? Math.max(rect.y, Math.min(rect.y + rect.h, ay)) : (arriba ? rect.y + rect.h : (abajo ? rect.y : rect.y + rect.h / 2));
         g.strokeStyle = `rgba(${cb},.75)`; g.setLineDash([3, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);
         g.fillStyle = `rgb(${cb})`; g.beginPath(); g.arc(ax, ay, 2.5, 0, 6.2832); g.fill();
         g.save(); g.translate(ox, oy); g.scale(sc, sc); g.globalAlpha = Math.min(1, 0.25 + sc);
@@ -342,6 +382,20 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
       }
     }
   }
+  // ── ENTRADA (15m validado): la vela del MISMO horario en que se cumplio la hora, encapsulada
+  S1._capEntrada = null;
+  if (S1.entrada && S1.tfLinea === '15m' && S1.fase === 'valida') {
+    const x = X(S1.entrada.time), yH = Y(S1.entrada.high), yL = Y(S1.entrada.low);
+    if (x != null && yH != null && yL != null) {
+      const cb = S1.nuevo === 'alcista' ? '46,232,106' : '255,91,110';
+      let bs = 7; try { bs = ts.options().barSpacing || 7; } catch (_) {}
+      const cw = Math.max(12, bs * 1.1), pad = 7, cx0 = x - cw / 2 - pad, cy0 = yH - pad, cwt = cw + pad * 2, ch = (yL - yH) + pad * 2, r = cwt / 2;
+      S1._capEntrada = { x: cx0, y: cy0, w: cwt, h: ch, cx: x, cy: (yH + yL) / 2 };
+      g.save(); g.shadowColor = `rgba(${cb},.85)`; g.shadowBlur = 18; g.strokeStyle = `rgba(${cb},.95)`; g.lineWidth = 1.8; redondeado(g, cx0, cy0, cwt, ch, r); g.stroke(); g.restore();
+      g.fillStyle = `rgba(${cb},.16)`; redondeado(g, cx0, cy0, cwt, ch, r); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; redondeado(g, cx0 + 2, cy0 + 2, cwt - 4, ch - 4, Math.max(2, r - 2)); g.stroke();
+    }
+  }
   g.restore();
 }
 function redondeado(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
@@ -349,7 +403,7 @@ function redondeado(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lin
 /* ── El analista: coherente con lo que se ve. Dice que hacer, cuantas condiciones faltan
    (sin nombrarlas) y en que punto del procedimiento va. */
 export function s1Mensaje(sym) {
-  const alz = S1.nuevo === 'alcista', lado = alz ? 'call' : 'put', pos = alz ? 'LONG' : 'SHORT';
+  const alz = S1.nuevo === 'alcista', lado = (S1.nuevo == null || alz) ? 'call' : 'put', pos = alz ? 'LONG' : 'SHORT';
   const M = {
     leyendo:       { escena: 'vigilar', prox: .15, t: ['Reading the tape', 'Leyendo el precio'], x: [`Give me a moment to read ${sym} on the hour.`, `Dame un momento para leer ${sym} en la hora.`], d: ['Hold on.', 'Espera.'] },
     linea:         { escena: 'vigilar', prox: .25, t: ['Hour · 2 conditions to go', 'Hora · faltan 2 condiciones'], x: [`We are mid procedure on ${sym}. Two conditions on the hour still have to show up before this is anything. I will tell you as each one lands. Probability 25%.`, `Estamos a mitad del procedimiento en ${sym}. Faltan dos condiciones en la hora antes de que esto sea algo. Te aviso según caiga cada una. Probabilidad 25%.`], d: ['Wait. Nothing to do yet.', 'Espera. Nada que hacer todavía.'] },
@@ -359,5 +413,5 @@ export function s1Mensaje(sym) {
     valida:        { escena: 'entra', prox: 1, t: [`Validated · ${pos}`, `Validado · ${pos}`], x: [`15m lines up with the hour on ${sym}. Every condition is met. This is your ${pos}: take the ${lado} now.`, `15m corresponde con la hora en ${sym}. Todas las condiciones están cumplidas. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
   };
   const m = M[S1.fase] || M.leyendo;
-  return { escena: m.escena, prox: m.prox, lado, nivel: null, titulo: { en: m.t[0], es: m.t[1] }, txt: { en: m.x[0], es: m.x[1] }, hacer: { en: m.d[0], es: m.d[1] } };
+  return { escena: m.escena, prox: m.prox, lado, nivel: null, entrada: (S1.fase === 'valida' && S1.entrada) ? S1.entrada : null, titulo: { en: m.t[0], es: m.t[1] }, txt: { en: m.x[0], es: m.x[1] }, hacer: { en: m.d[0], es: m.d[1] } };
 }
