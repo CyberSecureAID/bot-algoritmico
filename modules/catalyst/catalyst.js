@@ -11,7 +11,7 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=10';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=11';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 import * as D from './datos.js?v=8';
 import { enviarSenal } from './correo.js?v=3';
@@ -37,7 +37,7 @@ const IC = {
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
 const TFS = [{ id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '1D', n: '1D' }, { id: '48h', n: '48H' }, { id: '1W', n: '1W' }];
-const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null };
+const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, bbCfg: { period: 20, k: 2, col: null, grosor: null, oculto: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
@@ -182,7 +182,7 @@ function pintarStrat() {
   $('cat-strat').querySelectorAll('.cat-sx').forEach((b) => b.onclick = () => {
     S.estr = porId(b.getAttribute('data-id'));
     s1Reset();                                      // cada estrategia arranca limpia
-    S.indU = {};                                    // los indicadores elegidos vuelven al default de la estrategia
+    S.indU = {}; cerrarSetbar();                                    // los indicadores elegidos vuelven al default de la estrategia
     if (S.estr.tfEntrada) { S.tf = S.estr.tfEntrada; pintarTfs(); }
     S.feed = []; S.lastKey = ''; pintarStrat(); cargar();
   });
@@ -237,10 +237,24 @@ async function montarChart() {
   wrap.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    S._downHv = s1Hover(x, y); S._downXY = { x, y }; S._moved = false;
     if (s1DragStart(x, y, S.chart, S.serie, S.velas)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
-  window.addEventListener('mousemove', (e) => { if (!S1.drag) return; const r = wrap.getBoundingClientRect(); s1DragMove(e.clientX - r.left, e.clientY - r.top, S.chart, S.serie, S.velas); });
-  window.addEventListener('mouseup', () => { if (!S1.drag) return; s1DragEnd(S.velas); s1Evaluar(S.velas, S._r20, S.tf); empujarFeed(); pintarAnalista(); actualizarEntrada(); });
+  window.addEventListener('mousemove', (e) => { if (!S1.drag) return; const r = wrap.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; if (S._downXY && Math.hypot(x - S._downXY.x, y - S._downXY.y) > 3) S._moved = true; s1DragMove(x, y, S.chart, S.serie, S.velas); });
+  window.addEventListener('mouseup', () => {
+    if (!S1.drag) return; const hv = S._downHv; s1DragEnd(S.velas); s1Evaluar(S.velas, S._r20, S.tf); empujarFeed(); pintarAnalista(); actualizarEntrada();
+    // clic (sin arrastre) sobre la linea de tendencia -> barra de ajustes
+    if (!S._moved && (hv === 'borde' || hv === 'banda' || hv === 'A' || hv === 'E')) abrirSetbar('trend');
+  });
+  // clic sobre la linea de un indicador (Bollinger, MAs) -> su barra de ajustes
+  wrap.addEventListener('click', (e) => {
+    if (!esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
+    const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (s1Hover(x, y)) return;                              // la zona la maneja el mouseup de arriba
+    const h = hitIndicador(x, y); if (!h) return;
+    if (h.key === 'bbA' || h.key === 'bbB') abrirSetbar('bb');
+    else if (['ma20', 'ma40', 'ma100', 'ma200'].includes(h.key)) abrirSetbar(h.key);
+  });
   // (la leyenda OHLC al pasar el cursor se quito: obstruia y su sitio es para el boton de indicadores)
   // boton "volver al presente"
   try { chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { const b = $('cat-present'); if (!b || !r) return; const n = S.velas.length; b.style.display = (r.to < n - 2) ? 'grid' : 'none'; }); } catch (_) {}
@@ -400,7 +414,7 @@ function recalc() {
   S.ind.ma20.setData(m20); S.ind.ma40.setData(cl(r40));
   S.ind.ma100.setData(cl(r100)); S.ind.ma200.setData(cl(r200));
   S._ma20 = m20.length ? m20[m20.length - 1].value : null;
-  const bb = bollinger(v, 20, 2);
+  const bb = bollinger(v, S.bbCfg.period || 20, S.bbCfg.k || 2);
   S.ind.bbA.setData(cl(bb.alta)); S.ind.bbM.setData(cl(bb.media)); S.ind.bbB.setData(cl(bb.baja));
   const tr = lineaTendencia(v, S.estr.lado === 'call');
   try { S.ind.trend.setData(cl(tr)); } catch (_) {}
@@ -438,7 +452,16 @@ function aplicarVisibilidad() {
   // En la estrategia 1 la central de Bollinger ES la media de 20 (ya pintada en dorado): no se
   // duplica, y las bandas van finas y suaves para que la media mande.
   set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb && !esS1()); set(S.ind.bbB, cfg.bb);
-  try { const sub = esS1(); S.ind.bbA.applyOptions({ lineWidth: sub ? 1 : 2, color: sub ? 'rgba(120,150,200,.45)' : 'rgba(120,150,200,.6)' }); S.ind.bbB.applyOptions({ lineWidth: sub ? 1 : 2, color: sub ? 'rgba(120,150,200,.45)' : 'rgba(120,150,200,.6)' }); } catch (_) {}
+  try {
+    const sub = esS1(); const bcol = S.bbCfg.col || (sub ? 'rgba(120,150,200,.45)' : 'rgba(120,150,200,.6)'); const bw = S.bbCfg.grosor || (sub ? 1 : 2);
+    S.ind.bbA.applyOptions({ lineWidth: bw, color: bcol }); S.ind.bbB.applyOptions({ lineWidth: bw, color: bcol });
+    if (S.bbCfg.col) S.ind.bbM.applyOptions({ color: S.bbCfg.col });
+  } catch (_) {}
+  // estilos por indicador (barra de ajustes al hacer clic en su linea)
+  for (const key of ['ma20', 'ma40', 'ma100', 'ma200']) {
+    const c = S.maCfg[key]; if (!c || !S.ind[key]) continue;
+    try { S.ind[key].applyOptions(Object.assign({}, c.col ? { color: c.col } : {}, c.grosor ? { lineWidth: c.grosor } : {})); } catch (_) {}
+  }
   set(S.ind.trend, cfg.trend && !esS1());          // en la estrategia 1 la linea la traza su motor (fx)
   // Worden Stochastics: SOLO en Efecto iman (es su confirmacion de compra). En el
   // resto se quita su panel para que la grafica de precio ocupe todo el alto, en
@@ -467,7 +490,7 @@ function indGrupoKeys(gid) {
   return [];
 }
 const indVisible = (k) => { try { return S.ind[k] && S.ind[k].options().visible !== false; } catch (_) { return false; } };
-const indGrupoOn = (gid) => indGrupoKeys(gid).every((k) => indVisible(k));
+const indGrupoOn = (gid) => gid === 'trend' ? !(S1.estilo && S1.estilo.oculto) : indGrupoKeys(gid).every((k) => indVisible(k));
 const indAlgunoVisible = () => indVisible('ma40') || indVisible('ma100') || indVisible('ma200');
 /* Menu de indicadores (estilo Multichart): los que usa el cliente. Toca y se enciende/apaga. */
 function menuIndicadores() {
@@ -478,6 +501,7 @@ function menuIndicadores() {
     { id: 'ma100200', nom: 'MA 100 / 200', sub: 'Long-term trend', dots: ['#8f7cf0', '#ff8fbf'] },
     { id: 'bb', nom: 'Bollinger (20)', sub: 'Volatility · midpoint', dots: ['#7e96c8'] }
   ];
+  if (esS1()) defs.push({ id: 'trend', nom: 'Trend zone', sub: 'Auto · strategy line', dots: [(S1.estilo && S1.estilo.rgb) ? `rgb(${S1.estilo.rgb})` : '#2bf59e'] });
   const m = document.createElement('div'); m.id = 'cat-indmenu';
   m.innerHTML = defs.map((d) => `<button type="button" class="cat-irow ${indGrupoOn(d.id) ? 'on' : ''}" data-id="${d.id}">
       <span class="cat-idots">${d.dots.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
@@ -486,9 +510,77 @@ function menuIndicadores() {
   const r = $('cat-indbtn').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.querySelectorAll('.cat-irow').forEach((b) => b.onclick = (e) => {
     e.stopPropagation(); const gid = b.getAttribute('data-id'); const on = !indGrupoOn(gid);
-    S.indU[gid] = on; aplicarVisibilidad(); b.classList.toggle('on', indGrupoOn(gid));
+    if (gid === 'trend') { if (S1.estilo) S1.estilo.oculto = !on; }
+    else { S.indU[gid] = on; aplicarVisibilidad(); }
+    b.classList.toggle('on', indGrupoOn(gid));
   });
   setTimeout(() => document.addEventListener('click', function cl(ev) { const sel = $('cat-indbtn'); if (!m.contains(ev.target) && sel && !sel.contains(ev.target)) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
+}
+
+/* ───────── barra de ajustes del indicador (COPIA de la barra de Multichart) ─────────
+   Clic en la linea de tendencia o en las bandas de Bollinger -> barra horizontal arriba al
+   centro: color, grosor, intensidad (trend) o periodo/desviacion (bb), y quitar. No se inventa
+   la barra: usa el mismo estilo que la de dibujo (nv-topbar / nv-tb-*). */
+const SB_PALETA = ['#2bf59e', '#E8B84B', '#22d3ee', '#49b6ff', '#8f7cf0', '#ff5b6e', '#ff8fbf', '#a3e635', '#ffffff'];
+const hexRGB = (hex) => { if (hex.indexOf('rgb') === 0) return hex.replace(/[^0-9,]/g, ''); const n = parseInt(hex.slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };
+let _setbarFor = null;
+function cerrarSetbar() { const b = $('cat-setbar'); if (b) b.remove(); document.querySelectorAll('.cat-sb-pop').forEach((p) => p.remove()); _setbarFor = null; }
+function colorActual(target) {
+  if (target === 'trend') { if (S1.estilo && S1.estilo.rgb) return `rgb(${S1.estilo.rgb})`; const baj = S1.linea && S1.linea.tipo === 'bajista'; return baj ? 'rgb(255,77,110)' : 'rgb(43,245,158)'; }
+  if (target === 'bb') return S.bbCfg.col || 'rgb(120,150,200)';
+  return (S.maCfg[target] && S.maCfg[target].col) || '#E8B84B';
+}
+function grosorActual(target) {
+  if (target === 'trend') return (S1.estilo && S1.estilo.grosor) || 1;
+  if (target === 'bb') return S.bbCfg.grosor || (esS1() ? 1 : 2);
+  return (S.maCfg[target] && S.maCfg[target].grosor) || 2;
+}
+function abrirSetbar(target) {
+  if (_setbarFor === target && $('cat-setbar')) { cerrarSetbar(); return; }
+  cerrarSetbar(); cerrarMenus(); _setbarFor = target;
+  const bar = document.createElement('div'); bar.id = 'cat-setbar'; bar.className = 'cat-setbar';
+  $('cat-cvwrap').appendChild(bar);
+  pintarSetbar(bar, target);
+  // arrastrable por el grip (como la barra de Multichart)
+  let drag = null;
+  bar.addEventListener('mousedown', (e) => { if (!e.target.closest('.nv-tb-grip')) return; e.preventDefault(); const r = bar.getBoundingClientRect(), pr = $('cat-cvwrap').getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, pr }; });
+  window.addEventListener('mousemove', (e) => { if (!drag) return; const w = bar.offsetWidth, h = bar.offsetHeight; let nx = e.clientX - drag.dx - drag.pr.left, ny = e.clientY - drag.dy - drag.pr.top; nx = Math.max(4, Math.min(drag.pr.width - w - 4, nx)); ny = Math.max(4, Math.min(drag.pr.height - h - 4, ny)); bar.style.left = nx + 'px'; bar.style.top = ny + 'px'; bar.style.transform = 'none'; });
+  window.addEventListener('mouseup', () => { drag = null; });
+  setTimeout(() => document.addEventListener('mousedown', function cl(ev) { if (!bar.contains(ev.target) && !ev.target.closest('.cat-sb-pop')) { cerrarSetbar(); document.removeEventListener('mousedown', cl); } }), 0);
+}
+function pintarSetbar(bar, target) {
+  const esTrend = target === 'trend', esBB = target === 'bb';
+  const titulo = esTrend ? 'Trend line' : esBB ? 'Bollinger' : (NOMBRE_IND[target] || target);
+  const col = colorActual(target), gro = grosorActual(target);
+  let h = `<span class="nv-tb-grip" title="Move"><svg viewBox="0 0 12 20" width="11" height="18"><circle cx="3.5" cy="4" r="1.3" fill="currentColor"/><circle cx="8.5" cy="4" r="1.3" fill="currentColor"/><circle cx="3.5" cy="10" r="1.3" fill="currentColor"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="3.5" cy="16" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/></svg></span>`;
+  h += `<span class="cat-sb-tag">${titulo}</span><span class="nv-tb-sep"></span>`;
+  h += `<button class="nv-tb-b nv-tb-color" data-a="color" title="Color"><span class="nv-tb-swatch" style="background:${col}"></span></button>`;
+  h += '<span class="nv-tb-sep"></span>' + [1, 2, 3].map((w) => `<button class="nv-tb-b nv-tb-gr ${gro === w ? 'on' : ''}" data-gr="${w}"><i style="height:${w + 1}px"></i></button>`).join('');
+  if (esTrend) { const iv = (S1.estilo && S1.estilo.inten) || 1; h += '<span class="nv-tb-sep"></span>' + [['Soft', 0.6], ['Med', 1], ['Strong', 1.5]].map((e) => `<button class="nv-tb-b nv-tb-tx ${iv === e[1] ? 'on' : ''}" data-int="${e[1]}" title="Intensity">${e[0]}</button>`).join(''); }
+  if (esBB) { h += `<span class="nv-tb-sep"></span><span class="cat-sb-lbl">Len</span><button class="nv-tb-b" data-p="-1">−</button><b class="cat-sb-val">${S.bbCfg.period}</b><button class="nv-tb-b" data-p="1">+</button>`;
+    h += `<span class="nv-tb-sep"></span><span class="cat-sb-lbl">σ</span><button class="nv-tb-b" data-k="-0.5">−</button><b class="cat-sb-val">${(S.bbCfg.k).toFixed(1)}</b><button class="nv-tb-b" data-k="0.5">+</button>`; }
+  h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-del" data-a="del" title="Hide"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
+  bar.innerHTML = h;
+  const aplicarGro = (w) => { if (esTrend) { if (S1.estilo) S1.estilo.grosor = w; } else if (esBB) { S.bbCfg.grosor = w; aplicarVisibilidad(); } else { (S.maCfg[target] = S.maCfg[target] || {}).grosor = w; aplicarVisibilidad(); } pintarSetbar(bar, target); };
+  bar.querySelectorAll('.nv-tb-gr').forEach((b) => b.onclick = (e) => { e.stopPropagation(); aplicarGro(+b.dataset.gr); });
+  bar.querySelectorAll('[data-int]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (S1.estilo) S1.estilo.inten = +b.dataset.int; pintarSetbar(bar, target); });
+  bar.querySelectorAll('[data-p]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.bbCfg.period = Math.max(5, Math.min(60, S.bbCfg.period + (+b.dataset.p))); recalc(); pintarSetbar(bar, target); });
+  bar.querySelectorAll('[data-k]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.bbCfg.k = Math.max(1, Math.min(4, +(S.bbCfg.k + (+b.dataset.k)).toFixed(1))); recalc(); pintarSetbar(bar, target); });
+  const cb = bar.querySelector('[data-a="color"]'); if (cb) cb.onclick = (e) => { e.stopPropagation(); setbarColorPop(cb, target, bar); };
+  const del = bar.querySelector('[data-a="del"]'); if (del) del.onclick = (e) => { e.stopPropagation();
+    if (esTrend) { if (S1.estilo) S1.estilo.oculto = true; } else if (esBB) { S.indU.bb = false; aplicarVisibilidad(); } else { S.indU[target === 'ma40' || target === 'ma20' ? 'ma2040' : 'ma100200'] = false; aplicarVisibilidad(); }
+    cerrarSetbar(); };
+}
+function setbarColorPop(anchor, target, bar) {
+  document.querySelectorAll('.cat-sb-pop').forEach((p) => p.remove());
+  const pop = document.createElement('div'); pop.className = 'nv-pop nv-pop-col cat-sb-pop';
+  pop.innerHTML = SB_PALETA.map((c) => `<button class="nv-pc" data-col="${c}" style="background:${c}"></button>`).join('');
+  $('cat-cvwrap').appendChild(pop);
+  const ar = anchor.getBoundingClientRect(), pr = $('cat-cvwrap').getBoundingClientRect();
+  pop.style.left = Math.max(6, Math.min(pr.width - 196, ar.left - pr.left)) + 'px'; pop.style.top = (ar.bottom - pr.top + 6) + 'px';
+  pop.querySelectorAll('[data-col]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const hex = b.dataset.col;
+    if (target === 'trend') { if (S1.estilo) S1.estilo.rgb = hexRGB(hex); } else if (target === 'bb') { S.bbCfg.col = hex; aplicarVisibilidad(); } else { (S.maCfg[target] = S.maCfg[target] || {}).col = hex; aplicarVisibilidad(); }
+    pop.remove(); pintarSetbar(bar, target); });
 }
 
 /* ───────── manito sobre los indicadores (COPIA de hitInd de Multichart) ─────────
@@ -686,7 +778,7 @@ function menuActivos() {
   m.innerHTML = D.ACTIVOS.map((a) => `<button data-s="${a.s}"><i class="cat-mlg"><img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span></i><b>${a.s}</b><em>${a.n}</em></button>`).join('');
   document.body.appendChild(m);
   const r = $('cat-coin').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  m.querySelectorAll('button').forEach((b) => b.onclick = () => { S.activo = D.ACTIVOS.find((a) => a.s === b.getAttribute('data-s')) || D.ACTIVOS[0]; S.feed = []; S.lastKey = ''; pintarCoin(); cerrarMenus(); cargar(); });
+  m.querySelectorAll('button').forEach((b) => b.onclick = () => { S.activo = D.ACTIVOS.find((a) => a.s === b.getAttribute('data-s')) || D.ACTIVOS[0]; S.feed = []; S.lastKey = ''; pintarCoin(); cerrarMenus(); cerrarSetbar(); cargar(); });
   setTimeout(() => document.addEventListener('click', function cl(ev) { if (!m.contains(ev.target) && ev.target.id !== 'cat-coin') { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
 }
 
@@ -890,6 +982,12 @@ function estilos() {
   #cat-overlay .nv-tools.abierta ~ .nv-tools-tab,#cat-overlay .nv-tools.forz ~ .nv-tools-tab{opacity:0;pointer-events:none}
   /* popups / flyouts / barra de ajustes de la barra de dibujo (de Smart Pools), re-scopeados a #cat-overlay */
   #cat-overlay .nv-topbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:3px;padding:6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(24,30,40,.94),rgba(14,18,26,.94));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);max-width:calc(100% - 96px);overflow-x:auto;scrollbar-width:none}
+  /* Barra de ajustes del indicador (clic en la linea de tendencia o en Bollinger): mismo look que la de Multichart */
+  #cat-overlay .cat-setbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:52;display:flex;align-items:center;gap:3px;padding:6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(24,30,40,.96),rgba(14,18,26,.96));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(232,184,75,.35);box-shadow:0 14px 40px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05);max-width:calc(100% - 96px);overflow-x:auto;scrollbar-width:none;animation:catTfMenu .16s ease}
+  #cat-overlay .cat-setbar::-webkit-scrollbar{display:none}
+  #cat-overlay .cat-sb-tag{font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:12px;color:#E8B84B;padding:0 4px;white-space:nowrap}
+  #cat-overlay .cat-sb-lbl{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8b95a1;padding:0 2px}
+  #cat-overlay .cat-sb-val{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;color:#eaecef;min-width:26px;text-align:center}
   #cat-overlay .nv-topbar::-webkit-scrollbar{display:none}
   #cat-overlay .nv-tb-grip{flex:0 0 auto;width:16px;height:26px;margin-right:2px;cursor:grab;display:inline-flex;align-items:center;justify-content:center;color:#5c6672}
   #cat-overlay .nv-tb-grip:hover{color:#9aa4b0}
