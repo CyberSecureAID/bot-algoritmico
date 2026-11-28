@@ -464,10 +464,13 @@ function estilos() {
   .cat-tfsel b{font-weight:700}
   .cat-tfsel svg{width:13px;height:13px;opacity:.6}
   .cat-tfsel:hover{border-color:#C9A84B}
-  .cat-tfmenu{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;min-width:172px;padding:7px}
-  .cat-tfm-it{display:grid;place-items:center;height:32px;border:1px solid #222b35;border-radius:8px;background:#0b0e12;color:#c4ccd4;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;cursor:pointer}
-  .cat-tfm-it:hover{border-color:#3a424c;color:#fff}
-  .cat-tfm-it.on{border-color:#C9A84B;background:#15181f;color:#E8B84B}
+  /* Temporalidades servidas IGUAL que Liquidity Pools (#lq-tfmenu / .lq-tfmenu-it):
+     rejilla de 3 columnas, cuadros de 42px, y el activo con el degradado dorado. */
+  .cat-tfmenu{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;min-width:210px;padding:6px;background:#12161c;border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.6);animation:catTfMenu .16s ease}
+  @keyframes catTfMenu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .cat-tfm-it{min-height:42px;padding:0;display:grid;place-items:center;border:1px solid transparent;border-radius:10px;background:rgba(255,255,255,.04);color:#c7cdd6;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:13px;cursor:pointer}
+  .cat-tfm-it:hover{border-color:#3a424c;color:#eaecef}
+  .cat-tfm-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#E8B84B}
   .cat-pxbox{display:flex;flex-direction:column;justify-content:center;line-height:1.1;margin-left:2px;flex:none}
   .cat-px{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px}
   .cat-chg{font-family:'IBM Plex Mono',monospace;font-size:11px}.cat-chg.up{color:#2ee86a}.cat-chg.dn{color:#ff5b6e}
