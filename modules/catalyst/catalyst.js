@@ -11,11 +11,11 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=8';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=9';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 import * as D from './datos.js?v=7';
-import { enviarSenal } from './correo.js?v=1';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=8';
+import { enviarSenal } from './correo.js?v=2';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -213,8 +213,9 @@ async function montarChart() {
   const wrap = $('cat-cvwrap'), cvEl = $('cat-cv');
   const CUR = { A: 'grab', E: 'grab', borde: 'ns-resize', banda: 'move', card: 'move', cardBtn: 'pointer', cap: 'pointer' };
   const ponCursor = (c) => { cvEl.classList.remove('hit', 'ed'); cvEl.style.removeProperty('--edcur'); if (c === 'pointer') cvEl.classList.add('hit'); else if (c) { cvEl.classList.add('ed'); cvEl.style.setProperty('--edcur', c); } };
+  const enBarra = (e) => !!(e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-tools-tab'));
   wrap.addEventListener('mousemove', (e) => {
-    if (NIV.herr && NIV.herr !== 'cursor') { ponCursor(null); tipInd(null); S1.hover = null; return; }
+    if ((NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) { ponCursor(null); tipInd(null); S1.hover = null; return; }
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (S1.drag) { s1DragMove(x, y, S.chart, S.serie, S.velas); return; }
     // sobre el eje de PRECIOS: ns-resize; sobre el eje de FECHAS: ew-resize (como los demas servicios)
@@ -230,7 +231,7 @@ async function montarChart() {
   wrap.addEventListener('mouseleave', () => { if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
   // arrastre de la zona: en captura, para que la libreria no haga pan mientras se edita
   wrap.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || !esS1() || (NIV.herr && NIV.herr !== 'cursor')) return;
+    if (e.button !== 0 || !esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (s1DragStart(x, y, S.chart, S.serie, S.velas)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
@@ -256,6 +257,7 @@ function rafLoop() {
 function pintarFx() {
   const cv = $('cat-fx'), wrap = $('cat-cvwrap'); if (!cv || !wrap) return;
   const W = wrap.clientWidth, H = wrap.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
+  wrap.classList.toggle('baja', H < 600);                      // panel bajo: barra de dibujo compacta (que quepa entera)
   if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   if (!S.chart || !S.serie) return;
@@ -513,7 +515,8 @@ function empujarFeed() {
   const e = S.estr; e._sym = S.activo.s;
   const m = esS1() ? s1Mensaje(S.activo.s) : leerCatalyst(S.velas, e, S.seq);
   if (!m) return;
-  const key = e.id + ':' + m.escena;
+  // en la estrategia 1 cada vela de confirmacion nueva es un aviso nuevo (la mas reciente manda)
+  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '');
   if (key === S.lastKey && S.feed.length) return;
   S.lastKey = key; S.seq++;
   S.feed.unshift({ seq: S.seq, ts: hhmm(), ...m });
@@ -521,7 +524,10 @@ function empujarFeed() {
   // correo: hora cumplida (ir a 15m) y entrada validada; una sola vez por señal
   if (esS1() && (m.escena === 'listo' || m.escena === 'entra') && S1.confirm) {
     const px = m.entrada && m.entrada.price != null ? m.entrada.price : (S.velas.length ? S.velas[S.velas.length - 1].close : 0);
-    enviarSenal({ sym: S.activo.s, nombre: e.nombre, lado: e.lado, tf: S.tf, escena: m.escena, precio: Number(px).toFixed(2), clave: S1.confirm.time }).catch(() => {});
+    const hE = (d) => { let h = d.getHours(); const mm = ('0' + d.getMinutes()).slice(-2), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${mm} ${ap}`; };
+    enviarSenal({ sym: S.activo.s, nombre: S.activo.n, estr: e.corto || e.nombre, lado: e.lado, tf: S.tf, escena: m.escena, precio: Number(px).toFixed(2), clave: S1.confirm.time + ':' + S1.confirm.evT,
+      live: !!S1.confirm.live, cierraEn: S1.confirm.live ? Math.max(0, ((S1.confirm.evT || S1.confirm.time) + 3600) * 1000 - Date.now()) : 0,
+      horaEntrada: m.entrada ? hE(new Date(m.entrada.time * 1000)) : '' }).catch(() => {});
   }
 }
 
@@ -794,9 +800,13 @@ function estilos() {
   .cat-menu button:hover{background:rgba(255,255,255,.06)}
   .cat-menu b{font-size:13px;font-weight:700}.cat-menu em{font-style:normal;font-size:11px;color:#7c868f;margin-left:auto}
   /* barra de dibujo (Smart Pools / Multichart) montada a la DERECHA */
-  #cat-overlay .nv-tools{position:absolute;left:8px;right:auto;top:50%;transform:translateY(-50%);z-index:12;display:flex;flex-direction:column;gap:3px;padding:5px;border-radius:13px;background:rgba(13,17,24,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 34px rgba(0,0,0,.55);max-height:calc(100% - 20px);overflow-y:auto;scrollbar-width:none}
+  #cat-overlay .nv-tools{position:absolute;left:8px;right:auto;top:calc(50% - 13px);transform:translateY(-50%);z-index:12;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:13px;background:rgba(13,17,24,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 34px rgba(0,0,0,.55);max-height:calc(100% - 46px);overflow-y:auto;scrollbar-width:none}
+  #cat-overlay .cat-cvwrap.baja .nv-tools{gap:1px;padding:3px}
+  #cat-overlay .cat-cvwrap.baja .nv-tool{width:26px;height:26px;border-radius:7px}
+  #cat-overlay .cat-cvwrap.baja .nv-tool svg{width:15px;height:15px}
+  #cat-overlay .cat-cvwrap.baja .nv-tool-sep{margin:2px 4px}
   #cat-overlay .nv-tools::-webkit-scrollbar{display:none}
-  #cat-overlay .nv-tool{position:relative;width:32px;height:32px;flex:0 0 auto;border-radius:9px;border:none;padding:0;background:transparent;color:#98a2ad;cursor:pointer;display:grid;place-items:center;transition:background .14s,color .14s}
+  #cat-overlay .nv-tool{position:relative;width:30px;height:30px;flex:0 0 auto;border-radius:9px;border:none;padding:0;background:transparent;color:#98a2ad;cursor:pointer;display:grid;place-items:center;transition:background .14s,color .14s}
   #cat-overlay .nv-tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #cat-overlay .nv-tool:hover{background:rgba(255,255,255,.07);color:#eaecef}
   #cat-overlay .nv-tool.on{background:rgba(232,184,75,.16);color:#E8B84B;box-shadow:inset 0 0 0 1px rgba(232,184,75,.4)}
@@ -805,7 +815,7 @@ function estilos() {
   /* DESPLEGABLE: se oculta sola y sale al acercar el cursor al borde izquierdo (igual que los demas servicios) */
   #cat-overlay .nv-tools.nv-oculta{transform:translate(calc(-100% - 12px),-50%);opacity:0;pointer-events:none;transition:transform .22s ease,opacity .22s ease}
   #cat-overlay .nv-tools.nv-oculta.abierta,#cat-overlay .nv-tools.nv-oculta.forz{transform:translate(0,-50%);opacity:1;pointer-events:auto}
-  #cat-overlay .nv-tools-tab{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:11;pointer-events:none;width:9px;height:66px;border-radius:0 8px 8px 0;background:linear-gradient(180deg,rgba(34,211,238,.65),rgba(232,184,75,.6));box-shadow:2px 0 12px rgba(0,0,0,.5),inset -1px 0 0 rgba(255,255,255,.25);transition:opacity .2s}
+  #cat-overlay .nv-tools-tab{position:absolute;left:0;top:calc(50% - 13px);transform:translateY(-50%);z-index:11;pointer-events:none;width:9px;height:66px;border-radius:0 8px 8px 0;background:linear-gradient(180deg,rgba(34,211,238,.65),rgba(232,184,75,.6));box-shadow:2px 0 12px rgba(0,0,0,.5),inset -1px 0 0 rgba(255,255,255,.25);transition:opacity .2s}
   #cat-overlay .nv-tools.abierta ~ .nv-tools-tab,#cat-overlay .nv-tools.forz ~ .nv-tools-tab{opacity:0;pointer-events:none}
   /* popups / flyouts / barra de ajustes de la barra de dibujo (de Smart Pools), re-scopeados a #cat-overlay */
   #cat-overlay .nv-topbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:3px;padding:6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(24,30,40,.94),rgba(14,18,26,.94));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);max-width:calc(100% - 96px);overflow-x:auto;scrollbar-width:none}

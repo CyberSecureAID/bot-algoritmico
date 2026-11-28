@@ -190,9 +190,25 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   if (tools) {
     tools.querySelectorAll('.nv-tool[data-h]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.fly === 'lineas') { if (popActual === 'lineas') { cerrarPopups(); return; } flyLineas(b); return; }
-      if (b.dataset.fly === 'cursores') { if (popActual === 'cursores') { cerrarPopups(); return; } flyCursores(b); return; }
+      if (b.dataset.fly === 'cursores') {
+        /* [FIX] Con una herramienta activa (pincel, goma, lo que sea), el boton del cursor
+           VUELVE al cursor directamente. Antes abria el desplegable de tipos de cursor y la
+           herramienta se quedaba marcada: "no puedo desmarcar la goma". El desplegable solo
+           sale cuando ya se esta en modo cursor. */
+        if (N.herr !== 'cursor') { seleccionar('cursor'); return; }
+        if (popActual === 'cursores') { cerrarPopups(); return; } flyCursores(b); return;
+      }
+      /* Pulsar la herramienta que ya esta activa la apaga (vuelve al cursor). */
+      if (b.dataset.h === N.herr) { seleccionar('cursor'); return; }
       seleccionar(b.dataset.h);
     }));
+    /* Escape: suelta la herramienta activa (y cierra desplegables). */
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape' || !document.contains(cv)) return;
+      const t = ev.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (popActual) cerrarPopups();
+      if (N.herr !== 'cursor') seleccionar('cursor');
+    });
     const bIman = tools.querySelector('.nv-tool-iman') || document.getElementById('nv-iman');
     if (bIman) { bIman.classList.toggle('on', !!N.imant); bIman.addEventListener('click', () => { N.imant = !N.imant; bIman.classList.toggle('on', N.imant); }); }
     const bLimp = tools.querySelector('.nv-tool-limpiar') || document.getElementById('nv-limpiar');
