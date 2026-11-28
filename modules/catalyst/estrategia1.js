@@ -24,14 +24,14 @@
  */
 import { swings, tendencia, calcularTendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
 
-export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
+export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
 
 const aMotor = (velas) => velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close }));
 const idxDe = (velas, t) => { let lo = 0, hi = velas.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].time === t) return m; if (velas[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 
 export function s1Reset() {
-  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0 });
+  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0, _fuera: null });
   if (S1._anim) cancelAnimationFrame(S1._anim); S1._anim = null;
 }
 
@@ -152,8 +152,26 @@ export function s1Cargar(velas, tf, sym, ma20, soft) {
     }
     traza();
   } else {
-    S1.linea = linea; S1.tfLinea = tf; traza();   // otra temporalidad: solo se muestra la linea
+    S1.linea = linea; S1.tfLinea = tf; traza();   // otra temporalidad: se proyecta la linea
+    S1._fuera = s1FueraEval(velas, ma20, L.tipo, tf);   // y se vigila la ruptura de la media 20 aqui
   }
+  if (tf === '1h' || tf === '15m') S1._fuera = null;   // en la dinamica de la estrategia no aplica el aviso "fuera"
+}
+
+/* Vigilancia LIGERA fuera de la dinamica (cualquier temporalidad que elija el usuario):
+   proyecta la linea y avisa si el precio ROMPE la media 20 en la direccion de la linea, SIN
+   mandar a 15m (no es la temporalidad del procedimiento). Devuelve {dir, roto, cruce, hace} o null. */
+export function s1FueraEval(velas, ma20, tipo, tf) {
+  if (!velas || !velas.length || !ma20) return null;
+  const n = velas.length, alc = tipo === 'alcista';
+  const m = (i) => (ma20[i] && ma20[i].value);
+  const mN = m(n - 1); if (mN == null) return null;
+  const c = velas[n - 1];
+  const roto = alc ? c.close > mN : c.close < mN;            // el precio esta del lado de la tendencia
+  // cruce mas reciente (vino del otro lado y cerro a este)
+  let cruce = -1;
+  for (let i = Math.max(1, n - 60); i < n; i++) { const mi = m(i), mp = m(i - 1); if (mi == null) continue; const aqui = alc ? velas[i].close > mi : velas[i].close < mi; const antes = mp != null && (alc ? (velas[i - 1].close <= mp || velas[i].open <= mi) : (velas[i - 1].close >= mp || velas[i].open >= mi)); if (aqui && antes) cruce = i; }
+  return { dir: tipo, roto, cruce, hace: cruce >= 0 ? (n - 1) - cruce : null, tf };
 }
 
 /* COPIA de animarTrazo de Smart Pools: 1100 ms, suave al final como si la mano frenara. */
@@ -533,10 +551,25 @@ export function s1Mensaje(sym) {
     noCorresponde: { escena: 'vigilar', prox: .55, t: ['15m does not line up yet', '15m no corresponde aún'], x: [`The hour is done, but 15m on ${sym} does not line up with it yet. Do not force it; wait for 15m to agree.`, `La hora está hecha, pero 15m en ${sym} todavía no corresponde. No lo fuerces; espera a que 15m coincida.`], d: ['Wait for 15m to agree.', 'Espera a que 15m coincida.'] },
     valida:        { escena: 'entra', prox: 1, t: [`Validated · ${pos}`, `Validado · ${pos}`], x: [`15m lines up with the hour on ${sym}. Every condition is met. This is your ${pos}: take the ${lado} now.`, `15m corresponde con la hora en ${sym}. Todas las condiciones están cumplidas. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
   };
-  // fuera de la hora sin confirmacion: el procedimiento vive en 1h, se le dice sin revelar nada mas
-  const fuera = S1.tfLinea && S1.tfLinea !== '1h' && !S1.confirm;
-  const m = fuera
-    ? { escena: 'vigilar', prox: .2, t: ['This setup reads on the hour', 'Esta lectura es en la hora'], x: [`Nothing is validated on ${sym} yet. The procedure runs on the 1h chart; go back there and I will walk you through it.`, `Aún no hay nada validado en ${sym}. El procedimiento corre en la gráfica de 1h; vuelve allí y te voy guiando.`], d: ['Go back to 1h.', 'Vuelve a 1h.'] }
-    : (M[S1.fase] || M.leyendo);
+  // fuera de la hora sin confirmacion: el procedimiento vive en 1h, se le dice sin revelar nada mas.
+  // Si el usuario eligio OTRA temporalidad, ademas se avisa de la ruptura de la media 20 AHI,
+  // sin mandar a 15m (el sistema entiende que no es la temporalidad de la dinamica).
+  const fuera = S1.tfLinea && S1.tfLinea !== '1h' && S1.tfLinea !== '15m';
+  const F = S1._fuera, tfTxt = (S1.tfLinea || '').toUpperCase();
+  let m;
+  if (fuera && F && (F.roto || F.cruce >= 0)) {
+    const alcF = F.dir === 'alcista', sideEn = alcF ? 'above' : 'below', sideEs = alcF ? 'por encima de' : 'por debajo de';
+    const rec = (F.cruce >= 0 && F.hace != null) ? (F.hace <= 1 ? 'just broke it' : `broke it ${F.hace} candles ago`) : 'and holding';
+    const recE = (F.cruce >= 0 && F.hace != null) ? (F.hace <= 1 ? 'la acaba de romper' : `la rompió hace ${F.hace} velas`) : 'y se sostiene';
+    m = { escena: 'cerca', prox: .55,
+      t: [`20 MA broken on ${tfTxt}`, `Media 20 rota en ${tfTxt}`],
+      x: [`On ${sym} the price is ${sideEn} the 20 MA here on ${tfTxt} (${rec}), in line with the trend line. This is not the strategy timeframe (the full setup runs on 1h, go there to follow it), but the move lines up. Keep an eye on it.`,
+          `En ${sym} el precio está ${sideEs} la media 20 aquí en ${tfTxt} (${recE}), en línea con la línea de tendencia. Esta no es la temporalidad de la estrategia (el procedimiento corre en 1h, ve allí para seguirlo), pero el movimiento coincide. Mantente atento.`],
+      d: ['Watch. Not the strategy timeframe.', 'Vigila. No es la temporalidad de la estrategia.'] };
+  } else if (fuera) {
+    m = { escena: 'vigilar', prox: .2, t: [`On ${tfTxt} · 20 MA not broken yet`, `En ${tfTxt} · media 20 sin romper`], x: [`On ${sym} the price has not broken the 20 MA in the trend direction here on ${tfTxt}. The full procedure runs on the 1h chart; go there to follow it.`, `En ${sym} el precio aún no rompe la media 20 en la dirección de la tendencia aquí en ${tfTxt}. El procedimiento completo corre en la gráfica de 1h; ve allí para seguirlo.`], d: ['Watch, or go back to 1h.', 'Vigila, o vuelve a 1h.'] };
+  } else {
+    m = (M[S1.fase] || M.leyendo);
+  }
   return { escena: m.escena, prox: m.prox, lado, nivel: null, entrada: (S1.fase === 'valida' && S1.entrada) ? S1.entrada : null, titulo: { en: m.t[0], es: m.t[1] }, txt: { en: m.x[0], es: m.x[1] }, hacer: { en: m.d[0], es: m.d[1] } };
 }
