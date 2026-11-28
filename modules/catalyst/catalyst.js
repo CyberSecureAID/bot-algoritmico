@@ -11,7 +11,7 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=4';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=6';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 import * as D from './datos.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=8';
@@ -210,7 +210,7 @@ async function montarChart() {
   // Manito sobre la linea de un indicador (dinamica de Multichart: hitInd). Con una
   // herramienta de dibujo activa manda la barra, asi que no se interfiere.
   const wrap = $('cat-cvwrap'), cvEl = $('cat-cv');
-  const CUR = { A: 'grab', E: 'grab', borde: 'ns-resize', banda: 'move' };
+  const CUR = { A: 'grab', E: 'grab', borde: 'ns-resize', banda: 'move', card: 'move', cardBtn: 'pointer', cap: 'pointer' };
   const ponCursor = (c) => { cvEl.classList.remove('hit', 'ed'); cvEl.style.removeProperty('--edcur'); if (c === 'pointer') cvEl.classList.add('hit'); else if (c) { cvEl.classList.add('ed'); cvEl.style.setProperty('--edcur', c); } };
   wrap.addEventListener('mousemove', (e) => {
     if (NIV.herr && NIV.herr !== 'cursor') { ponCursor(null); tipInd(null); S1.hover = null; return; }
@@ -348,7 +348,7 @@ async function cargar() {
     S.velas = velas; S._fetchAt = Date.now();
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     recalc();
-    if (esS1()) { s1Cargar(S.velas, S.tf, S.activo.s); s1Evaluar(S.velas, S._r20, S.tf); }
+    if (esS1()) { s1Cargar(S.velas, S.tf, S.activo.s, S._r20); s1Evaluar(S.velas, S._r20, S.tf); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' });
     vistaDefecto();
     const t = await D.ticker(S.activo.s).catch(() => null);
