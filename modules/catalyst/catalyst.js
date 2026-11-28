@@ -11,10 +11,10 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=9';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=10';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 import * as D from './datos.js?v=7';
-import { enviarSenal } from './correo.js?v=2';
+import { enviarSenal } from './correo.js?v=3';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
@@ -138,7 +138,7 @@ function cerrar() {
   const ov = $('cat-overlay'); if (ov) ov.remove();
 }
 function tic() {
-  if (S._fetchAt && Date.now() - S._fetchAt > 150000) { cargar(); return; }
+  if (S._fetchAt && Date.now() - S._fetchAt > 150000) { cargar(true); return; }
   precioEnVivo();                                  // mueve la ultima vela (como un stream)
   if (esS1()) s1Evaluar(S.velas, S._r20, S.tf);
   empujarFeed(); pintarAnalista(); actualizarEntrada();
@@ -237,8 +237,7 @@ async function montarChart() {
   }, true);
   window.addEventListener('mousemove', (e) => { if (!S1.drag) return; const r = wrap.getBoundingClientRect(); s1DragMove(e.clientX - r.left, e.clientY - r.top, S.chart, S.serie, S.velas); });
   window.addEventListener('mouseup', () => { if (!S1.drag) return; s1DragEnd(S.velas); s1Evaluar(S.velas, S._r20, S.tf); empujarFeed(); pintarAnalista(); actualizarEntrada(); });
-  // cruceta: leyenda OHLC en vivo (reacciona al tocar, como Multichart)
-  try { chart.subscribeCrosshairMove((p) => pintarLeg(p)); } catch (_) {}
+  // (la leyenda OHLC al pasar el cursor se quito: obstruia y su sitio es para el boton de indicadores)
   // boton "volver al presente"
   try { chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { const b = $('cat-present'); if (!b || !r) return; const n = S.velas.length; b.style.display = (r.to < n - 2) ? 'grid' : 'none'; }); } catch (_) {}
   // barra de dibujo de Smart Pools / Multichart: DESPLEGABLE (se oculta sola y sale
@@ -346,8 +345,8 @@ function animarVela() {
 }
 function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
 
-async function cargar() {
-  const sp = $('cat-spin'); if (sp) sp.style.display = 'grid';
+async function cargar(soft) {
+  const sp = $('cat-spin'); if (sp && !soft) sp.style.display = 'grid';
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
     const { velas } = await D.velas(S.activo.s, S.tf, 500);
@@ -355,14 +354,14 @@ async function cargar() {
     S.velas = velas; S._fetchAt = Date.now();
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     recalc();
-    if (esS1()) { s1Cargar(S.velas, S.tf, S.activo.s, S._r20); s1Evaluar(S.velas, S._r20, S.tf); }
+    if (esS1()) { s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft); s1Evaluar(S.velas, S._r20, S.tf); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' });
-    vistaDefecto();
+    if (!soft) vistaDefecto();   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.s).catch(() => null);
     pintarPx(t);
     empujarFeed(); pintarAnalista(); actualizarEntrada();
   } catch (_) {}
-  if (gen === S.gen && sp) sp.style.display = 'none';
+  if (gen === S.gen && sp && !soft) sp.style.display = 'none';
 }
 
 /* Linea de tendencia automatica para Cambio de tendencia: une los pivotes (maximos de
@@ -525,8 +524,10 @@ function empujarFeed() {
   if (esS1() && (m.escena === 'listo' || m.escena === 'entra') && S1.confirm) {
     const px = m.entrada && m.entrada.price != null ? m.entrada.price : (S.velas.length ? S.velas[S.velas.length - 1].close : 0);
     const hE = (d) => { let h = d.getHours(); const mm = ('0' + d.getMinutes()).slice(-2), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${mm} ${ap}`; };
+    let elang = 'en'; try { elang = localStorage.getItem('catalyst_email_lang') || S.lang || 'en'; } catch (_) {}
     enviarSenal({ sym: S.activo.s, nombre: S.activo.n, estr: e.corto || e.nombre, lado: e.lado, tf: S.tf, escena: m.escena, precio: Number(px).toFixed(2), clave: S1.confirm.time + ':' + S1.confirm.evT,
       live: !!S1.confirm.live, cierraEn: S1.confirm.live ? Math.max(0, ((S1.confirm.evT || S1.confirm.time) + 3600) * 1000 - Date.now()) : 0,
+      hace: S1.confirm.hace || 0, lang: elang,
       horaEntrada: m.entrada ? hE(new Date(m.entrada.time * 1000)) : '' }).catch(() => {});
   }
 }
@@ -650,6 +651,7 @@ function menuActivos() {
 function ajustes() {
   if ($('cat-set')) return;
   const g = (k) => { try { return (localStorage.getItem(k) || '').replace(/"/g, '&quot;'); } catch (_) { return ''; } };
+  const lang = (() => { try { return localStorage.getItem('catalyst_email_lang') || S.lang || 'en'; } catch (_) { return 'en'; } })();
   const b = document.createElement('div'); b.id = 'cat-set';
   b.innerHTML = `
     <div class="cat-set-card" role="dialog" aria-modal="true">
@@ -657,14 +659,22 @@ function ajustes() {
       <h3>Email alerts</h3>
       <p class="cat-set-note">When a setup completes, Catalyst emails the platform's alert inbox. Add your address so the alert carries who was watching and can be answered to you.</p>
       <label>Your email<input id="cat-set-mail" type="email" value="${g('catalyst_email')}" placeholder="you@email.com"></label>
+      <div class="cat-set-lang"><span>Language of the email</span>
+        <div class="cat-set-seg" id="cat-set-lang">
+          <button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">English</button>
+          <button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">Español</button>
+        </div>
+      </div>
       <button class="cat-set-go" id="cat-set-go">Save</button>
-      <p class="cat-set-foot">Alerts fire while Catalyst is open in your browser. Your address stays on this device.</p>
+      <p class="cat-set-foot">Alerts fire while Catalyst is open in your browser. Your email and language stay on this device.</p>
     </div>`;
   document.body.appendChild(b);
+  let langSel = lang;
+  b.querySelectorAll('#cat-set-lang button').forEach((btn) => btn.onclick = () => { langSel = btn.getAttribute('data-l'); b.querySelectorAll('#cat-set-lang button').forEach((x) => x.classList.toggle('on', x === btn)); });
   const cerrarS = () => b.remove();
   $('cat-set-x').onclick = cerrarS;
   b.addEventListener('click', (e) => { if (e.target === b) cerrarS(); });
-  $('cat-set-go').onclick = () => { try { localStorage.setItem('catalyst_email', $('cat-set-mail').value.trim()); } catch (_) {} cerrarS(); };
+  $('cat-set-go').onclick = () => { try { localStorage.setItem('catalyst_email', $('cat-set-mail').value.trim()); localStorage.setItem('catalyst_email_lang', langSel); } catch (_) {} cerrarS(); };
 }
 
 /* ───────── estilos ───────── */
@@ -880,6 +890,11 @@ function estilos() {
   .cat-set-card label{display:block;font-size:12.5px;color:#c4ccd4;margin-bottom:16px}
   .cat-set-card input{width:100%;margin-top:6px;height:44px;border-radius:10px;border:1px solid #29313b;background:#0b0e12;color:#eaecef;padding:0 12px;font-family:inherit;font-size:14px}
   .cat-set-card input:focus{outline:none;border-color:#C9A84B}
+  .cat-set-lang{margin:0 0 16px}
+  .cat-set-lang>span{display:block;font-size:12.5px;color:#c4ccd4;margin-bottom:6px}
+  .cat-set-seg{display:flex;gap:6px;background:#0b0e12;border:1px solid #29313b;border-radius:10px;padding:4px}
+  .cat-set-seg button{flex:1;height:36px;border-radius:7px;border:none;background:transparent;color:#a7b0bb;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .cat-set-seg button.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#241900}
   .cat-set-foot{font-size:11px;line-height:1.5;color:#7c868f;margin:14px 0 0}
   .cat-set-go{width:100%;height:46px;border-radius:12px;border:1px solid #c79426;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#241900;font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:14px;cursor:pointer}`;
   document.head.appendChild(st);
