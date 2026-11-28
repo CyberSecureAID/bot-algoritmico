@@ -111,11 +111,13 @@ export function s1Evaluar(velas, ma20, tf) {
        rompe hacia arriba -> LONG) y la linea alcista por debajo que el precio toca y respeta -> LONG,
        con sus espejos. La banda (3 lineas) es la tolerancia que filtra mechas y picos. */
     const tol = Math.max((S1._atr || 0) * 0.35, Math.abs(velas[n - 1].close) * 0.0008);
-    let tocada = false;
+    let tocada = false, abajo = false;
     for (let i = desde; i < n; i++) {
       const lv = s1Valor(velas, i); if (lv == null) continue; const c = velas[i];
       const top = lv + tol, bot = lv - tol;
       if (c.low <= top && c.high >= bot) tocada = true;         // el precio llego a la zona
+      if (abajo && c.close > top) tocada = true;                // venia por debajo y la atraveso de un salto (hueco): tambien llego
+      abajo = c.close < bot;
       if (!tocada) continue;
       /* Estrategia 1 es "al alza": solo cuenta la salida por ARRIBA de la zona (la de la baja es la estrategia 2).
          Si el cierre sale por abajo, la zona tiene que volver a tocarse. */
@@ -412,6 +414,10 @@ export function s1Mensaje(sym) {
     noCorresponde: { escena: 'vigilar', prox: .55, t: ['15m does not line up yet', '15m no corresponde aún'], x: [`The hour is done, but 15m on ${sym} does not line up with it yet. Do not force it; wait for 15m to agree.`, `La hora está hecha, pero 15m en ${sym} todavía no corresponde. No lo fuerces; espera a que 15m coincida.`], d: ['Wait for 15m to agree.', 'Espera a que 15m coincida.'] },
     valida:        { escena: 'entra', prox: 1, t: [`Validated · ${pos}`, `Validado · ${pos}`], x: [`15m lines up with the hour on ${sym}. Every condition is met. This is your ${pos}: take the ${lado} now.`, `15m corresponde con la hora en ${sym}. Todas las condiciones están cumplidas. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
   };
-  const m = M[S1.fase] || M.leyendo;
+  // fuera de la hora sin confirmacion: el procedimiento vive en 1h, se le dice sin revelar nada mas
+  const fuera = S1.tfLinea && S1.tfLinea !== '1h' && !S1.confirm;
+  const m = fuera
+    ? { escena: 'vigilar', prox: .2, t: ['This setup reads on the hour', 'Esta lectura es en la hora'], x: [`Nothing is validated on ${sym} yet. The procedure runs on the 1h chart; go back there and I will walk you through it.`, `Aún no hay nada validado en ${sym}. El procedimiento corre en la gráfica de 1h; vuelve allí y te voy guiando.`], d: ['Go back to 1h.', 'Vuelve a 1h.'] }
+    : (M[S1.fase] || M.leyendo);
   return { escena: m.escena, prox: m.prox, lado, nivel: null, entrada: (S1.fase === 'valida' && S1.entrada) ? S1.entrada : null, titulo: { en: m.t[0], es: m.t[1] }, txt: { en: m.x[0], es: m.x[1] }, hacer: { en: m.d[0], es: m.d[1] } };
 }

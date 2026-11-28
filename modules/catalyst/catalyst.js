@@ -11,9 +11,10 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=7';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=8';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 import * as D from './datos.js?v=7';
+import { enviarSenal } from './correo.js?v=1';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=8';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
@@ -517,6 +518,11 @@ function empujarFeed() {
   S.lastKey = key; S.seq++;
   S.feed.unshift({ seq: S.seq, ts: hhmm(), ...m });
   S.feed = S.feed.slice(0, 4);
+  // correo: hora cumplida (ir a 15m) y entrada validada; una sola vez por señal
+  if (esS1() && (m.escena === 'listo' || m.escena === 'entra') && S1.confirm) {
+    const px = m.entrada && m.entrada.price != null ? m.entrada.price : (S.velas.length ? S.velas[S.velas.length - 1].close : 0);
+    enviarSenal({ sym: S.activo.s, nombre: e.nombre, lado: e.lado, tf: S.tf, escena: m.escena, precio: Number(px).toFixed(2), clave: S1.confirm.time }).catch(() => {});
+  }
 }
 
 function pintarAnalista() {
@@ -643,10 +649,10 @@ function ajustes() {
     <div class="cat-set-card" role="dialog" aria-modal="true">
       <button class="cat-set-x" id="cat-set-x" aria-label="Close">${IC.close}</button>
       <h3>Email alerts</h3>
-      <p class="cat-set-note">Get an email the moment a setup is about to trigger. Enter the address where you want the alerts.</p>
+      <p class="cat-set-note">When a setup completes, Catalyst emails the platform's alert inbox. Add your address so the alert carries who was watching and can be answered to you.</p>
       <label>Your email<input id="cat-set-mail" type="email" value="${g('catalyst_email')}" placeholder="you@email.com"></label>
       <button class="cat-set-go" id="cat-set-go">Save</button>
-      <p class="cat-set-foot">Email sending is set up by the platform. Your address stays on this browser.</p>
+      <p class="cat-set-foot">Alerts fire while Catalyst is open in your browser. Your address stays on this device.</p>
     </div>`;
   document.body.appendChild(b);
   const cerrarS = () => b.remove();
