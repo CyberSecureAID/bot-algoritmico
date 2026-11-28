@@ -86,6 +86,55 @@ function lineaDireccion(velas, dir, atr, win) {
   const usados = ext.filter((q) => Math.abs((best.m * q.i + b) - q.p) <= tolToca).sort((x, y) => x.i - y.i);
   return { tipo: dir, m: best.m, b, pts: (usados.length >= 2 ? usados : [{ i: best.i0, p: best.p0 }, ext[ext.length - 1]]) };
 }
+/* Linea por REGRESION de los extremos sobre una ventana larga (lows para soporte alcista,
+   highs para resistencia bajista), desplazada para BORDEAR. Ultimo recurso cuando el casco corto
+   falla (p.ej. una subida clara que consolida arriba: el casco de 80 no halla soporte, pero los
+   minimos de todo el tramo si ascienden). Devuelve {tipo,m,b,pts} o null si el signo no cuadra. */
+function lineaRegresion(v, dir, win) {
+  const n = v.length, W = Math.min(n, win || 170), s0 = n - W, sop = dir === 'alcista';
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (let i = s0; i < n; i++) { const x = i - s0, y = sop ? v[i].l : v[i].h; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+  const den = W * sxx - sx * sx; if (!den) return null;
+  const m = (W * sxy - sx * sy) / den; if (sop ? m <= 0 : m >= 0) return null;
+  let b = (sy - m * sx) / W, off = 0;
+  for (let i = s0; i < n; i++) { const d = (sop ? v[i].l : v[i].h) - (m * (i - s0) + b); if (sop ? d < off : d > off) off = d; }
+  b += off;
+  const bAbs = b - m * s0;
+  return { tipo: dir, m, b: bAbs, pts: [{ i: s0, p: m * s0 + bAbs }, { i: n - 1, p: m * (n - 1) + bAbs }] };
+}
+/* Mejor linea en una direccion CONOCIDA: casco corto, casco largo, motor, y por ultimo regresion.
+   Nunca devuelve el signo contrario: si no hay nada en `dir`, devuelve null (y el que llama prueba
+   la otra direccion solo entonces). */
+function lineaEnDir(v, zzC, dir, atr) {
+  const coh = (Lx) => Lx && Lx.pts && Lx.pts.length && (dir === 'bajista' ? Lx.m < 0 : Lx.m > 0);
+  for (const win of [80, 140]) { const Lx = lineaDireccion(v, dir, atr, win); if (coh(Lx)) return { ...Lx, tipo: dir }; }
+  const Lc = calcularTendencia(v, zzC, { dir }); if (coh(Lc)) return { ...Lc, tipo: dir };
+  const Lr = lineaRegresion(v, dir, 170); if (coh(Lr)) return Lr;
+  const Lr2 = lineaRegresion(v, dir, Math.min(v.length, 230)); if (coh(Lr2)) return Lr2;
+  return null;
+}
+
+/* Tendencia DOMINANTE de la ventana reciente (robusta, no se deja llevar por 3 puntos de
+   consolidacion): combina la pendiente de los cierres, si los minimos y los maximos locales
+   ascienden (minimos mas altos = alcista, como en la estrategia) y el movimiento neto. */
+function tendenciaDominante(v) {
+  const n = v.length; if (n < 24) return 'alcista';
+  const W = Math.min(90, n), s0 = n - W;
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (let i = s0; i < n; i++) { const x = i - s0, y = v[i].c; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+  const den = W * sxx - sx * sx, mean = sy / W || 1;
+  const pend = den ? (((W * sxy - sx * sy) / den) / mean) * W * 100 : 0;   // % a lo largo del tramo
+  const R = 3, locales = (alto) => { const out = []; for (let i = s0 + R; i < n - R; i++) { let e = true; for (let k = i - R; k <= i + R; k++) { if (k === i) continue; if (alto ? v[k].h > v[i].h : v[k].l < v[i].l) { e = false; break; } } if (e) out.push(alto ? v[i].h : v[i].l); } return out; };
+  const lows = locales(false), highs = locales(true);
+  const sube = (a) => a.length >= 2 ? (a[a.length - 1] - a[0]) : 0;
+  let score = 0;
+  if (pend > 1.2) score += 2; else if (pend < -1.2) score -= 2;
+  if (sube(lows) > 0) score += 1; else if (sube(lows) < 0) score -= 1;     // minimos mas altos = alcista
+  if (sube(highs) > 0) score += 1; else if (sube(highs) < 0) score -= 1;
+  score += (v[n - 1].c >= v[s0].c) ? 1 : -1;
+  return score >= 0 ? 'alcista' : 'bajista';
+}
+
 /* Traza y CONGELA la linea de la temporalidad actual. En 1h arranca el procedimiento; en
    15m, tras la confirmacion, valida que la nueva tendencia corresponda. ma20: array crudo. */
 export function s1Cargar(velas, tf, sym, ma20, soft) {
@@ -98,27 +147,12 @@ export function s1Cargar(velas, tf, sym, ma20, soft) {
   // Solo pivotes CONFIRMADOS: el extremo en curso puede ser la propia vela que rompe.
   const zzC = { ...zz, altos: zz.altos.filter((p) => !p.enCurso), bajos: zz.bajos.filter((p) => !p.enCurso) };
   S1._piv = { altos: zzC.altos.map((p) => ({ t: velas[p.i].time, p: p.p })), bajos: zzC.bajos.map((p) => ({ t: velas[p.i].time, p: p.p })) };
-  /* La zona de la TENDENCIA PREVIA: se prueban las dos envolventes (sobre maximos y bajo
-     minimos) y se exige coherencia: la de maximos tiene que bajar y la de minimos subir
-     (el motor de Smart Pools clasifica por el tramo reciente y, justo cuando el cambio ya
-     empezo, puede llamar "alcista" a una bajista y trazar bajo minimos que descienden).
-     Gana la que toca mas puntos; en empate, la que diga el motor. */
-  let cand = [];
-  for (const dir of ['bajista', 'alcista']) {
-    const opciones = [calcularTendencia(v, zzC, { dir }), lineaDireccion(v, dir, atr)];
-    for (const Lx of opciones) {
-      if (!Lx || !Lx.pts || !Lx.pts.length) continue;
-      const coherente = dir === 'bajista' ? Lx.m < 0 : Lx.m > 0; if (!coherente) continue;
-      const tmp = { tipo: dir, m: Lx.m, tA: velas[Lx.pts[0].i].time, pA: Lx.m * Lx.pts[0].i + Lx.b };
-      const toques = Math.max(Lx.pts.length, puntosTocados(velas, tmp).length);
-      cand.push({ L: { ...Lx, tipo: dir }, toques, pref: (tnd && tnd.dir === dir) ? 1 : 0 });
-    }
-  }
-  // Si el cambio ya tiene direccion (tras la ruptura, y en 15m al validar), la zona DEBE ir en
-  // esa direccion: una alcista no se dibuja como bajista por mas maximos viejos que toque.
-  if (S1.nuevo) { const mm = cand.filter((c) => c.L.tipo === S1.nuevo); if (mm.length) cand = mm; }
-  cand.sort((a, b) => (b.toques - a.toques) || (b.pref - a.pref));
-  const L = cand.length ? cand[0].L : calcularTendencia(v, zzC, tnd);
+  /* La linea sigue la tendencia DOMINANTE real (no "la que toca mas puntos", que elegia una
+     bajista falsa sobre 3 picos de consolidacion en una subida clara). Tras la ruptura, manda la
+     direccion ya detectada del cambio (S1.nuevo), para validar bien en 15m. */
+  const dom = tendenciaDominante(v);
+  const quiere = S1.nuevo || dom;
+  let L = lineaEnDir(v, zzC, quiere, atr) || lineaEnDir(v, zzC, quiere === 'alcista' ? 'bajista' : 'alcista', atr);
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
@@ -419,7 +453,9 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
   const Y = (p) => { try { const c = serie.priceToCoordinate(p); return c == null ? null : c; } catch (_) { return null; } };
   const geo = geometria(velas, chart, serie, x1); S1._geo = geo; if (!geo) return;
   const { xA, yA, xE, yE, k, band, iA } = geo;
-  const alc = L.tipo === 'alcista';
+  // COLOR POR PENDIENTE (en vivo, tambien al arrastrar): extremo izquierdo mas bajo que el
+  // derecho (la linea sube) -> verde (alcista); izquierdo mas alto -> rojo (bajista).
+  const alc = L.m >= 0;
   const _es = S1.estilo || {}, oc = !!_es.oculto, gro = _es.grosor || 1, inten = _es.inten || 1;
   const rgb = _es.rgb || (alc ? '43,245,158' : '255,77,110');
   const T = performance.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(T * 2.2);
