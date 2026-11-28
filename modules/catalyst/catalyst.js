@@ -11,7 +11,7 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia } from './estrategia1.js?v=2';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, zonaLimpia, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=4';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 import * as D from './datos.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=8';
@@ -42,7 +42,8 @@ const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', a
 const GRUPO_IND = {
   // Cambio de tendencia: la LINEA DE TENDENCIA (trazada sola) + medias 20/40 para verla romper.
   // Sin Bollinger: asi el escenario se distingue a simple vista del de Rebote.
-  'Cambio de tendencia':   { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 0, worden: 0, pm: 0, trend: 1 },   // SOLO la media de 20 (la que pide la diapositiva)
+  // Bollinger (titulo de la diapositiva) con la CENTRAL = media de 20 (la de los requisitos). Nada mas.
+  'Cambio de tendencia':   { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 0, pm: 0, trend: 1 },
   // Efecto iman: distancia a la media 20, Bollinger 15m y el Worden Stochastics como CONFIRMACION.
   'Efecto imán':           { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 1, pm: 0, trend: 0 },
   // Rebote en punto medio: tendencia de fondo (100/200), la media 20 como punto medio y Bollinger Dia/Hora.
@@ -93,7 +94,7 @@ export async function abrirCatalyst() {
       <button class="cat-tfsel" id="cat-tfsel"><b id="cat-tfsel-n">15m</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="cat-pxbox"><b class="cat-px" id="cat-px">—</b><span class="cat-chg" id="cat-chg"></span></div>
       <div class="cat-strat" id="cat-strat"></div>
-      <div class="cat-s1ban" id="cat-s1ban" style="display:none"><i></i><b>Go to 15m to validate</b><span>Time lost <em id="cat-s1ban-t">00:00</em></span></div>
+      <div class="cat-s1ban" id="cat-s1ban" style="display:none"><i></i><b>Go to 15m</b><span>Lost <em id="cat-s1ban-t">00:00</em></span></div>
       <div class="cat-top-r">
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
         <button class="cat-ico" id="cat-gear" title="Alert email">${IC.gear}</button>
@@ -209,13 +210,27 @@ async function montarChart() {
   // Manito sobre la linea de un indicador (dinamica de Multichart: hitInd). Con una
   // herramienta de dibujo activa manda la barra, asi que no se interfiere.
   const wrap = $('cat-cvwrap'), cvEl = $('cat-cv');
+  const CUR = { A: 'grab', E: 'grab', borde: 'ns-resize', banda: 'move' };
+  const ponCursor = (c) => { cvEl.classList.remove('hit', 'ed'); cvEl.style.removeProperty('--edcur'); if (c === 'pointer') cvEl.classList.add('hit'); else if (c) { cvEl.classList.add('ed'); cvEl.style.setProperty('--edcur', c); } };
   wrap.addEventListener('mousemove', (e) => {
-    if (NIV.herr && NIV.herr !== 'cursor') { cvEl.classList.remove('hit'); tipInd(null); return; }
+    if (NIV.herr && NIV.herr !== 'cursor') { ponCursor(null); tipInd(null); S1.hover = null; return; }
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (S1.drag) { s1DragMove(x, y, S.chart, S.serie, S.velas); return; }
+    // EDICION de la zona de tendencia (estrategia 1): manijas, borde o banda bajo el cursor
+    const hv = esS1() ? s1Hover(x, y) : null; S1.hover = hv;
+    if (hv) { ponCursor(CUR[hv]); tipInd(null); return; }
     const h = hitIndicador(x, y);
-    cvEl.classList.toggle('hit', !!h); tipInd(h, x, y);
+    ponCursor(h ? 'pointer' : null); tipInd(h, x, y);
   });
-  wrap.addEventListener('mouseleave', () => { cvEl.classList.remove('hit'); tipInd(null); });
+  wrap.addEventListener('mouseleave', () => { if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
+  // arrastre de la zona: en captura, para que la libreria no haga pan mientras se edita
+  wrap.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || !esS1() || (NIV.herr && NIV.herr !== 'cursor')) return;
+    const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (s1DragStart(x, y, S.chart, S.serie, S.velas)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  window.addEventListener('mousemove', (e) => { if (!S1.drag) return; const r = wrap.getBoundingClientRect(); s1DragMove(e.clientX - r.left, e.clientY - r.top, S.chart, S.serie, S.velas); });
+  window.addEventListener('mouseup', () => { if (!S1.drag) return; s1DragEnd(S.velas); s1Evaluar(S.velas, S._r20, S.tf); empujarFeed(); pintarAnalista(); actualizarEntrada(); });
   // cruceta: leyenda OHLC en vivo (reacciona al tocar, como Multichart)
   try { chart.subscribeCrosshairMove((p) => pintarLeg(p)); } catch (_) {}
   // boton "volver al presente"
@@ -240,6 +255,8 @@ function pintarFx() {
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   if (!S.chart || !S.serie) return;
   let x1 = W; try { x1 = S.chart.timeScale().width() || W; } catch (_) {}
+  cometas(g, W);                   // iluminacion que recorre los indicadores (copia del VWAP Pro)
+  cierreVivo(g);                   // halo que late en el cierre de la vela viva
   if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
   const c = S._pinConn;
@@ -248,6 +265,44 @@ function pintarFx() {
     const ex = Math.max(c.bx + 10, Math.min(c.bx + c.bw - 10, c.x)), ey = c.by > c.y ? c.by : c.by + c.bh;
     g.save(); g.strokeStyle = `rgba(${rgb},.8)`; g.setLineDash([3, 4]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(ex, ey); g.stroke(); g.restore();
   }
+}
+/* ── Iluminacion fluida de los indicadores: COPIA de la "cometa" del VWAP Pro. Una luz
+   suave (cola de 150px) recorre cada linea visible de izquierda a derecha, con halo, cada
+   una con su periodo y desfase, en la capa fx encima del chart. Asi todo se ve vivo. */
+const LUZ = { ma20: ['255,236,170', 2.6, 12, 3600, 0], ma40: ['190,225,255', 2.2, 9, 4100, 900], ma100: ['215,205,255', 2.2, 9, 4600, 1700], ma200: ['255,215,232', 2.2, 9, 5000, 2600], bbA: ['205,222,245', 1.6, 7, 4300, 1500], bbB: ['205,222,245', 1.6, 7, 4300, 3000], trend: ['255,236,170', 1.8, 8, 3900, 600] };
+function cometas(g, W) {
+  if (!S._lin || !S.chart || !S.serie) return;
+  let ts0; try { ts0 = S.chart.timeScale(); } catch (_) { return; }
+  const now = performance.now();
+  for (const [key, arr, ser] of S._lin) {
+    const L = LUZ[key]; if (!L || !ser || !arr) continue; let vis = true; try { vis = ser.options().visible !== false; } catch (_) {} if (!vis) continue;
+    const [col, width, glow, period, fase] = L;
+    const pts = [];
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i].value == null) continue;
+      let x; try { x = ts0.timeToCoordinate(arr[i].time); } catch (_) { x = null; } if (x == null || x < -30 || x > W + 30) continue;
+      let y; try { y = S.serie.priceToCoordinate(arr[i].value); } catch (_) { y = null; } if (y == null) continue;
+      pts.push([x, y]);
+    }
+    if (pts.length < 2) continue;
+    const frac = (((now + fase) % period) / period), headX = frac * (W + 240) - 120, tail = 150;
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = `rgba(${col},.85)`; g.shadowBlur = glow; g.lineWidth = width;
+    for (let i = 1; i < pts.length; i++) {
+      const mx = (pts[i - 1][0] + pts[i][0]) / 2, d = Math.abs(mx - headX); if (d > tail) continue;
+      const a = 1 - d / tail; g.strokeStyle = `rgba(${col},${(0.10 + 0.72 * a * a).toFixed(3)})`;
+      g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
+    }
+    g.restore();
+  }
+}
+/* Halo que late en el cierre de la vela viva (como el punto vivo del CVD en Footprint). */
+function cierreVivo(g) {
+  if (!S.velas.length || !S.chart || !S.serie) return;
+  const u = S.velas[S.velas.length - 1]; let x, y;
+  try { x = S.chart.timeScale().timeToCoordinate(u.time); y = S.serie.priceToCoordinate(u.close); } catch (_) { return; }
+  if (x == null || y == null) return;
+  const up = u.close >= u.open, col = up ? '46,232,106' : '255,91,110', p = 0.5 + 0.5 * Math.sin(performance.now() / 260);
+  g.save(); g.shadowColor = `rgba(${col},1)`; g.shadowBlur = 10 + 6 * p; g.fillStyle = `rgba(${col},${0.75 + 0.25 * p})`; g.beginPath(); g.arc(x, y, 2.6 + 0.8 * p, 0, 6.2832); g.fill(); g.restore();
 }
 /* Cartel de la estrategia 1 junto a las estrategias: ir a 15m, con el tiempo perdido. */
 function pintarBanner() {
@@ -258,18 +313,29 @@ function pintarBanner() {
   const t = $('cat-s1ban-t'); const mm = ('0' + Math.floor(seg / 60)).slice(-2), ss = ('0' + (seg % 60)).slice(-2);
   if (t && t.textContent !== mm + ':' + ss) t.textContent = mm + ':' + ss;
 }
-/* Mueve la ultima vela hacia el precio objetivo con suavizado (ease-out), unas 12
-   veces por segundo, y actualiza el precio de la barra superior con ella. */
+/* VELA VIVA con la fluidez de Footprint: alli cada trade mueve la vela. Aqui no hay
+   trades (acciones sin WebSocket), asi que la vela avanza hacia el precio real en
+   PASOS irregulares, como si fueran llegando trades: cada 180..520 ms un paso de tamano
+   variable, siempre entre dos cotizaciones reales (no se inventan precios fuera de ese
+   tramo). El precio de la barra superior va con ella. */
 function animarVela() {
   const a = S._pxAnim; if (!a || !S.serie || !S.velas.length) return;
-  const now = performance.now(); if (a._last && now - a._last < 80) return; a._last = now;
-  const p = Math.min(1, (now - a.t0) / a.dur), e = 1 - Math.pow(1 - p, 3);
-  const px = a.from + (a.to - a.from) * e;
+  const now = performance.now();
+  if (a._next == null) a._next = now;
+  if (now < a._next) return;
+  a._next = now + 140 + Math.random() * 260;
   const u = S.velas[S.velas.length - 1];
+  const resto = a.to - u.close;
+  const pasoFrac = 0.05 + Math.random() * 0.1;                  // "trades" pequenos: muchos pasos
+  let px = u.close + resto * pasoFrac;
+  const jit = Math.abs(a.to - a.from) * 0.08 * (Math.random() - 0.5);   // pequeno vaiven, acotado al tramo real
+  const lo = Math.min(a.from, a.to), hi = Math.max(a.from, a.to);
+  px = Math.max(lo, Math.min(hi, px + jit));
+  if (Math.abs(a.to - px) < Math.abs(a.to - a.from) * 0.004) px = a.to;
   u.close = px; if (px > u.high) u.high = px; if (px < u.low) u.low = px;
   try { S.serie.update({ time: u.time, open: u.open, high: u.high, low: u.low, close: u.close }); } catch (_) {}
   pintarPx({ last: px, chgPct: a.chg });
-  if (p >= 1) S._pxAnim = null;
+  if (px === a.to) S._pxAnim = null;
 }
 function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
 
@@ -359,7 +425,10 @@ function aplicarVisibilidad() {
   const set = (s, on) => { try { s && s.applyOptions({ visible: !!on }); } catch (_) {} };
   set(S.ind.ma20, cfg.ma20); set(S.ind.ma40, cfg.ma40);
   set(S.ind.ma100, cfg.ma100); set(S.ind.ma200, cfg.ma200);
-  set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb); set(S.ind.bbB, cfg.bb);
+  // En la estrategia 1 la central de Bollinger ES la media de 20 (ya pintada en dorado): no se
+  // duplica, y las bandas van finas y suaves para que la media mande.
+  set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb && !esS1()); set(S.ind.bbB, cfg.bb);
+  try { const sub = esS1(); S.ind.bbA.applyOptions({ lineWidth: sub ? 1 : 2, color: sub ? 'rgba(120,150,200,.45)' : 'rgba(120,150,200,.6)' }); S.ind.bbB.applyOptions({ lineWidth: sub ? 1 : 2, color: sub ? 'rgba(120,150,200,.45)' : 'rgba(120,150,200,.6)' }); } catch (_) {}
   set(S.ind.trend, cfg.trend && !esS1());          // en la estrategia 1 la linea la traza su motor (fx)
   // Worden Stochastics: SOLO en Efecto iman (es su confirmacion de compra). En el
   // resto se quita su panel para que la grafica de precio ocupe todo el alto, en
@@ -648,6 +717,8 @@ function estilos() {
   @media(max-width:680px){.cat-s1ban{font-size:10.5px;padding:0 8px}.cat-s1ban span{font-size:0}.cat-s1ban em{font-size:10.5px;margin-left:0}}
   /* manito sobre la linea de un indicador (como .mc-cap.hit en Multichart) */
   .cat-cv.hit,.cat-cv.hit canvas,.cat-cv.hit td{cursor:pointer}
+  /* edicion de la zona de tendencia: grab en las manijas, ns-resize en el borde, move en la banda */
+  .cat-cv.ed,.cat-cv.ed canvas,.cat-cv.ed td{cursor:var(--edcur,move)}
   .cat-indtip{position:absolute;z-index:8;pointer-events:none;display:none;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#eaecef;background:rgba(12,14,18,.96);border:1px solid #2b3139;border-radius:6px;padding:3px 8px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.5)}
   /* Marca de agua: COPIA de .lq-marca (Liquidity): esquina inferior izquierda, justo sobre
      el eje de fechas. Si la estrategia trae el panel Worden abajo, sube por encima de el
