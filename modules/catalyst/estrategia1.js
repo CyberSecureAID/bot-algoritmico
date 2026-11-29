@@ -284,14 +284,21 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
   if (!S1.rotura) {
     /* DETONANTE (estrategia 1 = giro al alza): la linea es una RESISTENCIA bajista y el precio
        venia por DEBAJO (asi es una bajada: los cierres quedan bajo la resistencia descendente).
-       Dispara la PRIMERA vela que cierra por ENCIMA de la linea + banda. Cubre por igual la
-       ruptura gradual (la diapositiva) y el SALTO/hueco de apertura que cruza la linea de una
-       vez: un gap que abre ya por encima y cierra arriba es ruptura valida, no hace falta que la
-       vela "toque" la banda. Como solo se arma con linea bajista (el precio esta por debajo por
-       construccion), cualquier cierre por encima es una ruptura al alza real, no un falso. */
+       La ruptura es la TRANSICION de estar en/bajo la linea a CERRAR por encima (linea + banda).
+       Mirar la transicion, y no solo "cierra por encima", cubre por igual los tres casos y evita
+       el unico falso: (a) ruptura gradual (la diapositiva), (b) SALTO/hueco de apertura que cruza
+       la linea de una vez (la vela anterior cerraba por debajo, la del gap cierra arriba: sigue
+       siendo una transicion, no hace falta que "toque" la banda), (c) una linea ya ROTA y gastada
+       sobre la que el precio se quedo por encima NO vuelve a dispararse (no hubo transicion: la
+       vela anterior ya estaba arriba), asi la estrategia no se queda enfrascada repitiendo una
+       ruptura vieja ya consumida. */
+    const encima = (i) => { const lv = s1Valor(velas, i); return lv != null && velas[i].close > lv + tol; };
+    let prevEncima = (desde - 1 >= 0) ? encima(desde - 1) : false;   // relacion de la vela anterior al escaneo (false si no hay)
     for (let i = desde; i < n; i++) {
       const lv = s1Valor(velas, i); if (lv == null) continue; const c = velas[i];
-      if (c.close > lv + tol) { S1.nuevo = 'alcista'; S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
+      const arriba = c.close > lv + tol;
+      if (arriba && prevEncima === false) { S1.nuevo = 'alcista'; S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
+      prevEncima = arriba;
     }
   }
   if (S1.rotura) {
