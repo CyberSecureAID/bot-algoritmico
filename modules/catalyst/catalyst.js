@@ -15,7 +15,7 @@ import { cadenaOpciones } from './datos-opciones.js?v=6';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-import * as D from './datos.js?v=14';
+import * as D from './datos.js?v=15';
 import { enviarSenal } from './correo.js?v=4';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
