@@ -24,14 +24,14 @@
  */
 import { swings, tendencia, calcularTendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
 
-export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
+export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
 
 const aMotor = (velas) => velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close }));
 const idxDe = (velas, t) => { let lo = 0, hi = velas.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].time === t) return m; if (velas[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 
 export function s1Reset() {
-  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0, _fuera: null });
+  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0, _fuera: null, _directo: false });
   if (S1._anim) cancelAnimationFrame(S1._anim); S1._anim = null;
 }
 
@@ -154,7 +154,7 @@ function tendenciaDominante(v) {
 
 /* Traza y CONGELA la linea de la temporalidad actual. En 1h arranca el procedimiento; en
    15m, tras la confirmacion, valida que la nueva tendencia corresponda. ma20: array crudo. */
-export function s1Cargar(velas, tf, sym, ma20, soft) {
+export function s1Cargar(velas, tf, sym, ma20, soft, anyTf) {
   const traza = () => { if (soft) { S1.trazo = 1; if (S1._anim) { cancelAnimationFrame(S1._anim); S1._anim = null; } } else animarTrazo(); };
   if (!velas || velas.length < 40) return;
   if (S1._sym !== sym) { s1Reset(); S1._sym = sym; }
@@ -168,27 +168,29 @@ export function s1Cargar(velas, tf, sym, ma20, soft) {
      bajista falsa sobre 3 picos de consolidacion en una subida clara). Tras la ruptura, manda la
      direccion ya detectada del cambio (S1.nuevo), para validar bien en 15m. */
   let L;
-  if (S1.nuevo) {
+  // SOLO el paso normal 1h -> 15m usa la direccion ya detectada (S1.nuevo) para validar en 15m.
+  // En todo lo demas (incluido "cualquier temporalidad") se re-detecta desde cero: se prefiere un
+  // SETUP bajista real (la bajada que romper al alza); si no hay, soporte alcista (dormido).
+  const cont15 = tf === '15m' && !anyTf && S1.nuevo && (S1.fase === 'confirmada' || S1.fase === 'valida' || S1.fase === 'noCorresponde');
+  if (cont15) {
     L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
   } else {
-    // 1h: la estrategia busca una BAJADA que romper al alza. Si hay un setup bajista real, esa es la
-    // linea (y se armara). Si no, se dibuja el soporte alcista (dormido, solo contexto).
     L = setupBajista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
   }
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
   linea.ptsT = puntosTocados(velas, linea); if (linea.ptsT.length < 2) linea.ptsT = L.pts.map((p) => velas[p.i].time);
-  if (tf === '1h') {
+  const dinamico = anyTf || tf === '1h';   // con "alerta en cualquier temporalidad" la dinamica corre en la TF actual
+  if (dinamico) {
     /* La estrategia 1 cachea un GIRO AL ALZA desde una tendencia BAJISTA: solo se ARMA con una
        linea BAJISTA (que el precio rompera hacia arriba). Una vez armada (o editada a mano), la
        linea se CONGELA: NO se vuelve a interpretar, porque si se ajustara el precio nunca la
-       romperia. Con linea alcista no hay escenario (dormido): se sigue re-leyendo hasta que se
-       forme una bajista. */
-    const congelada = S1.linea && S1.tfLinea === '1h' && (S1.linea.manual || S1.linea.m < 0) && S1.fase !== 'leyendo';
+       romperia. Con linea alcista no hay escenario (dormido). */
+    const congelada = S1.linea && S1.tfLinea === tf && (S1.linea.manual || S1.linea.m < 0) && S1.fase !== 'leyendo';
     if (congelada) { /* linea fija: el procedimiento corre sobre ella, el precio la rompe */ }
     else {
-      S1.linea = linea; S1.tfLinea = '1h'; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null;
+      S1.linea = linea; S1.tfLinea = tf; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false;
       S1.fase = (linea.m < 0) ? 'linea' : 'sinSetup';     // bajista = armada; alcista = sin escenario
       S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; traza();
     }
@@ -217,7 +219,7 @@ export function s1Cargar(velas, tf, sym, ma20, soft) {
     S1.linea = linea; S1.tfLinea = tf; traza();   // otra temporalidad: se proyecta la linea
     S1._fuera = s1FueraEval(velas, ma20, L.tipo, tf);   // y se vigila la ruptura de la media 20 aqui
   }
-  if (tf === '1h' || tf === '15m') S1._fuera = null;   // en la dinamica de la estrategia no aplica el aviso "fuera"
+  if (dinamico || tf === '15m') S1._fuera = null;   // donde corre la dinamica no aplica el aviso "fuera"
 }
 
 /* Vigilancia LIGERA fuera de la dinamica (cualquier temporalidad que elija el usuario):
@@ -247,8 +249,9 @@ function animarTrazo() {
 /* Evalua RUPTURA (2) y CONFIRMACION (3) en 1h, con la zona congelada o ajustada.
    Se recorre en cada tic: la confirmacion es SIEMPRE la vela mas reciente que cumple
    (incluida la que se esta formando), para avisar antes de que cierre. */
-export function s1Evaluar(velas, ma20, tf) {
-  if (!S1.linea || tf !== '1h' || S1.tfLinea !== '1h' || !velas.length || !ma20) return S1.fase;
+export function s1Evaluar(velas, ma20, tf, anyTf) {
+  const dinamico = anyTf || tf === '1h';
+  if (!S1.linea || !dinamico || S1.tfLinea !== tf || !velas.length || !ma20) return S1.fase;
   // La estrategia 1 SOLO se arma con linea BAJISTA (giro al alza desde una bajada). Con linea
   // alcista no hay escenario: dormido, no hay ruptura ni confirmacion ni long.
   if (S1.linea.m >= 0) { if (S1.fase !== 'sinSetup') { S1.fase = 'sinSetup'; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; } return S1.fase; }
@@ -259,7 +262,7 @@ export function s1Evaluar(velas, ma20, tf) {
      trazar la linea para buscar una ruptura NUEVA mas tarde el mismo dia. Se comprueba al entrar y
      tambien tras detectar, para no mostrar una entrada vieja ni un instante. */
   const reArmar = () => {
-    if (S1.fase !== 'confirmada' || !S1.confirm) return false;
+    if (!((S1.fase === 'confirmada') || (S1.fase === 'valida' && S1._directo)) || !S1.confirm) return false;
     const mm = (i) => (ma20[i] && ma20[i].value);
     const margen = (S1._bandP > 0) ? S1._bandP : Math.max((S1._atr || 0) * 0.25, 1e-9);
     const ev = S1.confirm.ev != null ? S1.confirm.ev : S1.confirm.i;
@@ -267,7 +270,7 @@ export function s1Evaluar(velas, ma20, tf) {
     for (let i = ev + 1; i < n; i++) { const mi = mm(i); if (mi != null && velas[i].close < mi - margen) { maduro = true; break; } }
     if (!(maduro || ((n - 1) - ev) >= 12)) return false;
     S1._usadoHasta = Math.max(S1._usadoHasta || 0, ev);
-    S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1.nuevo = null;
+    S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1.nuevo = null; S1._directo = false;
     S1.fase = 'linea'; S1.card = { pos: null, min: false, anim: null, rect: null, btn: null };
     return true;
   };
@@ -327,7 +330,8 @@ export function s1Evaluar(velas, ma20, tf) {
         S1.confirmAt = Math.max(tC, tR);
         S1.card.pos = null; S1.card.min = false; S1.card.anim = null;
       } else { Object.assign(S1.confirm, { i: best, high: c.high, low: c.low, live, nivel, evNivel, ev: Math.max(best, iR), hace: (n - 1) - Math.max(best, iR), haceR: (n - 1) - iR }); if (live) S1.confirmAt = Math.min(S1.confirmAt, ahora); }
-      S1.fase = 'confirmada';
+      if (anyTf) { S1.fase = 'valida'; S1._directo = true; S1.nuevo = 'alcista'; const e = velas[best]; S1.entrada = { time: e.time, high: e.high, low: e.low, price: e.close }; }
+      else { S1.fase = 'confirmada'; S1._directo = false; }
     }
   }
   reArmar();
@@ -582,7 +586,7 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
   }
   // ── ENTRADA (15m validado): la vela del MISMO horario en que se cumplio la hora, encapsulada
   S1._capEntrada = null;
-  if (S1.entrada && S1.tfLinea === '15m' && S1.fase === 'valida') {
+  if (S1.entrada && S1.fase === 'valida') {
     const x = X(S1.entrada.time), yH = Y(S1.entrada.high), yL = Y(S1.entrada.low);
     if (x != null && yH != null && yL != null) {
       const cb = S1.nuevo === 'alcista' ? '46,232,106' : '255,91,110';
@@ -619,12 +623,14 @@ export function s1Mensaje(sym) {
           `Todas las condiciones de la hora están cumplidas en ${sym} (${recEs}), tal como lo ves en la gráfica. Aún se sostiene. Falta un paso: cambia a 15m y valídalo allí.`],
       d: ['Switch to 15m now.', 'Cambia a 15m ahora.'] },
     noCorresponde: { escena: 'vigilar', prox: .55, t: ['15m does not line up yet', '15m no corresponde aún'], x: [`The hour is done, but 15m on ${sym} does not line up with it yet. Do not force it; wait for 15m to agree.`, `La hora está hecha, pero 15m en ${sym} todavía no corresponde. No lo fuerces; espera a que 15m coincida.`], d: ['Wait for 15m to agree.', 'Espera a que 15m coincida.'] },
-    valida:        { escena: 'entra', prox: 1, t: [`Validated · ${pos}`, `Validado · ${pos}`], x: [`15m lines up with the hour on ${sym}. Every condition is met. This is your ${pos}: take the ${lado} now.`, `15m corresponde con la hora en ${sym}. Todas las condiciones están cumplidas. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
+    valida:        S1._directo
+      ? { escena: 'entra', prox: 1, t: [`Validated on ${(S1.tfLinea || '').toUpperCase()} · ${pos}`, `Validado en ${(S1.tfLinea || '').toUpperCase()} · ${pos}`], x: [`Every condition is met on ${sym} here on ${(S1.tfLinea || '').toUpperCase()}: a bearish line broken upward, the 20 MA crossed and a bullish confirmation candle. This is your ${pos}: take the ${lado} now.`, `Todas las condiciones están cumplidas en ${sym} aquí en ${(S1.tfLinea || '').toUpperCase()}: línea bajista rota hacia arriba, media 20 cruzada y vela de confirmación alcista. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
+      : { escena: 'entra', prox: 1, t: [`Validated · ${pos}`, `Validado · ${pos}`], x: [`15m lines up with the hour on ${sym}. Every condition is met. This is your ${pos}: take the ${lado} now.`, `15m corresponde con la hora en ${sym}. Todas las condiciones están cumplidas. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
   };
   // fuera de la hora sin confirmacion: el procedimiento vive en 1h, se le dice sin revelar nada mas.
   // Si el usuario eligio OTRA temporalidad, ademas se avisa de la ruptura de la media 20 AHI,
   // sin mandar a 15m (el sistema entiende que no es la temporalidad de la dinamica).
-  const fuera = S1.tfLinea && S1.tfLinea !== '1h' && S1.tfLinea !== '15m';
+  const fuera = !!S1._fuera;   // solo cuando corre la vigilancia fuera de la dinamica (sin anyTf)
   const F = S1._fuera, tfTxt = (S1.tfLinea || '').toUpperCase();
   let m;
   if (fuera && F && (F.roto || F.cruce >= 0)) {
