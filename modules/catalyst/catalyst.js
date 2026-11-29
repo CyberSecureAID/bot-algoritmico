@@ -15,7 +15,7 @@ import { cadenaOpciones } from './datos-opciones.js?v=6';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-import * as D from './datos.js?v=10';
+import * as D from './datos.js?v=11';
 import { enviarSenal } from './correo.js?v=4';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -140,7 +140,7 @@ export async function abrirCatalyst() {
   if (S.estr && S.estr.tfEntrada) S.tf = S.estr.tfEntrada;   // la estrategia manda su temporalidad (la 1 arranca en 1h)
   pintarCoin(); pintarTfs(); pintarStrat(); pintarAnalista();
   await montarChart();
-  if (!S._timer) S._timer = setInterval(tic, 12000);
+  if (!S._timer) S._timer = setInterval(tic, 20000);
   S._raf = requestAnimationFrame(rafLoop);
   cargar();                        // asincrona: el spinner se encarga, NO bloquea la apertura
   if (!discOK()) mostrarDisc();    // disclaimer ENCIMA del overlay, sin bloquear la carga
@@ -153,6 +153,9 @@ function cerrar() {
   const ov = $('cat-overlay'); if (ov) ov.remove();
 }
 function tic() {
+  // Si la pestaña no está a la vista, NO se pide nada: no se gastan créditos de la clave
+  // compartida mientras nadie mira. Al volver, el siguiente tic (o un cambio) lo retoma.
+  if (typeof document !== 'undefined' && document.hidden) return;
   if (S._fetchAt && Date.now() - S._fetchAt > 150000) { cargar(true); return; }
   precioEnVivo();                                  // mueve la ultima vela (como un stream)
   if (esS1()) { const at = anyTfOn(); if (S.tf === '1h' || at) s1Evaluar(S.velas, S._r20, S.tf, at); else if (S.tf !== '15m' && S1.linea) S1._fuera = s1FueraEval(S.velas, S._r20, S1.linea.tipo, S.tf); }

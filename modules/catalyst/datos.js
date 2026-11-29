@@ -81,6 +81,14 @@ function fetchTO(url, ms = 7000) {
   return fetch(url, { cache: 'no-store', signal: ac.signal }).finally(() => clearTimeout(t));
 }
 
+/* Guarda de RITMO: el plan gratis permite ~8 peticiones/min. Nunca pasamos de 6/min para NO
+   chocar con el límite (el "9/8" rojo que hace que rechace peticiones) y para cuidar los
+   créditos del día. El tick en vivo que no entra simplemente se salta (no pasa nada, el
+   siguiente lo toma); una carga de velas cae a la caché aunque esté algo vieja. */
+const _recent = [];
+function rateOk() { const t = Date.now(); while (_recent.length && t - _recent[0] > 60e3) _recent.shift(); return _recent.length < 6; }
+function marcar() { _recent.push(Date.now()); }
+
 /* Velas: primero caché fresca, luego Twelve Data. Sintéticas solo si de verdad
    no hay forma (clave mala/red caída/timeout), para que la interfaz nunca quede vacía. */
 /* Agrupa velas base en buckets de `sec` segundos (alineados por epoch): OHLC real del bucket. */
@@ -112,9 +120,12 @@ export async function velas(symbol, tf, limit = 500) {
     return { velas: agregar(sinteticas(symbol, ag.base, want * ag.mult), TF_SEC[tf]).slice(-limit), demo: true };
   }
   const k = clave();
+  // Si vamos al tope del ritmo y hay algo en caché (aunque sea viejo), se sirve en vez de pedir.
+  if (!rateOk() && c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
   try {
     const int = TF_MAP[tf] || '1h';
     const u = `${BASE}/time_series?symbol=${encodeURIComponent(symbol)}&interval=${int}&outputsize=${limit}&apikey=${encodeURIComponent(k)}`;
+    marcar();
     const r = await fetchTO(u, 7000);
     const j = await r.json();
     if (j && Array.isArray(j.values) && j.values.length) {
@@ -131,8 +142,10 @@ export async function velas(symbol, tf, limit = 500) {
 }
 
 export async function ticker(symbol) {
+  if (!rateOk()) return null;   // tope de ritmo: se salta este tick en vivo, sin gastar crédito
   const k = clave();
   try {
+    marcar();
     const r = await fetchTO(`${BASE}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(k)}`, 5000);
     const j = await r.json();
     if (j && j.close) return { last: +j.close, chgPct: +(j.percent_change || 0) };
