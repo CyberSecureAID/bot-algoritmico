@@ -546,7 +546,14 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
   }
   if (S1.trazo < 1) { g.fillStyle = `rgb(${rgb})`; g.beginPath(); g.arc(xT, yT, 3.5, 0, 6.2832); g.fill(); }
   else {
-    L.ptsT.forEach((t) => { const i = idxDe(velas, t); if (i < 0) return; const x = XI(i), y = Y(L.pA + L.m * (i - iA)); if (x == null || y == null) return; g.beginPath(); g.arc(x, y, 3, 0, 6.2832); g.fillStyle = `rgb(${rgb})`; g.fill(); g.strokeStyle = '#0b0f16'; g.lineWidth = 1.2; g.stroke(); });
+    /* PUNTOS DE TOQUE afilados: marcador de precision en vez de un circulo blando. Coordenada
+       redondeada (borde nitido), halo oscuro fino que lo separa del fondo, nucleo de color y un
+       punto central claro que clava el toque exacto. Se lee limpio y preciso sobre las velas. */
+    L.ptsT.forEach((t) => { const i = idxDe(velas, t); if (i < 0) return; const x = XI(i), y = Y(L.pA + L.m * (i - iA)); if (x == null || y == null) return;
+      const rx = Math.round(x), ry = Math.round(y);
+      g.beginPath(); g.arc(rx, ry, 3.4, 0, 6.2832); g.fillStyle = 'rgba(8,11,16,.92)'; g.fill();
+      g.beginPath(); g.arc(rx, ry, 2.3, 0, 6.2832); g.fillStyle = `rgb(${rgb})`; g.fill();
+      g.beginPath(); g.arc(rx, ry, 0.9, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.94)'; g.fill(); });
     const manija = (x, y, on) => { g.save(); g.shadowColor = `rgba(${rgb},.9)`; g.shadowBlur = on ? 14 : 6; g.fillStyle = on ? `rgb(${rgb})` : 'rgba(11,15,22,.95)'; g.strokeStyle = `rgb(${rgb})`; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, on ? 6.5 : 5, 0, 6.2832); g.fill(); g.stroke(); g.restore(); };
     manija(geo.hxA, geo.hyA, hv === 'A'); manija(Math.min(xE, x1 - 4), yE, hv === 'E');
   }
