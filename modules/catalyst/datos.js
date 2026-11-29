@@ -35,6 +35,7 @@ export const ACTIVOS = [
   { s: 'AAPL', n: 'Apple',        dom: 'apple.com' },
   { s: 'TSLA', n: 'Tesla',        dom: 'tesla.com' },
   { s: 'NVDA', n: 'NVIDIA',       dom: 'nvidia.com' },
+  { s: 'AVGO', n: 'Broadcom',     dom: 'broadcom.com' },
   { s: 'AMZN', n: 'Amazon',       dom: 'amazon.com' },
   { s: 'META', n: 'Meta',         dom: 'meta.com' },
   { s: 'MSFT', n: 'Microsoft',    dom: 'microsoft.com' },
@@ -53,15 +54,17 @@ export const ACTIVOS = [
   { s: 'IWM',  n: 'Russell 2000', dom: 'ishares.com' }
 ];
 
-/* Logo por TICKER con cadena de respaldo: primero Financial Modeling Prep, luego
-   el CDN de Parqet (cubre acciones y ETF como QQQ/SPY/IWM). Si ambos fallan, la
-   interfaz pinta el monograma, asi nunca queda una imagen rota. */
-export const logoDe = (a) => a && a.s ? `https://financialmodelingprep.com/image-stock/${a.s}.png` : '';
-export const logoAlt = (a) => a && a.s ? `https://assets.parqet.com/logos/symbol/${a.s}?format=png&size=80` : '';
-/* Tercera fuente, por DOMINIO (Clearbit). Cuarta, el favicon de Google por dominio: muy fiable y
-   cubre QQQ, BA, DIS cuando las demas fallan (Clearbit ya no es de fiar). Si todo falla, monograma. */
-export const logoDom = (a) => a && a.dom ? `https://logo.clearbit.com/${a.dom}?size=80` : '';
+/* Logo por TICKER con cadena de respaldo. Problema real: algunos logos "oficiales" (QQQ de
+   Invesco, BA de Boeing, DIS de Disney) vienen en BLANCO sobre fondo blanco, asi que cargan
+   bien (no disparan onerror) pero quedan invisibles en el chip claro. Para esos se usa DIRECTO
+   el favicon de la marca (siempre trae color, se ve). Para el resto, Financial Modeling Prep y
+   luego Parqet (cubre acciones y ETF). Si todo falla, la interfaz pinta el monograma. */
+const LOGO_BLANCO = { QQQ: 1, BA: 1, DIS: 1 };   // su logo oficial es blanco -> invisible: se usa el favicon
 export const logoFav = (a) => a && a.dom ? `https://www.google.com/s2/favicons?sz=64&domain=${a.dom}` : '';
+export const logoDe = (a) => !a || !a.s ? '' : (LOGO_BLANCO[a.s] ? logoFav(a) : `https://financialmodelingprep.com/image-stock/${a.s}.png`);
+export const logoAlt = (a) => !a || !a.s || LOGO_BLANCO[a.s] ? '' : `https://assets.parqet.com/logos/symbol/${a.s}?format=png&size=80`;
+/* Tercera fuente, por DOMINIO (Clearbit). Cuarta, el favicon de Google. Si todo falla, monograma. */
+export const logoDom = (a) => !a || !a.dom || LOGO_BLANCO[a.s] ? '' : `https://logo.clearbit.com/${a.dom}?size=80`;
 
 function leerCache(key) { try { const o = JSON.parse(sessionStorage.getItem(key) || localStorage.getItem(key) || 'null'); return o; } catch (_) { return null; } }
 function guardarCache(key, velas, tf) {

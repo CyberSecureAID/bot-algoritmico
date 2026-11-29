@@ -117,9 +117,9 @@ function receta(estr) {
         do: ['Make sure it respects the line.', 'Verifica que respete la línea.'] },
       { test: (s) => call ? (s.mom > 0.0015 && s.velaAlcista) : (s.mom < -0.0015 && !s.velaAlcista),
         tit: ['Confirmation candle', 'Vela de confirmación'],
-        txt: call ? ['On the HOUR, wait for a BULLISH confirmation candle and take the entry in CALL.', 'En la HORA, espera una vela de confirmación ALCISTA y toma la entrada en CALL.']
-                  : ['On the HOUR, wait for a BEARISH confirmation candle and take the entry in PUT.', 'En la HORA, espera una vela de confirmación BAJISTA y toma la entrada en PUT.'],
-        do: call ? ['Wait for the bullish candle on the hour.', 'Espera la vela alcista en la hora.'] : ['Wait for the bearish candle on the hour.', 'Espera la vela bajista en la hora.'] }
+        txt: call ? ['On the 1h timeframe, wait for a BULLISH confirmation candle and take the entry in CALL.', 'En la temporalidad de 1h, espera una vela de confirmación ALCISTA y toma la entrada en CALL.']
+                  : ['On the 1h timeframe, wait for a BEARISH confirmation candle and take the entry in PUT.', 'En la temporalidad de 1h, espera una vela de confirmación BAJISTA y toma la entrada en PUT.'],
+        do: call ? ['Wait for the bullish candle on the 1h timeframe.', 'Espera la vela alcista en la temporalidad de 1h.'] : ['Wait for the bearish candle on the 1h timeframe.', 'Espera la vela bajista en la temporalidad de 1h.'] }
     ],
     inval: (s) => call ? s.dist < -0.018 : s.dist > 0.018,     // cruzó el punto medio, no lo respetó
     entra: call ? ['It bounced and confirmed. Take the LONG (call) now.', 'Rebotó y confirmó. Toma el LONG (call) ahora.'] : ['It bounced and confirmed. Take the SHORT (put) now.', 'Rebotó y confirmó. Toma el SHORT (put) ahora.'],
