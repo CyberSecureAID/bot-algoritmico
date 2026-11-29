@@ -60,7 +60,7 @@ const GRUPO_IND = {
 /* Nombres de cada linea para el rotulo de la manito (dinamica de Multichart). */
 const NOMBRE_IND = { ma20: 'MA 20', ma40: 'MA 40', ma100: 'MA 100', ma200: 'MA 200', trend: 'Trend line', bbA: 'Bollinger', bbB: 'Bollinger' };
 const LADO_TXT = { call: { en: 'LONG', es: 'LONG' }, put: { en: 'SHORT', es: 'SHORT' } };
-const fmtPx = (x) => '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtPx = (x) => { const p = (typeof S !== 'undefined' && S && S._prec != null) ? S._prec : 2; return '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: p, maximumFractionDigits: p }); };
 
 /* ───────── disclaimer de entrada (una vez por navegador) ───────── */
 function discOK() { try { return localStorage.getItem('catalyst_disc_ok') === '1'; } catch (_) { return false; } }
@@ -106,6 +106,7 @@ export async function abrirCatalyst() {
       <div class="cat-s1ban" id="cat-s1ban" style="display:none"><i></i><b>Go to 15m</b><span>Lost <em id="cat-s1ban-t">00:00</em></span></div>
       <div class="cat-top-r">
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
+        <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
         <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
         <button class="cat-ico" id="cat-gear" title="Alert email">${IC.gear}</button>
         <button class="cat-ico" id="cat-anytf" title="Long/Short alert on any timeframe">${IC.bell}</button>
@@ -140,7 +141,7 @@ export async function abrirCatalyst() {
   $('cat-indbtn').onclick = (e) => { e.stopPropagation(); menuIndicadores(); };
   $('cat-present').onclick = vistaDefecto;
   if (S.estr && S.estr.tfEntrada) S.tf = S.estr.tfEntrada;   // la estrategia manda su temporalidad (la 1 arranca en 1h)
-  pintarCoin(); pintarCripto(); pintarTfs(); pintarStrat(); pintarAnalista();
+  pintarCoin(); pintarCripto(); pintarFuente(); pintarTfs(); pintarStrat(); pintarAnalista();
   D.cargarLogosCripto().then(() => pintarCripto()).catch(() => {});   // logos de cripto (CoinGecko, caché del sitio)
   await montarChart();
   if (!S._timer) S._timer = setInterval(tic, 20000);
@@ -463,20 +464,42 @@ function animarVela() {
 }
 function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
 
+/* Decimales según el precio del activo: una acción a $350 va con 2; ADA a 0.15 con 4; DOGE
+   a 0.06 con 5; PEPE a 0.000012 con 8. Así el eje y la etiqueta no redondean de más. */
+function precisionDe(px) {
+  const a = Math.abs(+px || 0);
+  return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8;
+}
+function ajustarPrecision(velas) {
+  const last = velas && velas.length ? velas[velas.length - 1].close : 0;
+  const p = precisionDe(last);
+  S._prec = p;
+  try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: p, minMove: Math.pow(10, -p) } }); } catch (_) {}
+}
+/* Indicador de la FUENTE de datos (junto a Overview): cripto = Binance (gratis, sin tope);
+   acciones = Twelve Data. Aquí irá el proveedor activo cuando haya respaldo con rotación. */
+function pintarFuente() {
+  const el = $('cat-src'); if (!el) return;
+  const cr = S.activo && S.activo.cripto;
+  el.innerHTML = `<i></i>${cr ? 'Binance' : 'Twelve Data'}`;
+  el.className = 'cat-src' + (cr ? '' : ' td');
+}
 async function cargar(soft) {
   const sp = $('cat-spin'); if (sp && !soft) sp.style.display = 'grid';
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
     const { velas } = await D.velas(S.activo.par || S.activo.s, S.tf, 500, S.activo.cripto);
     if (gen !== S.gen) return;
-    S.velas = velas; S._fetchAt = Date.now();
+    S.velas = velas; S._pxAnim = null; S._fetchAt = Date.now();   // corta cualquier animación del activo anterior (si no, arrastra la última vela al precio viejo = mechazo falso)
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+    ajustarPrecision(velas);
     recalc();
     if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at); s1Evaluar(S.velas, S._r20, S.tf, at); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.par || S.activo.s, S.activo.cripto).catch(() => null);
-    pintarPx(t);
+    if (gen !== S.gen) return;   // cambió de activo mientras pedía el ticker
+    pintarPx(t); pintarFuente();
     empujarFeed(); pintarAnalista(); actualizarEntrada();
     if (S.ovOpen && S.opc.sym !== S.activo.s) cargarOpciones(true);   // cambio de simbolo: recarga la cadena
   } catch (_) {}
@@ -898,8 +921,9 @@ function tipInd(h, x, y) {
    las acciones no tienen WS gratis, pero asi la vela respira como en los demas). */
 async function precioEnVivo() {
   if (!S.velas.length) return;
-  const t = await D.ticker(S.activo.par || S.activo.s, S.activo.cripto).catch(() => null);
-  if (!t || !S.velas.length) return;
+  const act = S.activo;                                    // a quién pertenece este tick
+  const t = await D.ticker(act.par || act.s, act.cripto).catch(() => null);
+  if (!t || !S.velas.length || S.activo !== act) return;   // cambió de activo mientras pedía: se descarta (si no, pinta el precio viejo sobre la vela nueva)
   // VELA EN STREAM: no se salta al nuevo precio, se fija como OBJETIVO y animarVela()
   // la lleva ahi suavemente frame a frame (solo recorre precios reales entre dos
   // cotizaciones), para que la vela respire como en Footprint sin inventar ticks
@@ -1420,12 +1444,16 @@ function estilos() {
   .cat-menu::-webkit-scrollbar-thumb:hover{background:#3a4450}
   .cat-cripto{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px;border-radius:9px;background:#12161c;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;flex:none}
   .cat-cripto:hover{border-color:#3a4450}
-  .cat-cripto-ic{position:relative;width:22px;height:22px;border-radius:50%;overflow:hidden;background:#fff;display:grid;place-items:center;flex:none}
-  .cat-cripto-ic img{width:82%;height:82%;object-fit:contain}
+  .cat-cripto-ic{position:relative;width:22px;height:22px;border-radius:5px;overflow:hidden;background:transparent;display:grid;place-items:center;flex:none}
+  .cat-cripto-ic img{width:100%;height:100%;object-fit:contain}
   .cat-cripto-ic span{position:absolute;inset:0;display:none;place-items:center;font-size:8px;font-weight:800;color:#0b0e12;font-family:'IBM Plex Mono',monospace}
   .cat-cripto-ic.mono{background:linear-gradient(160deg,#f7db8d,#E8B84B 60%,#c79426)}.cat-cripto-ic.mono span{display:grid}.cat-cripto-ic.mono img{display:none}
   .cat-cripto .cat-chev{display:flex;color:#7c868f}
-  .cat-mlg-cr{border-radius:50%}
+  .cat-src{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:8px;background:rgba(20,26,33,.7);border:1px solid #232c36;color:#aeb6c0;font-size:11px;font-weight:600;white-space:nowrap;flex:none}
+  .cat-src i{width:6px;height:6px;border-radius:50%;background:#F3BA2F;box-shadow:0 0 6px rgba(243,186,47,.7);flex:none}
+  .cat-src.td i{background:#5b8def;box-shadow:0 0 6px rgba(91,141,239,.6)}
+  .cat-mlg-cr{background:transparent;border-radius:5px}
+  .cat-mlg-cr img{width:100%;height:100%;object-fit:contain}
   .cat-coin-lg svg,.cat-mlg svg,.cat-cripto-ic svg{width:100%;height:100%;display:block}
   /* barra de dibujo (Smart Pools / Multichart) montada a la DERECHA */
   #cat-overlay .nv-tools{position:absolute;left:8px;right:auto;top:calc(50% - 13px);transform:translateY(-50%);z-index:12;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:13px;background:rgba(13,17,24,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 34px rgba(0,0,0,.55);max-height:calc(100% - 46px);overflow-y:auto;scrollbar-width:none}
