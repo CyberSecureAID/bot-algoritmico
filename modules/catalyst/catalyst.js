@@ -11,7 +11,7 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
-import { cadenaOpciones } from './datos-opciones.js?v=3';
+import { cadenaOpciones } from './datos-opciones.js?v=4';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -833,15 +833,22 @@ function refrescarOv() { const b = $('cat-ovbtn'); if (b) b.classList.toggle('on
 
 async function cargarOpciones(force) {
   const want = S.activo.s;
-  if (!force && S.opc.sym === want && S.opc.data) { if (S.ovOpen) pintarOverview(); return; }
-  const gen = (S.opc.gen = (S.opc.gen || 0) + 1);
-  const mismo = S.opc.sym === want;
+  if (S.opc.sym !== want) S.opc.exp = 0;              // simbolo nuevo: a la expiracion mas proxima
+  const exi = S.opc.exp || 0, key = want + ':' + exi;
+  S.opc.cache = S.opc.cache || {};
+  // cache por simbolo+expiracion (datos retrasados): re-abrir o volver a una expiracion ya vista NO
+  // vuelve a gastar creditos del plan gratis.
+  if (!force && S.opc.cache[key] && Date.now() - S.opc.cache[key].ts < 15 * 60000) {
+    S.opc.sym = want; S.opc.data = S.opc.cache[key]; S.opc.error = null; S.opc.cargando = false; if (S.ovOpen) pintarOverview(); return;
+  }
+  const gen = (S.opc.gen = (S.opc.gen || 0) + 1), mismo = S.opc.sym === want;
   S.opc.sym = want; S.opc.cargando = true; S.opc.error = null; S.opc.gen = gen;
-  if (!mismo) { S.opc.data = null; S.opc.exp = 0; }
+  if (!mismo) S.opc.data = null;
   if (S.ovOpen) pintarOverview();
-  const res = await cadenaOpciones(want).catch(() => ({ ok: false, error: 'red' }));
+  const res = await cadenaOpciones(want, exi).catch(() => ({ ok: false, error: 'red' }));
   if (gen !== S.opc.gen) return;   // llego una carga mas nueva
-  if (res && res.ok) { S.opc.data = res; S.opc.error = null; } else { S.opc.error = (res && res.error) || 'red'; }
+  if (res && res.ok) { S.opc.data = res; S.opc.error = null; S.opc.exp = res.expIdx; S.opc.cache[want + ':' + res.expIdx] = res; }
+  else { S.opc.error = (res && res.error) || 'red'; }
   S.opc.cargando = false;
   if (S.ovOpen) pintarOverview();
 }
@@ -876,13 +883,13 @@ function pintarOverview() {
       <b>${es ? 'Cadena no disponible' : 'Chain unavailable'}</b>
       <p>${es ? 'No se pudo cargar la cadena de opciones en vivo. Revisa la conexión e inténtalo de nuevo.' : 'Could not load the live option chain. Check the connection and try again.'}</p>
       <button class="cat-ov-retry" id="cat-ov-retry">${es ? 'Reintentar' : 'Retry'}</button></div>`;
-  else if (o.data && o.data.exps && o.data.exps.length) {
-    const dd = o.data, exps = dd.exps, ei = Math.max(0, Math.min(o.exp || 0, exps.length - 1)), E = exps[ei], px = dd.precio;
-    let atm = 0, best = Infinity; E.filas.forEach((f, i) => { const d = Math.abs(f.strike - px); if (d < best) { best = d; atm = i; } });
-    const opts = exps.map((x, i) => `<option value="${i}" ${i === ei ? 'selected' : ''}>${esc(fmtExp(x.fecha, es))}</option>`).join('');
+  else if (o.data && o.data.filas && o.data.filas.length) {
+    const dd = o.data, fechas = dd.fechas || [], ei = dd.expIdx || 0, filas = dd.filas, px = dd.precio;
+    let atm = 0, best = Infinity; filas.forEach((f, i) => { const d = Math.abs(f.strike - px); if (d < best) { best = d; atm = i; } });
+    const opts = fechas.map((x, i) => `<option value="${i}" ${i === ei ? 'selected' : ''}>${esc(fmtExp(x, es))}</option>`).join('');
     const cell = (q, key) => (q && q[key] > 0 ? q[key].toFixed(2) : '—');
     const strk = (s) => (Number.isInteger(s) ? s : s.toFixed(s < 10 ? 2 : 1));
-    const rows = E.filas.map((f, i) => {
+    const rows = filas.map((f, i) => {
       const sc = f.call && f.call.ask > 0 ? (f.call.ask - f.call.bid) : null, sp = f.put && f.put.ask > 0 ? (f.put.ask - f.put.bid) : null;
       const ct = sc != null && sc >= 0 && sc <= 10, pt = sp != null && sp >= 0 && sp <= 10;   // spread <= $10 = operable
       return `<div class="cat-ov-r${i === atm ? ' atm' : ''}">
@@ -903,7 +910,7 @@ function pintarOverview() {
   const rb = $('cat-ov-retry'); if (rb) rb.onclick = () => cargarOpciones(true);
   const ts = $('cat-ov-tok-save'); if (ts) ts.onclick = () => { const inp = $('cat-ov-tok'); const v = inp ? inp.value.trim() : ''; if (v) { try { localStorage.setItem('catalyst_md_token', v); } catch (_) {} cargarOpciones(true); } };
   const ti = $('cat-ov-tok'); if (ti) ti.onkeydown = (e) => { if (e.key === 'Enter') { const v = ti.value.trim(); if (v) { try { localStorage.setItem('catalyst_md_token', v); } catch (_) {} cargarOpciones(true); } } };
-  const se = $('cat-ov-exp'); if (se) se.onchange = () => { S.opc.exp = +se.value; pintarOverview(); };
+  const se = $('cat-ov-exp'); if (se) se.onchange = () => { S.opc.exp = +se.value; cargarOpciones(false); };   // otra expiracion = otra peticion (usa cache si ya se vio)
   const rr = $('cat-ov-rows'); if (rr) { const a = rr.querySelector('.atm'); if (a) rr.scrollTop = Math.max(0, a.offsetTop - rr.clientHeight / 2 + a.clientHeight / 2); }
 }
 
