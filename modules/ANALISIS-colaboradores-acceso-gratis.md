@@ -21,7 +21,7 @@ Van **escritas en el propio código del contrato** y quedan activas **desde el p
 ```
 0xd5612c29d030dc4E03D0C958a4Fff08102dA9445
 0x5eE98F3Efc048A653b2B5b0562A9126C0f340F8a
-0x223Df56FaACE1334F0CbC26c49005931542BDFb9 y 0xa232B017b19D0248cdaE37C2Ca6EDE4fd9EAdC6f
+0x223Df56FaACE1334F0CbC26c49005931542BDFb9 y 0xa232B017b19D0248cdaE37C2Ca6EDE4fd9EAdC6f y 0x7cad80c983031fdfa7baee8688579f010fc10fb2
 ```
 
 ## 4. Qué puede y qué no puede un colaborador
@@ -51,8 +51,8 @@ Se añaden a AnálisisPagos tres piezas: las tres wallets fijas, un registro par
 //    no dependen de que nadie las registre a mano).
 address public constant COLAB_1 = 0xd5612c29d030dc4E03D0C958a4Fff08102dA9445;
 address public constant COLAB_2 = 0x5eE98F3Efc048A653b2B5b0562A9126C0f340F8a;
-address public constant COLAB_3 = 0x223Df56FaACE1334F0CbC26c49005931542BDFb9; y address public constant COLAB_4 = 0xa232B017b19D0248cdaE37C2Ca6EDE4fd9EAdC6f
-En este texto te voy a compartir unas wallets que son las que van a tener permiso de usar todos los servicios de la sección de análisis sin necesidad de pagar, ¿ok? Es como una lista blanca donde todo el que se conecte desde esta wallet específicamente va a poder adquirir todos los servicios que hay dentro de la sección de análisis sin tener que pagar por ningún plan, ¿ok? 0xbcA282673DDB7bf98A7355226C75FCb2e7D62127
+address public constant COLAB_3 = 0x223Df56FaACE1334F0CbC26c49005931542BDFb9; y address public constant COLAB_4 = 0xa232B017b19D0248cdaE37C2Ca6EDE4fd9EAdC6f y 0x7cad80c983031fdfa7baee8688579f010fc10fb2
+En este texto te voy a compartir unas wallets que son las que van a tener permiso de usar todos los servicios de la sección de análisis sin necesidad de pagar, ¿ok? Es como una lista blanca donde todo el que se conecte desde esta wallet específicamente va a poder adquirir todos los servicios que hay dentro de la sección de análisis sin tener que pagar por ningún plan, ¿ok? 0xbcA282673DDB7bf98A7355226C75FCb2e7D62127 y 0x7cad80c983031fdfa7baee8688579f010fc10fb2
 // 2) Las que el owner agregue más adelante.
 mapping(address => bool) public colaboradorExtra;
 
