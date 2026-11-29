@@ -50,38 +50,39 @@ export function s1cEvaluar(velas, ma20, tf) {
   const m20 = (i) => (ma20[i] && ma20[i].value);
   const mLast = m20(n - 1); if (mLast == null || !(last.close > 0)) return;
 
-  // Línea de tendencia tipo soporte (mínimos) para long y resistencia (máximos) para short.
-  const sup = tendencia(velas, 24, 'low'), res = tendencia(velas, 24, 'high');   // ventana RECIENTE (la tendencia actual), no todo el histórico
-  if (!sup || !res) return;
-  const supSlope = sup.m / (last.close || 1), resSlope = res.m / (last.close || 1);
-  const trendUp = supSlope > 0.00025;                 // soporte ASCENDENTE -> tendencia alcista
-  const trendDn = resSlope < -0.00025;                // resistencia DESCENDENTE -> tendencia bajista
-  const aboveLine = last.close > sup.valEn(n - 1);    // por ENCIMA de la línea de soporte
-  const belowLine = last.close < res.valEn(n - 1);    // por DEBAJO de la línea de resistencia
-  const slopePct = trendUp ? supSlope : resSlope;
-  // La línea de tendencia ACTIVA se expone siempre que haya una tendencia clara (para dibujarla),
-  // aunque todavía no haya entrada: la de soporte si sube, la de resistencia si baja.
-  S1C.linea = trendUp ? { m: sup.m, p1i: sup.p1i, p1v: sup.p1v, lado: 'low' }
-            : trendDn ? { m: res.m, p1i: res.p1i, p1v: res.p1v, lado: 'high' } : null;
+  // ── TENDENCIA por PENDIENTE de la MM20 con ZONA MUERTA ──────────────────────────────
+  // La dirección la manda la MM20 (suave), no dos líneas sueltas: en lateral NO hay tendencia
+  // y por tanto NO hay señal, así se evitan las incongruencias (long y short en velas seguidas).
+  // Up y Down son EXCLUYENTES: la media no puede subir y bajar a la vez.
+  const K = 6, mThen = m20(n - 1 - K);
+  const maSlope = (mThen && mThen > 0) ? (mLast - mThen) / mThen : 0;   // cuánto se movió la MM20 en K velas
+  const DB = dbTf(tf);
+  const trendUp = maSlope > DB, trendDn = maSlope < -DB;
 
-  // Ruptura MÁS RECIENTE de la MM20 (cruce de cierre) en las últimas ~6 velas.
-  const W = Math.max(1, n - 7);
+  // Línea de tendencia (soporte por mínimos para long / resistencia por máximos para short): sirve
+  // para "precio por encima/por debajo de la línea" y para DIBUJARLA. No decide la dirección (eso es la MM20).
+  const sup = tendencia(velas, 24, 'low'), res = tendencia(velas, 24, 'high');
+  if (trendUp) S1C.linea = sup ? { m: sup.m, p1i: sup.p1i, p1v: sup.p1v, lado: 'low' } : null;
+  else if (trendDn) S1C.linea = res ? { m: res.m, p1i: res.p1i, p1v: res.p1v, lado: 'high' } : null;
+  const aboveLine = !sup || last.close > sup.valEn(n - 1);    // por ENCIMA de la línea de soporte
+  const belowLine = !res || last.close < res.valEn(n - 1);    // por DEBAJO de la línea de resistencia
+  if (!trendUp && !trendDn) return;                           // lateral: nada que señalar (ni long ni short)
+
+  // Ruptura de la MM20 (cruce de cierre abajo->arriba / arriba->abajo) en la ventana reciente.
+  const R = 6, W = Math.max(1, n - 1 - R);
   let crossUp = -1, crossDn = -1;
   for (let i = n - 1; i >= W; i--) {
     const mi = m20(i), mp = m20(i - 1); if (mi == null || mp == null) continue;
-    const ci = velas[i].close, cp = velas[i - 1].close;
-    if (crossUp < 0 && cp <= mp && ci > mi) crossUp = i;   // cruzó de abajo a arriba
-    if (crossDn < 0 && cp >= mp && ci < mi) crossDn = i;   // cruzó de arriba a abajo
+    if (crossUp < 0 && velas[i - 1].close <= mp && velas[i].close > mi) crossUp = i;
+    if (crossDn < 0 && velas[i - 1].close >= mp && velas[i].close < mi) crossDn = i;
   }
   const verde = (c) => c.close >= c.open, roja = (c) => c.close < c.open;
 
-  // LONG: tendencial alcista + precio por encima + rompió MM20 arriba + sigue por encima + vela verde
-  if (trendUp && aboveLine && crossUp >= 0 && last.close > mLast) {
+  // LONG: MM20 subiendo + precio sobre la MM20 y sobre la línea + ruptura reciente + la VELA ACTUAL es verde.
+  if (trendUp && last.close > mLast && aboveLine && crossUp >= 0 && verde(last)) {
     const hace = (n - 1) - crossUp;
-    // la confirmación: la vela de la ruptura es verde, o hay una vela verde desde entonces y la última está verde
-    const confVerde = verde(velas[crossUp]) || verde(last);
-    if (hace <= 4 && confVerde) {
-      S1C.lado = 'call'; S1C.hace = hace; S1C.calidad = hace <= 1 ? 'optima' : 'tardia';
+    if (hace <= 5) {
+      S1C.lado = 'call'; S1C.hace = hace; S1C.calidad = hace <= 2 ? 'optima' : 'tardia';
       S1C.nivel = mLast; S1C.entrada = { price: last.close, time: last.time };
       S1C.dist = (last.close - mLast) / mLast;                 // % por encima de la MM20
       S1C.sl = mLast * (1 - slDist(tf));                        // SL por debajo de la MM20
@@ -89,22 +90,31 @@ export function s1cEvaluar(velas, ma20, tf) {
     }
     return;
   }
-  // SHORT: espejo
-  if (trendDn && belowLine && crossDn >= 0 && last.close < mLast) {
+  // SHORT: espejo.
+  if (trendDn && last.close < mLast && belowLine && crossDn >= 0 && roja(last)) {
     const hace = (n - 1) - crossDn;
-    const confRoja = roja(velas[crossDn]) || roja(last);
-    if (hace <= 4 && confRoja) {
-      S1C.lado = 'put'; S1C.hace = hace; S1C.calidad = hace <= 1 ? 'optima' : 'tardia';
+    if (hace <= 5) {
+      S1C.lado = 'put'; S1C.hace = hace; S1C.calidad = hace <= 2 ? 'optima' : 'tardia';
       S1C.nivel = mLast; S1C.entrada = { price: last.close, time: last.time };
       S1C.dist = (mLast - last.close) / mLast;
       S1C.sl = mLast * (1 + slDist(tf));                        // SL por encima de la MM20
       const riesgo = S1C.sl - last.close; S1C.tp = last.close - 2 * riesgo;
-      return;
     }
+    return;
   }
-  // Sin entrada: guardamos si al menos hay ruptura reciente para avisar "se está formando".
+  // Se está formando (hay ruptura y contexto, pero la vela actual aún no confirma el color).
   if (trendUp && aboveLine && crossUp >= 0) S1C._pendiente = 'long';
   else if (trendDn && belowLine && crossDn >= 0) S1C._pendiente = 'short';
+}
+/* Zona muerta de la pendiente de la MM20 (sobre K velas): por debajo se considera LATERAL y no hay señal.
+   TFs bajas (más ruido por vela) un poco más holgadas en proporción. */
+function dbTf(tf) {
+  switch (tf) {
+    case '1m': case '3m': case '5m': return 0.0008;
+    case '15m': case '30m': return 0.0011;
+    case '1h': case '2h': return 0.0014;
+    default: return 0.0018;   // 4h, 6h, 12h, 1D, 1W
+  }
 }
 
 /* Distancia típica del SL respecto a la MM20, por temporalidad (el colega citó ~2.5% en 15m).
