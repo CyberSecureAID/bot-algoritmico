@@ -9,7 +9,7 @@
  * Bilingüe { en, es }. Español SIN guiones (regla del proyecto).
  */
 
-import { sma, bollinger, worden } from './indicadores.js?v=1';
+import { sma, bollinger, worden } from './indicadores.js?v=2';
 
 const P = (x) => (x == null ? 'the level' : '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const ult2 = (arr) => { const v = []; for (let i = arr.length - 1; i >= 0 && v.length < 2; i--) if (arr[i] && arr[i].value != null) v.push(arr[i].value); return v; };

@@ -22,24 +22,58 @@ export function sma(velas, p) {
 
 /* Bollinger: media de `p` (por defecto 20) ± `k` desviaciones (por defecto 2).
    Devuelve { media, alta, baja }. */
-export function bollinger(velas, p = 20, k = 2) {
+/* Fuente de precio (como en TradingView): cierre por defecto, o apertura/maximo/minimo/volumen/
+   (H+L)/2, (H+L+C)/3, (O+H+L+C)/4, (H+L+C)/4. */
+function fuentePrecio(v, src) {
+  switch (src) {
+    case 'open': return v.map((c) => c.open);
+    case 'high': return v.map((c) => c.high);
+    case 'low': return v.map((c) => c.low);
+    case 'volume': return v.map((c) => c.volume || 0);
+    case 'hl2': return v.map((c) => (c.high + c.low) / 2);
+    case 'hlc3': return v.map((c) => (c.high + c.low + c.close) / 3);
+    case 'ohlc4': return v.map((c) => (c.open + c.high + c.low + c.close) / 4);
+    case 'hlc4': return v.map((c) => (c.high + c.low + c.close) / 4);
+    default: return v.map((c) => c.close);
+  }
+}
+/* Media movil de la base de Bollinger: SMA (por defecto), EMA, SMMA/RMA (Wilder), WMA, VWMA. */
+function mediaMovil(src, p, tipo, vol) {
+  const n = src.length, out = new Array(n).fill(null);
+  if (tipo === 'EMA' || tipo === 'SMMA' || tipo === 'RMA') {
+    const a = tipo === 'EMA' ? 2 / (p + 1) : 1 / p; let prev = null, sum = 0;
+    for (let i = 0; i < n; i++) {
+      if (i < p - 1) { sum += src[i]; continue; }
+      if (prev == null) { sum += src[i]; prev = sum / p; } else prev = src[i] * a + prev * (1 - a);
+      out[i] = prev;
+    }
+  } else if (tipo === 'WMA') {
+    const den = p * (p + 1) / 2;
+    for (let i = p - 1; i < n; i++) { let s = 0; for (let j = 0; j < p; j++) s += src[i - j] * (p - j); out[i] = s / den; }
+  } else if (tipo === 'VWMA') {
+    for (let i = p - 1; i < n; i++) { let sv = 0, sw = 0; for (let j = i - p + 1; j <= i; j++) { sv += src[j] * (vol[j] || 0); sw += (vol[j] || 0); } out[i] = sw ? sv / sw : null; }
+  } else {
+    let sum = 0; for (let i = 0; i < n; i++) { sum += src[i]; if (i >= p) sum -= src[i - p]; if (i >= p - 1) out[i] = sum / p; }
+  }
+  return out;
+}
+/* Bollinger. Por DEFECTO identico a antes (SMA 20 de cierre, desviacion poblacional, k=2): no se
+   toca el calculo estandar. Los parametros extra (tipo de MA, fuente, compensacion) solo actuan si
+   el usuario los cambia en la ventana de ajustes. */
+export function bollinger(velas, p = 20, k = 2, maType = 'SMA', source = 'close', offset = 0) {
+  const src = fuentePrecio(velas, source), vol = velas.map((c) => c.volume || 0);
+  const mm = mediaMovil(src, p, maType, vol);
   const media = [], alta = [], baja = [];
   for (let i = 0; i < velas.length; i++) {
-    if (i < p - 1) {
-      const t = velas[i].time;
-      media.push({ time: t, value: null }); alta.push({ time: t, value: null }); baja.push({ time: t, value: null });
-      continue;
-    }
-    let s = 0; for (let j = i - p + 1; j <= i; j++) s += velas[j].close;
-    const m = s / p;
-    let v = 0; for (let j = i - p + 1; j <= i; j++) { const d = velas[j].close - m; v += d * d; }
-    const sd = Math.sqrt(v / p);
-    const t = velas[i].time;
-    media.push({ time: t, value: m });
-    alta.push({ time: t, value: m + k * sd });
-    baja.push({ time: t, value: m - k * sd });
+    const t = velas[i].time, m = mm[i];
+    if (m == null) { media.push({ time: t, value: null }); alta.push({ time: t, value: null }); baja.push({ time: t, value: null }); continue; }
+    let s = 0; for (let j = i - p + 1; j <= i; j++) { const d = src[j] - m; s += d * d; }
+    const sd = Math.sqrt(s / p);
+    media.push({ time: t, value: m }); alta.push({ time: t, value: m + k * sd }); baja.push({ time: t, value: m - k * sd });
   }
-  return { media, alta, baja };
+  if (!offset) return { media, alta, baja };
+  const corre = (arr) => arr.map((q, i) => ({ time: q.time, value: (i - offset >= 0 && i - offset < arr.length) ? arr[i - offset].value : null }));
+  return { media: corre(media), alta: corre(alta), baja: corre(baja) };
 }
 
 /* Estocástico tipo Worden: %K sobre `n` (14), suavizado `s` (3), y una línea
