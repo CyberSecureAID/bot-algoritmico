@@ -12,7 +12,7 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=2';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=24';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=10';
@@ -1276,7 +1276,8 @@ function estilos() {
   .cat-bbwin .cat-bw-r.wide{justify-content:flex-start}
   .cat-bbwin .cat-bw-line{display:flex;align-items:center;gap:7px}
   .cat-bbwin .cat-bw-sec{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.08em;color:#6b747e;margin:6px 0 1px;border-top:1px solid #1c232c;padding-top:10px}
-  .cat-bbwin .cat-bw-sel{background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:inherit;font-size:12.5px;padding:6px 8px;cursor:pointer;min-width:92px}
+  .cat-bbwin .cat-bw-sel{appearance:none;-webkit-appearance:none;background:#0d1117 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%238b95a1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:inherit;font-size:12.5px;padding:7px 32px 7px 11px;cursor:pointer;min-width:106px}
+  .cat-bbwin .cat-bw-sel:hover{border-color:#3a4450}
   .cat-bbwin .cat-bw-num{width:78px;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:6px 8px;text-align:right}
   .cat-bbwin .cat-bw-sw{width:30px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.2);cursor:pointer;flex:0 0 auto}
   .cat-bbwin .cat-bw-rng{flex:1;max-width:150px;accent-color:#E8B84B}
@@ -1294,7 +1295,11 @@ function estilos() {
   .cat-bbwin .cat-bw-cancel,.cat-bbwin .cat-bw-ok{border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;padding:8px 18px;cursor:pointer}
   .cat-bbwin .cat-bw-cancel{background:transparent;border:1px solid #2b333d;color:#c4ccd4}
   .cat-bbwin .cat-bw-ok{background:linear-gradient(180deg,#f3d27a,#E8B84B);border:none;color:#1a1203}
-  .cat-bw-pop{z-index:13002!important}
+  /* popup del color DENTRO de la ventana BB: va en el body (fuera de #cat-overlay), asi que lleva
+     su propio estilo (si no, salia sin fondo ni rejilla). */
+  .cat-bw-pop{position:fixed;z-index:13002;background:#0b0e12;border:1px solid #2b3139;border-radius:12px;padding:10px;box-shadow:0 20px 60px rgba(0,0,0,.6);display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:206px}
+  .cat-bw-pop .nv-pc{width:24px;height:24px;border-radius:6px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+  .cat-bw-pop .nv-pc:hover{border-color:rgba(255,255,255,.45)}
   #cat-overlay .nv-topbar::-webkit-scrollbar{display:none}
   #cat-overlay .nv-tb-grip{flex:0 0 auto;width:16px;height:26px;margin-right:2px;cursor:grab;display:inline-flex;align-items:center;justify-content:center;color:#5c6672}
   #cat-overlay .nv-tb-grip:hover{color:#9aa4b0}
