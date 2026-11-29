@@ -43,7 +43,7 @@ const IC = {
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
 const TFS = [{ id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '1D', n: '1D' }, { id: '48h', n: '48H' }, { id: '1W', n: '1W' }];
-const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, maType: 'SMA', source: 'close', offset: 0, col: null, colUp: null, colLo: null, grosor: null, estilo: 'solid', estiloUp: 'solid', estiloLo: 'solid', fondo: 0, ilum: true, precision: 'default', labels: false, status: true, statusInputs: true, waitClose: true, oculto: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
+const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, maType: 'SMA', source: 'close', offset: 0, col: null, colUp: null, colLo: null, grosor: null, estilo: 'solid', estiloUp: 'solid', estiloLo: 'solid', fondo: 0, ilum: true, precision: 'default', labels: false, status: true, statusInputs: true, waitClose: true, oculto: false, diaHL: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
@@ -233,19 +233,26 @@ async function montarChart() {
   const CUR = { A: 'grab', E: 'grab', borde: 'ns-resize', banda: 'move', card: 'move', cardBtn: 'pointer', cap: 'pointer' };
   const ponCursor = (c) => { cvEl.classList.remove('hit', 'ed'); cvEl.style.removeProperty('--edcur'); if (c === 'pointer') cvEl.classList.add('hit'); else if (c) { cvEl.classList.add('ed'); cvEl.style.setProperty('--edcur', c); } };
   const enBarra = (e) => !!(e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-tools-tab'));
+  let _hvRaf = 0, _hvXY = null;   // coalescer del hover/hit pesado a 1 frame (ver abajo)
   wrap.addEventListener('mousemove', (e) => {
-    if ((NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) { ponCursor(null); tipInd(null); S1.hover = null; return; }
+    if ((NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) { _hvXY = null; ponCursor(null); tipInd(null); S1.hover = null; return; }
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (S1.drag) { s1DragMove(x, y, S.chart, S.serie, S.velas); return; }
     // sobre el eje de PRECIOS: ns-resize; sobre el eje de FECHAS: ew-resize (como los demas servicios)
     let xw = wrap.clientWidth; try { xw = S.chart.timeScale().width() || xw; } catch (_) {}
-    if (x > xw) { ponCursor('ns-resize'); tipInd(null); S1.hover = null; return; }
-    if (y > wrap.clientHeight - 26) { ponCursor('ew-resize'); tipInd(null); S1.hover = null; return; }
-    // EDICION de la zona de tendencia (estrategia 1): manijas, borde o banda bajo el cursor
-    const hv = esS1() ? s1Hover(x, y) : null; S1.hover = hv;
-    if (hv) { ponCursor(CUR[hv]); tipInd(null); return; }
-    const h = hitIndicador(x, y);
-    ponCursor(h ? 'pointer' : null); tipInd(h, x, y);
+    if (x > xw) { _hvXY = null; ponCursor('ns-resize'); tipInd(null); S1.hover = null; return; }
+    if (y > wrap.clientHeight - 26) { _hvXY = null; ponCursor('ew-resize'); tipInd(null); S1.hover = null; return; }
+    // Lo PESADO (hover de la zona + hit-test de indicadores, que recorre cada linea x cada vela)
+    // se coalesce a UN frame con la ultima posicion: no se corre en cada mousemove. Asi el hilo
+    // principal no se bloquea y la cruceta NATIVA sigue al cursor al instante aunque muevas rapido.
+    _hvXY = { x, y };
+    if (!_hvRaf) _hvRaf = requestAnimationFrame(() => {
+      _hvRaf = 0; const p = _hvXY; if (!p || !S.chart || !S.serie) return;
+      const hv = esS1() ? s1Hover(p.x, p.y) : null; S1.hover = hv;
+      if (hv) { ponCursor(CUR[hv]); tipInd(null); return; }
+      const h = hitIndicador(p.x, p.y);
+      ponCursor(h ? 'pointer' : null); tipInd(h, p.x, p.y);
+    });
   });
   wrap.addEventListener('mouseleave', () => { if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
   // arrastre de la zona: en captura, para que la libreria no haga pan mientras se edita
@@ -297,6 +304,7 @@ function pintarFx() {
   fondoBollinger(g, W);            // relleno entre las bandas (transparente por defecto)
   cometas(g, W);                   // iluminacion que recorre los indicadores (copia del VWAP Pro)
   cierreVivo(g);                   // halo que late en el cierre de la vela viva
+  diaMaxMin(g, W, x1);             // maximo y minimo del dia (activable desde la ventana BB)
   if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
   const c = S._pinConn;
@@ -310,6 +318,35 @@ function pintarFx() {
    suave (cola de 150px) recorre cada linea visible de izquierda a derecha, con halo, cada
    una con su periodo y desfase, en la capa fx encima del chart. Asi todo se ve vivo. */
 const LUZ = { ma20: ['255,236,170', 2.6, 12, 3600, 0], ma40: ['190,225,255', 2.2, 9, 4100, 900], ma100: ['215,205,255', 2.2, 9, 4600, 1700], ma200: ['255,215,232', 2.2, 9, 5000, 2600], bbA: ['205,222,245', 1.6, 7, 4300, 1500], bbB: ['205,222,245', 1.6, 7, 4300, 3000], trend: ['255,236,170', 1.8, 8, 3900, 600] };
+/* Máximo y mínimo del DÍA (activable desde la ventana BB). Dos líneas punteadas gris claro con
+   su etiqueta de precio al extremo (como la cruceta) y un latido de iluminación. Se dibuja aquí,
+   en el canvas fx, para no tocar las series del chart. */
+function diaMaxMin(g, W, x1) {
+  const v = S.velas; if (!S.bbCfg || !S.bbCfg.diaHL || !v || !v.length || !S.serie) return;
+  const DIA = 86400, n = v.length, dLast = Math.floor(v[n - 1].time / DIA);
+  let hi = -Infinity, lo = Infinity;
+  for (let i = n - 1; i >= 0; i--) { if (Math.floor(v[i].time / DIA) !== dLast) break; if (v[i].high > hi) hi = v[i].high; if (v[i].low < lo) lo = v[i].low; }
+  if (!(hi > -Infinity) || !(lo < Infinity)) return;
+  const pulso = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 650));
+  const linea = (price, etq) => {
+    let y = null; try { y = S.serie.priceToCoordinate(price); } catch (_) {} if (y == null) return;
+    g.save();
+    g.strokeStyle = 'rgba(206,212,220,.8)'; g.lineWidth = 1; g.setLineDash([2, 4]);
+    g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]);
+    g.font = '600 11px "IBM Plex Mono",monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const txt = price.toFixed(2), eg = g.measureText(etq + ' ').width, pw = g.measureText(txt).width + eg + 12, ph = 17;
+    const bx = Math.max(0, x1 - pw - 2), by = y - ph / 2;
+    g.shadowColor = 'rgba(206,212,220,' + (.55 * pulso) + ')'; g.shadowBlur = 11 * pulso;
+    g.fillStyle = 'rgba(30,36,44,.97)';
+    if (g.roundRect) { g.beginPath(); g.roundRect(bx, by, pw, ph, 5); g.fill(); } else g.fillRect(bx, by, pw, ph);
+    g.shadowBlur = 0;
+    g.fillStyle = 'rgba(176,184,194,.95)'; g.fillText(etq, bx + 6, y + .5);
+    g.fillStyle = '#e8ecf1'; g.fillText(txt, bx + 6 + eg, y + .5);
+    g.restore();
+  };
+  linea(hi, 'H');
+  linea(lo, 'L');
+}
 function cometas(g, W) {
   if (!S._lin || !S.chart || !S.serie) return;
   let ts0; try { ts0 = S.chart.timeScale(); } catch (_) { return; }
@@ -676,7 +713,9 @@ function abrirBBWin() {
         <div class="cat-bw-r"><span>${T('Offset', 'Compensación')}</span>${spin('offset', c.offset, -50, 50)}</div>
         <div class="cat-bw-sec">${T('CALCULATION', 'CÁLCULO')}</div>
         <div class="cat-bw-r"><span>${T('Timeframe', 'Intervalo de tiempo')}</span>${sel('chart', [['chart', T('Chart', 'Gráfico')]], 'tfcalc')}</div>
-        <div class="cat-bw-r wide">${chk(c.waitClose, 'waitClose', T('Wait for timeframe closes', 'Espere al cierre de los intervalos'))}</div>`;
+        <div class="cat-bw-r wide">${chk(c.waitClose, 'waitClose', T('Wait for timeframe closes', 'Espere al cierre de los intervalos'))}</div>
+        <div class="cat-bw-sec">${T('LEVELS', 'NIVELES')}</div>
+        <div class="cat-bw-r glow"><span>${T('Day high / low', 'Máximo y mínimo del día')}</span>${tog(c.diaHL, 'diaHL')}</div>`;
     } else {
       body = `
         <div class="cat-bw-r"><span>${T('Basis', 'Base')}</span><div class="cat-bw-line">${sw(c.col, 'col')}${sel(c.estilo, LST, 'estilo')}</div></div>
