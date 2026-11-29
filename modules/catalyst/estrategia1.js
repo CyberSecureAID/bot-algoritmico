@@ -140,6 +140,32 @@ function setupBajista(v, zzC, atr) {
   return { ...bear, tipo: 'bajista' };
 }
 
+/* ── ANCLAR ATRAS: la linea no solo se apoya en los puntos de ADELANTE. Una vez fijada su
+   trayectoria, se busca hacia atras el pivote mas antiguo (un MAXIMO para la bajista, un MINIMO
+   para la alcista) que caiga sobre esa MISMA recta (dentro de tolerancia) y se toma como ancla,
+   igual que cuando el usuario arrastra la linea hacia atras para pillar ese punto que coincide.
+   No cambia la pendiente ni los valores de la linea (la dinamica es identica): solo la ancla mas
+   atras y abraza ese toque, asi la linea queda mejor validada y se dibuja desde ahi. */
+function anclarAtras(v, L) {
+  if (!L || !L.pts || L.pts.length < 2 || !isFinite(L.m) || !isFinite(L.b)) return L;
+  // v viene en formato del motor: claves cortas .h .l .c (no .high/.low/.close).
+  const baj = L.m < 0, i0 = L.pts[0].i, R = 2;
+  const ref = Math.abs(v[v.length - 1].c) || 1;
+  // tolerancia generosa (como la de "toque"): al proyectar la recta muchas velas hacia atras se
+  // acumula algo de error, y es un ajuste visual (el usuario lo mide a ojo), asi que basta con que
+  // el pivote quede cerca de la trayectoria para abrazarlo.
+  const tol = Math.max((S1._atr || ref * 0.003) * 1.3, ref * 0.003);
+  const val = (i) => L.m * i + L.b;
+  let mejor = -1;
+  for (let i = Math.max(R, i0 - 160); i < i0 - R; i++) {
+    let es = true; const top = Math.min(v.length - 1, i + R);
+    for (let k = i - R; k <= top; k++) { if (k === i) continue; if (baj ? v[k].h > v[i].h : v[k].l < v[i].l) { es = false; break; } }
+    if (!es) continue;
+    if (Math.abs((baj ? v[i].h : v[i].l) - val(i)) <= tol) { mejor = i; break; }   // el mas antiguo que cuadra
+  }
+  return mejor < 0 ? L : { ...L, pts: [{ i: mejor, p: val(mejor) }, ...L.pts] };
+}
+
 /* Tendencia DOMINANTE de la ventana reciente (robusta, no se deja llevar por 3 puntos de
    consolidacion): combina la pendiente de los cierres, si los minimos y los maximos locales
    ascienden (minimos mas altos = alcista, como en la estrategia) y el movimiento neto. */
@@ -186,6 +212,7 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf) {
   } else {
     L = setupBajista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
   }
+  L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
