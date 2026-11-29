@@ -114,6 +114,23 @@ function lineaEnDir(v, zzC, dir, atr) {
   return null;
 }
 
+/* ¿Hay un SETUP bajista valido para la estrategia 1? Una RESISTENCIA descendente real (la
+   tendencia bajista que el precio rompera hacia arriba), no una consolidacion de 3 picos: el tramo
+   debe cubrir bastantes velas y caer de verdad respecto al ATR. Devuelve la linea bajista o null. */
+function setupBajista(v, zzC, atr) {
+  const n = v.length; if (n < 30) return null;
+  // la resistencia bajista se traza sobre los maximos ANTES del fondo reciente (el minimo mas bajo
+  // de las ultimas ~110 velas), para que un rebote posterior no estorbe el trazo.
+  const W = Math.min(110, n); let iLow = n - 1; for (let i = n - W; i < n; i++) if (v[i].l < v[iLow].l) iLow = i;
+  const corte = iLow + 1, vPre = corte >= 25 ? v.slice(0, corte) : v;
+  const bear = lineaDireccion(vPre, 'bajista', atr, Math.min(vPre.length, 130)) || lineaRegresion(vPre, 'bajista', Math.min(vPre.length, 180));
+  if (!bear || !bear.pts || bear.pts.length < 2 || bear.m >= 0) return null;
+  const sp = bear.pts[bear.pts.length - 1].i - bear.pts[0].i;
+  if (sp < 20) return null;                               // tramo corto: consolidacion, no downtrend
+  if (Math.abs(bear.m) * sp < (atr || 1) * 1.2) return null;   // casi plana: no es una bajada real
+  return { ...bear, tipo: 'bajista' };
+}
+
 /* Tendencia DOMINANTE de la ventana reciente (robusta, no se deja llevar por 3 puntos de
    consolidacion): combina la pendiente de los cierres, si los minimos y los maximos locales
    ascienden (minimos mas altos = alcista, como en la estrategia) y el movimiento neto. */
@@ -150,20 +167,31 @@ export function s1Cargar(velas, tf, sym, ma20, soft) {
   /* La linea sigue la tendencia DOMINANTE real (no "la que toca mas puntos", que elegia una
      bajista falsa sobre 3 picos de consolidacion en una subida clara). Tras la ruptura, manda la
      direccion ya detectada del cambio (S1.nuevo), para validar bien en 15m. */
-  const dom = tendenciaDominante(v);
-  const quiere = S1.nuevo || dom;
-  let L = lineaEnDir(v, zzC, quiere, atr) || lineaEnDir(v, zzC, quiere === 'alcista' ? 'bajista' : 'alcista', atr);
+  let L;
+  if (S1.nuevo) {
+    L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
+  } else {
+    // 1h: la estrategia busca una BAJADA que romper al alza. Si hay un setup bajista real, esa es la
+    // linea (y se armara). Si no, se dibuja el soporte alcista (dormido, solo contexto).
+    L = setupBajista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
+  }
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
   linea.ptsT = puntosTocados(velas, linea); if (linea.ptsT.length < 2) linea.ptsT = L.pts.map((p) => velas[p.i].time);
   if (tf === '1h') {
-    const propia = S1.linea && S1.tfLinea === '1h' && S1.linea.manual;            // editada a mano: manda el usuario
-    const enMarcha = S1.tfLinea === '1h' && (S1.fase === 'rotura' || S1.fase === 'confirmada');
-    const misma = S1.linea && S1.tfLinea === '1h' && S1.linea.tipo === linea.tipo && S1.linea.tA === linea.tA && Math.abs(S1.linea.m - linea.m) < 1e-9;
-    if (propia || enMarcha) { /* se conserva la zona: el procedimiento sigue sobre ella */ }
-    else if (misma) { S1.linea.ptsT = linea.ptsT; }                                     // misma zona: no se vuelve a trazar
-    else { S1.linea = linea; S1.tfLinea = '1h'; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1.fase = 'linea'; S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; traza(); }
+    /* La estrategia 1 cachea un GIRO AL ALZA desde una tendencia BAJISTA: solo se ARMA con una
+       linea BAJISTA (que el precio rompera hacia arriba). Una vez armada (o editada a mano), la
+       linea se CONGELA: NO se vuelve a interpretar, porque si se ajustara el precio nunca la
+       romperia. Con linea alcista no hay escenario (dormido): se sigue re-leyendo hasta que se
+       forme una bajista. */
+    const congelada = S1.linea && S1.tfLinea === '1h' && (S1.linea.manual || S1.linea.m < 0) && S1.fase !== 'leyendo';
+    if (congelada) { /* linea fija: el procedimiento corre sobre ella, el precio la rompe */ }
+    else {
+      S1.linea = linea; S1.tfLinea = '1h'; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null;
+      S1.fase = (linea.m < 0) ? 'linea' : 'sinSetup';     // bajista = armada; alcista = sin escenario
+      S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; traza();
+    }
   } else if (tf === '15m' && (S1.fase === 'confirmada' || S1.fase === 'valida' || S1.fase === 'noCorresponde')) {
     S1.linea = linea; S1.tfLinea = '15m';
     // 5. tendencia "totalmente" en la nueva direccion: zona del mismo tipo Y precio del lado correcto de su media 20
@@ -221,6 +249,9 @@ function animarTrazo() {
    (incluida la que se esta formando), para avisar antes de que cierre. */
 export function s1Evaluar(velas, ma20, tf) {
   if (!S1.linea || tf !== '1h' || S1.tfLinea !== '1h' || !velas.length || !ma20) return S1.fase;
+  // La estrategia 1 SOLO se arma con linea BAJISTA (giro al alza desde una bajada). Con linea
+  // alcista no hay escenario: dormido, no hay ruptura ni confirmacion ni long.
+  if (S1.linea.m >= 0) { if (S1.fase !== 'sinSetup') { S1.fase = 'sinSetup'; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; } return S1.fase; }
   const n = velas.length, iA = idxDe(velas, S1.linea.tA); if (iA < 0) return S1.fase;
   /* ── RE-ARMAR: la estrategia NUNCA se queda enfrascada. Una confirmacion ya cumplida se limpia
      cuando (a) el precio cerro de vuelta por DEBAJO de la media con claridad (la jugada al alza se
@@ -576,6 +607,7 @@ export function s1Mensaje(sym) {
   const recEs = viva ? 'en la vela que se forma ahora mismo' : (hc <= 1 ? 'ahora mismo' : `hace ${hc} velas`);
   const M = {
     leyendo:       { escena: 'vigilar', prox: .15, t: ['Reading the tape', 'Leyendo el precio'], x: [`Give me a moment to read ${sym} on the hour.`, `Dame un momento para leer ${sym} en la hora.`], d: ['Hold on.', 'Espera.'] },
+    sinSetup:      { escena: 'vigilar', prox: .08, t: ['Uptrend here · no setup', 'Tendencia alcista · sin escenario'], x: [`${sym} is trending up here, so there is no setup. Strategy 1 catches a turn UP from a DOWNTREND: it arms when a bearish trend line forms and price breaks it upward. I will draw the bearish line and tell you the moment it sets up.`, `${sym} está en tendencia alcista aquí, así que no hay escenario. La estrategia 1 cachea un giro AL ALZA desde una BAJADA: se arma cuando se forma una línea bajista y el precio la rompe hacia arriba. Trazaré la línea bajista y te aviso en cuanto se arme.`], d: ['Wait for a bearish line to form.', 'Espera a que se forme una línea bajista.'] },
     linea:         { escena: 'vigilar', prox: .25, t: ['Hour · 2 conditions to go', 'Hora · faltan 2 condiciones'], x: [`We are mid procedure on ${sym}. Two conditions on the hour still have to show up before this is anything. I will tell you as each one lands. Probability 25%.`, `Estamos a mitad del procedimiento en ${sym}. Faltan dos condiciones en la hora antes de que esto sea algo. Te aviso según caiga cada una. Probabilidad 25%.`], d: ['Wait. Nothing to do yet.', 'Espera. Nada que hacer todavía.'] },
     rotura:        { escena: 'cerca', prox: .5, t: ['Hour · 1 condition to go', 'Hora · falta 1 condición'], x: [`First trigger on ${sym}. One condition left on the hour; it is not an entry yet. Probability 50%.`, `Primer detonante en ${sym}. Falta una condición en la hora; aún no es entrada. Probabilidad 50%.`], d: ['Stay sharp. Do not act yet.', 'Atento. No actúes todavía.'] },
     confirmada:    { escena: 'listo', prox: .8,
