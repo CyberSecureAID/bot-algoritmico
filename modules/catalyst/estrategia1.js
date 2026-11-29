@@ -282,20 +282,16 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
   /* Tolerancia = la banda que se ve dibujada (en precio). Antes de tener geometria, 0.35 ATR. */
   const tol = (S1._bandP > 0) ? S1._bandP : Math.max((S1._atr || 0) * 0.35, Math.abs(velas[n - 1].close) * 0.0008);
   if (!S1.rotura) {
-    /* DETONANTE: la zona es un limite. El precio tiene que LLEGAR a ella (tocarla, entrar en la
-       banda o atravesarla de un salto) y el CIERRE salir por ENCIMA (estrategia 1 = al alza; la
-       salida por abajo es la estrategia 2). Cubre la diapositiva (zona bajista por arriba rota
-       hacia arriba) y la zona alcista por debajo que el precio toca y respeta. */
-    let tocada = false, abajo = false;
+    /* DETONANTE (estrategia 1 = giro al alza): la linea es una RESISTENCIA bajista y el precio
+       venia por DEBAJO (asi es una bajada: los cierres quedan bajo la resistencia descendente).
+       Dispara la PRIMERA vela que cierra por ENCIMA de la linea + banda. Cubre por igual la
+       ruptura gradual (la diapositiva) y el SALTO/hueco de apertura que cruza la linea de una
+       vez: un gap que abre ya por encima y cierra arriba es ruptura valida, no hace falta que la
+       vela "toque" la banda. Como solo se arma con linea bajista (el precio esta por debajo por
+       construccion), cualquier cierre por encima es una ruptura al alza real, no un falso. */
     for (let i = desde; i < n; i++) {
       const lv = s1Valor(velas, i); if (lv == null) continue; const c = velas[i];
-      const top = lv + tol, bot = lv - tol;
-      if (c.low <= top && c.high >= bot) tocada = true;         // el precio llego a la zona
-      if (abajo && c.close > top) tocada = true;                // venia por debajo y la atraveso de un salto (hueco)
-      abajo = c.close < bot;
-      if (!tocada) continue;
-      if (c.close > top) { S1.nuevo = 'alcista'; S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
-      if (c.close < bot) tocada = false;                        // salio por abajo: la zona tiene que volver a tocarse
+      if (c.close > lv + tol) { S1.nuevo = 'alcista'; S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
     }
   }
   if (S1.rotura) {
