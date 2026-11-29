@@ -11,10 +11,14 @@
  * Ej. "AAPL261219C00150000" = AAPL, 2026-12-19, Call, strike 150.000.
  */
 
-/* Permite sobreescribir el origen (p.ej. un proxy del worker) desde Ajustes, sin tocar codigo. */
+/* El navegador NO puede pedir la cadena a CBOE directo (otro dominio, lo bloquea CORS; no es por
+   el fin de semana). Por eso, por DEFECTO se pide al WORKER (keeper), que trae la cadena de CBOE
+   del lado del servidor y la devuelve con cabecera CORS. Hay que añadir al worker la ruta
+   /opciones?sym=XXX (una funcion de pocas lineas). El usuario puede apuntar a otro origen desde
+   Ajustes con localStorage catalyst_opt_base, usando {sym} como marcador del simbolo. */
+const WORKER = 'https://decfreedom-keeper.yamicelanvivesqui.workers.dev/opciones?sym={sym}';
 const base = () => { try { return (localStorage.getItem('catalyst_opt_base') || '').trim(); } catch (_) { return ''; } };
-const urlCboe = (s) => `https://cdn.cboe.com/api/global/delayed_quotes/options/${encodeURIComponent(s)}.json`;
-const url = (s) => { const b = base(); return b ? b.replace('{sym}', encodeURIComponent(s)) : urlCboe(s); };
+const url = (s) => (base() || WORKER).replace('{sym}', encodeURIComponent(s));
 
 function parseOCC(sym) {
   const s = String(sym || '').toUpperCase();
