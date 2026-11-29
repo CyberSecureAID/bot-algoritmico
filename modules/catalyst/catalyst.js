@@ -11,8 +11,10 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
+import { cadenaOpciones } from './datos-opciones.js?v=1';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=20';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
+const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=9';
 import { enviarSenal } from './correo.js?v=4';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
@@ -33,13 +35,15 @@ const IC = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
   present: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>',
   ind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="1.9" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.9" fill="currentColor" stroke="none"/></svg>',
-  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>'
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  // tabla de contratos (calls | strike | puts): el icono del boton Overview
+  overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 10h18M3 15h18"/></svg>'
 };
 
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
 const TFS = [{ id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '1D', n: '1D' }, { id: '48h', n: '48H' }, { id: '1W', n: '1W' }];
-const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, col: null, grosor: null, oculto: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null };
+const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, col: null, grosor: null, oculto: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
@@ -101,6 +105,7 @@ export async function abrirCatalyst() {
       <div class="cat-s1ban" id="cat-s1ban" style="display:none"><i></i><b>Go to 15m</b><span>Lost <em id="cat-s1ban-t">00:00</em></span></div>
       <div class="cat-top-r">
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
+        <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
         <button class="cat-ico" id="cat-gear" title="Alert email">${IC.gear}</button>
         <button class="cat-ico" id="cat-anytf" title="Long/Short alert on any timeframe">${IC.bell}</button>
       </div>
@@ -125,7 +130,9 @@ export async function abrirCatalyst() {
   $('cat-gear').onclick = ajustes;
   $('cat-anytf').onclick = menuAnyTf;
   refrescarAnyTf();
-  $('cat-anbtn').onclick = () => { S.anOpen = !S.anOpen; pintarAnalista(); };
+  $('cat-anbtn').onclick = () => { if (S.ovOpen) { S.ovOpen = false; S.anOpen = true; } else { S.anOpen = !S.anOpen; } refrescarOv(); pintarAnalista(); };
+  $('cat-ovbtn').onclick = () => { S.ovOpen = !S.ovOpen; if (S.ovOpen) { S.anOpen = true; refrescarOv(); cargarOpciones(); } else { refrescarOv(); } pintarAnalista(); };
+  refrescarOv();
   $('cat-coin').onclick = (e) => { e.stopPropagation(); menuActivos(); };
   $('cat-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs(); };
   $('cat-indbtn').onclick = (e) => { e.stopPropagation(); menuIndicadores(); };
@@ -383,6 +390,7 @@ async function cargar(soft) {
     const t = await D.ticker(S.activo.s).catch(() => null);
     pintarPx(t);
     empujarFeed(); pintarAnalista(); actualizarEntrada();
+    if (S.ovOpen && S.opc.sym !== S.activo.s) cargarOpciones(true);   // cambio de simbolo: recarga la cadena
   } catch (_) {}
   if (gen === S.gen && sp && !soft) sp.style.display = 'none';
 }
@@ -675,6 +683,7 @@ function empujarFeed() {
 
 function pintarAnalista() {
   const col = $('cat-an-col'), btn = $('cat-anbtn');
+  if (S.ovOpen) { if (btn) btn.style.display = 'flex'; return pintarOverview(); }   // modo Overview: el panel muestra la cadena de opciones
   if (btn) btn.style.display = S.anOpen ? 'none' : 'flex';   // la foto arriba SOLO cuando el analista esta colapsado
   if (!col) return;
   if (!S.anOpen) { col.style.display = 'none'; return; }
@@ -705,6 +714,77 @@ function pintarAnalista() {
     <p class="cat-anc-dis">${dis}</p>`;
   const lb = $('cat-anc-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarAnalista(); };
   const mb = $('cat-anc-min'); if (mb) mb.onclick = () => { S.anOpen = false; pintarAnalista(); };
+}
+
+/* ───────── Overview: la cadena de OPCIONES del broker en el mismo panel derecho ─────────
+   Boton cuadrado junto a Jesus; al tocarlo se ilumina y el panel muestra los contratos
+   (calls a la izquierda = al alza, puts a la derecha = a la baja), con Bid/Ask/Last y strike,
+   como en el broker. Dato real y retrasado de CBOE; si no carga, se dice (no se inventa). */
+function refrescarOv() { const b = $('cat-ovbtn'); if (b) b.classList.toggle('on', S.ovOpen); }
+
+async function cargarOpciones(force) {
+  const want = S.activo.s;
+  if (!force && S.opc.sym === want && S.opc.data) { if (S.ovOpen) pintarOverview(); return; }
+  const gen = (S.opc.gen = (S.opc.gen || 0) + 1);
+  const mismo = S.opc.sym === want;
+  S.opc.sym = want; S.opc.cargando = true; S.opc.error = null; S.opc.gen = gen;
+  if (!mismo) { S.opc.data = null; S.opc.exp = 0; }
+  if (S.ovOpen) pintarOverview();
+  const res = await cadenaOpciones(want).catch(() => ({ ok: false, error: 'red' }));
+  if (gen !== S.opc.gen) return;   // llego una carga mas nueva
+  if (res && res.ok) { S.opc.data = res; S.opc.error = null; } else { S.opc.error = (res && res.error) || 'red'; }
+  S.opc.cargando = false;
+  if (S.ovOpen) pintarOverview();
+}
+
+function fmtExp(iso, es) {
+  const p = String(iso || '').split('-'); if (p.length < 3) return iso || '';
+  const mo = (es ? ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])[(+p[1]) - 1] || '';
+  return `${(+p[2])} ${mo} '${String(p[0]).slice(2)}`;
+}
+
+function pintarOverview() {
+  const col = $('cat-an-col'); if (!col) return;
+  col.style.display = 'flex';
+  const es = S.lang === 'es', o = S.opc, fmt = (x) => (x > 0 ? x.toFixed(2) : '—');
+  const head = `<div class="cat-ov-h">
+      <div class="cat-ov-id"><b>Overview</b><span>${esc(S.activo.s)} · ${es ? 'contratos del broker' : 'broker contracts'}</span></div>
+      <button class="cat-anc-lang" id="cat-ov-lang">${es ? 'EN' : 'ES'}</button>
+      <button class="cat-anc-min" id="cat-ov-x" title="${es ? 'Cerrar' : 'Close'}">${IC.close}</button>
+    </div>`;
+  let body;
+  if (o.cargando && !o.data) body = `<div class="cat-ov-state"><i class="cat-ov-spin"></i>${es ? 'Cargando cadena…' : 'Loading chain…'}</div>`;
+  else if (o.error && !o.data) body = `<div class="cat-ov-state err">
+      <b>${es ? 'Cadena no disponible' : 'Chain unavailable'}</b>
+      <p>${es ? 'No se pudo cargar la cadena de opciones en vivo. Revisa la conexión e inténtalo de nuevo.' : 'Could not load the live option chain. Check the connection and try again.'}</p>
+      <button class="cat-ov-retry" id="cat-ov-retry">${es ? 'Reintentar' : 'Retry'}</button></div>`;
+  else if (o.data && o.data.exps && o.data.exps.length) {
+    const dd = o.data, exps = dd.exps, ei = Math.max(0, Math.min(o.exp || 0, exps.length - 1)), E = exps[ei], px = dd.precio;
+    let atm = 0, best = Infinity; E.filas.forEach((f, i) => { const d = Math.abs(f.strike - px); if (d < best) { best = d; atm = i; } });
+    const opts = exps.map((x, i) => `<option value="${i}" ${i === ei ? 'selected' : ''}>${esc(fmtExp(x.fecha, es))}</option>`).join('');
+    const cell = (q, key) => (q && q[key] > 0 ? q[key].toFixed(2) : '—');
+    const strk = (s) => (Number.isInteger(s) ? s : s.toFixed(s < 10 ? 2 : 1));
+    const rows = E.filas.map((f, i) => {
+      const sc = f.call && f.call.ask > 0 ? (f.call.ask - f.call.bid) : null, sp = f.put && f.put.ask > 0 ? (f.put.ask - f.put.bid) : null;
+      const ct = sc != null && sc >= 0 && sc <= 10, pt = sp != null && sp >= 0 && sp <= 10;   // spread <= $10 = operable
+      return `<div class="cat-ov-r${i === atm ? ' atm' : ''}">
+        <span class="c${ct ? ' ok' : ''}">${cell(f.call, 'bid')}</span><span class="c">${cell(f.call, 'ask')}</span><span class="c lp">${cell(f.call, 'last')}</span>
+        <span class="k">${strk(f.strike)}</span>
+        <span class="p${pt ? ' ok' : ''}">${cell(f.put, 'bid')}</span><span class="p">${cell(f.put, 'ask')}</span><span class="p lp">${cell(f.put, 'last')}</span>
+      </div>`;
+    }).join('');
+    body = `<div class="cat-ov-sub"><span class="cat-ov-px">$${fmt(px)}</span><select class="cat-ov-exp" id="cat-ov-exp">${opts}</select></div>
+      <div class="cat-ov-legend"><span class="up">▲ ${es ? 'CALLS · al alza' : 'CALLS · up'}</span><span class="dn">${es ? 'PUTS · a la baja' : 'PUTS · down'} ▼</span></div>
+      <div class="cat-ov-gh"><span>Bid</span><span>Ask</span><span>Last</span><span class="k">Strike</span><span>Bid</span><span>Ask</span><span>Last</span></div>
+      <div class="cat-ov-rows" id="cat-ov-rows">${rows}</div>
+      <p class="cat-ov-dis">${es ? 'Precio medio operable: bid-ask ≤ $10 (resaltado). Datos retrasados de CBOE. No es asesoría.' : 'Tradable spread: bid-ask ≤ $10 (highlighted). Delayed data from CBOE. Not advice.'}</p>`;
+  } else body = `<div class="cat-ov-state"><i class="cat-ov-spin"></i>${es ? 'Cargando…' : 'Loading…'}</div>`;
+  col.innerHTML = `<div class="cat-ov">${head}${body}</div>`;
+  const xb = $('cat-ov-x'); if (xb) xb.onclick = () => { S.ovOpen = false; refrescarOv(); pintarAnalista(); };
+  const lb = $('cat-ov-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarOverview(); };
+  const rb = $('cat-ov-retry'); if (rb) rb.onclick = () => cargarOpciones(true);
+  const se = $('cat-ov-exp'); if (se) se.onchange = () => { S.opc.exp = +se.value; pintarOverview(); };
+  const rr = $('cat-ov-rows'); if (rr) { const a = rr.querySelector('.atm'); if (a) rr.scrollTop = Math.max(0, a.offsetTop - rr.clientHeight / 2 + a.clientHeight / 2); }
 }
 
 /* ───────── tachuela de entrada: punto en la vela + linea punteada + etiqueta
@@ -1000,6 +1080,36 @@ function estilos() {
   .e-entra .cat-msg-do i{background:rgba(46,232,106,.12);border-right-color:#2ee86a}
   .cat-msg-do b{position:relative;z-index:1;font-weight:700}
   .cat-anc-dis{font-size:10.5px;line-height:1.5;color:#5f6872;margin:2px 0 0}
+  /* ── Overview: cadena de opciones del broker ── */
+  .cat-ov{display:flex;flex-direction:column;gap:11px;min-height:0;flex:1}
+  .cat-ov-h{display:flex;align-items:center;gap:10px}
+  .cat-ov-id{display:flex;flex-direction:column;line-height:1.25;margin-right:auto}
+  .cat-ov-id b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:15px;color:#eaecef;letter-spacing:.02em}
+  .cat-ov-id span{font-size:11px;color:#8b95a1}
+  .cat-ov-sub{display:flex;align-items:center;gap:10px}
+  .cat-ov-px{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:700;color:#eaecef;background:rgba(255,255,255,.05);border:1px solid #242c35;border-radius:8px;padding:4px 10px}
+  .cat-ov-exp{margin-left:auto;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:inherit;font-size:12.5px;padding:5px 8px;cursor:pointer}
+  .cat-ov-legend{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.04em}
+  .cat-ov-legend .up{color:#2ee86a}.cat-ov-legend .dn{color:#ff6072}
+  .cat-ov-gh,.cat-ov-r{display:grid;grid-template-columns:1fr 1fr 1fr 58px 1fr 1fr 1fr;align-items:center;text-align:right}
+  .cat-ov-gh{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.05em;color:#6b747e;text-transform:uppercase;padding:0 2px 5px;border-bottom:1px solid #1a222b}
+  .cat-ov-gh .k{text-align:center}
+  .cat-ov-rows{overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}
+  .cat-ov-r{font-family:'IBM Plex Mono',monospace;font-size:11.5px;padding:3px 2px;border-bottom:1px solid rgba(255,255,255,.03)}
+  .cat-ov-r .c{color:#86efac}.cat-ov-r .p{color:#fca5b0}
+  .cat-ov-r .c,.cat-ov-r .p{opacity:.72}
+  .cat-ov-r .c.ok,.cat-ov-r .p.ok{opacity:1;font-weight:600}
+  .cat-ov-r .lp{color:#cdd4dc;opacity:.9}
+  .cat-ov-r .k{text-align:center;font-weight:700;color:#aeb7c1;background:rgba(255,255,255,.03)}
+  .cat-ov-r.atm{background:linear-gradient(90deg,rgba(46,232,106,.08),rgba(255,96,114,.08));border-top:1px dashed #3a4450;border-bottom:1px dashed #3a4450}
+  .cat-ov-r.atm .k{color:#ffd54a;background:transparent}
+  .cat-ov-dis{font-size:10px;line-height:1.5;color:#5f6872;margin:0}
+  .cat-ov-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#8b95a1;font-size:13px;padding:20px}
+  .cat-ov-state.err b{color:#eaecef;font-size:14px}
+  .cat-ov-state.err p{font-size:12px;line-height:1.5;color:#8b95a1;margin:0;max-width:220px}
+  .cat-ov-retry{margin-top:4px;background:rgba(46,232,106,.12);border:1px solid #2ee86a;color:#2ee86a;border-radius:8px;padding:7px 16px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600}
+  .cat-ov-spin{width:22px;height:22px;border:2.5px solid #242c35;border-top-color:#2ee86a;border-radius:50%;animation:catSpin .8s linear infinite}
+  @keyframes catSpin{to{transform:rotate(360deg)}}
   .cat-menu{position:fixed;z-index:9550;background:#0b0e12;border:1px solid #2b3139;border-radius:12px;padding:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);min-width:230px;max-height:380px;overflow:auto}
   .cat-menu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 9px;border:0;border-radius:8px;background:transparent;color:#eaecef;cursor:pointer;text-align:left;font-family:inherit}
   .cat-menu button:hover{background:rgba(255,255,255,.06)}
