@@ -223,7 +223,20 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf) {
        linea BAJISTA (que el precio rompera hacia arriba). Una vez armada (o editada a mano), la
        linea se CONGELA: NO se vuelve a interpretar, porque si se ajustara el precio nunca la
        romperia. Con linea alcista no hay escenario (dormido). */
-    const congelada = S1.linea && S1.tfLinea === tf && (S1.linea.manual || S1.linea.m < 0) && S1.fase !== 'leyendo';
+    let congelada = S1.linea && S1.tfLinea === tf && (S1.linea.manual || S1.linea.m < 0) && S1.fase !== 'leyendo';
+    // Pero una linea bajista ARMADA (fase 'linea', aun sin romper en regla) que el precio ya dejo
+    // muy ATRAS (la rompio hace rato y se fue para arriba: queda a "kilometros" por DEBAJO del precio)
+    // NO es una resistencia por delante: esta vieja. Se SUELTA para re-leer la tendencia ACTUAL, en
+    // vez de quedar fija "detectando el pasado". Una MANUAL o una en pleno giro (rotura/confirmada/
+    // valida) NO se suelta: ahi el procedimiento esta en curso.
+    if (congelada && S1.linea && !S1.linea.manual && S1.linea.m < 0 && S1.fase === 'linea') {
+      const iA0 = idxDe(velas, S1.linea.tA), nn0 = velas.length;
+      if (iA0 >= 0) {
+        const lv0 = S1.linea.pA + S1.linea.m * ((nn0 - 1) - iA0);
+        const lejos = Math.max((S1._atr || 0) * 5, Math.abs(velas[nn0 - 1].close) * 0.01);
+        if (velas[nn0 - 1].close > lv0 + lejos) congelada = false;   // el precio se fue muy por encima: vieja, re-leer
+      }
+    }
     if (congelada) { /* linea fija: el procedimiento corre sobre ella, el precio la rompe */ }
     else {
       /* Al RE-LEER tras consumir una señal (ya hubo un giro este dia: _usadoHasta>0), una resistencia
