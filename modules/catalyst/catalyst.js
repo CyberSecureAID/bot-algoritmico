@@ -13,11 +13,8 @@ import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
-import { S1C, s1cEvaluar, s1cMensaje, s1cKey } from './estrategia1-cripto.js?v=3';
-const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
-const criptoSel = () => !!(S.activo && S.activo.cripto);       // activo cripto / forex / oro
-const esS1Acc = () => esS1() && !criptoSel();                  // Estrategia 1 en ACCIONES -> motor de acciones (estrategia1.js)
-const esS1Cr = () => esS1() && criptoSel();                    // Estrategia 1 en CRIPTO  -> motor cripto (estrategia1-cripto.js)
+import { s1cMensaje } from './estrategia1-cripto.js?v=4';
+const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=15';
 import { enviarSenal } from './correo.js?v=4';
@@ -167,8 +164,7 @@ function tic() {
   if (typeof document !== 'undefined' && document.hidden) return;
   if (S._fetchAt && Date.now() - S._fetchAt > 150000) { cargar(true); return; }
   precioEnVivo();                                  // mueve la ultima vela (como un stream)
-  if (esS1Cr()) s1cEvaluar(S.velas, S._r20, S.tf);   // CRIPTO: motor propio (regla simple de la estrategia 1)
-  else if (esS1Acc()) { const at = anyTfOn(); if (S.tf === '1h' || at) s1Evaluar(S.velas, S._r20, S.tf, at); else if (S.tf !== '15m' && S1.linea) S1._fuera = s1FueraEval(S.velas, S._r20, S1.linea.tipo, S.tf); }
+  if (esS1()) { const at = anyTfOn(); if (S.tf === '1h' || at) s1Evaluar(S.velas, S._r20, S.tf, at); else if (S.tf !== '15m' && S1.linea) S1._fuera = s1FueraEval(S.velas, S._r20, S1.linea.tipo, S.tf); }
   empujarFeed(); pintarAnalista(); actualizarEntrada();
 }
 
@@ -284,7 +280,7 @@ async function montarChart() {
     _hvXY = { x, y };
     if (!_hvRaf) _hvRaf = requestAnimationFrame(() => {
       _hvRaf = 0; const p = _hvXY; if (!p || !S.chart || !S.serie) return;
-      const hv = esS1Acc() ? s1Hover(p.x, p.y) : null; S1.hover = hv;
+      const hv = esS1() ? s1Hover(p.x, p.y) : null; S1.hover = hv;
       if (hv) { ponCursor(CUR[hv]); tipInd(null); return; }
       const h = hitIndicador(p.x, p.y);
       ponCursor(h ? 'pointer' : null); tipInd(h, p.x, p.y);
@@ -293,7 +289,7 @@ async function montarChart() {
   wrap.addEventListener('mouseleave', () => { if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
   // arrastre de la zona: en captura, para que la libreria no haga pan mientras se edita
   wrap.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || !esS1Acc() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
+    if (e.button !== 0 || !esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     S._downHv = s1Hover(x, y); S._downXY = { x, y }; S._moved = false;
     if (s1DragStart(x, y, S.chart, S.serie, S.velas)) { e.preventDefault(); e.stopPropagation(); }
@@ -325,7 +321,7 @@ async function montarChart() {
   window.addEventListener('mouseup', () => { if (pdrag) { pdrag = null; if (pbox) pbox.classList.remove('drag'); } });
   // clic sobre la linea de un indicador (Bollinger, MAs) -> su barra de ajustes
   wrap.addEventListener('click', (e) => {
-    if (!esS1Acc() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
+    if (!esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (s1Hover(x, y)) return;                              // la zona la maneja el mouseup de arriba
     const h = hitIndicador(x, y); if (!h) return;
@@ -360,8 +356,7 @@ function pintarFx() {
   cometas(g, W);                   // iluminacion que recorre los indicadores (copia del VWAP Pro)
   cierreVivo(g);                   // halo que late en el cierre de la vela viva
   diaMaxMin(g, W, x1);             // maximo y minimo del dia (activable desde la ventana BB)
-  if (esS1Acc()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);   // dibujo del motor de ACCIONES (la cripto usa su propio motor; el pin de entrada se pinta aparte)
-  if (esS1Cr()) dibujarCriptoTrend(g);   // CRIPTO: línea de tendencia que el motor cripto está evaluando
+  if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);   // MISMA línea de tendencia (animada, editable) para acciones Y cripto
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
   const c = S._pinConn;
   if (c) {
@@ -423,26 +418,6 @@ function pasoSenal(g, W, H) {
       g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
     }
   }
-  g.restore();
-}
-/* CRIPTO: dibuja la línea de tendencia que el motor cripto evalúa (soporte verde si la tendencia
-   es alcista, resistencia roja si es bajista): desde su pivote hasta la última vela, extendida un
-   poco, con una etiqueta "TREND". Solo visual en la capa fx, no toca las series del chart. */
-function dibujarCriptoTrend(g) {
-  const L = S1C.linea; if (!L || !S.velas.length || !S.chart || !S.serie) return;
-  const n = S.velas.length, i0 = Math.max(0, Math.min(n - 1, L.p1i | 0));
-  const v1 = L.p1v + L.m * ((n - 1) - L.p1i);
-  let x0, y0, x1b, y1;
-  try { x0 = S.chart.timeScale().timeToCoordinate(S.velas[i0].time); y0 = S.serie.priceToCoordinate(L.p1v); } catch (_) {}
-  try { x1b = S.chart.timeScale().timeToCoordinate(S.velas[n - 1].time); y1 = S.serie.priceToCoordinate(v1); } catch (_) {}
-  if (x0 == null || y0 == null || x1b == null || y1 == null) return;
-  const dx = x1b - x0, dy = y1 - y0, ex = x1b + (dx ? dx * 0.14 : 26), ey = y1 + (dx ? dy * 0.14 : 0);
-  const up = L.lado === 'low', rgb = up ? '46,232,106' : '255,91,110';
-  g.save();
-  g.strokeStyle = `rgba(${rgb},.5)`; g.lineWidth = 1.6; g.setLineDash([]);
-  g.beginPath(); g.moveTo(x0, y0); g.lineTo(ex, ey); g.stroke();
-  g.font = '700 8.5px "IBM Plex Mono", ui-monospace, monospace'; g.textBaseline = 'middle';
-  g.fillStyle = `rgba(${rgb},.85)`; g.fillText('TREND', ex + 5, ey);
   g.restore();
 }
 /* ── Iluminacion fluida de los indicadores: COPIA de la "cometa" del VWAP Pro. Una luz
@@ -541,7 +516,7 @@ function cierreVivo(g) {
 /* Cartel de la estrategia 1 junto a las estrategias: ir a 15m, con el tiempo perdido. */
 function pintarBanner() {
   const b = $('cat-s1ban'); if (!b) return;
-  const seg = esS1Acc() ? s1TiempoPerdido(S.tf) : null;   // la tarjeta "ir a 15m" es del motor de acciones; la cripto no la usa
+  const seg = esS1() ? s1TiempoPerdido(S.tf) : null;   // la tarjeta "ir a 15m" es del motor de acciones; la cripto no la usa
   if (seg == null) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
   if (b.style.display === 'none') b.style.display = 'inline-flex';
   const t = $('cat-s1ban-t'); const mm = ('0' + Math.floor(seg / 60)).slice(-2), ss = ('0' + (seg % 60)).slice(-2);
@@ -604,8 +579,7 @@ async function cargar(soft) {
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     ajustarPrecision(velas);
     recalc();
-    if (esS1Cr()) s1cEvaluar(S.velas, S._r20, S.tf);
-    else if (esS1Acc()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at); s1Evaluar(S.velas, S._r20, S.tf, at); }
+    if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at); s1Evaluar(S.velas, S._r20, S.tf, at); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.par || S.activo.s, S.activo.cripto).catch(() => null);
@@ -1063,17 +1037,17 @@ function pintarLeg(p) {
 function hhmm() { const d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function empujarFeed() {
   const e = S.estr; e._sym = S.activo.s;
-  const m = esS1Cr() ? s1cMensaje(S.activo.s) : esS1Acc() ? s1Mensaje(S.activo.s) : leerCatalyst(S.velas, e, S.seq);
+  // MISMO motor (S1) para acciones y cripto; solo cambia la VOZ: en cripto habla en long/short con SL/TP.
+  const m = esS1() ? (S.activo.cripto ? s1cMensaje(S.activo.s, S.velas, S._r20) : s1Mensaje(S.activo.s)) : leerCatalyst(S.velas, e, S.seq);
   if (!m) return;
   // en la estrategia 1 cada vela de confirmacion nueva es un aviso nuevo (la mas reciente manda)
-  const key = esS1Cr() ? ('cambio-alza:' + s1cKey())
-    : (e.id + ':' + m.escena + (esS1Acc() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1Acc() && S1._fuera ? ':' + S1.tfLinea : ''));
+  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '') + (S.activo.cripto && S1.linea && S1.linea.manual ? ':man' : '');
   if (key === S.lastKey && S.feed.length) return;
   S.lastKey = key; S.seq++;
   S.feed.unshift({ seq: S.seq, ts: hhmm(), ...m });
   S.feed = S.feed.slice(0, 4);
   // correo: hora cumplida (ir a 15m) y entrada validada; una sola vez por señal
-  if (esS1Acc() && (m.escena === 'listo' || m.escena === 'entra') && S1.confirm) {
+  if (esS1() && (m.escena === 'listo' || m.escena === 'entra') && S1.confirm) {
     const px = m.entrada && m.entrada.price != null ? m.entrada.price : (S.velas.length ? S.velas[S.velas.length - 1].close : 0);
     const hE = (d) => { let h = d.getHours(); const mm = ('0' + d.getMinutes()).slice(-2), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${mm} ${ap}`; };
     let elang = 'en'; try { elang = localStorage.getItem('catalyst_email_lang') || S.lang || 'en'; } catch (_) {}
@@ -1490,7 +1464,8 @@ function estilos() {
   .cat-anc-head{display:flex;align-items:center;gap:10px}
   .cat-anc-ava{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #C9A84B}
   .cat-anc-id{display:flex;flex-direction:column;line-height:1.15}.cat-anc-id b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:15px}.cat-anc-id span{font-size:10.5px;color:#7c868f}
-  .cat-anc-point{margin-left:auto;width:26px;height:26px;display:grid;place-items:center;border-radius:7px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer;transition:border-color .15s,color .15s,box-shadow .15s}
+  .cat-anc-point{margin-left:auto;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;border-radius:7px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer;transition:border-color .15s,color .15s,box-shadow .15s}
+  .cat-anc-point svg{display:block}
   .cat-anc-point:hover{color:#eaecef}
   .cat-anc-point.on{border-color:#2ee86a;color:#2ee86a;background:rgba(46,232,106,.1);box-shadow:0 0 9px rgba(46,232,106,.32)}
   .cat-anc-lang{margin-left:6px;height:26px;padding:0 10px;border-radius:7px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;cursor:pointer}

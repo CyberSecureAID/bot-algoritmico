@@ -1,196 +1,147 @@
-/* estrategia1-cripto.js — Analista 1 (Jesús) para CRIPTO / FOREX / ORO.
+/* estrategia1-cripto.js — VOZ del analista 1 (Jesús) para CRIPTO / FOREX / ORO.
  *
- * Mismo analista "Jesús" a la vista, pero MÓDULO aparte del motor de acciones
- * (estrategia1.js): así se trabaja cada uno sin cruzar cables. Este motor NO toca
- * nada del de acciones; solo se usa cuando el activo es cripto/forex/oro y está
- * seleccionada la Estrategia 1.
+ * YA NO calcula ninguna línea ni detección propia: en cripto se usa EXACTAMENTE el mismo
+ * motor de línea de tendencia de las acciones (estrategia1.js) — misma línea, misma
+ * animación, misma edición en tiempo real (el usuario la mueve y se recalcula). Este módulo
+ * solo adapta la VOZ: lee el estado del motor (S1) y habla en términos de cripto (long/short,
+ * explicando la MM20, el SL y el TP), de forma DECIDIDA y reaccionando a lo que el usuario
+ * hace con la línea. Nada de "no hay datos" por miedo a equivocarse: siempre dice algo útil.
  *
- * REGLA de la Estrategia 1 en cripto (definida por el colega, SIMPLE, sin refinar):
- *   LONG  = precio POR ENCIMA de la línea de tendencia (alcista) + ruptura de la
- *           MM20 (amarilla central de Bollinger) AL ALZA + vela VERDE de confirmación.
- *           La ENTRADA es la primera vela verde al romper la MM20; "la próxima vela
- *           verde que salga", no 10 velas después.
- *   SHORT = espejo: precio POR DEBAJO de la tendencial (bajista) + ruptura MM20 a la
- *           BAJA + vela ROJA.
- *   Recencia: ruptura en la vela actual/última -> entrada ÓPTIMA ("entra ya"); hace
- *   2-3 velas -> TARDÍA (se puede, arriesgando menos). Más de 4 -> ya no es fresca.
- *   SL: al otro lado de la MM20. TP: relación riesgo-beneficio 1:2 (o 1:1).
- *
- * TODO en % y en cruces, NUNCA en umbrales de precio fijos: funciona igual con BTC
- * a 60000 que con DOGE a 0.06. A diferencia de las acciones (estrategia de pago, no se
- * revela), en cripto el colega SÍ quiere que el analista explique MM20, SL y TP.
+ * El motor (estrategia1.js) cachea un GIRO AL ALZA desde una tendencia BAJISTA: línea bajista
+ * que el precio rompe hacia arriba + ruptura de la MM20 + vela de confirmación -> LONG.
  */
 
-export const S1C = { lado: null, nivel: null, entrada: null, hace: 0, calidad: null, tf: null, sl: null, tp: null, dist: 0, linea: null };
+import { S1 } from './estrategia1.js?v=25';
 
-function reset() { S1C.lado = null; S1C.nivel = null; S1C.entrada = null; S1C.hace = 0; S1C.calidad = null; S1C.sl = null; S1C.tp = null; S1C.dist = 0; S1C.linea = null; S1C._pendiente = null; }
+const dec = (x) => { const a = Math.abs(+x || 0); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; };
+const P = (x) => (x == null ? '' : '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: dec(x), maximumFractionDigits: dec(x) }));
 
-/* Línea de tendencia tipo SOPORTE/RESISTENCIA (no regresión por el medio): la que el precio
-   "pisa" por debajo (soporte, para long) o "techa" por arriba (resistencia, para short).
-   Se traza entre el mínimo (o máximo) de la primera mitad de la ventana y el de la segunda:
-   así queda pegada a los extremos y el precio se mantiene por encima (o por debajo) de ella.
-   `lado`:'low' soporte por mínimos · 'high' resistencia por máximos. Independiente de escala. */
-function tendencia(velas, win, lado) {
-  const n = velas.length, ini = Math.max(0, n - win), mid = Math.floor((ini + n) / 2);
-  if (n - ini < 8 || mid <= ini || mid >= n) return null;
-  const low = lado === 'low';
-  const pick = (a, b) => { let bi = a, bv = low ? velas[a].low : velas[a].high; for (let i = a; i < b; i++) { const v = low ? velas[i].low : velas[i].high; if (low ? v < bv : v > bv) { bv = v; bi = i; } } return { i: bi, v: bv }; };
-  const p1 = pick(ini, mid), p2 = pick(mid, n);
-  if (p2.i === p1.i) return null;
-  const m = (p2.v - p1.v) / (p2.i - p1.i);
-  return { m, p1i: p1.i, p1v: p1.v, valEn: (i) => p1.v + m * (i - p1.i) };
-}
-
-/* Evalúa el estado actual. Llena S1C. `ma20` es el array crudo alineado por índice
-   (ma20[i].value = MM20 en la vela i), tal como lo pasa Catalyst (S._r20). */
-export function s1cEvaluar(velas, ma20, tf) {
-  reset(); S1C.tf = tf;
-  if (!velas || velas.length < 30 || !ma20) return;
-  const n = velas.length, last = velas[n - 1];
-  const m20 = (i) => (ma20[i] && ma20[i].value);
-  const mLast = m20(n - 1); if (mLast == null || !(last.close > 0)) return;
-
-  // ── TENDENCIA por PENDIENTE de la MM20 con ZONA MUERTA ──────────────────────────────
-  // La dirección la manda la MM20 (suave), no dos líneas sueltas: en lateral NO hay tendencia
-  // y por tanto NO hay señal, así se evitan las incongruencias (long y short en velas seguidas).
-  // Up y Down son EXCLUYENTES: la media no puede subir y bajar a la vez.
-  const K = 6, mThen = m20(n - 1 - K);
-  const maSlope = (mThen && mThen > 0) ? (mLast - mThen) / mThen : 0;   // cuánto se movió la MM20 en K velas
-  const DB = dbTf(tf);
-  const trendUp = maSlope > DB, trendDn = maSlope < -DB;
-
-  // Línea de tendencia (soporte por mínimos para long / resistencia por máximos para short): sirve
-  // para "precio por encima/por debajo de la línea" y para DIBUJARLA. No decide la dirección (eso es la MM20).
-  const sup = tendencia(velas, 24, 'low'), res = tendencia(velas, 24, 'high');
-  if (trendUp) S1C.linea = sup ? { m: sup.m, p1i: sup.p1i, p1v: sup.p1v, lado: 'low' } : null;
-  else if (trendDn) S1C.linea = res ? { m: res.m, p1i: res.p1i, p1v: res.p1v, lado: 'high' } : null;
-  const aboveLine = !sup || last.close > sup.valEn(n - 1);    // por ENCIMA de la línea de soporte
-  const belowLine = !res || last.close < res.valEn(n - 1);    // por DEBAJO de la línea de resistencia
-  if (!trendUp && !trendDn) return;                           // lateral: nada que señalar (ni long ni short)
-
-  // Ruptura de la MM20 (cruce de cierre abajo->arriba / arriba->abajo) en la ventana reciente.
-  const R = 6, W = Math.max(1, n - 1 - R);
-  let crossUp = -1, crossDn = -1;
-  for (let i = n - 1; i >= W; i--) {
-    const mi = m20(i), mp = m20(i - 1); if (mi == null || mp == null) continue;
-    if (crossUp < 0 && velas[i - 1].close <= mp && velas[i].close > mi) crossUp = i;
-    if (crossDn < 0 && velas[i - 1].close >= mp && velas[i].close < mi) crossDn = i;
-  }
-  const verde = (c) => c.close >= c.open, roja = (c) => c.close < c.open;
-
-  // LONG: MM20 subiendo + precio sobre la MM20 y sobre la línea + ruptura reciente + la VELA ACTUAL es verde.
-  if (trendUp && last.close > mLast && aboveLine && crossUp >= 0 && verde(last)) {
-    const hace = (n - 1) - crossUp;
-    if (hace <= 5) {
-      S1C.lado = 'call'; S1C.hace = hace; S1C.calidad = hace <= 2 ? 'optima' : 'tardia';
-      S1C.nivel = mLast; S1C.entrada = { price: last.close, time: last.time };
-      S1C.dist = (last.close - mLast) / mLast;                 // % por encima de la MM20
-      S1C.sl = mLast * (1 - slDist(tf));                        // SL por debajo de la MM20
-      const riesgo = last.close - S1C.sl; S1C.tp = last.close + 2 * riesgo;   // R:R 1:2
-    }
-    return;
-  }
-  // SHORT: espejo.
-  if (trendDn && last.close < mLast && belowLine && crossDn >= 0 && roja(last)) {
-    const hace = (n - 1) - crossDn;
-    if (hace <= 5) {
-      S1C.lado = 'put'; S1C.hace = hace; S1C.calidad = hace <= 2 ? 'optima' : 'tardia';
-      S1C.nivel = mLast; S1C.entrada = { price: last.close, time: last.time };
-      S1C.dist = (mLast - last.close) / mLast;
-      S1C.sl = mLast * (1 + slDist(tf));                        // SL por encima de la MM20
-      const riesgo = S1C.sl - last.close; S1C.tp = last.close - 2 * riesgo;
-    }
-    return;
-  }
-  // Se está formando (hay ruptura y contexto, pero la vela actual aún no confirma el color).
-  if (trendUp && aboveLine && crossUp >= 0) S1C._pendiente = 'long';
-  else if (trendDn && belowLine && crossDn >= 0) S1C._pendiente = 'short';
-}
-/* Zona muerta de la pendiente de la MM20 (sobre K velas): por debajo se considera LATERAL y no hay señal.
-   TFs bajas (más ruido por vela) un poco más holgadas en proporción. */
-function dbTf(tf) {
-  switch (tf) {
-    case '1m': case '3m': case '5m': return 0.0008;
-    case '15m': case '30m': return 0.0011;
-    case '1h': case '2h': return 0.0014;
-    default: return 0.0018;   // 4h, 6h, 12h, 1D, 1W
-  }
-}
-
-/* Distancia típica del SL respecto a la MM20, por temporalidad (el colega citó ~2.5% en 15m).
-   Es un colchón adicional por DEBAJO/ENCIMA de la MM20; TFs más altas, un poco más. */
+/* Colchón del SL respecto a la MM20 por temporalidad (el colega citó ~2.5% en 15m). */
 function slDist(tf) {
   switch (tf) {
     case '1m': case '3m': case '5m': return 0.012;
-    case '15m': return 0.025;        // el colega: ~2.5% en 15m, siempre bajo la MM20
+    case '15m': return 0.025;
     case '30m': return 0.03;
     case '1h': case '2h': return 0.04;
     case '4h': case '6h': return 0.06;
-    default: return 0.08;            // 12h, 1D, 1W
+    default: return 0.08;
   }
 }
 
-const P = (x) => (x == null ? '' : '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: dec(x), maximumFractionDigits: dec(x) }));
-function dec(x) { const a = Math.abs(x); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; }
+/* Mensaje del analista cripto, mismo contrato que s1Mensaje del motor de acciones:
+   { escena, prox, lado, nivel, entrada, titulo:{en,es}, txt:{en,es}, hacer:{en,es} }.
+   `velas` y `ma20` (crudo, alineado) sirven para el SL/TP. Lee S1 (estado del motor compartido). */
+export function s1cMensaje(sym, velas, ma20) {
+  const tfD = (S1.tfLinea || '1h').toUpperCase();
+  const manual = !!(S1.linea && S1.linea.manual);           // ¿el usuario movió/trazó la línea a mano?
+  const n = velas ? velas.length : 0;
+  const mLast = (ma20 && ma20[n - 1] && ma20[n - 1].value) || null;
+  const px = (velas && n) ? velas[n - 1].close : null;
+  // reconocer que acabas de acomodar la línea (reactividad): se antepone una frase corta.
+  const vi = manual ? ' I see you placed the trend line.' : '';
+  const ve = manual ? ' Veo que acomodaste la línea de tendencia.' : '';
 
-/* Mensaje del analista, mismo contrato que s1Mensaje:
-   { escena, prox, lado, nivel, entrada, titulo:{en,es}, txt:{en,es}, hacer:{en,es} } */
-export function s1cMensaje(sym) {
-  const tfD = (S1C.tf || '15m').toUpperCase();
-  // Hay entrada válida
-  if (S1C.lado) {
-    const long = S1C.lado === 'call', pos = long ? 'LONG' : 'SHORT';
-    const px = S1C.entrada ? S1C.entrada.price : null;
-    const sl = P(S1C.sl), tp = P(S1C.tp), lado = long ? 'long' : 'short';
-    const brkEn = long ? 'broke above' : 'broke below', brkEs = long ? 'rompió por encima de' : 'rompió por debajo de';
-    if (S1C.calidad === 'optima') {
+  // SL/TP para el long (la estrategia 1 es un giro AL ALZA): SL por debajo de la MM20, TP 1:2.
+  let sl = null, tp = null;
+  if (mLast && px) { sl = mLast * (1 - slDist(S1.tfLinea || '1h')); const r = px - sl; tp = px + 2 * r; }
+  const slT = P(sl), tpT = P(tp), pxT = P(px);
+
+  // Recencia de la confirmación (cuántas velas hace), igual que el motor de acciones.
+  const hc = S1.confirm ? (S1.confirm.hace || 0) : 0, viva = S1.confirm && S1.confirm.live;
+  const recEn = viva ? 'on the candle forming right now' : (hc <= 1 ? 'just now' : `${hc} candles ago`);
+  const recEs = viva ? 'en la vela que se forma ahora mismo' : (hc <= 1 ? 'ahora mismo' : `hace ${hc} velas`);
+
+  // Vigilancia fuera de la temporalidad de la dinámica (otra TF): ruptura de la MM20 ahí.
+  const F = S1._fuera;
+  if (F && (F.roto || F.cruce >= 0)) {
+    const alc = F.dir === 'alcista';
+    return {
+      escena: 'cerca', prox: .55, lado: alc ? 'call' : 'put', nivel: mLast, entrada: null,
+      titulo: { en: `20 MA broken on ${tfD}`, es: `Media 20 rota en ${tfD}` },
+      txt: {
+        en: `On ${sym} price is ${alc ? 'above' : 'below'} the 20 MA on ${tfD}, in line with the trend line.${vi} It lines up, but the full setup runs on 1h. Keep an eye on it.`,
+        es: `En ${sym} el precio está ${alc ? 'por encima' : 'por debajo'} de la media 20 en ${tfD}, en línea con la línea de tendencia.${ve} Coincide, pero el procedimiento completo corre en 1h. Mantente atento.`
+      },
+      hacer: { en: 'Watch, or go to 1h.', es: 'Vigila, o ve a 1h.' }
+    };
+  }
+
+  switch (S1.fase) {
+    case 'valida': {   // ENTRADA validada -> LONG, decidido, con SL/TP
       return {
-        escena: 'entra', prox: 1, lado: S1C.lado, nivel: S1C.nivel, entrada: S1C.entrada,
-        titulo: { en: `This is the moment · ${pos}`, es: `Este es el momento · ${pos}` },
+        escena: 'entra', prox: 1, lado: 'call', nivel: mLast, entrada: (S1.entrada || null),
+        titulo: { en: `This is the moment · LONG`, es: `Este es el momento · LONG` },
         txt: {
-          en: `${sym} ${brkEn} the 20 MA on the ${tfD} timeframe with a ${long ? 'green' : 'red'} candle, above the trend line. This is your ${pos}, take it now near ${P(px)}. Stop loss ${long ? 'below' : 'above'} the 20 MA around ${sl}; take profit around ${tp} (1:2).`,
-          es: `${sym} ${brkEs} la media 20 en la temporalidad de ${tfD} con una vela ${long ? 'verde' : 'roja'}, por ${long ? 'encima' : 'debajo'} de la línea de tendencia. Este es tu ${pos}, tómalo ya cerca de ${P(px)}. Stop loss ${long ? 'bajo' : 'sobre'} la media 20 en ${sl}; toma ganancia en ${tp} (1:2).`
+          en: `${sym} completed the turn on ${tfD}: it broke the downtrend line, crossed the 20 MA and closed a bullish candle (${recEn}).${vi} This is your LONG, take it near ${pxT}. Stop loss below the 20 MA around ${slT}; take profit around ${tpT} (1:2).`,
+          es: `${sym} completó el giro en ${tfD}: rompió la línea bajista, cruzó la media 20 y cerró vela alcista (${recEs}).${ve} Este es tu LONG, tómalo cerca de ${pxT}. Stop loss bajo la media 20 en ${slT}; toma ganancia en ${tpT} (1:2).`
         },
-        hacer: { en: `Take the ${pos} now.`, es: `Toma el ${pos} ahora.` }
+        hacer: { en: 'Take the LONG now.', es: 'Toma el LONG ahora.' }
       };
     }
-    // Tardía (rompió hace 2-3 velas): se puede entrar, pero arriesgando menos
-    return {
-      escena: 'entra', prox: .85, lado: S1C.lado, nivel: S1C.nivel, entrada: S1C.entrada,
-      titulo: { en: `Valid but late · ${pos}`, es: `Válido pero tardío · ${pos}` },
-      txt: {
-        en: `${sym} already ${brkEn} the 20 MA ${S1C.hace} candles ago on ${tfD} and is still ${long ? 'above' : 'below'} the trend line. You can still take the ${pos}, but it is not the optimal entry: risk a bit less. Stop loss ${long ? 'below' : 'above'} the 20 MA around ${sl}; take profit around ${tp} (1:2).`,
-        es: `${sym} ya ${brkEs} la media 20 hace ${S1C.hace} velas en ${tfD} y sigue por ${long ? 'encima' : 'debajo'} de la línea de tendencia. Todavía puedes tomar el ${pos}, pero no es la entrada óptima: arriesga un poco menos. Stop loss ${long ? 'bajo' : 'sobre'} la media 20 en ${sl}; toma ganancia en ${tp} (1:2).`
-      },
-      hacer: { en: `You can enter, risk less.`, es: `Puedes entrar, arriesga menos.` }
-    };
+    case 'confirmada': {   // 1h hecho, falta validar en 15m
+      return {
+        escena: 'listo', prox: .8, lado: 'call', nivel: mLast, entrada: (S1.entrada || null),
+        titulo: { en: `${tfD} complete · confirm on 15m`, es: `${tfD} completa · confirma en 15m` },
+        txt: {
+          en: `On ${sym} the ${tfD} setup is complete (${recEn}): downtrend line broken, 20 MA crossed, bullish candle, just like you see on the chart.${vi} One step: switch to 15m and check it stays bullish. If it holds, LONG near ${pxT}, SL below the 20 MA ~${slT}, TP ~${tpT} (1:2).`,
+          es: `En ${sym} el escenario en ${tfD} está completo (${recEs}): línea bajista rota, media 20 cruzada, vela alcista, tal como lo ves.${ve} Un paso: cambia a 15m y revisa que siga alcista. Si aguanta, LONG cerca de ${pxT}, SL bajo la media 20 ~${slT}, TP ~${tpT} (1:2).`
+        },
+        hacer: { en: 'Switch to 15m now.', es: 'Cambia a 15m ahora.' }
+      };
+    }
+    case 'rotura': {   // rompió la línea, falta la MM20 + vela
+      return {
+        escena: 'cerca', prox: .5, lado: 'call', nivel: mLast, entrada: null,
+        titulo: { en: `${tfD} · one step left`, es: `${tfD} · falta un paso` },
+        txt: {
+          en: `${sym} already broke the downtrend line on ${tfD}.${vi} One thing left: it has to break the 20 MA and close a green confirmation candle. The next green candle that does it is the LONG. Get ready.`,
+          es: `${sym} ya rompió la línea bajista en ${tfD}.${ve} Falta una cosa: que rompa la media 20 y cierre una vela verde de confirmación. La próxima vela verde que lo haga es el LONG. Prepárate.`
+        },
+        hacer: { en: 'Get ready for the green candle.', es: 'Prepárate para la vela verde.' }
+      };
+    }
+    case 'linea': {   // línea bajista armada, esperando ruptura
+      return {
+        escena: 'vigilar', prox: .28, lado: 'call', nivel: mLast, entrada: null,
+        titulo: { en: `${tfD} · trend line set`, es: `${tfD} · línea trazada` },
+        txt: {
+          en: `On ${sym} there is a downtrend line set on ${tfD}.${vi} The play is a turn UP: wait for price to BREAK that line and then the 20 MA with a green candle. If the line does not fit what you see, drag it to the real downtrend and I will re-read it.`,
+          es: `En ${sym} hay una línea bajista trazada en ${tfD}.${ve} La jugada es un giro AL ALZA: espera a que el precio ROMPA esa línea y luego la media 20 con una vela verde. Si la línea no cuadra con lo que ves, muévela a la bajada real y la vuelvo a leer.`
+        },
+        hacer: { en: 'Wait for the break (or fix the line).', es: 'Espera la ruptura (o acomoda la línea).' }
+      };
+    }
+    case 'noCorresponde': {
+      return {
+        escena: 'vigilar', prox: .5, lado: 'call', nivel: mLast, entrada: null,
+        titulo: { en: '15m does not line up yet', es: '15m no corresponde aún' },
+        txt: {
+          en: `On ${sym} the hour is done but 15m is not bullish yet.${vi} Do not force it: wait for 15m to agree before the LONG.`,
+          es: `En ${sym} la hora está hecha pero 15m aún no se ve alcista.${ve} No lo fuerces: espera a que 15m coincida antes del LONG.`
+        },
+        hacer: { en: 'Wait for 15m to agree.', es: 'Espera a que 15m coincida.' }
+      };
+    }
+    case 'sinSetup': {   // precio en tendencia alcista: no hay giro-al-alza que cazar. DECIDIDO y útil.
+      return {
+        escena: 'vigilar', prox: .12, lado: 'call', nivel: mLast, entrada: null,
+        titulo: { en: 'Uptrend here · the play is a pullback', es: 'Alcista aquí · la jugada es un retroceso' },
+        txt: {
+          en: `${sym} is already trending up on ${tfD}, so there is no turn to catch from below.${vi} Here the only clean entry is a pullback to the 20 MA that holds and bounces (LONG, SL just under the 20 MA). If instead the trend is DOWN, a bounce into the 20 MA is where it tends to get rejected, and chasing longs is risky. Draw the trend line on the move you see and I will tell you exactly.`,
+          es: `${sym} ya viene en tendencia alcista en ${tfD}, así que no hay giro que cazar desde abajo.${ve} Aquí la única entrada limpia es un retroceso a la media 20 que la respete y rebote (LONG, SL justo bajo la media 20). Si en cambio la tendencia es BAJISTA, un rebote hasta la media 20 es donde suele rechazar, y perseguir largos es arriesgado. Traza la línea de tendencia sobre el movimiento que ves y te digo exacto.`
+        },
+        hacer: { en: 'Draw the line on the real trend.', es: 'Traza la línea sobre la tendencia real.' }
+      };
+    }
+    default:   // 'leyendo' u otros
+      return {
+        escena: 'vigilar', prox: .15, lado: 'call', nivel: mLast, entrada: null,
+        titulo: { en: 'Reading the tape', es: 'Leyendo el precio' },
+        txt: {
+          en: `Give me a moment to read ${sym} on the ${tfD} timeframe.${vi} Draw or adjust the trend line and I will read the setup around it.`,
+          es: `Dame un momento para leer ${sym} en la temporalidad de ${tfD}.${ve} Traza o acomoda la línea de tendencia y leo el escenario a partir de ella.`
+        },
+        hacer: { en: 'Hold on.', es: 'Espera.' }
+      };
   }
-  // Se está formando (hay ruptura y contexto, falta la vela de color)
-  if (S1C._pendiente) {
-    const long = S1C._pendiente === 'long';
-    return {
-      escena: 'cerca', prox: .55, lado: long ? 'call' : 'put', nivel: S1C.nivel, entrada: null,
-      titulo: { en: 'Setting up', es: 'Se está armando' },
-      txt: {
-        en: `${sym} is ${long ? 'above' : 'below'} the trend line and testing the 20 MA on ${tfD}. Wait for the ${long ? 'green' : 'red'} confirmation candle; that next candle is the ${long ? 'long' : 'short'}.`,
-        es: `${sym} está por ${long ? 'encima' : 'debajo'} de la línea de tendencia y probando la media 20 en ${tfD}. Espera la vela de confirmación ${long ? 'verde' : 'roja'}; esa próxima vela es el ${long ? 'long' : 'short'}.`
-      },
-      hacer: { en: `Wait for the ${long ? 'green' : 'red'} candle.`, es: `Espera la vela ${long ? 'verde' : 'roja'}.` }
-    };
-  }
-  // Sin escenario
-  return {
-    escena: 'vigilar', prox: .15, lado: 'call', nivel: null, entrada: null,
-    titulo: { en: 'No clean setup', es: 'Sin escenario claro' },
-    txt: {
-      en: `${sym} is not giving a clean Strategy 1 setup on ${tfD} right now: I need a clear trend line and a break of the 20 MA with a matching candle. Nothing to do yet.`,
-      es: `${sym} no está dando un escenario limpio de Estrategia 1 en ${tfD} ahora mismo: necesito una línea de tendencia clara y una ruptura de la media 20 con vela del mismo color. Nada que hacer todavía.`
-    },
-    hacer: { en: 'Wait. Stay out.', es: 'Espera. Quédate fuera.' }
-  };
-}
-
-/* Clave de de-duplicación del feed (como la de acciones): cambia cuando cambia el estado. */
-export function s1cKey() {
-  return 'cripto:' + (S1C.lado || S1C._pendiente || 'none') + ':' + S1C.calidad + ':' + (S1C.entrada ? S1C.entrada.time : 0);
 }
