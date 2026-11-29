@@ -9,8 +9,8 @@
  */
 
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
-import { sma, bollinger, worden } from './indicadores.js?v=1';
-import { leerCatalyst } from './analista.js?v=5';
+import { sma, bollinger, worden } from './indicadores.js?v=2';
+import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=1';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=24';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
@@ -43,7 +43,7 @@ const IC = {
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
 const TFS = [{ id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '1D', n: '1D' }, { id: '48h', n: '48H' }, { id: '1W', n: '1W' }];
-const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, col: null, grosor: null, oculto: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
+const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, maType: 'SMA', source: 'close', offset: 0, col: null, colUp: null, colLo: null, grosor: null, estilo: 'solid', estiloUp: 'solid', estiloLo: 'solid', fondo: 0, ilum: true, precision: 'default', labels: false, status: true, statusInputs: true, waitClose: true, oculto: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
@@ -291,6 +291,7 @@ function pintarFx() {
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   if (!S.chart || !S.serie) return;
   let x1 = W; try { x1 = S.chart.timeScale().width() || W; } catch (_) {}
+  fondoBollinger(g, W);            // relleno entre las bandas (transparente por defecto)
   cometas(g, W);                   // iluminacion que recorre los indicadores (copia del VWAP Pro)
   cierreVivo(g);                   // halo que late en el cierre de la vela viva
   if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);
@@ -311,7 +312,9 @@ function cometas(g, W) {
   let ts0; try { ts0 = S.chart.timeScale(); } catch (_) { return; }
   const now = performance.now();
   for (const [key, arr, ser] of S._lin) {
-    const L = LUZ[key]; if (!L || !ser || !arr) continue; let vis = true; try { vis = ser.options().visible !== false; } catch (_) {} if (!vis) continue;
+    const L = LUZ[key]; if (!L || !ser || !arr) continue;
+    if ((key === 'bbA' || key === 'bbB') && S.bbCfg.ilum === false) continue;   // iluminacion de Bollinger apagada por el usuario
+    let vis = true; try { vis = ser.options().visible !== false; } catch (_) {} if (!vis) continue;
     const [col, width, glow, period, fase] = L;
     const pts = [];
     for (let i = 0; i < arr.length; i++) {
@@ -330,6 +333,29 @@ function cometas(g, W) {
     }
     g.restore();
   }
+}
+/* Relleno "Fondo" entre la banda de arriba y la de abajo. Transparente por defecto (fondo:0); el
+   usuario sube la opacidad en la ventana de ajustes. Se dibuja en la capa fx. */
+function fondoBollinger(g, W) {
+  const op = +S.bbCfg.fondo || 0; if (op <= 0 || !S._lin || !S.chart || !S.serie) return;
+  let aArr = null, bArr = null, aSer = null;
+  for (const [k, arr, ser] of S._lin) { if (k === 'bbA') { aArr = arr; aSer = ser; } else if (k === 'bbB') bArr = arr; }
+  if (!aArr || !bArr) return;
+  try { if (aSer && aSer.options().visible === false) return; } catch (_) {}
+  let ts; try { ts = S.chart.timeScale(); } catch (_) { return; }
+  const top = [], bot = [];
+  for (let i = 0; i < aArr.length; i++) {
+    if (aArr[i].value == null || bArr[i].value == null) continue;
+    let x, yT, yB; try { x = ts.timeToCoordinate(aArr[i].time); yT = S.serie.priceToCoordinate(aArr[i].value); yB = S.serie.priceToCoordinate(bArr[i].value); } catch (_) { continue; }
+    if (x == null || yT == null || yB == null || x < -20 || x > W + 20) continue;
+    top.push([x, yT]); bot.push([x, yB]);
+  }
+  if (top.length < 2) return;
+  const rgb = (S.bbCfg.col && hexRGB(S.bbCfg.col)) || '120,150,200';
+  g.save(); g.beginPath(); g.moveTo(top[0][0], top[0][1]);
+  for (let i = 1; i < top.length; i++) g.lineTo(top[i][0], top[i][1]);
+  for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
+  g.closePath(); g.fillStyle = `rgba(${rgb},${(op * 0.5).toFixed(3)})`; g.fill(); g.restore();
 }
 /* Halo que late en el cierre de la vela viva (como el punto vivo del CVD en Footprint). */
 function cierreVivo(g) {
@@ -427,7 +453,7 @@ function recalc() {
   S.ind.ma20.setData(m20); S.ind.ma40.setData(cl(r40));
   S.ind.ma100.setData(cl(r100)); S.ind.ma200.setData(cl(r200));
   S._ma20 = m20.length ? m20[m20.length - 1].value : null;
-  const bb = bollinger(v, S.bbCfg.period || 20, S.bbCfg.k || 2);
+  const bb = bollinger(v, S.bbCfg.period || 20, S.bbCfg.k || 2, S.bbCfg.maType || 'SMA', S.bbCfg.source || 'close', S.bbCfg.offset || 0);
   S.ind.bbA.setData(cl(bb.alta)); S.ind.bbM.setData(cl(bb.media)); S.ind.bbB.setData(cl(bb.baja));
   const tr = lineaTendencia(v, S.estr.lado === 'call');
   try { S.ind.trend.setData(cl(tr)); } catch (_) {}
@@ -466,9 +492,15 @@ function aplicarVisibilidad() {
   // duplica, y las bandas van finas y suaves para que la media mande.
   set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb && !esS1()); set(S.ind.bbB, cfg.bb);
   try {
-    const sub = esS1(); const bcol = S.bbCfg.col || (sub ? 'rgba(120,150,200,.45)' : 'rgba(120,150,200,.6)'); const bw = S.bbCfg.grosor || (sub ? 1 : 2);
-    S.ind.bbA.applyOptions({ lineWidth: bw, color: bcol }); S.ind.bbB.applyOptions({ lineWidth: bw, color: bcol });
-    if (S.bbCfg.col) S.ind.bbM.applyOptions({ color: S.bbCfg.col });
+    const sub = esS1(), LS = { solid: 0, dotted: 1, dashed: 2 };
+    const bcol = S.bbCfg.col || (sub ? 'rgba(120,150,200,.45)' : 'rgba(120,150,200,.6)');
+    const bw = S.bbCfg.grosor || (sub ? 1 : 2), lab = !!S.bbCfg.labels;
+    const prec = (S.bbCfg.precision && S.bbCfg.precision !== 'default') ? +S.bbCfg.precision : null;
+    const comun = { lineWidth: bw, lastValueVisible: lab, priceLineVisible: false };
+    if (prec != null) comun.priceFormat = { type: 'price', precision: prec, minMove: Math.pow(10, -prec) };
+    S.ind.bbA.applyOptions({ ...comun, color: S.bbCfg.colUp || bcol, lineStyle: LS[S.bbCfg.estiloUp] != null ? LS[S.bbCfg.estiloUp] : 0 });
+    S.ind.bbB.applyOptions({ ...comun, color: S.bbCfg.colLo || bcol, lineStyle: LS[S.bbCfg.estiloLo] != null ? LS[S.bbCfg.estiloLo] : 0 });
+    S.ind.bbM.applyOptions(Object.assign({ lastValueVisible: lab, priceLineVisible: false, lineStyle: LS[S.bbCfg.estilo] != null ? LS[S.bbCfg.estilo] : 0 }, prec != null ? { priceFormat: comun.priceFormat } : {}, S.bbCfg.col ? { color: S.bbCfg.col } : {}));
   } catch (_) {}
   // estilos por indicador (barra de ajustes al hacer clic en su linea)
   for (const key of ['ma20', 'ma40', 'ma100', 'ma200']) {
@@ -571,8 +603,7 @@ function pintarSetbar(bar, target) {
   h += `<button class="nv-tb-b nv-tb-color" data-a="color" title="Color"><span class="nv-tb-swatch" style="background:${col}"></span></button>`;
   h += '<span class="nv-tb-sep"></span>' + [1, 2, 3].map((w) => `<button class="nv-tb-b nv-tb-gr ${gro === w ? 'on' : ''}" data-gr="${w}"><i style="height:${w + 1}px"></i></button>`).join('');
   if (esTrend) { const iv = (S1.estilo && S1.estilo.inten) || 1; h += '<span class="nv-tb-sep"></span>' + [['Soft', 0.6], ['Med', 1], ['Strong', 1.5]].map((e) => `<button class="nv-tb-b nv-tb-tx ${iv === e[1] ? 'on' : ''}" data-int="${e[1]}" title="Intensity">${e[0]}</button>`).join(''); }
-  if (esBB) { h += `<span class="nv-tb-sep"></span><span class="cat-sb-lbl">Len</span><button class="nv-tb-b" data-p="-1">−</button><b class="cat-sb-val">${S.bbCfg.period}</b><button class="nv-tb-b" data-p="1">+</button>`;
-    h += `<span class="nv-tb-sep"></span><span class="cat-sb-lbl">σ</span><button class="nv-tb-b" data-k="-0.5">−</button><b class="cat-sb-val">${(S.bbCfg.k).toFixed(1)}</b><button class="nv-tb-b" data-k="0.5">+</button>`; }
+  if (esBB) { const es = S.lang === 'es'; h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-cfg" data-a="cfg" title="${es ? 'Ajustes' : 'Settings'}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="1.8" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.8" fill="currentColor" stroke="none"/></svg><span>${es ? 'Configuración' : 'Settings'}</span></button>`; }
   h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-del" data-a="del" title="Hide"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
   bar.innerHTML = h;
   const aplicarGro = (w) => { if (esTrend) { if (S1.estilo) S1.estilo.grosor = w; } else if (esBB) { S.bbCfg.grosor = w; aplicarVisibilidad(); } else { (S.maCfg[target] = S.maCfg[target] || {}).grosor = w; aplicarVisibilidad(); } pintarSetbar(bar, target); };
@@ -581,6 +612,7 @@ function pintarSetbar(bar, target) {
   bar.querySelectorAll('[data-p]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.bbCfg.period = Math.max(5, Math.min(60, S.bbCfg.period + (+b.dataset.p))); recalc(); pintarSetbar(bar, target); });
   bar.querySelectorAll('[data-k]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.bbCfg.k = Math.max(1, Math.min(4, +(S.bbCfg.k + (+b.dataset.k)).toFixed(1))); recalc(); pintarSetbar(bar, target); });
   const cb = bar.querySelector('[data-a="color"]'); if (cb) cb.onclick = (e) => { e.stopPropagation(); setbarColorPop(cb, target, bar); };
+  const cfg = bar.querySelector('[data-a="cfg"]'); if (cfg) cfg.onclick = (e) => { e.stopPropagation(); abrirBBWin(); };
   const del = bar.querySelector('[data-a="del"]'); if (del) del.onclick = (e) => { e.stopPropagation();
     if (esTrend) { if (S1.estilo) S1.estilo.oculto = true; } else if (esBB) { S.indU.bb = false; aplicarVisibilidad(); } else { S.indU[target] = false; aplicarVisibilidad(); }
     cerrarSetbar(); };
@@ -595,6 +627,83 @@ function setbarColorPop(anchor, target, bar) {
   pop.querySelectorAll('[data-col]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const hex = b.dataset.col;
     if (target === 'trend') { if (S1.estilo) S1.estilo.rgb = hexRGB(hex); } else if (target === 'bb') { S.bbCfg.col = hex; aplicarVisibilidad(); } else { (S.maCfg[target] = S.maCfg[target] || {}).col = hex; aplicarVisibilidad(); }
     pop.remove(); pintarSetbar(bar, target); });
+}
+
+/* ───────── Ventana de ajustes de Bollinger (estilo TradingView, con NUESTRA paleta) ─────────
+   Se abre con el boton Configuracion de la barra. Dos pestañas: Estilo y Entradas de datos (sin
+   Visibilidad). Ingles por defecto, con EN/ES junto a la X. NO cambia el calculo por defecto: solo
+   si el usuario toca una opcion. Cancelar deshace; Aceptar mantiene. */
+let _bbTab = 'estilo';
+function cerrarBBWin() { ['cat-bbwin', 'cat-bbwin-bd'].forEach((id) => { const e = $(id); if (e) e.remove(); }); document.querySelectorAll('.cat-bw-pop').forEach((p) => p.remove()); }
+function bbWinColorPop(anchor, attr, redibuja) {
+  document.querySelectorAll('.cat-bw-pop').forEach((p) => p.remove());
+  const pop = document.createElement('div'); pop.className = 'nv-pop nv-pop-col cat-bw-pop';
+  pop.innerHTML = SB_PALETA.map((c) => `<button class="nv-pc" data-col="${c}" style="background:${c}"></button>`).join('');
+  document.body.appendChild(pop);
+  const ar = anchor.getBoundingClientRect();
+  pop.style.left = Math.max(6, Math.min(window.innerWidth - 200, ar.left)) + 'px'; pop.style.top = (ar.bottom + 6) + 'px';
+  pop.querySelectorAll('[data-col]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.bbCfg[attr] = b.dataset.col; recalc(); aplicarVisibilidad(); pop.remove(); redibuja(); });
+  setTimeout(() => document.addEventListener('click', function cl(ev) { if (!pop.contains(ev.target) && ev.target !== anchor) { pop.remove(); document.removeEventListener('click', cl); } }), 0);
+}
+function abrirBBWin() {
+  cerrarBBWin(); cerrarSetbar();
+  const es0 = S.lang === 'es', snap = JSON.stringify(S.bbCfg);
+  const bd = document.createElement('div'); bd.id = 'cat-bbwin-bd'; bd.className = 'cat-bbwin-bd';
+  const w = document.createElement('div'); w.id = 'cat-bbwin'; w.className = 'cat-bbwin';
+  document.body.appendChild(bd); document.body.appendChild(w);
+  const apply = () => { recalc(); aplicarVisibilidad(); };
+  const render = () => {
+    const es = S.lang === 'es', T = (en, e) => es ? e : en, c = S.bbCfg;
+    const MA = ['SMA', 'EMA', 'SMMA', 'WMA', 'VWMA'];
+    const SRC = [['close', T('Close', 'Cierre')], ['open', T('Open', 'Apertura')], ['high', T('High', 'Máximo')], ['low', T('Low', 'Mínimo')], ['volume', T('Volume', 'Volumen')], ['hl2', '(H+L)/2'], ['hlc3', '(H+L+C)/3'], ['ohlc4', '(O+H+L+C)/4'], ['hlc4', '(H+L+C)/4']];
+    const LST = [['solid', T('Solid', 'Sólida')], ['dashed', T('Dashed', 'Discontinua')], ['dotted', T('Dotted', 'Punteada')]];
+    const sel = (val, opts, f) => `<select class="cat-bw-sel" data-f="${f}">${opts.map((o) => { const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`; }).join('')}</select>`;
+    const sw = (col, f) => `<button class="cat-bw-sw" data-sw="${f}" style="background:${col || '#7896c8'}"></button>`;
+    const chk = (on, f, l) => `<label class="cat-bw-ck"><input type="checkbox" data-c="${f}" ${on ? 'checked' : ''}><i></i><span>${l}</span></label>`;
+    const tog = (on, f) => `<button class="cat-bw-tog ${on ? 'on' : ''}" data-t="${f}"><i></i></button>`;
+    let body;
+    if (_bbTab === 'entradas') {
+      body = `
+        <div class="cat-bw-r"><span>${T('Length', 'Longitud')}</span><input type="number" class="cat-bw-num" data-f="period" value="${c.period}" min="1" max="200"></div>
+        <div class="cat-bw-r"><span>${T('Basis MA type', 'Tipo de base de MA')}</span>${sel(c.maType, MA, 'maType')}</div>
+        <div class="cat-bw-r"><span>${T('Source', 'Fuente')}</span>${sel(c.source, SRC, 'source')}</div>
+        <div class="cat-bw-r"><span>StdDev</span><input type="number" class="cat-bw-num" data-f="k" value="${c.k}" min="0.1" max="10" step="0.1"></div>
+        <div class="cat-bw-r"><span>${T('Offset', 'Compensación')}</span><input type="number" class="cat-bw-num" data-f="offset" value="${c.offset}" min="-50" max="50"></div>
+        <div class="cat-bw-sec">${T('CALCULATION', 'CÁLCULO')}</div>
+        <div class="cat-bw-r"><span>${T('Timeframe', 'Intervalo de tiempo')}</span>${sel('chart', [['chart', T('Chart', 'Gráfico')]], 'tfcalc')}</div>
+        <div class="cat-bw-r wide">${chk(c.waitClose, 'waitClose', T('Wait for timeframe closes', 'Espere al cierre de los intervalos'))}</div>`;
+    } else {
+      body = `
+        <div class="cat-bw-r"><span>${T('Basis', 'Base')}</span><div class="cat-bw-line">${sw(c.col, 'col')}${sel(c.estilo, LST, 'estilo')}</div></div>
+        <div class="cat-bw-r"><span>${T('Upper', 'Superior')}</span><div class="cat-bw-line">${sw(c.colUp || c.col, 'colUp')}${sel(c.estiloUp, LST, 'estiloUp')}</div></div>
+        <div class="cat-bw-r"><span>${T('Lower', 'Menor')}</span><div class="cat-bw-line">${sw(c.colLo || c.col, 'colLo')}${sel(c.estiloLo, LST, 'estiloLo')}</div></div>
+        <div class="cat-bw-r"><span>${T('Background', 'Fondo')}</span><input type="range" class="cat-bw-rng" data-r="fondo" min="0" max="1" step="0.05" value="${c.fondo}"></div>
+        <div class="cat-bw-r"><span>${T('Thickness', 'Grosor')}</span>${sel(c.grosor || 1, [['1', '1'], ['2', '2'], ['3', '3']], 'grosor')}</div>
+        <div class="cat-bw-r glow"><span>${T('Illumination', 'Iluminación')}</span>${tog(c.ilum !== false, 'ilum')}</div>
+        <div class="cat-bw-sec">${T('OUTPUT VALUES', 'VALORES DE SALIDA')}</div>
+        <div class="cat-bw-r"><span>${T('Precision', 'Precisión')}</span>${sel(c.precision, [['default', T('Default', 'Por defecto')], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], 'precision')}</div>
+        <div class="cat-bw-r wide">${chk(c.labels, 'labels', T('Labels on price scale', 'Etiquetas en la escala de precios'))}</div>
+        <div class="cat-bw-r wide">${chk(c.status, 'status', T('Values in status line', 'Valores en la línea de estado'))}</div>
+        <div class="cat-bw-r wide">${chk(c.statusInputs, 'statusInputs', T('Inputs in status line', 'Entradas en línea de estado'))}</div>`;
+    }
+    w.innerHTML = `
+      <div class="cat-bw-h"><b>BB</b><span class="cat-bw-sp"></span><button class="cat-bw-lang" data-lang>${es ? 'EN' : 'ES'}</button><button class="cat-bw-x" data-x title="${T('Close', 'Cerrar')}">✕</button></div>
+      <div class="cat-bw-tabs"><button class="cat-bw-tab ${_bbTab === 'entradas' ? 'on' : ''}" data-tab="entradas">${T('Inputs', 'Entradas de datos')}</button><button class="cat-bw-tab ${_bbTab === 'estilo' ? 'on' : ''}" data-tab="estilo">${T('Style', 'Estilo')}</button></div>
+      <div class="cat-bw-body">${body}</div>
+      <div class="cat-bw-foot"><button class="cat-bw-cancel" data-cancel>${T('Cancel', 'Cancelar')}</button><button class="cat-bw-ok" data-ok>${T('OK', 'Aceptar')}</button></div>`;
+    w.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { _bbTab = b.dataset.tab; render(); });
+    w.querySelector('[data-lang]').onclick = () => { S.lang = es ? 'en' : 'es'; render(); };
+    w.querySelector('[data-x]').onclick = () => cerrarBBWin();
+    w.querySelector('[data-ok]').onclick = () => cerrarBBWin();
+    w.querySelector('[data-cancel]').onclick = () => { try { Object.assign(S.bbCfg, JSON.parse(snap)); } catch (_) {} apply(); cerrarBBWin(); };
+    w.querySelectorAll('select[data-f], input[data-f]').forEach((el) => { const ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput'; el[ev] = () => { const v = el.value, num = +v; S.bbCfg[el.dataset.f] = (v !== '' && isFinite(num) && /^-?\d+(\.\d+)?$/.test(v)) ? num : v; apply(); }; });
+    w.querySelectorAll('[data-r]').forEach((r) => r.oninput = () => { S.bbCfg[r.dataset.r] = +r.value; });
+    w.querySelectorAll('[data-c]').forEach((c2) => c2.onchange = () => { S.bbCfg[c2.dataset.c] = c2.checked; apply(); });
+    w.querySelectorAll('[data-t]').forEach((t) => t.onclick = () => { S.bbCfg[t.dataset.t] = !S.bbCfg[t.dataset.t]; t.classList.toggle('on'); });
+    w.querySelectorAll('[data-sw]').forEach((s) => s.onclick = (e) => { e.stopPropagation(); bbWinColorPop(s, s.dataset.sw, render); });
+  };
+  bd.onclick = () => cerrarBBWin();
+  render();
 }
 
 /* ───────── manito sobre los indicadores (COPIA de hitInd de Multichart) ─────────
@@ -1137,11 +1246,55 @@ function estilos() {
   /* popups / flyouts / barra de ajustes de la barra de dibujo (de Smart Pools), re-scopeados a #cat-overlay */
   #cat-overlay .nv-topbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:3px;padding:6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(24,30,40,.94),rgba(14,18,26,.94));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);max-width:calc(100% - 96px);overflow-x:auto;scrollbar-width:none}
   /* Barra de ajustes del indicador (clic en la linea de tendencia o en Bollinger): mismo look que la de Multichart */
-  #cat-overlay .cat-setbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:52;display:flex;align-items:center;gap:3px;padding:6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(24,30,40,.96),rgba(14,18,26,.96));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(232,184,75,.35);box-shadow:0 14px 40px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05);max-width:calc(100% - 96px);overflow-x:auto;scrollbar-width:none;animation:catTfMenu .16s ease}
+  #cat-overlay .cat-setbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:52;display:flex;align-items:center;gap:3px;padding:6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(24,30,40,.96),rgba(14,18,26,.96));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(232,184,75,.35);box-shadow:0 14px 40px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05);max-width:calc(100% - 96px);overflow-x:auto;scrollbar-width:none;animation:catSetbar .16s ease}
+  /* animacion PROPIA que mantiene el centrado translateX(-50%) en todos los fotogramas, para que
+     la barra aparezca YA centrada y no salte del lado derecho al centro. */
+  @keyframes catSetbar{from{opacity:0;transform:translateX(-50%) translateY(-6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
   #cat-overlay .cat-setbar::-webkit-scrollbar{display:none}
   #cat-overlay .cat-sb-tag{font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:12px;color:#E8B84B;padding:0 4px;white-space:nowrap}
   #cat-overlay .cat-sb-lbl{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8b95a1;padding:0 2px}
   #cat-overlay .cat-sb-val{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;color:#eaecef;min-width:26px;text-align:center}
+  #cat-overlay .nv-tb-cfg{gap:6px;padding:0 11px;color:#E8B84B}
+  #cat-overlay .nv-tb-cfg span{font-family:'Chakra Petch',system-ui,sans-serif;font-size:12px;font-weight:700}
+  /* ── Ventana de ajustes de Bollinger ── */
+  .cat-bbwin-bd{position:fixed;inset:0;z-index:13000;background:rgba(4,6,10,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:catFade .15s ease}
+  @keyframes catFade{from{opacity:0}to{opacity:1}}
+  .cat-bbwin{position:fixed;z-index:13001;top:50%;left:50%;transform:translate(-50%,-50%);width:338px;max-width:calc(100vw - 28px);max-height:calc(100vh - 56px);display:flex;flex-direction:column;background:linear-gradient(180deg,#141922,#0d1117);border:1px solid #2b333d;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7);font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden;animation:catFade .15s ease}
+  .cat-bbwin .cat-bw-h{display:flex;align-items:center;gap:8px;padding:13px 14px;border-bottom:1px solid #222a33}
+  .cat-bbwin .cat-bw-h b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:16px;color:#eaecef;letter-spacing:.03em}
+  .cat-bbwin .cat-bw-sp{flex:1}
+  .cat-bbwin .cat-bw-lang{background:rgba(255,255,255,.05);border:1px solid #2b333d;border-radius:8px;color:#c9d1d9;font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 10px;cursor:pointer}
+  .cat-bbwin .cat-bw-lang:hover{background:rgba(255,255,255,.1)}
+  .cat-bbwin .cat-bw-x{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:#8b95a1;font-size:14px;cursor:pointer}
+  .cat-bbwin .cat-bw-x:hover{background:rgba(255,255,255,.08);color:#eaecef}
+  .cat-bbwin .cat-bw-tabs{display:flex;gap:4px;padding:8px 12px 0}
+  .cat-bbwin .cat-bw-tab{flex:1;background:transparent;border:none;border-bottom:2px solid transparent;color:#8b95a1;font-family:inherit;font-size:12.5px;font-weight:700;padding:8px 4px;cursor:pointer}
+  .cat-bbwin .cat-bw-tab.on{color:#E8B84B;border-bottom-color:#E8B84B}
+  .cat-bbwin .cat-bw-body{padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
+  .cat-bbwin .cat-bw-r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
+  .cat-bbwin .cat-bw-r>span{font-size:12.5px;color:#c4ccd4;flex:0 0 auto}
+  .cat-bbwin .cat-bw-r.wide{justify-content:flex-start}
+  .cat-bbwin .cat-bw-line{display:flex;align-items:center;gap:7px}
+  .cat-bbwin .cat-bw-sec{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.08em;color:#6b747e;margin:6px 0 1px;border-top:1px solid #1c232c;padding-top:10px}
+  .cat-bbwin .cat-bw-sel{background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:inherit;font-size:12.5px;padding:6px 8px;cursor:pointer;min-width:92px}
+  .cat-bbwin .cat-bw-num{width:78px;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:6px 8px;text-align:right}
+  .cat-bbwin .cat-bw-sw{width:30px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.2);cursor:pointer;flex:0 0 auto}
+  .cat-bbwin .cat-bw-rng{flex:1;max-width:150px;accent-color:#E8B84B}
+  .cat-bbwin .cat-bw-ck{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px;color:#c4ccd4}
+  .cat-bbwin .cat-bw-ck input{position:absolute;opacity:0;width:0;height:0}
+  .cat-bbwin .cat-bw-ck i{width:17px;height:17px;border-radius:5px;border:1.5px solid #3a4450;flex:0 0 auto;display:grid;place-items:center;transition:.15s}
+  .cat-bbwin .cat-bw-ck input:checked+i{background:#E8B84B;border-color:#E8B84B}
+  .cat-bbwin .cat-bw-ck input:checked+i::after{content:'';width:9px;height:5px;border-left:2px solid #0b0e12;border-bottom:2px solid #0b0e12;transform:rotate(-45deg) translateY(-1px)}
+  .cat-bbwin .cat-bw-tog{width:38px;height:22px;border-radius:22px;border:none;background:#2b333d;cursor:pointer;position:relative;flex:0 0 auto;transition:background .17s}
+  .cat-bbwin .cat-bw-tog i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#8b95a1;transition:.17s}
+  .cat-bbwin .cat-bw-tog.on{background:linear-gradient(180deg,#f3d27a,#E8B84B)}
+  .cat-bbwin .cat-bw-tog.on i{left:18px;background:#1a1203}
+  .cat-bbwin .cat-bw-r.glow .cat-bw-tog.on{box-shadow:0 0 10px rgba(232,184,75,.5)}
+  .cat-bbwin .cat-bw-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 14px;border-top:1px solid #222a33}
+  .cat-bbwin .cat-bw-cancel,.cat-bbwin .cat-bw-ok{border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;padding:8px 18px;cursor:pointer}
+  .cat-bbwin .cat-bw-cancel{background:transparent;border:1px solid #2b333d;color:#c4ccd4}
+  .cat-bbwin .cat-bw-ok{background:linear-gradient(180deg,#f3d27a,#E8B84B);border:none;color:#1a1203}
+  .cat-bw-pop{z-index:13002!important}
   #cat-overlay .nv-topbar::-webkit-scrollbar{display:none}
   #cat-overlay .nv-tb-grip{flex:0 0 auto;width:16px;height:26px;margin-right:2px;cursor:grab;display:inline-flex;align-items:center;justify-content:center;color:#5c6672}
   #cat-overlay .nv-tb-grip:hover{color:#9aa4b0}
