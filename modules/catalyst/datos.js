@@ -66,6 +66,26 @@ export const logoAlt = (a) => !a || !a.s || LOGO_BLANCO[a.s] ? '' : `https://ass
 /* Tercera fuente, por DOMINIO (Clearbit). Cuarta, el favicon de Google. Si todo falla, monograma. */
 export const logoDom = (a) => !a || !a.dom || LOGO_BLANCO[a.s] ? '' : `https://logo.clearbit.com/${a.dom}?size=80`;
 
+/* CRIPTOMONEDAS — datos de velas de Binance (espejo data-api.binance.vision): GRATIS, sin clave,
+   sin límite diario. Así la sección también sirve para cripto sin tocar los créditos de las acciones.
+   Son las principales con par USDT en Binance. Logo por símbolo con respaldo a monograma. */
+export const CRIPTOS = [
+  { s: 'BTC', n: 'Bitcoin', cripto: true }, { s: 'ETH', n: 'Ethereum', cripto: true },
+  { s: 'BNB', n: 'BNB', cripto: true }, { s: 'SOL', n: 'Solana', cripto: true },
+  { s: 'XRP', n: 'XRP', cripto: true }, { s: 'ADA', n: 'Cardano', cripto: true },
+  { s: 'DOGE', n: 'Dogecoin', cripto: true }, { s: 'AVAX', n: 'Avalanche', cripto: true },
+  { s: 'LINK', n: 'Chainlink', cripto: true }, { s: 'DOT', n: 'Polkadot', cripto: true },
+  { s: 'TRX', n: 'TRON', cripto: true }, { s: 'LTC', n: 'Litecoin', cripto: true },
+  { s: 'BCH', n: 'Bitcoin Cash', cripto: true }, { s: 'XLM', n: 'Stellar', cripto: true },
+  { s: 'ATOM', n: 'Cosmos', cripto: true }, { s: 'UNI', n: 'Uniswap', cripto: true },
+  { s: 'NEAR', n: 'NEAR', cripto: true }, { s: 'FIL', n: 'Filecoin', cripto: true },
+  { s: 'APT', n: 'Aptos', cripto: true }, { s: 'ARB', n: 'Arbitrum', cripto: true },
+  { s: 'OP', n: 'Optimism', cripto: true }, { s: 'INJ', n: 'Injective', cripto: true },
+  { s: 'SUI', n: 'Sui', cripto: true }, { s: 'PEPE', n: 'Pepe', cripto: true }
+];
+export const logoCripto = (a) => !a || !a.s ? '' : `https://assets.coincap.io/assets/icons/${a.s.toLowerCase()}@2x.png`;
+export const logoCriptoAlt = (a) => !a || !a.s ? '' : `https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@1.0.0/128/color/${a.s.toLowerCase()}.png`;
+
 function leerCache(key) { try { const o = JSON.parse(sessionStorage.getItem(key) || localStorage.getItem(key) || 'null'); return o; } catch (_) { return null; } }
 function guardarCache(key, velas, tf) {
   const o = { ts: Date.now(), velas };
@@ -104,7 +124,8 @@ function agregar(base, sec) {
   return out.sort((a, b2) => a.time - b2.time);
 }
 
-export async function velas(symbol, tf, limit = 500) {
+export async function velas(symbol, tf, limit = 500, esCripto) {
+  if (esCripto) return velasCripto(symbol, tf, limit);
   const key = `cat_v_${symbol}_${tf}`;
   const c = leerCache(key);
   if (c && c.velas && Date.now() - c.ts < (TTL[tf] || 180e3)) return { velas: c.velas, demo: false, cache: true };
@@ -141,7 +162,8 @@ export async function velas(symbol, tf, limit = 500) {
   return { velas: sinteticas(symbol, tf, limit), demo: true };
 }
 
-export async function ticker(symbol) {
+export async function ticker(symbol, esCripto) {
+  if (esCripto) return tickerCripto(symbol);
   if (!rateOk()) return null;   // tope de ritmo: se salta este tick en vivo, sin gastar crédito
   const k = clave();
   try {
@@ -149,6 +171,50 @@ export async function ticker(symbol) {
     const r = await fetchTO(`${BASE}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(k)}`, 5000);
     const j = await r.json();
     if (j && j.close) return { last: +j.close, chgPct: +(j.percent_change || 0) };
+  } catch (_) {}
+  return null;
+}
+
+/* ───────── CRIPTO: velas y precio desde Binance (espejo público, gratis, sin clave ni tope) ─────────
+   data-api.binance.vision manda CORS, así que se pide directo. 3m y 6h son nativos en Binance; 48h se
+   arma desde 1D. No cuenta contra los créditos de Twelve Data (no pasa por la guarda de ritmo). */
+const BIN = 'https://data-api.binance.vision';
+const BIN_TF = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '1D': '1d', '1W': '1w' };
+const parBinance = (sym) => { sym = String(sym || '').toUpperCase(); return sym.endsWith('USDT') ? sym : sym + 'USDT'; };
+async function velasCripto(symbol, tf, limit) {
+  const key = `cat_v_${symbol}_${tf}`;
+  const c = leerCache(key);
+  if (c && c.velas && Date.now() - c.ts < (TTL[tf] || 120e3)) return { velas: c.velas, demo: false, cache: true };
+  const int = BIN_TF[tf];
+  if (!int) {                                   // temporalidad no nativa (48h): se agrega desde 1D
+    const ag = TF_AGG[tf];
+    if (ag) {
+      const base = await velasCripto(symbol, ag.base, Math.min(1000, (limit || 300) * ag.mult));
+      if (base && base.velas && base.velas.length && !base.demo) {
+        const arr = agregar(base.velas, TF_SEC[tf]).slice(-limit);
+        if (arr.length) { guardarCache(key, arr, tf); return { velas: arr, demo: false, agg: true }; }
+      }
+    }
+    if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
+    return { velas: sinteticas(symbol, tf, limit), demo: true };
+  }
+  try {
+    const u = `${BIN}/api/v3/klines?symbol=${parBinance(symbol)}&interval=${int}&limit=${Math.min(1000, limit)}`;
+    const r = await fetchTO(u, 7000);
+    const j = await r.json();
+    if (Array.isArray(j) && j.length) {
+      const arr = j.map((k) => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +(k[5] || 0) })).filter((x) => x.close > 0);
+      if (arr.length) { guardarCache(key, arr, tf); return { velas: arr, demo: false }; }
+    }
+    if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
+  } catch (_) { if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true }; }
+  return { velas: sinteticas(symbol, tf, limit), demo: true };
+}
+async function tickerCripto(symbol) {
+  try {
+    const r = await fetchTO(`${BIN}/api/v3/ticker/24hr?symbol=${parBinance(symbol)}`, 5000);
+    const j = await r.json();
+    if (j && j.lastPrice) return { last: +j.lastPrice, chgPct: +(j.priceChangePercent || 0) };
   } catch (_) {}
   return null;
 }

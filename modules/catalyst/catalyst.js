@@ -15,7 +15,7 @@ import { cadenaOpciones } from './datos-opciones.js?v=6';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-import * as D from './datos.js?v=11';
+import * as D from './datos.js?v=12';
 import { enviarSenal } from './correo.js?v=4';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -101,6 +101,7 @@ export async function abrirCatalyst() {
       <button class="cat-coin" id="cat-coin"><i class="cat-coin-lg" id="cat-coin-lg"></i><b id="cat-coin-id"></b><span id="cat-coin-nm"></span><em class="cat-chev">${IC.chev}</em></button>
       <button class="cat-tfsel" id="cat-tfsel"><b id="cat-tfsel-n">15m</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="cat-pxbox"><b class="cat-px" id="cat-px">—</b><span class="cat-chg" id="cat-chg"></span></div>
+      <button class="cat-cripto" id="cat-cripto" title="Cryptos (Binance · free)"><i class="cat-cripto-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8h4a2 2 0 0 1 0 4h-4zM10 12h4.4a2 2 0 0 1 0 4H10zM10 7v10M13.2 7v1.4M13.2 15.6V17"/></svg></i><span>Crypto</span><em class="cat-chev">${IC.chev}</em></button>
       <div class="cat-strat" id="cat-strat"></div>
       <div class="cat-s1ban" id="cat-s1ban" style="display:none"><i></i><b>Go to 15m</b><span>Lost <em id="cat-s1ban-t">00:00</em></span></div>
       <div class="cat-top-r">
@@ -134,6 +135,7 @@ export async function abrirCatalyst() {
   $('cat-ovbtn').onclick = () => { S.ovOpen = !S.ovOpen; if (S.ovOpen) { S.anOpen = true; refrescarOv(); cargarOpciones(); } else { refrescarOv(); } pintarAnalista(); };
   refrescarOv();
   $('cat-coin').onclick = (e) => { e.stopPropagation(); menuActivos(); };
+  $('cat-cripto').onclick = (e) => { e.stopPropagation(); menuCripto(); };
   $('cat-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs(); };
   $('cat-indbtn').onclick = (e) => { e.stopPropagation(); menuIndicadores(); };
   $('cat-present').onclick = vistaDefecto;
@@ -173,6 +175,10 @@ function pintarCoin() {
 function logoEn(el, a) {
   if (!el) return;
   el.classList.remove('mono');
+  if (a.cripto) {   // cripto: logo de Binance/coincap con respaldo a cryptocurrency-icons y monograma
+    el.innerHTML = `<img src="${D.logoCripto(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoCriptoAlt(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span>`;
+    return;
+  }
   el.innerHTML = `<img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" data-fav="${D.logoFav(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else if(this.dataset.fav){this.src=this.dataset.fav;this.dataset.fav='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span>`;
 }
 function pintarTfs() { const el = $('cat-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[2]).n; }
@@ -446,7 +452,7 @@ async function cargar(soft) {
   const sp = $('cat-spin'); if (sp && !soft) sp.style.display = 'grid';
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
-    const { velas } = await D.velas(S.activo.s, S.tf, 500);
+    const { velas } = await D.velas(S.activo.s, S.tf, 500, S.activo.cripto);
     if (gen !== S.gen) return;
     S.velas = velas; S._fetchAt = Date.now();
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
@@ -454,7 +460,7 @@ async function cargar(soft) {
     if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at); s1Evaluar(S.velas, S._r20, S.tf, at); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
-    const t = await D.ticker(S.activo.s).catch(() => null);
+    const t = await D.ticker(S.activo.s, S.activo.cripto).catch(() => null);
     pintarPx(t);
     empujarFeed(); pintarAnalista(); actualizarEntrada();
     if (S.ovOpen && S.opc.sym !== S.activo.s) cargarOpciones(true);   // cambio de simbolo: recarga la cadena
@@ -877,7 +883,7 @@ function tipInd(h, x, y) {
    las acciones no tienen WS gratis, pero asi la vela respira como en los demas). */
 async function precioEnVivo() {
   if (!S.velas.length) return;
-  const t = await D.ticker(S.activo.s).catch(() => null);
+  const t = await D.ticker(S.activo.s, S.activo.cripto).catch(() => null);
   if (!t || !S.velas.length) return;
   // VELA EN STREAM: no se salta al nuevo precio, se fija como OBJETIVO y animarVela()
   // la lleva ahi suavemente frame a frame (solo recorre precios reales entre dos
@@ -1008,14 +1014,9 @@ function pintarOverview() {
   let body;
   if (o.cargando && !o.data) body = `<div class="cat-ov-state"><i class="cat-ov-spin"></i>${es ? 'Cargando cadena…' : 'Loading chain…'}</div>`;
   else if ((o.error === 'notoken' || o.error === 'token') && !o.data) {
-    const bad = o.error === 'token';
-    body = `<div class="cat-ov-state tok">
-      <b>${es ? 'Activa la cadena de opciones' : 'Enable the option chain'}</b>
-      <p>${bad ? (es ? 'El token no es válido. Revísalo y pégalo de nuevo.' : 'The token is not valid. Check it and paste it again.')
-               : (es ? 'Los contratos vienen de Market Data. Necesita un token gratuito (sin pago, sin Cloudflare, sin proxy), igual que la clave de las velas. Créalo en marketdata.app y pégalo aquí una sola vez.' : 'Contracts come from Market Data. It needs a free token (no payment, no Cloudflare, no proxy), just like your candle key. Create it at marketdata.app and paste it here once.')}</p>
-      <input type="text" class="cat-ov-tok" id="cat-ov-tok" placeholder="${es ? 'Pega tu token' : 'Paste your token'}" autocomplete="off" spellcheck="false">
-      <button class="cat-ov-retry" id="cat-ov-tok-save">${es ? 'Guardar' : 'Save'}</button>
-      <a class="cat-ov-link" href="https://www.marketdata.app/signup" target="_blank" rel="noopener">${es ? 'Obtener token gratis ↗' : 'Get a free token ↗'}</a></div>`;
+    body = `<div class="cat-ov-state err">
+      <b>${es ? 'Cadena de opciones no disponible' : 'Option chain unavailable'}</b>
+      <p>${es ? 'Hoy no hay una fuente gratuita de cadenas de opciones de EE.UU. que se pueda pedir desde el navegador sin una cuenta verificada (con teléfono). En cuanto aparezca una vía gratis y sin registro, se conecta aquí. El análisis de velas y las estrategias funcionan con normalidad.' : 'There is no free US option-chain source that works from the browser without a verified (phone) account right now. As soon as a free, sign-up-free route exists, it gets connected here. Candle analysis and strategies work normally.'}</p></div>`;
   } else if (o.error && !o.data) body = `<div class="cat-ov-state err">
       <b>${es ? 'Cadena no disponible' : 'Chain unavailable'}</b>
       <p>${es ? 'No se pudo cargar la cadena de opciones en vivo. Revisa la conexión e inténtalo de nuevo.' : 'Could not load the live option chain. Check the connection and try again.'}</p>
@@ -1045,8 +1046,6 @@ function pintarOverview() {
   const xb = $('cat-ov-x'); if (xb) xb.onclick = () => { S.ovOpen = false; refrescarOv(); pintarAnalista(); };
   const lb = $('cat-ov-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarOverview(); };
   const rb = $('cat-ov-retry'); if (rb) rb.onclick = () => cargarOpciones(true);
-  const ts = $('cat-ov-tok-save'); if (ts) ts.onclick = () => { const inp = $('cat-ov-tok'); const v = inp ? inp.value.trim() : ''; if (v) { try { localStorage.setItem('catalyst_md_token', v); } catch (_) {} cargarOpciones(true); } };
-  const ti = $('cat-ov-tok'); if (ti) ti.onkeydown = (e) => { if (e.key === 'Enter') { const v = ti.value.trim(); if (v) { try { localStorage.setItem('catalyst_md_token', v); } catch (_) {} cargarOpciones(true); } } };
   const se = $('cat-ov-exp'); if (se) se.onchange = () => { S.opc.exp = +se.value; cargarOpciones(false); };   // otra expiracion = otra peticion (usa cache si ya se vio)
   const rr = $('cat-ov-rows'); if (rr) { const a = rr.querySelector('.atm'); if (a) rr.scrollTop = Math.max(0, a.offsetTop - rr.clientHeight / 2 + a.clientHeight / 2); }
 }
@@ -1130,6 +1129,18 @@ function menuActivos() {
   const r = $('cat-coin').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.querySelectorAll('button').forEach((b) => b.onclick = () => { S.activo = D.ACTIVOS.find((a) => a.s === b.getAttribute('data-s')) || D.ACTIVOS[0]; S.feed = []; S.lastKey = ''; pintarCoin(); cerrarMenus(); cerrarSetbar(); cargar(); });
   setTimeout(() => document.addEventListener('click', function cl(ev) { if (!m.contains(ev.target) && ev.target.id !== 'cat-coin') { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
+}
+
+/* Selector de CRIPTO (datos de Binance, gratis). Mismo menú que el de acciones, con la
+   misma cantidad de monedas y su logo; sin la opción "Only the Honest Can Trade". */
+function menuCripto() {
+  if (document.querySelector('.cat-menu')) { cerrarMenus(); return; }
+  const m = document.createElement('div'); m.className = 'cat-menu cat-menu-cr';
+  m.innerHTML = D.CRIPTOS.map((a) => `<button data-s="${a.s}"><i class="cat-mlg"><img src="${D.logoCripto(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoCriptoAlt(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span></i><b>${a.s}</b><em>${a.n}</em></button>`).join('');
+  document.body.appendChild(m);
+  const r = $('cat-cripto').getBoundingClientRect(); m.style.left = Math.max(8, Math.min(window.innerWidth - 246, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.querySelectorAll('button').forEach((b) => b.onclick = () => { S.activo = D.CRIPTOS.find((a) => a.s === b.getAttribute('data-s')) || D.CRIPTOS[0]; S.feed = []; S.lastKey = ''; S.ovOpen = false; pintarCoin(); refrescarOv(); cerrarMenus(); cerrarSetbar(); cargar(); });
+  setTimeout(() => document.addEventListener('click', function cl(ev) { if (!m.contains(ev.target) && !ev.target.closest('#cat-cripto')) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
 }
 
 /* ───────── ajustes (correo de alerta) ───────── */
@@ -1385,6 +1396,15 @@ function estilos() {
   .cat-menu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 9px;border:0;border-radius:8px;background:transparent;color:#eaecef;cursor:pointer;text-align:left;font-family:inherit}
   .cat-menu button:hover{background:rgba(255,255,255,.06)}
   .cat-menu b{font-size:13px;font-weight:700}.cat-menu em{font-style:normal;font-size:11px;color:#7c868f;margin-left:auto}
+  .cat-menu{scrollbar-width:thin;scrollbar-color:#2b333d transparent}
+  .cat-menu::-webkit-scrollbar{width:10px}
+  .cat-menu::-webkit-scrollbar-track{background:transparent;margin:5px 0}
+  .cat-menu::-webkit-scrollbar-thumb{background:#2b333d;border-radius:8px;border:2px solid #0b0e12}
+  .cat-menu::-webkit-scrollbar-thumb:hover{background:#3a4450}
+  .cat-cripto{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px;border-radius:9px;background:#12161c;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;flex:none}
+  .cat-cripto:hover{border-color:#3a4450}
+  .cat-cripto-ic{display:grid;place-items:center;color:#E8B84B}
+  .cat-cripto .cat-chev{display:flex;color:#7c868f}
   /* barra de dibujo (Smart Pools / Multichart) montada a la DERECHA */
   #cat-overlay .nv-tools{position:absolute;left:8px;right:auto;top:calc(50% - 13px);transform:translateY(-50%);z-index:12;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:13px;background:rgba(13,17,24,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 34px rgba(0,0,0,.55);max-height:calc(100% - 46px);overflow-y:auto;scrollbar-width:none}
   #cat-overlay .cat-cvwrap.baja .nv-tools{gap:1px;padding:3px}
