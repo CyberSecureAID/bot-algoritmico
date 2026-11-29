@@ -1091,11 +1091,13 @@ function estilos() {
   .cat-ov-exp{margin-left:auto;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:inherit;font-size:12.5px;padding:5px 8px;cursor:pointer}
   .cat-ov-legend{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.04em}
   .cat-ov-legend .up{color:#2ee86a}.cat-ov-legend .dn{color:#ff6072}
-  .cat-ov-gh,.cat-ov-r{display:grid;grid-template-columns:1fr 1fr 1fr 58px 1fr 1fr 1fr;align-items:center;text-align:right}
+  .cat-ov-gh,.cat-ov-r{display:grid;grid-template-columns:1fr 1fr 1fr 56px 1fr 1fr 1fr;align-items:center;text-align:center}
   .cat-ov-gh{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.05em;color:#6b747e;text-transform:uppercase;padding:0 2px 5px;border-bottom:1px solid #1a222b}
   .cat-ov-gh .k{text-align:center}
-  .cat-ov-rows{overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}
-  .cat-ov-r{font-family:'IBM Plex Mono',monospace;font-size:11.5px;padding:3px 2px;border-bottom:1px solid rgba(255,255,255,.03)}
+  /* las filas CRECEN para llenar todo el alto del panel cuando hay pocas (se ve completo, de
+     arriba a abajo); si hay muchas, se quedan a su alto minimo y la lista hace scroll. */
+  .cat-ov-rows{overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px;display:flex;flex-direction:column}
+  .cat-ov-r{flex:1 0 30px;min-height:30px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;padding:0 2px;border-bottom:1px solid rgba(255,255,255,.035)}
   .cat-ov-r .c{color:#86efac}.cat-ov-r .p{color:#fca5b0}
   .cat-ov-r .c,.cat-ov-r .p{opacity:.72}
   .cat-ov-r .c.ok,.cat-ov-r .p.ok{opacity:1;font-weight:600}
