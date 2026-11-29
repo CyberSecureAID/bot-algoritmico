@@ -11,10 +11,10 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=16';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=17';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
-import * as D from './datos.js?v=8';
-import { enviarSenal } from './correo.js?v=3';
+import * as D from './datos.js?v=9';
+import { enviarSenal } from './correo.js?v=4';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
@@ -23,6 +23,7 @@ const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;   
 const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;   // MISMA imagen del disclaimer de la plataforma
 const $ = (id) => document.getElementById(id);
+const anyTfOn = () => { try { return localStorage.getItem('catalyst_any_tf') === '1'; } catch (_) { return false; } };
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
 
 const IC = {
@@ -31,13 +32,14 @@ const IC = {
   chev: '▾',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
   present: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>',
-  ind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="1.9" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.9" fill="currentColor" stroke="none"/></svg>'
+  ind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="1.9" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.9" fill="currentColor" stroke="none"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>'
 };
 
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
 const TFS = [{ id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '1D', n: '1D' }, { id: '48h', n: '48H' }, { id: '1W', n: '1W' }];
-const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, bbCfg: { period: 20, k: 2, col: null, grosor: null, oculto: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null };
+const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, col: null, grosor: null, oculto: false }, maCfg: {}, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
@@ -100,6 +102,7 @@ export async function abrirCatalyst() {
       <div class="cat-top-r">
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
         <button class="cat-ico" id="cat-gear" title="Alert email">${IC.gear}</button>
+        <button class="cat-ico" id="cat-anytf" title="Long/Short alert on any timeframe">${IC.bell}</button>
       </div>
     </div>
     <div class="cat-stage">
@@ -120,6 +123,8 @@ export async function abrirCatalyst() {
   document.body.appendChild(ov);
   $('cat-back').onclick = cerrar;
   $('cat-gear').onclick = ajustes;
+  $('cat-anytf').onclick = menuAnyTf;
+  refrescarAnyTf();
   $('cat-anbtn').onclick = () => { S.anOpen = !S.anOpen; pintarAnalista(); };
   $('cat-coin').onclick = (e) => { e.stopPropagation(); menuActivos(); };
   $('cat-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs(); };
@@ -143,7 +148,7 @@ function cerrar() {
 function tic() {
   if (S._fetchAt && Date.now() - S._fetchAt > 150000) { cargar(true); return; }
   precioEnVivo();                                  // mueve la ultima vela (como un stream)
-  if (esS1()) { if (S.tf === '1h') s1Evaluar(S.velas, S._r20, S.tf); else if (S.tf !== '15m' && S1.linea) S1._fuera = s1FueraEval(S.velas, S._r20, S1.linea.tipo, S.tf); }
+  if (esS1()) { const at = anyTfOn(); if (S.tf === '1h' || at) s1Evaluar(S.velas, S._r20, S.tf, at); else if (S.tf !== '15m' && S1.linea) S1._fuera = s1FueraEval(S.velas, S._r20, S1.linea.tipo, S.tf); }
   empujarFeed(); pintarAnalista(); actualizarEntrada();
 }
 
@@ -158,7 +163,7 @@ function pintarCoin() {
 function logoEn(el, a) {
   if (!el) return;
   el.classList.remove('mono');
-  el.innerHTML = `<img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span>`;
+  el.innerHTML = `<img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" data-fav="${D.logoFav(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else if(this.dataset.fav){this.src=this.dataset.fav;this.dataset.fav='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span>`;
 }
 function pintarTfs() { const el = $('cat-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[2]).n; }
 function menuTfs() {
@@ -242,7 +247,7 @@ async function montarChart() {
   }, true);
   window.addEventListener('mousemove', (e) => { if (!S1.drag) return; const r = wrap.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; if (S._downXY && Math.hypot(x - S._downXY.x, y - S._downXY.y) > 3) S._moved = true; s1DragMove(x, y, S.chart, S.serie, S.velas); });
   window.addEventListener('mouseup', () => {
-    if (!S1.drag) return; const hv = S._downHv; s1DragEnd(S.velas); s1Evaluar(S.velas, S._r20, S.tf); empujarFeed(); pintarAnalista(); actualizarEntrada();
+    if (!S1.drag) return; const hv = S._downHv; s1DragEnd(S.velas); s1Evaluar(S.velas, S._r20, S.tf, anyTfOn()); empujarFeed(); pintarAnalista(); actualizarEntrada();
     // clic (sin arrastre) sobre la linea de tendencia -> barra de ajustes
     if (!S._moved && (hv === 'borde' || hv === 'banda' || hv === 'A' || hv === 'E')) abrirSetbar('trend');
   });
@@ -372,7 +377,7 @@ async function cargar(soft) {
     S.velas = velas; S._fetchAt = Date.now();
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     recalc();
-    if (esS1()) { s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft); s1Evaluar(S.velas, S._r20, S.tf); }
+    if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at); s1Evaluar(S.velas, S._r20, S.tf, at); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.s).catch(() => null);
@@ -772,11 +777,11 @@ function pintarBarra() {
 }
 
 /* ───────── menu de acciones ───────── */
-function cerrarMenus() { document.querySelectorAll('.cat-menu, #cat-tfmenu, #cat-indmenu').forEach((m) => m.remove()); }
+function cerrarMenus() { document.querySelectorAll('.cat-menu, #cat-tfmenu, #cat-indmenu, #cat-anytfmenu').forEach((m) => m.remove()); }
 function menuActivos() {
   if (document.querySelector('.cat-menu')) { cerrarMenus(); return; }
   const m = document.createElement('div'); m.className = 'cat-menu';
-  m.innerHTML = D.ACTIVOS.map((a) => `<button data-s="${a.s}"><i class="cat-mlg"><img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span></i><b>${a.s}</b><em>${a.n}</em></button>`).join('');
+  m.innerHTML = D.ACTIVOS.map((a) => `<button data-s="${a.s}"><i class="cat-mlg"><img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" data-fav="${D.logoFav(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else if(this.dataset.fav){this.src=this.dataset.fav;this.dataset.fav='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span></i><b>${a.s}</b><em>${a.n}</em></button>`).join('');
   document.body.appendChild(m);
   const r = $('cat-coin').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.querySelectorAll('button').forEach((b) => b.onclick = () => { S.activo = D.ACTIVOS.find((a) => a.s === b.getAttribute('data-s')) || D.ACTIVOS[0]; S.feed = []; S.lastKey = ''; pintarCoin(); cerrarMenus(); cerrarSetbar(); cargar(); });
@@ -784,6 +789,21 @@ function menuActivos() {
 }
 
 /* ───────── ajustes (correo de alerta) ───────── */
+function refrescarAnyTf() { const b = $('cat-anytf'); if (b) b.classList.toggle('on', anyTfOn()); }
+function menuAnyTf() {
+  if ($('cat-anytfmenu')) { cerrarMenus(); return; }
+  cerrarMenus();
+  const es = S.lang === 'es', on = anyTfOn();
+  const m = document.createElement('div'); m.id = 'cat-anytfmenu';
+  m.innerHTML = `<div class="cat-atf-h">${es ? 'Alertas en cualquier temporalidad' : 'Alerts on any timeframe'}</div>
+    <p class="cat-atf-x">${es ? '¿Recibir la alerta de LONG/SHORT en cuanto se cumplan las condiciones en la temporalidad que estés viendo, sin esperar el paso de 1h a 15m?' : 'Get the LONG/SHORT alert the moment the conditions are met in the timeframe you are on, without waiting for the 1h to 15m step?'}</p>
+    <button type="button" class="cat-atf-row ${on ? 'on' : ''}" id="cat-atf-row"><span>${es ? 'Alertar en cualquier temporalidad' : 'Alert on any timeframe'}</span><span class="cat-isw"><i></i></span></button>
+    <p class="cat-atf-foot">${es ? 'Lo normal (apagado): la dinámica corre en 1h y se valida en 15m.' : 'Default (off): the setup runs on 1h and validates on 15m.'}</p>`;
+  document.body.appendChild(m);
+  const r = $('cat-anytf').getBoundingClientRect(); m.style.right = (window.innerWidth - r.right) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  $('cat-atf-row').onclick = (e) => { e.stopPropagation(); const nv = !anyTfOn(); try { localStorage.setItem('catalyst_any_tf', nv ? '1' : '0'); } catch (_) {} $('cat-atf-row').classList.toggle('on', nv); refrescarAnyTf(); cargar(); };
+  setTimeout(() => document.addEventListener('click', function cl(ev) { const sel = $('cat-anytf'); if (!m.contains(ev.target) && sel && !sel.contains(ev.target)) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
+}
 function ajustes() {
   if ($('cat-set')) return;
   const g = (k) => { try { return (localStorage.getItem(k) || '').replace(/"/g, '&quot;'); } catch (_) { return ''; } };
@@ -888,7 +908,19 @@ function estilos() {
   .cat-top-r{margin-left:auto;display:flex;gap:7px;flex:none;padding-left:8px}
   .cat-ico{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer;overflow:hidden}
   .cat-ico svg{width:16px;height:16px}.cat-ico:hover{border-color:#C9A84B;color:#E8B84B}
+  .cat-ico.on{border-color:#2ee86a;color:#2ee86a;background:rgba(46,232,106,.12);box-shadow:0 0 8px rgba(46,232,106,.25)}
   .cat-anbtn{padding:0;border-radius:50%;overflow:hidden}
+  #cat-anytfmenu{position:fixed;z-index:12000;width:290px;background:linear-gradient(180deg,#141922,#0d1117);border:1px solid #28303a;border-radius:15px;padding:13px;box-shadow:0 20px 50px rgba(0,0,0,.66);animation:catTfMenu .16s ease}
+  #cat-anytfmenu .cat-atf-h{font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:14px;color:#eaecef;margin-bottom:6px}
+  #cat-anytfmenu .cat-atf-x{font-size:12.5px;line-height:1.5;color:#c4ccd4;margin:0 0 12px}
+  #cat-anytfmenu .cat-atf-row{display:flex;align-items:center;gap:11px;width:100%;padding:10px 11px;border-radius:10px;border:1px solid #28303a;background:rgba(255,255,255,.02);color:#eaecef;cursor:pointer;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13px;font-weight:600}
+  #cat-anytfmenu .cat-atf-row span:first-child{flex:1;text-align:left}
+  #cat-anytfmenu .cat-atf-row .cat-isw{width:34px;height:19px;border-radius:19px;background:#2b333d;flex:0 0 auto;position:relative;transition:background .17s;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+  #cat-anytfmenu .cat-atf-row .cat-isw i{position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#8b95a1;transition:left .17s,background .17s;box-shadow:0 1px 2px rgba(0,0,0,.5)}
+  #cat-anytfmenu .cat-atf-row.on{border-color:rgba(46,232,106,.5)}
+  #cat-anytfmenu .cat-atf-row.on .cat-isw{background:linear-gradient(180deg,#44ee7f,#16a34a)}
+  #cat-anytfmenu .cat-atf-row.on .cat-isw i{left:17px;background:#06330f}
+  #cat-anytfmenu .cat-atf-foot{font-size:11px;line-height:1.5;color:#7c868f;margin:11px 0 0}
   .cat-anbtn img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
   .cat-anbtn.on{box-shadow:0 0 0 2px rgba(201,168,75,.35)}
   .cat-stage{flex:1;display:flex;min-height:0}

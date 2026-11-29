@@ -47,10 +47,11 @@ export function textoCorreo(d) {
        : 'Not financial advice. Catalyst supports you so you act at the right time. Trading carries risk.'
   ];
   if (d.escena === 'entra') {
-    const subject = es ? `Catalyst · ${d.sym} · ${lado} validado en 15m · entra ahora`
-                       : `Catalyst · ${d.sym} · ${lado} validated on 15m · take it now`;
+    const tfTxt = (d.tf || '15m').toUpperCase();
+    const subject = es ? `Catalyst · ${d.sym} · ${lado} validado en ${tfTxt} · entra ahora`
+                       : `Catalyst · ${d.sym} · ${lado} validated on ${tfTxt} · take it now`;
     const cuerpo = es ? [
-      'Dónde: 15m coincide con la hora. Todas las condiciones están cumplidas.',
+      `Dónde: ${tfTxt} coincide y todas las condiciones están cumplidas.`,
       `Entrada: $${d.precio}${d.horaEntrada ? ` (vela de 15m de las ${d.horaEntrada})` : ''}`,
       `Hora: ${ahora}`,
       '',
@@ -58,7 +59,7 @@ export function textoCorreo(d) {
       `1. Toma el ${lado} (${call}) en ${d.sym} ahora.`,
       '2. Gestiónalo como siempre.'
     ] : [
-      'Where: 15m lines up with the hour. Every condition is met.',
+      `Where: ${tfTxt} lines up and every condition is met.`,
       `Entry: $${d.precio}${d.horaEntrada ? ` (15m candle of ${d.horaEntrada})` : ''}`,
       `Time: ${ahora}`,
       '',

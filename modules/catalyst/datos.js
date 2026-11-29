@@ -58,8 +58,10 @@ export const ACTIVOS = [
    interfaz pinta el monograma, asi nunca queda una imagen rota. */
 export const logoDe = (a) => a && a.s ? `https://financialmodelingprep.com/image-stock/${a.s}.png` : '';
 export const logoAlt = (a) => a && a.s ? `https://assets.parqet.com/logos/symbol/${a.s}?format=png&size=80` : '';
-/* Tercera fuente, por DOMINIO de la empresa/emisor (cubre QQQ, BA, DIS... cuando las dos anteriores no lo tienen). */
+/* Tercera fuente, por DOMINIO (Clearbit). Cuarta, el favicon de Google por dominio: muy fiable y
+   cubre QQQ, BA, DIS cuando las demas fallan (Clearbit ya no es de fiar). Si todo falla, monograma. */
 export const logoDom = (a) => a && a.dom ? `https://logo.clearbit.com/${a.dom}?size=80` : '';
+export const logoFav = (a) => a && a.dom ? `https://www.google.com/s2/favicons?sz=64&domain=${a.dom}` : '';
 
 function leerCache(key) { try { const o = JSON.parse(sessionStorage.getItem(key) || localStorage.getItem(key) || 'null'); return o; } catch (_) { return null; } }
 function guardarCache(key, velas, tf) {
