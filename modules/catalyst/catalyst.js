@@ -145,6 +145,7 @@ export async function abrirCatalyst() {
   $('cat-indbtn').onclick = (e) => { e.stopPropagation(); menuIndicadores(); };
   $('cat-present').onclick = vistaDefecto;
   if (S.estr && S.estr.tfEntrada) S.tf = S.estr.tfEntrada;   // la estrategia manda su temporalidad (la 1 arranca en 1h)
+  try { S.senalar = localStorage.getItem('catalyst_senalar') === '1'; } catch (_) {}   // "señalar la entrada" recordado
   pintarCoin(); pintarCripto(); pintarSelActivo(); pintarFuente(); pintarTfs(); pintarStrat(); pintarAnalista();
   D.cargarLogosCripto().then(() => pintarCripto()).catch(() => {});   // logos de cripto (CoinGecko, caché del sitio)
   await montarChart();
@@ -368,6 +369,61 @@ function pintarFx() {
     const ex = c.lado === 'der' ? c.bx : c.bx + c.bw, ey = Math.max(c.by, Math.min(c.by + c.bh, c.y));
     g.save(); g.strokeStyle = `rgba(${rgb},.8)`; g.setLineDash([3, 4]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(ex, ey); g.stroke(); g.restore();
   }
+  pasoSenal(g, W, H);              // "señalar la entrada": el arco que apunta a la vela de entrada (si está activado)
+}
+/* "Señalar la entrada": con el botón del analista activado y una entrada viva, una línea en ARCO
+   llega señalando la vela de entrada (sin tocarla, para no ensuciar la gráfica), late unos segundos
+   (tac-tac-tac) y se quita; vuelve 2-3 veces mientras el diagnóstico siga. Capa fx, encima del chart. */
+const DUR_SEN = { in: 560, hold: 2000, out: 460, gap: 4200 };
+const easeSen = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+function pasoSenal(g, W, H) {
+  if (!S.senalar || !S.pin || !S._pinConn) { S.senalAnim = null; return; }
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const sig = S.pin.time + ':' + S.pin.txt;
+  let A = S.senalAnim;
+  if (!A || A.sig !== sig) A = S.senalAnim = { sig, fase: 'in', t0: now, veces: 0 };
+  // avanzar la máquina de fases consumiendo el tiempo transcurrido
+  let el = now - A.t0, guard = 0;
+  while (A.fase !== 'done' && el >= DUR_SEN[A.fase] && guard++ < 12) {
+    el -= DUR_SEN[A.fase];
+    if (A.fase === 'in') A.fase = 'hold';
+    else if (A.fase === 'hold') A.fase = 'out';
+    else if (A.fase === 'out') { A.veces++; A.fase = A.veces >= 3 ? 'done' : 'gap'; }
+    else if (A.fase === 'gap') A.fase = 'in';
+    A.t0 = now - el;
+  }
+  if (A.fase === 'done' || A.fase === 'gap') return;   // en el hueco o ya avisó 3 veces: no se dibuja
+  const cx = S._pinConn.x, cy = S._pinConn.y;
+  if (cx == null || cy == null) return;
+  // geometría del arco: llega desde arriba y por el lado que lo mantenga dentro de la gráfica
+  const fromRight = cx < W * 0.6;
+  const s0 = { x: Math.max(16, Math.min(W - 16, cx + (fromRight ? 155 : -155))), y: Math.max(14, cy - 118) };
+  const ang = Math.atan2(s0.y - cy, s0.x - cx);
+  const e = { x: cx + Math.cos(ang) * 26, y: cy + Math.sin(ang) * 26 };   // termina cerca, sin tocar la vela
+  const ctl = { x: (s0.x + e.x) / 2 + (fromRight ? 38 : -38), y: Math.min(s0.y, e.y) - 34 };
+  const B = (t) => ({ x: (1 - t) * (1 - t) * s0.x + 2 * (1 - t) * t * ctl.x + t * t * e.x, y: (1 - t) * (1 - t) * s0.y + 2 * (1 - t) * t * ctl.y + t * t * e.y });
+  let p = 1, alpha = 1;
+  if (A.fase === 'in') { p = easeSen(el / DUR_SEN.in); alpha = Math.min(1, el / 150); }
+  else if (A.fase === 'out') { alpha = 1 - easeSen(el / DUR_SEN.out); }
+  const long = S.pin.long, rgb = long ? '46,232,106' : '255,91,110';
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = `rgba(${rgb},${(0.92 * alpha).toFixed(3)})`; g.lineWidth = 2.4; g.shadowColor = `rgba(${rgb},${(0.6 * alpha).toFixed(3)})`; g.shadowBlur = 9;
+  g.beginPath(); const q0 = B(0); g.moveTo(q0.x, q0.y);
+  const N = 26; for (let i = 1; i <= N; i++) { const q = B((i / N) * p); g.lineTo(q.x, q.y); }
+  g.stroke(); g.shadowBlur = 0;
+  const head = B(p);
+  if (A.fase === 'in' && p < 0.999) { g.fillStyle = `rgba(${rgb},${alpha.toFixed(3)})`; g.beginPath(); g.arc(head.x, head.y, 3.2, 0, Math.PI * 2); g.fill(); }
+  if (p > 0.82) {
+    const d = Math.atan2(cy - head.y, cx - head.x);                      // flecha apuntando a la vela
+    g.save(); g.translate(head.x, head.y); g.rotate(d); g.fillStyle = `rgba(${rgb},${alpha.toFixed(3)})`;
+    g.beginPath(); g.moveTo(7, 0); g.lineTo(-6, -5); g.lineTo(-6, 5); g.closePath(); g.fill(); g.restore();
+    if (A.fase === 'hold') {                                             // latido tac-tac-tac en la vela
+      const ph = (el % 660) / 660, r = 5 + ph * 17;
+      g.strokeStyle = `rgba(${rgb},${((1 - ph) * alpha).toFixed(3)})`; g.lineWidth = 2;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    }
+  }
+  g.restore();
 }
 /* CRIPTO: dibuja la línea de tendencia que el motor cripto evalúa (soporte verde si la tendencia
    es alcista, resistencia roja si es bajista): desde su pivote hasta la última vela, extendida un
@@ -1053,6 +1109,7 @@ function pintarAnalista() {
     <div class="cat-anc-head">
       <img class="cat-anc-ava" src="${AVATAR}" alt="Jesús" onerror="this.style.display='none'">
       <div class="cat-anc-id"><b>Jesús</b><span>${lang === 'es' ? 'Soporte, no consejo' : 'Support, not advice'}</span></div>
+      <button class="cat-anc-point ${S.senalar ? 'on' : ''}" id="cat-anc-point" title="${lang === 'es' ? 'Señalar la entrada en la gráfica' : 'Point to the entry on the chart'}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.5v3.2M12 19.3v3.2M1.5 12h3.2M19.3 12h3.2"/></svg></button>
       <button class="cat-anc-lang" id="cat-anc-lang">${lang === 'en' ? 'ES' : 'EN'}</button>
       <button class="cat-anc-min" id="cat-anc-min" title="${lang === 'es' ? 'Ocultar' : 'Hide'}">${IC.close}</button>
     </div>
@@ -1061,6 +1118,7 @@ function pintarAnalista() {
     <p class="cat-anc-dis">${dis}</p>`;
   const lb = $('cat-anc-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarAnalista(); };
   const mb = $('cat-anc-min'); if (mb) mb.onclick = () => { S.anOpen = false; pintarAnalista(); };
+  const sb = $('cat-anc-point'); if (sb) sb.onclick = () => { S.senalar = !S.senalar; try { localStorage.setItem('catalyst_senalar', S.senalar ? '1' : '0'); } catch (_) {} if (!S.senalar) S.senalAnim = null; pintarAnalista(); };
 }
 
 /* ───────── Overview: la cadena de OPCIONES del broker en el mismo panel derecho ─────────
@@ -1432,7 +1490,10 @@ function estilos() {
   .cat-anc-head{display:flex;align-items:center;gap:10px}
   .cat-anc-ava{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #C9A84B}
   .cat-anc-id{display:flex;flex-direction:column;line-height:1.15}.cat-anc-id b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:15px}.cat-anc-id span{font-size:10.5px;color:#7c868f}
-  .cat-anc-lang{margin-left:auto;height:26px;padding:0 10px;border-radius:7px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;cursor:pointer}
+  .cat-anc-point{margin-left:auto;width:26px;height:26px;display:grid;place-items:center;border-radius:7px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer;transition:border-color .15s,color .15s,box-shadow .15s}
+  .cat-anc-point:hover{color:#eaecef}
+  .cat-anc-point.on{border-color:#2ee86a;color:#2ee86a;background:rgba(46,232,106,.1);box-shadow:0 0 9px rgba(46,232,106,.32)}
+  .cat-anc-lang{margin-left:6px;height:26px;padding:0 10px;border-radius:7px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;cursor:pointer}
   .cat-anc-lang:hover{border-color:#C9A84B;color:#E8B84B}
   .cat-anc-min{width:26px;height:26px;display:grid;place-items:center;border-radius:7px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer}.cat-anc-min svg{width:13px;height:13px}
   .cat-anc-sub{display:flex;align-items:center;gap:7px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7c868f}
