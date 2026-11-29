@@ -128,6 +128,15 @@ function setupBajista(v, zzC, atr) {
   const sp = bear.pts[bear.pts.length - 1].i - bear.pts[0].i;
   if (sp < 20) return null;                               // tramo corto: consolidacion, no downtrend
   if (Math.abs(bear.m) * sp < (atr || 1) * 1.2) return null;   // casi plana: no es una bajada real
+  // ── NO DETECTAR EL PASADO: si el precio YA esta por encima de esta resistencia (la rompio) y
+  // ademas el fondo (donde la bajada toco suelo) quedo lejos atras, esa bajada es PASADO: su
+  // ruptura ocurrio hace mucho y el precio se fue arriba. Dibujarla seria una tendencia bajista
+  // vieja muy por debajo del precio actual (lo que el usuario veia "atrasado"). Se descarta para
+  // que el detector lea la tendencia ACTUAL (normalmente alcista -> sin escenario). OJO: un setup
+  // pendiente (precio AUN por debajo de la resistencia, suelo reciente) NO se descarta: es justo
+  // lo que la estrategia quiere cazar, aunque el suelo tenga algunas velas.
+  const lvAhora = bear.m * (n - 1) + bear.b;
+  if (v[n - 1].c > lvAhora && ((n - 1) - iLow) > 45) return null;
   return { ...bear, tipo: 'bajista' };
 }
 
