@@ -534,7 +534,8 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
       const cw = Math.max(12, bs * 1.1), pad = 7, cx0 = x - cw / 2 - pad, cy0 = yH - pad, cwt = cw + pad * 2, ch = (yL - yH) + pad * 2, r = cwt / 2;
       S1._cap = { x: cx0, y: cy0, w: cwt, h: ch };
       const capOn = hv === 'cap';
-      g.save(); g.shadowColor = `rgba(${cb},${capOn ? 1 : .75})`; g.shadowBlur = capOn ? 22 : 16; g.strokeStyle = `rgba(${cb},.95)`; g.lineWidth = 1.6; redondeado(g, cx0, cy0, cwt, ch, r); g.stroke(); g.restore();
+      g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = `rgba(${cb},${capOn ? .2 : .13})`; redondeado(g, cx0, cy0, cwt, ch, r); g.fill(); g.restore();
+      g.save(); g.shadowColor = `rgba(${cb},${capOn ? .5 : .35})`; g.shadowBlur = capOn ? 10 : 7; g.strokeStyle = `rgba(${cb},.95)`; g.lineWidth = 1.6; redondeado(g, cx0, cy0, cwt, ch, r); g.stroke(); g.restore();
       g.fillStyle = `rgba(${cb},${capOn ? .22 : .13})`; redondeado(g, cx0, cy0, cwt, ch, r); g.fill();
       g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; redondeado(g, cx0 + 2, cy0 + 2, cwt - 4, ch - 4, Math.max(2, r - 2)); g.stroke();
       // recuadro
@@ -588,8 +589,9 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
       let bs = 7; try { bs = ts.options().barSpacing || 7; } catch (_) {}
       const cw = Math.max(12, bs * 1.1), pad = 7, cx0 = x - cw / 2 - pad, cy0 = yH - pad, cwt = cw + pad * 2, ch = (yL - yH) + pad * 2, r = cwt / 2;
       S1._capEntrada = { x: cx0, y: cy0, w: cwt, h: ch, cx: x, cy: (yH + yL) / 2 };
-      g.save(); g.shadowColor = `rgba(${cb},.85)`; g.shadowBlur = 18; g.strokeStyle = `rgba(${cb},.95)`; g.lineWidth = 1.8; redondeado(g, cx0, cy0, cwt, ch, r); g.stroke(); g.restore();
-      g.fillStyle = `rgba(${cb},.16)`; redondeado(g, cx0, cy0, cwt, ch, r); g.fill();
+      // menos neon, mas sombra 3D: una sombra oscura desplazada (relieve) + un brillo suave
+      g.save(); g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 12; g.shadowOffsetY = 5; g.fillStyle = `rgba(${cb},.18)`; redondeado(g, cx0, cy0, cwt, ch, r); g.fill(); g.restore();
+      g.save(); g.shadowColor = `rgba(${cb},.4)`; g.shadowBlur = 8; g.strokeStyle = `rgba(${cb},.95)`; g.lineWidth = 1.8; redondeado(g, cx0, cy0, cwt, ch, r); g.stroke(); g.restore();
       g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; redondeado(g, cx0 + 2, cy0 + 2, cwt - 4, ch - 4, Math.max(2, r - 2)); g.stroke();
     }
   }

@@ -11,7 +11,7 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=1';
 import { leerCatalyst } from './analista.js?v=4';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=15';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=16';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 import * as D from './datos.js?v=8';
 import { enviarSenal } from './correo.js?v=3';
@@ -176,10 +176,10 @@ function menuTfs() {
    siempre sepas en cual estas; los demas, solo el numero (con el nombre en title). */
 function pintarStrat() {
   $('cat-strat').innerHTML = ESTRATEGIAS.map((e) => {
-    const on = e.id === S.estr.id;
-    return `<button class="cat-sx ${e.lado} ${on ? 'on' : ''}" data-id="${e.id}" title="${e.n}. ${e.corto} (${e.grupo})"><i>${e.n}</i>${on ? `<b>${e.corto}</b>` : ''}</button>`;
+    const on = e.id === S.estr.id, lock = e.id !== 'cambio-alza';   // solo la estrategia 1 esta activa
+    return `<button class="cat-sx ${e.lado} ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-id="${e.id}" ${lock ? 'disabled aria-disabled="true"' : ''} title="${lock ? (S.lang === 'es' ? 'Próximamente' : 'Coming soon') : e.n + '. ' + e.corto}"><i>${e.n}</i>${on ? `<b>${e.corto}</b>` : ''}${lock ? `<svg class="cat-sx-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>` : ''}</button>`;
   }).join('');
-  $('cat-strat').querySelectorAll('.cat-sx').forEach((b) => b.onclick = () => {
+  $('cat-strat').querySelectorAll('.cat-sx:not(.lock)').forEach((b) => b.onclick = () => {
     S.estr = porId(b.getAttribute('data-id'));
     s1Reset();                                      // cada estrategia arranca limpia
     S.indU = {}; cerrarSetbar();                                    // los indicadores elegidos vuelven al default de la estrategia
@@ -374,7 +374,7 @@ async function cargar(soft) {
     recalc();
     if (esS1()) { s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft); s1Evaluar(S.velas, S._r20, S.tf); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
-    if (!soft) vistaDefecto();   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
+    if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.s).catch(() => null);
     pintarPx(t);
     empujarFeed(); pintarAnalista(); actualizarEntrada();
@@ -682,7 +682,7 @@ function pintarAnalista() {
     const tg = (TAG[m.escena] || ['', ''])[lang === 'es' ? 1 : 0];
     const prox = Math.round((m.prox || 0) * 100);
     return `<div class="cat-msg e-${m.escena} ${i === 0 ? 'top' : ''}">
-      <div class="cat-msg-h"><span class="cat-msg-n">#${m.seq}</span><em class="cat-msg-tg">${tg}</em><span class="cat-msg-ts">${m.ts}</span>${i === 0 ? `<span class="cat-msg-new">${lang === 'es' ? 'NUEVO' : 'NEW'}</span>` : ''}</div>
+      <div class="cat-msg-h"><span class="cat-msg-n">#${m.seq}</span><em class="cat-msg-tg">${tg}</em><span class="cat-msg-pct e-${m.escena}">${prox}<i>%</i></span><span class="cat-msg-ts">${m.ts}</span>${i === 0 ? `<span class="cat-msg-new">${lang === 'es' ? 'NUEVO' : 'NEW'}</span>` : ''}</div>
       <div class="cat-msg-t">${esc(m.titulo[lang])}</div>
       <p class="cat-msg-x">${esc(m.txt[lang])}</p>
       <div class="cat-msg-do"><i style="width:${prox}%"></i><b>${esc(m.hacer[lang])}</b></div>
@@ -882,6 +882,9 @@ function estilos() {
   .cat-sx::after{content:"";position:absolute;left:7px;right:7px;bottom:4px;height:2px;border-radius:2px}
   .cat-sx.call::after{background:#2ee86a}.cat-sx.put::after{background:#ff5b6e}
   .cat-sx:hover{border-color:#3a424c}.cat-sx.on{border-color:#C9A84B;background:#15181f;color:#fff}
+  .cat-sx.lock{opacity:.4;cursor:not-allowed;filter:saturate(.4)}
+  .cat-sx.lock::after{display:none}
+  .cat-sx .cat-sx-lk{width:9px;height:9px;margin-left:1px;opacity:.8}
   .cat-top-r{margin-left:auto;display:flex;gap:7px;flex:none;padding-left:8px}
   .cat-ico{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer;overflow:hidden}
   .cat-ico svg{width:16px;height:16px}.cat-ico:hover{border-color:#C9A84B;color:#E8B84B}
@@ -925,8 +928,8 @@ function estilos() {
   .cat-pin-box{position:absolute;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:6px 14px;border-radius:11px;line-height:1}
   .cat-pin-box b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.11em}
   .cat-pin-box span{font-family:'IBM Plex Mono',monospace;font-size:10px;margin-top:3px}
-  .cat-pin-box.long{background:linear-gradient(180deg,#2ee86a,#16a34a);color:#fff;box-shadow:0 10px 20px rgba(0,0,0,.6),0 0 16px rgba(46,232,106,.5)}
-  .cat-pin-box.short{background:linear-gradient(180deg,#ff5b6e,#e11d48);color:#ffe24a;box-shadow:0 10px 20px rgba(0,0,0,.6),0 0 16px rgba(255,91,110,.5)}
+  .cat-pin-box.long{background:linear-gradient(180deg,#34ee74,#15933f);color:#fff;box-shadow:0 16px 30px rgba(0,0,0,.72),0 5px 10px rgba(0,0,0,.55),0 0 7px rgba(46,232,106,.22),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 4px rgba(0,0,0,.25)}
+  .cat-pin-box.short{background:linear-gradient(180deg,#ff6476,#c81840);color:#fff;box-shadow:0 16px 30px rgba(0,0,0,.72),0 5px 10px rgba(0,0,0,.55),0 0 7px rgba(255,91,110,.22),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 4px rgba(0,0,0,.25)}
   .cat-an-col{width:330px;flex:none;border-left:1px solid #1a2029;background:#070a0e;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
   @media(max-width:900px){.cat-an-col{width:280px}}
   @media(max-width:680px){.cat-stage{flex-direction:column}.cat-an-col{width:auto;border-left:0;border-top:1px solid #1a2029;max-height:46%}}
@@ -955,6 +958,11 @@ function estilos() {
   .e-entra .cat-msg-tg{background:rgba(46,232,106,.2);color:#2ee86a}
   .cat-msg-t{font-family:'Chakra Petch',system-ui,sans-serif;font-size:16px;line-height:1.15;color:#fff;margin-bottom:5px}
   .cat-msg-x{font-size:12.8px;line-height:1.5;color:#c4ccd4;margin:0 0 9px}
+  .cat-msg-pct{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:800;color:#9aa4b0;letter-spacing:.02em}
+  .cat-msg-pct i{font-style:normal;font-size:9px;opacity:.7;margin-left:1px}
+  .cat-msg-pct.e-rotura,.cat-msg-pct.e-cerca{color:#E8B84B;text-shadow:0 0 6px rgba(232,184,75,.45)}
+  .cat-msg-pct.e-listo{color:#f7d774;text-shadow:0 0 7px rgba(247,215,116,.5)}
+  .cat-msg-pct.e-entra{color:#3ff08a;text-shadow:0 0 8px rgba(63,240,138,.55)}
   .cat-msg-do{position:relative;font-size:12.5px;font-weight:700;color:#eaecef;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid #1c232c;overflow:hidden}
   .cat-msg-do i{position:absolute;left:0;top:0;bottom:0;background:rgba(201,168,75,.12);border-right:2px solid rgba(201,168,75,.4);z-index:0}
   .e-entra .cat-msg-do i{background:rgba(46,232,106,.12);border-right-color:#2ee86a}
