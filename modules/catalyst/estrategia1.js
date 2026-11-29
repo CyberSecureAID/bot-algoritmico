@@ -190,9 +190,24 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf) {
     const congelada = S1.linea && S1.tfLinea === tf && (S1.linea.manual || S1.linea.m < 0) && S1.fase !== 'leyendo';
     if (congelada) { /* linea fija: el procedimiento corre sobre ella, el precio la rompe */ }
     else {
-      S1.linea = linea; S1.tfLinea = tf; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false;
-      S1.fase = (linea.m < 0) ? 'linea' : 'sinSetup';     // bajista = armada; alcista = sin escenario
-      S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; traza();
+      /* Al RE-LEER tras consumir una señal (ya hubo un giro este dia: _usadoHasta>0), una resistencia
+         bajista valida tiene que estar por DELANTE del precio (por encima): es la que el precio
+         rompera subiendo. Si la recien detectada queda por DEBAJO del precio actual, es una linea
+         vieja anclada sobre datos ya gastados que aun quedan en la ventana (p.ej. la bajada anterior):
+         NO se congela, se sigue leyendo hasta que se forme una resistencia de verdad delante (cuando
+         una bajada nueva madura, el detector ya la ancla sobre lo reciente). En la PRIMERA lectura del
+         dia (_usadoHasta===0) NO se descarta: ahi un precio por encima de la linea puede ser un giro
+         recien ocurrido que el usuario acaba de abrir, y el detonante lo caza. Una linea ya congelada
+         se rompe con normalidad (gap incluido): en esa rotura manda "congelada" y este bloque no corre. */
+      const nn = velas.length, lvN = linea.pA + linea.m * ((nn - 1) - iA), cN = velas[nn - 1].close;
+      const bandN = (S1._bandP > 0) ? S1._bandP : Math.max((S1._atr || 0) * 0.5, Math.abs(cN) * 0.0008);
+      if (linea.m < 0 && (S1._usadoHasta || 0) > 0 && cN > lvN + bandN) {
+        S1.linea = null; S1.tfLinea = tf; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false; S1.fase = 'leyendo';
+      } else {
+        S1.linea = linea; S1.tfLinea = tf; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false;
+        S1.fase = (linea.m < 0) ? 'linea' : 'sinSetup';     // bajista = armada; alcista = sin escenario
+        S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; traza();
+      }
     }
   } else if (tf === '15m' && (S1.fase === 'confirmada' || S1.fase === 'valida' || S1.fase === 'noCorresponde')) {
     S1.linea = linea; S1.tfLinea = '15m';
@@ -258,9 +273,13 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
   const n = velas.length, iA = idxDe(velas, S1.linea.tA); if (iA < 0) return S1.fase;
   /* ── RE-ARMAR: la estrategia NUNCA se queda enfrascada. Una confirmacion ya cumplida se limpia
      cuando (a) el precio cerro de vuelta por DEBAJO de la media con claridad (la jugada al alza se
-     acabo) o (b) quedo vieja (>=12 velas): se borra la señal consumida (no se repite) y se vuelve a
-     trazar la linea para buscar una ruptura NUEVA mas tarde el mismo dia. Se comprueba al entrar y
-     tambien tras detectar, para no mostrar una entrada vieja ni un instante. */
+     acabo) o (b) quedo vieja (>=12 velas): se borra la señal consumida (no se repite) y se SUELTA
+     la linea gastada para volver a trazar una FRESCA y cazar una ruptura NUEVA mas tarde el mismo
+     dia (p.ej. otra bajada que se forma despues y se rompe al alza). Sin soltarla, la linea
+     congelada del giro anterior se quedaba fija para siempre y la estrategia no veia el siguiente
+     escenario. Una linea MANUAL (la dibujo el usuario) NO se suelta: es un nivel suyo, se respeta;
+     solo se limpia la señal consumida y el detonante por transicion ya evita repetir la vieja.
+     Se comprueba al entrar y tambien tras detectar, para no mostrar una entrada vieja ni un instante. */
   const reArmar = () => {
     if (!((S1.fase === 'confirmada') || (S1.fase === 'valida' && S1._directo)) || !S1.confirm) return false;
     const mm = (i) => (ma20[i] && ma20[i].value);
@@ -271,7 +290,9 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
     if (!(maduro || ((n - 1) - ev) >= 12)) return false;
     S1._usadoHasta = Math.max(S1._usadoHasta || 0, ev);
     S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1.nuevo = null; S1._directo = false;
-    S1.fase = 'linea'; S1.card = { pos: null, min: false, anim: null, rect: null, btn: null };
+    S1.card = { pos: null, min: false, anim: null, rect: null, btn: null };
+    if (S1.linea && S1.linea.manual) { S1.fase = 'linea'; }                       // nivel manual: se queda fijo
+    else { S1.linea = null; S1.tfLinea = null; S1.fase = 'leyendo'; }             // auto: se suelta, se traza de nuevo
     return true;
   };
   if (reArmar()) return S1.fase;
