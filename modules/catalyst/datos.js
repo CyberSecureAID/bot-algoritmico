@@ -11,6 +11,8 @@
  * El usuario puede sobreescribir la clave en Ajustes (localStorage catalyst_td_key).
  */
 
+import { PARES, ICONOS } from '../../assets/js/niveles/config.js?v=1';
+
 /* clave ofuscada (XOR 0x3c) */
 const _K = [94,88,89,94,14,15,9,8,10,5,15,94,8,9,5,10,93,15,4,95,10,89,10,90,15,9,89,9,8,8,90,5];
 const claveEmbed = () => _K.map((n) => String.fromCharCode(n ^ 0x3c)).join('');
@@ -66,25 +68,32 @@ export const logoAlt = (a) => !a || !a.s || LOGO_BLANCO[a.s] ? '' : `https://ass
 /* Tercera fuente, por DOMINIO (Clearbit). Cuarta, el favicon de Google. Si todo falla, monograma. */
 export const logoDom = (a) => !a || !a.dom || LOGO_BLANCO[a.s] ? '' : `https://logo.clearbit.com/${a.dom}?size=80`;
 
-/* CRIPTOMONEDAS — datos de velas de Binance (espejo data-api.binance.vision): GRATIS, sin clave,
-   sin límite diario. Así la sección también sirve para cripto sin tocar los créditos de las acciones.
-   Son las principales con par USDT en Binance. Logo por símbolo con respaldo a monograma. */
-export const CRIPTOS = [
-  { s: 'BTC', n: 'Bitcoin', cripto: true }, { s: 'ETH', n: 'Ethereum', cripto: true },
-  { s: 'BNB', n: 'BNB', cripto: true }, { s: 'SOL', n: 'Solana', cripto: true },
-  { s: 'XRP', n: 'XRP', cripto: true }, { s: 'ADA', n: 'Cardano', cripto: true },
-  { s: 'DOGE', n: 'Dogecoin', cripto: true }, { s: 'AVAX', n: 'Avalanche', cripto: true },
-  { s: 'LINK', n: 'Chainlink', cripto: true }, { s: 'DOT', n: 'Polkadot', cripto: true },
-  { s: 'TRX', n: 'TRON', cripto: true }, { s: 'LTC', n: 'Litecoin', cripto: true },
-  { s: 'BCH', n: 'Bitcoin Cash', cripto: true }, { s: 'XLM', n: 'Stellar', cripto: true },
-  { s: 'ATOM', n: 'Cosmos', cripto: true }, { s: 'UNI', n: 'Uniswap', cripto: true },
-  { s: 'NEAR', n: 'NEAR', cripto: true }, { s: 'FIL', n: 'Filecoin', cripto: true },
-  { s: 'APT', n: 'Aptos', cripto: true }, { s: 'ARB', n: 'Arbitrum', cripto: true },
-  { s: 'OP', n: 'Optimism', cripto: true }, { s: 'INJ', n: 'Injective', cripto: true },
-  { s: 'SUI', n: 'Sui', cripto: true }, { s: 'PEPE', n: 'Pepe', cripto: true }
-];
-export const logoCripto = (a) => !a || !a.s ? '' : `https://assets.coincap.io/assets/icons/${a.s.toLowerCase()}@2x.png`;
-export const logoCriptoAlt = (a) => !a || !a.s ? '' : `https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@1.0.0/128/color/${a.s.toLowerCase()}.png`;
+/* CRIPTO y multi-activo — EL MISMO catálogo compartido que usan Liquidity/Smart/Heat Pools
+   (PARES de niveles/config.js): mismas monedas, forex (EUR, GBP) y oro (PAXG), en el mismo orden.
+   TODO se pide a Binance (espejo data-api.binance.vision) con el par real en `par`: GRATIS, sin clave
+   y sin tope. Para el chart: s = lo que ve el usuario (BTC, EUR, PAXG); par = par de Binance (BTCUSDT). */
+export const CRIPTOS = PARES.map((p) => ({ s: p.id, n: p.n, cg: p.cg || '', ico: p.ico || '', grupo: p.grupo || 'cripto', cripto: true, par: p.s }));
+export { ICONOS };
+
+/* Logos de las monedas: reutiliza la MISMA caché del sitio ('aurex-logos', cg -> url de CoinGecko)
+   que llenan las otras secciones, para no volver a pedir; si no está, los trae UNA vez de CoinGecko y
+   la deja cacheada. Las divisas (EUR, GBP) no tienen cg: se pintan con su moneda SVG (ICONOS). */
+const CLAVE_LOGOS = 'aurex-logos';
+let _logosMap = null;
+export async function cargarLogosCripto() {
+  if (_logosMap) return _logosMap;
+  try { const g = JSON.parse(localStorage.getItem(CLAVE_LOGOS) || 'null'); if (g && g.datos) { _logosMap = g.datos; return _logosMap; } } catch (_) {}
+  try {
+    const ids = PARES.filter((p) => p.cg).map((p) => p.cg).join(',');
+    const r = await fetchTO(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${encodeURIComponent(ids)}&per_page=250&page=1`, 8000);
+    const j = await r.json();
+    _logosMap = {}; if (Array.isArray(j)) j.forEach((x) => { if (x && x.id) _logosMap[x.id] = x.image; });
+    try { localStorage.setItem(CLAVE_LOGOS, JSON.stringify({ cuando: Date.now(), datos: _logosMap })); } catch (_) {}
+  } catch (_) { _logosMap = _logosMap || {}; }
+  return _logosMap;
+}
+export const logoCriptoUrl = (a) => (_logosMap && a && a.cg && _logosMap[a.cg]) || '';
+export const logoCriptoFb = (a) => (a && a.s) ? `https://assets.coincap.io/assets/icons/${a.s.toLowerCase()}@2x.png` : '';
 
 function leerCache(key) { try { const o = JSON.parse(sessionStorage.getItem(key) || localStorage.getItem(key) || 'null'); return o; } catch (_) { return null; } }
 function guardarCache(key, velas, tf) {
