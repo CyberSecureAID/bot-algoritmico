@@ -13,7 +13,11 @@ import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
+import { S1C, s1cEvaluar, s1cMensaje, s1cKey } from './estrategia1-cripto.js?v=1';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
+const criptoSel = () => !!(S.activo && S.activo.cripto);       // activo cripto / forex / oro
+const esS1Acc = () => esS1() && !criptoSel();                  // Estrategia 1 en ACCIONES -> motor de acciones (estrategia1.js)
+const esS1Cr = () => esS1() && criptoSel();                    // Estrategia 1 en CRIPTO  -> motor cripto (estrategia1-cripto.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=15';
 import { enviarSenal } from './correo.js?v=4';
@@ -162,7 +166,8 @@ function tic() {
   if (typeof document !== 'undefined' && document.hidden) return;
   if (S._fetchAt && Date.now() - S._fetchAt > 150000) { cargar(true); return; }
   precioEnVivo();                                  // mueve la ultima vela (como un stream)
-  if (esS1()) { const at = anyTfOn(); if (S.tf === '1h' || at) s1Evaluar(S.velas, S._r20, S.tf, at); else if (S.tf !== '15m' && S1.linea) S1._fuera = s1FueraEval(S.velas, S._r20, S1.linea.tipo, S.tf); }
+  if (esS1Cr()) s1cEvaluar(S.velas, S._r20, S.tf);   // CRIPTO: motor propio (regla simple de la estrategia 1)
+  else if (esS1Acc()) { const at = anyTfOn(); if (S.tf === '1h' || at) s1Evaluar(S.velas, S._r20, S.tf, at); else if (S.tf !== '15m' && S1.linea) S1._fuera = s1FueraEval(S.velas, S._r20, S1.linea.tipo, S.tf); }
   empujarFeed(); pintarAnalista(); actualizarEntrada();
 }
 
@@ -278,7 +283,7 @@ async function montarChart() {
     _hvXY = { x, y };
     if (!_hvRaf) _hvRaf = requestAnimationFrame(() => {
       _hvRaf = 0; const p = _hvXY; if (!p || !S.chart || !S.serie) return;
-      const hv = esS1() ? s1Hover(p.x, p.y) : null; S1.hover = hv;
+      const hv = esS1Acc() ? s1Hover(p.x, p.y) : null; S1.hover = hv;
       if (hv) { ponCursor(CUR[hv]); tipInd(null); return; }
       const h = hitIndicador(p.x, p.y);
       ponCursor(h ? 'pointer' : null); tipInd(h, p.x, p.y);
@@ -287,7 +292,7 @@ async function montarChart() {
   wrap.addEventListener('mouseleave', () => { if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
   // arrastre de la zona: en captura, para que la libreria no haga pan mientras se edita
   wrap.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || !esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
+    if (e.button !== 0 || !esS1Acc() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     S._downHv = s1Hover(x, y); S._downXY = { x, y }; S._moved = false;
     if (s1DragStart(x, y, S.chart, S.serie, S.velas)) { e.preventDefault(); e.stopPropagation(); }
@@ -300,7 +305,7 @@ async function montarChart() {
   });
   // clic sobre la linea de un indicador (Bollinger, MAs) -> su barra de ajustes
   wrap.addEventListener('click', (e) => {
-    if (!esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
+    if (!esS1Acc() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (s1Hover(x, y)) return;                              // la zona la maneja el mouseup de arriba
     const h = hitIndicador(x, y); if (!h) return;
@@ -335,7 +340,7 @@ function pintarFx() {
   cometas(g, W);                   // iluminacion que recorre los indicadores (copia del VWAP Pro)
   cierreVivo(g);                   // halo que late en el cierre de la vela viva
   diaMaxMin(g, W, x1);             // maximo y minimo del dia (activable desde la ventana BB)
-  if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);
+  if (esS1Acc()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);   // dibujo del motor de ACCIONES (la cripto usa su propio motor; el pin de entrada se pinta aparte)
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
   const c = S._pinConn;
   if (c) {
@@ -440,7 +445,7 @@ function cierreVivo(g) {
 /* Cartel de la estrategia 1 junto a las estrategias: ir a 15m, con el tiempo perdido. */
 function pintarBanner() {
   const b = $('cat-s1ban'); if (!b) return;
-  const seg = esS1() ? s1TiempoPerdido(S.tf) : null;
+  const seg = esS1Acc() ? s1TiempoPerdido(S.tf) : null;   // la tarjeta "ir a 15m" es del motor de acciones; la cripto no la usa
   if (seg == null) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
   if (b.style.display === 'none') b.style.display = 'inline-flex';
   const t = $('cat-s1ban-t'); const mm = ('0' + Math.floor(seg / 60)).slice(-2), ss = ('0' + (seg % 60)).slice(-2);
@@ -503,7 +508,8 @@ async function cargar(soft) {
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     ajustarPrecision(velas);
     recalc();
-    if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at); s1Evaluar(S.velas, S._r20, S.tf, at); }
+    if (esS1Cr()) s1cEvaluar(S.velas, S._r20, S.tf);
+    else if (esS1Acc()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at); s1Evaluar(S.velas, S._r20, S.tf, at); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.par || S.activo.s, S.activo.cripto).catch(() => null);
@@ -961,16 +967,17 @@ function pintarLeg(p) {
 function hhmm() { const d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function empujarFeed() {
   const e = S.estr; e._sym = S.activo.s;
-  const m = esS1() ? s1Mensaje(S.activo.s) : leerCatalyst(S.velas, e, S.seq);
+  const m = esS1Cr() ? s1cMensaje(S.activo.s) : esS1Acc() ? s1Mensaje(S.activo.s) : leerCatalyst(S.velas, e, S.seq);
   if (!m) return;
   // en la estrategia 1 cada vela de confirmacion nueva es un aviso nuevo (la mas reciente manda)
-  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '');
+  const key = esS1Cr() ? ('cambio-alza:' + s1cKey())
+    : (e.id + ':' + m.escena + (esS1Acc() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1Acc() && S1._fuera ? ':' + S1.tfLinea : ''));
   if (key === S.lastKey && S.feed.length) return;
   S.lastKey = key; S.seq++;
   S.feed.unshift({ seq: S.seq, ts: hhmm(), ...m });
   S.feed = S.feed.slice(0, 4);
   // correo: hora cumplida (ir a 15m) y entrada validada; una sola vez por señal
-  if (esS1() && (m.escena === 'listo' || m.escena === 'entra') && S1.confirm) {
+  if (esS1Acc() && (m.escena === 'listo' || m.escena === 'entra') && S1.confirm) {
     const px = m.entrada && m.entrada.price != null ? m.entrada.price : (S.velas.length ? S.velas[S.velas.length - 1].close : 0);
     const hE = (d) => { let h = d.getHours(); const mm = ('0' + d.getMinutes()).slice(-2), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${mm} ${ap}`; };
     let elang = 'en'; try { elang = localStorage.getItem('catalyst_email_lang') || S.lang || 'en'; } catch (_) {}
