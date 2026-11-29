@@ -169,12 +169,20 @@ export async function ticker(symbol, esCripto) {
    El primer proveedor con clave que responda sirve. Si SE SATURA (límite diario), se marca agotado
    hasta la próxima medianoche UTC y se salta al siguiente. Así se SUMAN las cuotas gratis de varios
    proveedores. Las claves van EMBEBIDAS (compartidas), como la de Twelve Data; el dueño añade más
-   registrándose GRATIS (correo, sin teléfono) y pasando la clave (se pega en CLAVES_EMB o en Ajustes).
+   registrándose GRATIS (correo, sin teléfono) y pasando la clave (se embebe ofuscada en _EMB o en Ajustes).
    Cada adaptador normaliza a { time, open, high, low, close, volume } y marca { saturado:true } al toparse. */
 
-// Claves embebidas por proveedor (vacías = inactivo hasta poner la clave). El dueño las rellena.
-const CLAVES_EMB = { fmp: '', alphavantage: '' };
-function keyProv(id) { try { return (localStorage.getItem('cat_key_' + id) || '').trim() || (CLAVES_EMB[id] || ''); } catch (_) { return CLAVES_EMB[id] || ''; } }
+// Claves embebidas por proveedor, OFUSCADAS (XOR posicional, distinto del de Twelve Data: descubrir uno
+// no revela los otros). Nunca van en claro en el código. Sin backend ninguna ofuscación es inviolable
+// (quien abra la pestaña de red o ponga un breakpoint ve la clave ya descifrada); esto solo corta el robo
+// fácil por F12 / copiar-pegar del código. El dueño puede sobreescribir por Ajustes (localStorage).
+const _maskP = (i) => (0x3c + i * 13) & 0xff;
+const _decP = (a) => a.map((n, i) => String.fromCharCode(n ^ _maskP(i))).join('');
+const _EMB = {
+  fmp: [75,33,7,15,62,69,193,162,207,210,239,170,151,215,199,181,103,125,95,98,121,117,22,42,25,177,248,249,156,229,168,133],
+  alphavantage: [12,30,23,36,62,40,204,206,225,246,239,143,141,170,168,204]
+};
+function keyProv(id) { try { const o = (localStorage.getItem('cat_key_' + id) || '').trim(); if (o) return o; } catch (_) {} const a = _EMB[id]; return a ? _decP(a) : ''; }
 export function setKeyProv(id, k) { try { const v = String(k || '').trim(); if (v) localStorage.setItem('cat_key_' + id, v); else localStorage.removeItem('cat_key_' + id); } catch (_) {} }
 
 const PROVEEDORES = [
