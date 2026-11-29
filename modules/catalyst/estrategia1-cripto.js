@@ -59,6 +59,10 @@ export function s1cEvaluar(velas, ma20, tf) {
   const aboveLine = last.close > sup.valEn(n - 1);    // por ENCIMA de la línea de soporte
   const belowLine = last.close < res.valEn(n - 1);    // por DEBAJO de la línea de resistencia
   const slopePct = trendUp ? supSlope : resSlope;
+  // La línea de tendencia ACTIVA se expone siempre que haya una tendencia clara (para dibujarla),
+  // aunque todavía no haya entrada: la de soporte si sube, la de resistencia si baja.
+  S1C.linea = trendUp ? { m: sup.m, p1i: sup.p1i, p1v: sup.p1v, lado: 'low' }
+            : trendDn ? { m: res.m, p1i: res.p1i, p1v: res.p1v, lado: 'high' } : null;
 
   // Ruptura MÁS RECIENTE de la MM20 (cruce de cierre) en las últimas ~6 velas.
   const W = Math.max(1, n - 7);
@@ -82,7 +86,6 @@ export function s1cEvaluar(velas, ma20, tf) {
       S1C.dist = (last.close - mLast) / mLast;                 // % por encima de la MM20
       S1C.sl = mLast * (1 - slDist(tf));                        // SL por debajo de la MM20
       const riesgo = last.close - S1C.sl; S1C.tp = last.close + 2 * riesgo;   // R:R 1:2
-      S1C.linea = { m: sup.m, p1i: sup.p1i, p1v: sup.p1v, lado: 'low' };
     }
     return;
   }
@@ -96,13 +99,12 @@ export function s1cEvaluar(velas, ma20, tf) {
       S1C.dist = (mLast - last.close) / mLast;
       S1C.sl = mLast * (1 + slDist(tf));                        // SL por encima de la MM20
       const riesgo = S1C.sl - last.close; S1C.tp = last.close - 2 * riesgo;
-      S1C.linea = { m: res.m, p1i: res.p1i, p1v: res.p1v, lado: 'high' };
       return;
     }
   }
   // Sin entrada: guardamos si al menos hay ruptura reciente para avisar "se está formando".
-  if (trendUp && aboveLine && crossUp >= 0) { S1C._pendiente = 'long'; S1C.linea = { m: sup.m, p1i: sup.p1i, p1v: sup.p1v, lado: 'low' }; }
-  else if (trendDn && belowLine && crossDn >= 0) { S1C._pendiente = 'short'; S1C.linea = { m: res.m, p1i: res.p1i, p1v: res.p1v, lado: 'high' }; }
+  if (trendUp && aboveLine && crossUp >= 0) S1C._pendiente = 'long';
+  else if (trendDn && belowLine && crossDn >= 0) S1C._pendiente = 'short';
 }
 
 /* Distancia típica del SL respecto a la MM20, por temporalidad (el colega citó ~2.5% en 15m).

@@ -13,7 +13,7 @@ import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
-import { S1C, s1cEvaluar, s1cMensaje, s1cKey } from './estrategia1-cripto.js?v=1';
+import { S1C, s1cEvaluar, s1cMensaje, s1cKey } from './estrategia1-cripto.js?v=2';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 const criptoSel = () => !!(S.activo && S.activo.cripto);       // activo cripto / forex / oro
 const esS1Acc = () => esS1() && !criptoSel();                  // Estrategia 1 en ACCIONES -> motor de acciones (estrategia1.js)
@@ -303,6 +303,25 @@ async function montarChart() {
     // clic (sin arrastre) sobre la linea de tendencia -> barra de ajustes
     if (!S._moved && (hv === 'borde' || hv === 'banda' || hv === 'A' || hv === 'E')) abrirSetbar('trend');
   });
+  // ── Arrastre de la etiqueta LONG/SHORT: se mueve a donde el usuario quiera y queda ANCLADA a su vela
+  //    (el conector la sigue uniendo al punto que rompió/confirmó). Igual dinámica en acciones y cripto.
+  const pbox = $('cat-pin-box'); let pdrag = null;
+  if (pbox) pbox.addEventListener('mousedown', (e) => {
+    if (!S.pin || !S._pinConn) return;
+    e.preventDefault(); e.stopPropagation();
+    pdrag = { sx: e.clientX, sy: e.clientY, l: pbox.offsetLeft, t: pbox.offsetTop };
+    pbox.classList.add('drag');
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!pdrag || !S.pin) return;
+    const c = S._pinConn; if (!c) return;
+    const W2 = wrap.clientWidth, H2 = wrap.clientHeight, bw = pbox.offsetWidth, bh = pbox.offsetHeight;
+    let nl = pdrag.l + (e.clientX - pdrag.sx), nt = pdrag.t + (e.clientY - pdrag.sy);
+    nl = Math.max(2, Math.min(W2 - bw - 2, nl)); nt = Math.max(2, Math.min(H2 - bh - 2, nt));
+    S.pinOff = { t: S.pin.time, dx: nl - c.bpx, dy: nt - c.bpy };   // offset relativo a la vela: se mantiene anclada
+    posicionarPin();
+  });
+  window.addEventListener('mouseup', () => { if (pdrag) { pdrag = null; if (pbox) pbox.classList.remove('drag'); } });
   // clic sobre la linea de un indicador (Bollinger, MAs) -> su barra de ajustes
   wrap.addEventListener('click', (e) => {
     if (!esS1Acc() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
@@ -341,6 +360,7 @@ function pintarFx() {
   cierreVivo(g);                   // halo que late en el cierre de la vela viva
   diaMaxMin(g, W, x1);             // maximo y minimo del dia (activable desde la ventana BB)
   if (esS1Acc()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);   // dibujo del motor de ACCIONES (la cripto usa su propio motor; el pin de entrada se pinta aparte)
+  if (esS1Cr()) dibujarCriptoTrend(g);   // CRIPTO: línea de tendencia que el motor cripto está evaluando
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
   const c = S._pinConn;
   if (c) {
@@ -348,6 +368,26 @@ function pintarFx() {
     const ex = c.lado === 'der' ? c.bx : c.bx + c.bw, ey = Math.max(c.by, Math.min(c.by + c.bh, c.y));
     g.save(); g.strokeStyle = `rgba(${rgb},.8)`; g.setLineDash([3, 4]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(ex, ey); g.stroke(); g.restore();
   }
+}
+/* CRIPTO: dibuja la línea de tendencia que el motor cripto evalúa (soporte verde si la tendencia
+   es alcista, resistencia roja si es bajista): desde su pivote hasta la última vela, extendida un
+   poco, con una etiqueta "TREND". Solo visual en la capa fx, no toca las series del chart. */
+function dibujarCriptoTrend(g) {
+  const L = S1C.linea; if (!L || !S.velas.length || !S.chart || !S.serie) return;
+  const n = S.velas.length, i0 = Math.max(0, Math.min(n - 1, L.p1i | 0));
+  const v1 = L.p1v + L.m * ((n - 1) - L.p1i);
+  let x0, y0, x1b, y1;
+  try { x0 = S.chart.timeScale().timeToCoordinate(S.velas[i0].time); y0 = S.serie.priceToCoordinate(L.p1v); } catch (_) {}
+  try { x1b = S.chart.timeScale().timeToCoordinate(S.velas[n - 1].time); y1 = S.serie.priceToCoordinate(v1); } catch (_) {}
+  if (x0 == null || y0 == null || x1b == null || y1 == null) return;
+  const dx = x1b - x0, dy = y1 - y0, ex = x1b + (dx ? dx * 0.14 : 26), ey = y1 + (dx ? dy * 0.14 : 0);
+  const up = L.lado === 'low', rgb = up ? '46,232,106' : '255,91,110';
+  g.save();
+  g.strokeStyle = `rgba(${rgb},.5)`; g.lineWidth = 1.6; g.setLineDash([]);
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(ex, ey); g.stroke();
+  g.font = '700 8.5px "IBM Plex Mono", ui-monospace, monospace'; g.textBaseline = 'middle';
+  g.fillStyle = `rgba(${rgb},.85)`; g.fillText('TREND', ex + 5, ey);
+  g.restore();
 }
 /* ── Iluminacion fluida de los indicadores: COPIA de la "cometa" del VWAP Pro. Una luz
    suave (cola de 150px) recorre cada linea visible de izquierda a derecha, con halo, cada
@@ -1112,7 +1152,7 @@ function actualizarEntrada() {
   const live = top && top.escena === 'entra';
   const pin = $('cat-pin'), box = $('cat-pin-box');
   try { if (S.ind.entryLine) { S.serie.removePriceLine(S.ind.entryLine); S.ind.entryLine = null; } } catch (_) {}
-  if (!live || !S.velas.length) { S.pin = null; S._pinConn = null; if (pin) pin.style.display = 'none'; if (box) box.style.display = 'none'; return; }
+  if (!live || !S.velas.length) { S.pin = null; S._pinConn = null; S.pinOff = null; if (pin) pin.style.display = 'none'; if (box) box.style.display = 'none'; return; }
   const long = top.lado === 'call';
   // la alerta va donde se cumplio (la vela de 15m del mismo horario que la hora), no en el precio actual
   const ult = top.entrada ? top.entrada : S.velas[S.velas.length - 1];
@@ -1139,12 +1179,23 @@ function posicionarPin() {
   if (box.style.display === 'none') box.style.display = 'flex';
   const bw = box.offsetWidth || 96, bh = box.offsetHeight || 40;
   const cap = S1._capEntrada;
-  const z = ladoLimpio(S.velas, S.chart, S.serie, S._r20, H, x1, x, cap ? cap.cy : y, bw, bh);
-  box.style.left = Math.round(z.x) + 'px'; box.style.top = Math.round(z.y) + 'px';
+  // punto estable de la vela (base del arrastre y origen del conector)
+  const bpx = cap ? (cap.x + cap.w / 2) : x, bpy = cap ? cap.cy : y;
+  let bx, by, lado;
+  if (S.pinOff && S.pinOff.t === p.time) {
+    // posición PERSONALIZADA: el usuario arrastró la etiqueta; se mantiene relativa a SU vela
+    bx = bpx + S.pinOff.dx; by = bpy + S.pinOff.dy;
+    bx = Math.max(2, Math.min(W - bw - 2, bx)); by = Math.max(2, Math.min(H - bh - 2, by));
+    lado = (bx + bw / 2 >= bpx) ? 'der' : 'izq';
+  } else {
+    const z = ladoLimpio(S.velas, S.chart, S.serie, S._r20, H, x1, x, cap ? cap.cy : y, bw, bh);
+    bx = z.x; by = z.y; lado = z.lado;
+  }
+  box.style.left = Math.round(bx) + 'px'; box.style.top = Math.round(by) + 'px';
   pin.style.display = cap ? 'none' : 'block';   // con capsula, la capsula marca la vela
   // el conector sale por el LADO de la capsula (o del punto) hacia el borde del recuadro
-  const ax = cap ? (z.lado === 'der' ? cap.x + cap.w : cap.x) : x, ay = cap ? cap.cy : y;
-  S._pinConn = { x: ax, y: ay, bx: z.x, by: z.y, bw, bh, long: p.long, lado: z.lado };
+  const ax = cap ? (lado === 'der' ? cap.x + cap.w : cap.x) : x, ay = cap ? cap.cy : y;
+  S._pinConn = { x: ax, y: ay, bx, by, bw, bh, long: p.long, lado, bpx, bpy };   // bpx/bpy: base estable de la vela para el arrastre
 }
 
 /* ───────── geometria para la barra de dibujo (igual que Multichart) ───────── */
@@ -1369,7 +1420,8 @@ function estilos() {
   .cat-pin{position:absolute;z-index:6;pointer-events:none;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%)}
   .cat-pin.long{background:#2ee86a;box-shadow:0 0 9px rgba(46,232,106,.9)}
   .cat-pin.short{background:#ff5b6e;box-shadow:0 0 9px rgba(255,91,110,.9)}
-  .cat-pin-box{position:absolute;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:6px 14px;border-radius:11px;line-height:1}
+  .cat-pin-box{position:absolute;z-index:6;pointer-events:auto;cursor:grab;user-select:none;display:flex;flex-direction:column;align-items:center;padding:6px 14px;border-radius:11px;line-height:1}
+  .cat-pin-box:active,.cat-pin-box.drag{cursor:grabbing}
   .cat-pin-box b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.11em}
   .cat-pin-box span{font-family:'IBM Plex Mono',monospace;font-size:10px;margin-top:3px}
   .cat-pin-box.long{background:linear-gradient(180deg,#34ee74,#15933f);color:#fff;box-shadow:0 16px 30px rgba(0,0,0,.72),0 5px 10px rgba(0,0,0,.55),0 0 7px rgba(46,232,106,.22),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 4px rgba(0,0,0,.25)}
