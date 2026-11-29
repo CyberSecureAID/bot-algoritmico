@@ -243,17 +243,19 @@ function aplicarLogo(el, par) { if (!el || !par) return; const url = par.cg && S
 function cargarLib() { return new Promise((res, rej) => { if (window.LightweightCharts) return res(); let sc = $('td-lwc'); if (sc) { sc.addEventListener('load', () => res()); sc.addEventListener('error', () => rej(new Error('lib'))); return; } sc = document.createElement('script'); sc.id = 'td-lwc'; sc.src = LIB; sc.onload = () => res(); sc.onerror = () => rej(new Error('lib')); document.head.appendChild(sc); }); }
 
 async function cargarDatos() {
+  const par = S.par, gen = (S._loadGen = (S._loadGen | 0) + 1);   // cambios rápidos de moneda/TF: la carga vieja que resuelva tarde NO pisa la nueva (ni su precio ni sus velas)
   const spin = $('td-spin'); if (spin) spin.style.display = 'grid';
-  $('td-coin-id').textContent = S.par.id; $('td-pair').textContent = S.par.s; aplicarLogo($('td-coin-ico'), S.par);
+  $('td-coin-id').textContent = par.id; $('td-pair').textContent = par.s; aplicarLogo($('td-coin-ico'), par);
   try {
-    const [v, t] = await Promise.all([D.velas(S.par.s, S.tf, 500), D.ticker(S.par.s).catch(() => null)]);
+    const [v, t] = await Promise.all([D.velas(par.s, S.tf, 500), D.ticker(par.s).catch(() => null)]);
+    if (gen !== S._loadGen) return;                 // una selección más nueva ya tomó el control
     S.velas = v || [];
     if (t) { S.mark = t.last; S.open24 = t.open; S.high24 = t.high; S.low24 = t.low; S.vol24 = t.volQuote; S.chgPct = t.chgPct; }
     else if (S.velas.length) S.mark = S.velas[S.velas.length - 1].close;
-    S.marks[S.par.id] = S.mark;
+    S.marks[par.id] = S.mark;
     pintarChart(); conectarStream(); renderTodo();
-  } catch (_) { toast('Could not load market data.', 'bad'); }
-  if (spin) spin.style.display = 'none';
+  } catch (_) { if (gen === S._loadGen) toast('Could not load market data.', 'bad'); }
+  if (gen === S._loadGen && spin) spin.style.display = 'none';
 }
 
 function pintarChart() {

@@ -119,7 +119,7 @@ function cargarLWC() {
 
 const S = {
   par: null, tf: '1h', ind: { VWAP: true }, velas: [], velasDib: [], chart: null, serieVela: null, serieVol: null, legendRefs: [], marks: [], marksApi: null,
-  refQuote: null, refBoard: null, cargandoChart: false, onResize: null, barra: null, dibMontada: false,
+  refQuote: null, refBoard: null, _chartGen: 0, onResize: null, barra: null, dibMontada: false,
   layout: null, zTop: 10, maxed: null, hidden: Object.assign({}, OCULTOS_DEF), logos: {}, board: [], boardObs: null, ultTicker: null,
   tileEls: {}, senal: null, senalPar: null, senalTF: {}, oleajeRAF: null
 };
@@ -422,18 +422,20 @@ function actualizarIndBtn() {
 
 /* ── CHART ── */
 async function cargarChart() {
-  if (S.cargandoChart) return; S.cargandoChart = true;
+  const par = S.par, gen = ++S._chartGen;   // CADA carga (otra moneda o TF) invalida a las anteriores: una selección vieja que resuelva tarde NO pisa la gráfica nueva (causa del "precio del anterior" + mechazo al cambiar rápido)
   if (_stream) { try { _stream.cerrar(); } catch (_) {} _stream = null; _streamKey = ''; }   // corta el stream anterior antes de recargar otra moneda/temporalidad
   const title = document.getElementById('it-chart-title');
-  if (title) title.textContent = 'CHART · ' + S.par.id + 'USD';
-  try { S.velas = await D.velas(S.par.s, S.tf, 3000); }   // historial profundo PAGINADO (análisis / backtesting hacia atrás)
-  catch (_) { S.velas = []; const cv = document.getElementById('it-cv'); if (cv) cv.innerHTML = '<div class="it-legend" id="it-legend"></div>' + vacio('Could not reach the market data feed.'); S.cargandoChart = false; return; }
+  if (title) title.textContent = 'CHART · ' + par.id + 'USD';
+  let v;
+  try { v = await D.velas(par.s, S.tf, 3000); }   // historial profundo PAGINADO (análisis / backtesting hacia atrás)
+  catch (_) { if (gen !== S._chartGen) return; S.velas = []; const cv = document.getElementById('it-cv'); if (cv) cv.innerHTML = '<div class="it-legend" id="it-legend"></div>' + vacio('Could not reach the market data feed.'); return; }
+  if (gen !== S._chartGen) return;   // otra moneda/TF más reciente ya ganó: descartar
+  S.velas = v;
   // velas en el formato de la barra de dibujo (t en segundos → la barra normaliza a ms)
   S.velasDib = S.velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume }));
   pintarChart();
   montarDibujo();            // la barra de herramientas (una vez)
   conectarStream();          // velas EN VIVO por WebSocket (chart + indicadores + confluencia)
-  S.cargandoChart = false;
 }
 
 /* ── Velas EN VIVO (WebSocket de Binance) ──
@@ -1412,8 +1414,10 @@ function exportarHeat() {
 
 /* ── QUOTE (+ cabecera superior) ── */
 async function cargarQuote() {
-  const body = document.getElementById('it-p-quote-body'); const t = document.querySelector('#it-p-quote h4'); if (t) t.textContent = 'QUOTE · ' + S.par.id;
-  let q; try { q = await D.ticker(S.par.s); } catch (_) { if (body) body.innerHTML = vacio('Quote feed unavailable.'); return; }
+  const par = S.par;   // identidad de ESTA cotización: si la moneda cambia durante el await, se descarta (no pinta el precio del anterior)
+  const body = document.getElementById('it-p-quote-body'); const t = document.querySelector('#it-p-quote h4'); if (t) t.textContent = 'QUOTE · ' + par.id;
+  let q; try { q = await D.ticker(par.s); } catch (_) { if (S.par === par && body) body.innerHTML = vacio('Quote feed unavailable.'); return; }
+  if (S.par !== par) return;   // llegó tarde: ya se cambió de moneda
   S.ultTicker = q;
   const px = document.getElementById('it-top-px'), hh = document.getElementById('it-top-h'), ll = document.getElementById('it-top-l');
   if (px) { px.textContent = fmtP(q.last); px.className = 'it-px ' + cls(q.chgPct); }

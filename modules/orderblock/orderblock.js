@@ -1384,7 +1384,8 @@ function cablearOrden(host){
   import(new URL('../../assets/js/orden.js?v=139', import.meta.url).href).then(wire).catch(()=>{});
 }
 async function cargarChart(){ if(!mSeries||!mCoin)return;
-  const kl=await D.velas(mCoin.symbol,mTF,240); if(!kl.length||!mSeries)return; mKl=kl; mSeries.setData(kl);
+  const sym=mCoin.symbol, tf=mTF;   // identidad de ESTA carga: si cambian moneda/TF durante el await, se descarta (no pinta velas de una selección vieja)
+  const kl=await D.velas(sym,tf,240); if(!kl.length||!mSeries||!mCoin||mCoin.symbol!==sym||mTF!==tf)return; mKl=kl; mSeries.setData(kl);
   // cambio 24h real (independiente de la temporalidad) para el header, al abrir o cambiar de moneda
   try{ const hrs={'1m':1/60,'3m':.05,'5m':1/12,'15m':.25,'30m':.5,'1h':1,'2h':2,'4h':4,'6h':6,'12h':12,'1d':24,'1w':168}[mTF]||4;
     const back=Math.max(1,Math.round(24/hrs)), ref=kl[Math.max(0,kl.length-1-back)], lastc=kl[kl.length-1].close;
@@ -1401,7 +1402,6 @@ async function cargarChart(){ if(!mSeries||!mCoin)return;
   sentimiento(kl);
   // velas EN VIVO: la vela en formación se actualiza en cada tick (fluido, como Footprint Pro)
   if(mStream){ try{ mStream.cerrar(); }catch(_){} mStream=null; }
-  const sym=mCoin.symbol, tf=mTF;
   try{ mStream=streamVelas(sym,tf,k=>{ if(!mSeries||mTF!==tf||!mCoin||mCoin.symbol!==sym)return;
     try{ mSeries.update({ time:Math.floor(k.t/1000), open:+k.o, high:+k.h, low:+k.l, close:+k.c }); }catch(_){}
     const pr=document.getElementById('ob-mpr'); if(pr)pr.textContent='$'+fmtP(+k.c); }); }catch(_){}
