@@ -141,7 +141,7 @@ export async function abrirCatalyst() {
   $('cat-indbtn').onclick = (e) => { e.stopPropagation(); menuIndicadores(); };
   $('cat-present').onclick = vistaDefecto;
   if (S.estr && S.estr.tfEntrada) S.tf = S.estr.tfEntrada;   // la estrategia manda su temporalidad (la 1 arranca en 1h)
-  pintarCoin(); pintarCripto(); pintarFuente(); pintarTfs(); pintarStrat(); pintarAnalista();
+  pintarCoin(); pintarCripto(); pintarSelActivo(); pintarFuente(); pintarTfs(); pintarStrat(); pintarAnalista();
   D.cargarLogosCripto().then(() => pintarCripto()).catch(() => {});   // logos de cripto (CoinGecko, caché del sitio)
   await montarChart();
   if (!S._timer) S._timer = setInterval(tic, 20000);
@@ -181,6 +181,14 @@ function pintarCripto() {
   ic.classList.remove('mono');
   ic.innerHTML = logoCriptoInner(a || D.CRIPTOS[0]);
   nm.textContent = a ? a.s : 'Crypto';
+}
+/* Atenúa el selector de la clase que NO estás viendo: si ves cripto, el de acciones se apaga,
+   y si ves una acción, el de cripto se apaga. Pista visual de si estás en cripto o en Nasdaq. */
+function pintarSelActivo() {
+  const cr = !!(S.activo && S.activo.cripto);
+  const coin = $('cat-coin'), crip = $('cat-cripto');
+  if (coin) coin.classList.toggle('cat-sel-off', cr);     // viendo cripto -> acciones apagadas
+  if (crip) crip.classList.toggle('cat-sel-off', !cr);    // viendo acción -> cripto apagada
 }
 /* Logo de una cripto/divisa/materia: imagen de CoinGecko (misma caché del sitio) con respaldo a
    coincap y, para las divisas (EUR, GBP), su MONEDA SVG; último recurso, monograma. */
@@ -1167,7 +1175,7 @@ function menuActivos() {
   m.innerHTML = D.ACTIVOS.map((a) => `<button data-s="${a.s}"><i class="cat-mlg"><img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" data-fav="${D.logoFav(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else if(this.dataset.fav){this.src=this.dataset.fav;this.dataset.fav='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span></i><b>${a.s}</b><em>${a.n}</em></button>`).join('');
   document.body.appendChild(m);
   const r = $('cat-coin').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  m.querySelectorAll('button').forEach((b) => b.onclick = () => { S.activo = D.ACTIVOS.find((a) => a.s === b.getAttribute('data-s')) || D.ACTIVOS[0]; S._ultAccion = S.activo; S.feed = []; S.lastKey = ''; pintarCoin(); cerrarMenus(); cerrarSetbar(); cargar(); });
+  m.querySelectorAll('button').forEach((b) => b.onclick = () => { S.activo = D.ACTIVOS.find((a) => a.s === b.getAttribute('data-s')) || D.ACTIVOS[0]; S._ultAccion = S.activo; S.feed = []; S.lastKey = ''; pintarCoin(); pintarSelActivo(); cerrarMenus(); cerrarSetbar(); cargar(); });
   setTimeout(() => document.addEventListener('click', function cl(ev) { if (!m.contains(ev.target) && ev.target.id !== 'cat-coin') { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
 }
 
@@ -1181,7 +1189,7 @@ async function menuCripto() {
   m.innerHTML = D.CRIPTOS.map((a) => `<button data-s="${esc(a.s)}"><i class="cat-mlg cat-mlg-cr">${logoCriptoInner(a)}</i><b>${esc(a.s)}</b><em>${esc(a.n)}</em></button>`).join('');
   document.body.appendChild(m);
   const r = $('cat-cripto').getBoundingClientRect(); m.style.left = Math.max(8, Math.min(window.innerWidth - 246, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  m.querySelectorAll('button').forEach((b) => b.onclick = () => { const a = D.CRIPTOS.find((x) => x.s === b.getAttribute('data-s')) || D.CRIPTOS[0]; S.activo = a; S._ultCripto = a; S.feed = []; S.lastKey = ''; S.ovOpen = false; pintarCripto(); refrescarOv(); cerrarMenus(); cerrarSetbar(); cargar(); });
+  m.querySelectorAll('button').forEach((b) => b.onclick = () => { const a = D.CRIPTOS.find((x) => x.s === b.getAttribute('data-s')) || D.CRIPTOS[0]; S.activo = a; S._ultCripto = a; S.feed = []; S.lastKey = ''; S.ovOpen = false; pintarCripto(); pintarSelActivo(); refrescarOv(); cerrarMenus(); cerrarSetbar(); cargar(); });
   setTimeout(() => document.addEventListener('click', function cl(ev) { if (!m.contains(ev.target) && !ev.target.closest('#cat-cripto')) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
 }
 
@@ -1450,6 +1458,10 @@ function estilos() {
   .cat-cripto-ic span{position:absolute;inset:0;display:none;place-items:center;font-size:8px;font-weight:800;color:#0b0e12;font-family:'IBM Plex Mono',monospace}
   .cat-cripto-ic.mono{background:linear-gradient(160deg,#f7db8d,#E8B84B 60%,#c79426)}.cat-cripto-ic.mono span{display:grid}.cat-cripto-ic.mono img{display:none}
   .cat-cripto .cat-chev{display:flex;color:#7c868f}
+  /* Selector de la clase que NO estás viendo: apagado/suspendido (sigue siendo clicable). */
+  .cat-coin,.cat-cripto{transition:opacity .18s ease, filter .18s ease}
+  .cat-coin.cat-sel-off,.cat-cripto.cat-sel-off{opacity:.38;filter:grayscale(1) brightness(.9)}
+  .cat-coin.cat-sel-off:hover,.cat-cripto.cat-sel-off:hover{opacity:.72;filter:grayscale(.3)}
   .cat-src{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:8px;background:rgba(20,26,33,.7);border:1px solid #232c36;color:#aeb6c0;font-size:11px;font-weight:600;white-space:nowrap;flex:none}
   .cat-src i{width:6px;height:6px;border-radius:50%;background:#F3BA2F;box-shadow:0 0 6px rgba(243,186,47,.7);flex:none}
   .cat-src.td i{background:#5b8def;box-shadow:0 0 6px rgba(91,141,239,.6)}
