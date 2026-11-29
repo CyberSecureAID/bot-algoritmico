@@ -11,7 +11,7 @@
 import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
-import { cadenaOpciones } from './datos-opciones.js?v=4';
+import { cadenaOpciones } from './datos-opciones.js?v=5';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1 tiene motor propio
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -870,16 +870,7 @@ function pintarOverview() {
     </div>`;
   let body;
   if (o.cargando && !o.data) body = `<div class="cat-ov-state"><i class="cat-ov-spin"></i>${es ? 'Cargando cadena…' : 'Loading chain…'}</div>`;
-  else if ((o.error === 'notoken' || o.error === 'token') && !o.data) {
-    const bad = o.error === 'token';
-    body = `<div class="cat-ov-state tok">
-      <b>${es ? 'Activa la cadena de opciones' : 'Enable the option chain'}</b>
-      <p>${bad ? (es ? 'El token no es válido. Revísalo y pégalo de nuevo.' : 'The token is not valid. Check it and paste it again.')
-               : (es ? 'Los contratos vienen de Market Data (gratis, sin pago). Crea tu token gratuito en marketdata.app y pégalo aquí una sola vez.' : 'Contracts come from Market Data (free, no payment). Create your free token at marketdata.app and paste it here once.')}</p>
-      <input type="text" class="cat-ov-tok" id="cat-ov-tok" placeholder="${es ? 'Pega tu token' : 'Paste your token'}" autocomplete="off" spellcheck="false">
-      <button class="cat-ov-retry" id="cat-ov-tok-save">${es ? 'Guardar' : 'Save'}</button>
-      <a class="cat-ov-link" href="https://www.marketdata.app/signup" target="_blank" rel="noopener">${es ? 'Obtener token gratis ↗' : 'Get a free token ↗'}</a></div>`;
-  } else if (o.error && !o.data) body = `<div class="cat-ov-state err">
+  else if (o.error && !o.data) body = `<div class="cat-ov-state err">
       <b>${es ? 'Cadena no disponible' : 'Chain unavailable'}</b>
       <p>${es ? 'No se pudo cargar la cadena de opciones en vivo. Revisa la conexión e inténtalo de nuevo.' : 'Could not load the live option chain. Check the connection and try again.'}</p>
       <button class="cat-ov-retry" id="cat-ov-retry">${es ? 'Reintentar' : 'Retry'}</button></div>`;
@@ -902,14 +893,12 @@ function pintarOverview() {
       <div class="cat-ov-legend"><span class="up">▲ ${es ? 'CALLS · al alza' : 'CALLS · up'}</span><span class="dn">${es ? 'PUTS · a la baja' : 'PUTS · down'} ▼</span></div>
       <div class="cat-ov-gh"><span>Bid</span><span>Ask</span><span>Last</span><span class="k">Strike</span><span>Bid</span><span>Ask</span><span>Last</span></div>
       <div class="cat-ov-rows" id="cat-ov-rows">${rows}</div>
-      <p class="cat-ov-dis">${es ? 'Precio medio operable: bid-ask ≤ $10 (resaltado). Datos de Market Data. No es asesoría.' : 'Tradable spread: bid-ask ≤ $10 (highlighted). Data from Market Data. Not advice.'}</p>`;
+      <p class="cat-ov-dis">${es ? 'Precio medio operable: bid-ask ≤ $10 (resaltado). Datos públicos de Cboe, retrasados ~15 min. No es asesoría.' : 'Tradable spread: bid-ask ≤ $10 (highlighted). Public Cboe data, ~15-min delayed. Not advice.'}</p>`;
   } else body = `<div class="cat-ov-state"><i class="cat-ov-spin"></i>${es ? 'Cargando…' : 'Loading…'}</div>`;
   col.innerHTML = `<div class="cat-ov">${head}${body}</div>`;
   const xb = $('cat-ov-x'); if (xb) xb.onclick = () => { S.ovOpen = false; refrescarOv(); pintarAnalista(); };
   const lb = $('cat-ov-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarOverview(); };
   const rb = $('cat-ov-retry'); if (rb) rb.onclick = () => cargarOpciones(true);
-  const ts = $('cat-ov-tok-save'); if (ts) ts.onclick = () => { const inp = $('cat-ov-tok'); const v = inp ? inp.value.trim() : ''; if (v) { try { localStorage.setItem('catalyst_md_token', v); } catch (_) {} cargarOpciones(true); } };
-  const ti = $('cat-ov-tok'); if (ti) ti.onkeydown = (e) => { if (e.key === 'Enter') { const v = ti.value.trim(); if (v) { try { localStorage.setItem('catalyst_md_token', v); } catch (_) {} cargarOpciones(true); } } };
   const se = $('cat-ov-exp'); if (se) se.onchange = () => { S.opc.exp = +se.value; cargarOpciones(false); };   // otra expiracion = otra peticion (usa cache si ya se vio)
   const rr = $('cat-ov-rows'); if (rr) { const a = rr.querySelector('.atm'); if (a) rr.scrollTop = Math.max(0, a.offsetTop - rr.clientHeight / 2 + a.clientHeight / 2); }
 }
