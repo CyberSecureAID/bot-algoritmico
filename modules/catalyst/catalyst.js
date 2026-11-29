@@ -354,6 +354,7 @@ function cometas(g, W) {
   for (const [key, arr, ser] of S._lin) {
     const L = LUZ[key]; if (!L || !ser || !arr) continue;
     if ((key === 'bbA' || key === 'bbB') && S.bbCfg.ilum === false) continue;   // iluminacion de Bollinger apagada por el usuario
+    if ((key === 'ma20' || key === 'ma40' || key === 'ma100' || key === 'ma200') && S.maCfg[key] && S.maCfg[key].ilum === false) continue;   // iluminacion de esta media apagada
     let vis = true; try { vis = ser.options().visible !== false; } catch (_) {} if (!vis) continue;
     const [col, width, glow, period, fase] = L;
     const pts = [];
@@ -545,7 +546,11 @@ function aplicarVisibilidad() {
   // estilos por indicador (barra de ajustes al hacer clic en su linea)
   for (const key of ['ma20', 'ma40', 'ma100', 'ma200']) {
     const c = S.maCfg[key]; if (!c || !S.ind[key]) continue;
-    try { S.ind[key].applyOptions(Object.assign({}, c.col ? { color: c.col } : {}, c.grosor ? { lineWidth: c.grosor } : {})); } catch (_) {}
+    try {
+      const o = Object.assign({}, c.col ? { color: c.col } : {}, c.grosor ? { lineWidth: c.grosor } : {}, c.estilo ? { lineStyle: LS[c.estilo] != null ? LS[c.estilo] : 0 } : {}, c.labels != null ? { lastValueVisible: !!c.labels } : {});
+      if (c.precision && c.precision !== 'default') { const p = +c.precision; o.priceFormat = { type: 'price', precision: p, minMove: Math.pow(10, -p) }; }
+      S.ind[key].applyOptions(o);
+    } catch (_) {}
   }
   set(S.ind.trend, cfg.trend && !esS1());          // en la estrategia 1 la linea la traza su motor (fx)
   // Worden Stochastics: SOLO en Efecto iman (es su confirmacion de compra). En el
@@ -643,7 +648,7 @@ function pintarSetbar(bar, target) {
   h += `<button class="nv-tb-b nv-tb-color" data-a="color" title="Color"><span class="nv-tb-swatch" style="background:${col}"></span></button>`;
   h += '<span class="nv-tb-sep"></span>' + [1, 2, 3].map((w) => `<button class="nv-tb-b nv-tb-gr ${gro === w ? 'on' : ''}" data-gr="${w}"><i style="height:${w + 1}px"></i></button>`).join('');
   if (esTrend) { const iv = (S1.estilo && S1.estilo.inten) || 1; h += '<span class="nv-tb-sep"></span>' + [['Soft', 0.6], ['Med', 1], ['Strong', 1.5]].map((e) => `<button class="nv-tb-b nv-tb-tx ${iv === e[1] ? 'on' : ''}" data-int="${e[1]}" title="Intensity">${e[0]}</button>`).join(''); }
-  if (esBB) { const es = S.lang === 'es'; h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-cfg" data-a="cfg" title="${es ? 'Ajustes' : 'Settings'}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="1.8" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.8" fill="currentColor" stroke="none"/></svg><span>${es ? 'Configuración' : 'Settings'}</span></button>`; }
+  if (!esTrend) { const es = S.lang === 'es'; h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-cfg" data-a="cfg" title="${es ? 'Ajustes' : 'Settings'}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="1.8" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.8" fill="currentColor" stroke="none"/></svg><span>${es ? 'Configuración' : 'Settings'}</span></button>`; }
   h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-del" data-a="del" title="Hide"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
   bar.innerHTML = h;
   const aplicarGro = (w) => { if (esTrend) { if (S1.estilo) S1.estilo.grosor = w; } else if (esBB) { S.bbCfg.grosor = w; aplicarVisibilidad(); } else { (S.maCfg[target] = S.maCfg[target] || {}).grosor = w; aplicarVisibilidad(); } pintarSetbar(bar, target); };
@@ -652,7 +657,7 @@ function pintarSetbar(bar, target) {
   bar.querySelectorAll('[data-p]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.bbCfg.period = Math.max(5, Math.min(60, S.bbCfg.period + (+b.dataset.p))); recalc(); pintarSetbar(bar, target); });
   bar.querySelectorAll('[data-k]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.bbCfg.k = Math.max(1, Math.min(4, +(S.bbCfg.k + (+b.dataset.k)).toFixed(1))); recalc(); pintarSetbar(bar, target); });
   const cb = bar.querySelector('[data-a="color"]'); if (cb) cb.onclick = (e) => { e.stopPropagation(); setbarColorPop(cb, target, bar); };
-  const cfg = bar.querySelector('[data-a="cfg"]'); if (cfg) cfg.onclick = (e) => { e.stopPropagation(); abrirBBWin(); };
+  const cfg = bar.querySelector('[data-a="cfg"]'); if (cfg) cfg.onclick = (e) => { e.stopPropagation(); if (esBB) abrirBBWin(); else abrirMAWin(target); };
   const del = bar.querySelector('[data-a="del"]'); if (del) del.onclick = (e) => { e.stopPropagation();
     if (esTrend) { if (S1.estilo) S1.estilo.oculto = true; } else if (esBB) { S.indU.bb = false; aplicarVisibilidad(); } else { S.indU[target] = false; aplicarVisibilidad(); }
     cerrarSetbar(); };
@@ -765,6 +770,76 @@ function abrirBBWin() {
     setTimeout(() => document.addEventListener('mousedown', off), 0);
   };
   bd.onclick = () => cerrarBBWin();
+  render();
+}
+
+/* ───────── Ventana de ajustes de una MEDIA MÓVIL (20/40/100/200) ─────────
+   Mismo estilo que la de Bollinger (reutiliza las clases cat-bw-*): color, estilo de línea,
+   grosor, iluminación, precisión y etiquetas. La Longitud es fija (identidad de la media) y se
+   muestra como dato. Cancelar deshace; Aceptar mantiene. */
+const MA_PER = { ma20: 20, ma40: 40, ma100: 100, ma200: 200 };
+const MA_DEFCOL = { ma20: '#E8B84B', ma40: '#49b6ff', ma100: '#8f7cf0', ma200: '#ff8fbf' };
+function cerrarMAWin() { ['cat-mawin', 'cat-mawin-bd'].forEach((id) => { const e = $(id); if (e) e.remove(); }); document.querySelectorAll('.cat-mw-pop').forEach((p) => p.remove()); }
+function maWinColorPop(anchor, target, redibuja) {
+  document.querySelectorAll('.cat-mw-pop').forEach((p) => p.remove());
+  const pop = document.createElement('div'); pop.className = 'nv-pop nv-pop-col cat-bw-pop cat-mw-pop';
+  pop.innerHTML = SB_PALETA.map((c) => `<button class="nv-pc" data-col="${c}" style="background:${c}"></button>`).join('');
+  document.body.appendChild(pop);
+  const ar = anchor.getBoundingClientRect();
+  pop.style.left = Math.max(6, Math.min(window.innerWidth - 200, ar.left)) + 'px'; pop.style.top = (ar.bottom + 6) + 'px';
+  pop.querySelectorAll('[data-col]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); (S.maCfg[target] = S.maCfg[target] || {}).col = b.dataset.col; aplicarVisibilidad(); pop.remove(); redibuja(); });
+  setTimeout(() => document.addEventListener('click', function cl(ev) { if (!pop.contains(ev.target) && ev.target !== anchor) { pop.remove(); document.removeEventListener('click', cl); } }), 0);
+}
+function abrirMAWin(target) {
+  cerrarMAWin(); cerrarSetbar();
+  const c = (S.maCfg[target] = S.maCfg[target] || {}), snap = JSON.stringify(c);
+  const bd = document.createElement('div'); bd.id = 'cat-mawin-bd'; bd.className = 'cat-bbwin-bd';
+  const w = document.createElement('div'); w.id = 'cat-mawin'; w.className = 'cat-bbwin';
+  document.body.appendChild(bd); document.body.appendChild(w);
+  const apply = () => aplicarVisibilidad();
+  const selOpts = {};
+  const render = () => {
+    const es = S.lang === 'es', T = (en, e) => es ? e : en;
+    const col = c.col || MA_DEFCOL[target] || '#E8B84B';
+    const LST = [['solid', T('Solid', 'Sólida')], ['dashed', T('Dashed', 'Discontinua')], ['dotted', T('Dotted', 'Punteada')]];
+    const sel = (val, opts, f) => { selOpts[f] = opts; const cur = opts.find((o) => String(Array.isArray(o) ? o[0] : o) === String(val)); const lab = cur ? (Array.isArray(cur) ? cur[1] : cur) : val; return `<button type="button" class="cat-bw-sel" data-self="${f}"><span>${esc(String(lab))}</span><i class="cat-bw-cv"></i></button>`; };
+    const sw = (col2, f) => `<button class="cat-bw-sw" data-sw="${f}" style="background:${col2}"></button>`;
+    const chk = (on, f, l) => `<label class="cat-bw-ck"><input type="checkbox" data-c="${f}" ${on ? 'checked' : ''}><i></i><span>${l}</span></label>`;
+    const tog = (on, f) => `<button class="cat-bw-tog ${on ? 'on' : ''}" data-t="${f}"><i></i></button>`;
+    w.innerHTML = `
+      <div class="cat-bw-h"><b>${esc(NOMBRE_IND[target] || target)}</b><span class="cat-bw-sp"></span><button class="cat-bw-lang" data-lang>${es ? 'EN' : 'ES'}</button><button class="cat-bw-x" data-x title="${T('Close', 'Cerrar')}">✕</button></div>
+      <div class="cat-bw-body">
+        <div class="cat-bw-r"><span>${T('Length', 'Longitud')}</span><span class="cat-mw-fixed">${MA_PER[target] || ''}</span></div>
+        <div class="cat-bw-r"><span>${T('Line', 'Línea')}</span><div class="cat-bw-line">${sw(col, 'col')}${sel(c.estilo || 'solid', LST, 'estilo')}</div></div>
+        <div class="cat-bw-r"><span>${T('Thickness', 'Grosor')}</span>${sel(String(c.grosor || 2), [['1', '1'], ['2', '2'], ['3', '3']], 'grosor')}</div>
+        <div class="cat-bw-r glow"><span>${T('Illumination', 'Iluminación')}</span>${tog(c.ilum !== false, 'ilum')}</div>
+        <div class="cat-bw-sec">${T('OUTPUT VALUES', 'VALORES DE SALIDA')}</div>
+        <div class="cat-bw-r"><span>${T('Precision', 'Precisión')}</span>${sel(c.precision || 'default', [['default', T('Default', 'Por defecto')], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], 'precision')}</div>
+        <div class="cat-bw-r wide">${chk(!!c.labels, 'labels', T('Labels on price scale', 'Etiquetas en la escala de precios'))}</div>
+      </div>
+      <div class="cat-bw-foot"><button class="cat-bw-cancel" data-cancel>${T('Cancel', 'Cancelar')}</button><button class="cat-bw-ok" data-ok>${T('OK', 'Aceptar')}</button></div>`;
+    w.querySelector('[data-lang]').onclick = () => { S.lang = es ? 'en' : 'es'; render(); };
+    w.querySelector('[data-x]').onclick = () => cerrarMAWin();
+    w.querySelector('[data-ok]').onclick = () => cerrarMAWin();
+    w.querySelector('[data-cancel]').onclick = () => { try { const o = JSON.parse(snap); Object.keys(c).forEach((k) => delete c[k]); Object.assign(c, o); } catch (_) {} apply(); cerrarMAWin(); };
+    w.querySelectorAll('[data-c]').forEach((cb) => cb.onchange = () => { c[cb.dataset.c] = cb.checked; apply(); });
+    w.querySelectorAll('[data-t]').forEach((t) => t.onclick = () => { c.ilum = !(c.ilum !== false); t.classList.toggle('on', c.ilum !== false); });
+    w.querySelectorAll('[data-sw]').forEach((s) => s.onclick = (e) => { e.stopPropagation(); maWinColorPop(s, target, render); });
+    w.querySelectorAll('[data-self]').forEach((btn) => btn.onclick = (e) => { e.stopPropagation(); maSelPop(btn, btn.dataset.self); });
+  };
+  const maSelPop = (anchor, f) => {
+    document.querySelectorAll('.cat-mw-pop').forEach((p) => p.remove());
+    const opts = selOpts[f], pop = document.createElement('div'); pop.className = 'cat-bw-pop cat-bw-selpop cat-mw-pop';
+    const cur = String(c[f] != null ? c[f] : (f === 'grosor' ? 2 : f === 'estilo' ? 'solid' : 'default'));
+    pop.innerHTML = (opts || []).map((o) => { const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return `<button type="button" class="cat-bw-opt${String(v) === cur ? ' on' : ''}" data-v="${esc(String(v))}">${esc(String(l))}</button>`; }).join('');
+    document.body.appendChild(pop);
+    const r = anchor.getBoundingClientRect(), pw = Math.max(anchor.offsetWidth, 124); pop.style.width = pw + 'px';
+    let left = r.left, top = r.bottom + 6; if (top + pop.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - pop.offsetHeight - 6); if (left + pw > window.innerWidth - 8) left = window.innerWidth - 8 - pw;
+    pop.style.left = Math.max(8, left) + 'px'; pop.style.top = top + 'px';
+    pop.querySelectorAll('.cat-bw-opt').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const v = b.dataset.v; c[f] = (f === 'grosor') ? (+v || 2) : v; apply(); pop.remove(); render(); });
+    const off = (e) => { if (!pop.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', off); } }; setTimeout(() => document.addEventListener('mousedown', off), 0);
+  };
+  bd.onclick = () => cerrarMAWin();
   render();
 }
 
@@ -1364,6 +1439,7 @@ function estilos() {
   .cat-bbwin .cat-bw-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;appearance:none;-webkit-appearance:none;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:inherit;font-size:12.5px;padding:7px 11px;cursor:pointer;min-width:106px;text-align:left}
   .cat-bbwin .cat-bw-sel>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cat-bw-cv{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #8b95a1;flex:none}
+  .cat-mw-fixed{color:#8b95a1;font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding-right:4px}
   .cat-bbwin .cat-bw-sel:hover .cat-bw-cv{border-top-color:#aeb6c0}
   .cat-bbwin .cat-bw-sel:hover{border-color:#3a4450}
   .cat-bbwin .cat-bw-num{width:78px;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:6px 22px 6px 8px;text-align:right;-moz-appearance:textfield}
