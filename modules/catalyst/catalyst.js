@@ -657,18 +657,20 @@ function abrirBBWin() {
     const MA = ['SMA', 'EMA', 'SMMA', 'WMA', 'VWMA'];
     const SRC = [['close', T('Close', 'Cierre')], ['open', T('Open', 'Apertura')], ['high', T('High', 'Máximo')], ['low', T('Low', 'Mínimo')], ['volume', T('Volume', 'Volumen')], ['hl2', '(H+L)/2'], ['hlc3', '(H+L+C)/3'], ['ohlc4', '(O+H+L+C)/4'], ['hlc4', '(H+L+C)/4']];
     const LST = [['solid', T('Solid', 'Sólida')], ['dashed', T('Dashed', 'Discontinua')], ['dotted', T('Dotted', 'Punteada')]];
-    const sel = (val, opts, f) => `<select class="cat-bw-sel" data-f="${f}">${opts.map((o) => { const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`; }).join('')}</select>`;
+    const selOpts = {};
+    const sel = (val, opts, f) => { selOpts[f] = opts; const cur = opts.find((o) => String(Array.isArray(o) ? o[0] : o) === String(val)); const lab = cur ? (Array.isArray(cur) ? cur[1] : cur) : val; return `<button type="button" class="cat-bw-sel" data-self="${f}"><span>${esc(String(lab))}</span><i class="cat-bw-cv"></i></button>`; };
+    const spin = (f, val, mn, mx, st) => `<span class="cat-bw-numw"><input type="number" class="cat-bw-num" data-f="${f}" value="${val}" min="${mn}" max="${mx}"${st ? ` step="${st}"` : ''}><span class="cat-bw-steps"><button type="button" class="cat-bw-st up" data-dir="1" tabindex="-1"></button><button type="button" class="cat-bw-st dn" data-dir="-1" tabindex="-1"></button></span></span>`;
     const sw = (col, f) => `<button class="cat-bw-sw" data-sw="${f}" style="background:${col || '#7896c8'}"></button>`;
     const chk = (on, f, l) => `<label class="cat-bw-ck"><input type="checkbox" data-c="${f}" ${on ? 'checked' : ''}><i></i><span>${l}</span></label>`;
     const tog = (on, f) => `<button class="cat-bw-tog ${on ? 'on' : ''}" data-t="${f}"><i></i></button>`;
     let body;
     if (_bbTab === 'entradas') {
       body = `
-        <div class="cat-bw-r"><span>${T('Length', 'Longitud')}</span><input type="number" class="cat-bw-num" data-f="period" value="${c.period}" min="1" max="200"></div>
+        <div class="cat-bw-r"><span>${T('Length', 'Longitud')}</span>${spin('period', c.period, 1, 200)}</div>
         <div class="cat-bw-r"><span>${T('Basis MA type', 'Tipo de base de MA')}</span>${sel(c.maType, MA, 'maType')}</div>
         <div class="cat-bw-r"><span>${T('Source', 'Fuente')}</span>${sel(c.source, SRC, 'source')}</div>
-        <div class="cat-bw-r"><span>StdDev</span><input type="number" class="cat-bw-num" data-f="k" value="${c.k}" min="0.1" max="10" step="0.1"></div>
-        <div class="cat-bw-r"><span>${T('Offset', 'Compensación')}</span><input type="number" class="cat-bw-num" data-f="offset" value="${c.offset}" min="-50" max="50"></div>
+        <div class="cat-bw-r"><span>StdDev</span>${spin('k', c.k, 0.1, 10, 0.1)}</div>
+        <div class="cat-bw-r"><span>${T('Offset', 'Compensación')}</span>${spin('offset', c.offset, -50, 50)}</div>
         <div class="cat-bw-sec">${T('CALCULATION', 'CÁLCULO')}</div>
         <div class="cat-bw-r"><span>${T('Timeframe', 'Intervalo de tiempo')}</span>${sel('chart', [['chart', T('Chart', 'Gráfico')]], 'tfcalc')}</div>
         <div class="cat-bw-r wide">${chk(c.waitClose, 'waitClose', T('Wait for timeframe closes', 'Espere al cierre de los intervalos'))}</div>`;
@@ -696,11 +698,29 @@ function abrirBBWin() {
     w.querySelector('[data-x]').onclick = () => cerrarBBWin();
     w.querySelector('[data-ok]').onclick = () => cerrarBBWin();
     w.querySelector('[data-cancel]').onclick = () => { try { Object.assign(S.bbCfg, JSON.parse(snap)); } catch (_) {} apply(); cerrarBBWin(); };
-    w.querySelectorAll('select[data-f], input[data-f]').forEach((el) => { const ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput'; el[ev] = () => { const v = el.value, num = +v; S.bbCfg[el.dataset.f] = (v !== '' && isFinite(num) && /^-?\d+(\.\d+)?$/.test(v)) ? num : v; apply(); }; });
+    w.querySelectorAll('input[data-f]').forEach((el) => { el.oninput = () => { const v = el.value, num = +v; S.bbCfg[el.dataset.f] = (v !== '' && isFinite(num) && /^-?\d+(\.\d+)?$/.test(v)) ? num : v; apply(); }; });
     w.querySelectorAll('[data-r]').forEach((r) => r.oninput = () => { S.bbCfg[r.dataset.r] = +r.value; });
     w.querySelectorAll('[data-c]').forEach((c2) => c2.onchange = () => { S.bbCfg[c2.dataset.c] = c2.checked; apply(); });
     w.querySelectorAll('[data-t]').forEach((t) => t.onclick = () => { S.bbCfg[t.dataset.t] = !S.bbCfg[t.dataset.t]; t.classList.toggle('on'); });
     w.querySelectorAll('[data-sw]').forEach((s) => s.onclick = (e) => { e.stopPropagation(); bbWinColorPop(s, s.dataset.sw, render); });
+    w.querySelectorAll('.cat-bw-st').forEach((b) => b.onclick = (e) => { e.preventDefault(); const inp = b.closest('.cat-bw-numw').querySelector('.cat-bw-num'); const st = +inp.step || 1, mn = inp.min !== '' ? +inp.min : -Infinity, mx = inp.max !== '' ? +inp.max : Infinity; let v = (+inp.value || 0) + (+b.dataset.dir) * st; v = Math.min(mx, Math.max(mn, +v.toFixed(4))); inp.value = v; inp.dispatchEvent(new Event('input')); });
+    w.querySelectorAll('[data-self]').forEach((btn) => btn.onclick = (e) => { e.stopPropagation(); abrirSelPop(btn, btn.dataset.self, selOpts[btn.dataset.self]); });
+  };
+  const abrirSelPop = (anchor, f, opts) => {
+    document.querySelectorAll('.cat-bw-pop').forEach((p) => p.remove());
+    const pop = document.createElement('div'); pop.className = 'cat-bw-pop cat-bw-selpop';
+    const cur = String(S.bbCfg[f]);
+    pop.innerHTML = (opts || []).map((o) => { const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return `<button type="button" class="cat-bw-opt${String(v) === cur ? ' on' : ''}" data-v="${esc(String(v))}">${esc(String(l))}</button>`; }).join('');
+    document.body.appendChild(pop);
+    const r = anchor.getBoundingClientRect(), pw = Math.max(anchor.offsetWidth, 124);
+    pop.style.width = pw + 'px';
+    let left = r.left, top = r.bottom + 6;
+    if (top + pop.offsetHeight > innerHeight - 8) top = Math.max(8, r.top - pop.offsetHeight - 6);
+    if (left + pw > innerWidth - 8) left = innerWidth - 8 - pw;
+    pop.style.left = Math.max(8, left) + 'px'; pop.style.top = top + 'px';
+    pop.querySelectorAll('.cat-bw-opt').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const v = b.dataset.v, nv = +v; S.bbCfg[f] = (v !== '' && isFinite(nv) && /^-?\d+(\.\d+)?$/.test(v)) ? nv : v; apply(); pop.remove(); render(); });
+    const off = (e) => { if (!pop.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', off); } };
+    setTimeout(() => document.addEventListener('mousedown', off), 0);
   };
   bd.onclick = () => cerrarBBWin();
   render();
@@ -1299,9 +1319,24 @@ function estilos() {
   .cat-bbwin .cat-bw-r.wide{justify-content:flex-start}
   .cat-bbwin .cat-bw-line{display:flex;align-items:center;gap:7px}
   .cat-bbwin .cat-bw-sec{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.08em;color:#6b747e;margin:6px 0 1px;border-top:1px solid #1c232c;padding-top:10px}
-  .cat-bbwin .cat-bw-sel{appearance:none;-webkit-appearance:none;background:#0d1117 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%238b95a1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:inherit;font-size:12.5px;padding:7px 32px 7px 11px;cursor:pointer;min-width:106px}
+  .cat-bbwin .cat-bw-sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;appearance:none;-webkit-appearance:none;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:inherit;font-size:12.5px;padding:7px 11px;cursor:pointer;min-width:106px;text-align:left}
+  .cat-bbwin .cat-bw-sel>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cat-bw-cv{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #8b95a1;flex:none}
+  .cat-bbwin .cat-bw-sel:hover .cat-bw-cv{border-top-color:#aeb6c0}
   .cat-bbwin .cat-bw-sel:hover{border-color:#3a4450}
-  .cat-bbwin .cat-bw-num{width:78px;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:6px 8px;text-align:right}
+  .cat-bbwin .cat-bw-num{width:78px;background:#0d1117;border:1px solid #2b333d;border-radius:8px;color:#eaecef;font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:6px 22px 6px 8px;text-align:right;-moz-appearance:textfield}
+  .cat-bbwin .cat-bw-num::-webkit-inner-spin-button,.cat-bbwin .cat-bw-num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .cat-bw-numw{position:relative;display:inline-flex;align-items:center}
+  .cat-bw-steps{position:absolute;right:6px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+  .cat-bw-st{width:14px;height:10px;padding:0;background:none;border:0;cursor:pointer;position:relative;opacity:.72}
+  .cat-bw-st:hover{opacity:1}
+  .cat-bw-st::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent}
+  .cat-bw-st.up::before{border-bottom:5px solid #8b95a1}
+  .cat-bw-st.dn::before{border-top:5px solid #8b95a1}
+  .cat-bw-pop.cat-bw-selpop{display:flex;flex-direction:column;gap:2px;grid-template-columns:none;width:auto;padding:6px;max-height:264px;overflow:auto}
+  .cat-bw-opt{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;color:#cbd2da;font-family:inherit;font-size:12.5px;padding:8px 11px;cursor:pointer;white-space:nowrap}
+  .cat-bw-opt:hover{background:#161b22;color:#eaecef}
+  .cat-bw-opt.on{background:#1b2330;color:#ffd84d}
   .cat-bbwin .cat-bw-sw{width:30px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.2);cursor:pointer;flex:0 0 auto}
   .cat-bbwin .cat-bw-rng{flex:1;max-width:150px;accent-color:#E8B84B}
   .cat-bbwin .cat-bw-ck{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px;color:#c4ccd4}
