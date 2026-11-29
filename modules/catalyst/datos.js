@@ -149,39 +149,137 @@ export async function velas(symbol, tf, limit = 500, esCripto) {
     if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
     return { velas: agregar(sinteticas(symbol, ag.base, want * ag.mult), TF_SEC[tf]).slice(-limit), demo: true };
   }
-  const k = clave();
-  // Si vamos al tope del ritmo y hay algo en caché (aunque sea viejo), se sirve en vez de pedir.
+  // Tope de ritmo: si hay caché (aunque vieja), se sirve en vez de pedir.
   if (!rateOk() && c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
-  try {
-    const int = TF_MAP[tf] || '1h';
-    const u = `${BASE}/time_series?symbol=${encodeURIComponent(symbol)}&interval=${int}&outputsize=${limit}&apikey=${encodeURIComponent(k)}`;
-    marcar();
-    const r = await fetchTO(u, 7000);
-    const j = await r.json();
-    if (j && Array.isArray(j.values) && j.values.length) {
-      const arr = j.values.map((v) => ({
-        time: Math.floor(new Date(v.datetime.replace(' ', 'T') + (v.datetime.length <= 10 ? 'T00:00:00' : '') + 'Z').getTime() / 1000),
-        open: +v.open, high: +v.high, low: +v.low, close: +v.close, volume: +(v.volume || 0)
-      })).filter((x) => x.close > 0).sort((a, b) => a.time - b.time);
-      if (arr.length) { guardarCache(key, arr, tf); return { velas: arr, demo: false }; }
-    }
-    // límite diario alcanzado u otro error: si hay caché vieja, mejor servirla que demo
-    if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
-  } catch (_) { if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true }; }
+  const res = await fetchAccion(symbol, tf, limit);   // ROTACIÓN de proveedores
+  if (res && res.velas && res.velas.length) { guardarCache(key, res.velas, tf); return { velas: res.velas, demo: false, prov: res.prov }; }
+  if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
   return { velas: sinteticas(symbol, tf, limit), demo: true };
 }
 
 export async function ticker(symbol, esCripto) {
   if (esCripto) return tickerCripto(symbol);
   if (!rateOk()) return null;   // tope de ritmo: se salta este tick en vivo, sin gastar crédito
-  const k = clave();
-  try {
-    marcar();
-    const r = await fetchTO(`${BASE}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(k)}`, 5000);
-    const j = await r.json();
-    if (j && j.close) return { last: +j.close, chgPct: +(j.percent_change || 0) };
-  } catch (_) {}
+  const p = elegirProveedor(); if (!p || !p.getKey()) return null;
+  _provActivo = p.id; marcar();
+  try { return await p.ticker(symbol, p.getKey()); } catch (_) { return null; }
+}
+
+/* ─────────────────────── ROTACIÓN DE PROVEEDORES (acciones) ───────────────────────
+   El primer proveedor con clave que responda sirve. Si SE SATURA (límite diario), se marca agotado
+   hasta la próxima medianoche UTC y se salta al siguiente. Así se SUMAN las cuotas gratis de varios
+   proveedores. Las claves van EMBEBIDAS (compartidas), como la de Twelve Data; el dueño añade más
+   registrándose GRATIS (correo, sin teléfono) y pasando la clave (se pega en CLAVES_EMB o en Ajustes).
+   Cada adaptador normaliza a { time, open, high, low, close, volume } y marca { saturado:true } al toparse. */
+
+// Claves embebidas por proveedor (vacías = inactivo hasta poner la clave). El dueño las rellena.
+const CLAVES_EMB = { fmp: '', alphavantage: '' };
+function keyProv(id) { try { return (localStorage.getItem('cat_key_' + id) || '').trim() || (CLAVES_EMB[id] || ''); } catch (_) { return CLAVES_EMB[id] || ''; } }
+export function setKeyProv(id, k) { try { const v = String(k || '').trim(); if (v) localStorage.setItem('cat_key_' + id, v); else localStorage.removeItem('cat_key_' + id); } catch (_) {} }
+
+const PROVEEDORES = [
+  { id: 'twelvedata',   nombre: 'Twelve Data',   getKey: () => clave(),              velas: tdVelas,  ticker: tdTicker },
+  { id: 'fmp',          nombre: 'FMP',           getKey: () => keyProv('fmp'),          velas: fmpVelas, ticker: fmpTicker },
+  { id: 'alphavantage', nombre: 'Alpha Vantage', getKey: () => keyProv('alphavantage'), velas: avVelas,  ticker: avTicker }
+];
+let _provActivo = 'twelvedata';
+export function proveedorActivo() { const p = PROVEEDORES.find((x) => x.id === _provActivo); return p ? p.nombre : 'Twelve Data'; }
+export function proveedoresActivos() { return PROVEEDORES.filter((p) => !!p.getKey()).map((p) => p.nombre); }
+
+const PROV_EST = 'cat_prov_estado';
+function estadoProv() { try { return JSON.parse(localStorage.getItem(PROV_EST) || '{}') || {}; } catch (_) { return {}; } }
+function marcarAgotado(id) { try { const e = estadoProv(); const d = new Date(); d.setUTCHours(24, 0, 0, 0); e[id] = d.getTime(); localStorage.setItem(PROV_EST, JSON.stringify(e)); } catch (_) {} }
+/* Primer proveedor con clave y NO agotado (para el ticker en vivo). */
+function elegirProveedor() {
+  const est = estadoProv(), ahora = Date.now();
+  for (const p of PROVEEDORES) { if (p.getKey() && !(est[p.id] > ahora)) return p; }
+  return PROVEEDORES.find((p) => p.getKey()) || PROVEEDORES[0];
+}
+/* Pide velas probando proveedor tras proveedor (cada uno una vez por ronda); salta los agotados. */
+async function fetchAccion(symbol, tf, limit) {
+  const est = estadoProv(), ahora = Date.now(), tried = new Set();
+  for (let i = 0; i < PROVEEDORES.length; i++) {
+    const p = PROVEEDORES.find((x) => x.getKey() && !tried.has(x.id) && !(est[x.id] > ahora));
+    if (!p) break;
+    tried.add(p.id); _provActivo = p.id; marcar();
+    let res = null;
+    try { res = await p.velas(symbol, tf, limit, p.getKey()); } catch (_) {}
+    if (res && res.candles && res.candles.length) return { velas: res.candles, prov: p.nombre };
+    if (res && res.saturado) { marcarAgotado(p.id); est[p.id] = ahora + 864e5; }   // agotado: siguiente
+    // error normal: se prueba el siguiente proveedor con clave
+  }
   return null;
+}
+
+/* Fecha de un proveedor (ISO, "YYYY-MM-DD HH:mm:ss" o "YYYY-MM-DD") -> epoch segundos. */
+function tsDe(s) {
+  if (!s) return 0; s = String(s);
+  let str = s.indexOf('T') >= 0 ? s : s.replace(' ', 'T');
+  if (str.length <= 10) str += 'T00:00:00';
+  if (!/[Zz]$|[+-]\d\d:?\d\d$/.test(str)) str += 'Z';
+  const t = new Date(str).getTime();
+  return isFinite(t) ? Math.floor(t / 1000) : 0;
+}
+
+/* ── Twelve Data ── */
+async function tdVelas(symbol, tf, limit, key) {
+  const int = TF_MAP[tf]; if (!int) return null;
+  const r = await fetchTO(`${BASE}/time_series?symbol=${encodeURIComponent(symbol)}&interval=${int}&outputsize=${limit}&apikey=${encodeURIComponent(key)}`, 7000);
+  const j = await r.json();
+  if (j && (j.code === 429 || (j.status === 'error' && /credit|limit|run out|exceed/i.test(j.message || '')))) return { saturado: true };
+  if (j && Array.isArray(j.values) && j.values.length) {
+    const arr = j.values.map((v) => ({ time: tsDe(v.datetime), open: +v.open, high: +v.high, low: +v.low, close: +v.close, volume: +(v.volume || 0) })).filter((x) => x.close > 0).sort((a, b) => a.time - b.time);
+    if (arr.length) return { candles: arr };
+  }
+  return null;
+}
+async function tdTicker(symbol, key) {
+  const r = await fetchTO(`${BASE}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(key)}`, 5000);
+  const j = await r.json(); if (j && j.close) return { last: +j.close, chgPct: +(j.percent_change || 0) }; return null;
+}
+
+/* ── Financial Modeling Prep (FMP) ── registro gratis por correo */
+const FMP = 'https://financialmodelingprep.com/api/v3';
+const FMP_INT = { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1hour', '4h': '4hour' };
+async function fmpVelas(symbol, tf, limit, key) {
+  if (tf === '2h') { const b = await fmpVelas(symbol, '1h', Math.min(600, limit * 2), key); if (b && b.candles) { const a = agregar(b.candles, 7200).slice(-limit); return a.length ? { candles: a } : null; } return b; }
+  let url, daily = false;
+  if (FMP_INT[tf]) url = `${FMP}/historical-chart/${FMP_INT[tf]}/${encodeURIComponent(symbol)}?apikey=${encodeURIComponent(key)}`;
+  else if (tf === '1D' || tf === '1W') { url = `${FMP}/historical-price-full/${encodeURIComponent(symbol)}?timeseries=700&apikey=${encodeURIComponent(key)}`; daily = true; }
+  else return null;
+  const r = await fetchTO(url, 7000); const j = await r.json();
+  if (j && j['Error Message']) return /limit|reach|upgrade/i.test(j['Error Message']) ? { saturado: true } : null;
+  const rows = daily ? (j && j.historical) : j;
+  if (!Array.isArray(rows) || !rows.length) return null;
+  let arr = rows.map((v) => ({ time: tsDe(v.date), open: +v.open, high: +v.high, low: +v.low, close: +v.close, volume: +(v.volume || 0) })).filter((x) => x.close > 0).sort((a, b) => a.time - b.time);
+  if (tf === '1W') arr = agregar(arr, TF_SEC['1W']);
+  arr = arr.slice(-limit);
+  return arr.length ? { candles: arr } : null;
+}
+async function fmpTicker(symbol, key) {
+  const r = await fetchTO(`${FMP}/quote/${encodeURIComponent(symbol)}?apikey=${encodeURIComponent(key)}`, 5000);
+  const j = await r.json(); const q = Array.isArray(j) ? j[0] : null; if (q && q.price) return { last: +q.price, chgPct: +(q.changesPercentage || 0) }; return null;
+}
+
+/* ── Alpha Vantage ── registro gratis por correo */
+const AV = 'https://www.alphavantage.co/query';
+const AV_INT = { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '60min' };
+async function avVelas(symbol, tf, limit, key) {
+  let url;
+  if (AV_INT[tf]) url = `${AV}?function=TIME_SERIES_INTRADAY&symbol=${encodeURIComponent(symbol)}&interval=${AV_INT[tf]}&outputsize=full&apikey=${encodeURIComponent(key)}`;
+  else if (tf === '1D') url = `${AV}?function=TIME_SERIES_DAILY&symbol=${encodeURIComponent(symbol)}&outputsize=full&apikey=${encodeURIComponent(key)}`;
+  else if (tf === '1W') url = `${AV}?function=TIME_SERIES_WEEKLY&symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(key)}`;
+  else return null;
+  const r = await fetchTO(url, 9000); const j = await r.json();
+  if (j && (j.Note || j.Information)) return { saturado: true };
+  const tsKey = Object.keys(j || {}).find((k) => /Time Series/i.test(k)); if (!tsKey) return null;
+  const obj = j[tsKey];
+  const arr = Object.keys(obj).map((d) => ({ time: tsDe(d), open: +obj[d]['1. open'], high: +obj[d]['2. high'], low: +obj[d]['3. low'], close: +obj[d]['4. close'], volume: +(obj[d]['5. volume'] || 0) })).filter((x) => x.close > 0).sort((a, b) => a.time - b.time).slice(-limit);
+  return arr.length ? { candles: arr } : null;
+}
+async function avTicker(symbol, key) {
+  const r = await fetchTO(`${AV}?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(key)}`, 6000);
+  const j = await r.json(); const q = j && j['Global Quote']; if (q && q['05. price']) return { last: +q['05. price'], chgPct: parseFloat(q['10. change percent']) || 0 }; return null;
 }
 
 /* ───────── CRIPTO: velas y precio desde Binance (espejo público, gratis, sin clave ni tope) ─────────
