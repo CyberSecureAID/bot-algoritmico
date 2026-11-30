@@ -15,10 +15,13 @@
  * vela). El texto NO revela el metodo: activo, temporalidad, precio, hora y que hacer.
  */
 
-const W3F_KEY = 'addd5459-f2f6-43ba-b9e2-74b78aa2e93f';
+// SIN clave de sistema. Los correos SOLO salen con la access key que el PROPIO usuario guarda en
+// Ajustes (catalyst_w3f_key). Web3Forms entrega cada envio al buzon DUENO de esa clave, asi que
+// cada quien recibe SUS alertas en SU correo. Sin clave propia no se manda ningun correo a nadie.
 const W3F_URL = 'https://api.web3forms.com/submit';
 const ENLACE = 'https://decfreedom.com/modules/analysis/analisis.html';
 
+const miClave = () => { try { return (localStorage.getItem('catalyst_w3f_key') || '').trim(); } catch (_) { return ''; } };
 const miCorreo = () => { try { return (localStorage.getItem('catalyst_email') || '').trim(); } catch (_) { return ''; } };
 const miIdioma = () => { try { return localStorage.getItem('catalyst_email_lang') === 'es' ? 'es' : 'en'; } catch (_) { return 'en'; } };
 const enviados = () => { try { return JSON.parse(localStorage.getItem('catalyst_mail_sent') || '[]'); } catch (_) { return []; } };
@@ -102,6 +105,8 @@ export function textoCorreo(d) {
 }
 
 export async function enviarSenal(d) {
+  const key = miClave();
+  if (!key) return false;   // sin la access key PROPIA del usuario NO se manda ningun correo: nadie recibe nada sin configurarlo
   const id = [d.sym, d.estr, d.escena, d.clave].join('|');
   const prev = enviados();
   if (prev.includes(id)) return false;
@@ -109,7 +114,7 @@ export async function enviarSenal(d) {
   const quien = miCorreo();
   const t = textoCorreo({ ...d, lang: d.lang || miIdioma() });
   const firma = (d.lang || miIdioma()) === 'es' ? 'Mirando desde' : 'Watching from';
-  const body = { access_key: W3F_KEY, subject: t.subject, from_name: 'DecFreedom Catalyst', message: t.message + (quien ? `\n\n${firma}: ${quien}` : '') };
+  const body = { access_key: key, subject: t.subject, from_name: 'DecFreedom Catalyst', message: t.message + (quien ? `\n\n${firma}: ${quien}` : '') };
   if (quien) body.email = quien;
   try {
     const r = await fetch(W3F_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });

@@ -21,7 +21,7 @@ s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detecci�
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=15';
-import { enviarSenal } from './correo.js?v=4';
+import { enviarSenal } from './correo.js?v=5';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
@@ -1314,7 +1314,8 @@ function ajustes() {
     <div class="cat-set-card" role="dialog" aria-modal="true">
       <button class="cat-set-x" id="cat-set-x" aria-label="Close">${IC.close}</button>
       <h3>Email alerts</h3>
-      <p class="cat-set-note">When a setup completes, Catalyst emails the platform's alert inbox. Add your address so the alert carries who was watching and can be answered to you.</p>
+      <p class="cat-set-note">Get alerts in your own inbox when a setup is close or completes. Catalyst uses a free Web3Forms key that delivers to the inbox you register with it. No key, no emails are sent.</p>
+      <label>Web3Forms access key<input id="cat-set-key" type="text" value="${g('catalyst_w3f_key')}" placeholder="paste your free access key"></label>
       <label>Your email<input id="cat-set-mail" type="email" value="${g('catalyst_email')}" placeholder="you@email.com"></label>
       <div class="cat-set-lang"><span>Language of the email</span>
         <div class="cat-set-seg" id="cat-set-lang">
@@ -1323,7 +1324,7 @@ function ajustes() {
         </div>
       </div>
       <button class="cat-set-go" id="cat-set-go">Save</button>
-      <p class="cat-set-foot">Alerts fire while Catalyst is open in your browser. Your email and language stay on this device.</p>
+      <p class="cat-set-foot">Get a free key at web3forms.com in under a minute (no card): it ties the alerts to your own inbox. Alerts fire while Catalyst is open in your browser, and everything stays on this device.</p>
     </div>`;
   document.body.appendChild(b);
   let langSel = lang;
@@ -1331,7 +1332,7 @@ function ajustes() {
   const cerrarS = () => b.remove();
   $('cat-set-x').onclick = cerrarS;
   b.addEventListener('click', (e) => { if (e.target === b) cerrarS(); });
-  $('cat-set-go').onclick = () => { try { localStorage.setItem('catalyst_email', $('cat-set-mail').value.trim()); localStorage.setItem('catalyst_email_lang', langSel); } catch (_) {} cerrarS(); };
+  $('cat-set-go').onclick = () => { try { localStorage.setItem('catalyst_w3f_key', $('cat-set-key').value.trim()); localStorage.setItem('catalyst_email', $('cat-set-mail').value.trim()); localStorage.setItem('catalyst_email_lang', langSel); } catch (_) {} cerrarS(); };
 }
 
 /* ───────── estilos ───────── */
