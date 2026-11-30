@@ -127,8 +127,8 @@ function agregar(base, sec) {
   for (const v of base) {
     const b = Math.floor(v.time / sec) * sec;
     let g = mapa.get(b);
-    if (!g) { g = { time: b, open: v.open, high: v.high, low: v.low, close: v.close, volume: v.volume || 0 }; mapa.set(b, g); out.push(g); }
-    else { g.high = Math.max(g.high, v.high); g.low = Math.min(g.low, v.low); g.close = v.close; g.volume += (v.volume || 0); }
+    if (!g) { g = { time: b, open: v.open, high: v.high, low: v.low, close: v.close, volume: v.volume || 0, buy: v.buy }; mapa.set(b, g); out.push(g); }
+    else { g.high = Math.max(g.high, v.high); g.low = Math.min(g.low, v.low); g.close = v.close; g.volume += (v.volume || 0); if (v.buy != null) g.buy = (g.buy || 0) + v.buy; }
   }
   return out.sort((a, b2) => a.time - b2.time);
 }
@@ -318,7 +318,7 @@ async function velasCripto(symbol, tf, limit) {
     const r = await fetchTO(u, 7000);
     const j = await r.json();
     if (Array.isArray(j) && j.length) {
-      const arr = j.map((k) => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +(k[5] || 0) })).filter((x) => x.close > 0);
+      const arr = j.map((k) => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +(k[5] || 0), buy: +(k[9] || 0) })).filter((x) => x.close > 0);   // k[9] = taker buy (comprador); venta = volume - buy
       if (arr.length) { guardarCache(key, arr, tf); return { velas: arr, demo: false }; }
     }
     if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
