@@ -417,7 +417,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   const girarPos = (pos, dir) => { const i = Math.max(0, ORDEN_POS.indexOf(pos || 'der')); return ORDEN_POS[(i + dir + ORDEN_POS.length) % ORDEN_POS.length]; };
 
   /* Arrastrar un dibujo, una línea/borde de posición, o un extremo de regla/rect */
-  let arrDib = -1, arrXY = null, arrLin = null, arrBorde = null, arrPunto = null;
+  let arrDib = -1, arrXY = null, arrLin = null, arrBorde = null, arrPunto = null, arrAncho = null;
   const iniciarArrastre = (x, y) => {
     // 1) Botones de las tarjetas de posición (hide / flechas / mini para volver a mostrar)
     for (let k = N.dibujos.length - 1; k >= 0; k--) {
@@ -435,6 +435,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const bo = posBordeEn(d, x, y); if (bo) { arrBorde = { idx: k, lado: bo }; cv.style.cursor = 'ew-resize'; dibujar(); return true; }
         const cual = posLineaEn(d, x, y); if (cual) { arrLin = { idx: k, cual }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
       }
+      if (d.tipo === 'canal' && d._wHandle && Math.hypot(x - d._wHandle.x, y - d._wHandle.y) < 10) { arrAncho = { idx: k }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // tirador de ancho
       if (d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
@@ -464,6 +465,12 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       d.pts[arrPunto.i] = dibXYa(x, y, true);
       dibujar(); return;
     }
+    if (arrAncho) {   // estira/encoge el ancho del canal (banda), en vertical
+      const d = N.dibujos[arrAncho.idx]; if (!d || !d.pts[0] || !d.pts[1]) return;
+      const cp = (d.pts[0].p + d.pts[1].p) / 2, pp = dibXYa(x, y, false).p;
+      d.ancho = Math.max(1e-9, Math.abs(pp - cp));
+      dibujar(); return;
+    }
     if (arrDib < 0 || !arrXY || !N.dibujos[arrDib]) return;
     const a = dibXYa(arrXY.x, arrXY.y, false), b = dibXYa(x, y, false);
     const dt = b.t - a.t, dp = b.p - a.p;
@@ -472,7 +479,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (d.pTarget != null) d.pTarget += dp; if (d.pStop != null) d.pStop += dp;
     arrXY = { x, y }; dibujar();
   };
-  const soltarArrastre = () => { if (arrDib >= 0 || arrLin || arrBorde || arrPunto) guardarDib(); arrDib = -1; arrXY = null; arrLin = null; arrBorde = null; arrPunto = null; };
+  const soltarArrastre = () => { if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) guardarDib(); arrDib = -1; arrXY = null; arrLin = null; arrBorde = null; arrPunto = null; arrAncho = null; };
   marcarBoton(); construirTopbar();
 
   cv.addEventListener('wheel', (e) => {
@@ -488,7 +495,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (dibujando) { moverDib(p.x, p.y); return; }
     if (colocando && N.dib) { N.dib.pts[1] = dibXYa(p.x, p.y, true); N.cruz = { x: Math.round(p.x), y: Math.round(p.y) }; dibujar(); return; }
     if (goma) { moverGoma(p.x, p.y); return; }
-    if (arrDib >= 0 || arrLin || arrBorde || arrPunto) { moverArrastre(p.x, p.y); return; }
+    if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) { moverArrastre(p.x, p.y); return; }
     if (arr) return;
     if (p.x < 20) abrirBarra(); else if (p.x > 90) cerrarBarra();
     N.cruz = { x: Math.round(p.x), y: Math.round(p.y) };
@@ -500,6 +507,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (k >= 0) {
         const d = N.dibujos[k]; cur = 'grab';
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (posLineaEn(d, p.x, p.y)) cur = 'ns-resize'; }
+        else if (d.tipo === 'canal' && d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) cur = 'ns-resize';
         else if ((d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;
@@ -560,7 +568,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   window.addEventListener('mousemove', (e) => {
     if (dibujando) { const p = loc(e); moverDib(p.x, p.y); return; }
     if (goma) { const p = loc(e); moverGoma(p.x, p.y); return; }
-    if (arrDib >= 0 || arrLin || arrBorde || arrPunto) { const p = loc(e); moverArrastre(p.x, p.y); return; }
+    if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) { const p = loc(e); moverArrastre(p.x, p.y); return; }
     if (!arr) return;
     if (modo === 'y') {
       // Sobre la escala: estirar o comprimir
@@ -591,7 +599,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     }
     if (cambio) refrescar();
   });
-  window.addEventListener('mouseup', () => { if (dibujando) { soltarDib(); return; } if (goma) { soltarGoma(); return; } if (arrDib >= 0 || arrLin || arrBorde || arrPunto) { soltarArrastre(); cv.style.cursor = 'grab'; return; } arr = false; cv.style.cursor = N.herr === 'cursor' ? 'crosshair' : 'crosshair'; });
+  window.addEventListener('mouseup', () => { if (dibujando) { soltarDib(); return; } if (goma) { soltarGoma(); return; } if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) { soltarArrastre(); cv.style.cursor = 'grab'; return; } arr = false; cv.style.cursor = N.herr === 'cursor' ? 'crosshair' : 'crosshair'; });
 
   /* Táctil: un dedo mueve, dos hacen zoom en ambos ejes */
   let d0 = 0, dy0 = 0, tx = 0;
@@ -610,7 +618,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   }, { passive: true });
   cv.addEventListener('touchmove', (e) => {
     if (dibujando && e.touches.length === 1) { e.preventDefault(); const p = loc(e, e.touches[0]); moverDib(p.x, p.y); return; }
-    if ((arrDib >= 0 || arrLin || arrBorde || arrPunto) && e.touches.length === 1) { e.preventDefault(); const p = loc(e, e.touches[0]); moverArrastre(p.x, p.y); return; }
+    if ((arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) && e.touches.length === 1) { e.preventDefault(); const p = loc(e, e.touches[0]); moverArrastre(p.x, p.y); return; }
     if (e.touches.length === 1 && arr) {
       e.preventDefault();
       const paso = (cv.clientWidth - 64) / N.vista.ancho;
@@ -631,6 +639,6 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       d0 = d;
     }
   }, { passive: false });
-  cv.addEventListener('touchend', () => { if (dibujando) { soltarDib(); } if (arrDib >= 0 || arrLin || arrBorde || arrPunto) { soltarArrastre(); } arr = false; d0 = 0; });
+  cv.addEventListener('touchend', () => { if (dibujando) { soltarDib(); } if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) { soltarArrastre(); } arr = false; d0 = 0; });
   cv.style.cursor = 'crosshair';
 }
