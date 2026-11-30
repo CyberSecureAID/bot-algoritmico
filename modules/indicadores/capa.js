@@ -21,6 +21,17 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 
 /* menu/modal propios de la capa (no dependen de #mc-overlay de Multichart) */
 let _menu = null;
+/* Estilo de los botones "I" (indicadores) en los servicios: la "I" en negrita y,
+   cuando hay algun indicador activo (.on), se marca en oro. Se inyecta una vez. */
+let _btnCssPuesto = false;
+function _estiloBtnInd() {
+  if (_btnCssPuesto || (typeof document === 'undefined') || document.getElementById('capa-indbtn-css')) { _btnCssPuesto = true; return; }
+  _btnCssPuesto = true;
+  const st = document.createElement('style'); st.id = 'capa-indbtn-css';
+  st.textContent = '.td-indbtn,.it-indbtn,.ss-indbtn,.mu-indbtn,.rz-indbtn,.lq-indbtn,.ob-indbtn{font-family:ui-monospace,monospace;font-weight:800;font-size:14px;line-height:1}'
+    + '.td-indbtn.on,.it-indbtn.on,.ss-indbtn.on,.mu-indbtn.on,.rz-indbtn.on,.lq-indbtn.on,.ob-indbtn.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}';
+  (document.head || document.documentElement).appendChild(st);
+}
 function cerrarMenu() { if (_menu) { try { _menu.remove(); } catch (_) {} _menu = null; } }
 function modal(titulo, innerHTML) {
   const old = document.getElementById('mc-modal'); if (old) old.remove();
@@ -422,7 +433,7 @@ function _arrancarRAF() { if (!_raf) { _last = 0; _raf = requestAnimationFrame(_
    Devuelve { recalc, abrirMenu, hayActivos, destruir }. El servicio debe llamar
    recalc() cuando lleguen velas nuevas (onKline) para recalcular con datos frescos. */
 export function montarCapaInd(host) {
-  try { estilosMC(); } catch (_) {}
+  try { estilosMC(); } catch (_) {} try { _estiloBtnInd(); } catch (_) {}
   if (typeof window !== 'undefined' && window.LightweightCharts) LC = window.LightweightCharts;
   const body = host.body; if (!body) return null;
   try { if (getComputedStyle(body).position === 'static') body.style.position = 'relative'; } catch (_) {}
@@ -472,6 +483,8 @@ function recalcCanvas(pane) {
   pane.ind = ind;
   if (v.length && pane.oscK) { const def = buscarInd(baseId(pane.oscK)); if (def && def.tipo === 'osc') { const c = cfgDe(pane, pane.oscK); pane.oscR = calcular(def, v, c); pane.oscDef = def; pane.oscCfg = c; } else { pane.oscR = null; } }
   else pane.oscR = null;
+  const _act = !!pane.oscK;
+  if (_act !== pane._lastOscAct) { pane._lastOscAct = _act; if (pane.redibujar) try { pane.redibujar(); } catch (_) {} }
   try { actualizarLeyenda(pane); } catch (_) {}
   try { marcarBtnInd(pane); } catch (_) {}
 }
@@ -492,14 +505,15 @@ function dibujarIndsCanvas(pane) {
     else lineaComet(g, v, o, XL, Yp, x1, y1, now, i);
   });
   g.restore();
-  if (pane.oscR) { try { dibujarOscStrip(g, pane, XL, x1, y1); } catch (_) {} }
+  const oscTop = (G.oscTop != null) ? G.oscTop : y1, oscBot = (G.oscBot != null) ? G.oscBot : y1;
+  if (pane.oscR && oscBot > oscTop + 12) { try { dibujarOscStrip(g, pane, XL, x1, oscTop, oscBot); } catch (_) {} }
 }
 /* Oscilador en un sub-panel OPACO abajo del grafico (RSI/MACD/Stoch...), con su
    propia escala y lineas de referencia. Para los graficos de canvas que no tienen
    panes nativos de lightweight-charts. */
-function dibujarOscStrip(g, pane, XL, x1, y1) {
+function dibujarOscStrip(g, pane, XL, x1, top, bot) {
   const r = pane.oscR, def = pane.oscDef, c = pane.oscCfg || {}; if (!r || !def) return;
-  const oscH = Math.max(66, Math.round(y1 * 0.26)), top = y1 - oscH, dsp = c.desp || 0;
+  const oscH = bot - top, dsp = c.desp || 0; if (oscH < 12) return;
   g.save();
   g.fillStyle = 'rgba(8,11,16,.95)'; g.fillRect(0, top, x1, oscH);
   g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, top + 0.5); g.lineTo(x1, top + 0.5); g.stroke();
@@ -523,15 +537,15 @@ function dibujarOscStrip(g, pane, XL, x1, y1) {
      el      : elemento con el boton [data-ind]
    El servicio debe llamar api.recalc() cuando lleguen velas nuevas. */
 export function montarCapaCanvas(host) {
-  try { estilosMC(); } catch (_) {}
+  try { estilosMC(); } catch (_) {} try { _estiloBtnInd(); } catch (_) {}
   const body = host.body; if (!body) return null;
   try { if (getComputedStyle(body).position === 'static') body.style.position = 'relative'; } catch (_) {}
   let fx = body.querySelector(':scope > canvas.capa-indfx');
   if (!fx) { fx = document.createElement('canvas'); fx.className = 'capa-indfx'; Object.assign(fx.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '3' }); body.appendChild(fx); }
   const pane = host._capaPane = {
-    fx, body, el: host.el, getGeo: host.getGeo, _canvas: true,
+    fx, body, el: host.el, getGeo: host.getGeo, redibujar: host.redibujar, _canvas: true,
     velas: [], ovl: new Set(), oscK: null, cfg: {}, ind: { ovl: [], nubes: [] },
-    oscR: null, oscDef: null, oscCfg: null, _vivo: true
+    oscR: null, oscDef: null, oscCfg: null, _lastOscAct: false, _vivo: true
   };
   if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscK = host.estado.oscK || null; pane.cfg = host.estado.cfg || {}; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
@@ -543,6 +557,7 @@ export function montarCapaCanvas(host) {
     recalc: () => { refrescar(); try { recalcCanvas(pane); } catch (_) {} },
     abrirMenu: () => { refrescar(); try { recalcCanvas(pane); } catch (_) {} menuInd(pane); },
     hayActivos: () => { try { return indActivo(pane); } catch (_) { return false; } },
+    oscActivo: () => !!pane.oscK,
     estado: () => ({ ovl: [...pane.ovl], oscK: pane.oscK, cfg: pane.cfg }),
     destruir: () => { pane._vivo = false; _panels.delete(pane); cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
   };

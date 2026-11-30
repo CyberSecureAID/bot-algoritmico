@@ -25,7 +25,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=16';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=1';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=3';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=2';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=3';
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -525,7 +525,7 @@ function dibujar() {
   if (!cv.dataset.listo) {
     engancharGestos(cv); cv.dataset.listo = '1'; _barra = montarBarra(zona);
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel), sobre canvas propio
-    try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('ss-c') || document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => G.Xc(i), Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.x1, y1: G.y1 }; } }); } catch (_) { M._capa = null; }
+    try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('ss-c') || document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => G.Xc(i), Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.x1, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     try { N.seccion = 'superscalper'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
     import('../../assets/js/orden.js?v=139').then((od) => {
       od.conectar({ canvas: cv, precioEn: (y) => { if (!M._geo) return 0; const { pMin, pMax, y1 } = M._geo; return pMin + (pMax - pMin) * ((y1 - y) / y1); },
@@ -543,7 +543,8 @@ function dibujar() {
   if (esp) esp.style.display = 'none';
 
   const mDer = 66, mAba = 22, yTime = H - mAba;
-  const x1 = W - mDer, y1 = yTime, Nv = M.velas.length;
+  const _capaOscH = (M._capa && M._capa.oscActivo && M._capa.oscActivo()) ? Math.max(70, Math.round(yTime * 0.26)) : 0;
+  const x1 = W - mDer, y1 = yTime - _capaOscH, Nv = M.velas.length;   // las velas dejan hueco para el sub-panel del oscilador
   // La proyección NO es una zona aparte: es una EXTENSIÓN del mismo gráfico. Barras reales 0..Nv-1 y
   // barras de futuro Nv..Nv+Hfut-1 comparten UN eje, UN paso y UN pan. Paneas y haces zoom sobre todo igual.
   const ancho = Math.min(Nv, M.ancho || 120);
@@ -582,7 +583,7 @@ function dibujar() {
   const pMax = centro + semi + pad, pMin = centro - semi - pad;
   const Y = (p) => y1 - y1 * ((p - pMin) / Math.max(1e-12, pMax - pMin));
   const xNow = Xc(Nv - 1) + paso / 2;                              // divisoria "ahora": borde derecho de la última vela real
-  M._geo = { pMin, pMax, y1, xVelas: xNow, x1, n: vis.length, vis, paso, pri, fin: der + 1, ancho, Xc, der, Nv };
+  M._geo = { pMin, pMax, y1, xVelas: xNow, x1, n: vis.length, vis, paso, pri, fin: der + 1, ancho, Xc, der, Nv, oscTop: y1, oscBot: yTime };
 
   if (_od) _zonasOd = _od.pintar(g, { x1, Y, pMin, pMax, simbolo: (PARES.find((p) => p.id === _par) || {}).s || '' });
   g.strokeStyle = P.rejilla; g.lineWidth = 1;
