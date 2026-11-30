@@ -168,6 +168,39 @@ function tipoDe(zona, pend, ancho) {
   return 'vigilar';
 }
 
+/* Setup CONCRETO para la zona actual: entrada, stop y objetivo con precios reales
+   + beneficio:riesgo. Convierte la lectura del VWAP en niveles accionables. */
+function planConcreto(zona, pend, g) {
+  const vwap = g.vwap, up = g.up, lo = g.lo, precio = g.precio, sigma = Math.max(1e-9, g.sigma);
+  const baja = pend === 'baja';
+  const half = sigma * 0.6;
+  let lado, entry, stop, target;
+  switch (zona) {
+    case 'tocaInf': case 'sobreInf':
+      lado = 'LONG'; entry = lo; stop = lo - half; target = vwap; break;
+    case 'tocaSup': case 'sobreSup':
+      lado = 'SHORT'; entry = up; stop = up + half; target = vwap; break;
+    case 'descuento':
+      if (baja) { lado = 'SHORT'; entry = vwap; stop = vwap + sigma; target = lo; }
+      else { lado = 'LONG'; entry = precio; stop = lo - half; target = vwap; }
+      break;
+    case 'premium':
+      if (baja) { lado = 'SHORT'; entry = precio; stop = up + half; target = vwap; }
+      else { lado = 'LONG'; entry = vwap; stop = vwap - sigma; target = up; }
+      break;
+    default:
+      if (baja) { lado = 'SHORT'; entry = vwap; stop = vwap + sigma; target = lo; }
+      else { lado = 'LONG'; entry = vwap; stop = vwap - sigma; target = up; }
+  }
+  const risk = Math.abs(entry - stop), rew = Math.abs(target - entry);
+  const rr = risk > 0 ? rew / risk : 0;
+  const rrTxt = rr >= 10 ? rr.toFixed(0) : rr.toFixed(1);
+  const L = lado === 'LONG';
+  return dos(
+    `Setup (${lado}): entry ~${fmtN(entry)}, stop ~${fmtN(stop)}, target ~${fmtN(target)}  ·  reward:risk ≈ 1:${rrTxt}. Wait for the reaction candle at the ${L ? 'level below' : 'level above'}; a VWAP band is a level, not a signal.`,
+    `Plan (${lado === 'LONG' ? 'LARGO' : 'CORTO'}): entrada ~${fmtN(entry)}, stop ~${fmtN(stop)}, objetivo ~${fmtN(target)}  ·  beneficio:riesgo ≈ 1:${rrTxt}. Espera la vela de reacción en el ${L ? 'nivel de abajo' : 'nivel de arriba'}; una banda del VWAP es un nivel, no una señal.`);
+}
+
 /**
  * Lee la posición del precio respecto al VWAP y sus bandas.
  * @param velas  array de velas { time, open, high, low, close, volume }
@@ -233,7 +266,7 @@ export function leerVWAP(velas, precioVivo, meta) {
     dos(`Price vs VWAP: ${pc(distPct)} (${zTxt})`, `Precio vs VWAP: ${pc(distPct)} (${zTxt})`),
     dos(`VWAP slope: ${pend === 'sube' ? 'rising' : pend === 'baja' ? 'falling' : 'flat'} (${pc(pendPct)} over ${k} candles)`, `Pendiente del VWAP: ${pend === 'sube' ? 'al alza' : pend === 'baja' ? 'a la baja' : 'plana'} (${pc(pendPct)} en ${k} velas)`),
     dos(`Bands: ${ancho === 'abre' ? 'widening' : ancho === 'cierra' ? 'tightening' : 'steady'} (${pc(anchoChg)} width)`, `Bandas: ${ancho === 'abre' ? 'ensanchando' : ancho === 'cierra' ? 'estrechando' : 'estables'} (${pc(anchoChg)} de ancho)`),
-    dos(`Plan: enter on the reaction at the level above, target the VWAP or the opposite band, with risk to reward of at least 1:2.`, `Plan: entra en la reacción en el nivel de arriba, apunta al VWAP o a la banda opuesta, con riesgo/beneficio de al menos 1:2.`),
+    planConcreto(zona, pend, { vwap: mid, up, lo, precio, sigma }),
     dos('VWAP is the volume weighted average price: the fair value institutions benchmark against.', 'El VWAP es el precio medio ponderado por volumen: el valor justo que las instituciones usan como referencia.'),
     dos('Support to use the VWAP the best way possible, not financial advice. It never guarantees a result.', 'Soporte para usar el VWAP de la mejor manera posible, no es consejo financiero. No garantiza ningún resultado.')
   ];
