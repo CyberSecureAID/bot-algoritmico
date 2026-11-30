@@ -137,12 +137,13 @@ function dibujarUno(g, d, x1, y1, sel) {
       [A, B].forEach((P) => { g.fillStyle = `rgb(${crgb})`; g.beginPath(); g.arc(P.x, P.y, 3, 0, 6.283); g.fill(); });
       // TIRADOR DE ANCHO: cuadradito en el borde superior, al centro. Se arrastra
       // en vertical para estirar/encoger la banda (editable, como Catalyst).
+      d._band = { ax: A.x, ay: A.y, bx: B.x, by: B.y, px: bandPx };   // bordes para arrastrar el ancho desde la propia linea
       { const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 - bandPx; d._wHandle = { x: mx, y: my };
         g.fillStyle = '#0b0f16'; g.strokeStyle = `rgb(${crgb})`; g.lineWidth = 1.6;
         redondeado(g, mx - 4.5, my - 4.5, 9, 9, 2.5); g.fill(); g.stroke(); }
       anclas([A, B]);
     } else {
-      d._wHandle = null;
+      d._wHandle = null; d._band = null;
       g.fillStyle = `rgb(${crgb})`; g.beginPath(); g.arc(Bx, By, 3.5, 0, 6.283); g.fill();   // cabeza del trazo
     }
   } else if (d.tipo === 'rayo') {
