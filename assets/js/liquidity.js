@@ -15,7 +15,7 @@ import * as wallet from './wallet.js?v=129';
 import { montarBarra } from './niveles/barra.js?v=6';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
-import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=4';   // indicadores de Multichart (overlays + oscilador)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=5';   // indicadores de Multichart (overlays + oscilador)
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
