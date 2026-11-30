@@ -25,7 +25,7 @@ import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
 import { montarBarra } from './niveles/barra.js?v=6';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
-import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=2';   // indicadores de Multichart (overlays + oscilador)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=3';   // indicadores de Multichart (overlays + oscilador)
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
 const $ = (id) => document.getElementById(id);
@@ -1856,7 +1856,7 @@ function dibujar() {
     N.seccion = 'heat';
     _barra = montarBarra(zona);
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
-    try { M._capa = montarCapaCanvas({ body: zona, el: document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.vol })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-9, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1 }; } }); } catch (_) { M._capa = null; }
+    try { M._capa = montarCapaCanvas({ body: zona, el: document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.vol })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-9, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
     import('./orden.js?v=137').then((od) => {
       od.conectar({
@@ -1909,7 +1909,8 @@ function dibujar() {
   if (esp) esp.style.display = 'none';
 
   const mDer = 66, mAba = 22;
-  const x1 = W - mDer, y1 = H - mAba;
+  const _capaOscH = (M._capa && M._capa.oscActivo && M._capa.oscActivo()) ? Math.max(70, Math.round((H - mAba) * 0.26)) : 0;
+  const x1 = W - mDer, y1 = (H - mAba) - _capaOscH;   // hueco abajo para el sub-panel del oscilador
   const xVelas = x1;             // las velas llegan HASTA el eje de precios (sin banda muerta)
 
   /* La ventana visible: el ancho es el zoom y el desplazamiento el
@@ -1974,7 +1975,7 @@ function dibujar() {
      cada altura del gráfico. */
   M._geo = { pMin, pMax, y1, xVelas, n: vis.length, vis,
              paso: xVelas / (ancho || vis.length), pri: fin - ancho, fin, ancho,
-             tfMs: (M.velas.length > 1 ? (M.velas[1].t - M.velas[0].t) : 60000), t0: M.velas[0].t };
+             tfMs: (M.velas.length > 1 ? (M.velas[1].t - M.velas[0].t) : 60000), t0: M.velas[0].t, oscTop: y1 + mAba, oscBot: H };
 
   /* Tus órdenes y alertas, con el estilo común de las tres. */
   if (_od) {

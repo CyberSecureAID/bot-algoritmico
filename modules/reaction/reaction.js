@@ -16,7 +16,7 @@ import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=1';
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=3';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=2';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=3';
 
 const WEB = 'decfreedom.com';
 /* Ruta del logo resuelta contra la URL del script (no del documento): así
@@ -253,7 +253,7 @@ function dibujar() {
     cv.dataset.listo = '1';
     _barra = montarBarra(zona);
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
-    try { M._capa = montarCapaCanvas({ body: zona, el: document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1 }; } }); } catch (_) { M._capa = null; }
+    try { M._capa = montarCapaCanvas({ body: zona, el: document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     // barra.js solo carga los dibujos cuando el par CAMBIA (par !== N.par). Como
     // N.par arranca en 'BTC' por defecto, al abrir en BTC nunca se cargaban y
     // N.dibujos quedaba undefined → al soltar un trazo, soltarDib() reventaba
@@ -281,7 +281,8 @@ function dibujar() {
   if (esp) esp.style.display = 'none';
 
   const mDer = 66, mAba = 22;
-  const x1 = W - mDer, y1 = H - mAba, xVelas = x1;
+  const _capaOscH = (M._capa && M._capa.oscActivo && M._capa.oscActivo()) ? Math.max(70, Math.round((H - mAba) * 0.26)) : 0;
+  const x1 = W - mDer, y1 = (H - mAba) - _capaOscH, xVelas = x1;   // hueco abajo para el sub-panel del oscilador
   const ancho = Math.min(M.velas.length, M.ancho || 100);
   const huecoMax = Math.floor(ancho * 0.45);
   // Con Single/Double activo se reserva hueco a la derecha para proyectar las
@@ -310,7 +311,7 @@ function dibujar() {
   const paso = xVelas / (ancho || vis.length);
   const pri = fin - ancho;
   const Xbar = (barIdx) => (barIdx - pri) * paso + paso / 2;   // índice de vela → x
-  M._geo = { pMin, pMax, y1, xVelas, n: vis.length, vis, paso, pri, fin, ancho, tfMs: (M.velas.length > 1 ? (M.velas[1].t - M.velas[0].t) * 1000 : 3600000), t0: M.velas[0].t };
+  M._geo = { pMin, pMax, y1, xVelas, n: vis.length, vis, paso, pri, fin, ancho, tfMs: (M.velas.length > 1 ? (M.velas[1].t - M.velas[0].t) * 1000 : 3600000), t0: M.velas[0].t, oscTop: y1 + mAba, oscBot: H };
 
   // órdenes/alertas del usuario (mismo estilo que las pools)
   if (_od) _zonasOd = _od.pintar(g, { x1, Y, pMin, pMax, simbolo: (PARES.find((p) => p.id === _par) || {}).s || '' });

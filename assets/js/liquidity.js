@@ -15,7 +15,7 @@ import * as wallet from './wallet.js?v=129';
 import { montarBarra } from './niveles/barra.js?v=6';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
-import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=2';   // indicadores de Multichart (overlays + oscilador)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=3';   // indicadores de Multichart (overlays + oscilador)
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -1220,7 +1220,7 @@ function dibujar() {
     engancharGestos(cv);
     _barra = montarBarra(caja);
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
-    try { V._capa = montarCapaCanvas({ body: caja, el: document, getVelas: () => ((V.mapa && V.mapa.velas) || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = V._geo; if (!G || G.paso == null) return null; return { XL: (i) => (i - G.desde) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1 }; } }); } catch (_) { V._capa = null; }
+    try { V._capa = montarCapaCanvas({ body: caja, el: document, getVelas: () => ((V.mapa && V.mapa.velas) || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = V._geo; if (!G || G.paso == null) return null; return { XL: (i) => (i - G.desde) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { V._capa = null; }
   }
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (cv.width !== Math.round(W * dpr)) {
@@ -1261,7 +1261,8 @@ function dibujar() {
      invertido y no aportaba), así que el gráfico recupera ese sitio.
      Queda un margen para ver hacia dónde apuntan los muros. */
   const xVelas = x1 * 0.78;
-  const y1 = H - mAba;
+  const _capaOscH = (V._capa && V._capa.oscActivo && V._capa.oscActivo()) ? Math.max(70, Math.round((H - mAba) * 0.26)) : 0;
+  const y1 = (H - mAba) - _capaOscH;   // hueco abajo para el sub-panel del oscilador
 
   ajustarY();
   const { yMin, yMax } = rangoY();
@@ -1281,7 +1282,7 @@ function dibujar() {
   if (!vis.length) return;
 
   const paso = xVelas / V.ancho;
-  V._geo.xVelas = xVelas; V._geo.paso = paso; V._geo.desde = desde;   // geometria para la capa de indicadores
+  V._geo.xVelas = xVelas; V._geo.paso = paso; V._geo.desde = desde; V._geo.oscTop = y1 + mAba; V._geo.oscBot = H;   // geometria para la capa de indicadores
   const altoFila = y1 / FILAS;
 
   /* Zonas de alta liquidez (acumulación de muros rojos), para las
