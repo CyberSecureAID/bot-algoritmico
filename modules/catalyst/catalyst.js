@@ -12,8 +12,9 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=3';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=29';
-import { s1cMensaje } from './estrategia1-cripto.js?v=9';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=30';
+import { mensajeCripto } from './analista-cripto.js?v=1';
+import { mensajeAcciones } from './analista-acciones.js?v=1';
 import { detectarLineaCripto } from './linea-cripto.js?v=3';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=2';
@@ -1052,7 +1053,7 @@ function hhmm() { const d = new Date(); return ('0' + d.getHours()).slice(-2) + 
 function empujarFeed() {
   const e = S.estr; e._sym = S.activo.s;
   // MISMO motor (S1) para acciones y cripto; solo cambia la VOZ: en cripto habla en long/short con SL/TP.
-  const m = esS1() ? (S.activo.cripto ? s1cMensaje(S.activo.s, S.velas, S._r20) : s1Mensaje(S.activo.s)) : leerCatalyst(S.velas, e, S.seq);
+  const m = esS1() ? (S.activo.cripto ? mensajeCripto(S.activo.s, S.velas, S._r20) : mensajeAcciones(S.activo.s, S.velas, S._r20)) : leerCatalyst(S.velas, e, S.seq);
   if (!m) return;
   // en la estrategia 1 cada vela de confirmacion nueva es un aviso nuevo (la mas reciente manda)
   const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '') + (S.activo.cripto && S1.linea && S1.linea.manual ? ':man' : '');
