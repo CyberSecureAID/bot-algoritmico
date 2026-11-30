@@ -33,7 +33,11 @@ function _estiloBtnInd() {
   // que sin esto salian SIN estilo en los otros 6 servicios. Se definen en :root.
   st.textContent = ':root{--mc-bg:#05070a;--mc-panel:#0b0f15;--mc-panel2:#0d1219;--mc-line:#1a212b;--mc-line2:#232c38;--mc-ink:#eaecef;--mc-ink2:#a9b2bd;--mc-ink3:#6b7580;--mc-gold:#E8B84B;--mc-gold-soft:#C9A84B;--mc-up:#2ee86a;--mc-up2:#34d98a;--mc-down:#ff5b6e;--mc-down2:#ff8591;--mc-disp:"Chakra Petch","Plus Jakarta Sans",system-ui,sans-serif;--mc-mono:"IBM Plex Mono",ui-monospace,monospace}'
     + '.td-indbtn,.it-indbtn,.ss-indbtn,.mu-indbtn,.rz-indbtn,.lq-indbtn,.ob-indbtn{font-family:ui-monospace,monospace;font-weight:800;font-size:14px;line-height:1}'
-    + '.td-indbtn.on,.it-indbtn.on,.ss-indbtn.on,.mu-indbtn.on,.rz-indbtn.on,.lq-indbtn.on,.ob-indbtn.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}';
+    + '.td-indbtn.on,.it-indbtn.on,.ss-indbtn.on,.mu-indbtn.on,.rz-indbtn.on,.lq-indbtn.on,.ob-indbtn.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}'
+    // El modal/popup de Multichart estan en z-index ~9400-9600, pero los overlays
+    // de cada servicio de analisis van de 9740 a 10400, asi que la ventana de
+    // indicadores se abria DETRAS del servicio (no se veia). Se sube por encima.
+    + '.mc-modal{z-index:60000!important}.mc-pop{z-index:60010!important}.mc-legpop{z-index:60010!important}';
   (document.head || document.documentElement).appendChild(st);
 }
 function cerrarMenu() { if (_menu) { try { _menu.remove(); } catch (_) {} _menu = null; } }
