@@ -2128,13 +2128,13 @@ function engancharGestos(cv) {
       return;
     }
     V.arrastrando = false; V.dragEsc = false; V.dragX = false;
-    cv.style.cursor = V.herramienta ? 'crosshair' : 'grab';
+    cv.style.cursor = 'crosshair';
   });
   // La cruz sigue al puntero. Se redibuja solo si de verdad se movió.
   cv.addEventListener('mousemove', (e) => {
     const r = cv.getBoundingClientRect();
     const nx = Math.round(e.clientX - r.left), ny = Math.round(e.clientY - r.top);
-    if (!V.arrastrando && !V.herramienta) cv.style.cursor = (nx > cv.clientWidth - 56) ? 'ns-resize' : ((ny > cv.clientHeight - 24) ? 'ew-resize' : 'grab');   // precio → ↕ · fechas → ↔
+    if (!V.arrastrando && !V.herramienta) cv.style.cursor = (nx > cv.clientWidth - 56) ? 'ns-resize' : ((ny > cv.clientHeight - 24) ? 'ew-resize' : 'crosshair');   // precio → ↕ · fechas → ↔ · grafico → cruz
     if (nx === V.cruzX && ny === V.cruzY) return;
     V.cruzX = nx; V.cruzY = ny;
     if (!V.arrastrando) dibujar();
@@ -2192,7 +2192,7 @@ function engancharGestos(cv) {
 
   // Doble toque o doble clic: volver al encuadre inicial
   cv.addEventListener('dblclick', () => encuadrar());
-  cv.style.cursor = 'grab';
+  cv.style.cursor = 'crosshair';
 }
 
 
@@ -2558,7 +2558,7 @@ function marcarHerramienta() {
     b.classList.toggle('on', b.dataset.toolLq === V.herramienta);
   });
   const cv = document.querySelector('.lq-cv');
-  if (cv) cv.style.cursor = V.herramienta ? 'crosshair' : 'grab';
+  if (cv) cv.style.cursor = 'crosshair';
 }
 
 /** Deja la vista en su posición natural: lo último, a la derecha. */
