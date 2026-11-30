@@ -407,6 +407,15 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     for (let i = 0; i < d.pts.length; i++) { const P = dibAxy(d.pts[i]); if (Math.hypot(x - P.x, y - P.y) < 9) return i; }
     return -1;
   };
+  /* ¿el cursor está sobre el borde (banda sup/inf) de un canal? Permite estirar
+     el ancho agarrando la propia línea, no solo el tirador del centro. Se dejan
+     libres 12px en cada extremo para poder mover los puntos del canal. */
+  const canalBordeEn = (d, x, y) => {
+    if (d.tipo !== 'canal' || !d._band) return false;
+    const b = d._band, minX = Math.min(b.ax, b.bx) + 12, maxX = Math.max(b.ax, b.bx) - 12;
+    if (x < minX || x > maxX) return false;
+    return distSeg(x, y, b.ax, b.ay - b.px, b.bx, b.by - b.px) < 7 || distSeg(x, y, b.ax, b.ay + b.px, b.bx, b.by + b.px) < 7;
+  };
   const dentro = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   /* ¿el cursor está sobre un elemento interactivo del indicador Marea
      (la cápsula/panel para recoger, o una tachuela de disparo)? */
@@ -435,7 +444,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const bo = posBordeEn(d, x, y); if (bo) { arrBorde = { idx: k, lado: bo }; cv.style.cursor = 'ew-resize'; dibujar(); return true; }
         const cual = posLineaEn(d, x, y); if (cual) { arrLin = { idx: k, cual }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
       }
-      if (d.tipo === 'canal' && d._wHandle && Math.hypot(x - d._wHandle.x, y - d._wHandle.y) < 10) { arrAncho = { idx: k }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // tirador de ancho
+      if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(x - d._wHandle.x, y - d._wHandle.y) < 10) || canalBordeEn(d, x, y))) { arrAncho = { idx: k }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // ancho: tirador del centro O arrastrar el borde
       if (d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
@@ -507,7 +516,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (k >= 0) {
         const d = N.dibujos[k]; cur = 'grab';
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (posLineaEn(d, p.x, p.y)) cur = 'ns-resize'; }
-        else if (d.tipo === 'canal' && d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) cur = 'ns-resize';
+        else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
         else if ((d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;
