@@ -1350,7 +1350,7 @@ export async function abrirMuros() {
     const bS = $('mu-pos-single'), bD = $('mu-pos-double');
     const set = (modo) => {
       M._modoPos = (M._modoPos === modo) ? null : modo;   // volver a tocar lo apaga
-      M._posExcl = null; cerrarPosCfg();                  // cambiar de modo reinicia lo borrado con el cestico
+      M._posExcl = null; M._posEdit = null;               // cambiar de modo reinicia lo editado/oculto
       bS.classList.toggle('on', M._modoPos === 'single');
       bD.classList.toggle('on', M._modoPos === 'double');
       const sh = $('mu-share'); if (sh) sh.disabled = !M._modoPos;   // Share solo con Single/Double
@@ -1367,7 +1367,7 @@ export async function abrirMuros() {
 
   d.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => {
     M.tf = b.dataset.tf;
-    M._pos = null; M._tend = null; M._posList = null; M._posExcl = null; quitarPager(); cerrarPosCfg(); cerrarTendCfg();
+    M._pos = null; M._tend = null; M._posList = null; M._posExcl = null; M._posEdit = null; quitarPager(); cerrarPosCfg(); cerrarTendCfg();
     _htfTs = 0; _jerTs = 0; M._velasJerar = null; M._tendJerar = null;   // fuerza recálculo de la jerárquica en la nueva TF
     reiniciarAlertas();
     d.querySelectorAll('[data-tf]').forEach((x) => x.classList.toggle('on', x.dataset.tf === M.tf));
@@ -2242,7 +2242,7 @@ function dibujar() {
   // así el clic/manito funcionan y el estado expandido no se pierde cada frame.
   if (M._modoPos) {
     const sig = M._modoPos + '|' + (M.estructuras || []).map((z) => (z.t0 | 0) + z.dir).join(',');
-    if (!M._posAuto || M._posSig !== sig) { M._posAuto = posicionesDeZonas(); M._posSig = sig; if (M._selPos && M._selPos !== M._pos) { M._selPos = null; cerrarPosCfg(); } }
+    if ((!M._posAuto || M._posSig !== sig) && !M._posEdit) { M._posAuto = posicionesDeZonas(); M._posSig = sig; }   // si el usuario editó una posición, NO se reproyecta (no se pierde el ajuste)
     M._posAuto.forEach((P) => dibujarPosicion(g, P));
   } else { M._posAuto = null; M._posSig = null; }
   pintarGuiaSVG();
@@ -2326,28 +2326,32 @@ function dibujar() {
    ══════════════════════════════════════════════════════════════ */
 /* Arrastres de la herramienta de posición (misma dinámica que Smart Levels).
    Todo se convierte a tiempo/precio para que quede pegado al gráfico. */
-function arrastrarLinea(e, cual) {
+/* Arrastres de posición: valen para la manual (M._pos) y para cada automática
+   de Single/Double (se le pasa Pos). Al editar una automática se marca _edit y se
+   congela la reproyección (M._posEdit) para que no se pierda el ajuste. */
+function _marcarEdit(P) { if (P && P !== M._pos) { P._edit = true; M._posEdit = true; } }
+function arrastrarLinea(e, cual, Pos) {
   const cv = $('mu-cv'); const r = cv.getBoundingClientRect();
-  const mover = (ev) => { const p = mPy(ev.clientY - r.top); const P = M._pos; if (!P) return;
-    if (cual === 'entry') P.pe = p; else if (cual === 'target') P.pTarget = p; else P.pStop = p; dibujar(); posPosCfg(); };
+  const mover = (ev) => { const p = mPy(ev.clientY - r.top); const P = Pos || M._pos; if (!P) return;
+    if (cual === 'entry') P.pe = p; else if (cual === 'target') P.pTarget = p; else P.pStop = p; _marcarEdit(P); dibujar(); };
   const soltar = () => { window.removeEventListener('mousemove', mover); window.removeEventListener('mouseup', soltar); };
   window.addEventListener('mousemove', mover); window.addEventListener('mouseup', soltar);
 }
-function arrastrarBorde(e, lado) {
+function arrastrarBorde(e, lado, Pos) {
   const cv = $('mu-cv'); const r = cv.getBoundingClientRect();
-  const mover = (ev) => { const t = mTx(ev.clientX - r.left); const P = M._pos; if (!P) return;
-    if (lado === 'izq') P.t0 = t; else P.t1 = t; dibujar(); posPosCfg(); };
+  const mover = (ev) => { const t = mTx(ev.clientX - r.left); const P = Pos || M._pos; if (!P) return;
+    if (lado === 'izq') P.t0 = t; else P.t1 = t; _marcarEdit(P); dibujar(); };
   const soltar = () => { window.removeEventListener('mousemove', mover); window.removeEventListener('mouseup', soltar); };
   window.addEventListener('mousemove', mover); window.addEventListener('mouseup', soltar);
 }
-function arrastrarPosEntera(e) {
+function arrastrarPosEntera(e, Pos) {
   const cv = $('mu-cv'); const r = cv.getBoundingClientRect();
   let ax = e.clientX - r.left, ay = e.clientY - r.top;
-  const mover = (ev) => { const P = M._pos; if (!P) return;
+  const mover = (ev) => { const P = Pos || M._pos; if (!P) return;
     const nx = ev.clientX - r.left, ny = ev.clientY - r.top;
     const dt = mTx(nx) - mTx(ax), dp = mPy(ny) - mPy(ay);
     P.t0 += dt; P.t1 += dt; P.pe += dp; P.pTarget += dp; P.pStop += dp;
-    ax = nx; ay = ny; dibujar(); posPosCfg(); };
+    ax = nx; ay = ny; _marcarEdit(P); dibujar(); };
   const soltar = () => { window.removeEventListener('mousemove', mover); window.removeEventListener('mouseup', soltar); };
   window.addEventListener('mousemove', mover); window.addEventListener('mouseup', soltar);
 }
@@ -2390,9 +2394,17 @@ function engancharGestos(cv) {
         const ORD = ['der', 'abajo', 'izq', 'arriba'];
         if (P._arrL && dentroR(P._arrL)) { P.cardPos = ORD[(ORD.indexOf(P.cardPos || 'der') + 3) % 4]; dibujar(); return; }
         if (P._arrR && dentroR(P._arrR)) { P.cardPos = ORD[(ORD.indexOf(P.cardPos || 'der') + 1) % 4]; dibujar(); return; }
-        // Clic en el CUERPO de la posición → su barra de ajustes (con cestico para quitarla del Share Signal)
+        // EDITABLE: tocar un borde o una de las 3 líneas (TP verde / entrada blanca / SL rojo) la arrastra;
+        // el cuerpo mueve la posición entera. Igual que la posición manual, sin barra inventada.
         const G = P._pos;
-        if (G && lx >= G.x - 7 && lx <= G.x + G.w + 7 && ly >= Math.min(G.yt, G.ye, G.ys) - 7 && ly <= Math.max(G.yt, G.ye, G.ys) + 7) { mostrarPosCfg(P); dibujar(); return; }
+        if (G && lx >= G.x - 7 && lx <= G.x + G.w + 7 && ly >= Math.min(G.yt, G.ye, G.ys) - 7 && ly <= Math.max(G.yt, G.ye, G.ys) + 7) {
+          if (Math.abs(lx - G.x) < 7) return arrastrarBorde(e, 'izq', P);
+          if (Math.abs(lx - (G.x + G.w)) < 7) return arrastrarBorde(e, 'der', P);
+          if (Math.abs(ly - G.yt) < 7) return arrastrarLinea(e, 'target', P);
+          if (Math.abs(ly - G.ye) < 7) return arrastrarLinea(e, 'entry', P);
+          if (Math.abs(ly - G.ys) < 7) return arrastrarLinea(e, 'stop', P);
+          return arrastrarPosEntera(e, P);
+        }
       }
     }
 
@@ -2419,14 +2431,14 @@ function engancharGestos(cv) {
         const dentroX = lx >= G.x - 7 && lx <= G.x + G.w + 7;
         // 2) borde izq/der → redimensionar (cambia t0/t1)
         if (dentroX && ly >= Math.min(G.yt, G.ye, G.ys) - 6 && ly <= Math.max(G.yt, G.ye, G.ys) + 6) {
-          if (Math.abs(lx - G.x) < 7) { mostrarPosCfg(); return arrastrarBorde(e, 'izq'); }
-          if (Math.abs(lx - (G.x + G.w)) < 7) { mostrarPosCfg(); return arrastrarBorde(e, 'der'); }
+          if (Math.abs(lx - G.x) < 7) { return arrastrarBorde(e, 'izq'); }
+          if (Math.abs(lx - (G.x + G.w)) < 7) { return arrastrarBorde(e, 'der'); }
           // 3) sobre una de las 3 líneas → arrastrar esa línea
-          if (Math.abs(ly - G.yt) < 7) { mostrarPosCfg(); return arrastrarLinea(e, 'target'); }
-          if (Math.abs(ly - G.ye) < 7) { mostrarPosCfg(); return arrastrarLinea(e, 'entry'); }
-          if (Math.abs(ly - G.ys) < 7) { mostrarPosCfg(); return arrastrarLinea(e, 'stop'); }
+          if (Math.abs(ly - G.yt) < 7) { return arrastrarLinea(e, 'target'); }
+          if (Math.abs(ly - G.ye) < 7) { return arrastrarLinea(e, 'entry'); }
+          if (Math.abs(ly - G.ys) < 7) { return arrastrarLinea(e, 'stop'); }
           // 4) dentro de la franja → arrastrar toda la posición + mostrar config
-          mostrarPosCfg(); return arrastrarPosEntera(e);
+          return arrastrarPosEntera(e);
         }
       }
     }
@@ -2499,8 +2511,12 @@ function engancharGestos(cv) {
       if (P.oculto) { if (dRp(P._miniBtn, 6)) return 'pointer'; }
       else {
         if (dRp(P._hideBtn, 6) || dRp(P._arrL, 6) || dRp(P._arrR, 6)) return 'pointer';   // −, ‹ y ›
-        const G = P._pos;   // el cuerpo de la posición también es clicable (manito) → abre su barra de ajustes
-        if (G && lx >= G.x - 6 && lx <= G.x + G.w + 6 && ly >= Math.min(G.yt, G.ye, G.ys) - 6 && ly <= Math.max(G.yt, G.ye, G.ys) + 6) return 'pointer';
+        const G = P._pos;   // bordes → estirar (↔); las 3 líneas → subir/bajar (↕); cuerpo → mover
+        if (G && lx >= G.x - 8 && lx <= G.x + G.w + 8 && ly >= Math.min(G.yt, G.ye, G.ys) - 8 && ly <= Math.max(G.yt, G.ye, G.ys) + 8) {
+          if (Math.abs(lx - G.x) < 9 || Math.abs(lx - (G.x + G.w)) < 9) return 'ew-resize';
+          if (Math.abs(ly - G.yt) < 9 || Math.abs(ly - G.ye) < 9 || Math.abs(ly - G.ys) < 9) return 'ns-resize';
+          return 'grab';
+        }
       }
     }
     for (const b of (M._zonaBtns || [])) {
@@ -2589,7 +2605,7 @@ function engancharGestos(cv) {
           else if (Math.abs(ly - G.ye) < 10) act = { k: 'linea', cual: 'entry' };
           else if (Math.abs(ly - G.ys) < 10) act = { k: 'linea', cual: 'stop' };
           else act = { k: 'entera', lx, ly };
-          M._touchArr = act; mostrarPosCfg(); return;
+          M._touchArr = act; return;
         }
       }
       if (M._tend && cercaTend(lx, ly)) { M._touchArr = { k: 'tend', ly }; mostrarTendCfg(); return; }
@@ -4353,7 +4369,7 @@ function _anclaTarjetaMu(pos, x, w, yt, ye, ys, cw, ch, x1, y1) {
    PROFESIONAL (gráfico arriba + señal abajo, mismo fondo, logo de la moneda y
    pie con la marca). Crece proporcional según la cantidad de señales. */
 function compartirSenal() {
-  const pos = M._posAuto || posicionesDeZonas();
+  const pos = (M._posAuto || posicionesDeZonas()).filter((p) => !p.oculto);   // las ocultas (botón −) quedan fuera de la señal
   const sh = $('mu-share');
   const flash = (m) => { if (sh) { const t = sh.dataset.base || sh.textContent; sh.dataset.base = t; sh.textContent = m; setTimeout(() => { sh.textContent = t; }, 1500); } };
   if (!pos.length) { flash('No signals'); return; }
@@ -4530,6 +4546,18 @@ function dibujarPosicion(g, P0) {
   [[cT, yt], [cE, ye], [cS, ys]].forEach((r) => {
     g.strokeStyle = r[0]; g.lineWidth = gr; g.beginPath(); g.moveTo(x, r[1]); g.lineTo(x + w, r[1]); g.stroke();
   });
+  // Rayas PUNTEADAS hasta el eje de precios con la etiqueta de cada precio (TP/EN/SL),
+  // igual que Reaction Zones: para leer el nivel de un vistazo. No se inventa, se replica.
+  { const cvw = (($('mu-cv') || {}).clientWidth) || (x1 + 90), mDer = Math.max(44, cvw - x1);
+    g.save(); g.font = '800 8px ui-monospace,monospace'; g.textAlign = 'left';
+    [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]].forEach(([lab, pr, yy, col]) => {
+      g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = `rgba(${_hex2rgb(col)},.85)`;
+      g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1, yy); g.stroke(); g.setLineDash([]);
+      g.fillStyle = col; redondeado(g, x1 + 2, yy - 8, mDer - 5, 16, 4); g.fill();
+      g.fillStyle = '#0b0e12'; g.fillText(`${lab} ${fmt(pr)}`, x1 + 5, yy + 3);
+    });
+    g.restore(); g.textAlign = 'left';
+  }
   // Punticos en los extremos editables (como Smart Levels): en cada punta de cada línea.
   if (!P.oculto) {
     g.save();
