@@ -17,6 +17,7 @@ import { s1cMensaje } from './estrategia1-cripto.js?v=9';
 import { detectarLineaCripto } from './linea-cripto.js?v=3';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=2';
+import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=1';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -47,7 +48,7 @@ const IC = {
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
 const TFS = [{ id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '1D', n: '1D' }, { id: '48h', n: '48H' }, { id: '1W', n: '1W' }];
-const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, maType: 'SMA', source: 'close', offset: 0, col: null, colUp: null, colLo: null, grosor: null, estilo: 'solid', estiloUp: 'solid', estiloLo: 'solid', fondo: 0, ilum: true, precision: 'default', labels: false, status: true, statusInputs: true, waitClose: true, oculto: false, diaHL: false }, maCfg: {}, vwapCfg: { on: false, volOn: false, source: 'hlc3', bands: false, bandK: 2, col: null, volUp: null, volDn: null, ilum: true }, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
+const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, maType: 'SMA', source: 'close', offset: 0, col: null, colUp: null, colLo: null, grosor: null, estilo: 'solid', estiloUp: 'solid', estiloLo: 'solid', fondo: 0, ilum: true, precision: 'default', labels: false, status: true, statusInputs: true, waitClose: true, oculto: false, diaHL: false }, maCfg: {}, vwapCfg: { on: false, volOn: false, source: 'hlc3', bands: false, bandK: 2, col: null, volUp: null, volDn: null, ilum: true }, trendPlus: false, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
@@ -113,6 +114,7 @@ export async function abrirCatalyst() {
       <div class="cat-s1ban" id="cat-s1ban" style="display:none"><i></i><b>Go to 15m</b><span>Lost <em id="cat-s1ban-t">00:00</em></span></div>
       <div class="cat-top-r">
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
+        <button class="cat-tplus" id="cat-tplus" title="Second-opinion trend line (opposite direction)">Trend<i>+</i></button>
         <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
         <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
         <button class="cat-ico" id="cat-anytf" title="Long/Short alert on any timeframe">${IC.bell}</button>
@@ -136,6 +138,7 @@ export async function abrirCatalyst() {
   document.body.appendChild(ov);
   $('cat-back').onclick = cerrar;
   $('cat-anytf').onclick = menuAnyTf;
+  $('cat-tplus').onclick = () => { S.trendPlus = !S.trendPlus; S._tpKey = null; $('cat-tplus').classList.toggle('on', S.trendPlus); };
   refrescarAnyTf();
   $('cat-anbtn').onclick = () => { if (S.ovOpen) { S.ovOpen = false; S.anOpen = true; } else { S.anOpen = !S.anOpen; } refrescarOv(); pintarAnalista(); };
   $('cat-ovbtn').onclick = () => { S.ovOpen = !S.ovOpen; if (S.ovOpen) { S.anOpen = true; refrescarOv(); cargarOpciones(); } else { refrescarOv(); } pintarAnalista(); };
@@ -375,6 +378,13 @@ function pintarFx() {
   } catch (e) { console.error('[cat] vwap', e); }   // VWAP de sesion + volumen (modulo)
   try { if (S.bbCfg && S.bbCfg.diaHL) dibujarMaxMinDia(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart }); } catch (e) { console.error('[cat] maxmin-dia', e); }   // maximo/minimo del DIA LOCAL (modulo)
   try { if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20); } catch (e) { console.error('[cat] s1Dibujar', e); }   // linea de tendencia
+  try {
+    if (S.trendPlus && S.velas && S.velas.length) {
+      const _tpT = (S1.linea && S1.linea.tipo) || null, _tpK = S.velas[S.velas.length - 1].time + ':' + _tpT + ':' + (S.activo && S.activo.s);
+      if (_tpK !== S._tpKey) { S._tpKey = _tpK; S._tpLinea = segundaLinea(S.velas, _tpT); }
+      if (S._tpLinea) dibujarTrendPlus(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart, linea: S._tpLinea, now: performance.now() });
+    }
+  } catch (e) { console.error('[cat] trend-plus', e); }   // segunda opinion de linea (modulo), no toca la principal
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
   const c = S._pinConn;
   if (c) {
@@ -1533,6 +1543,11 @@ function estilos() {
   .cat-src{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:9px;background:rgba(20,26,33,.7);border:1px solid #232c36;color:#aeb6c0;font-size:11px;font-weight:600;white-space:nowrap;flex:none;box-sizing:border-box}
   .cat-src i{width:6px;height:6px;border-radius:50%;background:#F3BA2F;box-shadow:0 0 6px rgba(243,186,47,.7);flex:none}
   .cat-src.td i{background:#5b8def;box-shadow:0 0 6px rgba(91,141,239,.6)}
+  .cat-tplus{display:inline-flex;align-items:center;height:34px;padding:0 11px;border-radius:9px;background:rgba(20,26,33,.7);border:1px solid #232c36;color:#aeb6c0;font-family:'Chakra Petch',system-ui,sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;box-sizing:border-box;transition:background .15s,border-color .15s,color .15s}
+  .cat-tplus i{font-style:normal;margin-left:2px;font-size:15px;line-height:1;color:#8b95a1}
+  .cat-tplus:hover{border-color:#C9A84B;color:#eaecef}
+  .cat-tplus.on{background:rgba(232,184,75,.12);border-color:#C9A84B;color:#E8B84B}
+  .cat-tplus.on i{color:#E8B84B}
   .cat-mlg-cr{background:transparent;border-radius:5px}
   .cat-mlg-cr img{width:100%;height:100%;object-fit:contain}
   .cat-coin-lg svg,.cat-mlg svg,.cat-cripto-ic svg{width:100%;height:100%;display:block}
