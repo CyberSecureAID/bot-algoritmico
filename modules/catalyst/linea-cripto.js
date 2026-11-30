@@ -99,6 +99,22 @@ function setupBajista(v, zzC, atr) {
   return { ...bear, tipo: 'bajista' };
 }
 
+/* ── SETUP alcista (ESPEJO): soporte ascendente real que el precio romperá hacia ABAJO (giro a la
+   baja, PUT). Mismo criterio que el bajista, invertido. */
+function setupAlcista(v, zzC, atr) {
+  const n = v.length; if (n < 30) return null;
+  const W = Math.min(110, n); let iHigh = n - 1; for (let i = n - W; i < n; i++) if (v[i].h > v[iHigh].h) iHigh = i;
+  const corte = iHigh + 1, vPre = corte >= 25 ? v.slice(0, corte) : v;
+  const bull = lineaDireccion(vPre, 'alcista', atr, Math.min(vPre.length, 130)) || lineaRegresion(vPre, 'alcista', Math.min(vPre.length, 180));
+  if (!bull || !bull.pts || bull.pts.length < 2 || bull.m <= 0) return null;
+  const sp = bull.pts[bull.pts.length - 1].i - bull.pts[0].i;
+  if (sp < 20) return null;
+  if (Math.abs(bull.m) * sp < (atr || 1) * 1.2) return null;
+  const lvAhora = bull.m * (n - 1) + bull.b;
+  if (v[n - 1].c < lvAhora && ((n - 1) - iHigh) > 45) return null;
+  return { ...bull, tipo: 'alcista' };
+}
+
 /* ── Tendencia DOMINANTE multifactor: pendiente de cierres + mínimos/máximos ascendentes o
    descendentes + movimiento neto -> score -> alcista/bajista. No se deja llevar por 3 puntos. */
 function tendenciaDominante(v) {
@@ -155,7 +171,7 @@ export function detectarLineaCripto(v, zzC, atr, ctx) {
     // validación 15m: se sigue la dirección ya detectada del cambio (sin fallback: aquí no se re-inventa)
     L = lineaEnDir(v, zzC, ctx.nuevo, atr) || lineaEnDir(v, zzC, ctx.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
   } else {
-    L = setupBajista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
+    L = setupBajista(v, zzC, atr) || setupAlcista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
     const nV = v.length, atrF = (atr || Math.abs(v[nV - 1].c) * 0.002);
     if (!L || !L.pts || !L.pts.length || esPlana(L, atrF)) {
       const dir = tendenciaDominante(v), alt = dir === 'alcista' ? 'bajista' : 'alcista';

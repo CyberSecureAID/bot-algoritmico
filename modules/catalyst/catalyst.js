@@ -8,13 +8,13 @@
  * en vivo, sin revelar la estrategia. Terminologia LONG/SHORT.
  */
 
-import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
+import { ESTRATEGIAS, porId } from './estrategias.js?v=3';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=27';
-import { s1cMensaje } from './estrategia1-cripto.js?v=6';
-import { detectarLineaCripto } from './linea-cripto.js?v=1';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=28';
+import { s1cMensaje } from './estrategia1-cripto.js?v=7';
+import { detectarLineaCripto } from './linea-cripto.js?v=2';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -63,6 +63,9 @@ const GRUPO_IND = {
 /* Nombres de cada linea para el rotulo de la manito (dinamica de Multichart). */
 const NOMBRE_IND = { ma20: 'MA 20', ma40: 'MA 40', ma100: 'MA 100', ma200: 'MA 200', trend: 'Trend line', bbA: 'Bollinger', bbB: 'Bollinger' };
 const LADO_TXT = { call: { en: 'LONG', es: 'LONG' }, put: { en: 'SHORT', es: 'SHORT' } };
+// Etiqueta de dirección: en ACCIONES (opciones) se antepone CALL (al LONG) o PUT (al SHORT);
+// en CRIPTO solo LONG/SHORT (no son opciones). CALL = al alza, PUT = a la baja.
+const ladoLabel = (lado, cripto) => { const base = lado === 'put' ? 'SHORT' : 'LONG'; return cripto ? base : ((lado === 'put' ? 'PUT ' : 'CALL ') + base); };
 const fmtPx = (x) => { const p = (typeof S !== 'undefined' && S && S._prec != null) ? S._prec : 2; return '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: p, maximumFractionDigits: p }); };
 
 /* ───────── disclaimer de entrada (una vez por navegador) ───────── */
@@ -226,7 +229,7 @@ function menuTfs() {
 function pintarStrat() {
   $('cat-strat').innerHTML = ESTRATEGIAS.map((e) => {
     const on = e.id === S.estr.id, lock = e.id !== 'cambio-alza';   // solo la estrategia 1 esta activa
-    return `<button class="cat-sx ${e.lado} ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-id="${e.id}" ${lock ? 'disabled aria-disabled="true"' : ''} title="${lock ? (S.lang === 'es' ? 'Próximamente' : 'Coming soon') : e.n + '. ' + e.corto}"><i>${e.n}</i>${on ? `<b>${e.corto}</b>` : ''}${lock ? `<svg class="cat-sx-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>` : ''}</button>`;
+    return `<button class="cat-sx ${e.lado} ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-id="${e.id}" ${lock ? 'disabled aria-disabled="true"' : ''} title="${lock ? (S.lang === 'es' ? 'Próximamente' : 'Coming soon') : e.corto}"><b>${e.corto}</b>${lock ? `<svg class="cat-sx-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>` : ''}</button>`;
   }).join('');
   $('cat-strat').querySelectorAll('.cat-sx:not(.lock)').forEach((b) => b.onclick = () => {
     S.estr = porId(b.getAttribute('data-id'));
@@ -1089,7 +1092,7 @@ function pintarAnalista() {
       <button class="cat-anc-lang" id="cat-anc-lang">${lang === 'en' ? 'ES' : 'EN'}</button>
       <button class="cat-anc-min" id="cat-anc-min" title="${lang === 'es' ? 'Ocultar' : 'Hide'}">${IC.close}</button>
     </div>
-    <div class="cat-anc-sub"><i class="cat-anc-dot"></i><span>${lang === 'es' ? 'EN VIVO' : 'LIVE'}</span><em>${esc(e.corto)} · ${LADO_TXT[e.lado][lang]}</em></div>
+    <div class="cat-anc-sub"><i class="cat-anc-dot"></i><span>${lang === 'es' ? 'EN VIVO' : 'LIVE'}</span><em>${esc(e.corto)} · ${ladoLabel(e.lado, S.activo && S.activo.cripto)}</em></div>
     <div class="cat-feed">${cards || `<div class="cat-anc-wait">${lang === 'es' ? 'Leyendo el precio…' : 'Reading the tape…'}</div>`}</div>
     <p class="cat-anc-dis">${dis}</p>`;
   const lb = $('cat-anc-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarAnalista(); };
@@ -1191,8 +1194,9 @@ function actualizarEntrada() {
   // la alerta va donde se cumplio (la vela de 15m del mismo horario que la hora), no en el precio actual
   const ult = top.entrada ? top.entrada : S.velas[S.velas.length - 1];
   const px = top.entrada ? top.entrada.price : ult.close;
-  try { S.ind.entryLine = S.serie.createPriceLine({ price: px, color: long ? '#2ee86a' : '#ff5b6e', lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: long ? 'LONG' : 'SHORT' }); } catch (_) {}
-  S.pin = { long, price: px, time: ult.time, txt: long ? 'LONG' : 'SHORT' };
+  const etq = ladoLabel(top.lado, S.activo && S.activo.cripto);   // CALL LONG / PUT SHORT en acciones; LONG / SHORT en cripto
+  try { S.ind.entryLine = S.serie.createPriceLine({ price: px, color: long ? '#2ee86a' : '#ff5b6e', lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: etq }); } catch (_) {}
+  S.pin = { long, price: px, time: ult.time, txt: etq };
   if (pin) pin.className = 'cat-pin ' + (long ? 'long' : 'short');
   if (box) { box.className = 'cat-pin-box ' + (long ? 'long' : 'short'); box.innerHTML = `<b>${S.pin.txt}</b><span>${fmtPx(px)}</span>`; }
   posicionarPin();

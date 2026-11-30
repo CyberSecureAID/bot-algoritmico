@@ -146,6 +146,27 @@ function setupBajista(v, zzC, atr) {
   return { ...bear, tipo: 'bajista' };
 }
 
+/* ¿Hay un SETUP alcista valido? ESPEJO EXACTO del bajista: un SOPORTE ascendente real (la
+   tendencia alcista que el precio rompera hacia ABAJO), para el giro a la baja (PUT). El soporte
+   se traza bajo los minimos ANTES del techo reciente (el maximo mas alto de las ultimas ~110),
+   para que una caida posterior no estorbe el trazo. Devuelve la linea alcista o null. */
+function setupAlcista(v, zzC, atr) {
+  const n = v.length; if (n < 30) return null;
+  const W = Math.min(110, n); let iHigh = n - 1; for (let i = n - W; i < n; i++) if (v[i].h > v[iHigh].h) iHigh = i;
+  const corte = iHigh + 1, vPre = corte >= 25 ? v.slice(0, corte) : v;
+  const bull = lineaDireccion(vPre, 'alcista', atr, Math.min(vPre.length, 130)) || lineaRegresion(vPre, 'alcista', Math.min(vPre.length, 180));
+  if (!bull || !bull.pts || bull.pts.length < 2 || bull.m <= 0) return null;
+  const sp = bull.pts[bull.pts.length - 1].i - bull.pts[0].i;
+  if (sp < 20) return null;                               // tramo corto: consolidacion, no uptrend
+  if (Math.abs(bull.m) * sp < (atr || 1) * 1.2) return null;   // casi plana: no es una subida real
+  // NO DETECTAR EL PASADO: si el precio YA esta por DEBAJO de este soporte (lo rompio) y el techo
+  // quedo lejos atras, esa subida es pasado; se descarta. Un setup pendiente (precio AUN por encima
+  // del soporte, techo reciente) NO se descarta: es justo lo que la estrategia a la baja quiere cazar.
+  const lvAhora = bull.m * (n - 1) + bull.b;
+  if (v[n - 1].c < lvAhora && ((n - 1) - iHigh) > 45) return null;
+  return { ...bull, tipo: 'alcista' };
+}
+
 /* ── ANCLAR ATRAS: la linea no solo se apoya en los puntos de ADELANTE. Una vez fijada su
    trayectoria, se busca hacia atras el pivote mas antiguo (un MAXIMO para la bajista, un MINIMO
    para la alcista) que caiga sobre esa MISMA recta (dentro de tolerancia) y se toma como ancla,
@@ -197,11 +218,13 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
     // para cripto (fallback multifactor + anclaje lejano). Trabajar en el NO afecta a acciones.
     L = _detCripto(v, zzC, atr, { cont15, nuevo: S1.nuevo });
   } else {
-    // ACCIONES: deteccion propia, intacta.
+    // ACCIONES: deteccion propia, BIDIRECCIONAL. Giro al alza (resistencia bajista -> CALL) o giro
+    // a la baja (soporte alcista -> PUT). Se prueba primero el setup al alza (intacto) y luego el
+    // espejo a la baja; si ninguno, la mejor linea en cada sentido.
     if (cont15) {
       L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
     } else {
-      L = setupBajista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
+      L = setupBajista(v, zzC, atr) || setupAlcista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
     }
     L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
   }
@@ -211,22 +234,24 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
   linea.ptsT = puntosTocados(velas, linea); if (linea.ptsT.length < 2) linea.ptsT = L.pts.map((p) => velas[p.i].time);
   const dinamico = anyTf || tf === '1h';   // con "alerta en cualquier temporalidad" la dinamica corre en la TF actual
   if (dinamico) {
-    /* La estrategia 1 cachea un GIRO AL ALZA desde una tendencia BAJISTA: solo se ARMA con una
-       linea BAJISTA (que el precio rompera hacia arriba). Una vez armada (o editada a mano), la
-       linea se CONGELA: NO se vuelve a interpretar, porque si se ajustara el precio nunca la
-       romperia. Con linea alcista no hay escenario (dormido). */
-    let congelada = S1.linea && S1.tfLinea === tf && (S1.linea.manual || S1.linea.m < 0) && S1.fase !== 'leyendo';
+    /* Cambio de tendencia BIDIRECCIONAL: una linea BAJISTA arma el giro al ALZA (el precio la
+       rompe hacia arriba -> CALL) y una linea ALCISTA arma el giro a la BAJA (el precio la rompe
+       hacia abajo -> PUT). Una vez armada (o editada a mano), la linea se CONGELA: NO se vuelve a
+       interpretar, porque si se ajustara el precio nunca la romperia. */
+    let congelada = S1.linea && S1.tfLinea === tf && (S1.linea.manual || S1.linea.m !== 0) && S1.fase !== 'leyendo';
     // Pero una linea bajista ARMADA (fase 'linea', aun sin romper en regla) que el precio ya dejo
     // muy ATRAS (la rompio hace rato y se fue para arriba: queda a "kilometros" por DEBAJO del precio)
     // NO es una resistencia por delante: esta vieja. Se SUELTA para re-leer la tendencia ACTUAL, en
     // vez de quedar fija "detectando el pasado". Una MANUAL o una en pleno giro (rotura/confirmada/
     // valida) NO se suelta: ahi el procedimiento esta en curso.
-    if (congelada && S1.linea && !S1.linea.manual && S1.linea.m < 0 && S1.fase === 'linea') {
-      const iA0 = idxDe(velas, S1.linea.tA), nn0 = velas.length;
+    if (congelada && S1.linea && !S1.linea.manual && S1.linea.m !== 0 && S1.fase === 'linea') {
+      const iA0 = idxDe(velas, S1.linea.tA), nn0 = velas.length, bajaL = S1.linea.m < 0;
       if (iA0 >= 0) {
         const lv0 = S1.linea.pA + S1.linea.m * ((nn0 - 1) - iA0);
         const lejos = Math.max((S1._atr || 0) * 5, Math.abs(velas[nn0 - 1].close) * 0.01);
-        if (velas[nn0 - 1].close > lv0 + lejos) congelada = false;   // el precio se fue muy por encima: vieja, re-leer
+        // vieja si el precio dejo la linea MUY atras en el sentido de la ruptura (alza: muy por
+        // encima de la resistencia; baja: muy por debajo del soporte): se suelta para re-leer.
+        if (bajaL ? velas[nn0 - 1].close > lv0 + lejos : velas[nn0 - 1].close < lv0 - lejos) congelada = false;
       }
     }
     if (congelada) { /* linea fija: el procedimiento corre sobre ella, el precio la rompe */ }
@@ -240,13 +265,16 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
          dia (_usadoHasta===0) NO se descarta: ahi un precio por encima de la linea puede ser un giro
          recien ocurrido que el usuario acaba de abrir, y el detonante lo caza. Una linea ya congelada
          se rompe con normalidad (gap incluido): en esa rotura manda "congelada" y este bloque no corre. */
-      const nn = velas.length, lvN = linea.pA + linea.m * ((nn - 1) - iA), cN = velas[nn - 1].close;
+      const nn = velas.length, lvN = linea.pA + linea.m * ((nn - 1) - iA), cN = velas[nn - 1].close, bajaN = linea.m < 0;
       const bandN = (S1._bandP > 0) ? S1._bandP : Math.max((S1._atr || 0) * 0.5, Math.abs(cN) * 0.0008);
-      if (linea.m < 0 && (S1._usadoHasta || 0) > 0 && cN > lvN + bandN) {
+      // tras consumir una señal, una linea valida debe estar POR DELANTE del precio en su sentido
+      // (resistencia por encima para el alza; soporte por debajo para la baja). Si quedo del otro
+      // lado, es vieja: se suelta y se sigue leyendo.
+      if (linea.m !== 0 && (S1._usadoHasta || 0) > 0 && (bajaN ? cN > lvN + bandN : cN < lvN - bandN)) {
         S1.linea = null; S1.tfLinea = tf; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false; S1.fase = 'leyendo';
       } else {
         S1.linea = linea; S1.tfLinea = tf; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false;
-        S1.fase = (linea.m < 0) ? 'linea' : 'sinSetup';     // bajista = armada; alcista = sin escenario
+        S1.fase = (linea.m !== 0) ? 'linea' : 'sinSetup';     // bajista = giro al alza; alcista = giro a la baja; ambas arman
         S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; traza();
       }
     }
@@ -310,7 +338,9 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
   if (!S1.linea || !dinamico || S1.tfLinea !== tf || !velas.length || !ma20) return S1.fase;
   // La estrategia 1 SOLO se arma con linea BAJISTA (giro al alza desde una bajada). Con linea
   // alcista no hay escenario: dormido, no hay ruptura ni confirmacion ni long.
-  if (S1.linea.m >= 0) { if (S1.fase !== 'sinSetup') { S1.fase = 'sinSetup'; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; } return S1.fase; }
+  // Linea PLANA -> sin escenario. BAJISTA (m<0) -> giro al ALZA (CALL); ALCISTA (m>0) -> giro a la BAJA (PUT).
+  if (S1.linea.m === 0) { if (S1.fase !== 'sinSetup') { S1.fase = 'sinSetup'; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; } return S1.fase; }
+  const baja = S1.linea.m > 0;
   const n = velas.length, iA = idxDe(velas, S1.linea.tA); if (iA < 0) return S1.fase;
   /* ── RE-ARMAR: la estrategia NUNCA se queda enfrascada. Una confirmacion ya cumplida se limpia
      cuando (a) el precio cerro de vuelta por DEBAJO de la media con claridad (la jugada al alza se
@@ -327,7 +357,7 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
     const margen = (S1._bandP > 0) ? S1._bandP : Math.max((S1._atr || 0) * 0.25, 1e-9);
     const ev = S1.confirm.ev != null ? S1.confirm.ev : S1.confirm.i;
     let maduro = false;
-    for (let i = ev + 1; i < n; i++) { const mi = mm(i); if (mi != null && velas[i].close < mi - margen) { maduro = true; break; } }
+    for (let i = ev + 1; i < n; i++) { const mi = mm(i); if (mi != null && (baja ? velas[i].close > mi + margen : velas[i].close < mi - margen)) { maduro = true; break; } }
     if (!(maduro || ((n - 1) - ev) >= 12)) return false;
     S1._usadoHasta = Math.max(S1._usadoHasta || 0, ev);
     S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1.nuevo = null; S1._directo = false;
@@ -354,13 +384,12 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
        sobre la que el precio se quedo por encima NO vuelve a dispararse (no hubo transicion: la
        vela anterior ya estaba arriba), asi la estrategia no se queda enfrascada repitiendo una
        ruptura vieja ya consumida. */
-    const encima = (i) => { const lv = s1Valor(velas, i); return lv != null && velas[i].close > lv + tol; };
-    let prevEncima = (desde - 1 >= 0) ? encima(desde - 1) : false;   // relacion de la vela anterior al escaneo (false si no hay)
+    const cruzado = (i) => { const lv = s1Valor(velas, i); if (lv == null) return null; return baja ? velas[i].close < lv - tol : velas[i].close > lv + tol; };
+    let prev = (desde - 1 >= 0) ? (cruzado(desde - 1) || false) : false;   // relacion de la vela anterior (false si no hay)
     for (let i = desde; i < n; i++) {
-      const lv = s1Valor(velas, i); if (lv == null) continue; const c = velas[i];
-      const arriba = c.close > lv + tol;
-      if (arriba && prevEncima === false) { S1.nuevo = 'alcista'; S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
-      prevEncima = arriba;
+      const cr = cruzado(i); if (cr == null) continue; const c = velas[i], lv = s1Valor(velas, i);
+      if (cr && prev === false) { S1.nuevo = baja ? 'bajista' : 'alcista'; S1.rotura = { time: c.time, price: lv, i, at: performance.now() }; S1.fase = 'rotura'; break; }
+      prev = cr;
     }
   }
   if (S1.rotura) {
@@ -373,11 +402,12 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
     let best = -1, nivel = null;
     for (let i = Math.max(S1.rotura.i - 14, 1, (S1._usadoHasta || 0) + 1); i < n; i++) {
       const c = velas[i], mi = m(i); if (mi == null) continue;
-      if (!(c.close > c.open && c.close > mi)) continue;
-      /* Cruce real y RECIENTE: esta vela abre o pincha por debajo de la media, o alguna de las dos
-         anteriores cerro por debajo (el cruce pudo darse en una vela roja y confirmarse en la verde). */
-      let cruza = c.open <= mi || c.low <= mi;
-      for (let j = i - 1; j >= Math.max(1, i - 2) && !cruza; j--) { const mj = m(j); if (mj != null && velas[j].close <= mj) cruza = true; }
+      // al alza: vela VERDE que cierra por ENCIMA de la media 20; a la baja: vela ROJA que cierra por DEBAJO.
+      if (!(baja ? (c.close < c.open && c.close < mi) : (c.close > c.open && c.close > mi))) continue;
+      /* Cruce real y RECIENTE: esta vela abre o pincha del lado contrario de la media, o alguna de
+         las dos anteriores cerro del lado contrario (el cruce pudo darse una vela antes). */
+      let cruza = baja ? (c.open >= mi || c.high >= mi) : (c.open <= mi || c.low <= mi);
+      for (let j = i - 1; j >= Math.max(1, i - 2) && !cruza; j--) { const mj = m(j); if (mj != null && (baja ? velas[j].close >= mj : velas[j].close <= mj)) cruza = true; }
       if (!cruza) continue;
       best = i; nivel = mi;
     }
@@ -395,7 +425,7 @@ export function s1Evaluar(velas, ma20, tf, anyTf) {
         S1.confirmAt = Math.max(tC, tR);
         S1.card.pos = null; S1.card.min = false; S1.card.anim = null;
       } else { Object.assign(S1.confirm, { i: best, high: c.high, low: c.low, live, nivel, evNivel, ev: Math.max(best, iR), hace: (n - 1) - Math.max(best, iR), haceR: (n - 1) - iR }); if (live) S1.confirmAt = Math.min(S1.confirmAt, ahora); }
-      if (anyTf) { S1.fase = 'valida'; S1._directo = true; S1.nuevo = 'alcista'; const e = velas[best]; S1.entrada = { time: e.time, high: e.high, low: e.low, price: e.close }; }
+      if (anyTf) { S1.fase = 'valida'; S1._directo = true; S1.nuevo = baja ? 'bajista' : 'alcista'; const e = velas[best]; S1.entrada = { time: e.time, high: e.high, low: e.low, price: e.close }; }
       else { S1.fase = 'confirmada'; S1._directo = false; }
     }
   }
@@ -678,7 +708,12 @@ function redondeado(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lin
 /* ── El analista: coherente con lo que se ve. Dice que hacer, cuantas condiciones faltan
    (sin nombrarlas) y en que punto del procedimiento va. */
 export function s1Mensaje(sym) {
-  const alz = S1.nuevo === 'alcista', lado = (S1.nuevo == null || alz) ? 'call' : 'put', pos = alz ? 'LONG' : 'SHORT';
+  // ACCIONES = opciones: CALL al alza (long), PUT a la baja (short). Se explica en lenguaje llano
+  // para quien no es experto. `baja` dirige el texto en espejo segun el sentido detectado.
+  const baja = S1.nuevo === 'bajista', lado = baja ? 'put' : 'call', pos = baja ? 'SHORT' : 'LONG', opt = baja ? 'PUT' : 'CALL';
+  const dirEn = baja ? 'down' : 'up', dirEs = baja ? 'a la baja' : 'al alza';
+  const glEn = baja ? 'a PUT (it profits if the stock falls)' : 'a CALL (it profits if the stock rises)';
+  const glEs = baja ? 'un PUT (gana si la acción baja)' : 'un CALL (gana si la acción sube)';
   // Recencia (sin revelar nada): cuantas velas de 1h hace que se completo. "en vivo" / "ahora" / "hace N velas".
   const hc = S1.confirm ? (S1.confirm.hace || 0) : 0, viva = S1.confirm && S1.confirm.live;
   const recEn = viva ? 'on the candle forming right now' : (hc <= 1 ? 'just now' : `${hc} candles ago`);
@@ -688,20 +723,18 @@ export function s1Mensaje(sym) {
   // hora" sola, que se leia como "espera una hora".
   const tfD = (S1.tfLinea || '1h').toUpperCase();
   const M = {
-    leyendo:       { escena: 'vigilar', prox: .15, t: ['Reading the tape', 'Leyendo el precio'], x: [`Give me a moment to read ${sym} on the ${tfD} timeframe.`, `Dame un momento para leer ${sym} en la temporalidad de ${tfD}.`], d: ['Hold on.', 'Espera.'] },
-    sinSetup:      { escena: 'vigilar', prox: .08, t: ['Uptrend here · no setup', 'Tendencia alcista · sin escenario'], x: [`${sym} is trending up here, so there is no setup. Strategy 1 catches a turn UP from a DOWNTREND: it arms when a bearish trend line forms and price breaks it upward. I will draw the bearish line and tell you the moment it sets up.`, `${sym} está en tendencia alcista aquí, así que no hay escenario. La estrategia 1 cachea un giro AL ALZA desde una BAJADA: se arma cuando se forma una línea bajista y el precio la rompe hacia arriba. Trazaré la línea bajista y te aviso en cuanto se arme.`], d: ['Wait for a bearish line to form.', 'Espera a que se forme una línea bajista.'] },
-    linea:         { escena: 'vigilar', prox: .25, t: [`${tfD} · 2 conditions to go`, `${tfD} · faltan 2 condiciones`], x: [`We are mid procedure on ${sym}. Two conditions on the ${tfD} timeframe still have to show up before this is anything. I will tell you as each one lands. Probability 25%.`, `Estamos a mitad del procedimiento en ${sym}. Faltan dos condiciones en la temporalidad de ${tfD} antes de que esto sea algo. Te aviso según caiga cada una. Probabilidad 25%.`], d: ['Wait. Nothing to do yet.', 'Espera. Nada que hacer todavía.'] },
-    rotura:        { escena: 'cerca', prox: .5, t: [`${tfD} · 1 condition to go`, `${tfD} · falta 1 condición`], x: [`First trigger on ${sym}. One condition left on the ${tfD} timeframe; it is not an entry yet. Probability 50%.`, `Primer detonante en ${sym}. Falta una condición en la temporalidad de ${tfD}; aún no es entrada. Probabilidad 50%.`], d: ['Stay sharp. Do not act yet.', 'Atento. No actúes todavía.'] },
+    leyendo:       { escena: 'vigilar', prox: .12, t: ['No valid entry now', 'Sin entrada válida ahora'], x: [`No entry worth taking on ${sym} (${tfD}) right now. The moment a setup forms I will give you the exact level and the side, CALL or PUT.`, `Ahora mismo no hay entrada que valga la pena en ${sym} (${tfD}). En cuanto se arme un escenario te doy el nivel exacto y el lado, CALL o PUT.`], d: ['Stay out for now.', 'Mantente fuera por ahora.'] },
+    sinSetup:      { escena: 'vigilar', prox: .08, t: ['No trend to trade yet', 'Sin tendencia que operar aún'], x: [`${sym} has no clear trend here, so there is nothing to trade. This play catches the REVERSAL of a trend, up or down, so I will wait for one to set up and tell you the side.`, `${sym} no tiene una tendencia clara aquí, así que no hay nada que operar. Esta jugada caza el GIRO de una tendencia, al alza o a la baja, así que espero a que se forme una y te digo el lado.`], d: ['Wait for a trend to form.', 'Espera a que se forme una tendencia.'] },
+    linea:         { escena: 'vigilar', prox: .25, t: [`${tfD} · ${dirEn} turn forming`, `${tfD} · giro ${dirEs} formándose`], x: [`A turn ${dirEn} is setting up on ${sym} (${tfD}), pointing to a ${opt}. Not an entry yet — a couple of conditions still have to land. I will tell you as each one does. ~25%.`, `Se está formando un giro ${dirEs} en ${sym} (${tfD}), apuntando a un ${opt}. Aún no es entrada: faltan un par de condiciones. Te aviso según caiga cada una. ~25%.`], d: ['Wait. Nothing to do yet.', 'Espera. Nada que hacer aún.'] },
+    rotura:        { escena: 'cerca', prox: .5, t: [`${tfD} · 1 condition to go`, `${tfD} · falta 1 condición`], x: [`First trigger on ${sym} (${tfD}): the turn ${dirEn} is underway. One condition left; it is not an entry yet. Get ready for a ${opt}. ~50%.`, `Primer detonante en ${sym} (${tfD}): el giro ${dirEs} está en marcha. Falta una condición; aún no es entrada. Prepárate para un ${opt}. ~50%.`], d: ['Stay sharp. Do not act yet.', 'Atento. No actúes todavía.'] },
     confirmada:    { escena: 'listo', prox: .8,
-      t: [viva ? `${tfD} complete · forming right now` : (hc <= 1 ? `${tfD} complete · last step on 15m` : `${tfD} complete · fired ${hc} candles ago`),
-          viva ? `${tfD} completa · se está formando ahora` : (hc <= 1 ? `${tfD} completa · último paso en 15m` : `${tfD} completa · ocurrió hace ${hc} velas`)],
-      x: [`Every condition on the ${tfD} timeframe is met on ${sym} (${recEn}), exactly as you see on the chart. It still holds. One step left: switch to 15m and validate it there.`,
-          `Todas las condiciones de la temporalidad de ${tfD} están cumplidas en ${sym} (${recEs}), tal como lo ves en la gráfica. Aún se sostiene. Falta un paso: cambia a 15m y valídalo allí.`],
+      t: [viva ? `${tfD} set · forming right now` : (hc <= 1 ? `${tfD} set · last step on 15m` : `${tfD} set · ${hc} candles ago`),
+          viva ? `${tfD} listo · se forma ahora` : (hc <= 1 ? `${tfD} listo · último paso en 15m` : `${tfD} listo · hace ${hc} velas`)],
+      x: [`Everything on the ${tfD} timeframe is set on ${sym} (${recEn}) for a ${opt}, exactly as you see it. One step left: switch to 15m and validate it there. If it holds, that is your ${opt} (${pos}).`,
+          `Todo en ${tfD} está listo en ${sym} (${recEs}) para un ${opt}, tal como lo ves. Falta un paso: cambia a 15m y valídalo allí. Si aguanta, es tu ${opt} (${pos}).`],
       d: ['Switch to 15m now.', 'Cambia a 15m ahora.'] },
-    noCorresponde: { escena: 'vigilar', prox: .55, t: ['15m does not line up yet', '15m no corresponde aún'], x: [`The 1h timeframe is done, but 15m on ${sym} does not line up with it yet. Do not force it; wait for 15m to agree.`, `La temporalidad de 1h está hecha, pero 15m en ${sym} todavía no corresponde. No lo fuerces; espera a que 15m coincida.`], d: ['Wait for 15m to agree.', 'Espera a que 15m coincida.'] },
-    valida:        S1._directo
-      ? { escena: 'entra', prox: 1, t: [`Validated on ${(S1.tfLinea || '').toUpperCase()} · ${pos}`, `Validado en ${(S1.tfLinea || '').toUpperCase()} · ${pos}`], x: [`Every condition is met on ${sym} here on ${(S1.tfLinea || '').toUpperCase()}: a bearish line broken upward, the 20 MA crossed and a bullish confirmation candle. This is your ${pos}: take the ${lado} now.`, `Todas las condiciones están cumplidas en ${sym} aquí en ${(S1.tfLinea || '').toUpperCase()}: línea bajista rota hacia arriba, media 20 cruzada y vela de confirmación alcista. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
-      : { escena: 'entra', prox: 1, t: [`Validated · ${pos}`, `Validado · ${pos}`], x: [`15m lines up with the hour on ${sym}. Every condition is met. This is your ${pos}: take the ${lado} now.`, `15m corresponde con la hora en ${sym}. Todas las condiciones están cumplidas. Este es tu ${pos}: toma el ${lado} ahora.`], d: ['Take the position now.', 'Toma la posición ahora.'] }
+    noCorresponde: { escena: 'vigilar', prox: .55, t: ['15m does not agree yet', '15m no corresponde aún'], x: [`The hour is done on ${sym}, but 15m does not agree with the ${dirEn} move yet. Do not force it; wait for 15m to confirm.`, `La hora está hecha en ${sym}, pero 15m aún no acompaña el movimiento ${dirEs}. No lo fuerces; espera a que 15m confirme.`], d: ['Wait for 15m to agree.', 'Espera a que 15m coincida.'] },
+    valida:        { escena: 'entra', prox: 1, t: [`Validated · ${opt} ${pos}`, `Validado · ${opt} ${pos}`], x: [`This is it on ${sym}: every condition is met for a ${opt} (${pos}). Take the ${opt} now — that is ${glEn}.`, `Es el momento en ${sym}: todas las condiciones se cumplen para un ${opt} (${pos}). Toma el ${opt} ahora: es ${glEs}.`], d: [`Take the ${opt} now.`, `Toma el ${opt} ahora.`] }
   };
   // fuera de la hora sin confirmacion: el procedimiento vive en 1h, se le dice sin revelar nada mas.
   // Si el usuario eligio OTRA temporalidad, ademas se avisa de la ruptura de la media 20 AHI,

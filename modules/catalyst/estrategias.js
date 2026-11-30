@@ -1,75 +1,50 @@
-/* estrategias.js — Las 6 estrategias de Catalyst.
+/* estrategias.js — Las estrategias de Catalyst (SIN numerar: solo por nombre).
  *
  * Fuente: las diapositivas del colega (análisis en TC2000, opciones put/call
  * sobre acciones de EE.UU.). Cada estrategia se CARGA de a una en el gráfico:
  * se muestra solo esa, con su temporalidad, sus indicadores y su checklist.
  *
+ * "Cambio de tendencia" es UNA sola estrategia BIDIRECCIONAL: el mismo procedimiento
+ * caza el giro AL ALZA (CALL) y el giro A LA BAJA (PUT). No se separan en dos.
+ *
  * Indicadores que usa el colega (notas generales):
  *   - Medias 20 y 40  -> tendencia de CORTO plazo (20>40 alcista, 40>20 bajista)
  *   - Medias 100 y 200 -> tendencia de LARGO plazo (100>200 alcista, 200>100 bajista)
- *   - Se miran en 1h y Diario; marcan posible rebote en el punto medio (media 20).
  *   - Bollinger en 15min para operar; en 1h/Diario para ver volatilidad y rebote/ruptura.
  *
- * Cada paso lleva `clave` para que el motor de alertas (alertas.js) pueda, más
- * adelante, evaluar cuáles ya se cumplen y avisar cuando la entrada está CERCA.
- *
- * `lado`: 'call' (apuesta al alza) | 'put' (apuesta a la baja).
+ * `lado`: 'call' (al alza) | 'put' (a la baja). En "Cambio de tendencia" el sentido real
+ * lo decide el motor en vivo según la tendencia que rompe (puede ser CALL o PUT).
  * `tfs`: temporalidades que intervienen, en orden de lectura.
  * `tfEntrada`: dónde se confirma y se toma la entrada.
  */
 
 export const ESTRATEGIAS = [
-  /* ──────────── 1 · CAMBIO DE TENDENCIA AL ALZA (CALL) ────────────
-     (Reconstruida como espejo de la bajista: en las diapositivas venía citada
-     como "la anterior" pero no estaba la foto. Marcada abajo para revisarla.) */
+  /* ──────────── CAMBIO DE TENDENCIA (CALL al alza · PUT a la baja) ────────────
+     Estrategia BIDIRECCIONAL: un mismo procedimiento, en espejo, para los dos sentidos. */
   {
     id: 'cambio-alza',
-    n: 1,
     grupo: 'Cambio de tendencia',
-    nombre: 'Cambio de tendencia al alza',
-    corto: 'Turn Up',
+    nombre: 'Cambio de tendencia',
+    corto: 'Trend Shift',
     lado: 'call',
     tfs: ['1h', '15m'],
     tfEntrada: '1h',
     base: 'Bollinger · temporalidad Hora',
-    revisar: true, // ⚠ reconstruida como espejo; confirmar con la diapositiva real
-    resumen: 'El precio venía bajando, rompe su línea de tendencia bajista y la media de 20 con vela alcista, y en 15min ya se ve totalmente alcista.',
+    resumen: 'El precio venía en una tendencia, rompe su línea de tendencia y la media de 20 con una vela de confirmación del nuevo sentido, y en 15min ya se ve totalmente en la nueva dirección. Al alza → CALL; a la baja → PUT.',
     pasos: [
-      { clave: 'linea', t: 'Trazar una línea de tendencia que bordee levemente por ENCIMA la mayor cantidad de puntos posibles de la tendencia bajista.' },
+      { clave: 'linea', t: 'Trazar una línea de tendencia que bordee levemente la tendencia previa (por ENCIMA de los máximos si es bajista, por DEBAJO de los mínimos si es alcista), tocando la mayor cantidad de puntos posibles.' },
       { clave: 'ruptura', t: 'Que el precio rompa esa línea de tendencia (puede ocurrir durante el día o en forma de salto).' },
-      { clave: 'media20', t: 'Que el precio rompa la media móvil de 20 periodos en esa temporalidad y cierre con una vela de confirmación alcista.' },
-      { clave: 'tf15', t: 'Cambiar a 15 minutos: la tendencia debe mostrarse totalmente alcista.' },
-      { clave: 'entrada', t: 'Con todo cumplido, tomar una posición en CALL.' }
+      { clave: 'media20', t: 'Que el precio rompa la media móvil de 20 periodos en esa temporalidad y cierre con una vela de confirmación en el nuevo sentido (verde al alza, roja a la baja).' },
+      { clave: 'tf15', t: 'Cambiar a 15 minutos: la tendencia debe mostrarse totalmente en la nueva dirección.' },
+      { clave: 'entrada', t: 'Con todo cumplido, tomar la posición: CALL si el giro es al alza, PUT si es a la baja.' }
     ]
   },
 
-  /* ──────────── 2 · CAMBIO DE TENDENCIA A LA BAJA (PUT) ──────────── */
-  {
-    id: 'cambio-baja',
-    n: 2,
-    grupo: 'Cambio de tendencia',
-    nombre: 'Cambio de tendencia a la baja',
-    corto: 'Turn Down',
-    lado: 'put',
-    tfs: ['1h', '15m'],
-    tfEntrada: '1h',
-    base: 'Bollinger · temporalidad Hora',
-    resumen: 'El precio venía subiendo, rompe su línea de tendencia alcista y la media de 20 con vela bajista, y en 15min ya se ve totalmente bajista.',
-    pasos: [
-      { clave: 'linea', t: 'Trazar una línea de tendencia que bordee levemente por DEBAJO la mayor cantidad de puntos posibles de la tendencia alcista.' },
-      { clave: 'ruptura', t: 'Que el precio rompa esa línea de tendencia (puede ocurrir durante el día o en forma de salto).' },
-      { clave: 'media20', t: 'Que el precio rompa la media móvil de 20 periodos en esa temporalidad y cierre con una vela de confirmación bajista.' },
-      { clave: 'tf15', t: 'Cambiar a 15 minutos: la tendencia debe mostrarse totalmente bajista.' },
-      { clave: 'entrada', t: 'Con todo cumplido, tomar una posición en PUT.' }
-    ]
-  },
-
-  /* ──────────── 3 · EFECTO IMÁN, TENDENCIA ALCISTA (PUT) ────────────
+  /* ──────────── EFECTO IMÁN, TENDENCIA ALCISTA (PUT) ────────────
      Tendencia alcista pero sobre-extendida: el precio se aleja tanto de la
      media que "el imán" lo jala de vuelta -> se compran PUT. */
   {
     id: 'iman-alza',
-    n: 3,
     grupo: 'Efecto imán',
     nombre: 'Efecto imán, tendencia alcista',
     corto: 'Overshoot',
@@ -86,10 +61,9 @@ export const ESTRATEGIAS = [
     ]
   },
 
-  /* ──────────── 4 · EFECTO IMÁN, TENDENCIA BAJISTA (CALL) ──────────── */
+  /* ──────────── EFECTO IMÁN, TENDENCIA BAJISTA (CALL) ──────────── */
   {
     id: 'iman-baja',
-    n: 4,
     grupo: 'Efecto imán',
     nombre: 'Efecto imán, tendencia bajista',
     corto: 'Oversell',
@@ -106,10 +80,9 @@ export const ESTRATEGIAS = [
     ]
   },
 
-  /* ──────────── 5 · REBOTE EN PUNTO MEDIO, TENDENCIA AL ALZA (CALL) ──────────── */
+  /* ──────────── REBOTE EN PUNTO MEDIO, TENDENCIA AL ALZA (CALL) ──────────── */
   {
     id: 'rebote-alza',
-    n: 5,
     grupo: 'Rebote en punto medio',
     nombre: 'Rebote en punto medio, al alza',
     corto: 'Bounce',
@@ -127,10 +100,9 @@ export const ESTRATEGIAS = [
     ]
   },
 
-  /* ──────────── 6 · REBOTE EN PUNTO MEDIO, TENDENCIA A LA BAJA (PUT) ──────────── */
+  /* ──────────── REBOTE EN PUNTO MEDIO, TENDENCIA A LA BAJA (PUT) ──────────── */
   {
     id: 'rebote-baja',
-    n: 6,
     grupo: 'Rebote en punto medio',
     nombre: 'Rebote en punto medio, a la baja',
     corto: 'Rejection',
