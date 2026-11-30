@@ -26,6 +26,22 @@ const COLN=[6,5,4,3];
 const LIB=new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib(){ return window.LightweightCharts?Promise.resolve(window.LightweightCharts):new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=LIB; s.onload=()=>res(window.LightweightCharts); s.onerror=rej; document.head.appendChild(s); }); }
 let LC=null, mChart=null, mSeries=null, mTF='4h', mCoin=null, mKl=[], mVP=null, mRO=null, mRAF=0, mStream=null, mMenuDoc=null, mSR=[], mVPon=false;
+let mEDispC=null, mEDispH=null, mEDispL=null, mETarget=null, mERaf=0;   // easing de la vela en formación (fluidez tipo Footprint)
+/* La vela en formación crece con fluidez: el valor mostrado persigue al real con
+   easing cada frame, en vez de saltar. No toca los datos reales. */
+function easeVelaOB(){
+  if(mERaf)return;
+  const paso=()=>{ mERaf=0; const c=mETarget; if(!c||!mSeries)return;
+    const k=0.25;
+    mEDispC+=(c.close-mEDispC)*k; mEDispH+=(c.high-mEDispH)*k; mEDispL+=(c.low-mEDispL)*k;
+    const h=Math.max(mEDispH,c.open,mEDispC), l=Math.min(mEDispL,c.open,mEDispC);
+    try{ mSeries.update({ time:c.time, open:c.open, high:h, low:l, close:mEDispC }); }catch(_){}
+    const rng=Math.abs(c.high-c.low)||Math.abs(c.close)*1e-4||1;
+    if((Math.abs(c.close-mEDispC)+Math.abs(c.high-mEDispH)+Math.abs(c.low-mEDispL))/rng>1.5e-3){ mERaf=requestAnimationFrame(paso); }
+    else{ mEDispC=c.close; mEDispH=c.high; mEDispL=c.low; try{ mSeries.update({ time:c.time, open:c.open, high:c.high, low:c.low, close:c.close }); }catch(_){} }
+  };
+  mERaf=requestAnimationFrame(paso);
+}
 let mDepthStream=null, mHeat=[], mHeatMax=1, mMode='vp';   // heatmap de profundidad tipo Bookmap (modal)
 let _od=null, _ordZonas=[];   // nucleo compartido de Set Position / alertas (clic derecho), igual que los demas servicios de analisis
 function onModalDepth(d){ if(!d||!d.bids.length||!d.asks.length)return;
@@ -1245,6 +1261,7 @@ function cerrarDetalle(){ try{ if(mRO)mRO.disconnect(); }catch(_){} mRO=null;
   try{ if(mDepthStream)mDepthStream.cerrar(); }catch(_){} mDepthStream=null; mHeat=[]; mMode='vp';
   if(mMenuDoc){ document.removeEventListener('click',mMenuDoc); mMenuDoc=null; }
   try{ if(mChart)mChart.remove(); }catch(_){} mChart=mSeries=null; mVP=null; mKl=[]; mCoin=null; mSR=[]; _ordZonas=[];
+  if(mERaf){ try{ cancelAnimationFrame(mERaf); }catch(_){} mERaf=0; } mETarget=null; mEDispC=null;
   const w=document.getElementById('ob-mwrap'); if(w)w.remove();
   if(ov&&cv&&!RAF&&!paused){ last=performance.now(); RAF=requestAnimationFrame(frame); } }   // reanuda el radar al cerrar el modal
 /* ===== Selector de moneda del modal: MISMO que Liquidity Pools =====
@@ -1386,6 +1403,7 @@ function cablearOrden(host){
 async function cargarChart(){ if(!mSeries||!mCoin)return;
   const sym=mCoin.symbol, tf=mTF;   // identidad de ESTA carga: si cambian moneda/TF durante el await, se descarta (no pinta velas de una selección vieja)
   const kl=await D.velas(sym,tf,240); if(!kl.length||!mSeries||!mCoin||mCoin.symbol!==sym||mTF!==tf)return; mKl=kl; mSeries.setData(kl);
+  mEDispC=null; mETarget=null; if(mERaf){ cancelAnimationFrame(mERaf); mERaf=0; }   // reinicia el easing al cargar/cambiar
   // cambio 24h real (independiente de la temporalidad) para el header, al abrir o cambiar de moneda
   try{ const hrs={'1m':1/60,'3m':.05,'5m':1/12,'15m':.25,'30m':.5,'1h':1,'2h':2,'4h':4,'6h':6,'12h':12,'1d':24,'1w':168}[mTF]||4;
     const back=Math.max(1,Math.round(24/hrs)), ref=kl[Math.max(0,kl.length-1-back)], lastc=kl[kl.length-1].close;
@@ -1402,9 +1420,14 @@ async function cargarChart(){ if(!mSeries||!mCoin)return;
   sentimiento(kl);
   // velas EN VIVO: la vela en formación se actualiza en cada tick (fluido, como Footprint Pro)
   if(mStream){ try{ mStream.cerrar(); }catch(_){} mStream=null; }
+  if(mERaf){ try{ cancelAnimationFrame(mERaf); }catch(_){} mERaf=0; }
   try{ mStream=streamVelas(sym,tf,k=>{ if(!mSeries||mTF!==tf||!mCoin||mCoin.symbol!==sym)return;
-    try{ mSeries.update({ time:Math.floor(k.t/1000), open:+k.o, high:+k.h, low:+k.l, close:+k.c }); }catch(_){}
-    const pr=document.getElementById('ob-mpr'); if(pr)pr.textContent='$'+fmtP(+k.c); }); }catch(_){}
+    const c={ time:Math.floor(k.t/1000), open:+k.o, high:+k.h, low:+k.l, close:+k.c }; if(!(c.close>0))return;
+    const nueva = !mETarget || c.time > mETarget.time;
+    if(nueva){ mEDispC=c.open; mEDispH=c.open; mEDispL=c.open; }
+    else if(mEDispC==null){ mEDispC=c.close; mEDispH=c.high; mEDispL=c.low; }
+    mETarget=c; easeVelaOB();
+    const pr=document.getElementById('ob-mpr'); if(pr)pr.textContent='$'+fmtP(c.close); }); }catch(_){}
 }
 // Paleta de calor por escalones (misma lógica que el mapa de Liquidity Pools):
 // azul = poco volumen, verde = medio, amarillo = alto, naranja/rojo = los muros de liquidez.
