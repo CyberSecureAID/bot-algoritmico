@@ -1314,6 +1314,7 @@ export async function abrirMuros() {
       <div class="mu-cuerpo m-graf" id="mu-cuerpo">
         <div class="mu-graf" id="mu-graf">
           <canvas class="mu-cv" id="mu-cv"></canvas>
+          <canvas class="mu-cross" id="mu-cross"></canvas>
           <div class="mu-esperando" id="mu-esperando">
             <div class="mu-spin"></div>
             <b>Reading the order book</b>
@@ -2247,36 +2248,10 @@ function dibujar() {
   } else { M._posAuto = null; M._posSig = null; }
   pintarGuiaSVG();
 
-  /* ── CROSSHAIR: cruz + precio del cursor en el eje ── */
-  if (M._cursor && M._cursor.x < x1 && M._cursor.y < y1 && M._cursor.x > 0 && M._cursor.y > 0) {
-    const cx = M._cursor.x, cy = M._cursor.y;
-    const pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
-    g.save();
-    g.strokeStyle = M.tema === 'claro' ? 'rgba(176,138,40,.6)' : 'rgba(201,168,75,.45)';
-    g.lineWidth = 1; g.setLineDash([4, 4]);
-    g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();          // vertical
-    g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke();          // horizontal
-    g.restore(); g.setLineDash([]);
-    // tachuela de precio del cursor en el eje
-    g.fillStyle = M.tema === 'claro' ? '#2a323d' : '#e8ecf2';
-    redondeado(g, x1 + 2, cy - 9, mDer - 5, 18, 4); g.fill();
-    g.fillStyle = M.tema === 'claro' ? '#eef2f7' : '#0b0e12';
-    g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left';
-    g.fillText(fmt(pCur), x1 + 7, cy + 3.5);
-    // tachuela de la hora del cursor abajo
-    const idx = Math.floor(cx / paso);
-    if (idx >= 0 && idx < vis.length) {
-      const d = new Date(vis[idx].t * 1000);
-      const ht = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-      g.font = 'bold 9px ui-monospace,monospace';
-      const hw = g.measureText(ht).width + 12;
-      g.fillStyle = M.tema === 'claro' ? '#2a323d' : '#e8ecf2';
-      redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
-      g.fillStyle = M.tema === 'claro' ? '#eef2f7' : '#0b0e12'; g.textAlign = 'center';
-      g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5);
-      g.textAlign = 'left';
-    }
-  }
+  /* ── CROSSHAIR: va en su PROPIA capa (mu-cross) para que siga al cursor SIN lag,
+     sin esperar a que se redibuje el mapa de calor (pesado). Aqui solo se guarda
+     la geometria que la cruz necesita; el trazo lo hace dibujarCruz(). ── */
+  M._cruzGeo = { x1, y1, pMin, pMax, paso, mDer, vis, tema: M.tema };
 
   /* ── Tooltip de LIQUIDEZ REAL del periodo (encima de todo, al pulsar "Liq") ── */
   if (M._zonaTip && M._zonaTip.zona) {
@@ -2315,6 +2290,43 @@ function dibujar() {
 
   /* Barra de herramientas compartida: geometría de ESTA gráfica. */
   if (_barra && M._geo) _barra.redibujar({ W, H, x1: xVelas, y1, pMin, pMax, Y, ancho, paso: M._geo.paso, fin }, M.velas, _par);
+  try { dibujarCruz(); } catch (_) {}
+}
+/* Dibuja SOLO la cruz del cursor en su capa ligera (mu-cross). Es barata, asi que
+   corre en cada mousemove y sigue al cursor al instante, sin el mapa de calor. */
+function dibujarCruz() {
+  const cc = $('mu-cross'), cvm = $('mu-cv'), G = M._cruzGeo; if (!cc || !cvm) return;
+  const W = cvm.clientWidth, H = cvm.clientHeight; if (!W || !H) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cc.width !== Math.round(W * dpr)) { cc.width = Math.round(W * dpr); cc.height = Math.round(H * dpr); cc.style.width = W + 'px'; cc.style.height = H + 'px'; }
+  const g = cc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const C = M._cursor; if (!C || !G) return;
+  const x1 = G.x1, y1 = G.y1, pMin = G.pMin, pMax = G.pMax, paso = G.paso, mDer = G.mDer, vis = G.vis, tema = G.tema;
+  if (!(C.x < x1 && C.y < y1 && C.x > 0 && C.y > 0)) return;
+  const cx = C.x, cy = C.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
+  g.save();
+  g.strokeStyle = tema === 'claro' ? 'rgba(176,138,40,.6)' : 'rgba(201,168,75,.45)';
+  g.lineWidth = 1; g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
+  g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke();
+  g.restore(); g.setLineDash([]);
+  g.fillStyle = tema === 'claro' ? '#2a323d' : '#e8ecf2';
+  redondeado(g, x1 + 2, cy - 9, mDer - 5, 18, 4); g.fill();
+  g.fillStyle = tema === 'claro' ? '#eef2f7' : '#0b0e12';
+  g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left';
+  g.fillText(fmt(pCur), x1 + 7, cy + 3.5);
+  const idx = Math.floor(cx / paso);
+  if (vis && idx >= 0 && idx < vis.length) {
+    const d = new Date(vis[idx].t * 1000);
+    const ht = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    g.font = 'bold 9px ui-monospace,monospace';
+    const hw = g.measureText(ht).width + 12;
+    g.fillStyle = tema === 'claro' ? '#2a323d' : '#e8ecf2';
+    redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
+    g.fillStyle = tema === 'claro' ? '#eef2f7' : '#0b0e12'; g.textAlign = 'center';
+    g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5);
+    g.textAlign = 'left';
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2532,7 +2544,8 @@ function engancharGestos(cv) {
     M._cursor = { x: lx, y: ly };
     const cur = cursorHerramienta(lx, ly);
     cv.style.cursor = cur || (enEscalaM(lx) ? 'ns-resize' : (enEjeXM(lx, ly) ? 'ew-resize' : 'crosshair'));
-    dibujar();
+    dibujarCruz();        // la cruz sigue al cursor al instante (capa propia)
+    muDibujarVivo();      // el mapa de calor y los hover se refrescan throttled (rAF)
   });
   /* orden.js registra DESPUÉS su propio mousemove sobre el canvas y repone
      'crosshair', comiéndose la manito. Este handler a nivel window corre en la
@@ -2551,7 +2564,7 @@ function engancharGestos(cv) {
     const cur = cursorHerramienta(lx, ly) || (enEscalaM(lx) ? 'ns-resize' : (enEjeXM(lx, ly) ? 'ew-resize' : ''));
     if (cur) cvv.style.cursor = cur;
   });
-  cv.addEventListener('mouseleave', () => { if (M._cursor) { M._cursor = null; cv.style.cursor = 'default'; dibujar(); } });
+  cv.addEventListener('mouseleave', () => { if (M._cursor) { M._cursor = null; cv.style.cursor = 'default'; dibujarCruz(); muDibujarVivo(); } });
 
   cv.addEventListener('dblclick', () => {
     M.ancho = window.innerWidth < 760 ? 65 : 100; M.desplaz = 0; M.zoomY = 1; M.offsetY = 0;
@@ -3398,6 +3411,7 @@ function estilos() {
   #mu-overlay .mu-cuerpo{flex:1;min-height:0;display:flex}
   #mu-overlay .mu-graf{flex:1;min-width:0;position:relative;background:#080b10}
   #mu-overlay .mu-cv{display:block}
+  #mu-overlay .mu-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
   /* El logo, corrido a la derecha: en la izquierda tapaba la columna
      de precios. */
   #mu-overlay .mu-marca{position:absolute;left:56px;bottom:30px;height:38px;width:auto;opacity:.75;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.95))}

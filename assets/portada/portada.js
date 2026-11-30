@@ -118,7 +118,7 @@ const PUERTAS = {
   market:  async () => (await import(J + 'market.js?v=126')).abrirMarket(),
   liq:     async () => (await import(J + 'liquidity.js?v=132')).abrirLiquidity(),
   pools:   async () => (await import(J + 'liquidity.js?v=132')).abrirPools(),
-  heat:    async () => (await import(J + 'muros.js?v=134')).abrirMuros(),
+  heat:    async () => (await import(J + 'muros.js?v=135')).abrirMuros(),
   levels:  async () => (await import(J + 'niveles.js?v=128')).abrirNiveles(),
   tools:   async (tid) => (await import(J + 'tools.js?v=129')).abrirTools(tid),
   academy: async () => { location.href = '/modules/academy/academy'; },
@@ -127,7 +127,7 @@ const PUERTAS = {
   analisis: async () => {
     const w = await wallet();
     const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=126');
-    const m = await import(new URL('modules/analysis/analisis.js?v=142', document.baseURI).href);
+    const m = await import(new URL('modules/analysis/analisis.js?v=143', document.baseURI).href);
     await m.abrirAnalisis('hero', w, ethers);
   }
 };
