@@ -211,16 +211,36 @@ function conectarStream() {
   _streamKey = key;
   try { _stream = streamVelas(p.s, _tf, onKline); } catch (_) { _stream = null; }
 }
+/* FLUIDEZ de la vela en formación (como Footprints): el valor mostrado persigue
+   al real con easing cada frame, en vez de saltar. No toca C.velas. */
+function easeVelaCy() {
+  if (C._eRaf) return;
+  const paso = () => {
+    C._eRaf = null;
+    const c = C._eTarget; if (!c || !C.serie) return;
+    const k = 0.25;
+    C._eDispC += (c.close - C._eDispC) * k; C._eDispH += (c.high - C._eDispH) * k; C._eDispL += (c.low - C._eDispL) * k;
+    const h = Math.max(C._eDispH, c.open, C._eDispC), l = Math.min(C._eDispL, c.open, C._eDispC);
+    try { C.serie.update({ time: c.time, open: c.open, high: h, low: l, close: C._eDispC }); } catch (_) {}
+    const rng = Math.abs(c.high - c.low) || Math.abs(c.close) * 1e-4 || 1;
+    if ((Math.abs(c.close - C._eDispC) + Math.abs(c.high - C._eDispH) + Math.abs(c.low - C._eDispL)) / rng > 1.5e-3) C._eRaf = requestAnimationFrame(paso);
+    else { C._eDispC = c.close; C._eDispH = c.high; C._eDispL = c.low; try { C.serie.update(c); } catch (_) {} }
+  };
+  C._eRaf = requestAnimationFrame(paso);
+}
 function onKline(k) {
   if (!k || !C.velas.length || !C.serie) return;
   const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
   if (!(c.close > 0)) return;
   const last = C.velas[C.velas.length - 1];
+  let nueva = false;
   if (c.time === last.time) C.velas[C.velas.length - 1] = c;
-  else if (c.time > last.time) C.velas.push(c);
+  else if (c.time > last.time) { C.velas.push(c); nueva = true; }
   else return;
   C.precio = c.close;
-  try { C.serie.update(c); } catch (_) {}
+  if (nueva) { C._eDispC = c.open; C._eDispH = c.open; C._eDispL = c.open; }
+  else if (C._eDispC == null) { C._eDispC = c.close; C._eDispH = c.high; C._eDispL = c.low; }
+  C._eTarget = c; easeVelaCy();
   pintarPrecio(); dibujarFx();
 }
 
@@ -294,6 +314,7 @@ function cerrar() {
   try { if (_stream) _stream.cerrar(); } catch (_) {} _stream = null; _streamKey = '';
   window.removeEventListener('resize', onResize);
   try { if (C.chart) C.chart.remove(); } catch (_) {} C.chart = null; C.serie = null;
+  if (C._eRaf) { try { cancelAnimationFrame(C._eRaf); } catch (_) {} C._eRaf = null; }
   ['cy-hw-box', 'cy-picker', 'cy-tfmenu', 'cy-img'].forEach((id) => { const e = $(id); if (e) e.remove(); });
   const ov = $('cy-overlay'); if (ov) ov.remove();
   if (window.__ANALISIS_PAGINA__ && !document.getElementById('an-root')) { try { location.href = new URL('/', import.meta.url).href; } catch (_) {} }
@@ -314,6 +335,7 @@ function montarChart() {
   C.scaffT = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   C.scaffB = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   C.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#9ff5c0', wickDownColor: '#ffb0ba', priceLineVisible: true, lastValueVisible: true });
+  C._eDispC = null; C._eTarget = null; if (C._eRaf) { cancelAnimationFrame(C._eRaf); C._eRaf = null; }   // reinicia el easing al reconstruir
   C.fx = $('cy-fx'); C.body = $('cy-graf');
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => dibujarFx());
 }
