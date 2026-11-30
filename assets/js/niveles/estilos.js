@@ -766,11 +766,11 @@ export function estilos() {
     for (; i < zona.length; i++) { if (zona[i] === '{') prof++; else if (zona[i] === '}' && --prof === 0) break; }
     zona = zona.slice(0, k) + zona.slice(i + 1);
   }
-  const TOK = ['.nv-tool', '.nv-tools', '.nv-fly', '.nv-topbar', '.nv-tb-', '.nv-pop', '.nv-pc', '.nv-pf', '.nv-fl', '.nv-txt-in', '.nv-goma', '.nv-tools-tab'];
+  const TOK = ['.nv-tool', '.nv-tools', '.nv-fly', '.nv-topbar', '.nv-tb-', '.nv-pop', '.nv-pc', '.nv-pf', '.nv-fl', '.nv-pm', '.nv-txt-in', '.nv-goma', '.nv-tools-tab'];
   const copia = [];
   zona.replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, cuerpo) => {
     const sl = sel.trim();
-    if (sl.indexOf('#nv-overlay') === 0 && TOK.some((t) => sl.indexOf(t) >= 0) && sl.indexOf('.nv-pm') < 0) {
+    if (sl.indexOf('#nv-overlay') === 0 && TOK.some((t) => sl.indexOf(t) >= 0) && sl.indexOf('.nv-pm-') < 0) {
       copia.push(sl.split(',').map((x) => x.trim().replace(/^#nv-overlay/, '.nv-host')).join(',') + '{' + cuerpo + '}');
     }
     return m;
