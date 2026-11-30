@@ -21,7 +21,7 @@
  *   atr  = ATR de la ventana
  *   ctx  = { cont15:bool, nuevo:'alcista'|'bajista'|null } estado de la máquina compartida
  */
-import { lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=1';
+import { lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=2';
 
 /* ── ANCLAR ATRÁS (afinado para cripto): busca hasta ~260 velas atrás el pico/valle alineado
    con la trayectoria para abrazarlo y darle más fuerza a la línea (el "punto bajo de más a la

@@ -13,7 +13,7 @@
  *   segundaLinea(velas, tipoPrimaria)   -> { tipo, m, b, pts } | null   (direccion OPUESTA, multi-toque)
  *   dibujarTrendPlus(g, W, H, ctx)       -> dibuja la segunda linea (banda + toques + luz + animacion)
  */
-import { lineaDireccion, lineaRegresion, relevante, tendenciaDominante } from './deteccion.js?v=1';
+import { lineaDireccion, lineaRegresion, relevante, tendenciaDominante } from './deteccion.js?v=2';
 
 const VERDE = '43,245,158', ROJO = '255,77,110';
 const aMotor = (v) => v.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close }));
