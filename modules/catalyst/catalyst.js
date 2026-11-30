@@ -21,7 +21,6 @@ s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detecci�
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=15';
-import { enviarSenal } from './correo.js?v=5';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
@@ -116,7 +115,6 @@ export async function abrirCatalyst() {
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
         <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
         <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
-        <button class="cat-ico" id="cat-gear" title="Alert email">${IC.gear}</button>
         <button class="cat-ico" id="cat-anytf" title="Long/Short alert on any timeframe">${IC.bell}</button>
       </div>
     </div>
@@ -137,7 +135,6 @@ export async function abrirCatalyst() {
     </div>`;
   document.body.appendChild(ov);
   $('cat-back').onclick = cerrar;
-  $('cat-gear').onclick = ajustes;
   $('cat-anytf').onclick = menuAnyTf;
   refrescarAnyTf();
   $('cat-anbtn').onclick = () => { if (S.ovOpen) { S.ovOpen = false; S.anOpen = true; } else { S.anOpen = !S.anOpen; } refrescarOv(); pintarAnalista(); };
@@ -1047,16 +1044,6 @@ function empujarFeed() {
   S.lastKey = key; S.seq++;
   S.feed.unshift({ seq: S.seq, ts: hhmm(), ...m });
   S.feed = S.feed.slice(0, 4);
-  // correo: hora cumplida (ir a 15m) y entrada validada; una sola vez por señal
-  if (esS1() && (m.escena === 'listo' || m.escena === 'entra') && S1.confirm) {
-    const px = m.entrada && m.entrada.price != null ? m.entrada.price : (S.velas.length ? S.velas[S.velas.length - 1].close : 0);
-    const hE = (d) => { let h = d.getHours(); const mm = ('0' + d.getMinutes()).slice(-2), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${mm} ${ap}`; };
-    let elang = 'en'; try { elang = localStorage.getItem('catalyst_email_lang') || S.lang || 'en'; } catch (_) {}
-    enviarSenal({ sym: S.activo.s, nombre: S.activo.n, estr: e.corto || e.nombre, lado: e.lado, tf: S.tf, escena: m.escena, precio: Number(px).toFixed(2), clave: S1.confirm.time + ':' + S1.confirm.evT,
-      live: !!S1.confirm.live, cierraEn: S1.confirm.live ? Math.max(0, ((S1.confirm.evT || S1.confirm.time) + 3600) * 1000 - Date.now()) : 0,
-      hace: S1.confirm.hace || 0, lang: elang,
-      horaEntrada: m.entrada ? hE(new Date(m.entrada.time * 1000)) : '' }).catch(() => {});
-  }
 }
 
 function pintarAnalista() {
@@ -1304,35 +1291,6 @@ function menuAnyTf() {
   const r = $('cat-anytf').getBoundingClientRect(); m.style.right = (window.innerWidth - r.right) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   $('cat-atf-row').onclick = (e) => { e.stopPropagation(); const nv = !anyTfOn(); try { localStorage.setItem('catalyst_any_tf', nv ? '1' : '0'); } catch (_) {} $('cat-atf-row').classList.toggle('on', nv); refrescarAnyTf(); cargar(); };
   setTimeout(() => document.addEventListener('click', function cl(ev) { const sel = $('cat-anytf'); if (!m.contains(ev.target) && sel && !sel.contains(ev.target)) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
-}
-function ajustes() {
-  if ($('cat-set')) return;
-  const g = (k) => { try { return (localStorage.getItem(k) || '').replace(/"/g, '&quot;'); } catch (_) { return ''; } };
-  const lang = (() => { try { return localStorage.getItem('catalyst_email_lang') || S.lang || 'en'; } catch (_) { return 'en'; } })();
-  const b = document.createElement('div'); b.id = 'cat-set';
-  b.innerHTML = `
-    <div class="cat-set-card" role="dialog" aria-modal="true">
-      <button class="cat-set-x" id="cat-set-x" aria-label="Close">${IC.close}</button>
-      <h3>Email alerts</h3>
-      <p class="cat-set-note">Get alerts in your own inbox when a setup is close or completes. Catalyst uses a free Web3Forms key that delivers to the inbox you register with it. No key, no emails are sent.</p>
-      <label>Web3Forms access key<input id="cat-set-key" type="text" value="${g('catalyst_w3f_key')}" placeholder="paste your free access key"></label>
-      <label>Your email<input id="cat-set-mail" type="email" value="${g('catalyst_email')}" placeholder="you@email.com"></label>
-      <div class="cat-set-lang"><span>Language of the email</span>
-        <div class="cat-set-seg" id="cat-set-lang">
-          <button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">English</button>
-          <button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">Español</button>
-        </div>
-      </div>
-      <button class="cat-set-go" id="cat-set-go">Save</button>
-      <p class="cat-set-foot">Get a free key at web3forms.com in under a minute (no card): it ties the alerts to your own inbox. Alerts fire while Catalyst is open in your browser, and everything stays on this device.</p>
-    </div>`;
-  document.body.appendChild(b);
-  let langSel = lang;
-  b.querySelectorAll('#cat-set-lang button').forEach((btn) => btn.onclick = () => { langSel = btn.getAttribute('data-l'); b.querySelectorAll('#cat-set-lang button').forEach((x) => x.classList.toggle('on', x === btn)); });
-  const cerrarS = () => b.remove();
-  $('cat-set-x').onclick = cerrarS;
-  b.addEventListener('click', (e) => { if (e.target === b) cerrarS(); });
-  $('cat-set-go').onclick = () => { try { localStorage.setItem('catalyst_w3f_key', $('cat-set-key').value.trim()); localStorage.setItem('catalyst_email', $('cat-set-mail').value.trim()); localStorage.setItem('catalyst_email_lang', langSel); } catch (_) {} cerrarS(); };
 }
 
 /* ───────── estilos ───────── */
