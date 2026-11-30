@@ -360,7 +360,7 @@ function pintarFx() {
   fondoBollinger(g, W);            // relleno entre las bandas (transparente por defecto)
   cometas(g, W);                   // iluminacion que recorre los indicadores (copia del VWAP Pro)
   cierreVivo(g);                   // halo que late en el cierre de la vela viva
-  diaMaxMin(g, W, x1);             // maximo y minimo del dia (activable desde la ventana BB)
+  diaMaxMin(g, W, H);              // maximo y minimo del DIA LOCAL (activable desde la ventana BB)
   if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20);   // MISMA línea de tendencia (animada, editable) para acciones Y cripto
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
   const c = S._pinConn;
@@ -429,34 +429,65 @@ function pasoSenal(g, W, H) {
    suave (cola de 150px) recorre cada linea visible de izquierda a derecha, con halo, cada
    una con su periodo y desfase, en la capa fx encima del chart. Asi todo se ve vivo. */
 const LUZ = { ma20: ['255,236,170', 2.6, 12, 3600, 0], ma40: ['190,225,255', 2.2, 9, 4100, 900], ma100: ['215,205,255', 2.2, 9, 4600, 1700], ma200: ['255,215,232', 2.2, 9, 5000, 2600], bbA: ['205,222,245', 1.6, 7, 4300, 1500], bbB: ['205,222,245', 1.6, 7, 4300, 3000], trend: ['255,236,170', 1.8, 8, 3900, 600] };
-/* Máximo y mínimo del DÍA (activable desde la ventana BB). Dos líneas punteadas gris claro con
-   su etiqueta de precio al extremo (como la cruceta) y un latido de iluminación. Se dibuja aquí,
-   en el canvas fx, para no tocar las series del chart. */
-function diaMaxMin(g, W, x1) {
-  const v = S.velas; if (!S.bbCfg || !S.bbCfg.diaHL || !v || !v.length || !S.serie) return;
-  const DIA = 86400, n = v.length, dLast = Math.floor(v[n - 1].time / DIA);
-  let hi = -Infinity, lo = Infinity;
-  for (let i = n - 1; i >= 0; i--) { if (Math.floor(v[i].time / DIA) !== dLast) break; if (v[i].high > hi) hi = v[i].high; if (v[i].low < lo) lo = v[i].low; }
+/* Colores "tornasol" iridiscentes de la etiqueta Premium de Análisis (modules/analysis). */
+const TORNA = ['#f6d98f', '#f0b2de', '#bfa6f2', '#8ec8ff', '#7af0d2'];
+function gradTorna(g, x0, y0, x1b, y1b, off) {
+  let grad; try { grad = g.createLinearGradient(x0, y0, x1b, y1b); } catch (_) { return '#f6d98f'; }
+  const N = TORNA.length, o = ((off % 1) + 1) % 1;
+  for (let s = 0; s <= 8; s++) { const p = s / 8, idx = ((Math.floor((p + o) * N) % N) + N) % N; grad.addColorStop(p, TORNA[idx]); }
+  return grad;
+}
+/* Máximo y mínimo del DÍA LOCAL (el que ve el usuario en el eje). Antes se agrupaba por día UTC
+   (time/86400): cerca de la medianoche UTC el intradía solo cubría 1-2 velas = "hace 1 vela" falso.
+   Ahora: día LOCAL, y se ancla la etiqueta a la VELA del extremo con una línea punteada VERTICAL
+   hasta un puntico en el extremo (arriba del máximo H, abajo del mínimo L). Un latido de luz sube/
+   baja del puntico a la etiqueta y, al llegar, la etiqueta brilla con el MISMO tornasol Premium.
+   La H (precio más alto) y la L (precio más bajo) quedan siempre claras. */
+function diaMaxMin(g, W, H) {
+  const v = S.velas; if (!S.bbCfg || !S.bbCfg.diaHL || !v || !v.length || !S.serie || !S.chart) return;
+  const dk = (t) => { const d = new Date(t * 1000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const n = v.length, dLast = dk(v[n - 1].time);
+  let hi = -Infinity, lo = Infinity, iHi = n - 1, iLo = n - 1;
+  for (let i = n - 1; i >= 0; i--) { if (dk(v[i].time) !== dLast) break; if (v[i].high > hi) { hi = v[i].high; iHi = i; } if (v[i].low < lo) { lo = v[i].low; iLo = i; } }
   if (!(hi > -Infinity) || !(lo < Infinity)) return;
-  const pulso = 0.55 + 0.45 * Math.abs(Math.sin(performance.now() / 650));
-  const linea = (price, etq) => {
-    let y = null; try { y = S.serie.priceToCoordinate(price); } catch (_) {} if (y == null) return;
+  let ts; try { ts = S.chart.timeScale(); } catch (_) { return; }
+  const now = performance.now();
+  const dec = (p) => { const a = Math.abs(p); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; };
+  const marca = (price, idx, etq, arriba) => {
+    let x, yP; try { x = ts.timeToCoordinate(v[idx].time); yP = S.serie.priceToCoordinate(price); } catch (_) { return; }
+    if (x == null || yP == null) return;
+    const txt = price.toLocaleString('en-US', { minimumFractionDigits: dec(price), maximumFractionDigits: dec(price) });
     g.save();
-    g.strokeStyle = 'rgba(206,212,220,.8)'; g.lineWidth = 1; g.setLineDash([2, 4]);
-    g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]);
-    g.font = '600 11px "IBM Plex Mono",monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    const txt = price.toFixed(2), eg = g.measureText(etq + ' ').width, pw = g.measureText(txt).width + eg + 12, ph = 17;
-    const bx = Math.max(0, x1 - pw - 2), by = y - ph / 2;
-    g.shadowColor = 'rgba(206,212,220,' + (.55 * pulso) + ')'; g.shadowBlur = 11 * pulso;
-    g.fillStyle = 'rgba(30,36,44,.97)';
-    if (g.roundRect) { g.beginPath(); g.roundRect(bx, by, pw, ph, 5); g.fill(); } else g.fillRect(bx, by, pw, ph);
-    g.shadowBlur = 0;
-    g.fillStyle = 'rgba(176,184,194,.95)'; g.fillText(etq, bx + 6, y + .5);
-    g.fillStyle = '#e8ecf1'; g.fillText(txt, bx + 6 + eg, y + .5);
+    g.font = '800 11px "IBM Plex Mono",monospace';
+    const tw = g.measureText(txt).width, dotR = 7.5, padL = 7, gap = 5, padR = 9, ph = 21, pw = padL + dotR * 2 + gap + tw + padR, GAP = 30;
+    let lx = Math.max(3, Math.min(W - pw - 3, x - pw / 2));
+    let ly = arriba ? (yP - GAP - ph) : (yP + GAP);
+    ly = Math.max(3, Math.min(H - ph - 3, ly));
+    const labEdgeY = arriba ? (ly + ph) : ly;
+    // 1) línea punteada VERTICAL de la etiqueta al extremo de la vela
+    g.strokeStyle = 'rgba(210,218,228,.5)'; g.lineWidth = 1.1; g.setLineDash([2, 4]);
+    g.beginPath(); g.moveTo(x, labEdgeY); g.lineTo(x, yP); g.stroke(); g.setLineDash([]);
+    // 2) puntico en el extremo de la vela
+    g.save(); g.shadowColor = 'rgba(234,241,255,.9)'; g.shadowBlur = 7; g.fillStyle = '#eaf1ff'; g.beginPath(); g.arc(x, yP, 2.6, 0, 6.2832); g.fill(); g.restore();
+    // 3) latido: del puntico hacia la etiqueta; "llega" (0..1) crece al acercarse a la etiqueta
+    const DUR = 1500, t = (now % DUR) / DUR, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const py = yP + (labEdgeY - yP) * e, llega = Math.max(0, (e - .7) / .3);
+    g.save(); g.shadowColor = 'rgba(180,200,255,.95)'; g.shadowBlur = 10; g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.arc(x, py, 2.3, 0, 6.2832); g.fill(); g.restore();
+    // 4) etiqueta: fondo oscuro + halo tornasol que crece cuando llega el latido
+    redondeado(g, lx, ly, pw, ph, 7); g.save(); g.shadowColor = 'rgba(150,130,230,' + (.5 * llega).toFixed(3) + ')'; g.shadowBlur = 16 * llega; g.fillStyle = 'rgba(13,18,25,.97)'; g.fill(); g.restore();
+    // borde tornasol (más vivo al llegar el latido)
+    g.save(); redondeado(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = gradTorna(g, lx, ly, lx + pw, ly + ph, now / 2600); g.lineWidth = 1.6; g.globalAlpha = 0.35 + 0.65 * llega; g.stroke(); g.restore();
+    // circulito tornasol con la letra H/L (SIEMPRE visible)
+    const cx = lx + padL + dotR, cy = ly + ph / 2;
+    g.beginPath(); g.arc(cx, cy, dotR, 0, 6.2832); g.fillStyle = gradTorna(g, cx - dotR, cy - dotR, cx + dotR, cy + dotR, now / 2200); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .8; g.beginPath(); g.arc(cx, cy, dotR, 0, 6.2832); g.stroke();
+    g.fillStyle = '#12161d'; g.font = '900 11px "Saira Condensed","IBM Plex Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(etq, cx, cy + .5);
+    // precio
+    g.fillStyle = '#e8ecf1'; g.font = '800 11px "IBM Plex Mono",monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, cx + dotR + gap, cy + .5);
     g.restore();
   };
-  linea(hi, 'H');
-  linea(lo, 'L');
+  marca(hi, iHi, 'H', true);
+  marca(lo, iLo, 'L', false);
 }
 function cometas(g, W) {
   if (!S._lin || !S.chart || !S.serie) return;
