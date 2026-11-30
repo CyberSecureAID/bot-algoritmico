@@ -1865,7 +1865,11 @@ function modalImg(cv, fname, titulo) {
 }
 
 /* ── Utilidades ── */
-function decimales(p) { p = Math.abs(+p || 0); if (p >= 1000) return 2; if (p >= 1) return 2; if (p >= 0.01) return 4; if (p >= 0.0001) return 6; return 8; }
+/* Decimales segun la magnitud. Para precios de 4+ cifras (BTC ~59009, ETH ~1637)
+   NO se muestran decimales: "59,010" / "1,638" en vez de "59,009.75" / "1,637.99".
+   Asi el precio no se alarga de mas en la cabecera del panel y deja de empujar los
+   botones de la derecha (full screen quedaba cortado en BTC y ETH, no en SOL/BNB). */
+function decimales(p) { p = Math.abs(+p || 0); if (p >= 1000) return 0; if (p >= 1) return 2; if (p >= 0.01) return 4; if (p >= 0.0001) return 6; return 8; }
 function fmtNum(p) { const d = decimales(p); return Number(p).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
 const _MESES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function fmtFecha(t) { try { const d = new Date(t * 1000); const p = (n) => (n < 10 ? '0' + n : '' + n); return p(d.getDate()) + ' ' + _MESES[d.getMonth()] + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); } catch (_) { return ''; } }
