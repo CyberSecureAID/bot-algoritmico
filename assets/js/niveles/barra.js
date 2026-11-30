@@ -21,7 +21,7 @@
 
 import { N } from './estado.js?v=1';
 import { gestos } from './interaccion.js?v=11';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=5';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=6';
 import { estilos } from './estilos.js?v=3';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
