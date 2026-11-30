@@ -20,7 +20,7 @@ import { estilos } from './estilos.js?v=17';
 import * as D from './datos.js?v=6';
 import { leerVWAP } from './vwap-analista.js?v=4';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=1';   // monedas SVG para divisas (EUR €, GBP £)
-import { montarCapaInd } from '../indicadores/capa.js?v=6';
+import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=6';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=12';
