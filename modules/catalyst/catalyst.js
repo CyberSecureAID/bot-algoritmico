@@ -12,13 +12,13 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=3';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=30';
-import { mensajeCripto } from './analista-cripto.js?v=1';
-import { mensajeAcciones } from './analista-acciones.js?v=1';
-import { detectarLineaCripto } from './linea-cripto.js?v=3';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=31';
+import { mensajeCripto } from './analista-cripto.js?v=2';
+import { mensajeAcciones } from './analista-acciones.js?v=2';
+import { detectarLineaCripto } from './linea-cripto.js?v=4';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
-import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=2';
-import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=3';
+import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=3';
+import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=4';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -139,7 +139,7 @@ export async function abrirCatalyst() {
   document.body.appendChild(ov);
   $('cat-back').onclick = cerrar;
   $('cat-anytf').onclick = menuAnyTf;
-  $('cat-tplus').onclick = () => { S.trendPlus = !S.trendPlus; S._tpKey = null; $('cat-tplus').classList.toggle('on', S.trendPlus); };
+  $('cat-tplus').onclick = () => { S.trendPlus = !S.trendPlus; S._tpKey = null; if (S.trendPlus) S._tpGen = (S._tpGen || 0) + 1; $('cat-tplus').classList.toggle('on', S.trendPlus); };
   refrescarAnyTf();
   $('cat-anbtn').onclick = () => { if (S.ovOpen) { S.ovOpen = false; S.anOpen = true; } else { S.anOpen = !S.anOpen; } refrescarOv(); pintarAnalista(); };
   $('cat-ovbtn').onclick = () => { S.ovOpen = !S.ovOpen; if (S.ovOpen) { S.anOpen = true; refrescarOv(); cargarOpciones(); } else { refrescarOv(); } pintarAnalista(); };
@@ -389,7 +389,7 @@ function pintarFx() {
     if (S.trendPlus && S.velas && S.velas.length) {
       const _tpT = (S1.linea && S1.linea.tipo) || null, _tpK = S.velas[S.velas.length - 1].time + ':' + _tpT + ':' + (S.activo && S.activo.s);
       if (_tpK !== S._tpKey) { S._tpKey = _tpK; S._tpLinea = segundaLinea(S.velas, _tpT); }
-      if (S._tpLinea) dibujarTrendPlus(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart, linea: S._tpLinea, now: performance.now(), x1 });
+      if (S._tpLinea) dibujarTrendPlus(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart, linea: S._tpLinea, now: performance.now(), x1, sym: S.activo && S.activo.s, gen: S._tpGen || 0 });
     }
   } catch (e) { console.error('[cat] trend-plus', e); }   // segunda opinion de linea (modulo), no toca la principal
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
@@ -578,6 +578,10 @@ function pintarFuente() {
 }
 async function cargar(soft) {
   const sp = $('cat-spin'); if (sp && !soft) sp.style.display = 'grid';
+  // Trend+ es una ACCION puntual sobre la vista actual, no un modo que se queda activado: al cambiar
+  // de activo o temporalidad (carga dura) se APAGA y se limpia, asi nunca arrastra una linea vieja
+  // (indices de otro activo) ni se "bloquea". El usuario lo vuelve a tocar en la vista nueva si quiere.
+  if (!soft && S.trendPlus) { S.trendPlus = false; S._tpLinea = null; S._tpKey = null; const _tb = $('cat-tplus'); if (_tb) _tb.classList.remove('on'); }
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
     const { velas } = await D.velas(S.activo.par || S.activo.s, S.tf, 500, S.activo.cripto);
@@ -1363,7 +1367,7 @@ function estilos() {
   #cat-indmenu .cat-igear{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:0 0 auto;color:#6b7684;cursor:pointer;border-radius:6px}
   #cat-indmenu .cat-igear svg{width:14px;height:14px}
   #cat-indmenu .cat-igear:hover{color:#E8B84B;background:rgba(255,255,255,.07)}
-  .cat-msg-vwap{display:flex;gap:7px;align-items:baseline;margin:5px 0 2px;padding:6px 8px;background:rgba(138,180,255,.08);border-left:2px solid rgba(138,180,255,.6);border-radius:5px}
+  .cat-msg-vwap{display:flex;gap:7px;align-items:baseline;margin:9px 0 10px;padding:7px 9px;background:rgba(138,180,255,.08);border-left:2px solid rgba(138,180,255,.6);border-radius:5px}
   .cat-msg-vwap b{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.06em;color:#8ab4ff;flex:0 0 auto}
   .cat-msg-vwap span{font-size:11.5px;color:#c4ccd4;line-height:1.35}
   #cat-indmenu .cat-ihdr{font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:13.5px;color:#eaecef;padding:5px 8px 3px}
