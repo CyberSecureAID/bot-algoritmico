@@ -25,6 +25,7 @@ import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
 import { montarBarra } from './niveles/barra.js?v=6';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=2';   // indicadores de Multichart (overlays + oscilador)
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
 const $ = (id) => document.getElementById(id);
@@ -115,7 +116,7 @@ function onKlineMu(k) {
   else if (c.t > last.t) { M.velas.push(c); }                      // nueva vela
   else return;                                                     // vieja → ignorar
   muDibujarVivo();                                                 // repinta la vela en vivo (1/frame)
-  if (k.x === true && _traerMu) { try { _traerMu(); } catch (_) {} }   // al CERRAR: análisis inmediato (zonas/estructuras)
+  if (k.x === true) { if (_traerMu) try { _traerMu(); } catch (_) {} if (M._capa) try { M._capa.recalc(); } catch (_) {} }   // al CERRAR: análisis inmediato (zonas/estructuras) + indicadores
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1299,6 +1300,7 @@ export async function abrirMuros() {
           <button class="mu-ico" id="mu-cal" title="Economic calendar">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg>
           </button>
+          <button class="mu-ico mu-indbtn" id="mu-ind" data-ind title="Indicators">I</button>
           <button class="mu-ico" id="mu-foto" title="Share image">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
           </button>
@@ -1853,6 +1855,8 @@ function dibujar() {
        _barra.redibujar). N.seccion aísla sus dibujos de las demás secciones. */
     N.seccion = 'heat';
     _barra = montarBarra(zona);
+    // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
+    try { M._capa = montarCapaCanvas({ body: zona, el: document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.vol })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-9, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1 }; } }); } catch (_) { M._capa = null; }
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
     import('./orden.js?v=137').then((od) => {
       od.conectar({
