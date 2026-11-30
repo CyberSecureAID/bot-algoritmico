@@ -1,91 +1,132 @@
 /* trend-plus.js: SEGUNDA OPINION de linea de tendencia. MODULO INDEPENDIENTE.
  *
- * Dibuja sobre el canvas fx una segunda linea de tendencia en la direccion OPUESTA a la principal,
- * con el mismo espiritu de deteccion (envolvente sobre los pivotes recientes + que quede relevante,
- * cerca del precio), SIN tocar la linea principal ni su maquina de estados. Es solo visual: una
- * opinion alternativa que el usuario pide con el boton Trend+. catalyst.js envuelve la llamada en
- * try/catch, asi que un fallo aqui jamas congela la grafica.
+ * Cuando ya hay una linea principal (o una tendencia dominante), este modulo traza la linea de la
+ * direccion OPUESTA, con el MISMO lenguaje visual de la principal: banda tenue, dos bordes, central
+ * punteada y una LUZ FLUIDA que la recorre. No es una "linea sola": es la otra frontera de la
+ * estructura (si la principal es el soporte que sube, esta es la resistencia; y al reves), en el
+ * color contrario, para que se lea como una opinion alternativa.
+ *
+ * Es solo visual: NO toca la linea principal ni su maquina de estados. catalyst.js envuelve la
+ * llamada en try/catch, asi que un fallo aqui jamas congela la grafica.
+ *
+ * Deteccion robusta: una envolvente de minimos cuadrados sobre los pivotes del lado opuesto,
+ * anclada al extremo reciente y desplazada lo justo para envolver. Sale SIEMPRE que exista un
+ * escenario opuesto discernible, tanto en ACCIONES como en cripto; no se fuerza si no lo hay.
  *
  * Exports:
- *   segundaLinea(velas, tipoPrimaria)   -> { tipo, m, b, pts } | null   (direccion OPUESTA a la principal)
- *   dibujarTrendPlus(g, W, H, ctx)       -> dibuja la segunda linea (discontinua, con su color y chip)
+ *   segundaLinea(velas, tipoPrimaria)      -> { tipo, m, b, iA, pts } | null   (direccion OPUESTA)
+ *   dibujarTrendPlus(g, W, H, ctx)          -> dibuja la segunda linea (banda + bordes + luz)
  */
 
 const VERDE = '43,245,158', ROJO = '255,77,110';
 
-function redondeado(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
-
-/* Envolvente en una direccion conocida (mismo criterio que la deteccion principal): soporte
-   ascendente (alcista) o resistencia descendente (bajista) que roza el maximo de extremos recientes. */
-function envolvente(v, dir, win) {
-  const n = v.length, i0 = Math.max(0, n - (win || 90)), sop = dir === 'alcista', R = 2, ext = [];
-  for (let i = i0 + R; i <= n - 1; i++) {
-    const tope = Math.min(n - 1, i + R); let es = true;
-    for (let k = i - R; k <= tope; k++) { if (k === i) continue; if (sop ? v[k].low < v[i].low : v[k].high > v[i].high) { es = false; break; } }
-    if (es) ext.push({ i, p: sop ? v[i].low : v[i].high });
+/* Pivotes recientes: minimos locales (soporte) o maximos locales (resistencia), ventana +-R. */
+function pivotes(v, sop, i0, R) {
+  const n = v.length, out = [];
+  for (let i = Math.max(i0, R); i <= n - 1; i++) {
+    const lo = Math.max(0, i - R), hi = Math.min(n - 1, i + R); let es = true;
+    for (let k = lo; k <= hi; k++) { if (k === i) continue; if (sop ? v[k].low < v[i].low : v[k].high > v[i].high) { es = false; break; } }
+    if (es) out.push({ i, p: sop ? v[i].low : v[i].high });
   }
-  const u = v[n - 1]; if (!ext.length || ext[ext.length - 1].i !== n - 1) ext.push({ i: n - 1, p: sop ? u.low : u.high });
-  if (ext.length < 2) return null;
-  const ref = Math.abs(v[n - 1].close) || 1, tolLado = ref * 0.0012, tolToca = ref * 0.0035;
-  let best = null;
-  for (let a = 0; a < ext.length; a++) for (let b = a + 1; b < ext.length; b++) {
-    const m = (ext[b].p - ext[a].p) / ((ext[b].i - ext[a].i) || 1);
-    if (sop ? m <= 0 : m >= 0) continue;
-    const val = (i) => ext[a].p + m * (i - ext[a].i);
-    let ok = true, toca = 0;
-    for (const q of ext) { const d = q.p - val(q.i); if (sop ? d < -tolLado : d > tolLado) { ok = false; break; } if (Math.abs(d) <= tolToca) toca++; }
-    if (!ok) continue;
-    const tramo = ext[b].i - ext[a].i;
-    if (!best || toca > best.toca || (toca === best.toca && tramo > best.tramo)) best = { m, i0: ext[a].i, p0: ext[a].p, toca, tramo };
-  }
-  if (!best || best.toca < 2) return null;
-  const b = best.p0 - best.m * best.i0;
-  return { tipo: dir, m: best.m, b, pts: [{ i: best.i0, p: best.p0 }, { i: n - 1, p: best.m * (n - 1) + b }] };
+  return out;
 }
 
+/* Tendencia dominante reciente (si no hay linea principal de la que tomar el sentido). */
 const dominante = (v) => { const n = v.length, k = Math.min(60, n - 1); return v[n - 1].close >= v[n - 1 - k].close ? 'alcista' : 'bajista'; };
 
-/* Mejor linea en la direccion OPUESTA a la principal (o a la dominante si no hay principal), que
-   quede RELEVANTE (cerca del precio) y que sea una tendencia de verdad (no casi plana). null si no
-   hay un escenario opuesto valido: no se fuerza algo que no se ha dado. */
+/* Envolvente ROBUSTA en una direccion: recta de minimos cuadrados sobre los pivotes de ese lado,
+   anclada al ultimo extremo y desplazada SOLO lo justo para que quede de envolvente (toca el
+   extremo que mas sobresale, el resto del lado correcto). Siempre devuelve recta si hay 2+ pivotes;
+   no exige que los pivotes sean monotonos ni que haya 2 toques exactos. */
+function envolvente(v, dir, win) {
+  const n = v.length, sop = dir === 'alcista', i0 = Math.max(0, n - (win || 70));
+  const P = pivotes(v, sop, i0 + 2, 2);
+  if (P.length < 2) return null;
+  const last = sop ? v[n - 1].low : v[n - 1].high;
+  // pendiente por minimos cuadrados sobre los pivotes + el ultimo extremo (ancla al presente)
+  const Q = P.concat([{ i: n - 1, p: last }]);
+  let sx = 0, sy = 0, sxx = 0, sxy = 0; const m0 = Q.length;
+  for (const q of Q) { sx += q.i; sy += q.p; sxx += q.i * q.i; sxy += q.i * q.p; }
+  const den = (m0 * sxx - sx * sx) || 1, m = (m0 * sxy - sx * sy) / den;
+  // intercepto: ancla en el ultimo extremo; luego desplaza hacia afuera solo lo necesario
+  let b = last - m * (n - 1);
+  for (const q of P) { const line = m * q.i + b; if (sop ? q.p < line : q.p > line) b = q.p - m * q.i; }
+  return { tipo: dir, m, b, iA: P[0].i, pts: P };
+}
+
+/* Mejor segunda linea en la direccion OPUESTA a la principal (o a la dominante si no hay principal),
+   re-anclada cerca del precio. Devuelve algo siempre que exista un escenario opuesto valido; null si
+   no se ha dado (no se inventa). Funciona igual en acciones y en cripto. */
 export function segundaLinea(velas, tipoPrimaria) {
-  const n = velas ? velas.length : 0; if (n < 30) return null;
-  const base = tipoPrimaria || dominante(velas), dir = base === 'alcista' ? 'bajista' : 'alcista';
-  const ref = Math.abs(velas[n - 1].close) || 1, px = velas[n - 1].close, lejos = ref * 0.02;
-  for (const win of [60, 90, 45, 120]) {
-    const L = envolvente(velas, dir, win); if (!L) continue;
-    const sp = L.pts[L.pts.length - 1].i - L.pts[0].i; if (sp < 15) continue;
-    if (Math.abs(L.m) * sp < ref * 0.004) continue;               // casi plana: no es tendencia de verdad
-    if (Math.abs(L.m * (n - 1) + L.b - px) <= lejos) return L;     // relevante: cerca del precio
+  const v = velas, n = v ? v.length : 0; if (n < 30) return null;
+  const base = tipoPrimaria || dominante(v), dir = base === 'alcista' ? 'bajista' : 'alcista';
+  const ref = Math.abs(v[n - 1].close) || 1, px = v[n - 1].close;
+  let atr = 0, c = 0; for (let i = Math.max(1, n - 20); i < n; i++) { atr += Math.abs(v[i].high - v[i].low); c++; } atr = c ? atr / c : ref * 0.01;
+  const pegada = atr * 2;                              // termina pegada al precio (no se dispara)
+  const tol = Math.max(atr * 6, ref * 0.06);           // margen maximo relevante
+  const cand = [];
+  for (const win of [40, 50, 70, 90, 120]) {
+    const L = envolvente(v, dir, win); if (!L) continue;
+    const sp = (n - 1) - L.iA; if (sp < 12) continue;                 // tramo con cuerpo
+    const d = Math.abs(L.m * (n - 1) + L.b - px); if (d > tol) continue;
+    cand.push({ L, sp, d });
   }
-  return null;
+  if (!cand.length) return null;
+  // preferimos las que terminan PEGADAS al precio (abrazan la estructura, no se van por arriba/abajo);
+  // entre esas, la que mas historia recoge (mas fuerza). Si ninguna queda pegada, la menos lejana.
+  const pegadas = cand.filter((x) => x.d <= pegada);
+  if (pegadas.length) { pegadas.sort((a, b) => b.sp - a.sp); return pegadas[0].L; }
+  cand.sort((a, b) => a.d - b.d);
+  return cand[0].L;
+}
+
+/* ── LUZ FLUIDA a lo largo de un tramo (misma cometa que la linea principal / el VWAP Pro). */
+function luzTramo(g, x0, y0, x1, y1, rgb, width, glow, fase) {
+  const len = Math.hypot(x1 - x0, y1 - y0); if (len < 2) return;
+  const per = Math.max(1200, len / 110 * 1000);
+  let h = (((performance.now() + fase) % per) / per);
+  h = h * 1.5 - 0.25;
+  const tail = Math.min(0.9, 160 / len), lead = tail * 0.22;
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  const st = (p, a) => gr.addColorStop(Math.max(0, Math.min(1, p)), `rgba(${rgb},${a.toFixed(3)})`);
+  const ini = h - tail, fin = h + lead;
+  st(0, 0); st(ini, 0); st(h, 0.95); st(fin, 0); st(1, 0);
+  g.save(); g.lineCap = 'round'; g.shadowColor = `rgba(${rgb},.8)`; g.shadowBlur = glow; g.strokeStyle = gr; g.lineWidth = width; g.setLineDash([]);
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore();
 }
 
 export function dibujarTrendPlus(g, W, H, ctx) {
   const v = ctx && ctx.velas, serie = ctx && ctx.serie, chart = ctx && ctx.chart, L = ctx && ctx.linea;
-  if (!g || !v || !v.length || !serie || !chart || !L || !L.pts || L.pts.length < 2) return;
+  if (!g || !v || !v.length || !serie || !chart || !L) return;
   let ts; try { ts = chart.timeScale(); } catch (_) { return; }
-  const now = (ctx && ctx.now) || (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const n = v.length, iA = L.pts[0].i, iB = n - 1;
+  const n = v.length;
   const XI = (i) => { try { const c = ts.logicalToCoordinate(i); return c == null ? null : c; } catch (_) { return null; } };
   const Y = (p) => { try { const c = serie.priceToCoordinate(p); return c == null ? null : c; } catch (_) { return null; } };
-  const xA = XI(iA), xB = XI(iB), yA = Y(L.m * iA + L.b), yB = Y(L.m * iB + L.b);
+  const val = (i) => L.m * i + L.b;
+  const iA = Math.max(0, Math.min(n - 2, L.iA | 0)), iB = n - 1;
+  const xA = XI(iA), xB = XI(iB), yA = Y(val(iA)), yB = Y(val(iB));
   if (xA == null || xB == null || yA == null || yB == null || xB === xA) return;
   const k = (yB - yA) / (xB - xA);
-  const x0 = Math.max(2, xA), y0 = yA + k * (x0 - xA), xE = W, yE = yA + k * (xE - xA);
+  const x1 = (ctx && ctx.x1) || W;
+  const x0 = Math.max(2, xA), y0 = yA + k * (x0 - xA), xE = x1, yE = yA + k * (xE - xA);
+  // ancho de banda en pixeles, derivado de la vela (como la principal), un pelin mas fino
+  let band = 8; try { const h = Math.abs(Y(v[iB].high) - Y(v[iB].low)); if (isFinite(h)) band = Math.max(6, Math.min(15, h * 0.55)); } catch (_) {}
   const rgb = L.tipo === 'bajista' ? ROJO : VERDE;
-  // 1) linea DISCONTINUA (asi se distingue de la principal, que es solida)
-  g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash([8, 6]); g.strokeStyle = `rgba(${rgb},.7)`; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(x0, y0); g.lineTo(xE, yE); g.stroke(); g.setLineDash([]); g.restore();
-  // 2) iluminacion (cometa) que la recorre
-  const period = 3600, frac = ((now % period) / period), headX = x0 + frac * (xE - x0), tail = 150, segs = 64;
-  g.save(); g.lineCap = 'round'; g.shadowColor = `rgba(${rgb},.9)`; g.shadowBlur = 10; g.lineWidth = 2.4;
-  for (let s = 0; s < segs; s++) {
-    const t1 = s / segs, t2 = (s + 1) / segs, mx = x0 + (xE - x0) * (t1 + t2) / 2, dd = Math.abs(mx - headX); if (dd > tail) continue;
-    const a = 1 - dd / tail; g.strokeStyle = `rgba(${rgb},${(0.12 + 0.8 * a * a).toFixed(3)})`;
-    g.beginPath(); g.moveTo(x0 + (xE - x0) * t1, y0 + (yE - y0) * t1); g.lineTo(x0 + (xE - x0) * t2, y0 + (yE - y0) * t2); g.stroke();
-  }
+  const now = (ctx && ctx.now) || performance.now();
+  const pulse = 0.5 + 0.5 * Math.sin(now / 1000 * 2.2);
+  g.save();
+  // 1) banda translucida (un punto mas tenue que la principal: es una segunda opinion)
+  g.fillStyle = `rgba(${rgb},${(0.045 + 0.018 * pulse).toFixed(3)})`;
+  g.beginPath(); g.moveTo(x0, y0 - band); g.lineTo(xE, yE - band); g.lineTo(xE, yE + band); g.lineTo(x0, y0 + band); g.closePath(); g.fill();
+  // 2) bordes sutiles y central punteada (estatica; la luz es la que fluye)
+  g.setLineDash([]); g.strokeStyle = `rgba(${rgb},.28)`; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(x0, y0 - band); g.lineTo(xE, yE - band); g.moveTo(x0, y0 + band); g.lineTo(xE, yE + band); g.stroke();
+  g.setLineDash([7, 6]); g.strokeStyle = `rgba(${rgb},.5)`; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(xE, yE); g.stroke(); g.setLineDash([]);
+  // 3) LUZ FLUIDA que recorre las 3 lineas
+  luzTramo(g, x0, y0, xE, yE, rgb, 2.1, 9, 0);
+  luzTramo(g, x0, y0 - band, xE, yE - band, rgb, 1.1, 5, 700);
+  luzTramo(g, x0, y0 + band, xE, yE + band, rgb, 1.1, 5, 1400);
+  // 4) ancla (el color y la posicion dicen la direccion; sin etiqueta sobre los precios)
+  g.save(); g.shadowColor = `rgba(${rgb},.8)`; g.shadowBlur = 8; g.fillStyle = `rgb(${rgb})`; g.beginPath(); g.arc(x0, y0, 4, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.3; g.beginPath(); g.arc(x0, y0, 4, 0, 6.2832); g.stroke(); g.restore();
   g.restore();
-  // 3) ancla (el color y la pendiente dicen la direccion; sin etiqueta que se meta sobre los precios)
-  g.save(); g.shadowColor = `rgba(${rgb},.8)`; g.shadowBlur = 8; g.fillStyle = `rgba(${rgb},.95)`; g.beginPath(); g.arc(x0, y0, 4, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.4; g.beginPath(); g.arc(x0, y0, 4, 0, 6.2832); g.stroke(); g.restore();
 }
