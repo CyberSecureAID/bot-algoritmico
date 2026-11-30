@@ -18,7 +18,7 @@
 
 import { estilos } from './estilos.js?v=17';
 import * as D from './datos.js?v=6';
-import { leerVWAP } from './vwap-analista.js?v=2';
+import { leerVWAP } from './vwap-analista.js?v=3';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=1';   // monedas SVG para divisas (EUR €, GBP £)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=6';
