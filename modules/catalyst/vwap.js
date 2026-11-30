@@ -64,18 +64,33 @@ export function dibujarVWAP(g, W, H, ctx) {
   const X = (t) => { let x; try { x = ts.timeToCoordinate(t); } catch (_) { x = null; } return x; };
   const Y = (p) => { let y; try { y = serie.priceToCoordinate(p); } catch (_) { y = null; } return y; };
   const col = cfg.col || COL;
+  // base del volumen: PEGADO a la linea divisoria donde empiezan las fechas (nunca por debajo, sobre las fechas)
+  let taxH = 0; try { taxH = (ctx && ctx.taxH) || ts.height() || 0; } catch (_) { taxH = 0; }
+  const base = H - (taxH > 0 ? taxH : 24) - 1, logo = (ctx && ctx.logo) || null;
+  // una sola cometa: la MISMA cabeza ilumina la linea VWAP y el volumen, en sincronia
+  const period = 3600, frac = ((now % period) / period), headX = frac * (W + 260) - 130, tail = 170;
 
-  // 1) VOLUMEN: barras translucidas ancladas abajo (overlay, como el volumen de TradingView).
+  // 1) VOLUMEN: barras pegadas a la divisoria que suben; se iluminan al pasar la cometa; nunca tapan el logo.
   if (cfg.volOn) {
-    let bw = 6; { const a = X(v[v.length - 1].time), b = v.length > 1 ? X(v[v.length - 2].time) : null; if (a != null && b != null) bw = Math.max(1.5, Math.min(26, Math.abs(a - b) * 0.62)); }
+    let bw = 6; { const a = X(v[v.length - 1].time), b = v.length > 1 ? X(v[v.length - 2].time) : null; if (a != null && b != null) bw = Math.max(1.5, Math.min(26, Math.abs(a - b) * 0.64)); }
     let maxV = 0; for (let i = 0; i < ser.length; i++) { const x = X(ser[i].time); if (x == null || x < -40 || x > W + 40) continue; if (ser[i].vol > maxV) maxV = ser[i].vol; }
     if (maxV > 0) {
-      const zona = Math.max(38, H * 0.20), base = H - 2, cU = cfg.volUp || V_UP, cD = cfg.volDn || V_DN;
+      const zona = Math.min(H * 0.17, 120), cU = cfg.volUp || V_UP, cD = cfg.volDn || V_DN;
       g.save();
-      for (let i = 0; i < ser.length; i++) { const s = ser[i], x = X(s.time); if (x == null || x < -40 || x > W + 40 || s.vol <= 0) continue; const h = Math.max(1, (s.vol / maxV) * zona); g.fillStyle = `rgba(${s.subio ? cU : cD},.26)`; g.fillRect(x - bw / 2, base - h, bw, h); }
+      for (let i = 0; i < ser.length; i++) {
+        const s = ser[i], x = X(s.time); if (x == null || x < -40 || x > W + 40 || s.vol <= 0) continue;
+        const h = Math.max(1, (s.vol / maxV) * zona), top = base - h, c0 = s.subio ? cU : cD;
+        let aMul = 1; if (logo && x > logo.x - 8 && x < logo.x + logo.w + 8 && top < logo.y + logo.h + 4) aMul = 0.05;   // atenua bajo el logo para no taparlo
+        const dd = Math.abs(x - headX), lit = dd < tail ? (1 - dd / tail) : 0;
+        g.fillStyle = `rgba(${c0},${(0.22 * aMul + 0.30 * lit * aMul).toFixed(3)})`;
+        g.fillRect(x - bw / 2, top, bw, h);
+        if (lit > 0.15 && aMul > 0.5) { g.save(); g.shadowColor = `rgba(${c0},.9)`; g.shadowBlur = 8 * lit; g.fillStyle = `rgba(${c0},${(0.55 * lit).toFixed(3)})`; g.fillRect(x - bw / 2, top, bw, Math.min(3, h)); g.restore(); }
+      }
       g.restore();
     }
   }
+
+  if (!cfg.on) return;   // VWAP apagado: iba solo el volumen, no se dibuja la linea
 
   // puntos de la linea VWAP (cortando en cada frontera de dia para no unir sesiones distintas)
   const pts = [];
@@ -105,11 +120,18 @@ export function dibujarVWAP(g, W, H, ctx) {
     g.fillStyle = `rgba(${col},1)`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, bx + 5, by + 8.5); g.restore();
   }
 
-  // 4) ILUMINACION: cometa que recorre la linea VWAP (mismo espiritu que el resto de indicadores)
+  // 4) ILUMINACION: cometa MAS visible sobre la linea VWAP, con cabeza brillante
   if (cfg.ilum !== false && pts.length > 1) {
-    const period = 4200, fase = 300, frac = (((now + fase) % period) / period), headX = frac * (W + 240) - 120, tail = 150;
-    g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = `rgba(${col},.85)`; g.shadowBlur = 8; g.lineWidth = 2;
-    for (let i = 1; i < pts.length; i++) { if (pts[i][2] !== pts[i - 1][2]) continue; const mx = (pts[i - 1][0] + pts[i][0]) / 2, dd = Math.abs(mx - headX); if (dd > tail) continue; const a = 1 - dd / tail; g.strokeStyle = `rgba(${col},${(0.10 + 0.72 * a * a).toFixed(3)})`; g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke(); }
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = `rgba(${col},.95)`; g.shadowBlur = 14; g.lineWidth = 2.6;
+    let hx = null, hy = null, hbest = 0;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i][2] !== pts[i - 1][2]) continue;
+      const mx = (pts[i - 1][0] + pts[i][0]) / 2, dd = Math.abs(mx - headX); if (dd > tail) continue;
+      const a = 1 - dd / tail; g.strokeStyle = `rgba(${col},${(0.16 + 0.84 * a * a).toFixed(3)})`;
+      g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
+      if (a > hbest) { hbest = a; hx = mx; hy = (pts[i - 1][1] + pts[i][1]) / 2; }
+    }
+    if (hx != null && hbest > 0.5) { g.shadowBlur = 16; g.fillStyle = 'rgba(240,246,255,.96)'; g.beginPath(); g.arc(hx, hy, 2.6, 0, 6.2832); g.fill(); }
     g.restore();
   }
 }

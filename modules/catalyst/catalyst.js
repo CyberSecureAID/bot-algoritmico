@@ -16,7 +16,7 @@ import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje
 import { s1cMensaje } from './estrategia1-cripto.js?v=8';
 import { detectarLineaCripto } from './linea-cripto.js?v=2';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
-import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=1';
+import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=2';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -369,7 +369,13 @@ function pintarFx() {
   try { fondoBollinger(g, W); } catch (e) { console.error('[cat] fondoBollinger', e); }       // relleno entre bandas
   try { cometas(g, W); } catch (e) { console.error('[cat] cometas', e); }                      // iluminacion de indicadores
   try { cierreVivo(g); } catch (e) { console.error('[cat] cierreVivo', e); }                   // halo del cierre vivo
-  try { if (S.vwapCfg && (S.vwapCfg.on || S.vwapCfg.volOn)) dibujarVWAP(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart, cfg: S.vwapCfg, now: performance.now() }); } catch (e) { console.error('[cat] vwap', e); }   // VWAP de sesion + volumen (modulo)
+  try {
+    if (S.vwapCfg && (S.vwapCfg.on || S.vwapCfg.volOn)) {
+      let taxH = 0; try { taxH = S.chart.timeScale().height() || 0; } catch (_) {}
+      let logo = null; const _wm = $('cat-wm'); if (_wm && wrap) { const _wr = wrap.getBoundingClientRect(), _lr = _wm.getBoundingClientRect(); logo = { x: _lr.left - _wr.left, y: _lr.top - _wr.top, w: _lr.width, h: _lr.height }; }
+      dibujarVWAP(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart, cfg: S.vwapCfg, now: performance.now(), taxH, logo });
+    }
+  } catch (e) { console.error('[cat] vwap', e); }   // VWAP de sesion + volumen (modulo)
   try { if (S.bbCfg && S.bbCfg.diaHL) dibujarMaxMinDia(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart }); } catch (e) { console.error('[cat] maxmin-dia', e); }   // maximo/minimo del DIA LOCAL (modulo)
   try { if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20); } catch (e) { console.error('[cat] s1Dibujar', e); }   // linea de tendencia
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
@@ -716,6 +722,7 @@ function menuIndicadores() {
   ).join('');
   document.body.appendChild(m);
   const r = $('cat-indbtn').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.style.maxHeight = Math.max(160, window.innerHeight - (r.bottom + 6) - 12) + 'px';   // responsivo: nunca rompe la parte de abajo, hace scroll
   m.querySelectorAll('.cat-igear').forEach((gr) => gr.onclick = (e) => {
     e.stopPropagation();
     abrirVWAPWin($('cat-overlay') || document.body, S.vwapCfg, () => { ['vwap', 'vol'].forEach((id) => { const r = m.querySelector(`.cat-irow[data-id="${id}"]`); if (r) r.classList.toggle('on', indOn(id)); }); }, S.lang);
@@ -723,7 +730,7 @@ function menuIndicadores() {
   m.querySelectorAll('.cat-irow').forEach((b) => b.onclick = (e) => {
     e.stopPropagation(); const id = b.getAttribute('data-id'); const on = !indOn(id);
     if (id === 'trend') { if (S1.estilo) S1.estilo.oculto = !on; }
-    else if (id === 'vwap') { S.vwapCfg.on = on; }
+    else if (id === 'vwap') { S.vwapCfg.on = on; try { pintarAnalista(); } catch (_) {} }   // refresca la lectura de VWAP del analista al instante
     else if (id === 'vol') { S.vwapCfg.volOn = on; }
     else { S.indU[id] = on; aplicarVisibilidad(); }
     b.classList.toggle('on', indOn(id));
