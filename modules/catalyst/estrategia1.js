@@ -22,7 +22,8 @@
  *     lado correcto de su media de 20 ("tendencia totalmente alcista/bajista").
  *  6. Solo con TODO cumplido: LONG (call) si el cambio es al alza; SHORT (put) a la baja.
  */
-import { swings, tendencia, calcularTendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
+import { swings, tendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
+import { lineaDireccion, lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=1';
 
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
@@ -58,115 +59,10 @@ function puntosTocados(velas, L) {
 }
 
 
-/* Recta envolvente en una direccion CONOCIDA, directamente sobre los EXTREMOS LOCALES de las
-   velas recientes (no depende del ZigZag, que excluye el tramo en curso: justo el que importa al
-   validar en 15m). Para 'alcista' es un SOPORTE que asciende dejando los minimos por encima; para
-   'bajista' una RESISTENCIA que desciende dejando los maximos por debajo. Toca el maximo de puntos. */
-function lineaDireccion(velas, dir, atr, win) {
-  const n = velas.length, i0 = Math.max(0, n - (win || 80)), sop = dir === 'alcista', R = 2;
-  const ext = [];
-  for (let i = i0 + R; i <= n - 1; i++) {
-    const tope = Math.min(n - 1, i + R); let es = true;
-    for (let k = i - R; k <= tope; k++) { if (k === i) continue; if (sop ? velas[k].l < velas[i].l : velas[k].h > velas[i].h) { es = false; break; } }
-    if (es) ext.push({ i, p: sop ? velas[i].l : velas[i].h });
-  }
-  const u = velas[n - 1]; const ultimo = { i: n - 1, p: sop ? u.l : u.h };   // la vela en curso tambien cuenta
-  if (!ext.length || ext[ext.length - 1].i !== n - 1) ext.push(ultimo);
-  if (ext.length < 2) return null;
-  const ref = Math.abs(velas[n - 1].c) || 1;
-  const tolLado = (atr || ref * 0.002) * 0.45 + ref * 0.0008;
-  const tolToca = (atr || ref * 0.002) * 1.1 + ref * 0.0015;
-  let best = null;
-  for (let a = 0; a < ext.length; a++) for (let b = a + 1; b < ext.length; b++) {
-    const m = (ext[b].p - ext[a].p) / ((ext[b].i - ext[a].i) || 1);
-    if (sop ? m <= 0 : m >= 0) continue;
-    const val = (i) => ext[a].p + m * (i - ext[a].i);
-    let ok = true, toca = 0;
-    for (const q of ext) { const d = q.p - val(q.i); if (sop ? d < -tolLado : d > tolLado) { ok = false; break; } if (Math.abs(d) <= tolToca) toca++; }
-    if (!ok) continue;
-    const tramo = ext[b].i - ext[a].i;
-    if (!best || toca > best.toca || (toca === best.toca && tramo > best.tramo)) best = { m, i0: ext[a].i, p0: ext[a].p, toca, tramo };
-  }
-  if (!best || best.toca < 2) return null;
-  const b = best.p0 - best.m * best.i0;
-  const usados = ext.filter((q) => Math.abs((best.m * q.i + b) - q.p) <= tolToca).sort((x, y) => x.i - y.i);
-  return { tipo: dir, m: best.m, b, pts: (usados.length >= 2 ? usados : [{ i: best.i0, p: best.p0 }, ext[ext.length - 1]]) };
-}
-/* Linea por REGRESION de los extremos sobre una ventana larga (lows para soporte alcista,
-   highs para resistencia bajista), desplazada para BORDEAR. Ultimo recurso cuando el casco corto
-   falla (p.ej. una subida clara que consolida arriba: el casco de 80 no halla soporte, pero los
-   minimos de todo el tramo si ascienden). Devuelve {tipo,m,b,pts} o null si el signo no cuadra. */
-function lineaRegresion(v, dir, win) {
-  const n = v.length, W = Math.min(n, win || 170), s0 = n - W, sop = dir === 'alcista';
-  let sx = 0, sy = 0, sxy = 0, sxx = 0;
-  for (let i = s0; i < n; i++) { const x = i - s0, y = sop ? v[i].l : v[i].h; sx += x; sy += y; sxy += x * y; sxx += x * x; }
-  const den = W * sxx - sx * sx; if (!den) return null;
-  const m = (W * sxy - sx * sy) / den; if (sop ? m <= 0 : m >= 0) return null;
-  let b = (sy - m * sx) / W, off = 0;
-  for (let i = s0; i < n; i++) { const d = (sop ? v[i].l : v[i].h) - (m * (i - s0) + b); if (sop ? d < off : d > off) off = d; }
-  b += off;
-  const bAbs = b - m * s0;
-  return { tipo: dir, m, b: bAbs, pts: [{ i: s0, p: m * s0 + bAbs }, { i: n - 1, p: m * (n - 1) + bAbs }] };
-}
-/* Mejor linea en una direccion CONOCIDA: casco corto, casco largo, motor, y por ultimo regresion.
-   Nunca devuelve el signo contrario: si no hay nada en `dir`, devuelve null (y el que llama prueba
-   la otra direccion solo entonces). */
-function lineaEnDir(v, zzC, dir, atr) {
-  const coh = (Lx) => Lx && Lx.pts && Lx.pts.length && (dir === 'bajista' ? Lx.m < 0 : Lx.m > 0);
-  for (const win of [80, 140]) { const Lx = lineaDireccion(v, dir, atr, win); if (coh(Lx)) return { ...Lx, tipo: dir }; }
-  const Lc = calcularTendencia(v, zzC, { dir }); if (coh(Lc)) return { ...Lc, tipo: dir };
-  const Lr = lineaRegresion(v, dir, 170); if (coh(Lr)) return Lr;
-  const Lr2 = lineaRegresion(v, dir, Math.min(v.length, 230)); if (coh(Lr2)) return Lr2;
-  return null;
-}
-
-/* ¿Hay un SETUP bajista valido para la estrategia 1? Una RESISTENCIA descendente real (la
-   tendencia bajista que el precio rompera hacia arriba), no una consolidacion de 3 picos: el tramo
-   debe cubrir bastantes velas y caer de verdad respecto al ATR. Devuelve la linea bajista o null. */
-function setupBajista(v, zzC, atr) {
-  const n = v.length; if (n < 30) return null;
-  // la resistencia bajista se traza sobre los maximos ANTES del fondo reciente (el minimo mas bajo
-  // de las ultimas ~110 velas), para que un rebote posterior no estorbe el trazo.
-  const W = Math.min(110, n); let iLow = n - 1; for (let i = n - W; i < n; i++) if (v[i].l < v[iLow].l) iLow = i;
-  const corte = iLow + 1, vPre = corte >= 25 ? v.slice(0, corte) : v;
-  const bear = lineaDireccion(vPre, 'bajista', atr, Math.min(vPre.length, 130)) || lineaRegresion(vPre, 'bajista', Math.min(vPre.length, 180));
-  if (!bear || !bear.pts || bear.pts.length < 2 || bear.m >= 0) return null;
-  const sp = bear.pts[bear.pts.length - 1].i - bear.pts[0].i;
-  if (sp < 20) return null;                               // tramo corto: consolidacion, no downtrend
-  if (Math.abs(bear.m) * sp < (atr || 1) * 1.2) return null;   // casi plana: no es una bajada real
-  // ── NO DETECTAR EL PASADO: si el precio YA esta por encima de esta resistencia (la rompio) y
-  // ademas el fondo (donde la bajada toco suelo) quedo lejos atras, esa bajada es PASADO: su
-  // ruptura ocurrio hace mucho y el precio se fue arriba. Dibujarla seria una tendencia bajista
-  // vieja muy por debajo del precio actual (lo que el usuario veia "atrasado"). Se descarta para
-  // que el detector lea la tendencia ACTUAL (normalmente alcista -> sin escenario). OJO: un setup
-  // pendiente (precio AUN por debajo de la resistencia, suelo reciente) NO se descarta: es justo
-  // lo que la estrategia quiere cazar, aunque el suelo tenga algunas velas.
-  const lvAhora = bear.m * (n - 1) + bear.b;
-  if (v[n - 1].c > lvAhora && ((n - 1) - iLow) > 45) return null;
-  return { ...bear, tipo: 'bajista' };
-}
-
-/* ¿Hay un SETUP alcista valido? ESPEJO EXACTO del bajista: un SOPORTE ascendente real (la
-   tendencia alcista que el precio rompera hacia ABAJO), para el giro a la baja (PUT). El soporte
-   se traza bajo los minimos ANTES del techo reciente (el maximo mas alto de las ultimas ~110),
-   para que una caida posterior no estorbe el trazo. Devuelve la linea alcista o null. */
-function setupAlcista(v, zzC, atr) {
-  const n = v.length; if (n < 30) return null;
-  const W = Math.min(110, n); let iHigh = n - 1; for (let i = n - W; i < n; i++) if (v[i].h > v[iHigh].h) iHigh = i;
-  const corte = iHigh + 1, vPre = corte >= 25 ? v.slice(0, corte) : v;
-  const bull = lineaDireccion(vPre, 'alcista', atr, Math.min(vPre.length, 130)) || lineaRegresion(vPre, 'alcista', Math.min(vPre.length, 180));
-  if (!bull || !bull.pts || bull.pts.length < 2 || bull.m <= 0) return null;
-  const sp = bull.pts[bull.pts.length - 1].i - bull.pts[0].i;
-  if (sp < 20) return null;                               // tramo corto: consolidacion, no uptrend
-  if (Math.abs(bull.m) * sp < (atr || 1) * 1.2) return null;   // casi plana: no es una subida real
-  // NO DETECTAR EL PASADO: si el precio YA esta por DEBAJO de este soporte (lo rompio) y el techo
-  // quedo lejos atras, esa subida es pasado; se descarta. Un setup pendiente (precio AUN por encima
-  // del soporte, techo reciente) NO se descarta: es justo lo que la estrategia a la baja quiere cazar.
-  const lvAhora = bull.m * (n - 1) + bull.b;
-  if (v[n - 1].c < lvAhora && ((n - 1) - iHigh) > 45) return null;
-  return { ...bull, tipo: 'alcista' };
-}
-
+/* La DETECCION de la linea (lineaDireccion, lineaRegresion, lineaEnDir, setupBajista,
+   setupAlcista, tendenciaDominante, relevante, esPlana) vive ahora en el modulo COMPARTIDO
+   deteccion.js, para que acciones y cripto usen EXACTAMENTE la misma logica y una mejora
+   beneficie a los dos mercados a la vez. Aqui solo queda lo propio del motor/estado. */
 /* ── ANCLAR ATRAS: la linea no solo se apoya en los puntos de ADELANTE. Una vez fijada su
    trayectoria, se busca hacia atras el pivote mas antiguo (un MAXIMO para la bajista, un MINIMO
    para la alcista) que caiga sobre esa MISMA recta (dentro de tolerancia) y se toma como ancla,
@@ -225,8 +121,18 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
       L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
     } else {
       L = setupBajista(v, zzC, atr) || setupAlcista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
+      // FALLBACK multifactor (igual que cripto): si no hubo linea o salio casi plana, se traza por la
+      // tendencia dominante real. Asi SIEMPRE hay linea cuando hay tendencia, nunca una alcista
+      // empinada por error en una bajada que se rompe (caso Meta). No se fuerza en un lateral de verdad.
+      const atrF = atr || Math.abs(v[v.length - 1].c) * 0.002;
+      if (!L || !L.pts || !L.pts.length || esPlana(L, atrF)) {
+        const dir = tendenciaDominante(v), alt = dir === 'alcista' ? 'bajista' : 'alcista';
+        const Lf = lineaEnDir(v, zzC, dir, atr) || lineaRegresion(v, dir, Math.min(v.length, 170)) || lineaEnDir(v, zzC, alt, atr);
+        if (Lf && Lf.pts && Lf.pts.length && !esPlana(Lf, atrF)) L = Lf;
+      }
     }
-    L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
+    L = relevante(v, L, atr);   // que refleje la ESTRUCTURA ACTUAL, no una tendencia vieja fuera de pantalla
+    L = anclarAtras(v, L);      // y se refuerza hacia atras con esa pendiente ya relevante
   }
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;

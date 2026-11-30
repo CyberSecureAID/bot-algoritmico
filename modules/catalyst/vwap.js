@@ -34,23 +34,26 @@ function tp(v, src) {
     case 'hlc3': default: return (v.high + v.low + v.close) / 3;
   }
 }
-const diaKey = (t) => { const d = new Date(t * 1000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
-
-/* VWAP de SESION: se reinicia en cada dia LOCAL (el que ve el usuario en el eje). Bandas de
-   desviacion ponderadas por volumen, como el VWAP institucional. Si una vela no trae volumen,
-   pesa 1 (en diario o sin volumen, el VWAP degenera a una media de precio: es correcto). */
+/* VWAP CONTINUO de ventana movil (rolling): en cada vela, el precio medio ponderado por volumen de
+   las ultimas W velas. UNA sola linea limpia que sigue el precio, sin reinicios diarios que la
+   partian en trozos a lo largo de la grafica (lo que el usuario veia "partido"). W se adapta al
+   numero de velas cargadas. Bandas = desviacion ponderada de esa misma ventana. Si una vela no trae
+   volumen, pesa 1 (sin volumen el VWAP degenera a una media de precio: es correcto). */
 export function vwapSerie(velas, cfg) {
   const src = (cfg && cfg.source) || 'hlc3', k = (cfg && +cfg.bandK) || 2, conBandas = !!(cfg && cfg.bands);
-  const out = []; let cumPV = 0, cumV = 0, cumP2V = 0, dia = null;
-  for (let i = 0; i < velas.length; i++) {
-    const v = velas[i], dk = diaKey(v.time);
-    if (dk !== dia) { cumPV = 0; cumV = 0; cumP2V = 0; dia = dk; }
-    const p = tp(v, src), vol = (v.volume > 0 ? v.volume : 1);
-    cumPV += p * vol; cumV += vol; cumP2V += p * p * vol;
+  const n = velas.length, W = Math.max(30, Math.min(80, Math.round(n * 0.14)));
+  const out = [], pv = [], vv = [], p2 = [];
+  let cumPV = 0, cumV = 0, cumP2V = 0;
+  for (let i = 0; i < n; i++) {
+    const v = velas[i], p = tp(v, src), vol = (v.volume > 0 ? v.volume : 1);
+    const a = p * vol, bb = p * p * vol;
+    pv.push(a); vv.push(vol); p2.push(bb);
+    cumPV += a; cumV += vol; cumP2V += bb;
+    if (i >= W) { cumPV -= pv[i - W]; cumV -= vv[i - W]; cumP2V -= p2[i - W]; }   // ventana movil
     const vw = cumV > 0 ? cumPV / cumV : p;
     let up = null, dn = null;
     if (conBandas) { const varr = Math.max(0, cumP2V / cumV - vw * vw), sd = Math.sqrt(varr); up = vw + k * sd; dn = vw - k * sd; }
-    out.push({ time: v.time, vw, up, dn, dia: dk, vol: (v.volume > 0 ? v.volume : 0), subio: v.close >= v.open });
+    out.push({ time: v.time, vw, up, dn, vol: (v.volume > 0 ? v.volume : 0), subio: v.close >= v.open });
   }
   return out;
 }
@@ -92,16 +95,16 @@ export function dibujarVWAP(g, W, H, ctx) {
 
   if (!cfg.on) return;   // VWAP apagado: iba solo el volumen, no se dibuja la linea
 
-  // puntos de la linea VWAP (cortando en cada frontera de dia para no unir sesiones distintas)
+  // puntos de la linea VWAP (CONTINUA: una sola linea, sin cortes por dia)
   const pts = [];
-  for (let i = 0; i < ser.length; i++) { const s = ser[i], x = X(s.time), y = Y(s.vw); if (x == null || y == null) continue; pts.push([x, y, s.dia]); }
+  for (let i = 0; i < ser.length; i++) { const s = ser[i], x = X(s.time), y = Y(s.vw); if (x == null || y == null) continue; pts.push([x, y]); }
 
   // 2) BANDAS de desviacion (si estan activadas)
   if (cfg.bands) {
     for (const band of ['up', 'dn']) {
       g.save(); g.strokeStyle = `rgba(${col},.40)`; g.lineWidth = 1; g.setLineDash([5, 4]);
-      g.beginPath(); let started = false, curDia = null;
-      for (let i = 0; i < ser.length; i++) { const s = ser[i], p = s[band]; if (p == null) continue; const x = X(s.time), y = Y(p); if (x == null || y == null) continue; if (!started || s.dia !== curDia) { g.moveTo(x, y); started = true; curDia = s.dia; } else g.lineTo(x, y); }
+      g.beginPath(); let started = false;
+      for (let i = 0; i < ser.length; i++) { const s = ser[i], p = s[band]; if (p == null) continue; const x = X(s.time), y = Y(p); if (x == null || y == null) continue; if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y); }
       g.stroke(); g.setLineDash([]); g.restore();
     }
   }
@@ -109,8 +112,8 @@ export function dibujarVWAP(g, W, H, ctx) {
   // 3) LINEA VWAP
   if (pts.length > 1) {
     g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = `rgba(${col},.95)`; g.lineWidth = 2;
-    g.beginPath(); let started = false, curDia = null;
-    for (let i = 0; i < pts.length; i++) { const [x, y, dia] = pts[i]; if (!started || dia !== curDia) { g.moveTo(x, y); started = true; curDia = dia; } else g.lineTo(x, y); }
+    g.beginPath();
+    for (let i = 0; i < pts.length; i++) { const [x, y] = pts[i]; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); }
     g.stroke(); g.restore();
     // etiqueta VWAP al final de la linea
     const [lx, ly] = pts[pts.length - 1];
@@ -125,7 +128,6 @@ export function dibujarVWAP(g, W, H, ctx) {
     g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = `rgba(${col},.95)`; g.shadowBlur = 14; g.lineWidth = 2.6;
     let hx = null, hy = null, hbest = 0;
     for (let i = 1; i < pts.length; i++) {
-      if (pts[i][2] !== pts[i - 1][2]) continue;
       const mx = (pts[i - 1][0] + pts[i][0]) / 2, dd = Math.abs(mx - headX); if (dd > tail) continue;
       const a = 1 - dd / tail; g.strokeStyle = `rgba(${col},${(0.16 + 0.84 * a * a).toFixed(3)})`;
       g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
@@ -145,7 +147,6 @@ export function vwapRead(velas, cfg) {
   const distPct = ((px - vw) / vw) * 100, lado = px >= vw ? 'sobre' : 'bajo';
   let cruce = null;
   for (let i = n - 1; i >= Math.max(1, n - 4); i--) {
-    if (ser[i].dia !== ser[i - 1].dia) break;
     const a = velas[i - 1].close - ser[i - 1].vw, b = velas[i].close - ser[i].vw;
     if (a < 0 && b >= 0) { cruce = 'reclaim'; break; }
     if (a > 0 && b <= 0) { cruce = 'perdida'; break; }
