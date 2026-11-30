@@ -157,6 +157,27 @@ function anclarAtrasC(v, L, atr) {
 
 const esPlana = (Lx, atrF) => Lx && Lx.pts && Lx.pts.length >= 2 && Math.abs(Lx.m) * ((Lx.pts[Lx.pts.length - 1].i - Lx.pts[0].i) || 1) < atrF * 0.35;
 
+/* ── RELEVANCIA (lo que pedía el usuario): la línea debe reflejar la ESTRUCTURA ACTUAL, no una
+   subida/bajada vieja y muy inclinada que ya quedó lejos del precio y se dispara fuera de pantalla.
+   Si la línea, proyectada a la vela actual, cae MUY lejos del precio (vieja o demasiado empinada),
+   se vuelve a trazar la MISMA dirección sobre una ventana RECIENTE: así la pendiente la fija la
+   estructura de adelante (los picos recientes) y luego anclarAtrasC la refuerza hacia atrás sin
+   cambiarle la pendiente. Si nada reciente queda cerca del precio, se deja la que había (no se
+   inventa un escenario que no se ha dado). */
+function relevante(v, L, atr) {
+  if (!L || !L.pts || L.pts.length < 2 || !isFinite(L.m) || !isFinite(L.b)) return L;
+  const n = v.length, px = v[n - 1].c, ref = Math.abs(px) || 1;
+  const lvNow = L.m * (n - 1) + L.b;
+  const lejos = Math.max((atr || ref * 0.003) * 3, ref * 0.015);   // "muy lejos" = 3 ATR o 1.5% del precio
+  if (Math.abs(lvNow - px) <= lejos) return L;                     // ya es relevante (cerca del precio): se queda
+  const dir = L.tipo;
+  for (const win of [40, 55, 70]) {
+    const Lr = lineaDireccion(v, dir, atr, win);
+    if (Lr && Lr.pts && Lr.pts.length >= 2 && (dir === 'alcista' ? Lr.m > 0 : Lr.m < 0) && Math.abs(Lr.m * (n - 1) + Lr.b - px) <= lejos) return { ...Lr, tipo: dir };
+  }
+  return L;
+}
+
 /* ── DETECTOR cripto. Mismo procedimiento que la estrategia (giro al alza: se prefiere una
    bajista real que el precio romperá), con DOS refuerzos propios de cripto:
    1) FALLBACK multifactor: si no hubo línea o salió casi plana, se traza por la tendencia
@@ -179,5 +200,6 @@ export function detectarLineaCripto(v, zzC, atr, ctx) {
       if (Lf && Lf.pts && Lf.pts.length && !esPlana(Lf, atrF)) L = Lf;
     }
   }
-  return anclarAtrasC(v, L, atr);
+  L = relevante(v, L, atr);        // que refleje la estructura ACTUAL (no una subida/bajada vieja muy inclinada)
+  return anclarAtrasC(v, L, atr);  // y se refuerza hacia atrás con esa pendiente ya relevante
 }

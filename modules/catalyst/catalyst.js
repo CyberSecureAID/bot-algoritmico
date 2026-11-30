@@ -14,7 +14,7 @@ import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=29';
 import { s1cMensaje } from './estrategia1-cripto.js?v=9';
-import { detectarLineaCripto } from './linea-cripto.js?v=2';
+import { detectarLineaCripto } from './linea-cripto.js?v=3';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=2';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
