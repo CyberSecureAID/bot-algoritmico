@@ -12,13 +12,13 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=3';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=31';
-import { mensajeCripto } from './analista-cripto.js?v=2';
-import { mensajeAcciones } from './analista-acciones.js?v=2';
-import { detectarLineaCripto } from './linea-cripto.js?v=4';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=32';
+import { mensajeCripto } from './analista-cripto.js?v=3';
+import { mensajeAcciones } from './analista-acciones.js?v=3';
+import { detectarLineaCripto } from './linea-cripto.js?v=5';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=3';
-import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=4';
+import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=5';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));

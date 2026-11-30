@@ -70,51 +70,38 @@ export function lineaEnDir(v, zzC, dir, atr) {
   return null;
 }
 
-/* ¿La recta es casi PLANA (no es una tendencia de verdad)? Caida/subida acumulada < 1.2 ATR. */
-const planaDir = (L, atr) => !L || !L.pts || L.pts.length < 2 || Math.abs(L.m) * ((L.pts[L.pts.length - 1].i - L.pts[0].i) || 1) < (atr || 1) * 1.2;
-
-/* SETUP BAJISTA (giro al alza, CALL): la RESISTENCIA descendente de la BAJADA reciente que el precio
-   rompera (o acaba de romper) hacia arriba. Se enfoca la deteccion en la CAIDA (del techo que la
-   inicia hasta el fondo reciente), no en toda la historia: asi la pendiente refleja la bajada real
-   y no una recta casi plana sobre el rango viejo (causa del fallo con Meta). Varios respaldos para
-   que SIEMPRE salga la bajista cuando hay una bajada de verdad, nunca una alcista empinada por error. */
+/* ¿Hay un SETUP bajista valido para la estrategia 1? Una RESISTENCIA descendente real (la tendencia
+   bajista que el precio rompera hacia arriba), no una consolidacion de 3 picos: el tramo debe cubrir
+   bastantes velas y caer de verdad respecto al ATR. Devuelve la linea bajista o null. */
 export function setupBajista(v, zzC, atr) {
   const n = v.length; if (n < 30) return null;
+  // la resistencia bajista se traza sobre los maximos ANTES del fondo reciente (el minimo mas bajo
+  // de las ultimas ~110 velas), para que un rebote posterior no estorbe el trazo.
   const W = Math.min(110, n); let iLow = n - 1; for (let i = n - W; i < n; i++) if (v[i].l < v[iLow].l) iLow = i;
-  if (iLow < 20) return null;                         // sin recorrido antes del fondo no hay bajada que trazar
-  const w0 = Math.max(0, iLow - 100); let iTop = w0; for (let i = w0; i < iLow; i++) if (v[i].h > v[iTop].h) iTop = i;
-  const corte = iLow + 1, vPre = v.slice(0, corte), caida = (iLow - iTop) + 12;
-  const plana = (L) => !L || L.m >= 0 || planaDir(L, atr);
-  let bear = lineaDireccion(vPre, 'bajista', atr, Math.min(vPre.length, caida));          // 1) casco enfocado en la caida
-  if (plana(bear)) bear = lineaDireccion(vPre, 'bajista', atr, Math.min(vPre.length, 130)); // 2) casco amplio
-  if (plana(bear)) { const br = lineaRegresion(vPre, 'bajista', Math.min(vPre.length, caida)); if (!plana(br)) bear = br; }   // 3) regresion de la caida
-  if (plana(bear)) { const br = lineaRegresion(vPre, 'bajista', Math.min(vPre.length, 180)); if (!plana(br)) bear = br; }     // 4) regresion amplia
-  if (plana(bear)) return null;
+  const corte = iLow + 1, vPre = corte >= 25 ? v.slice(0, corte) : v;
+  const bear = lineaDireccion(vPre, 'bajista', atr, Math.min(vPre.length, 130)) || lineaRegresion(vPre, 'bajista', Math.min(vPre.length, 180));
+  if (!bear || !bear.pts || bear.pts.length < 2 || bear.m >= 0) return null;
   const sp = bear.pts[bear.pts.length - 1].i - bear.pts[0].i;
-  if (sp < 20) return null;
-  // NO DETECTAR EL PASADO: si el precio ya esta MUY por encima de la resistencia (la rompio) y el
-  // fondo quedo lejos atras, esa bajada es vieja. Un setup pendiente (fondo reciente) NO se descarta.
+  if (sp < 20) return null;                               // tramo corto: consolidacion, no downtrend
+  if (Math.abs(bear.m) * sp < (atr || 1) * 1.2) return null;   // casi plana: no es una bajada real
+  // NO DETECTAR EL PASADO: si el precio YA esta por encima de esta resistencia (la rompio) y el fondo
+  // quedo lejos atras, esa bajada es PASADO; se descarta. Un setup pendiente (fondo reciente) NO.
   const lvAhora = bear.m * (n - 1) + bear.b;
   if (v[n - 1].c > lvAhora && ((n - 1) - iLow) > 45) return null;
   return { ...bear, tipo: 'bajista' };
 }
 
-/* SETUP ALCISTA (giro a la baja, PUT): ESPEJO del bajista. El SOPORTE ascendente de la SUBIDA
-   reciente (del fondo que la inicia hasta el techo reciente) que el precio rompera hacia abajo. */
+/* ¿Hay un SETUP alcista valido? ESPEJO EXACTO del bajista: un SOPORTE ascendente real (la tendencia
+   alcista que el precio rompera hacia ABAJO), para el giro a la baja (PUT). */
 export function setupAlcista(v, zzC, atr) {
   const n = v.length; if (n < 30) return null;
   const W = Math.min(110, n); let iHigh = n - 1; for (let i = n - W; i < n; i++) if (v[i].h > v[iHigh].h) iHigh = i;
-  if (iHigh < 20) return null;
-  const w0 = Math.max(0, iHigh - 100); let iBot = w0; for (let i = w0; i < iHigh; i++) if (v[i].l < v[iBot].l) iBot = i;
-  const corte = iHigh + 1, vPre = v.slice(0, corte), subida = (iHigh - iBot) + 12;
-  const plana = (L) => !L || L.m <= 0 || planaDir(L, atr);
-  let bull = lineaDireccion(vPre, 'alcista', atr, Math.min(vPre.length, subida));
-  if (plana(bull)) bull = lineaDireccion(vPre, 'alcista', atr, Math.min(vPre.length, 130));
-  if (plana(bull)) { const br = lineaRegresion(vPre, 'alcista', Math.min(vPre.length, subida)); if (!plana(br)) bull = br; }
-  if (plana(bull)) { const br = lineaRegresion(vPre, 'alcista', Math.min(vPre.length, 180)); if (!plana(br)) bull = br; }
-  if (plana(bull)) return null;
+  const corte = iHigh + 1, vPre = corte >= 25 ? v.slice(0, corte) : v;
+  const bull = lineaDireccion(vPre, 'alcista', atr, Math.min(vPre.length, 130)) || lineaRegresion(vPre, 'alcista', Math.min(vPre.length, 180));
+  if (!bull || !bull.pts || bull.pts.length < 2 || bull.m <= 0) return null;
   const sp = bull.pts[bull.pts.length - 1].i - bull.pts[0].i;
-  if (sp < 20) return null;
+  if (sp < 20) return null;                               // tramo corto: consolidacion, no uptrend
+  if (Math.abs(bull.m) * sp < (atr || 1) * 1.2) return null;   // casi plana: no es una subida real
   const lvAhora = bull.m * (n - 1) + bull.b;
   if (v[n - 1].c < lvAhora && ((n - 1) - iHigh) > 45) return null;
   return { ...bull, tipo: 'alcista' };

@@ -23,7 +23,7 @@
  *  6. Solo con TODO cumplido: LONG (call) si el cambio es al alza; SHORT (put) a la baja.
  */
 import { swings, tendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
-import { lineaDireccion, lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=1';
+import { lineaEnDir, setupBajista, setupAlcista } from './deteccion.js?v=2';
 
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
@@ -121,18 +121,8 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
       L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
     } else {
       L = setupBajista(v, zzC, atr) || setupAlcista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
-      // FALLBACK multifactor (igual que cripto): si no hubo linea o salio casi plana, se traza por la
-      // tendencia dominante real. Asi SIEMPRE hay linea cuando hay tendencia, nunca una alcista
-      // empinada por error en una bajada que se rompe (caso Meta). No se fuerza en un lateral de verdad.
-      const atrF = atr || Math.abs(v[v.length - 1].c) * 0.002;
-      if (!L || !L.pts || !L.pts.length || esPlana(L, atrF)) {
-        const dir = tendenciaDominante(v), alt = dir === 'alcista' ? 'bajista' : 'alcista';
-        const Lf = lineaEnDir(v, zzC, dir, atr) || lineaRegresion(v, dir, Math.min(v.length, 170)) || lineaEnDir(v, zzC, alt, atr);
-        if (Lf && Lf.pts && Lf.pts.length && !esPlana(Lf, atrF)) L = Lf;
-      }
     }
-    L = relevante(v, L, atr);   // que refleje la ESTRUCTURA ACTUAL, no una tendencia vieja fuera de pantalla
-    L = anclarAtras(v, L);      // y se refuerza hacia atras con esa pendiente ya relevante
+    L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
   }
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
