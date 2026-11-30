@@ -182,7 +182,7 @@ export async function abrirReaction() {
   $('rz-share').onclick = () => compartirSenal();
   $('rz-tfchip').onclick = (e) => { e.stopPropagation(); menuTf(); };
   { const bS = $('rz-pos-single'), bD = $('rz-pos-double'), bSh = $('rz-share');
-    const set = (modo) => { M._modoPos = (M._modoPos === modo) ? null : modo; bS.classList.toggle('on', M._modoPos === 'single'); bD.classList.toggle('on', M._modoPos === 'double'); if (bSh) bSh.disabled = !M._modoPos; M._posAuto = null; if (!M._modoPos) M.desplaz = 0; dibujar(); };
+    const set = (modo) => { M._modoPos = (M._modoPos === modo) ? null : modo; bS.classList.toggle('on', M._modoPos === 'single'); bD.classList.toggle('on', M._modoPos === 'double'); if (bSh) bSh.disabled = !M._modoPos; M._posAuto = null; M._posExcl = null; cerrarPosCfgRz(); if (!M._modoPos) M.desplaz = 0; dibujar(); };
     bS.onclick = () => set('single'); bD.onclick = () => set('double'); }
 
   ponerLogos();
@@ -199,7 +199,7 @@ function cerrar() {
   if (_rzStream) { try { _rzStream.cerrar(); } catch (_) {} _rzStream = null; _rzStreamKey = ''; }   // cierra el WebSocket de velas en vivo
   if (M._onResize) window.removeEventListener('resize', M._onResize);
   if (_barra) { try { _barra.desmontar(); } catch (_) {} _barra = null; }
-  document.querySelectorAll('#rz-picker, #rz-tfmenu, #rz-ayuda-box').forEach((x) => x.remove());
+  document.querySelectorAll('#rz-picker, #rz-tfmenu, #rz-ayuda-box, #rz-poscfg').forEach((x) => x.remove()); M._selPos = null;
   const e = $('rz-overlay'); if (e) e.remove();
   const sel = $('an-sel'); if (sel) sel.style.display = '';   // vuelve al selector de Analysis
 }
@@ -339,7 +339,7 @@ function dibujar() {
 
   // ── Herramientas de posición (Single/Double): cajas proyectadas como Heat Pools ──
   if (M._modoPos) {
-    if (!M._posAuto) M._posAuto = posicionesDeNiveles();
+    if (!M._posAuto) { M._posAuto = posicionesDeNiveles(); if (M._selPos && !M._posAuto.includes(M._selPos)) { M._selPos = null; cerrarPosCfgRz(); } }
     M._posAuto.forEach((Pz) => dibujarPosicion(g, Pz));
   } else { M._posAuto = null; }
 
@@ -534,7 +534,9 @@ function posicionesDeNiveles() {
     out.push(mk('largo', base, d, 0));
     if (doble) out.push(mk('largo', base - d, d, 1));    // la 2ª entra en el stop de la 1ª (= inf.p)
   }
-  return out;
+  // Las que el usuario borró con el cestico no vuelven ni salen en Share Signal.
+  const excl = M._posExcl;
+  return (excl && excl.size) ? out.filter((p) => !excl.has(posKeyRz(p))) : out;
 }
 
 function _anclaTarjetaRZ(pos, x, w, yt, ye, ys, cw, ch, x1, y1) {
@@ -684,8 +686,11 @@ function engancharGestos(cv) {
         if (dRz(lx, ly, P._hideBtn)) { P.oculto = true; dibujar(); return; }
         if (dRz(lx, ly, P._arrL)) { P.cardPos = _ORD_RZ[(_ORD_RZ.indexOf(P.cardPos || 'izq') + 3) % 4]; dibujar(); return; }
         if (dRz(lx, ly, P._arrR)) { P.cardPos = _ORD_RZ[(_ORD_RZ.indexOf(P.cardPos || 'izq') + 1) % 4]; dibujar(); return; }
+        const G = P._pos;   // clic en el cuerpo → barra de ajustes con el cestico
+        if (G && lx >= G.x - 7 && lx <= G.x + G.w + 7 && ly >= Math.min(G.yt, G.ye, G.ys) - 7 && ly <= Math.max(G.yt, G.ye, G.ys) + 7) { mostrarPosCfgRz(P); dibujar(); return; }
       }
     }
+    cerrarPosCfgRz();   // clic en vacío cierra la barra de ajustes
     ax = lx; ay = ly; dragEsc = enEscala(lx); dragX = !dragEsc && enEjeX(lx, ly); arr = true;
     cv.style.cursor = dragX ? 'ew-resize' : (dragEsc ? 'ns-resize' : 'grabbing');
   });
@@ -696,7 +701,11 @@ function engancharGestos(cv) {
       let ptr = false;
       for (const P of (M._posAuto || [])) {
         if (P.oculto) { if (dRz(x, y, P._miniBtn)) { ptr = true; break; } }
-        else if (dRz(x, y, P._hideBtn) || dRz(x, y, P._arrL) || dRz(x, y, P._arrR)) { ptr = true; break; }
+        else {
+          if (dRz(x, y, P._hideBtn) || dRz(x, y, P._arrL) || dRz(x, y, P._arrR)) { ptr = true; break; }
+          const G = P._pos;   // el cuerpo de la posición es clicable (manito) → abre su cestico
+          if (G && x >= G.x - 6 && x <= G.x + G.w + 6 && y >= Math.min(G.yt, G.ye, G.ys) - 6 && y <= Math.max(G.yt, G.ye, G.ys) + 6) { ptr = true; break; }
+        }
       }
       cv.style.cursor = ptr ? 'pointer' : (enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'));   // precios → ↕ · fechas → ↔
       if (M._geo) dibujar(); return;
@@ -731,7 +740,7 @@ function menuPares() {
   html += '</div>'; m.innerHTML = html; document.body.appendChild(m);
   const r = ancla.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.left) + 'px';
   ponerLogos(m);
-  m.querySelectorAll('.rz-cm-it').forEach((b) => b.onclick = () => { const id = b.dataset.id; m.remove(); if (id !== _par) { _par = id; const p = PARES.find((x) => x.id === id) || {}; const lg = $('rz-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; } $('rz-par').textContent = id; $('rz-nm').textContent = p.n || ''; ponerLogos(); M._posAuto = null; cargarVelas(); } });
+  m.querySelectorAll('.rz-cm-it').forEach((b) => b.onclick = () => { const id = b.dataset.id; m.remove(); if (id !== _par) { _par = id; const p = PARES.find((x) => x.id === id) || {}; const lg = $('rz-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; } $('rz-par').textContent = id; $('rz-nm').textContent = p.n || ''; ponerLogos(); M._posAuto = null; M._posExcl = null; cerrarPosCfgRz(); cargarVelas(); } });
   const q = m.querySelector('#rz-cm-q'); q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); m.querySelectorAll('.rz-cm-it').forEach((b) => b.style.display = (!v || b.dataset.b.includes(v)) ? '' : 'none'); });
   setTimeout(() => q.focus(), 30);
   const fuera = (ev) => { if (!m.contains(ev.target) && !ancla.contains(ev.target)) { m.remove(); document.removeEventListener('mousedown', fuera); } };
@@ -744,7 +753,7 @@ function menuTf() {
   document.body.appendChild(m);
   const r = ancla.getBoundingClientRect(); const w = m.offsetWidth || 210;
   m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
-  m.querySelectorAll('.rz-tf-it').forEach((b) => b.onclick = () => { M.tf = b.dataset.tf; $('rz-tfchip-t').textContent = (TFS.find((t) => t.id === M.tf) || {}).n || M.tf; m.remove(); M._posAuto = null; cargarVelas(); });
+  m.querySelectorAll('.rz-tf-it').forEach((b) => b.onclick = () => { M.tf = b.dataset.tf; $('rz-tfchip-t').textContent = (TFS.find((t) => t.id === M.tf) || {}).n || M.tf; m.remove(); M._posAuto = null; M._posExcl = null; cerrarPosCfgRz(); cargarVelas(); });
   const fuera = (ev) => { if (!m.contains(ev.target) && !ancla.contains(ev.target)) { m.remove(); document.removeEventListener('mousedown', fuera); } };
   setTimeout(() => document.addEventListener('mousedown', fuera), 10);
 }
@@ -810,6 +819,30 @@ function guardarImagen() {
    Copia un texto y genera una IMAGEN: gráfico + columnas ENTRY/STOP/TARGET de las
    posiciones (single/double), R:R 1:2, logo de la moneda, sección, fecha, precio y
    temporalidad. Solo se usa con Single/Double activo. */
+/* Barra de ajustes de una posición (igual idea que Heat Pools): al tocar una
+   posición de Single/Double sale su cestico; borrarla la saca de M._posAuto y la
+   excluye por clave estable (tipo + entrada), así no vuelve ni sale en Share Signal. */
+function posKeyRz(P) { return P.tipo + '|' + Number(P.pe).toFixed(8); }
+function cerrarPosCfgRz() { document.getElementById('rz-poscfg')?.remove(); M._selPos = null; }
+function posPosCfgRz() {
+  const c = $('rz-poscfg'), cv = $('rz-cv'), ov = $('rz-overlay'), P = M._selPos; if (!c || !cv || !ov || !P || !P._pos) return;
+  const or = ov.getBoundingClientRect(), cr = cv.getBoundingClientRect(); const ox = cr.left - or.left, oy = cr.top - or.top;
+  c.style.left = (ox + Math.max(6, Math.min(cv.clientWidth - 120, P._pos.x))) + 'px';
+  c.style.top = (oy + Math.max(6, Math.min(P._pos.yt, P._pos.ye, P._pos.ys) - 34)) + 'px';
+}
+function mostrarPosCfgRz(P) {
+  if (!P) return; cerrarPosCfgRz(); const ov = $('rz-overlay'); if (!ov) return;
+  M._selPos = P;
+  const c = document.createElement('div'); c.id = 'rz-poscfg';
+  c.innerHTML = `<span class="pc-et">${P.tipo === 'largo' ? '▲ LONG' : '▼ SHORT'}</span>` +
+    `<button data-a="del" title="Remove">\u{1F5D1}</button>`;
+  ov.appendChild(c); posPosCfgRz();
+  c.querySelector('[data-a="del"]').onclick = () => {
+    const i = (M._posAuto || []).indexOf(P); if (i >= 0) M._posAuto.splice(i, 1);
+    (M._posExcl = M._posExcl || new Set()).add(posKeyRz(P));
+    M._selPos = null; cerrarPosCfgRz(); dibujar();
+  };
+}
 function compartirSenal() {
   const pos = M._posAuto || posicionesDeNiveles();
   const sh = $('rz-share');
@@ -1015,6 +1048,11 @@ const CSS = `
 .rz-pos-half+.rz-pos-half{border-left:1px solid rgba(232,184,75,.35)}
 .rz-pos-half:hover{background:rgba(232,184,75,.14)}
 .rz-pos-half.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800}
+#rz-poscfg{position:absolute;z-index:40;display:flex;align-items:center;gap:4px;padding:4px 5px;border-radius:10px;background:#141a22;border:1px solid #2b3540;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#rz-poscfg .pc-et{font-family:ui-monospace,monospace;font-weight:800;font-size:9.5px;color:#c8cfd8;padding:0 5px;white-space:nowrap}
+#rz-poscfg button{width:26px;height:26px;border-radius:6px;border:1px solid #2b3540;background:#1a212b;color:#c8cfd8;cursor:pointer;display:grid;place-items:center;font-size:13px}
+#rz-poscfg button[data-a="del"]{color:#f6465d}
+#rz-poscfg button:active{transform:translateY(1px)}
 .rz-share{height:36px;border-radius:9px;border:1px solid rgba(46,232,106,.55);background:rgba(46,232,106,.08);color:#39e07a;font:700 12px system-ui,sans-serif;padding:0 14px;cursor:pointer;white-space:nowrap;transition:filter .15s,opacity .15s}
 .rz-share:hover{filter:brightness(1.15)}
 .rz-share:disabled{opacity:.4;cursor:not-allowed;filter:none}
