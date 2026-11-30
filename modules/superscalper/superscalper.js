@@ -25,6 +25,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=16';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=1';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=3';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=2';
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -129,7 +130,7 @@ function onKlineRz(k) {
     else return;
     M.precio = raw.c;
   }
-  if (nueva) { if (M.velas.length > 1500) M.velas.shift(); recalcPred(); }   // recalcula el modelo al CERRAR una vela
+  if (nueva) { if (M.velas.length > 1500) M.velas.shift(); recalcPred(); if (M._capa) try { M._capa.recalc(); } catch (_) {} }   // recalcula el modelo (y los indicadores) al CERRAR una vela
 }
 
 const fmt = (p) => {
@@ -420,6 +421,7 @@ export async function abrirSuperScalper() {
         <div class="ss-px"><div class="ss-px-v" id="ss-px">·</div><div class="ss-hl"><span>H <b id="ss-hi">·</b></span><span>L <b id="ss-lo">·</b></span></div></div>
         <span id="ss-estado" class="ss-estado"></span>
         <div class="ss-der">
+          <button class="ss-ico ss-indbtn" id="ss-ind" data-ind title="Indicators">I</button>
           <button class="ss-ico" id="ss-foto" title="Share image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
           <button class="ss-ico" id="ss-ayuda" title="How it works">?</button>
         </div>
@@ -497,7 +499,7 @@ async function cargarVelas() {
     M.velas = await traerVelasTF(p.s, M.tf);
     M.cargando = false;
     if (M.velas.length) M.precio = M.velas[M.velas.length - 1].c;
-    recalcPred();
+    recalcPred(); if (M._capa) try { M._capa.recalc(); } catch (_) {}
     const est = $('ss-estado'); if (est) est.textContent = '';
   } catch (e) { M.cargando = false; M.error = 'feed'; const est = $('ss-estado'); if (est) est.textContent = 'Market data unavailable.'; }
   dibujar();
@@ -522,6 +524,8 @@ function dibujar() {
   const W = zona.clientWidth, H = zona.clientHeight; if (W < 50 || H < 50) return;
   if (!cv.dataset.listo) {
     engancharGestos(cv); cv.dataset.listo = '1'; _barra = montarBarra(zona);
+    // Capa de indicadores de Multichart (overlays + oscilador en sub-panel), sobre canvas propio
+    try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('ss-c') || document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => G.Xc(i), Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.x1, y1: G.y1 }; } }); } catch (_) { M._capa = null; }
     try { N.seccion = 'superscalper'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
     import('../../assets/js/orden.js?v=139').then((od) => {
       od.conectar({ canvas: cv, precioEn: (y) => { if (!M._geo) return 0; const { pMin, pMax, y1 } = M._geo; return pMin + (pMax - pMin) * ((y1 - y) / y1); },

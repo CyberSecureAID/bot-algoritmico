@@ -33,6 +33,7 @@ function modal(titulo, innerHTML) {
 
 /* ============================ MOTOR (copia fiel de Multichart) ============================ */
 function recalc(pane) {
+  if (pane._canvas) return recalcCanvas(pane);
   const v = pane.velas;
   const ind = { ovl: [], nubes: [] };
   if (v.length) pane.ovl.forEach((key) => {
@@ -398,6 +399,11 @@ function _tick(ts) {
   if (ts - _last < 33) return; _last = ts;   // ~30fps, barato
   _panels.forEach((p) => {
     if (!p._vivo) return;
+    if (p._canvas) {
+      const act = (p.ind && (p.ind.ovl.length || p.ind.nubes.length)) || p.oscR;
+      if (act || p._drewOvl) { try { dibujarIndsCanvas(p); } catch (_) {} p._drewOvl = !!act; }
+      return;
+    }
     const hasOvl = p.ind && (p.ind.ovl.length || p.ind.nubes.length);
     if (hasOvl || p._drewOvl) { try { dibujarInds(p); } catch (_) {} p._drewOvl = !!hasOvl; }
     if (p.oscK) { try { actualizarOscLeg(p); } catch (_) {} }
@@ -442,6 +448,104 @@ export function montarCapaInd(host) {
     destruir: () => { pane._vivo = false; _panels.delete(pane); try { desmontarOsc(pane); } catch (_) {} cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
   };
   if (host.estado) { refrescar(); try { recalc(pane); } catch (_) {} }
+  host._capa = api;
+  return api;
+}
+
+
+/* ============================================================================
+   CAPA PARA GRAFICOS DE CANVAS PROPIO (Reaction, Prediction, Heat Pools,
+   Liquidity). Mismos 50 indicadores y mismo popup; los overlays se dibujan con
+   un adaptador de geometria (getGeo -> XL(idx), Yp(precio)) y el oscilador va en
+   un sub-panel opaco abajo (estos graficos no tienen panes nativos de LC).
+   ============================================================================ */
+function recalcCanvas(pane) {
+  const v = pane.velas; const ind = { ovl: [], nubes: [] };
+  if (v.length) pane.ovl.forEach((key) => {
+    const def = defDe(pane, key); if (!def || def.tipo !== 'ovl') return;
+    const c = cfgDe(pane, key); const r = calcular(def, v, c);
+    const op = (c.op != null ? c.op : 100) / 100;
+    (r.lineas || []).forEach((ln, li) => { let data = transformar(ln.data, c); if (c.warp && c.warp[li]) data = aplicarWarp(data, c.warp[li]);
+      ind.ovl.push({ id: key, li, col: ln.col || c.col, gr: ln.gr || c.gr, dash: ln.dash != null ? ln.dash : c.dash, ls: c.ls || (c.dash ? 'dashed' : 'solid'), a: (ln.a != null ? ln.a : 1) * op, glow: c.glow || 0, dyn: !!c.dyn, fill: c.fill || 0, tag: !!c.tag, data, shift: (ln.shift || 0) + (c.desp || 0), dots: !!ln.dots, dir: ln.dir || null, pins: c.pins, tam: c.tam }); });
+    (r.nubes || []).forEach((nb) => ind.nubes.push(nb));
+  });
+  pane.ind = ind;
+  if (v.length && pane.oscK) { const def = buscarInd(baseId(pane.oscK)); if (def && def.tipo === 'osc') { const c = cfgDe(pane, pane.oscK); pane.oscR = calcular(def, v, c); pane.oscDef = def; pane.oscCfg = c; } else { pane.oscR = null; } }
+  else pane.oscR = null;
+  try { actualizarLeyenda(pane); } catch (_) {}
+  try { marcarBtnInd(pane); } catch (_) {}
+}
+function dibujarIndsCanvas(pane) {
+  const fx = pane.fx; if (!fx) return;
+  const W = fx.clientWidth, H = fx.clientHeight; if (!W || !H) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (fx.width !== Math.round(W * dpr)) { fx.width = Math.round(W * dpr); fx.height = Math.round(H * dpr); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
+  const g = fx.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const G = pane.getGeo && pane.getGeo(); if (!G) return;
+  const XL = G.XL, Yp = G.Yp, x1 = G.x1, y1 = G.y1, v = pane.velas, ind = pane.ind, now = performance.now();
+  if (!XL || !Yp || !(x1 > 0) || !(y1 > 0)) return;
+  g.save(); g.beginPath(); g.rect(0, 0, x1, y1); g.clip();
+  (ind.nubes || []).forEach((nb) => dibujarNube(g, v, nb, XL, Yp));
+  (ind.ovl || []).forEach((o, i) => {
+    if (o.dots) dibujarDots(g, v, o, XL, Yp);
+    else if (o.dir) { lineaSeg(g, v, o, XL, Yp); if (baseId(o.id) === 'supertrend' && o.pins !== false) tachuelasST(g, v, o, XL, Yp); }
+    else lineaComet(g, v, o, XL, Yp, x1, y1, now, i);
+  });
+  g.restore();
+  if (pane.oscR) { try { dibujarOscStrip(g, pane, XL, x1, y1); } catch (_) {} }
+}
+/* Oscilador en un sub-panel OPACO abajo del grafico (RSI/MACD/Stoch...), con su
+   propia escala y lineas de referencia. Para los graficos de canvas que no tienen
+   panes nativos de lightweight-charts. */
+function dibujarOscStrip(g, pane, XL, x1, y1) {
+  const r = pane.oscR, def = pane.oscDef, c = pane.oscCfg || {}; if (!r || !def) return;
+  const oscH = Math.max(66, Math.round(y1 * 0.26)), top = y1 - oscH, dsp = c.desp || 0;
+  g.save();
+  g.fillStyle = 'rgba(8,11,16,.95)'; g.fillRect(0, top, x1, oscH);
+  g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, top + 0.5); g.lineTo(x1, top + 0.5); g.stroke();
+  let lo, hi;
+  if (def.rango) { lo = def.rango[0]; hi = def.rango[1]; }
+  else { lo = Infinity; hi = -Infinity; const scan = (a) => a && a.forEach((x) => { if (x != null && isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x; } }); scan(r.serie); scan(r.serie2); scan(r.serie3); scan(r.hist); if (!(hi > lo)) { lo = 0; hi = 1; } const pd = (hi - lo) * 0.12 || 1; lo -= pd; hi += pd; }
+  const Yo = (val) => top + oscH - oscH * ((val - lo) / Math.max(1e-12, hi - lo));
+  (def.ref || []).forEach((rv) => { const y = Yo(rv); if (y < top || y > y1) return; g.strokeStyle = 'rgba(255,255,255,.16)'; g.setLineDash([3, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '9px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(String(rv), 3, y - 2); });
+  const paso = Math.abs((XL(1) || 0) - (XL(0) || 0)) || 6, bw = Math.max(1, paso * 0.34);
+  if (r.hist) { const y0 = Yo(0); for (let i = 0; i < r.hist.length; i++) { const hv = r.hist[i]; if (hv == null) continue; const x = XL(i + dsp); if (x == null || x < 0 || x > x1) continue; const y = Yo(hv); g.fillStyle = hv >= 0 ? 'rgba(46,232,106,.5)' : 'rgba(255,91,110,.5)'; g.fillRect(x - bw, Math.min(y, y0), bw * 2, Math.abs(y - y0) || 1); } }
+  const linea = (arr, col) => { if (!arr) return; g.strokeStyle = col; g.lineWidth = 1.4; g.lineJoin = 'round'; g.beginPath(); let st = false; for (let i = 0; i < arr.length; i++) { const val = arr[i]; if (val == null) { st = false; continue; } const x = XL(i + dsp); if (x == null || x < 0 || x > x1) { st = false; continue; } const y = Yo(val); if (!st) { g.moveTo(x, y); st = true; } else g.lineTo(x, y); } g.stroke(); };
+  linea(r.serie3, r.col3 || '#49b6ff'); linea(r.serie2, r.col2 || '#ff8fbf'); linea(r.serie, c.col || '#5b8cff');
+  g.fillStyle = c.col || '#9fb0c8'; g.font = '700 9px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(nomInd(def, c), 6, top + 12);
+  g.restore();
+}
+/* Monta la capa de indicadores sobre un grafico de CANVAS propio.
+   host = { body, getVelas, getGeo, el, estado? }
+     body    : contenedor del grafico (position:relative); aqui va el canvas de la capa
+     getVelas: () => velas en formato { time, open, high, low, close, volume }
+     getGeo  : () => ({ XL:(idx)=>x, Yp:(precio)=>y, x1, y1 })  segun la vista actual
+     el      : elemento con el boton [data-ind]
+   El servicio debe llamar api.recalc() cuando lleguen velas nuevas. */
+export function montarCapaCanvas(host) {
+  try { estilosMC(); } catch (_) {}
+  const body = host.body; if (!body) return null;
+  try { if (getComputedStyle(body).position === 'static') body.style.position = 'relative'; } catch (_) {}
+  let fx = body.querySelector(':scope > canvas.capa-indfx');
+  if (!fx) { fx = document.createElement('canvas'); fx.className = 'capa-indfx'; Object.assign(fx.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '3' }); body.appendChild(fx); }
+  const pane = host._capaPane = {
+    fx, body, el: host.el, getGeo: host.getGeo, _canvas: true,
+    velas: [], ovl: new Set(), oscK: null, cfg: {}, ind: { ovl: [], nubes: [] },
+    oscR: null, oscDef: null, oscCfg: null, _vivo: true
+  };
+  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscK = host.estado.oscK || null; pane.cfg = host.estado.cfg || {}; } catch (_) {} }
+  const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
+  const btn = host.el && host.el.querySelector('[data-ind]');
+  if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalcCanvas(pane); menuInd(pane); };
+  _panels.add(pane); _arrancarRAF();
+  if (host.estado) { refrescar(); try { recalcCanvas(pane); } catch (_) {} }
+  const api = {
+    recalc: () => { refrescar(); try { recalcCanvas(pane); } catch (_) {} },
+    abrirMenu: () => { refrescar(); try { recalcCanvas(pane); } catch (_) {} menuInd(pane); },
+    hayActivos: () => { try { return indActivo(pane); } catch (_) { return false; } },
+    estado: () => ({ ovl: [...pane.ovl], oscK: pane.oscK, cfg: pane.cfg }),
+    destruir: () => { pane._vivo = false; _panels.delete(pane); cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
+  };
   host._capa = api;
   return api;
 }
