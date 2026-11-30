@@ -12,8 +12,8 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=25';
-import { s1cMensaje } from './estrategia1-cripto.js?v=4';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=26';
+import { s1cMensaje } from './estrategia1-cripto.js?v=5';
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=15';

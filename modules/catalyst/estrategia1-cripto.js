@@ -11,7 +11,7 @@
  * que el precio rompe hacia arriba + ruptura de la MM20 + vela de confirmación -> LONG.
  */
 
-import { S1 } from './estrategia1.js?v=25';
+import { S1 } from './estrategia1.js?v=26';
 
 const dec = (x) => { const a = Math.abs(+x || 0); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; };
 const P = (x) => (x == null ? '' : '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: dec(x), maximumFractionDigits: dec(x) }));

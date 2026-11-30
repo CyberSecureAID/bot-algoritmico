@@ -154,10 +154,10 @@ function anclarAtras(v, L) {
   // tolerancia generosa (como la de "toque"): al proyectar la recta muchas velas hacia atras se
   // acumula algo de error, y es un ajuste visual (el usuario lo mide a ojo), asi que basta con que
   // el pivote quede cerca de la trayectoria para abrazarlo.
-  const tol = Math.max((S1._atr || ref * 0.003) * 1.3, ref * 0.003);
+  const tol = Math.max((S1._atr || ref * 0.003) * 1.6, ref * 0.0035);   // un poco mas holgada: pillar mejor el pico/valle alineado de mas atras
   const val = (i) => L.m * i + L.b;
   let mejor = -1;
-  for (let i = Math.max(R, i0 - 160); i < i0 - R; i++) {
+  for (let i = Math.max(R, i0 - 260); i < i0 - R; i++) {   // se busca MAS atras (hasta ~260 velas): el usuario quiere anclar en el punto bajo/alto alineado que quede lejos a la izquierda
     let es = true; const top = Math.min(v.length - 1, i + R);
     for (let k = i - R; k <= top; k++) { if (k === i) continue; if (baj ? v[k].h > v[i].h : v[k].l < v[i].l) { es = false; break; } }
     if (!es) continue;
@@ -211,6 +211,20 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf) {
     L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
   } else {
     L = setupBajista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
+  }
+  // FALLBACK robusto (solo en la deteccion normal, NO en la validacion 15m): si no hubo linea o
+  // salio casi PLANA (lateral), se traza una por la TENDENCIA DOMINANTE, decidida con VARIOS
+  // factores (pendiente + minimos/maximos ascendentes o descendentes + movimiento neto). Asi
+  // SIEMPRE hay una linea de tendencia clara, nunca una recta plana ni "sin linea". Solo entra
+  // cuando la deteccion normal no dio algo util, asi que NO cambia las detecciones buenas.
+  if (!cont15) {
+    const nV = v.length, atrF = (atr || Math.abs(v[nV - 1].c) * 0.002);
+    const plana = (Lx) => Lx && Lx.pts && Lx.pts.length >= 2 && Math.abs(Lx.m) * ((Lx.pts[Lx.pts.length - 1].i - Lx.pts[0].i) || 1) < atrF * 0.35;
+    if (!L || !L.pts || !L.pts.length || plana(L)) {
+      const dir = tendenciaDominante(v), alt = dir === 'alcista' ? 'bajista' : 'alcista';
+      const Lf = lineaEnDir(v, zzC, dir, atr) || lineaRegresion(v, dir, Math.min(nV, 170)) || lineaEnDir(v, zzC, alt, atr) || lineaRegresion(v, alt, Math.min(nV, 170));
+      if (Lf && Lf.pts && Lf.pts.length && !plana(Lf)) L = Lf;
+    }
   }
   L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
