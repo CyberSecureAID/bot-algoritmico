@@ -28,7 +28,11 @@ function _estiloBtnInd() {
   if (_btnCssPuesto || (typeof document === 'undefined') || document.getElementById('capa-indbtn-css')) { _btnCssPuesto = true; return; }
   _btnCssPuesto = true;
   const st = document.createElement('style'); st.id = 'capa-indbtn-css';
-  st.textContent = '.td-indbtn,.it-indbtn,.ss-indbtn,.mu-indbtn,.rz-indbtn,.lq-indbtn,.ob-indbtn{font-family:ui-monospace,monospace;font-weight:800;font-size:14px;line-height:1}'
+  // Las variables --mc-* solo estaban en #mc-overlay (Multichart). El popup y la
+  // leyenda de la capa se cuelgan del body / del grafico, fuera de #mc-overlay, asi
+  // que sin esto salian SIN estilo en los otros 6 servicios. Se definen en :root.
+  st.textContent = ':root{--mc-bg:#05070a;--mc-panel:#0b0f15;--mc-panel2:#0d1219;--mc-line:#1a212b;--mc-line2:#232c38;--mc-ink:#eaecef;--mc-ink2:#a9b2bd;--mc-ink3:#6b7580;--mc-gold:#E8B84B;--mc-gold-soft:#C9A84B;--mc-up:#2ee86a;--mc-up2:#34d98a;--mc-down:#ff5b6e;--mc-down2:#ff8591;--mc-disp:"Chakra Petch","Plus Jakarta Sans",system-ui,sans-serif;--mc-mono:"IBM Plex Mono",ui-monospace,monospace}'
+    + '.td-indbtn,.it-indbtn,.ss-indbtn,.mu-indbtn,.rz-indbtn,.lq-indbtn,.ob-indbtn{font-family:ui-monospace,monospace;font-weight:800;font-size:14px;line-height:1}'
     + '.td-indbtn.on,.it-indbtn.on,.ss-indbtn.on,.mu-indbtn.on,.rz-indbtn.on,.lq-indbtn.on,.ob-indbtn.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}';
   (document.head || document.documentElement).appendChild(st);
 }
