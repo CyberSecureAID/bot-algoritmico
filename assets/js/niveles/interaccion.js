@@ -91,21 +91,21 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (!t) { topbar.style.display = 'none'; cerrarPopups(); return; }
     const o = objEstilo();
     // Interruptor "mantener activa" (sustituye a la estrella de favoritos)
-    let h = `<span class="nv-tb-grip" title="Mover"><svg viewBox="0 0 12 20" width="11" height="18" aria-hidden="true"><circle cx="3.5" cy="4" r="1.3" fill="currentColor"/><circle cx="8.5" cy="4" r="1.3" fill="currentColor"/><circle cx="3.5" cy="10" r="1.3" fill="currentColor"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="3.5" cy="16" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/></svg></span>`;
-    h += `<button class="nv-tb-b nv-tb-pin ${N.fijar ? 'on' : ''}" data-a="fijar" title="${N.fijar ? 'Mantener activa: SÍ' : 'Mantener activa: NO'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 7 3 3v2H7v-2l3-3z"/><path d="M12 16v4"/></svg></button><span class="nv-tb-sep"></span>`;
+    let h = `<span class="nv-tb-grip" title="Move"><svg viewBox="0 0 12 20" width="11" height="18" aria-hidden="true"><circle cx="3.5" cy="4" r="1.3" fill="currentColor"/><circle cx="8.5" cy="4" r="1.3" fill="currentColor"/><circle cx="3.5" cy="10" r="1.3" fill="currentColor"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="3.5" cy="16" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/></svg></span>`;
+    h += `<button class="nv-tb-b nv-tb-pin ${N.fijar ? 'on' : ''}" data-a="fijar" title="${N.fijar ? 'Keep active: YES' : 'Keep active: NO'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 7 3 3v2H7v-2l3-3z"/><path d="M12 16v4"/></svg></button><span class="nv-tb-sep"></span>`;
     const esPos = t === 'poslarga' || t === 'poscorta';
     const swColor = esPos ? (o.cEntry || '#eaecef') : (o.color || '#22d3ee');
     h += `<button class="nv-tb-b nv-tb-color" data-a="colorpop" title="Color"><span class="nv-tb-swatch" style="background:${swColor}"></span></button>`;
     if (CON_GROSOR.includes(t)) h += '<span class="nv-tb-sep"></span>' + [1, 2, 3, 4].map((w) => `<button class="nv-tb-b nv-tb-gr ${(o.grosor || 2) === w ? 'on' : ''}" data-gr="${w}"><i style="height:${w + 1}px"></i></button>`).join('');
     if (t === 'marca') h += '<span class="nv-tb-sep"></span>' + [['S', 5], ['M', 7], ['L', 10]].map((e) => `<button class="nv-tb-b nv-tb-tx ${(o.tam || 7) === e[1] ? 'on' : ''}" data-tam="${e[1]}">${e[0]}</button>`).join('');
     if (t === 'texto') h += '<span class="nv-tb-sep"></span>' + [['S', 12], ['M', 17], ['L', 24]].map((e) => `<button class="nv-tb-b nv-tb-tx ${(o.tam || 13) === e[1] ? 'on' : ''}" data-tam="${e[1]}">${e[0]}</button>`).join('');
-    if (CON_PUNTEADO.includes(t)) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b ${o.punteado ? 'on' : ''}" data-a="dash" title="Punteado">╌</button>`;
-    if (esPos || t === 'rect') h += '<span class="nv-tb-sep"></span>' + [['Suave', .45], ['Media', .7], ['Fuerte', 1]].map((e) => `<button class="nv-tb-b nv-tb-tx ${((o.intensidad != null ? o.intensidad : 1) === e[1]) ? 'on' : ''}" data-int="${e[1]}" title="Intensidad del color">${e[0]}</button>`).join('');
-    if (t === 'fib') h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-niv" data-a="fibpop" title="Niveles">Niveles</button>`;
+    if (CON_PUNTEADO.includes(t)) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b ${o.punteado ? 'on' : ''}" data-a="dash" title="Dashed">╌</button>`;
+    if (esPos || t === 'rect') h += '<span class="nv-tb-sep"></span>' + [['Soft', .45], ['Medium', .7], ['Strong', 1]].map((e) => `<button class="nv-tb-b nv-tb-tx ${((o.intensidad != null ? o.intensidad : 1) === e[1]) ? 'on' : ''}" data-int="${e[1]}" title="Color intensity">${e[0]}</button>`).join('');
+    if (t === 'fib') h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-niv" data-a="fibpop" title="Levels">Levels</button>`;
     /* [FIX] El botón Eliminar solo cuando hay un dibujo SELECCIONADO. Antes
        salía siempre: con una herramienta recién elegida y nada dibujado, el
        botón no hacía nada y la barra parecía rota. */
-    if (objSel()) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-del" data-a="del" title="Eliminar"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
+    if (objSel()) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-del" data-a="del" title="Delete"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
     topbar.innerHTML = h; topbar.style.display = 'flex';
   };
   const aplicar = (prop, val) => {
@@ -148,7 +148,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   const colorPopPos = (anchor) => {
     const pop = crearPop(anchor, true, 'colorpop'); pop.classList.add('nv-pop-fib');
     const o = objSel() || N.estilo;
-    const filas = [['cTarget', 'Objetivo', o.cTarget || '#2ee86a'], ['cEntry', 'Entrada', o.cEntry || '#eaecef'], ['cStop', 'Stop', o.cStop || '#ff3b52']];
+    const filas = [['cTarget', 'Target', o.cTarget || '#2ee86a'], ['cEntry', 'Entry', o.cEntry || '#eaecef'], ['cStop', 'Stop', o.cStop || '#ff3b52']];
     pop.innerHTML = filas.map((f) => `<div class="nv-pop-t">${f[1]}</div><div class="nv-pop-col nv-pcp" data-k="${f[0]}">` +
       COLORES_FULL.map((c) => `<button class="nv-pc ${c.toLowerCase() === f[2].toLowerCase() ? 'on' : ''}" data-col="${c}" style="background:${c}"></button>`).join('') + '</div>').join('');
     pop.addEventListener('click', (e) => {
@@ -162,7 +162,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   const fibPop = (anchor) => {
     const pop = crearPop(anchor, true, 'fibpop'); pop.classList.add('nv-pop-fib');
     const act = (objSel() && objSel().niveles) ? objSel().niveles : (N.estilo.fibNiveles || DIB_FIBS);
-    pop.innerHTML = `<div class="nv-pop-t">Niveles Fibonacci</div><div class="nv-pf-grid">` +
+    pop.innerHTML = `<div class="nv-pop-t">Fibonacci levels</div><div class="nv-pf-grid">` +
       FIB_TODOS.map((f) => `<button class="nv-pf ${act.includes(f) ? 'on' : ''}" data-f="${f}">${(f * 100).toFixed(1).replace(/\.0$/, '')}%</button>`).join('') + '</div>';
     pop.addEventListener('click', (e) => {
       const b = e.target.closest('[data-f]'); if (!b) return;
@@ -176,13 +176,13 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   const flyLineas = (anchor) => {
     const pop = crearPop(anchor, false, 'lineas'); pop.classList.add('nv-pop-fly');
-    const items = [['linea', 'Tendencia', 'M4 19L20 5'], ['rayo', 'Horizontal', 'M3 12h18'], ['vert', 'Vertical', 'M12 3v18']];
+    const items = [['linea', 'Trend', 'M4 19L20 5'], ['rayo', 'Horizontal', 'M3 12h18'], ['vert', 'Vertical', 'M12 3v18']];
     pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const mk = anchor; mk.dataset.h = b.dataset.h; mk.title = b.querySelector('span').textContent; seleccionar(b.dataset.h); cerrarPopups(); });
   };
   const flyCursores = (anchor) => {
     const pop = crearPop(anchor, false, 'cursores'); pop.classList.add('nv-pop-fly');
-    const items = [['cruz', 'Cruz', 'M12 4v16M4 12h16'], ['punto', 'Punto', 'M12 12h.01'], ['flecha', 'Flecha', 'M5 3l7 17 2-7 7-2z']];
+    const items = [['cruz', 'Cross', 'M12 4v16M4 12h16'], ['punto', 'Dot', 'M12 12h.01'], ['flecha', 'Arrow', 'M5 3l7 17 2-7 7-2z']];
     pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.cursorTipo === it[0] ? 'on' : ''}" data-c="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; N.cursorTipo = b.dataset.c; seleccionar('cursor'); cerrarPopups(); });
   };
@@ -216,8 +216,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (popActual === 'limpiar') { cerrarPopups(); return; }
       const pop = crearPop(bLimp, false, 'limpiar'); pop.classList.add('nv-pop-menu');
       pop.innerHTML =
-        `<button class="nv-pm" data-lim="dib"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Borrar dibujos</button>` +
-        `<button class="nv-pm" data-lim="ind"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Borrar indicadores</button>`;
+        `<button class="nv-pm" data-lim="dib"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Clear drawings</button>` +
+        `<button class="nv-pm" data-lim="ind"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Clear indicators</button>`;
       pop.addEventListener('click', (e) => {
         const b = e.target.closest('[data-lim]'); if (!b) return;
         if (b.dataset.lim === 'dib') { N.dibujos = []; N.dib = null; N.sel = -1; guardarDib(); }
@@ -307,7 +307,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   const pedirTexto = (x, y) => {
     cerrarTexto(false); cerrarPopups();
-    const inp = document.createElement('input'); inp.className = 'nv-txt-in'; inp.placeholder = 'Escribe y pulsa Enter…';
+    const inp = document.createElement('input'); inp.className = 'nv-txt-in'; inp.placeholder = 'Type and press Enter…';
     grafEl.appendChild(inp);
     inp.style.left = Math.max(4, Math.min(grafEl.clientWidth - 200, x)) + 'px';
     inp.style.top = Math.max(4, y - 14) + 'px';
