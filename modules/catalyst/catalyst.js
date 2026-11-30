@@ -12,8 +12,10 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=2';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd } from './estrategia1.js?v=26';
-import { s1cMensaje } from './estrategia1-cripto.js?v=5';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1Mensaje, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=27';
+import { s1cMensaje } from './estrategia1-cripto.js?v=6';
+import { detectarLineaCripto } from './linea-cripto.js?v=1';
+s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=15';
@@ -579,7 +581,7 @@ async function cargar(soft) {
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     ajustarPrecision(velas);
     recalc();
-    if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at); s1Evaluar(S.velas, S._r20, S.tf, at); }
+    if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at, S.activo.cripto); s1Evaluar(S.velas, S._r20, S.tf, at); }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.par || S.activo.s, S.activo.cripto).catch(() => null);
@@ -1400,7 +1402,7 @@ function estilos() {
   .cat-sx.lock{opacity:.4;cursor:not-allowed;filter:saturate(.4)}
   .cat-sx.lock::after{display:none}
   .cat-sx .cat-sx-lk{width:9px;height:9px;margin-left:1px;opacity:.8}
-  .cat-top-r{margin-left:auto;display:flex;gap:7px;flex:none;padding-left:8px}
+  .cat-top-r{margin-left:auto;display:flex;align-items:center;gap:7px;flex:none;padding-left:8px}
   .cat-ico{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer;overflow:hidden}
   .cat-ico svg{width:16px;height:16px}.cat-ico:hover{border-color:#C9A84B;color:#E8B84B}
   .cat-ico.on{border-color:#2ee86a;color:#2ee86a;background:rgba(46,232,106,.12);box-shadow:0 0 8px rgba(46,232,106,.25)}
@@ -1557,7 +1559,7 @@ function estilos() {
   .cat-coin,.cat-cripto{transition:opacity .18s ease, filter .18s ease}
   .cat-coin.cat-sel-off,.cat-cripto.cat-sel-off{opacity:.38;filter:grayscale(1) brightness(.9)}
   .cat-coin.cat-sel-off:hover,.cat-cripto.cat-sel-off:hover{opacity:.72;filter:grayscale(.3)}
-  .cat-src{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:8px;background:rgba(20,26,33,.7);border:1px solid #232c36;color:#aeb6c0;font-size:11px;font-weight:600;white-space:nowrap;flex:none}
+  .cat-src{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;border-radius:9px;background:rgba(20,26,33,.7);border:1px solid #232c36;color:#aeb6c0;font-size:11px;font-weight:600;white-space:nowrap;flex:none;box-sizing:border-box}
   .cat-src i{width:6px;height:6px;border-radius:50%;background:#F3BA2F;box-shadow:0 0 6px rgba(243,186,47,.7);flex:none}
   .cat-src.td i{background:#5b8def;box-shadow:0 0 6px rgba(91,141,239,.6)}
   .cat-mlg-cr{background:transparent;border-radius:5px}

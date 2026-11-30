@@ -27,6 +27,12 @@ import { swings, tendencia, calcularTendencia, calcularATR } from '../../assets/
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
 
+/* Detector de línea para CRIPTO, inyectado desde catalyst.js con el módulo independiente
+   linea-cripto.js. Si está puesto y el activo es cripto, se usa en vez de la detección de
+   acciones: así cripto y acciones son dos módulos de línea separados e independientes. */
+let _detCripto = null;
+export function s1SetDetectorCripto(fn) { _detCripto = (typeof fn === 'function') ? fn : null; }
+
 const aMotor = (velas) => velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close }));
 const idxDe = (velas, t) => { let lo = 0, hi = velas.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].time === t) return m; if (velas[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 
@@ -154,10 +160,10 @@ function anclarAtras(v, L) {
   // tolerancia generosa (como la de "toque"): al proyectar la recta muchas velas hacia atras se
   // acumula algo de error, y es un ajuste visual (el usuario lo mide a ojo), asi que basta con que
   // el pivote quede cerca de la trayectoria para abrazarlo.
-  const tol = Math.max((S1._atr || ref * 0.003) * 1.6, ref * 0.0035);   // un poco mas holgada: pillar mejor el pico/valle alineado de mas atras
+  const tol = Math.max((S1._atr || ref * 0.003) * 1.3, ref * 0.003);
   const val = (i) => L.m * i + L.b;
   let mejor = -1;
-  for (let i = Math.max(R, i0 - 260); i < i0 - R; i++) {   // se busca MAS atras (hasta ~260 velas): el usuario quiere anclar en el punto bajo/alto alineado que quede lejos a la izquierda
+  for (let i = Math.max(R, i0 - 160); i < i0 - R; i++) {
     let es = true; const top = Math.min(v.length - 1, i + R);
     for (let k = i - R; k <= top; k++) { if (k === i) continue; if (baj ? v[k].h > v[i].h : v[k].l < v[i].l) { es = false; break; } }
     if (!es) continue;
@@ -166,30 +172,9 @@ function anclarAtras(v, L) {
   return mejor < 0 ? L : { ...L, pts: [{ i: mejor, p: val(mejor) }, ...L.pts] };
 }
 
-/* Tendencia DOMINANTE de la ventana reciente (robusta, no se deja llevar por 3 puntos de
-   consolidacion): combina la pendiente de los cierres, si los minimos y los maximos locales
-   ascienden (minimos mas altos = alcista, como en la estrategia) y el movimiento neto. */
-function tendenciaDominante(v) {
-  const n = v.length; if (n < 24) return 'alcista';
-  const W = Math.min(90, n), s0 = n - W;
-  let sx = 0, sy = 0, sxy = 0, sxx = 0;
-  for (let i = s0; i < n; i++) { const x = i - s0, y = v[i].c; sx += x; sy += y; sxy += x * y; sxx += x * x; }
-  const den = W * sxx - sx * sx, mean = sy / W || 1;
-  const pend = den ? (((W * sxy - sx * sy) / den) / mean) * W * 100 : 0;   // % a lo largo del tramo
-  const R = 3, locales = (alto) => { const out = []; for (let i = s0 + R; i < n - R; i++) { let e = true; for (let k = i - R; k <= i + R; k++) { if (k === i) continue; if (alto ? v[k].h > v[i].h : v[k].l < v[i].l) { e = false; break; } } if (e) out.push(alto ? v[i].h : v[i].l); } return out; };
-  const lows = locales(false), highs = locales(true);
-  const sube = (a) => a.length >= 2 ? (a[a.length - 1] - a[0]) : 0;
-  let score = 0;
-  if (pend > 1.2) score += 2; else if (pend < -1.2) score -= 2;
-  if (sube(lows) > 0) score += 1; else if (sube(lows) < 0) score -= 1;     // minimos mas altos = alcista
-  if (sube(highs) > 0) score += 1; else if (sube(highs) < 0) score -= 1;
-  score += (v[n - 1].c >= v[s0].c) ? 1 : -1;
-  return score >= 0 ? 'alcista' : 'bajista';
-}
-
 /* Traza y CONGELA la linea de la temporalidad actual. En 1h arranca el procedimiento; en
    15m, tras la confirmacion, valida que la nueva tendencia corresponda. ma20: array crudo. */
-export function s1Cargar(velas, tf, sym, ma20, soft, anyTf) {
+export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
   const traza = () => { if (soft) { S1.trazo = 1; if (S1._anim) { cancelAnimationFrame(S1._anim); S1._anim = null; } } else animarTrazo(); };
   if (!velas || velas.length < 40) return;
   if (S1._sym !== sym) { s1Reset(); S1._sym = sym; }
@@ -207,26 +192,19 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf) {
   // En todo lo demas (incluido "cualquier temporalidad") se re-detecta desde cero: se prefiere un
   // SETUP bajista real (la bajada que romper al alza); si no hay, soporte alcista (dormido).
   const cont15 = tf === '15m' && !anyTf && S1.nuevo && (S1.fase === 'confirmada' || S1.fase === 'valida' || S1.fase === 'noCorresponde');
-  if (cont15) {
-    L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
+  if (cripto && _detCripto) {
+    // CRIPTO: la deteccion vive en su PROPIO modulo independiente (linea-cripto.js), afinado
+    // para cripto (fallback multifactor + anclaje lejano). Trabajar en el NO afecta a acciones.
+    L = _detCripto(v, zzC, atr, { cont15, nuevo: S1.nuevo });
   } else {
-    L = setupBajista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
-  }
-  // FALLBACK robusto (solo en la deteccion normal, NO en la validacion 15m): si no hubo linea o
-  // salio casi PLANA (lateral), se traza una por la TENDENCIA DOMINANTE, decidida con VARIOS
-  // factores (pendiente + minimos/maximos ascendentes o descendentes + movimiento neto). Asi
-  // SIEMPRE hay una linea de tendencia clara, nunca una recta plana ni "sin linea". Solo entra
-  // cuando la deteccion normal no dio algo util, asi que NO cambia las detecciones buenas.
-  if (!cont15) {
-    const nV = v.length, atrF = (atr || Math.abs(v[nV - 1].c) * 0.002);
-    const plana = (Lx) => Lx && Lx.pts && Lx.pts.length >= 2 && Math.abs(Lx.m) * ((Lx.pts[Lx.pts.length - 1].i - Lx.pts[0].i) || 1) < atrF * 0.35;
-    if (!L || !L.pts || !L.pts.length || plana(L)) {
-      const dir = tendenciaDominante(v), alt = dir === 'alcista' ? 'bajista' : 'alcista';
-      const Lf = lineaEnDir(v, zzC, dir, atr) || lineaRegresion(v, dir, Math.min(nV, 170)) || lineaEnDir(v, zzC, alt, atr) || lineaRegresion(v, alt, Math.min(nV, 170));
-      if (Lf && Lf.pts && Lf.pts.length && !plana(Lf)) L = Lf;
+    // ACCIONES: deteccion propia, intacta.
+    if (cont15) {
+      L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
+    } else {
+      L = setupBajista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
     }
+    L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
   }
-  L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
