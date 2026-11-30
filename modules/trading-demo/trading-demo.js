@@ -274,6 +274,7 @@ function pintarChart() {
   const V = S.velas;
   const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e' });
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
+  S._eDispC = null; S._eTarget = null; if (S._eRaf) { cancelAnimationFrame(S._eRaf); S._eRaf = null; }   // reinicia el easing al reconstruir el chart
   S.velasDib = V.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume }));
   try { const ts = chart.timeScale(); ts.setVisibleLogicalRange({ from: V.length - 160, to: V.length + 10 }); ts.subscribeVisibleLogicalRangeChange(() => sincronizarDib()); } catch (_) {}
   try { chart.subscribeClick((p) => { if (!p || !p.point || S.drag || !sinHerramienta()) return; const px = S.serieVela.coordinateToPrice(p.point.y); if (!(px > 0)) return; if (S.modo !== 'limit') { S.modo = 'limit'; const ov = $('td-overlay'); if (ov) ov.querySelectorAll('.td-mode').forEach((x) => x.classList.toggle('on', x.dataset.modo === 'limit')); const lw = $('td-limitwrap'); if (lw) lw.style.display = 'flex'; } S.limitPx = +px.toFixed(dec(px)); const li = $('td-limit'); if (li) li.value = S.limitPx; dibujarLimit(); renderEntry(); }); } catch (_) {}
@@ -289,15 +290,36 @@ function conectarStream() {
   try { S.stream = D.streamVelas(S.par.s, S.tf, (k) => onKline(k)); } catch (_) { S.stream = null; }
 }
 
+/* FLUIDEZ de la vela en formación (como Footprints): el valor mostrado persigue
+   al real con easing cada frame, en vez de saltar. No toca S.velas (los fills de
+   posición siguen con el precio real por nuevoPrecio). */
+function easeVelaTD() {
+  if (S._eRaf) return;
+  const paso = () => {
+    S._eRaf = null;
+    const c = S._eTarget; if (!c || !S.serieVela) return;
+    const k = 0.25;
+    S._eDispC += (c.close - S._eDispC) * k; S._eDispH += (c.high - S._eDispH) * k; S._eDispL += (c.low - S._eDispL) * k;
+    const h = Math.max(S._eDispH, c.open, S._eDispC), l = Math.min(S._eDispL, c.open, S._eDispC);
+    try { S.serieVela.update({ time: c.time, open: c.open, high: h, low: l, close: S._eDispC }); } catch (_) {}
+    const rng = Math.abs(c.high - c.low) || Math.abs(c.close) * 1e-4 || 1;
+    if ((Math.abs(c.close - S._eDispC) + Math.abs(c.high - S._eDispH) + Math.abs(c.low - S._eDispL)) / rng > 1.5e-3) S._eRaf = requestAnimationFrame(paso);
+    else { S._eDispC = c.close; S._eDispH = c.high; S._eDispL = c.low; try { S.serieVela.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} }
+  };
+  S._eRaf = requestAnimationFrame(paso);
+}
 function onKline(k) {
   if (!S.serieVela) return;
   const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
   if (!(c.close > 0)) return;
   const last = S.velas[S.velas.length - 1];
+  let nueva = false;
   if (last && c.time === last.time) S.velas[S.velas.length - 1] = c;
-  else if (!last || c.time > last.time) { S.velas.push(c); if (S.velas.length > 1500) S.velas.shift(); }
+  else if (!last || c.time > last.time) { S.velas.push(c); nueva = true; if (S.velas.length > 1500) S.velas.shift(); }
   else return;
-  try { S.serieVela.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+  if (nueva) { S._eDispC = c.open; S._eDispH = c.open; S._eDispL = c.open; }
+  else if (S._eDispC == null) { S._eDispC = c.close; S._eDispH = c.high; S._eDispL = c.low; }
+  S._eTarget = c; easeVelaTD();
   nuevoPrecio(c.close, c.high, c.low);
   if (k.x === true) { S.velasDib = S.velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })); sincronizarDib(); }
 }
@@ -1059,6 +1081,7 @@ function toast(msg, tipo) { const old = document.querySelector('.td-toast'); if 
 function cerrar() {
   try { if (S.uiRAF) cancelAnimationFrame(S.uiRAF); } catch (_) {} S.uiRAF = null;
   try { if (S.stream) S.stream.cerrar(); } catch (_) {} S.stream = null; _streamKey = '';
+  if (S._eRaf) { try { cancelAnimationFrame(S._eRaf); } catch (_) {} S._eRaf = null; }
   try { if (S.cvObs) S.cvObs.disconnect(); } catch (_) {} S.cvObs = null;
   if (S.onResize) { window.removeEventListener('resize', S.onResize); S.onResize = null; }
   try { if (S.barra && S.barra.desmontar) S.barra.desmontar(); } catch (_) {} S.barra = null; S.dibMontada = false;
