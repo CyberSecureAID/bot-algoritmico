@@ -17,7 +17,7 @@ import { s1cMensaje } from './estrategia1-cripto.js?v=9';
 import { detectarLineaCripto } from './linea-cripto.js?v=3';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=2';
-import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=2';
+import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=3';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -388,7 +388,7 @@ function pintarFx() {
     if (S.trendPlus && S.velas && S.velas.length) {
       const _tpT = (S1.linea && S1.linea.tipo) || null, _tpK = S.velas[S.velas.length - 1].time + ':' + _tpT + ':' + (S.activo && S.activo.s);
       if (_tpK !== S._tpKey) { S._tpKey = _tpK; S._tpLinea = segundaLinea(S.velas, _tpT); }
-      if (S._tpLinea) dibujarTrendPlus(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart, linea: S._tpLinea, now: performance.now() });
+      if (S._tpLinea) dibujarTrendPlus(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart, linea: S._tpLinea, now: performance.now(), x1 });
     }
   } catch (e) { console.error('[cat] trend-plus', e); }   // segunda opinion de linea (modulo), no toca la principal
   // conector punteado de la tachuela: del punto en la vela a la caja (que esta en zona limpia)
