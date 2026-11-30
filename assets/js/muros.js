@@ -2520,7 +2520,11 @@ function engancharGestos(cv) {
     const r = cvv.getBoundingClientRect();
     const lx = e.clientX - r.left, ly = e.clientY - r.top;
     if (lx < 0 || ly < 0 || lx > r.width || ly > r.height) return;
-    const cur = cursorHerramienta(lx, ly);
+    // Reaplica el cursor correcto despues de que orden.js lo repone a 'crosshair':
+    // la herramienta, pero TAMBIEN los ejes (precios -> ns-resize, fechas -> ew-resize).
+    // Antes solo reaplicaba el de la herramienta, asi que sobre el eje de precios se
+    // quedaba en cruceta en vez de la flecha vertical.
+    const cur = cursorHerramienta(lx, ly) || (enEscalaM(lx) ? 'ns-resize' : (enEjeXM(lx, ly) ? 'ew-resize' : ''));
     if (cur) cvv.style.cursor = cur;
   });
   cv.addEventListener('mouseleave', () => { if (M._cursor) { M._cursor = null; cv.style.cursor = 'default'; dibujar(); } });
