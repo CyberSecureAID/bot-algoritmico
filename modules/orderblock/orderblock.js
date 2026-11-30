@@ -11,6 +11,7 @@ import * as D from './datos.js?v=9';
    logos (misma que Multichart/VWAP Pro), velas y stream en vivo, y el catálogo PARES/TFS. */
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=2';
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=1';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
+import { montarCapaInd } from '../indicadores/capa.js?v=1';
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -26,6 +27,7 @@ const COLN=[6,5,4,3];
 const LIB=new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib(){ return window.LightweightCharts?Promise.resolve(window.LightweightCharts):new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=LIB; s.onload=()=>res(window.LightweightCharts); s.onerror=rej; document.head.appendChild(s); }); }
 let LC=null, mChart=null, mSeries=null, mTF='4h', mCoin=null, mKl=[], mVP=null, mRO=null, mRAF=0, mStream=null, mMenuDoc=null, mSR=[], mVPon=false;
+let _obCapa=null, _obCapaEst=null;   // capa de indicadores de Multichart
 let mEDispC=null, mEDispH=null, mEDispL=null, mETarget=null, mERaf=0;   // easing de la vela en formación (fluidez tipo Footprint)
 /* La vela en formación crece con fluidez: el valor mostrado persigue al real con
    easing cada frame, en vez de saltar. No toca los datos reales. */
@@ -1155,6 +1157,7 @@ export async function abrirOrderBlock(){
       <div class="ob-sp"></div>
       <div class="ob-pulse" id="ob-pulse"></div>
       <button class="ob-ico" id="ob-info" title="What is this">${IC.info}</button>
+      <button class="ob-ico ob-indbtn" id="ob-ind" data-ind title="Indicators">I</button>
       <button class="ob-ico" id="ob-cam" title="Export image">${IC.exp}</button>
     </div>
     <div class="ob-stage" id="ob-stage">
@@ -1379,6 +1382,8 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
   mSeries = mChart.addCandlestickSeries ? mChart.addCandlestickSeries(opt) : mChart.addSeries(LC.CandlestickSeries,opt);
   cablearOrden(host);
   mRO=new ResizeObserver(()=>{ if(mChart&&host)mChart.applyOptions({width:host.clientWidth,height:host.clientHeight}); }); mRO.observe(host);
+  // Capa de indicadores (los 50 de Multichart), sobre el chart emergente.
+  try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document, getVelas:()=>mKl, estado:_obCapaEst }); }catch(_){ _obCapa=null; }
   if(!mRAF) mRAF=requestAnimationFrame(modalLoop);
 }
 /* Clic derecho (Set Position / Alerta) en la grafica emergente, reusando el nucleo
@@ -1424,9 +1429,11 @@ async function cargarChart(){ if(!mSeries||!mCoin)return;
   try{ mStream=streamVelas(sym,tf,k=>{ if(!mSeries||mTF!==tf||!mCoin||mCoin.symbol!==sym)return;
     const c={ time:Math.floor(k.t/1000), open:+k.o, high:+k.h, low:+k.l, close:+k.c }; if(!(c.close>0))return;
     const nueva = !mETarget || c.time > mETarget.time;
+    { const kl0=mKl[mKl.length-1]; if(kl0&&c.time===kl0.time) mKl[mKl.length-1]=c; else if(!kl0||c.time>kl0.time){ mKl.push(c); if(mKl.length>1500)mKl.shift(); } }   // mKl al dia para los indicadores
     if(nueva){ mEDispC=c.open; mEDispH=c.open; mEDispL=c.open; }
     else if(mEDispC==null){ mEDispC=c.close; mEDispH=c.high; mEDispL=c.low; }
     mETarget=c; easeVelaOB();
+    if(nueva&&_obCapa) try{ _obCapa.recalc(); }catch(_){}
     const pr=document.getElementById('ob-mpr'); if(pr)pr.textContent='$'+fmtP(c.close); }); }catch(_){}
 }
 // Paleta de calor por escalones (misma lógica que el mapa de Liquidity Pools):

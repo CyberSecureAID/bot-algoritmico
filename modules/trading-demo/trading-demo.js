@@ -16,6 +16,7 @@ import { estilos } from './estilos.js?v=10';
 import * as D from './datos.js?v=2';
 import * as M from './motor.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=15';
+import { montarCapaInd } from '../indicadores/capa.js?v=1';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -92,6 +93,7 @@ function plantilla() {
       <div class="td-stat"><b>24h low</b><span id="td-low">—</span></div>
     </div>
     <div class="td-wallet"><span class="eq" id="td-eq">—</span></div>
+    <button class="td-icobtn td-indbtn" id="td-ind" data-ind title="Indicators">I</button>
     <button class="td-icobtn" id="td-expand" title="Expand chart">${IC.expand}</button>
     <button class="td-icobtn" id="td-help-btn" title="How it works">${IC.help}<span class="td-dot" id="td-help-dot"></span></button>
     <button class="td-icobtn" id="td-export" title="Export chart image">${IC.cam}</button>
@@ -279,6 +281,9 @@ function pintarChart() {
   try { const ts = chart.timeScale(); ts.setVisibleLogicalRange({ from: V.length - 160, to: V.length + 10 }); ts.subscribeVisibleLogicalRangeChange(() => sincronizarDib()); } catch (_) {}
   try { chart.subscribeClick((p) => { if (!p || !p.point || S.drag || !sinHerramienta()) return; const px = S.serieVela.coordinateToPrice(p.point.y); if (!(px > 0)) return; if (S.modo !== 'limit') { S.modo = 'limit'; const ov = $('td-overlay'); if (ov) ov.querySelectorAll('.td-mode').forEach((x) => x.classList.toggle('on', x.dataset.modo === 'limit')); const lw = $('td-limitwrap'); if (lw) lw.style.display = 'flex'; } S.limitPx = +px.toFixed(dec(px)); const li = $('td-limit'); if (li) li.value = S.limitPx; dibujarLimit(); renderEntry(); }); } catch (_) {}
   dibujarLimit();
+  // Capa de indicadores (los 50 de Multichart): se remonta con el chart y
+  // conserva los indicadores activos al cambiar de tf o moneda.
+  try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: $('td-chart'), el: $('td-overlay'), getVelas: () => S.velas, estado: est }); } catch (_) { S._capa = null; }
 }
 
 let _streamKey = '';
@@ -321,7 +326,7 @@ function onKline(k) {
   else if (S._eDispC == null) { S._eDispC = c.close; S._eDispH = c.high; S._eDispL = c.low; }
   S._eTarget = c; easeVelaTD();
   nuevoPrecio(c.close, c.high, c.low);
-  if (k.x === true) { S.velasDib = S.velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })); sincronizarDib(); }
+  if (k.x === true) { S.velasDib = S.velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })); sincronizarDib(); if (S._capa) try { S._capa.recalc(); } catch (_) {} }
 }
 
 function nuevoPrecio(px, hi, lo) {
