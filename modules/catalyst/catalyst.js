@@ -17,7 +17,7 @@ import { s1cMensaje } from './estrategia1-cripto.js?v=9';
 import { detectarLineaCripto } from './linea-cripto.js?v=3';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=2';
-import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=1';
+import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=2';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -344,15 +344,21 @@ async function montarChart() {
   try { S.barra = montarBarra($('cat-cvwrap')); } catch (_) { S.barra = null; }
 }
 
-function rafLoop() {
+function rafLoop(ts) {
   if (!$('cat-overlay')) { S._raf = null; return; }
-  // CADA sub-dibujo va protegido: un error en uno NUNCA debe congelar el bucle. Antes, un throw en
-  // pintarFx impedia reprogramar el requestAnimationFrame y la grafica quedaba congelada PARA SIEMPRE.
-  try { pintarBarra(); } catch (e) { console.error('[cat] pintarBarra', e); }
-  try { posicionarPin(); } catch (e) { console.error('[cat] posicionarPin', e); }
-  try { animarVela(); } catch (e) { console.error('[cat] animarVela', e); }
-  try { pintarFx(); } catch (e) { console.error('[cat] pintarFx', e); }
-  try { pintarBanner(); } catch (e) { console.error('[cat] pintarBanner', e); }
+  // Las capas de dibujo (iluminacion, barra, fx) se repintan a ~30fps, NO a 60. La animacion se ve
+  // igual de fluida, pero se libera la mitad del hilo: asi la cruceta del cursor deja de atrasarse
+  // y la grafica no se siente pesada. CADA sub-dibujo va protegido: un error en uno nunca congela el
+  // bucle (antes un throw en pintarFx impedia reprogramar el rAF y la grafica quedaba congelada).
+  const t = ts || (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (!S._fxT || (t - S._fxT) >= 32) {
+    S._fxT = t;
+    try { pintarBarra(); } catch (e) { console.error('[cat] pintarBarra', e); }
+    try { posicionarPin(); } catch (e) { console.error('[cat] posicionarPin', e); }
+    try { animarVela(); } catch (e) { console.error('[cat] animarVela', e); }
+    try { pintarFx(); } catch (e) { console.error('[cat] pintarFx', e); }
+    try { pintarBanner(); } catch (e) { console.error('[cat] pintarBanner', e); }
+  }
   S._raf = requestAnimationFrame(rafLoop);
 }
 /* Canvas fx encima de la grafica (como el fx de Multichart): aqui se dibuja la

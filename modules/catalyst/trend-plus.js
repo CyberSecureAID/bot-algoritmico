@@ -86,13 +86,6 @@ export function dibujarTrendPlus(g, W, H, ctx) {
     g.beginPath(); g.moveTo(x0 + (xE - x0) * t1, y0 + (yE - y0) * t1); g.lineTo(x0 + (xE - x0) * t2, y0 + (yE - y0) * t2); g.stroke();
   }
   g.restore();
-  // 3) ancla
+  // 3) ancla (el color y la pendiente dicen la direccion; sin etiqueta que se meta sobre los precios)
   g.save(); g.shadowColor = `rgba(${rgb},.8)`; g.shadowBlur = 8; g.fillStyle = `rgba(${rgb},.95)`; g.beginPath(); g.arc(x0, y0, 4, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.4; g.beginPath(); g.arc(x0, y0, 4, 0, 6.2832); g.stroke(); g.restore();
-  // 4) chip "2ND" en el extremo derecho (el color y la pendiente dicen la direccion)
-  const txt = '2ND';
-  g.save(); g.font = '800 10px "IBM Plex Mono",monospace'; const tw = g.measureText(txt).width;
-  const bx = Math.max(3, Math.min(W - tw - 15, xE - tw - 15)), by = Math.max(3, Math.min(H - 20, yE - 8));
-  g.fillStyle = 'rgba(13,18,25,.92)'; redondeado(g, bx, by, tw + 12, 17, 6); g.fill();
-  g.strokeStyle = `rgba(${rgb},.65)`; g.lineWidth = 1; redondeado(g, bx + .5, by + .5, tw + 11, 16, 6); g.stroke();
-  g.fillStyle = `rgba(${rgb},1)`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, bx + 6, by + 9); g.restore();
 }
