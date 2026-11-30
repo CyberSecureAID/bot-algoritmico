@@ -15,6 +15,7 @@ import * as wallet from './wallet.js?v=129';
 import { montarBarra } from './niveles/barra.js?v=6';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=2';   // indicadores de Multichart (overlays + oscilador)
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -525,7 +526,7 @@ function onKlineLq(k) {
   if (c.t === last.t) { V.velas[V.velas.length - 1] = c; }                                   // misma vela en formación
   else if (c.t > last.t) { V.velas.push(c); nueva = true; if (V.velas.length > 520) V.velas = V.velas.slice(-500); }   // nueva vela
   else return;                                                                               // vieja → ignorar
-  if (nueva || k.x === true) { const m = construirMapa(V.velas); if (m) V.mapa = m; }         // nueva/cierre → recomputa el mapa de liquidez
+  if (nueva || k.x === true) { const m = construirMapa(V.velas); if (m) V.mapa = m; if (V._capa) try { V._capa.recalc(); } catch (_) {} }         // nueva/cierre → recomputa el mapa de liquidez (y los indicadores)
   lqDibujarVivo();                                                                            // vela en vivo (1/frame)
 }
 
@@ -872,6 +873,7 @@ export async function abrirPools() {
           <button class="lq-ayuda solo-movil" id="lq-mas" title="More options">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
+          <button class="lq-ayuda lq-indbtn" id="lq-ind" data-ind title="Indicators">I</button>
           <button class="lq-ayuda" id="lq-foto" title="Save image">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
           </button>
@@ -1217,6 +1219,8 @@ function dibujar() {
     cv = caja.querySelector('.lq-cv');
     engancharGestos(cv);
     _barra = montarBarra(caja);
+    // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
+    try { V._capa = montarCapaCanvas({ body: caja, el: document, getVelas: () => ((V.mapa && V.mapa.velas) || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = V._geo; if (!G || G.paso == null) return null; return { XL: (i) => (i - G.desde) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1 }; } }); } catch (_) { V._capa = null; }
   }
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (cv.width !== Math.round(W * dpr)) {
@@ -1277,6 +1281,7 @@ function dibujar() {
   if (!vis.length) return;
 
   const paso = xVelas / V.ancho;
+  V._geo.xVelas = xVelas; V._geo.paso = paso; V._geo.desde = desde;   // geometria para la capa de indicadores
   const altoFila = y1 / FILAS;
 
   /* Zonas de alta liquidez (acumulación de muros rojos), para las
