@@ -112,8 +112,8 @@ export async function abrirCatalyst() {
       <div class="cat-pxbox"><b class="cat-px" id="cat-px">—</b><span class="cat-chg" id="cat-chg"></span></div>
       <button class="cat-cripto" id="cat-cripto" title="Cripto · Forex · Oro (Binance, gratis)"><i class="cat-cripto-ic" id="cat-cripto-ic"></i><span class="cat-cripto-nm" id="cat-cripto-nm">Crypto</span><em class="cat-chev">${IC.chev}</em></button>
       <div class="cat-strat" id="cat-strat"></div>
-      <div class="cat-s1ban" id="cat-s1ban" style="display:none"><i></i><b>Go to 15m</b><span>Lost <em id="cat-s1ban-t">00:00</em></span></div>
       <div class="cat-top-r">
+        <button class="cat-s1ban" id="cat-s1ban" style="display:none" title="Go to 15m to complete the setup"><i></i>Go <em>15m</em></button>
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
         <button class="cat-tplus" id="cat-tplus" title="Second-opinion trend line (opposite direction)">Trend<i>+</i></button>
         <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
@@ -140,6 +140,7 @@ export async function abrirCatalyst() {
   $('cat-back').onclick = cerrar;
   $('cat-anytf').onclick = menuAnyTf;
   $('cat-tplus').onclick = () => { S.trendPlus = !S.trendPlus; S._tpKey = null; if (S.trendPlus) S._tpGen = (S._tpGen || 0) + 1; $('cat-tplus').classList.toggle('on', S.trendPlus); };
+  $('cat-s1ban').onclick = s1Pop;
   refrescarAnyTf();
   $('cat-anbtn').onclick = () => { if (S.ovOpen) { S.ovOpen = false; S.anOpen = true; } else { S.anOpen = !S.anOpen; } refrescarOv(); pintarAnalista(); };
   $('cat-ovbtn').onclick = () => { S.ovOpen = !S.ovOpen; if (S.ovOpen) { S.anOpen = true; refrescarOv(); cargarOpciones(); } else { refrescarOv(); } pintarAnalista(); };
@@ -155,6 +156,9 @@ export async function abrirCatalyst() {
   D.cargarLogosCripto().then(() => pintarCripto()).catch(() => {});   // logos de cripto (CoinGecko, caché del sitio)
   await montarChart();
   if (!S._timer) S._timer = setInterval(tic, 20000);
+  // Al VOLVER a la pestaña (estaba oculta y el tic se saltaba para no gastar la clave compartida),
+  // se refresca al instante en vez de esperar hasta 20s o tener que recargar la pagina a mano.
+  if (!S._visListener) { S._visListener = true; try { document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { tic(); } catch (_) {} } }); } catch (_) {} }
   S._raf = requestAnimationFrame(rafLoop);
   cargar();                        // asincrona: el spinner se encarga, NO bloquea la apertura
   if (!discOK()) mostrarDisc();    // disclaimer ENCIMA del overlay, sin bloquear la carga
@@ -524,10 +528,30 @@ function cierreVivo(g) {
 function pintarBanner() {
   const b = $('cat-s1ban'); if (!b) return;
   const seg = esS1() ? s1TiempoPerdido(S.tf) : null;   // la tarjeta "ir a 15m" es del motor de acciones; la cripto no la usa
-  if (seg == null) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
+  if (seg == null) { if (b.style.display !== 'none') b.style.display = 'none'; const p = $('cat-s1pop'); if (p) p.remove(); return; }
   if (b.style.display === 'none') b.style.display = 'inline-flex';
-  const t = $('cat-s1ban-t'); const mm = ('0' + Math.floor(seg / 60)).slice(-2), ss = ('0' + (seg % 60)).slice(-2);
-  if (t && t.textContent !== mm + ':' + ss) t.textContent = mm + ':' + ss;
+  const t = $('cat-s1pop-tv'); if (t) { const mm = ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + (seg % 60)).slice(-2); if (t.textContent !== mm) t.textContent = mm; }
+}
+/* Ventanita emergente de la estrategia 1 (al tocar el chip "Go 15m"): explica que ya casi esta y
+   lleva a 15m. Sin texto rojo de alarma: es una buena noticia (el escenario esta por cumplirse). */
+function s1Pop() {
+  const anchor = $('cat-s1ban'); if (!anchor) return;
+  const ex = $('cat-s1pop'); if (ex) { ex.remove(); return; }   // toggle
+  const es = S.lang === 'es', seg = esS1() ? s1TiempoPerdido(S.tf) : null;
+  const mm = seg != null ? ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + (seg % 60)).slice(-2) : '';
+  const tfD = (S.tf || '1h').toUpperCase();
+  const pop = document.createElement('div'); pop.id = 'cat-s1pop'; pop.className = 'cat-s1pop';
+  pop.innerHTML = `
+    <div class="cat-s1pop-h"><i></i><b>${es ? 'Ya casi' : 'Almost there'}</b></div>
+    <p>${es ? `El 90% del escenario ya está cumplido en ${tfD}. Ve a la temporalidad de 15 minutos para completar la estrategia y poder efectuar la entrada.` : `90% of the setup is already met on ${tfD}. Switch to the 15-minute timeframe to complete the strategy and take the entry.`}</p>
+    ${mm ? `<div class="cat-s1pop-t">${es ? 'Tiempo transcurrido' : 'Time elapsed'}: <b id="cat-s1pop-tv">${mm}</b></div>` : ''}
+    <button class="cat-s1pop-go" id="cat-s1pop-go">${es ? 'Ir a 15m' : 'Go to 15m'}</button>`;
+  const host = $('cat-overlay') || document.body; host.appendChild(pop);
+  const r = anchor.getBoundingClientRect();
+  pop.style.top = (r.bottom + 8) + 'px';
+  pop.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
+  const go = $('cat-s1pop-go'); if (go) go.onclick = () => { pop.remove(); if (S.tf !== '15m') { S.tf = '15m'; try { pintarTfs(); } catch (_) {} cargar(); } };
+  setTimeout(() => document.addEventListener('click', function cl(ev) { if (!pop.contains(ev.target) && ev.target !== anchor && !anchor.contains(ev.target)) { pop.remove(); document.removeEventListener('click', cl); } }), 0);
 }
 /* VELA VIVA con la fluidez de Footprint: alli cada trade mueve la vela. Aqui no hay
    trades (acciones sin WebSocket), asi que la vela avanza hacia el precio real en
@@ -1418,13 +1442,21 @@ function estilos() {
   .cat-cv canvas,.cat-cv td{cursor:crosshair}
   .cat-fx{position:absolute;inset:0;z-index:4;pointer-events:none}
   /* Cartel de la estrategia 1: junto a las estrategias, corto (cabe en movil), con el tiempo perdido */
-  .cat-s1ban{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid rgba(255,91,110,.55);background:rgba(255,91,110,.1);color:#ffd7dc;font-family:'IBM Plex Mono',monospace;font-size:11.5px;white-space:nowrap;flex:none;animation:catBanIn .25s ease}
-  .cat-s1ban i{width:8px;height:8px;border-radius:50%;background:#ff5b6e;box-shadow:0 0 0 0 rgba(255,91,110,.6);animation:catBanDot 1.1s ease-out infinite}
-  .cat-s1ban b{font-weight:700;color:#fff}
-  .cat-s1ban span{color:#ffb3bd}.cat-s1ban em{font-style:normal;font-weight:700;color:#fff;margin-left:4px}
-  @keyframes catBanDot{0%{box-shadow:0 0 0 0 rgba(255,91,110,.6)}100%{box-shadow:0 0 0 9px rgba(255,91,110,0)}}
+  .cat-s1ban{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid rgba(232,184,75,.55);background:rgba(232,184,75,.12);color:#E8B84B;font-family:'Chakra Petch',system-ui,sans-serif;font-size:12.5px;font-weight:700;white-space:nowrap;flex:none;cursor:pointer;animation:catBanIn .25s ease;transition:background .15s,border-color .15s}
+  .cat-s1ban:hover{border-color:#E8B84B;background:rgba(232,184,75,.2)}
+  .cat-s1ban i{width:8px;height:8px;border-radius:50%;background:#E8B84B;box-shadow:0 0 0 0 rgba(232,184,75,.55);animation:catBanDot 1.1s ease-out infinite}
+  .cat-s1ban em{font-style:normal;font-weight:700;color:#f4d089;opacity:.9}
+  @keyframes catBanDot{0%{box-shadow:0 0 0 0 rgba(232,184,75,.55)}100%{box-shadow:0 0 0 9px rgba(232,184,75,0)}}
   @keyframes catBanIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-  @media(max-width:680px){.cat-s1ban{font-size:10.5px;padding:0 8px}.cat-s1ban span{font-size:0}.cat-s1ban em{font-size:10.5px;margin-left:0}}
+  .cat-s1pop{position:fixed;z-index:60;width:290px;max-width:calc(100vw - 24px);padding:14px 15px;border-radius:13px;border:1px solid #2b333d;background:#0c1118;box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 0 1px rgba(232,184,75,.12);animation:catBanIn .2s ease}
+  .cat-s1pop-h{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .cat-s1pop-h i{width:9px;height:9px;border-radius:50%;background:#E8B84B;box-shadow:0 0 10px rgba(232,184,75,.8)}
+  .cat-s1pop-h b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:14px;font-weight:700;color:#f4d089}
+  .cat-s1pop p{margin:0 0 10px;font-size:12.6px;line-height:1.5;color:#c4ccd4}
+  .cat-s1pop-t{font-size:11.5px;color:#8b95a1;margin-bottom:11px}.cat-s1pop-t b{color:#eaecef;font-family:'IBM Plex Mono',monospace}
+  .cat-s1pop-go{display:block;width:100%;height:36px;border:none;border-radius:9px;background:linear-gradient(180deg,#f7db8d,#E8B84B 60%,#c79426);color:#2a1c00;font-family:'Chakra Petch',system-ui,sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+  .cat-s1pop-go:hover{filter:brightness(1.06)}
+  @media(max-width:680px){.cat-s1ban{font-size:11.5px;padding:0 9px}}
   /* manito sobre la linea de un indicador (como .mc-cap.hit en Multichart) */
   .cat-cv.hit,.cat-cv.hit canvas,.cat-cv.hit td{cursor:pointer}
   /* edicion de la zona de tendencia: grab en las manijas, ns-resize en el borde, move en la banda */
