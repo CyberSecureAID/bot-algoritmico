@@ -97,7 +97,8 @@ HERRAMIENTAS.forEach((s) => { if (s.img && s.img.indexOf('assets/') === 0) s.img
 const CAT_NOMBRE = { strategy:'Strategy', indicator:'Indicator', analysis:'Analysis', trading:'Trading' };
 
 /* PRECIOS Y DESCUENTOS.
-   Base UNIFORME por servicio: $25/mes, $300/año (=12x25). Editables desde el
+   Base de la sección: $12/mes, $100/año. UN SOLO pago desbloquea TODA la
+   sección (no es por servicio). Editable desde el
    panel admin (solo owner) cuando se haga el contrato.
    Descuento por CANTIDAD de servicios comprados juntos (hay 3 en total, no
    acumulativo), creciente, con TOPE al llevar las 3: mensual 30%, anual 50%.
@@ -105,7 +106,7 @@ const CAT_NOMBRE = { strategy:'Strategy', indicator:'Indicator', analysis:'Analy
    ⚠ IMPORTANTE: el descuento DEFINITIVO lo calcula y valida el CONTRATO, no el
    front-end, para que nadie pueda forzar un descuento del 100%. Esto de aqui es
    solo la vista; el contrato tendra la misma tabla. */
-const MES_BASE = 10;     // USD/mes · UN pago desbloquea TODA la sección
+const MES_BASE = 12;     // USD/mes · UN pago desbloquea TODA la sección
 const ANIO_BASE = 100;   // USD/año · UN pago desbloquea TODA la sección
 const DESC_MES  = [0, 0.15, 0.30];     // 1,2,3 servicios (tope 30% con las 3)
 const DESC_ANIO = [0, 0.25, 0.50];     // 1,2,3 servicios (tope 50% con las 3)
