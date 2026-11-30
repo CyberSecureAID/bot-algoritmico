@@ -195,6 +195,14 @@ export function montarBarra(host, opciones = {}) {
     else if (x > 90 && !tools.dataset.pop) { clearTimeout(tHide); tHide = setTimeout(() => tools.classList.remove('abierta'), 300); }
     if (N._geo === geo) aplicarCaptura(x, y);
   });
+  /* Mientras el cursor esté SOBRE la barra (bajando hasta el cestico incluido)
+     se mantiene abierta. El mousemove del host no bastaba: al pasar por encima
+     de los botones no recalculaba la X y saltaba el cierre, así que la barra se
+     escondía justo cuando ibas a tocar el cestico. mouseenter/mouseleave no se
+     disparan entre botones hijos, así que moverse dentro de la barra no la cierra.
+     Arregla el cestico en TODAS las secciones. */
+  tools.addEventListener('mouseenter', () => { clearTimeout(tHide); tools.classList.add('abierta'); });
+  tools.addEventListener('mouseleave', () => { if (!tools.dataset.pop) { clearTimeout(tHide); tHide = setTimeout(() => tools.classList.remove('abierta'), 300); } });
   host.addEventListener('click', () => setTimeout(() => aplicarCaptura(), 0), true);
   /* Repinta tras tocar un botón: al volver a 'cursor' borra la cruz que quedó
      de la herramienta anterior (seleccionar() no repinta por sí solo). */
