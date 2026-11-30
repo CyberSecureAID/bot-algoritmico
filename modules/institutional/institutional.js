@@ -176,6 +176,7 @@ function cerrar() {
   S.analista = null; S._vwapFx = null;
   if (S.conf) { try { if (S.conf.raf) cancelAnimationFrame(S.conf.raf); } catch (_) {} const _cc = document.getElementById('it-conf-cv'); if (_cc) _cc.remove(); S.conf = null; }
   if (_stream) { try { _stream.cerrar(); } catch (_) {} _stream = null; _streamKey = ''; }   // cierra el WebSocket de velas en vivo
+  if (S._eRaf) { try { cancelAnimationFrame(S._eRaf); } catch (_) {} S._eRaf = null; }
   if (S.barra) { try { S.barra.desmontar(); } catch (_) {} S.barra = null; }
   S.dibMontada = false;
   try { if (S.chart) S.chart.remove(); } catch (_) {}
@@ -461,15 +462,43 @@ function conectarStream() {
   _streamKey = key;
   try { _stream = D.streamVelas(S.par.s, S.tf, onKlineInst); } catch (_) { _stream = null; }
 }
+/* FLUIDEZ de la vela en formación (igual que Footprints): en vez de saltar al
+   nuevo precio en cada tick, el valor MOSTRADO persigue al real con easing cada
+   frame. Se reinicia al reconstruir el chart (pintarChart pone S._eDispC = null)
+   y al abrir una vela nueva. */
+function easeVelaInst() {
+  if (S._eRaf) return;                       // ya hay un frame programado
+  const paso = () => {
+    S._eRaf = null;
+    const c = S._eTarget; if (!c || !S.serieVela) return;
+    const k = 0.25;
+    S._eDispC += (c.close - S._eDispC) * k;
+    S._eDispH += (c.high - S._eDispH) * k;
+    S._eDispL += (c.low - S._eDispL) * k;
+    const h = Math.max(S._eDispH, c.open, S._eDispC), l = Math.min(S._eDispL, c.open, S._eDispC);
+    try { S.serieVela.update({ time: c.time, open: c.open, high: h, low: l, close: S._eDispC }); } catch (_) {}
+    const rng = Math.abs(c.high - c.low) || Math.abs(c.close) * 1e-4 || 1;
+    if ((Math.abs(c.close - S._eDispC) + Math.abs(c.high - S._eDispH) + Math.abs(c.low - S._eDispL)) / rng > 1.5e-3) {
+      S._eRaf = requestAnimationFrame(paso);
+    } else {                                 // ya llegó: fija el valor real exacto
+      S._eDispC = c.close; S._eDispH = c.high; S._eDispL = c.low;
+      try { S.serieVela.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+    }
+  };
+  S._eRaf = requestAnimationFrame(paso);
+}
 function onKlineInst(k) {
   if (!S.serieVela || !S.velas.length || !k) return;
   const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
   if (!(c.close > 0)) return;
   const last = S.velas[S.velas.length - 1];
+  let nueva = false;
   if (c.time === last.time) { S.velas[S.velas.length - 1] = c; }        // misma vela en formación
-  else if (c.time > last.time) { S.velas.push(c); }                      // nueva vela
+  else if (c.time > last.time) { S.velas.push(c); nueva = true; }        // nueva vela
   else return;                                                           // vela vieja → ignorar
-  try { S.serieVela.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+  if (nueva) { S._eDispC = c.open; S._eDispH = c.open; S._eDispL = c.open; }                 // la vela nueva crece desde su apertura
+  else if (S._eDispC == null) { S._eDispC = c.close; S._eDispH = c.high; S._eDispL = c.low; } // tras reconstruir el chart: arranca del valor real, sin salto
+  S._eTarget = c; easeVelaInst();
   try { if (S.serieVol) S.serieVol.update({ time: c.time, value: c.volume, color: c.close >= c.open ? 'rgba(46,232,106,.26)' : 'rgba(255,91,110,.26)' }); } catch (_) {}
   pintarPrecioVivo(c.close);
   if (k.x === true) {        // vela CERRADA → recalcular indicadores + confluencia
@@ -532,6 +561,7 @@ function pintarChart() {
   S.chart = chart; const V = S.velas;
   const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0) });
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
+  S._eDispC = null; S._eTarget = null; if (S._eRaf) { cancelAnimationFrame(S._eRaf); S._eRaf = null; }   // reinicia el easing de la vela en vivo al reconstruir
   const vol = chart.addSeries(LC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
   vol.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
   vol.setData(V.map((c) => ({ time: c.time, value: c.volume, color: c.close >= c.open ? 'rgba(46,232,106,.26)' : 'rgba(255,91,110,.26)' })));
