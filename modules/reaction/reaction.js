@@ -16,7 +16,7 @@ import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=1';
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=3';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=5';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=6';
 
 const WEB = 'decfreedom.com';
 /* Ruta del logo resuelta contra la URL del script (no del documento): así
@@ -253,7 +253,7 @@ function dibujar() {
     cv.dataset.listo = '1';
     _barra = montarBarra(zona);
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
-    try { M._capa = montarCapaCanvas({ body: zona, el: document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
+    try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('rz-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     // barra.js solo carga los dibujos cuando el par CAMBIA (par !== N.par). Como
     // N.par arranca en 'BTC' por defecto, al abrir en BTC nunca se cargaban y
     // N.dibujos quedaba undefined → al soltar un trazo, soltarDib() reventaba

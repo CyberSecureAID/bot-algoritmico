@@ -319,7 +319,12 @@ function menuInd(pane) {
   });
 }
 
-function marcarBtnInd(pane) { const b = pane.el.querySelector('[data-ind]'); if (b) b.classList.toggle('on', indActivo(pane)); }
+/* Resuelve el boton [data-ind] tanto si `el` ES el boton como si lo CONTIENE.
+   Antes se pasaba `el: document` y document.querySelector cogia el PRIMER
+   [data-ind] de la pagina (el de Multichart u otro servicio), asi que el boton
+   del servicio quedaba sin handler. Ahora cada servicio pasa su propio boton. */
+function _hallarBtn(el) { if (!el) return null; try { if (el.matches && el.matches('[data-ind]')) return el; } catch (_) {} try { return el.querySelector ? el.querySelector('[data-ind]') : null; } catch (_) { return null; } }
+function marcarBtnInd(pane) { const b = _hallarBtn(pane.el); if (b) b.classList.toggle('on', indActivo(pane)); }
 
 function nombreInst(def, c, key) { return nomInd(def, c) + (instN(key) > 1 ? ' (' + instN(key) + ')' : ''); }
 
@@ -452,7 +457,7 @@ export function montarCapaInd(host) {
   // Restaura indicadores activos tras reconstruir el chart (cambio de tf/moneda).
   if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscK = host.estado.oscK || null; pane.cfg = host.estado.cfg || {}; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
-  const btn = host.el && host.el.querySelector('[data-ind]');
+  const btn = _hallarBtn(host.el);
   if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalc(pane); menuInd(pane); };
   _panels.add(pane); _arrancarRAF();
   const api = {
@@ -553,7 +558,7 @@ export function montarCapaCanvas(host) {
   };
   if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscK = host.estado.oscK || null; pane.cfg = host.estado.cfg || {}; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
-  const btn = host.el && host.el.querySelector('[data-ind]');
+  const btn = _hallarBtn(host.el);
   if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalcCanvas(pane); menuInd(pane); };
   _panels.add(pane); _arrancarRAF();
   if (host.estado) { refrescar(); try { recalcCanvas(pane); } catch (_) {} }
