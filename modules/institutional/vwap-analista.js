@@ -233,7 +233,9 @@ export function leerVWAP(velas, precioVivo, meta) {
     dos(`Price vs VWAP: ${pc(distPct)} (${zTxt})`, `Precio vs VWAP: ${pc(distPct)} (${zTxt})`),
     dos(`VWAP slope: ${pend === 'sube' ? 'rising' : pend === 'baja' ? 'falling' : 'flat'} (${pc(pendPct)} over ${k} candles)`, `Pendiente del VWAP: ${pend === 'sube' ? 'al alza' : pend === 'baja' ? 'a la baja' : 'plana'} (${pc(pendPct)} en ${k} velas)`),
     dos(`Bands: ${ancho === 'abre' ? 'widening' : ancho === 'cierra' ? 'tightening' : 'steady'} (${pc(anchoChg)} width)`, `Bandas: ${ancho === 'abre' ? 'ensanchando' : ancho === 'cierra' ? 'estrechando' : 'estables'} (${pc(anchoChg)} de ancho)`),
-    dos('VWAP is the volume weighted average price: the fair value institutions benchmark against.', 'El VWAP es el precio medio ponderado por volumen: el valor justo que las instituciones usan como referencia.')
+    dos(`Plan: enter on the reaction at the level above, target the VWAP or the opposite band, with risk to reward of at least 1:2.`, `Plan: entra en la reacción en el nivel de arriba, apunta al VWAP o a la banda opuesta, con riesgo/beneficio de al menos 1:2.`),
+    dos('VWAP is the volume weighted average price: the fair value institutions benchmark against.', 'El VWAP es el precio medio ponderado por volumen: el valor justo que las instituciones usan como referencia.'),
+    dos('Support to use the VWAP the best way possible, not financial advice. It never guarantees a result.', 'Soporte para usar el VWAP de la mejor manera posible, no es consejo financiero. No garantiza ningún resultado.')
   ];
 
   const clave = zona + '|' + pend + '|' + ancho;
