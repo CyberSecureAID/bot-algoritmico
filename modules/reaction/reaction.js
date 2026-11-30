@@ -16,6 +16,7 @@ import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=1';
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=3';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=2';
 
 const WEB = 'decfreedom.com';
 /* Ruta del logo resuelta contra la URL del script (no del documento): así
@@ -161,6 +162,7 @@ export async function abrirReaction() {
             <button class="rz-pos-half" id="rz-pos-double">Double</button>
           </div>
           <button class="rz-share" id="rz-share" title="Share signal" disabled>Share signal</button>
+          <button class="rz-ico rz-indbtn" id="rz-ind" data-ind title="Indicators">I</button>
           <button class="rz-ico" id="rz-foto" title="Share image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
           <button class="rz-ico" id="rz-ayuda" title="How it works">?</button>
         </div>
@@ -224,6 +226,7 @@ async function cargarVelas() {
 function recalcular() {
   try { M.data = detectarReaction(M.velas); } catch (_) { M.data = { live: [], dead: [], triangles: [] }; }
   if (!M._posEdit) M._posAuto = null;   // reproyecta al nivel más cercano, salvo que el usuario haya editado (entonces se congela el ajuste)
+  if (M._capa) try { M._capa.recalc(); } catch (_) {}
   refrescarCabecera();
 }
 function refrescarCabecera() {
@@ -249,6 +252,8 @@ function dibujar() {
     engancharGestos(cv);
     cv.dataset.listo = '1';
     _barra = montarBarra(zona);
+    // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
+    try { M._capa = montarCapaCanvas({ body: zona, el: document, getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1 }; } }); } catch (_) { M._capa = null; }
     // barra.js solo carga los dibujos cuando el par CAMBIA (par !== N.par). Como
     // N.par arranca en 'BTC' por defecto, al abrir en BTC nunca se cargaban y
     // N.dibujos quedaba undefined → al soltar un trazo, soltarDib() reventaba
