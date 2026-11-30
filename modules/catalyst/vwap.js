@@ -73,27 +73,8 @@ export function dibujarVWAP(g, W, H, ctx) {
   // una sola cometa: la MISMA cabeza ilumina la linea VWAP y el volumen, en sincronia
   const period = 3600, frac = ((now % period) / period), headX = frac * (W + 260) - 130, tail = 170;
 
-  // 1) VOLUMEN: barras pegadas a la divisoria que suben; se iluminan al pasar la cometa; nunca tapan el logo.
-  if (cfg.volOn) {
-    let bw = 6; { const a = X(v[v.length - 1].time), b = v.length > 1 ? X(v[v.length - 2].time) : null; if (a != null && b != null) bw = Math.max(1.5, Math.min(26, Math.abs(a - b) * 0.64)); }
-    let maxV = 0; for (let i = 0; i < ser.length; i++) { const x = X(ser[i].time); if (x == null || x < -40 || x > W + 40) continue; if (ser[i].vol > maxV) maxV = ser[i].vol; }
-    if (maxV > 0) {
-      const zona = Math.min(H * 0.17, 120), cU = cfg.volUp || V_UP, cD = cfg.volDn || V_DN;
-      g.save();
-      for (let i = 0; i < ser.length; i++) {
-        const s = ser[i], x = X(s.time); if (x == null || x < -40 || x > W + 40 || s.vol <= 0) continue;
-        const h = Math.max(1, (s.vol / maxV) * zona), top = base - h, c0 = s.subio ? cU : cD;
-        let aMul = 1; if (logo && x > logo.x - 8 && x < logo.x + logo.w + 8 && top < logo.y + logo.h + 4) aMul = 0.05;   // atenua bajo el logo para no taparlo
-        const dd = Math.abs(x - headX), lit = dd < tail ? (1 - dd / tail) : 0;
-        g.fillStyle = `rgba(${c0},${(0.22 * aMul + 0.30 * lit * aMul).toFixed(3)})`;
-        g.fillRect(x - bw / 2, top, bw, h);
-        if (lit > 0.15 && aMul > 0.5) { g.save(); g.shadowColor = `rgba(${c0},.9)`; g.shadowBlur = 8 * lit; g.fillStyle = `rgba(${c0},${(0.55 * lit).toFixed(3)})`; g.fillRect(x - bw / 2, top, bw, Math.min(3, h)); g.restore(); }
-      }
-      g.restore();
-    }
-  }
-
-  if (!cfg.on) return;   // VWAP apagado: iba solo el volumen, no se dibuja la linea
+  // El VOLUMEN ya NO se dibuja aqui: vive en su propio modulo (volumen.js), con su hover y zoom.
+  if (!cfg.on) return;   // VWAP apagado: no se dibuja la linea
 
   // puntos de la linea VWAP (CONTINUA: una sola linea, sin cortes por dia)
   const pts = [];

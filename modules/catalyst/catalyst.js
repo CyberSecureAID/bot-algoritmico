@@ -17,12 +17,13 @@ import { mensajeCripto } from './analista-cripto.js?v=3';
 import { mensajeAcciones } from './analista-acciones.js?v=3';
 import { detectarLineaCripto } from './linea-cripto.js?v=5';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
-import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=3';
+import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
+import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=5';
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-import * as D from './datos.js?v=15';
+import * as D from './datos.js?v=16';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
@@ -279,17 +280,17 @@ async function montarChart() {
   const enBarra = (e) => !!(e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-tools-tab'));
   let _hvRaf = 0, _hvXY = null;   // coalescer del hover/hit pesado a 1 frame (ver abajo)
   wrap.addEventListener('mousemove', (e) => {
-    if ((NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) { _hvXY = null; ponCursor(null); tipInd(null); S1.hover = null; return; }
+    if ((NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) { _hvXY = null; S._cursor = null; ponCursor(null); tipInd(null); S1.hover = null; return; }
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (S1.drag) { s1DragMove(x, y, S.chart, S.serie, S.velas); return; }
     // sobre el eje de PRECIOS: ns-resize; sobre el eje de FECHAS: ew-resize (como los demas servicios)
     let xw = wrap.clientWidth; try { xw = S.chart.timeScale().width() || xw; } catch (_) {}
-    if (x > xw) { _hvXY = null; ponCursor('ns-resize'); tipInd(null); S1.hover = null; return; }
-    if (y > wrap.clientHeight - 26) { _hvXY = null; ponCursor('ew-resize'); tipInd(null); S1.hover = null; return; }
+    if (x > xw) { _hvXY = null; S._cursor = null; ponCursor('ns-resize'); tipInd(null); S1.hover = null; return; }
+    if (y > wrap.clientHeight - 26) { _hvXY = null; S._cursor = null; ponCursor('ew-resize'); tipInd(null); S1.hover = null; return; }
     // Lo PESADO (hover de la zona + hit-test de indicadores, que recorre cada linea x cada vela)
     // se coalesce a UN frame con la ultima posicion: no se corre en cada mousemove. Asi el hilo
     // principal no se bloquea y la cruceta NATIVA sigue al cursor al instante aunque muevas rapido.
-    _hvXY = { x, y };
+    _hvXY = { x, y }; S._cursor = { x, y };   // posicion cruda para el hover del volumen (zoom + tooltip)
     if (!_hvRaf) _hvRaf = requestAnimationFrame(() => {
       _hvRaf = 0; const p = _hvXY; if (!p || !S.chart || !S.serie) return;
       const hv = esS1() ? s1Hover(p.x, p.y) : null; S1.hover = hv;
@@ -298,7 +299,7 @@ async function montarChart() {
       ponCursor(h ? 'pointer' : null); tipInd(h, p.x, p.y);
     });
   });
-  wrap.addEventListener('mouseleave', () => { if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
+  wrap.addEventListener('mouseleave', () => { S._cursor = null; if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
   // arrastre de la zona: en captura, para que la libreria no haga pan mientras se edita
   wrap.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
@@ -384,9 +385,10 @@ function pintarFx() {
     if (S.vwapCfg && (S.vwapCfg.on || S.vwapCfg.volOn)) {
       let taxH = 0; try { taxH = S.chart.timeScale().height() || 0; } catch (_) {}
       let logo = null; const _wm = $('cat-wm'); if (_wm && wrap) { const _wr = wrap.getBoundingClientRect(), _lr = _wm.getBoundingClientRect(); logo = { x: _lr.left - _wr.left, y: _lr.top - _wr.top, w: _lr.width, h: _lr.height }; }
+      try { dibujarVolumen(g, W, H, { velas: S.velas, chart: S.chart, cfg: S.vwapCfg, now: performance.now(), taxH, logo, cursor: S._cursor, lang: S.lang }); } catch (e) { console.error('[cat] volumen', e); }   // VOLUMEN (modulo propio, con hover + zoom)
       dibujarVWAP(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart, cfg: S.vwapCfg, now: performance.now(), taxH, logo });
     }
-  } catch (e) { console.error('[cat] vwap', e); }   // VWAP de sesion + volumen (modulo)
+  } catch (e) { console.error('[cat] vwap', e); }   // VWAP de sesion (modulo); el volumen va aparte
   try { if (S.bbCfg && S.bbCfg.diaHL) dibujarMaxMinDia(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart }); } catch (e) { console.error('[cat] maxmin-dia', e); }   // maximo/minimo del DIA LOCAL (modulo)
   try { if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20); } catch (e) { console.error('[cat] s1Dibujar', e); }   // linea de tendencia
   try {
