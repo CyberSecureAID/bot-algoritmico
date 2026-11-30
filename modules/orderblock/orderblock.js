@@ -1373,7 +1373,7 @@ async function abrirDetalle(c){
 function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host||!LC)return;
   mChart=LC.createChart(host,{ layout:{background:{type:'solid',color:'transparent'},textColor:'#8ea0b2',fontFamily:'IBM Plex Mono, monospace',attributionLogo:false},
     rightPriceScale:{borderColor:'#1d242d',scaleMargins:{top:0.08,bottom:0.08}}, timeScale:{borderColor:'#1d242d',timeVisible:true,secondsVisible:false},
-    grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:0},
+    grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:0,vertLine:{color:'#C9A84B',width:1,style:3,labelBackgroundColor:'#8f6a1a'},horzLine:{color:'#C9A84B',labelBackgroundColor:'#8f6a1a'}},
     width:host.clientWidth, height:host.clientHeight });
   const opt={ upColor:'#2BF59E',downColor:'#FF4D6E',borderVisible:false,wickUpColor:'#2BF59E',wickDownColor:'#FF4D6E' };
   mSeries = mChart.addCandlestickSeries ? mChart.addCandlestickSeries(opt) : mChart.addSeries(LC.CandlestickSeries,opt);

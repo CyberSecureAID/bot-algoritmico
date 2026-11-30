@@ -356,7 +356,7 @@ function dibujar() {
   // crosshair + tachuelas de precio (der) y hora (abajo)
   if (M._cursor && M._cursor.x < x1 && M._cursor.y < y1 && M._cursor.x > 0 && M._cursor.y > 0) {
     const cx = M._cursor.x, cy = M._cursor.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
-    g.save(); g.strokeStyle = 'rgba(200,210,224,.4)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+    g.save(); g.strokeStyle = 'rgba(201,168,75,.5)'; g.lineWidth = 1; g.setLineDash([4, 4]);
     g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
     g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
     g.fillStyle = '#e8ecf2'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();

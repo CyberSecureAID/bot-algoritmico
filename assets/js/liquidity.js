@@ -1964,7 +1964,7 @@ function dibujar() {
      LA CRUZ — precio y hora bajo el puntero
      ══════════════════════════════════════════════════════════════ */
   if (V.cruzX >= 0 && V.cruzX < x1 && V.cruzY >= 0 && V.cruzY < y1) {
-    g.strokeStyle = 'rgba(255,255,255,.28)';
+    g.strokeStyle = 'rgba(201,168,75,.5)';
     g.setLineDash([3, 3]); g.lineWidth = 1;
     g.beginPath();
     g.moveTo(V.cruzX, 0); g.lineTo(V.cruzX, y1);
