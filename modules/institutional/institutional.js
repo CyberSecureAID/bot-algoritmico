@@ -61,6 +61,17 @@ function fmtP(p) {
   if (p >= 0.01) return p.toFixed(5);
   return p.toFixed(8);
 }
+/* Formato de precio para el EJE del chart (lightweight-charts): precision y minMove
+   segun la magnitud del activo. Sin esto la serie usa el default (2 decimales,
+   minMove 0.01), y una moneda pequena como DOGE (~0.057) se redondea a 0.06 y el
+   eje de precios se colapsa (todas las etiquetas dicen 0.06). Mismos cortes que fmtP. */
+function precioFmt(p) {
+  p = +p || 0;
+  if (p >= 100) return { type: 'price', precision: 2, minMove: 0.01 };
+  if (p >= 1) return { type: 'price', precision: 3, minMove: 0.001 };
+  if (p >= 0.01) return { type: 'price', precision: 5, minMove: 0.00001 };
+  return { type: 'price', precision: 8, minMove: 0.00000001 };
+}
 function fmtPct(v) { return (v > 0 ? '+' : '') + (v == null ? '—' : v.toFixed(2)) + '%'; }
 function fmtBig(v) {
   if (v == null) return '—';
@@ -519,7 +530,7 @@ function pintarChart() {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: '#C9A84B', width: 1, style: 3, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: '#C9A84B', labelBackgroundColor: '#8f6a1a' } }
   });
   S.chart = chart; const V = S.velas;
-  const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e' });
+  const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0) });
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
   const vol = chart.addSeries(LC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
   vol.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
