@@ -1350,6 +1350,7 @@ export async function abrirMuros() {
     const bS = $('mu-pos-single'), bD = $('mu-pos-double');
     const set = (modo) => {
       M._modoPos = (M._modoPos === modo) ? null : modo;   // volver a tocar lo apaga
+      M._posExcl = null; cerrarPosCfg();                  // cambiar de modo reinicia lo borrado con el cestico
       bS.classList.toggle('on', M._modoPos === 'single');
       bD.classList.toggle('on', M._modoPos === 'double');
       const sh = $('mu-share'); if (sh) sh.disabled = !M._modoPos;   // Share solo con Single/Double
@@ -1366,7 +1367,7 @@ export async function abrirMuros() {
 
   d.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => {
     M.tf = b.dataset.tf;
-    M._pos = null; M._tend = null; M._posList = null; quitarPager(); cerrarPosCfg(); cerrarTendCfg();
+    M._pos = null; M._tend = null; M._posList = null; M._posExcl = null; quitarPager(); cerrarPosCfg(); cerrarTendCfg();
     _htfTs = 0; _jerTs = 0; M._velasJerar = null; M._tendJerar = null;   // fuerza recálculo de la jerárquica en la nueva TF
     reiniciarAlertas();
     d.querySelectorAll('[data-tf]').forEach((x) => x.classList.toggle('on', x.dataset.tf === M.tf));
@@ -2241,7 +2242,7 @@ function dibujar() {
   // así el clic/manito funcionan y el estado expandido no se pierde cada frame.
   if (M._modoPos) {
     const sig = M._modoPos + '|' + (M.estructuras || []).map((z) => (z.t0 | 0) + z.dir).join(',');
-    if (!M._posAuto || M._posSig !== sig) { M._posAuto = posicionesDeZonas(); M._posSig = sig; }
+    if (!M._posAuto || M._posSig !== sig) { M._posAuto = posicionesDeZonas(); M._posSig = sig; if (M._selPos && M._selPos !== M._pos) { M._selPos = null; cerrarPosCfg(); } }
     M._posAuto.forEach((P) => dibujarPosicion(g, P));
   } else { M._posAuto = null; M._posSig = null; }
   pintarGuiaSVG();
@@ -2389,6 +2390,9 @@ function engancharGestos(cv) {
         const ORD = ['der', 'abajo', 'izq', 'arriba'];
         if (P._arrL && dentroR(P._arrL)) { P.cardPos = ORD[(ORD.indexOf(P.cardPos || 'der') + 3) % 4]; dibujar(); return; }
         if (P._arrR && dentroR(P._arrR)) { P.cardPos = ORD[(ORD.indexOf(P.cardPos || 'der') + 1) % 4]; dibujar(); return; }
+        // Clic en el CUERPO de la posición → su barra de ajustes (con cestico para quitarla del Share Signal)
+        const G = P._pos;
+        if (G && lx >= G.x - 7 && lx <= G.x + G.w + 7 && ly >= Math.min(G.yt, G.ye, G.ys) - 7 && ly <= Math.max(G.yt, G.ye, G.ys) + 7) { mostrarPosCfg(P); dibujar(); return; }
       }
     }
 
@@ -2493,7 +2497,11 @@ function engancharGestos(cv) {
     if (M._tend && cercaTend(lx, ly)) return 'grab';
     for (const P of (M._posAuto || [])) {
       if (P.oculto) { if (dRp(P._miniBtn, 6)) return 'pointer'; }
-      else if (dRp(P._hideBtn, 6) || dRp(P._arrL, 6) || dRp(P._arrR, 6)) return 'pointer';   // −, ‹ y ›
+      else {
+        if (dRp(P._hideBtn, 6) || dRp(P._arrL, 6) || dRp(P._arrR, 6)) return 'pointer';   // −, ‹ y ›
+        const G = P._pos;   // el cuerpo de la posición también es clicable (manito) → abre su barra de ajustes
+        if (G && lx >= G.x - 6 && lx <= G.x + G.w + 6 && ly >= Math.min(G.yt, G.ye, G.ys) - 6 && ly <= Math.max(G.yt, G.ye, G.ys) + 6) return 'pointer';
+      }
     }
     for (const b of (M._zonaBtns || [])) {
       if (lx >= b.x - 3 && lx <= b.x + b.w + 3 && ly >= b.y - 3 && ly <= b.y + b.h + 3) return 'pointer';  // manita en la pastilla Liq
@@ -4493,7 +4501,9 @@ function posicionesDeZonas() {
       out.push(mk(pe2, sl2, nuevaRanura()));         // Posición 2 (entra en el stop de la 1ª, mismo diámetro)
     }
   });
-  return out;
+  // Las que el usuario borró con el cestico no vuelven ni salen en Share Signal.
+  const excl = M._posExcl;
+  return (excl && excl.size) ? out.filter((p) => !excl.has(posKeyM(p))) : out;
 }
 
 function dibujarPosicion(g, P0) {
@@ -4679,7 +4689,7 @@ function cercaTend(lx, ly) {
     return Math.hypot(lx - (x0 + t * dx), ly - (y0 + t * dy)) < 8;
   });
 }
-function cerrarPosCfg() { document.getElementById('mu-poscfg')?.remove(); }
+function cerrarPosCfg() { document.getElementById('mu-poscfg')?.remove(); M._selPos = null; }
 function cerrarTendCfg() { document.getElementById('mu-tendcfg')?.remove(); }
 
 /* Config de la tendencia: dirección + color + grosor + eliminar (hija del radar). */
@@ -4702,9 +4712,18 @@ function posTendCfg() {
   c.style.top = (oy + Math.max(6, y - 44)) + 'px';
 }
 /* Config de la posición: eliminar (hija del radar). */
-function mostrarPosCfg() {
-  cerrarPosCfg(); const ov = $('mu-overlay'); if (!ov || !M._pos) return;
-  const P = M._pos;
+/* Clave estable de una posicion automatica (para excluirla del Share Signal al
+   borrarla, aunque se regenere): tipo + precio de entrada de la zona. */
+function posKeyM(P) { return P.tipo + '|' + Number(P.zonaPoc != null ? P.zonaPoc : P.pe).toFixed(8); }
+
+/* La MISMA barra de ajustes (color, grosor, cestico) sirve para la posicion
+   manual (M._pos) y para cada posicion automatica de Single/Double. El cestico
+   borra la que sea: la manual la quita, y una automatica la saca de M._posAuto y
+   la excluye para que no vuelva ni salga en Share Signal. */
+function mostrarPosCfg(P) {
+  P = P || M._pos; if (!P) return;
+  cerrarPosCfg(); const ov = $('mu-overlay'); if (!ov) return;
+  M._selPos = P;
   const c = document.createElement('div'); c.id = 'mu-poscfg';
   c.innerHTML = `<span class="pc-et">${P.tipo === 'poslarga' ? '\u25b2 LARGA' : '\u25bc CORTA'}</span>` +
     `<button data-a="color" title="Color">\u25c9</button>` +
@@ -4715,10 +4734,14 @@ function mostrarPosCfg() {
   const grosores = [1.5, 2.5, 3.5];
   c.querySelector('[data-a="color"]').onclick = () => { const i = (paleta.indexOf(P.cEntry) + 1) % paleta.length; P.cEntry = paleta[i]; dibujar(); };
   c.querySelector('[data-a="grosor"]').onclick = () => { let i = grosores.indexOf(P.grosor); i = (i + 1) % grosores.length; P.grosor = grosores[i < 0 ? 1 : i]; dibujar(); };
-  c.querySelector('[data-a="del"]').onclick = () => { M._pos = null; M._posList = null; quitarPager(); cerrarPosCfg(); dibujar(); };
+  c.querySelector('[data-a="del"]').onclick = () => {
+    if (P === M._pos) { M._pos = null; M._posList = null; quitarPager(); }
+    else { const i = (M._posAuto || []).indexOf(P); if (i >= 0) M._posAuto.splice(i, 1); (M._posExcl = M._posExcl || new Set()).add(posKeyM(P)); }
+    M._selPos = null; cerrarPosCfg(); dibujar();
+  };
 }
 function posPosCfg() {
-  const c = $('mu-poscfg'), cv = $('mu-cv'), ov = $('mu-overlay'), P = M._pos; if (!c || !cv || !ov || !P || !P._pos) return;
+  const c = $('mu-poscfg'), cv = $('mu-cv'), ov = $('mu-overlay'), P = M._selPos || M._pos; if (!c || !cv || !ov || !P || !P._pos) return;
   const or = ov.getBoundingClientRect(), cr = cv.getBoundingClientRect(); const ox = cr.left - or.left, oy = cr.top - or.top;
   c.style.left = (ox + Math.max(6, Math.min(cv.clientWidth - 120, P._pos.x))) + 'px';
   c.style.top = (oy + Math.max(6, Math.min(P._pos.yt, P._pos.ye, P._pos.ys) - 34)) + 'px';
