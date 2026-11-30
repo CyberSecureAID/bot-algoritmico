@@ -199,7 +199,7 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'heat')   await (await import(base + 'muros.js?v=144')).abrirMuros();
     else if (abre === 'levels') await (await import(base + 'niveles.js?v=142')).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=51', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=24', import.meta.url).href)).abrirReaction();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=25', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=16', import.meta.url).href)).abrirDemo();
     else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=42', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=6', import.meta.url).href)).abrirCycles();
