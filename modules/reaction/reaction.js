@@ -85,15 +85,37 @@ function conectarStreamRz() {
   _rzStreamKey = key;
   try { _rzStream = streamVelasRz(p.s, M.tf, onKlineRz); } catch (_) { _rzStream = null; }
 }
+/* FLUIDEZ de la vela en formación (como Footprints): el valor mostrado persigue
+   al real con easing cada frame, en vez de saltar. Como Reaction pinta en canvas
+   propio, el bucle repinta con requestAnimationFrame mientras la vela se mueve.
+   M.velas (datos reales) no se toca: solo se suaviza lo que se DIBUJA. */
+function easeVelaRz() {
+  if (M._eRaf) return;
+  const paso = () => {
+    M._eRaf = null;
+    const c = M._eTarget; if (!c) return;
+    const k = 0.25;
+    M._eDispC += (c.c - M._eDispC) * k; M._eDispH += (c.h - M._eDispH) * k; M._eDispL += (c.l - M._eDispL) * k;
+    try { dibujar(); } catch (_) {}
+    const rng = Math.abs(c.h - c.l) || Math.abs(c.c) * 1e-4 || 1;
+    if ((Math.abs(c.c - M._eDispC) + Math.abs(c.h - M._eDispH) + Math.abs(c.l - M._eDispL)) / rng > 1.5e-3) M._eRaf = requestAnimationFrame(paso);
+    else { M._eDispC = c.c; M._eDispH = c.h; M._eDispL = c.l; try { dibujar(); } catch (_) {} }
+  };
+  M._eRaf = requestAnimationFrame(paso);
+}
 function onKlineRz(k) {
   if (!k || !M.velas || !M.velas.length) return;
   const c = { t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.q || +k.v || 0 };
   if (!(c.c > 0)) return;
   const last = M.velas[M.velas.length - 1];
+  let nueva = false;
   if (c.t === last.t) { M.velas[M.velas.length - 1] = c; }        // misma vela en formación
-  else if (c.t > last.t) { M.velas.push(c); }                      // nueva vela
+  else if (c.t > last.t) { M.velas.push(c); nueva = true; }        // nueva vela
   else return;                                                     // vieja → ignorar
-  M.precio = c.c;                                                  // el bucle de 90 ms repinta solo
+  M.precio = c.c;
+  if (nueva) { M._eDispC = c.o; M._eDispH = c.o; M._eDispL = c.o; }                 // la vela nueva crece desde su apertura
+  else if (M._eDispC == null) { M._eDispC = c.c; M._eDispH = c.h; M._eDispL = c.l; } // primer tick: arranca del valor real, sin salto
+  M._eTarget = c; easeVelaRz();
   if (k.x === true) { try { recalcular(); } catch (_) {} }         // al CERRAR: recalcular zonas de reacción
 }
 
@@ -173,6 +195,7 @@ export async function abrirReaction() {
 
 function cerrar() {
   clearInterval(_reloj); clearInterval(_pulso);
+  if (M._eRaf) { try { cancelAnimationFrame(M._eRaf); } catch (_) {} M._eRaf = null; }
   if (_rzStream) { try { _rzStream.cerrar(); } catch (_) {} _rzStream = null; _rzStreamKey = ''; }   // cierra el WebSocket de velas en vivo
   if (M._onResize) window.removeEventListener('resize', M._onResize);
   if (_barra) { try { _barra.desmontar(); } catch (_) {} _barra = null; }
@@ -187,6 +210,7 @@ async function cargarVelas() {
   const p = PARES.find((x) => x.id === _par) || {};
   try {
     M.velas = await traerVelas(p.s, M.tf, 700);
+    M._eDispC = null; M._eTarget = null; if (M._eRaf) { cancelAnimationFrame(M._eRaf); M._eRaf = null; }   // reinicia el easing de la vela al cambiar de moneda/TF
     M.cargando = false;
     if (M.velas.length) { M.precio = M.velas[M.velas.length - 1].c; recalcular(); }
     const est = $('rz-estado'); if (est) est.textContent = '';
@@ -353,8 +377,12 @@ function dibujar() {
 
 function dibujarVelas(g, vis, Y, paso) {
   const w = Math.max(1, paso * 0.62);
+  const ult = M.velas[M.velas.length - 1];   // la vela en formación
   for (let i = 0; i < vis.length; i++) {
-    const c = vis[i], x = i * paso + paso / 2;
+    let c = vis[i]; const x = i * paso + paso / 2;
+    if (c === ult && M._eDispC != null) {    // se dibuja con el valor suavizado (crece fluido)
+      c = { o: c.o, c: M._eDispC, h: Math.max(M._eDispH, c.o, M._eDispC), l: Math.min(M._eDispL, c.o, M._eDispC) };
+    }
     const sube = c.c >= c.o;
     const col = sube ? '#26d46a' : '#ff5162';
     g.strokeStyle = col; g.lineWidth = 1;
