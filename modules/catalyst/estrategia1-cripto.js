@@ -13,7 +13,7 @@
  * Reacciona a lo que el usuario hace con la línea (si la mueve, lo reconoce y la relee).
  */
 
-import { S1 } from './estrategia1.js?v=28';
+import { S1 } from './estrategia1.js?v=29';
 
 const dec = (x) => { const a = Math.abs(+x || 0); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; };
 const P = (x) => (x == null ? '' : '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: dec(x), maximumFractionDigits: dec(x) }));
@@ -80,7 +80,7 @@ export function s1cMensaje(sym, velas, ma20) {
         escena: 'entra', prox: 1, lado, nivel: mLast, entrada: (S1.entrada || null),
         titulo: { en: `This is the moment · ${POS}`, es: `Este es el momento · ${POS}` },
         txt: {
-          en: `${sym}: the ${giroEn} is confirmed on ${tfD} (${recEn}).${vi} This is your entry — go ${POS} near ${pxT}. Stop ${slRefEn} at ${slT}; target ${tpT} (1:2). Conditions are met, do not overthink it.`,
+          en: `${sym}: the ${giroEn} is confirmed on ${tfD} (${recEn}).${vi} This is your entry: go ${POS} near ${pxT}. Stop ${slRefEn} at ${slT}; target ${tpT} (1:2). Conditions are met, do not overthink it.`,
           es: `${sym}: el ${giroEs} quedó confirmado en ${tfD} (${recEs}).${ve} Es tu entrada: ${POS} cerca de ${pxT}. Stop ${slRefEs} en ${slT}; objetivo ${tpT} (1:2). Las condiciones están, no lo pienses de más.`
         },
         hacer: { en: `Take the ${POS} now.`, es: `Entra ${POS} ahora.` }
@@ -91,7 +91,7 @@ export function s1cMensaje(sym, velas, ma20) {
         escena: 'listo', prox: .8, lado, nivel: mLast, entrada: (S1.entrada || null),
         titulo: { en: `${tfD} ready · confirm on 15m`, es: `${tfD} listo · confirma en 15m` },
         txt: {
-          en: `${sym}: the scenario on ${tfD} is complete (${recEn}) for a ${POS}.${vi} One step left — switch to 15m and check it holds. If it holds, that is your ${POS} near ${pxT}, stop ${slRefEn} (~${slT}), target ~${tpT} (1:2). You almost have it.`,
+          en: `${sym}: the scenario on ${tfD} is complete (${recEn}) for a ${POS}.${vi} One step left: switch to 15m and check it holds. If it holds, that is your ${POS} near ${pxT}, stop ${slRefEn} (~${slT}), target ~${tpT} (1:2). You almost have it.`,
           es: `${sym}: el escenario en ${tfD} está completo (${recEs}) para un ${POS}.${ve} Falta un paso: cambia a 15m y comprueba que aguanta. Si aguanta, es tu ${POS} cerca de ${pxT}, stop ${slRefEs} (~${slT}), objetivo ~${tpT} (1:2). Ya casi lo tienes.`
         },
         hacer: { en: 'Switch to 15m now.', es: 'Cambia a 15m ahora.' }
@@ -102,7 +102,7 @@ export function s1cMensaje(sym, velas, ma20) {
         escena: 'cerca', prox: .55, lado, nivel: mLast, entrada: null,
         titulo: { en: `${tfD} · almost there`, es: `${tfD} · ya casi` },
         txt: {
-          en: `${sym}: the ${giroEn} has started on ${tfD}.${vi} The final confirmation is missing — do NOT enter yet. The next confirmation candle is your ${POS}. Get ready, it is close.`,
+          en: `${sym}: the ${giroEn} has started on ${tfD}.${vi} The final confirmation is missing: do NOT enter yet. The next confirmation candle is your ${POS}. Get ready, it is close.`,
           es: `${sym}: el ${giroEs} ya arrancó en ${tfD}.${ve} Falta la confirmación final: NO entres todavía. La próxima vela de confirmación es tu ${POS}. Prepárate, está cerca.`
         },
         hacer: { en: 'Get ready for the entry.', es: 'Prepárate para la entrada.' }
@@ -113,7 +113,7 @@ export function s1cMensaje(sym, velas, ma20) {
         escena: 'vigilar', prox: .28, lado, nivel: mLast, entrada: null,
         titulo: { en: `${tfD} · ${POS} setup forming`, es: `${tfD} · setup ${POS} formándose` },
         txt: {
-          en: `${sym}: a ${giroEn} is setting up on ${tfD} (a ${POS}), but it is NOT an entry yet.${vi} Stay out for now — I will tell you the exact level the moment it is ready. If the line does not match what you see, drag it and I will re-read it instantly.`,
+          en: `${sym}: a ${giroEn} is setting up on ${tfD} (a ${POS}), but it is NOT an entry yet.${vi} Stay out for now: I will tell you the exact level the moment it is ready. If the line does not match what you see, drag it and I will re-read it instantly.`,
           es: `${sym}: hay un ${giroEs} preparándose en ${tfD} (un ${POS}), pero AÚN no es entrada.${ve} Por ahora, fuera: te doy el nivel exacto en cuanto esté listo. Si la línea no cuadra con lo que ves, muévela y la releo al instante.`
         },
         hacer: { en: 'Wait for my signal (or fix the line).', es: 'Espera mi señal (o acomoda la línea).' }
@@ -124,7 +124,7 @@ export function s1cMensaje(sym, velas, ma20) {
         escena: 'vigilar', prox: .5, lado, nivel: mLast, entrada: null,
         titulo: { en: '15m not aligned yet', es: '15m aún no acompaña' },
         txt: {
-          en: `${sym}: the hour is ready, but 15m is not confirming the ${giroEn} yet.${vi} Do not force the entry — wait until 15m agrees. I will let you know.`,
+          en: `${sym}: the hour is ready, but 15m is not confirming the ${giroEn} yet.${vi} Do not force the entry: wait until 15m agrees. I will let you know.`,
           es: `${sym}: la hora está lista, pero 15m todavía no confirma el ${giroEs}.${ve} No fuerces la entrada: espera a que 15m acompañe. Yo te aviso.`
         },
         hacer: { en: 'Wait for 15m to confirm.', es: 'Espera la confirmación de 15m.' }
@@ -135,7 +135,7 @@ export function s1cMensaje(sym, velas, ma20) {
         escena: 'vigilar', prox: .1, lado, nivel: mLast, entrada: null,
         titulo: { en: 'No clear trend here', es: 'Sin tendencia clara aquí' },
         txt: {
-          en: `${sym} has no clear trend on ${tfD} right now, so there is no clean entry.${vi} This play catches the reversal of a trend, up or down — I will tell you the moment one sets up and which side. Draw the line on the move you see and I will read it.`,
+          en: `${sym} has no clear trend on ${tfD} right now, so there is no clean entry.${vi} This play catches the reversal of a trend, up or down: I will tell you the moment one sets up and which side. Draw the line on the move you see and I will read it.`,
           es: `${sym} no trae una tendencia clara en ${tfD} ahora mismo, así que no hay entrada limpia.${ve} Esta jugada caza el giro de una tendencia, al alza o a la baja: te aviso en cuanto se arme una y de qué lado. Traza la línea sobre el movimiento que ves y la leo.`
         },
         hacer: { en: 'Wait for a trend to form.', es: 'Espera a que se forme una tendencia.' }
@@ -146,7 +146,7 @@ export function s1cMensaje(sym, velas, ma20) {
         escena: 'vigilar', prox: .12, lado, nivel: mLast, entrada: null,
         titulo: { en: 'No valid entry right now', es: 'Sin entrada válida ahora' },
         txt: {
-          en: `${sym} on ${tfD}: there is no entry worth taking right now.${vi} Do not go in blind — the moment a setup forms I will give you the exact level, the side (LONG or SHORT) and the stop. Want me to read a specific move? Draw or adjust the line.`,
+          en: `${sym} on ${tfD}: there is no entry worth taking right now.${vi} Do not go in blind: the moment a setup forms I will give you the exact level, the side (LONG or SHORT) and the stop. Want me to read a specific move? Draw or adjust the line.`,
           es: `${sym} en ${tfD}: ahora mismo no hay una entrada que valga la pena.${ve} No entres a ciegas: en cuanto se arme un escenario te doy el nivel exacto, el lado (LONG o SHORT) y el stop. ¿Quieres que lea un movimiento concreto? Traza o acomoda la línea.`
         },
         hacer: { en: 'Stay out for now.', es: 'Mantente fuera por ahora.' }

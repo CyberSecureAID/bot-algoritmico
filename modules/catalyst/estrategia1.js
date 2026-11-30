@@ -712,8 +712,8 @@ export function s1Mensaje(sym) {
   // para quien no es experto. `baja` dirige el texto en espejo segun el sentido detectado.
   const baja = S1.nuevo === 'bajista', lado = baja ? 'put' : 'call', pos = baja ? 'SHORT' : 'LONG', opt = baja ? 'PUT' : 'CALL';
   const dirEn = baja ? 'down' : 'up', dirEs = baja ? 'a la baja' : 'al alza';
-  const glEn = baja ? 'a PUT (it profits if the stock falls)' : 'a CALL (it profits if the stock rises)';
-  const glEs = baja ? 'un PUT (gana si la acción baja)' : 'un CALL (gana si la acción sube)';
+  const glEn = baja ? 'it profits if the stock falls' : 'it profits if the stock rises';
+  const glEs = baja ? 'gana si la acción baja' : 'gana si la acción sube';
   // Recencia (sin revelar nada): cuantas velas de 1h hace que se completo. "en vivo" / "ahora" / "hace N velas".
   const hc = S1.confirm ? (S1.confirm.hace || 0) : 0, viva = S1.confirm && S1.confirm.live;
   const recEn = viva ? 'on the candle forming right now' : (hc <= 1 ? 'just now' : `${hc} candles ago`);
@@ -725,7 +725,7 @@ export function s1Mensaje(sym) {
   const M = {
     leyendo:       { escena: 'vigilar', prox: .12, t: ['No valid entry now', 'Sin entrada válida ahora'], x: [`No entry worth taking on ${sym} (${tfD}) right now. The moment a setup forms I will give you the exact level and the side, CALL or PUT.`, `Ahora mismo no hay entrada que valga la pena en ${sym} (${tfD}). En cuanto se arme un escenario te doy el nivel exacto y el lado, CALL o PUT.`], d: ['Stay out for now.', 'Mantente fuera por ahora.'] },
     sinSetup:      { escena: 'vigilar', prox: .08, t: ['No trend to trade yet', 'Sin tendencia que operar aún'], x: [`${sym} has no clear trend here, so there is nothing to trade. This play catches the REVERSAL of a trend, up or down, so I will wait for one to set up and tell you the side.`, `${sym} no tiene una tendencia clara aquí, así que no hay nada que operar. Esta jugada caza el GIRO de una tendencia, al alza o a la baja, así que espero a que se forme una y te digo el lado.`], d: ['Wait for a trend to form.', 'Espera a que se forme una tendencia.'] },
-    linea:         { escena: 'vigilar', prox: .25, t: [`${tfD} · ${dirEn} turn forming`, `${tfD} · giro ${dirEs} formándose`], x: [`A turn ${dirEn} is setting up on ${sym} (${tfD}), pointing to a ${opt}. Not an entry yet — a couple of conditions still have to land. I will tell you as each one does. ~25%.`, `Se está formando un giro ${dirEs} en ${sym} (${tfD}), apuntando a un ${opt}. Aún no es entrada: faltan un par de condiciones. Te aviso según caiga cada una. ~25%.`], d: ['Wait. Nothing to do yet.', 'Espera. Nada que hacer aún.'] },
+    linea:         { escena: 'vigilar', prox: .25, t: [`${tfD} · ${dirEn} turn forming`, `${tfD} · giro ${dirEs} formándose`], x: [`A turn ${dirEn} is setting up on ${sym} (${tfD}), pointing to a ${opt}. Not an entry yet: a couple of conditions still have to land. I will tell you as each one does. ~25%.`, `Se está formando un giro ${dirEs} en ${sym} (${tfD}), apuntando a un ${opt}. Aún no es entrada: faltan un par de condiciones. Te aviso según caiga cada una. ~25%.`], d: ['Wait. Nothing to do yet.', 'Espera. Nada que hacer aún.'] },
     rotura:        { escena: 'cerca', prox: .5, t: [`${tfD} · 1 condition to go`, `${tfD} · falta 1 condición`], x: [`First trigger on ${sym} (${tfD}): the turn ${dirEn} is underway. One condition left; it is not an entry yet. Get ready for a ${opt}. ~50%.`, `Primer detonante en ${sym} (${tfD}): el giro ${dirEs} está en marcha. Falta una condición; aún no es entrada. Prepárate para un ${opt}. ~50%.`], d: ['Stay sharp. Do not act yet.', 'Atento. No actúes todavía.'] },
     confirmada:    { escena: 'listo', prox: .8,
       t: [viva ? `${tfD} set · forming right now` : (hc <= 1 ? `${tfD} set · last step on 15m` : `${tfD} set · ${hc} candles ago`),
@@ -734,7 +734,7 @@ export function s1Mensaje(sym) {
           `Todo en ${tfD} está listo en ${sym} (${recEs}) para un ${opt}, tal como lo ves. Falta un paso: cambia a 15m y valídalo allí. Si aguanta, es tu ${opt} (${pos}).`],
       d: ['Switch to 15m now.', 'Cambia a 15m ahora.'] },
     noCorresponde: { escena: 'vigilar', prox: .55, t: ['15m does not agree yet', '15m no corresponde aún'], x: [`The hour is done on ${sym}, but 15m does not agree with the ${dirEn} move yet. Do not force it; wait for 15m to confirm.`, `La hora está hecha en ${sym}, pero 15m aún no acompaña el movimiento ${dirEs}. No lo fuerces; espera a que 15m confirme.`], d: ['Wait for 15m to agree.', 'Espera a que 15m coincida.'] },
-    valida:        { escena: 'entra', prox: 1, t: [`Validated · ${opt} ${pos}`, `Validado · ${opt} ${pos}`], x: [`This is it on ${sym}: every condition is met for a ${opt} (${pos}). Take the ${opt} now — that is ${glEn}.`, `Es el momento en ${sym}: todas las condiciones se cumplen para un ${opt} (${pos}). Toma el ${opt} ahora: es ${glEs}.`], d: [`Take the ${opt} now.`, `Toma el ${opt} ahora.`] }
+    valida:        { escena: 'entra', prox: 1, t: [`Validated · ${opt} ${pos}`, `Validado · ${opt} ${pos}`], x: [`This is it on ${sym}: every condition is met for a ${opt} (${pos}). Take the ${opt} now; ${glEn}.`, `Es el momento en ${sym}: todas las condiciones se cumplen para un ${opt} (${pos}). Toma el ${opt} ahora: ${glEs}.`], d: [`Take the ${opt} now.`, `Toma el ${opt} ahora.`] }
   };
   // fuera de la hora sin confirmacion: el procedimiento vive en 1h, se le dice sin revelar nada mas.
   // Si el usuario eligio OTRA temporalidad, ademas se avisa de la ruptura de la media 20 AHI,
