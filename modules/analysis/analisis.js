@@ -197,7 +197,7 @@ async function abrirTool(abre, cardEl) {
 
   try {
     if (abre === 'pools')       await (await import(base + 'liquidity.js?v=149')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=146')).abrirMuros();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=147')).abrirMuros();
     else if (abre === 'levels') await (await import(base + 'niveles.js?v=142')).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=52', import.meta.url).href)).abrirInstitutional();
     else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=30', import.meta.url).href)).abrirReaction();
