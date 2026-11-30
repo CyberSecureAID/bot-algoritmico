@@ -329,7 +329,7 @@ function montarChart() {
     grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } },
     rightPriceScale: { borderColor: '#222b35', mode: (LC.PriceScaleMode ? LC.PriceScaleMode.Logarithmic : 1), scaleMargins: { top: 0.06, bottom: 0.06 }, entireTextOnly: true },
     timeScale: { borderColor: '#222b35', timeVisible: false, secondsVisible: false, rightOffset: 6, barSpacing: 7, minBarSpacing: 0.04 },
-    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: 'rgba(232,184,75,.7)', width: 1, style: 2, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: 'rgba(232,184,75,.7)', width: 1, style: 2, labelBackgroundColor: '#8f6a1a' } }
+    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: '#C9A84B', width: 1, style: 2, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: '#C9A84B', width: 1, style: 2, labelBackgroundColor: '#8f6a1a' } }
   });
   C.chart = chart;
   C.scaffT = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });

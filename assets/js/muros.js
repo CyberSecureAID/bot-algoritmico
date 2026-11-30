@@ -2252,7 +2252,7 @@ function dibujar() {
     const cx = M._cursor.x, cy = M._cursor.y;
     const pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
     g.save();
-    g.strokeStyle = M.tema === 'claro' ? 'rgba(40,50,62,.5)' : 'rgba(200,210,224,.42)';
+    g.strokeStyle = M.tema === 'claro' ? 'rgba(176,138,40,.6)' : 'rgba(201,168,75,.45)';
     g.lineWidth = 1; g.setLineDash([4, 4]);
     g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();          // vertical
     g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke();          // horizontal
