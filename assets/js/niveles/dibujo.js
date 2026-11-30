@@ -103,10 +103,15 @@ function dibujarUno(g, d, x1, y1, sel) {
     const geo = N._geo;
     let bandPx = 20;
     if (geo && geo.pMax > geo.pMin && geo.y1) {
-      let bp = 0;
-      try { const atr = calcularATR(N.velas || []); if (atr > 0) bp = atr * 0.55; } catch (_) {}
-      if (!(bp > 0)) bp = (geo.pMax - geo.pMin) * 0.028;
-      bandPx = Math.max(10, Math.min(80, bp * geo.y1 / (geo.pMax - geo.pMin)));
+      // Ancho EDITABLE: si el usuario lo ajusto (d.ancho, en PRECIO) se respeta; si
+      // no, sale del ATR como en Catalyst y se guarda para poder estirarlo a mano.
+      if (!(d.ancho > 0)) {
+        let bp = 0;
+        try { const atr = calcularATR(N.velas || []); if (atr > 0) bp = atr * 0.55; } catch (_) {}
+        if (!(bp > 0)) bp = (geo.pMax - geo.pMin) * 0.028;
+        d.ancho = bp;
+      }
+      bandPx = Math.max(6, Math.min(300, d.ancho * geo.y1 / (geo.pMax - geo.pMin)));
     }
     const sube = B.y <= A.y;                           // en pantalla la Y va invertida
     const crgb = sube ? '43,245,158' : '255,77,110';
@@ -130,8 +135,14 @@ function dibujarUno(g, d, x1, y1, sel) {
       luzCanal(g, A.x, A.y - bandPx, B.x, B.y - bandPx, crgb, 700);
       luzCanal(g, A.x, A.y + bandPx, B.x, B.y + bandPx, crgb, 1400);
       [A, B].forEach((P) => { g.fillStyle = `rgb(${crgb})`; g.beginPath(); g.arc(P.x, P.y, 3, 0, 6.283); g.fill(); });
+      // TIRADOR DE ANCHO: cuadradito en el borde superior, al centro. Se arrastra
+      // en vertical para estirar/encoger la banda (editable, como Catalyst).
+      { const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 - bandPx; d._wHandle = { x: mx, y: my };
+        g.fillStyle = '#0b0f16'; g.strokeStyle = `rgb(${crgb})`; g.lineWidth = 1.6;
+        redondeado(g, mx - 4.5, my - 4.5, 9, 9, 2.5); g.fill(); g.stroke(); }
       anclas([A, B]);
     } else {
+      d._wHandle = null;
       g.fillStyle = `rgb(${crgb})`; g.beginPath(); g.arc(Bx, By, 3.5, 0, 6.283); g.fill();   // cabeza del trazo
     }
   } else if (d.tipo === 'rayo') {
