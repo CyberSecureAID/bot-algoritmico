@@ -11,7 +11,7 @@ import * as D from './datos.js?v=9';
    logos (misma que Multichart/VWAP Pro), velas y stream en vivo, y el catálogo PARES/TFS. */
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=2';
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=1';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
-import { montarCapaInd } from '../indicadores/capa.js?v=5';
+import { montarCapaInd } from '../indicadores/capa.js?v=6';
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -1383,7 +1383,7 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
   cablearOrden(host);
   mRO=new ResizeObserver(()=>{ if(mChart&&host)mChart.applyOptions({width:host.clientWidth,height:host.clientHeight}); }); mRO.observe(host);
   // Capa de indicadores (los 50 de Multichart), sobre el chart emergente.
-  try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document, getVelas:()=>mKl, estado:_obCapaEst }); }catch(_){ _obCapa=null; }
+  try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-ind'), getVelas:()=>mKl, estado:_obCapaEst }); }catch(_){ _obCapa=null; }
   if(!mRAF) mRAF=requestAnimationFrame(modalLoop);
 }
 /* Clic derecho (Set Position / Alerta) en la grafica emergente, reusando el nucleo

@@ -20,7 +20,7 @@ import { estilos } from './estilos.js?v=17';
 import * as D from './datos.js?v=6';
 import { leerVWAP } from './vwap-analista.js?v=4';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=1';   // monedas SVG para divisas (EUR €, GBP £)
-import { montarCapaInd } from '../indicadores/capa.js?v=5';
+import { montarCapaInd } from '../indicadores/capa.js?v=6';
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=6';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=12';
@@ -565,7 +565,7 @@ function pintarChart() {
   const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0) });
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
   // Capa de indicadores (los 50 de Multichart), montada sobre este chart.
-  try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: document.getElementById('it-cv'), el: document, getVelas: () => S.velas, estado: est }); } catch (_) { S._capa = null; }
+  try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: document.getElementById('it-cv'), el: document.getElementById('it-ind'), getVelas: () => S.velas, estado: est }); } catch (_) { S._capa = null; }
   S._eDispC = null; S._eTarget = null; if (S._eRaf) { cancelAnimationFrame(S._eRaf); S._eRaf = null; }   // reinicia el easing de la vela en vivo al reconstruir
   const vol = chart.addSeries(LC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
   vol.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });

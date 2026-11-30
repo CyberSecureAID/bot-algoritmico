@@ -16,7 +16,7 @@ import { estilos } from './estilos.js?v=10';
 import * as D from './datos.js?v=2';
 import * as M from './motor.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=16';
-import { montarCapaInd } from '../indicadores/capa.js?v=5';
+import { montarCapaInd } from '../indicadores/capa.js?v=6';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -283,7 +283,7 @@ function pintarChart() {
   dibujarLimit();
   // Capa de indicadores (los 50 de Multichart): se remonta con el chart y
   // conserva los indicadores activos al cambiar de tf o moneda.
-  try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: $('td-chart'), el: $('td-overlay'), getVelas: () => S.velas, estado: est }); } catch (_) { S._capa = null; }
+  try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: $('td-chart'), el: document.getElementById('td-ind'), getVelas: () => S.velas, estado: est }); } catch (_) { S._capa = null; }
 }
 
 let _streamKey = '';
