@@ -34,7 +34,7 @@ let _par = 'BTC';
 const M = {
   tf: '1h', velas: [], precio: 0, data: { live: [], dead: [], triangles: [] },
   ancho: window.innerWidth < 760 ? 70 : 120, desplaz: 0, zoomY: 1, offsetY: 0,
-  _geo: null, _cursor: null, _modoPos: null, _posAuto: null, _posSig: null,
+  _geo: null, _cursor: null, _modoPos: null, _posAuto: null, _posSig: null, _posEdit: null,
   cargando: true, error: null
 };
 let _barra = null, _od = null, _zonasOd = null, _reloj = null, _pulso = null;
@@ -141,7 +141,7 @@ export async function abrirReaction() {
   estilos();
   const prev = $('rz-overlay'); if (prev) prev.remove();
   M.velas = []; M.data = { live: [], dead: [], triangles: [] }; M.cargando = true; M.error = null;
-  M._modoPos = null; M._posAuto = null;
+  M._modoPos = null; M._posAuto = null; M._posEdit = null;
 
   const p0 = PARES.find((p) => p.id === _par) || PARES[0]; _par = p0.id;
   const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
@@ -181,7 +181,7 @@ export async function abrirReaction() {
   $('rz-share').onclick = () => compartirSenal();
   $('rz-tfchip').onclick = (e) => { e.stopPropagation(); menuTf(); };
   { const bS = $('rz-pos-single'), bD = $('rz-pos-double'), bSh = $('rz-share');
-    const set = (modo) => { M._modoPos = (M._modoPos === modo) ? null : modo; bS.classList.toggle('on', M._modoPos === 'single'); bD.classList.toggle('on', M._modoPos === 'double'); if (bSh) bSh.disabled = !M._modoPos; M._posAuto = null; M._posExcl = null; cerrarPosCfgRz(); if (!M._modoPos) M.desplaz = 0; dibujar(); };
+    const set = (modo) => { M._modoPos = (M._modoPos === modo) ? null : modo; bS.classList.toggle('on', M._modoPos === 'single'); bD.classList.toggle('on', M._modoPos === 'double'); if (bSh) bSh.disabled = !M._modoPos; M._posAuto = null; M._posEdit = null; M._posExcl = null; cerrarPosCfgRz(); if (!M._modoPos) M.desplaz = 0; dibujar(); };
     bS.onclick = () => set('single'); bD.onclick = () => set('double'); }
 
   ponerLogos();
@@ -223,7 +223,7 @@ async function cargarVelas() {
 }
 function recalcular() {
   try { M.data = detectarReaction(M.velas); } catch (_) { M.data = { live: [], dead: [], triangles: [] }; }
-  M._posAuto = null;   // reproyecta las posiciones al nivel más cercano: la herramienta "sigue al precio"
+  if (!M._posEdit) M._posAuto = null;   // reproyecta al nivel más cercano, salvo que el usuario haya editado (entonces se congela el ajuste)
   refrescarCabecera();
 }
 function refrescarCabecera() {
@@ -340,7 +340,7 @@ function dibujar() {
   if (M._modoPos) {
     if (!M._posAuto) { M._posAuto = posicionesDeNiveles(); if (M._selPos && !M._posAuto.includes(M._selPos)) { M._selPos = null; cerrarPosCfgRz(); } }
     M._posAuto.forEach((Pz) => dibujarPosicion(g, Pz));
-  } else { M._posAuto = null; }
+  } else { M._posAuto = null; M._posEdit = null; }
 
   // eje de precios (marcas)
   g.fillStyle = pal().dim; g.font = '10px ui-monospace,monospace'; g.textAlign = 'left';
@@ -493,6 +493,37 @@ function mXbar(b) { const g = M._geo; if (!g) return 0; return (b - g.pri) * g.p
 function mYp(p) { const g = M._geo; if (!g) return 0; return g.y1 - g.y1 * ((p - g.pMin) / Math.max(1e-9, g.pMax - g.pMin)); }
 function _hex2rgb(hex) { const n = parseInt((hex || '#2ee86a').slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; }
 
+/* Inversas de coordenadas: pixel -> barra y pixel -> precio (mismos campos
+   que mXbar/mYp), para arrastrar las posiciones TP/entrada/SL y sus bordes. */
+function _xBar(x) { const g = M._geo; if (!g) return 0; return Math.round((x - g.paso / 2) / g.paso + g.pri); }
+function _yPrc(y) { const g = M._geo; if (!g) return 0; return g.pMin + ((g.y1 - y) / g.y1) * (g.pMax - g.pMin); }
+/* Arrastres de posicion (Single/Double): al editar se marca _edit y se congela
+   la reproyeccion (M._posEdit) para no perder el ajuste. Igual que Heat Pools. */
+function _marcarEditRz(P) { if (P) { P._edit = true; M._posEdit = true; } }
+function arrastrarLineaRz(e, cual, P) {
+  const cv = $('rz-cv'); if (!cv) return; const r = cv.getBoundingClientRect();
+  const mover = (ev) => { if (!P) return; const pr = _yPrc(ev.clientY - r.top);
+    if (cual === 'entry') P.pe = pr; else if (cual === 'target') P.pTarget = pr; else P.pStop = pr; _marcarEditRz(P); dibujar(); };
+  const soltar = () => { window.removeEventListener('mousemove', mover); window.removeEventListener('mouseup', soltar); };
+  window.addEventListener('mousemove', mover); window.addEventListener('mouseup', soltar);
+}
+function arrastrarBordeRz(e, lado, P) {
+  const cv = $('rz-cv'); if (!cv) return; const r = cv.getBoundingClientRect();
+  const mover = (ev) => { if (!P) return; const b = _xBar(ev.clientX - r.left);
+    if (lado === 'izq') P.b0 = b; else P.b1 = b; _marcarEditRz(P); dibujar(); };
+  const soltar = () => { window.removeEventListener('mousemove', mover); window.removeEventListener('mouseup', soltar); };
+  window.addEventListener('mousemove', mover); window.addEventListener('mouseup', soltar);
+}
+function arrastrarPosEnteraRz(e, P) {
+  const cv = $('rz-cv'); if (!cv) return; const r = cv.getBoundingClientRect();
+  let ax = e.clientX - r.left, ay = e.clientY - r.top;
+  const mover = (ev) => { if (!P) return; const nx = ev.clientX - r.left, ny = ev.clientY - r.top;
+    const db = _xBar(nx) - _xBar(ax), dp = _yPrc(ny) - _yPrc(ay);
+    P.b0 += db; P.b1 += db; P.pe += dp; P.pTarget += dp; P.pStop += dp;
+    ax = nx; ay = ny; _marcarEditRz(P); dibujar(); };
+  const soltar = () => { window.removeEventListener('mousemove', mover); window.removeEventListener('mouseup', soltar); };
+  window.addEventListener('mousemove', mover); window.addEventListener('mouseup', soltar);
+}
 function posicionesDeNiveles() {
   const geo = M._geo; if (!geo) return [];
   const precio = M.precio || (M.velas.length ? M.velas[M.velas.length - 1].c : 0);
@@ -685,8 +716,16 @@ function engancharGestos(cv) {
         if (dRz(lx, ly, P._hideBtn)) { P.oculto = true; dibujar(); return; }
         if (dRz(lx, ly, P._arrL)) { P.cardPos = _ORD_RZ[(_ORD_RZ.indexOf(P.cardPos || 'izq') + 3) % 4]; dibujar(); return; }
         if (dRz(lx, ly, P._arrR)) { P.cardPos = _ORD_RZ[(_ORD_RZ.indexOf(P.cardPos || 'izq') + 1) % 4]; dibujar(); return; }
-        const G = P._pos;   // clic en el cuerpo → barra de ajustes con el cestico
-        if (G && lx >= G.x - 7 && lx <= G.x + G.w + 7 && ly >= Math.min(G.yt, G.ye, G.ys) - 7 && ly <= Math.max(G.yt, G.ye, G.ys) + 7) { mostrarPosCfgRz(P); dibujar(); return; }
+        // EDITABLE: bordes estiran (izq/der), las 3 lineas (TP/entrada/SL) suben/bajan, el cuerpo mueve todo. Sin barra inventada.
+        const G = P._pos;
+        if (G && lx >= G.x - 7 && lx <= G.x + G.w + 7 && ly >= Math.min(G.yt, G.ye, G.ys) - 7 && ly <= Math.max(G.yt, G.ye, G.ys) + 7) {
+          if (Math.abs(lx - G.x) < 7) return arrastrarBordeRz(e, 'izq', P);
+          if (Math.abs(lx - (G.x + G.w)) < 7) return arrastrarBordeRz(e, 'der', P);
+          if (Math.abs(ly - G.yt) < 7) return arrastrarLineaRz(e, 'target', P);
+          if (Math.abs(ly - G.ye) < 7) return arrastrarLineaRz(e, 'entry', P);
+          if (Math.abs(ly - G.ys) < 7) return arrastrarLineaRz(e, 'stop', P);
+          return arrastrarPosEnteraRz(e, P);
+        }
       }
     }
     cerrarPosCfgRz();   // clic en vacío cierra la barra de ajustes
@@ -697,16 +736,21 @@ function engancharGestos(cv) {
     const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
     M._cursor = { x, y };
     if (!arr) {
-      let ptr = false;
+      let cur = '';
       for (const P of (M._posAuto || [])) {
-        if (P.oculto) { if (dRz(x, y, P._miniBtn)) { ptr = true; break; } }
+        if (P.oculto) { if (dRz(x, y, P._miniBtn)) { cur = 'pointer'; break; } }
         else {
-          if (dRz(x, y, P._hideBtn) || dRz(x, y, P._arrL) || dRz(x, y, P._arrR)) { ptr = true; break; }
-          const G = P._pos;   // el cuerpo de la posición es clicable (manito) → abre su cestico
-          if (G && x >= G.x - 6 && x <= G.x + G.w + 6 && y >= Math.min(G.yt, G.ye, G.ys) - 6 && y <= Math.max(G.yt, G.ye, G.ys) + 6) { ptr = true; break; }
+          if (dRz(x, y, P._hideBtn) || dRz(x, y, P._arrL) || dRz(x, y, P._arrR)) { cur = 'pointer'; break; }
+          const G = P._pos;   // bordes → ↔ · las 3 lineas (TP/entrada/SL) → ↕ · cuerpo → mover
+          if (G && x >= G.x - 6 && x <= G.x + G.w + 6 && y >= Math.min(G.yt, G.ye, G.ys) - 6 && y <= Math.max(G.yt, G.ye, G.ys) + 6) {
+            if (Math.abs(x - G.x) < 8 || Math.abs(x - (G.x + G.w)) < 8) cur = 'ew-resize';
+            else if (Math.abs(y - G.yt) < 8 || Math.abs(y - G.ye) < 8 || Math.abs(y - G.ys) < 8) cur = 'ns-resize';
+            else cur = 'grab';
+            break;
+          }
         }
       }
-      cv.style.cursor = ptr ? 'pointer' : (enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'));   // precios → ↕ · fechas → ↔
+      cv.style.cursor = cur || (enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'));   // precios → ↕ · fechas → ↔
       if (M._geo) dibujar(); return;
     }
     if (dragEsc) {   // arrastre sobre el eje de precios → estira/contrae la escala vertical (como TradingView)
@@ -739,7 +783,7 @@ function menuPares() {
   html += '</div>'; m.innerHTML = html; document.body.appendChild(m);
   const r = ancla.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.left) + 'px';
   ponerLogos(m);
-  m.querySelectorAll('.rz-cm-it').forEach((b) => b.onclick = () => { const id = b.dataset.id; m.remove(); if (id !== _par) { _par = id; const p = PARES.find((x) => x.id === id) || {}; const lg = $('rz-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; } $('rz-par').textContent = id; $('rz-nm').textContent = p.n || ''; ponerLogos(); M._posAuto = null; M._posExcl = null; cerrarPosCfgRz(); cargarVelas(); } });
+  m.querySelectorAll('.rz-cm-it').forEach((b) => b.onclick = () => { const id = b.dataset.id; m.remove(); if (id !== _par) { _par = id; const p = PARES.find((x) => x.id === id) || {}; const lg = $('rz-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; } $('rz-par').textContent = id; $('rz-nm').textContent = p.n || ''; ponerLogos(); M._posAuto = null; M._posEdit = null; M._posExcl = null; cerrarPosCfgRz(); cargarVelas(); } });
   const q = m.querySelector('#rz-cm-q'); q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); m.querySelectorAll('.rz-cm-it').forEach((b) => b.style.display = (!v || b.dataset.b.includes(v)) ? '' : 'none'); });
   setTimeout(() => q.focus(), 30);
   const fuera = (ev) => { if (!m.contains(ev.target) && !ancla.contains(ev.target)) { m.remove(); document.removeEventListener('mousedown', fuera); } };
@@ -752,7 +796,7 @@ function menuTf() {
   document.body.appendChild(m);
   const r = ancla.getBoundingClientRect(); const w = m.offsetWidth || 210;
   m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
-  m.querySelectorAll('.rz-tf-it').forEach((b) => b.onclick = () => { M.tf = b.dataset.tf; $('rz-tfchip-t').textContent = (TFS.find((t) => t.id === M.tf) || {}).n || M.tf; m.remove(); M._posAuto = null; M._posExcl = null; cerrarPosCfgRz(); cargarVelas(); });
+  m.querySelectorAll('.rz-tf-it').forEach((b) => b.onclick = () => { M.tf = b.dataset.tf; $('rz-tfchip-t').textContent = (TFS.find((t) => t.id === M.tf) || {}).n || M.tf; m.remove(); M._posAuto = null; M._posEdit = null; M._posExcl = null; cerrarPosCfgRz(); cargarVelas(); });
   const fuera = (ev) => { if (!m.contains(ev.target) && !ancla.contains(ev.target)) { m.remove(); document.removeEventListener('mousedown', fuera); } };
   setTimeout(() => document.addEventListener('mousedown', fuera), 10);
 }
@@ -843,7 +887,7 @@ function mostrarPosCfgRz(P) {
   };
 }
 function compartirSenal() {
-  const pos = M._posAuto || posicionesDeNiveles();
+  const pos = (M._posAuto || posicionesDeNiveles()).filter((p) => !p.oculto);
   const sh = $('rz-share');
   const flash = (m) => { if (sh) { const t = sh.dataset.base || sh.textContent; sh.dataset.base = t; sh.textContent = m; setTimeout(() => { sh.textContent = t; }, 1500); } };
   if (!pos.length) { flash('No signals'); return; }
