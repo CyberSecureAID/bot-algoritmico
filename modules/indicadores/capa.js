@@ -1,0 +1,447 @@
+/* ============================================================================
+   CAPA DE INDICADORES COMPARTIDA  (modules/indicadores/capa.js)
+   El MISMO motor de Multichart (50 indicadores, popup con glow, overlays +
+   osciladores en panel nativo) montable sobre cualquier grafico de
+   lightweight-charts. Las funciones del MOTOR estan copiadas TAL CUAL de
+   Multichart (misma logica, mismo render), y reutiliza libreria.js (calculo),
+   ui.js (barra de ajustes) y el CSS de estilos.js, para que el popup y el glow
+   se vean identicos. NO toca Multichart (sigue con su propia copia).
+   Montaje: montarCapaInd({ chart, serie, body, el, getVelas }).
+   ============================================================================ */
+import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
+import { abrirBarraInd } from '../indicadores/ui.js?v=7';
+import { estilos as estilosMC } from '../multichart/estilos.js?v=19';
+
+let LC = (typeof window !== 'undefined' && window.LightweightCharts) || null;
+const baseId = (k) => String(k).split('#')[0];
+const instN = (k) => { const m = String(k).split('#')[1]; return m ? +m : 1; };
+const CATS_IND = [['all', 'Todos'], ['Trend', 'Medias / Tendencia'], ['Volume', 'Volumen'], ['Volatility', 'Volatilidad'], ['Momentum', 'Osciladores']];
+const IC = { x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* menu/modal propios de la capa (no dependen de #mc-overlay de Multichart) */
+let _menu = null;
+function cerrarMenu() { if (_menu) { try { _menu.remove(); } catch (_) {} _menu = null; } }
+function modal(titulo, innerHTML) {
+  const old = document.getElementById('mc-modal'); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'mc-modal'; m.id = 'mc-modal';
+  m.innerHTML = `<div class="bx"><div class="bxh"><b>${esc(titulo)}</b><button class="mc-icobtn x" id="mc-mx">${IC.x}</button></div>${innerHTML}</div>`;
+  document.body.appendChild(m);
+  const ce = () => m.remove(); m.querySelector('#mc-mx').onclick = ce; m.onclick = (e) => { if (e.target === m) ce(); };
+  return m;
+}
+
+/* ============================ MOTOR (copia fiel de Multichart) ============================ */
+function recalc(pane) {
+  const v = pane.velas;
+  const ind = { ovl: [], nubes: [] };
+  if (v.length) pane.ovl.forEach((key) => {
+    const def = defDe(pane, key); if (!def || def.tipo !== 'ovl') return;
+    const c = cfgDe(pane, key); const r = calcular(def, v, c);
+    const op = (c.op != null ? c.op : 100) / 100;
+    (r.lineas || []).forEach((ln, li) => { let data = transformar(ln.data, c); if (c.warp && c.warp[li]) data = aplicarWarp(data, c.warp[li]);
+      ind.ovl.push({ id: key, li, col: ln.col || c.col, gr: ln.gr || c.gr, dash: ln.dash != null ? ln.dash : c.dash, ls: c.ls || (c.dash ? 'dashed' : 'solid'), a: (ln.a != null ? ln.a : 1) * op, glow: c.glow || 0, dyn: !!c.dyn, fill: c.fill || 0, tag: !!c.tag, data, shift: (ln.shift || 0) + (c.desp || 0), dots: !!ln.dots, dir: ln.dir || null, pins: c.pins, tam: c.tam }); });
+    (r.nubes || []).forEach((nb) => ind.nubes.push(nb));
+  });
+  pane.ind = ind;
+  // Oscilador: PANEL NATIVO de la libreria (como TradingView), nunca una banda encima.
+  if (v.length && pane.oscK) {
+    const def = buscarInd(baseId(pane.oscK));
+    if (def && def.tipo === 'osc') { const c = cfgDe(pane, pane.oscK); sincronizarOsc(pane, def, c, calcular(def, v, c)); }
+    else desmontarOsc(pane);
+  } else desmontarOsc(pane);
+  sincronizarFT(pane);
+  actualizarLeyenda(pane);
+}
+
+function sincronizarFT(pane) {
+  // La Transformacion Libre es ahora una HERRAMIENTA global del panel (boton dorado),
+  // no una opcion de cada indicador. Solo refleja el cursor de manita cuando esta activa.
+  if (pane.body) pane.body.classList.toggle('ftmode', !!pane.ftTool);
+}
+
+function serieOsc(pane, arr, shift) { shift = shift || 0; const v = pane.velas, o = []; for (let i = 0; i < arr.length; i++) { if (arr[i] == null) continue; const j = i + shift; const t = v[j] && v[j].time; if (t == null) continue; o.push({ time: t, value: arr[i] }); } return o; }
+
+function crearOsc(pane, def, c, r) {
+  const chart = pane.chart, S2 = {};
+  if (r.hist) S2.hist = chart.addSeries(LC.HistogramSeries, { priceLineVisible: false, lastValueVisible: r.serie == null, base: 0 }, 1);
+  if (r.serie3 != null) S2.s3 = chart.addSeries(LC.LineSeries, { color: r.col3 || '#49b6ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, 1);
+  if (r.serie2 != null) S2.s2 = chart.addSeries(LC.LineSeries, { color: r.col2 || '#ff8fbf', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, 1);
+  if (r.serie != null) S2.main = chart.addSeries(LC.LineSeries, { color: c.col, lineWidth: c.gr || 2, priceLineVisible: false, lastValueVisible: true }, 1);
+  const ref = S2.main || S2.hist;   // los indicadores de solo histograma (AO) cuelgan de la serie del histograma
+  if (def.rango && ref) { try { ref.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: def.rango[0], maxValue: def.rango[1] } }) }); } catch (_) {} }
+  pane.oscSeries = S2; pane.oscRefs = [];
+  if (ref) (def.ref || []).forEach((rv) => { try { pane.oscRefs.push(ref.createPriceLine({ price: rv, color: 'rgba(255,255,255,.22)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true })); } catch (_) {} });
+  try { const ps = chart.panes(); if (ps[1]) ps[1].setHeight(Math.max(90, Math.round((pane.body.clientHeight || 300) * 0.28))); } catch (_) {}
+}
+
+function sincronizarOsc(pane, def, c, r) {
+  // La FORMA del oscilador (cuantas series/histograma) puede cambiar con las
+  // opciones propias (media de senal, ±DI de ADX, modo de AO, Aroon oscilador):
+  // si cambia, se remonta el panel para crear o quitar las series que toquen.
+  const forma = def.id + ':' + (r.serie != null ? '1' : '0') + (r.serie2 != null ? '2' : '0') + (r.serie3 != null ? '3' : '0') + (r.hist ? 'h' : '0');
+  if (pane._oscMounted !== forma) { desmontarOsc(pane); crearOsc(pane, def, c, r); pane._oscMounted = forma; }
+  const S2 = pane.oscSeries; if (!S2) return;
+  const op = (c.op != null ? c.op : 100) / 100, lsN = c.ls === 'dotted' ? 1 : c.ls === 'dashed' ? 2 : 0;
+  if (S2.hist && r.hist) {
+    const v = pane.velas, h = []; let prev = null;
+    for (let i = 0; i < r.hist.length; i++) { const hv = r.hist[i]; if (hv == null) continue; const j = i + (c.desp || 0); const t = v[j] && v[j].time; if (t == null) continue; const col = r.histMom ? ((prev == null || hv >= prev) ? 'rgba(46,232,106,.62)' : 'rgba(255,91,110,.62)') : (hv >= 0 ? 'rgba(46,232,106,.55)' : 'rgba(255,91,110,.55)'); prev = hv; h.push({ time: t, value: hv, color: col }); }
+    try { S2.hist.setData(h); } catch (_) {}
+  }
+  const wrp = (s, li) => { let d = transformar(s, c); if (c.warp && c.warp[li]) d = aplicarWarp(d, c.warp[li]); return d; };
+  const dsp = c.desp || 0;
+  if (S2.s3 && r.serie3) { try { S2.s3.applyOptions({ color: hexA(r.col3 || '#49b6ff', op), lineWidth: c.gr || 2, lineStyle: lsN }); S2.s3.setData(serieOsc(pane, wrp(r.serie3, 2), dsp)); } catch (_) {} }
+  if (S2.s2 && r.serie2) { try { S2.s2.applyOptions({ color: hexA(r.col2 || '#ff8fbf', op), lineWidth: c.gr || 2, lineStyle: lsN }); S2.s2.setData(serieOsc(pane, wrp(r.serie2, 1), dsp)); } catch (_) {} }
+  if (S2.main && r.serie) { try { S2.main.applyOptions({ color: hexA(c.col, op), lineWidth: c.gr || 2, lineStyle: lsN, priceLineVisible: !!c.tag }); S2.main.setData(serieOsc(pane, wrp(r.serie, 0), dsp)); } catch (_) {} }
+  // guardo las series YA transformadas (con warp) para el hit-test y el arrastre de la Transformacion Libre
+  pane._oscData = { serie: r.serie ? wrp(r.serie, 0) : null, serie2: r.serie2 ? wrp(r.serie2, 1) : null, serie3: r.serie3 ? wrp(r.serie3, 2) : null };
+  let last = null; const src = r.serie || r.hist; if (src) for (let i = src.length - 1; i >= 0; i--) { if (src[i] != null) { last = src[i]; break; } }
+  pane._oscLast = last;
+}
+
+function desmontarOsc(pane) {
+  if (pane.oscSeries) { Object.keys(pane.oscSeries).forEach((k) => { try { pane.chart.removeSeries(pane.oscSeries[k]); } catch (_) {} }); pane.oscSeries = null; }
+  pane.oscRefs = []; pane._oscMounted = null; pane._oscLast = null; pane._oscData = null;
+  if (pane.oscLeg) { pane.oscLeg.style.display = 'none'; pane.oscLeg._nom = null; }
+}
+
+function dibujarInds(pane) {
+  const fx = pane.fx, body = pane.body; if (!fx || !body || !pane.serie) return;
+  const W = body.clientWidth, H = body.clientHeight; if (!W || !H) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (fx.width !== Math.round(W * dpr)) { fx.width = Math.round(W * dpr); fx.height = Math.round(H * dpr); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
+  const g = fx.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const ind = pane.ind; if (!ind) return;
+  const ts = pane.chart.timeScale();
+  const X = (t) => { try { const c = ts.timeToCoordinate(t); return c == null ? null : c; } catch (_) { return null; } };
+  const Yp = (p) => { try { const c = pane.serie.priceToCoordinate(p); return c == null ? null : c; } catch (_) { return null; } };
+  const now = performance.now();
+  const v = pane.velas;
+  // Recorta al area de ploteo: el indicador NUNCA se dibuja sobre el eje de precios (derecha).
+  let psW = 0; try { psW = pane.chart.priceScale('right').width() || 0; } catch (_) {}
+  const plotW = Math.max(10, W - psW);
+  // Posicion por INDICE logico: sirve para lineas desplazadas y para la nube adelantada al futuro.
+  const XL = (idx) => { try { const c = ts.logicalToCoordinate(idx); return c == null ? null : c; } catch (_) { return null; } };
+  g.save(); g.beginPath(); g.rect(0, 0, plotW, H); g.clip();
+  (ind.nubes || []).forEach((nb) => dibujarNube(g, v, nb, XL, Yp));
+  (ind.ovl || []).forEach((o, i) => {
+    if (o.dots) dibujarDots(g, v, o, XL, Yp);
+    else if (o.dir) { lineaSeg(g, v, o, XL, Yp); if (baseId(o.id) === 'supertrend' && o.pins !== false) tachuelasST(g, v, o, XL, Yp); }
+    else lineaComet(g, v, o, XL, Yp, W, H, now, i);
+  });
+  g.restore();
+}
+
+function hexA(h, a) { if (!h || h[0] !== '#') return h; h = h.slice(1); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); const n = parseInt(h, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+
+function trazaRun(g, pts) { g.beginPath(); let prev = null; for (let k = 0; k < pts.length; k++) { const p = pts[k]; if (prev && p[2] === prev[2] + 1) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); prev = p; } g.stroke(); }
+
+function etiquetaPrecio(g, x, y, val, col) { if (val == null) return; const txt = Number(val).toFixed(decimales(val)); g.save(); g.setLineDash([]); g.font = '700 10px "IBM Plex Mono",monospace'; const tw = g.measureText(txt).width + 12; g.globalAlpha = 1; redondea(g, x + 6, y - 9, tw, 18, 5); g.fillStyle = col; g.fill(); g.fillStyle = '#06100b'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(txt, x + 12, y + 0.5); g.textBaseline = 'alphabetic'; g.restore(); }
+
+function lineaComet(g, velas, o, XL, Yp, W, H, now, idx) {
+  const data = o.data; if (!data) return;
+  const col = o.col, gr = o.gr || 1.5, ls = o.ls || 'solid', base = o.a != null ? o.a : 1, sh = o.shift || 0, glow = o.glow || 0, dyn = !!o.dyn, fill = o.fill || 0, tag = !!o.tag;
+  const UP = '#2ee86a', DN = '#ff5b6e';
+  const pts = [];
+  for (let i = 0; i < velas.length; i++) { const val = data[i]; if (val == null) continue; const x = XL(i + sh); if (x == null) continue; const y = Yp(val); if (y == null) continue; pts.push([x, y, i]); }
+  if (pts.length < 2) return;
+  const dashPat = ls === 'dashed' ? [6, 5] : ls === 'dotted' ? [2, 4] : [];
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowBlur = 0; g.globalAlpha = base;
+  // relleno hacia la base (gradiente que se desvanece)
+  if (fill > 0) {
+    g.save(); g.setLineDash([]); g.globalAlpha = base * (fill / 100);
+    const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, hexA(col, 0.5)); grd.addColorStop(1, hexA(col, 0)); g.fillStyle = grd;
+    let prev = null, run0 = null;
+    const cerrar = (last) => { if (run0 && last) { g.lineTo(last[0], H); g.lineTo(run0[0], H); g.closePath(); g.fill(); } };
+    for (let k = 0; k < pts.length; k++) { const p = pts[k]; if (prev && p[2] === prev[2] + 1) g.lineTo(p[0], p[1]); else { cerrar(prev); g.beginPath(); g.moveTo(p[0], H); g.lineTo(p[0], p[1]); run0 = p; } prev = p; }
+    cerrar(prev); g.restore();
+  }
+  // glow opcional (neon alrededor de la linea)
+  if (glow > 0) { g.save(); g.setLineDash(dashPat); g.shadowColor = col; g.shadowBlur = glow / 100 * 18; g.strokeStyle = col; g.lineWidth = gr + 1; g.globalAlpha = base * 0.9; trazaRun(g, pts); g.restore(); }
+  // linea base (color unico o dinamico por pendiente)
+  g.setLineDash(dashPat); g.lineWidth = gr;
+  if (dyn) { let prev = null; for (let k = 0; k < pts.length; k++) { const p = pts[k]; if (prev && p[2] === prev[2] + 1) { g.strokeStyle = (p[1] <= prev[1] ? UP : DN); g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke(); } prev = p; } }
+  else { g.strokeStyle = col; trazaRun(g, pts); }
+  g.setLineDash([]);
+  // cometa (luz que recorre), cuando el color no es dinamico
+  if (!dyn) {
+    const period = 4600, headX = (((now + idx * 760) % period) / period) * (W + 260) - 130, tail = 130; let prev = null;
+    for (let k = 0; k < pts.length; k++) { const p = pts[k];
+      if (prev && p[2] === prev[2] + 1) { const mx = (prev[0] + p[0]) / 2, d = Math.abs(mx - headX);
+        if (d <= tail) { const a = 1 - d / tail;
+          g.shadowColor = col; g.shadowBlur = 6; g.strokeStyle = col; g.lineWidth = 2; g.globalAlpha = base * 0.5 * a; g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke();
+          g.shadowBlur = 0; g.strokeStyle = '#ffffff'; g.lineWidth = 1.1; g.globalAlpha = base * 0.42 * a * a; g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke(); } }
+      prev = p; }
+  }
+  g.globalAlpha = base; if (tag) { const lp = pts[pts.length - 1]; etiquetaPrecio(g, lp[0], lp[1], data[lp[2]], col); }
+  g.globalAlpha = 1; g.restore();
+}
+
+function tachuelasST(g, velas, o, XL, Yp) {
+  const dir = o.dir || [], sh = o.shift || 0;
+  for (let i = 1; i < velas.length; i++) {
+    const d = dir[i], pd = dir[i - 1]; if (d == null || pd == null) continue;
+    const alc = d >= 0, antes = pd >= 0; if (alc === antes) continue;
+    const x = XL(i + sh); if (x == null) continue;
+    const y = Yp(alc ? velas[i].low : velas[i].high); if (y == null) continue;
+    pinST(g, x, y, alc);
+  }
+}
+
+function pinST(g, x, yEdge, long) {
+  const label = long ? 'LONG' : 'SHORT';
+  const fill = long ? '#2ee86a' : '#ff0000';
+  const txtCol = long ? '#ffffff' : '#E8B84B';
+  g.save();
+  g.font = '800 9px "IBM Plex Mono", monospace';
+  const tw = g.measureText(label).width, padX = 6, h = 16, w = Math.ceil(tw) + padX * 2, rx = 4.5, tri = 5, gap = 5;
+  const cx = x, top = long ? (yEdge + gap + tri) : (yEdge - gap - tri - h), left = cx - w / 2;
+  g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6; g.shadowOffsetY = long ? 2 : -2;
+  g.fillStyle = fill; g.beginPath(); roundRectPath(g, left, top, w, h, rx); g.fill();
+  g.beginPath();
+  if (long) { const ty = top; g.moveTo(cx - tri, ty); g.lineTo(cx + tri, ty); g.lineTo(cx, ty - tri); }
+  else { const ty = top + h; g.moveTo(cx - tri, ty); g.lineTo(cx + tri, ty); g.lineTo(cx, ty + tri); }
+  g.closePath(); g.fill();
+  g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.fillStyle = txtCol; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(label, cx, top + h / 2 + 0.5);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
+}
+
+function roundRectPath(g, x, y, w, h, r) { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); }
+
+function lineaSeg(g, velas, o, XL, Yp) {
+  const data = o.data, dir = o.dir || [], sh = o.shift || 0, up = '#2ee86a', dn = '#ff5b6e';
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = o.gr || 2; g.globalAlpha = o.a != null ? o.a : 1;
+  let px = null, py = null, pi = -2;
+  for (let i = 0; i < velas.length; i++) {
+    const val = data[i]; if (val == null) { px = null; continue; }
+    const x = XL(i + sh); if (x == null) { px = null; continue; }
+    const y = Yp(val); if (y == null) { px = null; continue; }
+    if (px != null && i === pi + 1) { g.strokeStyle = (dir[i] >= 0 ? up : dn); g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); }
+    px = x; py = y; pi = i;
+  }
+  g.restore();
+}
+
+function dibujarDots(g, velas, o, XL, Yp) {
+  const data = o.data, dir = o.dir, sh = o.shift || 0, r = Math.max(1.4, o.tam != null ? o.tam : (o.gr || 2) * 0.9), up = '#2ee86a', dn = '#ff5b6e';
+  g.save(); g.globalAlpha = o.a != null ? o.a : 1;
+  for (let i = 0; i < velas.length; i++) {
+    const val = data[i]; if (val == null) continue; const x = XL(i + sh); if (x == null) continue; const y = Yp(val); if (y == null) continue;
+    g.fillStyle = dir ? (dir[i] >= 0 ? up : dn) : o.col;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+
+function dibujarNube(g, velas, nb, XL, Yp) {
+  const a = nb.a, b = nb.b, sh = nb.shift || 0, cu = nb.colUp || 'rgba(46,232,106,.13)', cd = nb.colDn || 'rgba(255,91,110,.13)';
+  g.save();
+  let seg = [], signo = null;
+  const flush = () => { if (seg.length >= 2) { g.beginPath(); g.moveTo(seg[0].x, seg[0].ya); for (let k = 1; k < seg.length; k++) g.lineTo(seg[k].x, seg[k].ya); for (let k = seg.length - 1; k >= 0; k--) g.lineTo(seg[k].x, seg[k].yb); g.closePath(); g.fillStyle = seg[0].av >= seg[0].bv ? cu : cd; g.fill(); } seg = []; };
+  for (let i = 0; i < velas.length; i++) {
+    const av = a[i], bv = b[i]; if (av == null || bv == null) { flush(); signo = null; continue; }
+    const x = XL(i + sh); if (x == null) { flush(); signo = null; continue; }
+    const ya = Yp(av), yb = Yp(bv); if (ya == null || yb == null) { flush(); signo = null; continue; }
+    const s = av >= bv ? 1 : -1;
+    const punto = { x, ya, yb, av, bv };
+    if (signo != null && s !== signo) { seg.push(punto); flush(); }
+    seg.push(punto); signo = s;
+  }
+  flush();
+  g.restore();
+}
+
+function fmtOsc(v) { const a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a >= 1 ? v.toFixed(2) : v.toFixed(4); }
+
+function actualizarOscLeg(pane) {
+  if (!pane.body) return;
+  let el = pane.oscLeg;
+  if (!pane.oscK || !pane._oscMounted) { if (el) el.style.display = 'none'; return; }
+  let h0 = null; try { h0 = pane.chart.panes()[0].getHeight(); } catch (_) {}
+  if (h0 == null) { if (el) el.style.display = 'none'; return; }
+  const def = buscarInd(pane.oscK); if (!def) { if (el) el.style.display = 'none'; return; }
+  const c = cfgDe(pane, pane.oscK), nom = nomInd(def, c);
+  if (!el) { el = document.createElement('div'); el.className = 'mc-chip mc-oscleg'; pane.body.appendChild(el); pane.oscLeg = el; }
+  if (el._nom !== nom) {
+    el._nom = nom; el.style.color = c.col;
+    el.innerHTML = `<i style="background:${c.col}"></i><span class="mc-oscnm">${nom}</span><span class="mc-oscval"></span><button class="mc-chipx" title="Quitar indicador">${IC.x}</button>`;
+    const bx = el.querySelector('.mc-chipx'); if (bx) bx.onclick = (e) => { e.stopPropagation(); quitarInd(pane, pane.oscK); };
+    el.onclick = (e) => { if (e.target.closest('.mc-chipx')) return; abrirBarraDe(pane, pane.oscK); };
+  }
+  const vspan = el.querySelector('.mc-oscval'); if (vspan) vspan.textContent = (pane._oscLast != null ? '  ' + fmtOsc(pane._oscLast) : '');
+  el.style.left = '8px'; el.style.top = (h0 + 6) + 'px'; el.style.display = '';
+}
+
+function cfgDe(pane, x) { const key = (typeof x === 'string') ? x : x.id; const def = defDe(pane, key); if (!pane.cfg) pane.cfg = {}; if (!pane.cfg[key] && def) pane.cfg[key] = cfgInicial(def); return pane.cfg[key]; }
+
+function defDe(pane, key) { return (pane.drawDefs && pane.drawDefs[baseId(key)]) || buscarInd(baseId(key)); }
+
+function menuInd(pane) {
+  cerrarMenu();
+  const activo = (d) => d.tipo === 'ovl' ? [...pane.ovl].some((k) => baseId(k) === d.id) : (pane.oscK && baseId(pane.oscK) === d.id);
+  const rows = INDICADORES.map((d) => { const c = (pane.cfg && pane.cfg[d.id]) || d.estilo; return `<button class="mc-irow${activo(d) ? ' on' : ''}" data-id="${d.id}" data-tipo="${d.tipo}" data-grp="${d.grupo}"><i class="dot" style="background:${c.col}"></i><span class="nm">${d.nom}</span><span class="tag">${d.tipo === 'ovl' ? 'Precio' : 'Panel'}</span><span class="ck">✓</span></button>`; }).join('');
+  const sidebar = CATS_IND.map(([k, lbl], i) => `<button class="mc-cat${i === 0 ? ' on' : ''}" data-cat="${k}">${lbl}</button>`).join('');
+  const m = modal('Indicadores', `<div class="mc-isearch-wrap"><input class="mc-isearch" placeholder="Buscar indicador..."><span class="mc-icount"></span></div><div class="mc-ind-wrap"><div class="mc-ind-cats">${sidebar}</div><div class="bxc mc-ibody">${rows}</div></div>`);
+  const body = m.querySelector('.mc-ibody'), search = m.querySelector('.mc-isearch'), count = m.querySelector('.mc-icount');
+  let cat = 'all';
+  const filtrar = () => {
+    const q = search.value.trim().toLowerCase(); let n = 0;
+    body.querySelectorAll('.mc-irow').forEach((b) => { const def = buscarInd(b.dataset.id); const okc = cat === 'all' || b.dataset.grp === cat; const okq = !q || (def && def.nom.toLowerCase().indexOf(q) >= 0); const show = okc && okq; b.style.display = show ? '' : 'none'; if (show) n++; });
+    if (count) count.textContent = n + ' indicadores';
+  };
+  m.querySelectorAll('.mc-cat').forEach((btn) => btn.onclick = () => { cat = btn.dataset.cat; m.querySelectorAll('.mc-cat').forEach((x) => x.classList.toggle('on', x === btn)); filtrar(); });
+  search.oninput = filtrar; filtrar(); setTimeout(() => { try { search.focus(); } catch (_) {} }, 40);
+  body.querySelectorAll('.mc-irow').forEach((row) => row.onclick = () => {
+    const id = row.dataset.id, def = buscarInd(id); if (!def) return;
+    let encendido;
+    if (def.tipo === 'ovl') { const has = [...pane.ovl].some((k) => baseId(k) === id); if (has) { [...pane.ovl].forEach((k) => { if (baseId(k) === id) { pane.ovl.delete(k); if (pane.cfg) delete pane.cfg[k]; } }); encendido = false; } else { pane.ovl.add(id); encendido = true; } row.classList.toggle('on', encendido); }
+    else { encendido = baseId(pane.oscK || '') !== id || !pane.oscK; pane.oscK = encendido ? id : null; body.querySelectorAll('.mc-irow[data-tipo="osc"]').forEach((x) => x.classList.toggle('on', pane.oscK && x.dataset.id === baseId(pane.oscK))); }
+    recalc(pane); marcarBtnInd(pane);
+    if (encendido) { m.remove(); setTimeout(() => abrirBarraDe(pane, id), 30); }
+  });
+}
+
+function marcarBtnInd(pane) { const b = pane.el.querySelector('[data-ind]'); if (b) b.classList.toggle('on', indActivo(pane)); }
+
+function nombreInst(def, c, key) { return nomInd(def, c) + (instN(key) > 1 ? ' (' + instN(key) + ')' : ''); }
+
+function indsActivos(pane) {
+  const items = [];
+  pane.ovl.forEach((key) => { const def = defDe(pane, key); if (def) items.push({ key, def }); });
+  if (pane.oscK) { const def = buscarInd(baseId(pane.oscK)); if (def) items.push({ key: pane.oscK, def }); }
+  return items;
+}
+
+function actualizarLeyenda(pane) {
+  if (!pane.body) return;
+  let leg = pane.body.querySelector('.mc-leg');
+  if (!leg) { leg = document.createElement('div'); leg.className = 'mc-leg'; pane.body.appendChild(leg); }
+  const items = indsActivos(pane);
+  if (!items.length) { leg.innerHTML = ''; cerrarLegPop(pane); return; }
+  const MAXVIS = 2;                                   // mas de dos -> se colapsa en un boton +N
+  const vis = items.slice(0, MAXVIS), resto = items.length - vis.length;
+  let html = vis.map(({ key, def }) => { const c = cfgDe(pane, key); return `<span class="mc-chip" data-id="${key}" style="color:${c.col}"><i style="background:${c.col}"></i>${nombreInst(def, c, key)}<button class="mc-chipx" data-x="${key}" title="Quitar indicador">${IC.x}</button></span>`; }).join('');
+  if (resto > 0) html += `<button class="mc-chip mc-chip-mas" data-mas="1" title="Ver indicadores">+${resto}</button>`;
+  leg.innerHTML = html;
+  leg.querySelectorAll('.mc-chip[data-id]').forEach((ch) => ch.onclick = (e) => { e.stopPropagation(); abrirBarraDe(pane, ch.dataset.id); });
+  leg.querySelectorAll('.mc-chipx').forEach((b) => b.onclick = (e) => { e.stopPropagation(); quitarInd(pane, b.dataset.x); });
+  const mas = leg.querySelector('[data-mas]'); if (mas) mas.onclick = (e) => { e.stopPropagation(); abrirGestorLeyenda(pane, mas); };
+}
+
+function abrirGestorLeyenda(pane, anc) {
+  cerrarLegPop(pane);
+  const pop = document.createElement('div'); pop.className = 'mc-legpop';
+  pop.innerHTML = `<div class="mc-legpop-h">Indicadores</div><div class="mc-legpop-list"></div>`;
+  pane.body.appendChild(pop);
+  const rb = pane.body.getBoundingClientRect(), ra = anc.getBoundingClientRect();
+  pop.style.left = Math.max(6, ra.left - rb.left) + 'px'; pop.style.top = (ra.bottom - rb.top + 6) + 'px';
+  llenarGestor(pane, pop);
+  pane._legPopDoc = (ev) => { if (!pop.contains(ev.target) && ev.target !== anc) cerrarLegPop(pane); };
+  setTimeout(() => document.addEventListener('mousedown', pane._legPopDoc, true), 0);
+}
+
+function llenarGestor(pane, pop) {
+  const list = pop.querySelector('.mc-legpop-list'); if (!list) return;
+  const items = indsActivos(pane);
+  if (!items.length) { cerrarLegPop(pane); return; }
+  list.innerHTML = items.map(({ key, def }) => { const c = cfgDe(pane, key); return `<div class="mc-legrow" data-id="${key}"><i style="background:${c.col}"></i><span class="nm">${nombreInst(def, c, key)}</span><button class="mc-legdel" data-del="${key}" title="Eliminar">${IC.x}</button></div>`; }).join('');
+  list.querySelectorAll('.mc-legrow .nm').forEach((n) => n.onclick = () => { const id = n.parentElement.dataset.id; cerrarLegPop(pane); abrirBarraDe(pane, id); });
+  list.querySelectorAll('.mc-legdel').forEach((btn) => btn.onclick = (e) => { e.stopPropagation(); quitarInd(pane, btn.dataset.del); llenarGestor(pane, pop); });
+}
+
+function cerrarLegPop(pane) { const p = pane.body && pane.body.querySelector('.mc-legpop'); if (p) p.remove(); if (pane._legPopDoc) { document.removeEventListener('mousedown', pane._legPopDoc, true); pane._legPopDoc = null; } }
+
+function abrirBarraDe(pane, id) {   // id es una clave de instancia ('ema' o 'ema#2')
+  const def = defDe(pane, id); if (!def) return;
+  const c = cfgDe(pane, id);
+  const r = pane.body.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + 8;   // SIEMPRE centrada arriba de la grafica, para que no moleste
+  abrirBarraInd({
+    cfg: c, params: def.params || [], opc: def.op || [], tipo: def.tipo, nombre: nombreInst(def, c, id), nombreDe: () => nombreInst(def, c, id), cx, cy,
+    onCambio: () => recalc(pane),
+    onEliminar: () => quitarInd(pane, id),
+    onDuplicar: (def.tipo === 'ovl' && !def._drawn) ? () => duplicarInd(pane, id) : null   // duplicar solo en overlays reales (no dibujados)
+  });
+}
+
+function duplicarInd(pane, id) {
+  const base = baseId(id); let n = 2; while (pane.ovl.has(base + '#' + n)) n++;
+  const key = base + '#' + n; pane.ovl.add(key);
+  if (pane.cfg && pane.cfg[id]) { pane.cfg[key] = Object.assign({}, pane.cfg[id]); pane.cfg[key].warp = null; pane.cfg[key].ft = false; }
+  recalc(pane); marcarBtnInd(pane); setTimeout(() => abrirBarraDe(pane, key), 30);
+}
+
+function quitarInd(pane, id) {
+  pane.ovl.delete(id);
+  if (pane.oscK === id || baseId(pane.oscK || '') === baseId(id)) pane.oscK = null;
+  if (pane.cfg) delete pane.cfg[id];
+  if (pane.drawDefs) delete pane.drawDefs[id];     // limpia el def sintetico del dibujado
+  recalc(pane); marcarBtnInd(pane);
+}
+
+function indActivo(pane) { return pane.ovl.size > 0 || !!pane.oscK; }
+
+function decimales(p) { p = Math.abs(+p || 0); if (p >= 1000) return 0; if (p >= 1) return 2; if (p >= 0.01) return 4; if (p >= 0.0001) return 6; return 8; }
+
+function redondea(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+function aplicarWarp(data, w) { if (!data || !w || !w.length) return data; const out = data.slice(), L = w.length; for (let i = 0; i < out.length; i++) { if (out[i] == null) continue; out[i] += (i < L ? (w[i] || 0) : (w[L - 1] || 0)); } return out; }/* ========================== FIN MOTOR ========================== */
+
+/* RAF compartido: anima el cometa de luz de las lineas en todos los paneles
+   montados, igual que Multichart. Solo dibuja overlays cuando hay activos. */
+const _panels = new Set();
+let _raf = null, _last = 0;
+function _tick(ts) {
+  _raf = requestAnimationFrame(_tick);
+  if (ts - _last < 33) return; _last = ts;   // ~30fps, barato
+  _panels.forEach((p) => {
+    if (!p._vivo) return;
+    const hasOvl = p.ind && (p.ind.ovl.length || p.ind.nubes.length);
+    if (hasOvl || p._drewOvl) { try { dibujarInds(p); } catch (_) {} p._drewOvl = !!hasOvl; }
+    if (p.oscK) { try { actualizarOscLeg(p); } catch (_) {} }
+  });
+}
+function _arrancarRAF() { if (!_raf) { _last = 0; _raf = requestAnimationFrame(_tick); } }
+
+/* Monta la capa de indicadores sobre un grafico de lightweight-charts.
+   host = { chart, serie, body, el, getVelas }
+     chart   : chart de lightweight-charts (v5, con panes)
+     serie   : serie de velas (para priceToCoordinate)
+     body    : contenedor del grafico; aqui van el canvas de la capa, la leyenda
+               y el panel del oscilador (se le pone position:relative si hace falta)
+     el      : elemento que contiene el boton [data-ind] (la barra del servicio)
+     getVelas: () => array de velas [{ time, open, high, low, close }]
+   Devuelve { recalc, abrirMenu, hayActivos, destruir }. El servicio debe llamar
+   recalc() cuando lleguen velas nuevas (onKline) para recalcular con datos frescos. */
+export function montarCapaInd(host) {
+  try { estilosMC(); } catch (_) {}
+  if (typeof window !== 'undefined' && window.LightweightCharts) LC = window.LightweightCharts;
+  const body = host.body; if (!body) return null;
+  try { if (getComputedStyle(body).position === 'static') body.style.position = 'relative'; } catch (_) {}
+  // Canvas PROPIO de la capa (no choca con el fx del servicio).
+  let fx = body.querySelector(':scope > canvas.capa-indfx');
+  if (!fx) { fx = document.createElement('canvas'); fx.className = 'capa-indfx'; Object.assign(fx.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '3' }); body.appendChild(fx); }
+  const pane = host._capaPane = {
+    chart: host.chart, serie: host.serie, fx, body, el: host.el,
+    velas: [], ovl: new Set(), oscK: null, cfg: {}, ind: { ovl: [], nubes: [] },
+    oscSeries: null, oscRefs: [], _oscMounted: null, _vivo: true
+  };
+  // Restaura indicadores activos tras reconstruir el chart (cambio de tf/moneda).
+  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscK = host.estado.oscK || null; pane.cfg = host.estado.cfg || {}; } catch (_) {} }
+  const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
+  const btn = host.el && host.el.querySelector('[data-ind]');
+  if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalc(pane); menuInd(pane); };
+  _panels.add(pane); _arrancarRAF();
+  const api = {
+    recalc: () => { refrescar(); try { recalc(pane); } catch (_) {} },
+    abrirMenu: () => { refrescar(); try { recalc(pane); } catch (_) {} menuInd(pane); },
+    hayActivos: () => { try { return indActivo(pane); } catch (_) { return false; } },
+    estado: () => ({ ovl: [...pane.ovl], oscK: pane.oscK, cfg: pane.cfg }),
+    destruir: () => { pane._vivo = false; _panels.delete(pane); try { desmontarOsc(pane); } catch (_) {} cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
+  };
+  if (host.estado) { refrescar(); try { recalc(pane); } catch (_) {} }
+  host._capa = api;
+  return api;
+}
