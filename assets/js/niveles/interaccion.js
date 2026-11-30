@@ -5,7 +5,7 @@
 
 import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=3';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 
@@ -176,7 +176,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   const flyLineas = (anchor) => {
     const pop = crearPop(anchor, false, 'lineas'); pop.classList.add('nv-pop-fly');
-    const items = [['linea', 'Trend', 'M4 19L20 5'], ['rayo', 'Horizontal', 'M3 12h18'], ['vert', 'Vertical', 'M12 3v18']];
+    const items = [['linea', 'Trend', 'M4 19L20 5'], ['rayo', 'Horizontal', 'M3 12h18'], ['vert', 'Vertical', 'M12 3v18'], ['canal', 'Parallel channel', 'M3 16L21 4M3 20L21 8']];
     pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const mk = anchor; mk.dataset.h = b.dataset.h; mk.title = b.querySelector('span').textContent; seleccionar(b.dataset.h); cerrarPopups(); });
   };
@@ -263,6 +263,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (d.tipo === 'rayo' && A) hit = Math.abs(y - A.y) < 8;
       else if (d.tipo === 'vert' && A) hit = Math.abs(x - A.x) < 8;
       else if ((d.tipo === 'linea' || d.tipo === 'flecha') && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 8;
+      else if (d.tipo === 'canal' && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 16;
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
         const pe = d.pts[0].p, pT = d.pTarget != null ? d.pTarget : pe, pS = d.pStop != null ? d.pStop : pe;
         const yy = [A.y, N._geo.Y(pT), N._geo.Y(pS)];
@@ -317,7 +318,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     inp.addEventListener('blur', () => setTimeout(() => cerrarTexto(true), 0));
   };
   const unPunto = (t) => t === 'rayo' || t === 'vert' || t === 'marca';
-  const dosPuntos = (t) => t === 'linea' || t === 'rect' || t === 'fib' || t === 'flecha' || t === 'regla' || t === 'poslarga' || t === 'poscorta';
+  const dosPuntos = (t) => t === 'linea' || t === 'canal' || t === 'rect' || t === 'fib' || t === 'flecha' || t === 'regla' || t === 'poslarga' || t === 'poscorta';
   let dibujando = false, colocando = false;
   const iniciarDib = (x, y) => {
     const t = N.herr;
@@ -339,6 +340,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (!dibujando || !N.dib) { dibujando = false; return; }
     const d = N.dib; N.dib = null; dibujando = false;
     if (d.tipo === 'brush' && d.pts.length < 2) { construirTopbar(); dibujar(); return; }
+    if (d.tipo === 'canal') { const PA = dibAxy(d.pts[0]), PB = dibAxy(d.pts[1]); if (Math.hypot(PB.x - PA.x, PB.y - PA.y) < 6) { construirTopbar(); dibujar(); return; } d._t0 = performance.now(); }  // clic sin arrastrar: no crea canal; si no, arranca el trazo
     if (d.tipo === 'poslarga' || d.tipo === 'poscorta') {
       const largo = d.tipo === 'poslarga', pe = d.pts[0].p; let pT = d.pts[1].p;
       if (Math.abs((pT - pe) / pe) < 0.0015) {

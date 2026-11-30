@@ -20,8 +20,8 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=9';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=4';
+import { gestos } from './interaccion.js?v=10';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=5';
 import { estilos } from './estilos.js?v=3';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
@@ -163,6 +163,20 @@ export function montarBarra(host, opciones = {}) {
     }
   }
 
+  /* ANIMACION DEL CANAL PARALELO: mientras haya un canal (dibujado o en curso)
+     repintamos en bucle para que la luz fluida corra y el trazo se dibuje, igual
+     que la linea de Catalyst. Se detiene solo cuando no queda ningun canal (o el
+     host se desmonta), asi no gasta bateria cuando no hace falta. */
+  let _animOn = false;
+  const hayCanal = () => ((N.dibujos || []).some((d) => d.tipo === 'canal')) || (N.dib && N.dib.tipo === 'canal');
+  const animLoop = () => {
+    if (!_animOn) return;
+    if (!host.isConnected || !hayCanal()) { _animOn = false; return; }
+    try { pintar(); } catch (_) {}
+    requestAnimationFrame(animLoop);
+  };
+  const kickAnim = () => { if (!_animOn && hayCanal()) { _animOn = true; requestAnimationFrame(animLoop); } };
+
   /* El canvas solo captura cuando hace falta. */
   const modoCaptura = (x, y) => {
     if (N.herr !== 'cursor') return true;         // herramienta activa: dibuja
@@ -187,7 +201,7 @@ export function montarBarra(host, opciones = {}) {
   tools.addEventListener('click', () => setTimeout(() => { aplicarCaptura(); pintar(); }, 0));
 
   /* Los gestos y menús: los MISMOS de Smart Pools, sobre nuestro canvas. */
-  gestos(cv, () => { pintar(); aplicarCaptura(); }, () => {}, guardarDib);
+  gestos(cv, () => { pintar(); aplicarCaptura(); kickAnim(); }, () => {}, guardarDib);
 
   /* Las velas de la gráfica anfitriona pueden traer el tiempo en SEGUNDOS
      (Liquidity) y Smart Pools lo guarda en MILISEGUNDOS: se normaliza a ms
@@ -212,6 +226,7 @@ export function montarBarra(host, opciones = {}) {
       const kDib = (N.seccion || 'base') + '|' + (N.par || '');   // recarga al cambiar de SECCIÓN o de par
       if (kDib !== N._dibKey) { N._dibKey = kDib; cargarDib(); N.sel = -1; N.dib = null; }
       pintar();
+      kickAnim();
     },
     desmontar() { try { tools.remove(); cv.remove(); host.classList.remove('nv-host'); } catch (_) {} host._nvBarra = null; }
   };

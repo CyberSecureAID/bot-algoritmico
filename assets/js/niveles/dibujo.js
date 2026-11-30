@@ -5,6 +5,7 @@
 
 import { N } from './estado.js?v=1';
 import { fmt, redondeado, _hex2rgb } from './util.js?v=1';
+import { calcularATR } from './motor.js?v=2';
 
 export const DIB_FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 export const _tfMs = () => {
@@ -50,6 +51,21 @@ function _tagPrecio(g, xBorde, y, precio, col) {
   g.restore();
 }
 
+/* Luz fluida que recorre un tramo recto (misma idea que la linea de Catalyst):
+   un realce que viaja a velocidad constante en pixeles, con cabeza y cola suaves. */
+function luzCanal(g, x0, y0, x1, y1, rgb, fase) {
+  const len = Math.hypot(x1 - x0, y1 - y0); if (len < 2) return;
+  const per = Math.max(1200, len / 110 * 1000);                 // ~110 px/s
+  const h = (((performance.now() + fase) % per) / per) * 1.5 - 0.25;
+  const tail = Math.min(0.9, 160 / len), lead = tail * 0.22;
+  const grd = g.createLinearGradient(x0, y0, x1, y1);
+  const st = (p, a) => grd.addColorStop(Math.max(0, Math.min(1, p)), `rgba(${rgb},${a})`);
+  st(0, 0); st(h - tail, 0); st(h, 0.9); st(h + lead, 0); st(1, 0);
+  g.save(); g.lineCap = 'round'; g.shadowColor = `rgba(${rgb},.8)`; g.shadowBlur = 8;
+  g.strokeStyle = grd; g.lineWidth = 2; g.setLineDash([]);
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore();
+}
+
 function dibujarUno(g, d, x1, y1, sel) {
   const col = d.color || '#22d3ee';
   const rgb = d.rgb || '34,211,238';
@@ -76,6 +92,47 @@ function dibujarUno(g, d, x1, y1, sel) {
     } else {
       [A, B].forEach((P) => { g.fillStyle = col; g.beginPath(); g.arc(P.x, P.y, 3, 0, 6.283); g.fill(); });
       anclas([A, B]);
+    }
+  } else if (d.tipo === 'canal') {
+    /* CANAL PARALELO: la misma linea compuesta de Catalyst (banda + dos bordes
+       solidos + central punteada), pero trazada A MANO por el usuario (2 puntos).
+       Color por pendiente: sube -> verde, baja -> rojo (igual que Catalyst). El
+       semiancho de la banda sale del ATR de las velas (como en Catalyst), con un
+       respaldo por rango visible si aun no hay ATR. */
+    if (!A || !B) return;
+    const geo = N._geo;
+    let bandPx = 20;
+    if (geo && geo.pMax > geo.pMin && geo.y1) {
+      let bp = 0;
+      try { const atr = calcularATR(N.velas || []); if (atr > 0) bp = atr * 0.55; } catch (_) {}
+      if (!(bp > 0)) bp = (geo.pMax - geo.pMin) * 0.028;
+      bandPx = Math.max(10, Math.min(80, bp * geo.y1 / (geo.pMax - geo.pMin)));
+    }
+    const sube = B.y <= A.y;                           // en pantalla la Y va invertida
+    const crgb = sube ? '43,245,158' : '255,77,110';
+    // TRAZO: al crearlo se dibuja de izquierda a derecha una vez (como en Catalyst).
+    const now = performance.now(), dt = d._t0 ? (now - d._t0) : 1e9;
+    const prog = dt < 0 ? 1 : Math.min(1, dt / 450);
+    const Bx = A.x + (B.x - A.x) * prog, By = A.y + (B.y - A.y) * prog;
+    g.save();
+    // banda (zona) tenue
+    g.fillStyle = `rgba(${crgb},.08)`;
+    g.beginPath(); g.moveTo(A.x, A.y - bandPx); g.lineTo(Bx, By - bandPx); g.lineTo(Bx, By + bandPx); g.lineTo(A.x, A.y + bandPx); g.closePath(); g.fill();
+    // dos bordes solidos
+    g.strokeStyle = `rgba(${crgb},.75)`; g.lineWidth = Math.max(1.2, gr); g.setLineDash([]);
+    g.beginPath(); g.moveTo(A.x, A.y - bandPx); g.lineTo(Bx, By - bandPx); g.moveTo(A.x, A.y + bandPx); g.lineTo(Bx, By + bandPx); g.stroke();
+    // central punteada
+    g.setLineDash([7, 6]); g.strokeStyle = `rgba(${crgb},.6)`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(Bx, By); g.stroke(); g.setLineDash([]);
+    g.restore();
+    if (prog >= 1) {
+      // LUZ FLUIDA recorriendo las 3 lineas (central + 2 bordes), como la linea de Catalyst
+      luzCanal(g, A.x, A.y, B.x, B.y, crgb, 0);
+      luzCanal(g, A.x, A.y - bandPx, B.x, B.y - bandPx, crgb, 700);
+      luzCanal(g, A.x, A.y + bandPx, B.x, B.y + bandPx, crgb, 1400);
+      [A, B].forEach((P) => { g.fillStyle = `rgb(${crgb})`; g.beginPath(); g.arc(P.x, P.y, 3, 0, 6.283); g.fill(); });
+      anclas([A, B]);
+    } else {
+      g.fillStyle = `rgb(${crgb})`; g.beginPath(); g.arc(Bx, By, 3.5, 0, 6.283); g.fill();   // cabeza del trazo
     }
   } else if (d.tipo === 'rayo') {
     if (!A) return;
