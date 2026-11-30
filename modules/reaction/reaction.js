@@ -11,7 +11,7 @@
    nivel inferior (soporte) = VERDE = LONG. Todo con animación (puntos y
    triángulos titilando, zonas con latido). */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=12';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=13';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=1';
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
@@ -154,7 +154,6 @@ export async function abrirReaction() {
         <button class="rz-sel" id="rz-sel"><i class="rz-logo" id="rz-logo" data-cg="${esc(p0.cg || '')}" data-ico="${esc(p0.ico || '')}"></i><b id="rz-par">${esc(_par)}</b><span id="rz-nm">${esc(p0.n || '')}</span>${chev}</button>
         <button class="rz-tfchip" id="rz-tfchip" type="button"><b id="rz-tfchip-t">${esc((TFS.find((t) => t.id === M.tf) || TFS[0]).n)}</b>${chev}</button>
         <div class="rz-px"><div class="rz-px-v" id="rz-px">—</div><div class="rz-hl"><span>H <b id="rz-hi">—</b></span><span>L <b id="rz-lo">—</b></span></div></div>
-        <span class="rz-badge">ANALYSIS</span><span class="rz-badge rz-badge-spot">SPOT</span>
         <span id="rz-estado" class="rz-estado"></span>
         <div class="rz-der">
           <div class="rz-pos-split" id="rz-pos-split" title="Positions">

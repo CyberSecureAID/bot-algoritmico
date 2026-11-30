@@ -24,7 +24,7 @@ s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detecci�
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=16';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=12';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=13';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;

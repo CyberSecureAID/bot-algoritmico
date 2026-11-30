@@ -435,7 +435,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const bo = posBordeEn(d, x, y); if (bo) { arrBorde = { idx: k, lado: bo }; cv.style.cursor = 'ew-resize'; dibujar(); return true; }
         const cual = posLineaEn(d, x, y); if (cual) { arrLin = { idx: k, cual }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
       }
-      if (d.tipo === 'regla' || d.tipo === 'rect') {
+      if (d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
       arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true;
@@ -500,7 +500,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (k >= 0) {
         const d = N.dibujos[k]; cur = 'grab';
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (posLineaEn(d, p.x, p.y)) cur = 'ns-resize'; }
-        else if ((d.tipo === 'regla' || d.tipo === 'rect') && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
+        else if ((d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;
     } else if (enEscala(p.x)) { cv.style.cursor = 'ns-resize'; }   // sobre la escala: cursor visible, nunca oculto
