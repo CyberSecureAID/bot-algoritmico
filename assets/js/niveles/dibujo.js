@@ -240,8 +240,20 @@ function dibujarUno(g, d, x1, y1, sel) {
     [[cT, yt, pT], [cE, ye, pe], [cS, ys, pS]].forEach((r) => {
       g.strokeStyle = r[0]; g.lineWidth = sel ? gr + 0.6 : gr; g.beginPath(); g.moveTo(x, r[1]); g.lineTo(x + w, r[1]); g.stroke();
       if (sel) { g.fillStyle = '#fff'; g.strokeStyle = r[0]; g.lineWidth = 2; [x, x + w].forEach((xx) => { g.beginPath(); g.arc(xx, r[1], 4, 0, 6.283); g.fill(); g.stroke(); }); }
-      if (N.seccion === 'multi') _tagPrecio(g, x, r[1], r[2], r[0]);
     });
+    // Rayas PUNTEADAS hasta el eje de precios con la etiqueta de cada precio
+    // (TP/EN/SL), igual que Reaction Zones: para leer el nivel de un vistazo. En
+    // TODAS las secciones, no solo Multichart. No se inventa, se replica.
+    { const W = (N._geo && N._geo.W) || (x1 + 66), mDer = Math.max(44, W - x1 - 4);
+      g.save(); g.font = '800 9px ui-monospace, monospace'; g.textAlign = 'left';
+      [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]].forEach(([lab, pr, yy, col]) => {
+        g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = `rgba(${_hex2rgb(col)},.85)`;
+        g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1, yy); g.stroke(); g.setLineDash([]);
+        g.fillStyle = col; redondeado(g, x1 + 2, yy - 8, mDer, 16, 4); g.fill();
+        g.fillStyle = '#0b0e12'; g.fillText(`${lab} ${fmt(pr)}`, x1 + 5, yy + 3);
+      });
+      g.restore(); g.textAlign = 'left';
+    }
     d._pos = { x, w, yt, ye, ys };   // referencia para editar bordes (arrastre horizontal)
     const gPct = ((pT - pe) / pe) * 100, rPct = ((pS - pe) / pe) * 100;
     const rr = Math.abs(rPct) > 0 ? Math.abs(gPct / rPct) : 0;
