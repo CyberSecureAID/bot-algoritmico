@@ -26,6 +26,7 @@ import { montarBarra } from './niveles/barra.js?v=9';   // barra de dibujo compa
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
+import { pintarCruceta } from './niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
 const $ = (id) => document.getElementById(id);
@@ -2300,38 +2301,14 @@ function dibujar() {
 /* Dibuja SOLO la cruz del cursor en su capa ligera (mu-cross). Es barata, asi que
    corre en cada mousemove y sigue al cursor al instante, sin el mapa de calor. */
 function dibujarCruz() {
-  const cc = $('mu-cross'), cvm = $('mu-cv'), G = M._cruzGeo; if (!cc || !cvm) return;
-  const W = cvm.clientWidth, H = cvm.clientHeight; if (!W || !H) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  if (cc.width !== Math.round(W * dpr)) { cc.width = Math.round(W * dpr); cc.height = Math.round(H * dpr); cc.style.width = W + 'px'; cc.style.height = H + 'px'; }
-  const g = cc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const C = M._cursor; if (!C || !G) return;
-  const x1 = G.x1, y1 = G.y1, pMin = G.pMin, pMax = G.pMax, paso = G.paso, mDer = G.mDer, vis = G.vis, tema = G.tema;
-  if (!(C.x < x1 && C.y < y1 && C.x > 0 && C.y > 0)) return;
-  const cx = C.x, cy = C.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
-  g.save();
-  g.strokeStyle = tema === 'claro' ? 'rgba(90,96,104,.65)' : 'rgba(255,255,255,.72)';
-  g.lineWidth = 1; g.setLineDash([4, 4]);
-  g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
-  g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke();
-  g.restore(); g.setLineDash([]);
-  g.fillStyle = '#E8B84B';
-  redondeado(g, x1 + 2, cy - 9, mDer - 5, 18, 4); g.fill();
-  g.fillStyle = '#0b0e12';
-  g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left';
-  g.fillText(fmt(pCur), x1 + 7, cy + 3.5);
-  const idx = Math.floor(cx / paso);
-  if (vis && idx >= 0 && idx < vis.length) {
-    const d = new Date(vis[idx].t * 1000);
-    const ht = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-    g.font = 'bold 9px ui-monospace,monospace';
-    const hw = g.measureText(ht).width + 12;
-    g.fillStyle = '#E8B84B';
-    redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
-    g.fillStyle = '#0b0e12'; g.textAlign = 'center';
-    g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5);
-    g.textAlign = 'left';
-  }
+  const cc = $('mu-cross'), cvm = $('mu-cv'), G = M._cruzGeo; if (!cc || !cvm || !G) return;
+  const paso = G.paso, vis = G.vis || [];
+  pintarCruceta(cc, cvm, {
+    x1: G.x1, y1: G.y1, mDer: G.mDer, pMin: G.pMin, pMax: G.pMax,
+    timeAt: (cx) => { const idx = Math.floor(cx / paso); return (idx >= 0 && idx < vis.length) ? vis[idx].t : null; },
+    fmt: (p) => fmt(p),
+    fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  }, M._cursor);
 }
 
 /* ══════════════════════════════════════════════════════════════

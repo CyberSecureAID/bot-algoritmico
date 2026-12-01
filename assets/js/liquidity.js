@@ -16,6 +16,7 @@ import { montarBarra } from './niveles/barra.js?v=9';   // la misma barra de her
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
+import { pintarCruceta } from './niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -1997,25 +1998,13 @@ function dibujar() {
    cada mousemove al instante, sin recalcular ni repintar el mapa de liquidez. */
 function dibujarCruzLQ() {
   const cc = $('lq-cross'), cvm = $('lq-cv'), G = V._cruzGeo; if (!cc || !cvm || !G) return;
-  const W = cvm.clientWidth, H = cvm.clientHeight; if (!W || !H) return;
-  const d = Math.min(2, window.devicePixelRatio || 1);
-  if (cc.width !== Math.round(W * d)) { cc.width = Math.round(W * d); cc.height = Math.round(H * d); cc.style.width = W + 'px'; cc.style.height = H + 'px'; }
-  const g = cc.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-  const x1 = G.x1, y1 = G.y1, yMin = G.yMin, yMax = G.yMax, mDer = G.mDer, paso = G.paso, vis = G.vis || [];
-  if (!(V.cruzX >= 0 && V.cruzX < x1 && V.cruzY >= 0 && V.cruzY < y1)) return;
-  g.strokeStyle = 'rgba(255,255,255,.72)'; g.setLineDash([3, 3]); g.lineWidth = 1;
-  g.beginPath(); g.moveTo(V.cruzX, 0); g.lineTo(V.cruzX, y1); g.moveTo(0, V.cruzY); g.lineTo(x1, V.cruzY); g.stroke(); g.setLineDash([]);
-  const pCruz = yMin + (yMax - yMin) * ((y1 - V.cruzY) / y1);
-  g.fillStyle = '#E8B84B'; g.fillRect(x1 + 1, V.cruzY - 9, mDer - 3, 18);
-  g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCruz), x1 + 6, V.cruzY + 4);
-  const iv = Math.floor(V.cruzX / paso);
-  if (iv >= 0 && iv < vis.length) {
-    const dt = new Date(vis[iv].t * 1000);
-    const et = dt.toLocaleDateString('es', { day: '2-digit', month: 'short' }) + ' ' + dt.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-    g.font = '9px ui-monospace,monospace'; const w = g.measureText(et).width + 14;
-    g.fillStyle = '#E8B84B'; g.fillRect(Math.min(x1 - w, Math.max(0, V.cruzX - w / 2)), y1 + 2, w, 16);
-    g.fillStyle = '#0b0e12'; g.textAlign = 'center'; g.fillText(et, Math.min(x1 - w / 2, Math.max(w / 2, V.cruzX)), y1 + 13); g.textAlign = 'left';
-  }
+  const paso = G.paso, vis = G.vis || [];
+  pintarCruceta(cc, cvm, {
+    x1: G.x1, y1: G.y1, mDer: G.mDer, pMin: G.yMin, pMax: G.yMax,
+    timeAt: (cx) => { const iv = Math.floor(cx / paso); return (iv >= 0 && iv < vis.length) ? vis[iv].t : null; },
+    fmt: (p) => fmt(p),
+    fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  }, (V.cruzX >= 0 && V.cruzY >= 0) ? { x: V.cruzX, y: V.cruzY } : null);
 }
 let _lqPend = false;
 function lqVivo() { if (_lqPend) return; _lqPend = true; requestAnimationFrame(() => { _lqPend = false; try { dibujar(); } catch (_) {} }); }
