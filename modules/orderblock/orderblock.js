@@ -12,6 +12,7 @@ import * as D from './datos.js?v=9';
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=2';
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=1';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -26,7 +27,7 @@ const COLN=[6,5,4,3];
 /* libreria de velas (la misma vendida que usan Multichart / Footprint) para el modal de detalle */
 const LIB=new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib(){ return window.LightweightCharts?Promise.resolve(window.LightweightCharts):new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=LIB; s.onload=()=>res(window.LightweightCharts); s.onerror=rej; document.head.appendChild(s); }); }
-let LC=null, mChart=null, mSeries=null, mTF='4h', mCoin=null, mKl=[], mVP=null, mRO=null, mRAF=0, mStream=null, mMenuDoc=null, mSR=[], mVPon=false;
+let LC=null, mChart=null, mSeries=null, mTF='4h', mCoin=null, mKl=[], mVP=null, mRO=null, mRAF=0, mStream=null, mMenuDoc=null, mSR=[], mVPon=false, mCur=null;
 let _obCapa=null, _obCapaEst=null;   // capa de indicadores de Multichart
 let mEDispC=null, mEDispH=null, mEDispL=null, mETarget=null, mERaf=0;   // easing de la vela en formación (fluidez tipo Footprint)
 /* La vela en formación crece con fluidez: el valor mostrado persigue al real con
@@ -929,6 +930,7 @@ function estilos(){
   .ob-mbody{flex:1 1 auto;display:flex;min-height:0}
   .ob-mchart{position:relative;flex:1 1 auto;min-width:0;cursor:crosshair}
   .ob-mvp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+  .ob-mcross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
   .ob-tfwrap{position:relative;flex:0 0 auto}
   .ob-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
   .ob-chip:hover{border-color:#C9A84B;color:#E8B84B}
@@ -1263,7 +1265,7 @@ function cerrarDetalle(){ try{ if(mRO)mRO.disconnect(); }catch(_){} mRO=null;
   try{ if(mStream)mStream.cerrar(); }catch(_){} mStream=null;
   try{ if(mDepthStream)mDepthStream.cerrar(); }catch(_){} mDepthStream=null; mHeat=[]; mMode='vp';
   if(mMenuDoc){ document.removeEventListener('click',mMenuDoc); mMenuDoc=null; }
-  try{ if(mChart)mChart.remove(); }catch(_){} mChart=mSeries=null; mVP=null; mKl=[]; mCoin=null; mSR=[]; _ordZonas=[];
+  try{ if(mChart)mChart.remove(); }catch(_){} mChart=mSeries=null; mVP=null; mKl=[]; mCoin=null; mSR=[]; _ordZonas=[]; mCur=null;
   if(mERaf){ try{ cancelAnimationFrame(mERaf); }catch(_){} mERaf=0; } mETarget=null; mEDispC=null;
   const w=document.getElementById('ob-mwrap'); if(w)w.remove();
   if(ov&&cv&&!RAF&&!paused){ last=performance.now(); RAF=requestAnimationFrame(frame); } }   // reanuda el radar al cerrar el modal
@@ -1335,7 +1337,7 @@ async function abrirDetalle(c){
       <button class="ob-mx" id="ob-mx" title="Close">${IC.x}</button>
     </div>
     <div class="ob-mbody">
-      <div class="ob-mchart" id="ob-mchart"><canvas class="ob-mvp" id="ob-mvp"></canvas></div>
+      <div class="ob-mchart" id="ob-mchart"><canvas class="ob-mvp" id="ob-mvp"></canvas><canvas class="ob-mcross" id="ob-mcross"></canvas></div>
       <div class="ob-mside" id="ob-mside"></div>
     </div>
   </div>`;
@@ -1376,11 +1378,17 @@ async function abrirDetalle(c){
 function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host||!LC)return;
   mChart=LC.createChart(host,{ layout:{background:{type:'solid',color:'transparent'},textColor:'#8ea0b2',fontFamily:'IBM Plex Mono, monospace',attributionLogo:false},
     rightPriceScale:{borderColor:'#1d242d',scaleMargins:{top:0.08,bottom:0.08}}, timeScale:{borderColor:'#1d242d',timeVisible:true,secondsVisible:false},
-    grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:0,vertLine:{color:'#C9A84B',width:1,style:3,labelBackgroundColor:'#8f6a1a'},horzLine:{color:'#C9A84B',labelBackgroundColor:'#8f6a1a'}},
+    grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:(LC.CrosshairMode?LC.CrosshairMode.Hidden:2),vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},
     width:host.clientWidth, height:host.clientHeight });
   const opt={ upColor:'#2BF59E',downColor:'#FF4D6E',borderVisible:false,wickUpColor:'#2BF59E',wickDownColor:'#FF4D6E' };
   mSeries = mChart.addCandlestickSeries ? mChart.addCandlestickSeries(opt) : mChart.addSeries(LC.CandlestickSeries,opt);
   cablearOrden(host);
+  // Cruceta UNIFORME (misma que el resto de graficas): se dibuja de forma SINCRONA en
+  // cada mousemove sobre su propia capa, por eso NO se retrasa respecto al cursor aunque
+  // el bucle del modal (cables + perfil de volumen) este ocupado. Reemplaza a la cruceta
+  // nativa de LightweightCharts, que era la que se arrastraba.
+  host.addEventListener('mousemove',(e)=>{ const r=host.getBoundingClientRect(); mCur={x:e.clientX-r.left,y:e.clientY-r.top}; dibujarCruzOB(); });
+  host.addEventListener('mouseleave',()=>{ mCur=null; dibujarCruzOB(); });
   mRO=new ResizeObserver(()=>{ if(mChart&&host)mChart.applyOptions({width:host.clientWidth,height:host.clientHeight}); }); mRO.observe(host);
   // Capa de indicadores (los 50 de Multichart), sobre el chart emergente.
   try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-ind'), getVelas:()=>mKl, estado:_obCapaEst }); }catch(_){ _obCapa=null; }
@@ -1440,6 +1448,24 @@ async function cargarChart(){ if(!mSeries||!mCoin)return;
 // azul = poco volumen, verde = medio, amarillo = alto, naranja/rojo = los muros de liquidez.
 const VP_HEAT=[[0.20,[12,44,104]],[0.40,[30,74,168]],[0.58,[56,130,220]],[0.76,[8,190,12]],[0.89,[228,229,5]],[0.96,[255,132,0]],[1.01,[255,40,40]]];
 function heatC(v){ v=clamp(v,0,1); for(const e of VP_HEAT) if(v<=e[0]) return e[1]; return [255,40,40]; }
+/* Cruceta uniforme del modal: X punteada blanca + etiqueta de precio amarilla a la
+   derecha y etiqueta de fecha amarilla abajo, leyendo la geometria del chart LC.
+   Se llama SINCRONA desde el mousemove (no desde el RAF), asi no hay retraso. */
+function dibujarCruzOB(){
+  const cross=document.getElementById('ob-mcross'), host=document.getElementById('ob-mchart');
+  if(!cross||!host||!mChart||!mSeries)return;
+  let psW=58, tsH=26;
+  try{ psW=mChart.priceScale('right').width()||58; }catch(_){}
+  try{ tsH=mChart.timeScale().height()||26; }catch(_){}
+  const W=host.clientWidth, H=host.clientHeight, ts=mChart.timeScale();
+  pintarCruceta(cross, host, {
+    x1:W-psW, y1:H-tsH, mDer:psW, yTime:H-tsH,
+    priceAt:(cy)=>{ try{ const p=mSeries.coordinateToPrice(cy); return (p==null)?null:p; }catch(_){ return null; } },
+    timeAt:(cx)=>{ try{ const lg=ts.coordinateToLogical(cx); if(lg==null)return null; const i=Math.max(0,Math.min(mKl.length-1,Math.round(lg))); return mKl[i]?mKl[i].time:null; }catch(_){ return null; } },
+    fmt:(p)=>(p<1?p.toFixed(6):p.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:p<100?4:2})),
+    fmtFecha:(t)=>{ const dd=new Date(t*1000); return dd.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
+  }, mCur);
+}
 function modalLoop(){ if(!document.getElementById('ob-mwrap')){ mRAF=0; return; } try{ dibujarRed(); }catch(_){} try{ dibujarOverlay(); }catch(_){} mRAF=requestAnimationFrame(modalLoop); }
 /* Trazo organico de un cable: cubica (0,y0)->(x1,y1) con tangentes horizontales en
    ambos extremos (entra plano, como los strands del radar) + una ondulacion suave que
