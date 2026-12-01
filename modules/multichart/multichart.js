@@ -241,7 +241,12 @@ async function crearPanel(parId, tf, flotante, pos) {
     grid: { vertLines: { color: 'rgba(255,255,255,.028)' }, horzLines: { color: 'rgba(255,255,255,.028)' } },
     rightPriceScale: { borderColor: '#222b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: { borderColor: '#222b35', timeVisible: true, secondsVisible: false, rightOffset: 4, barSpacing: 6, minBarSpacing: 0.4 },
-    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: '#C9A84B', width: 1, style: 3, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: '#C9A84B', labelBackgroundColor: '#8f6a1a' } }
+    // Cruceta UNIFORME: linea blanca punteada + etiquetas amarillas (precio a la
+    // derecha, fecha abajo), como el resto de la seccion. Se mantiene la NATIVA de
+    // Lightweight Charts (no una capa propia) porque Multichart la usa para la
+    // sincronizacion entre paneles (setCrosshairPosition): asi al activar Sync la
+    // cruz sincronizada en los demas paneles sale con el MISMO aspecto.
+    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 1, labelBackgroundColor: '#E8B84B' }, horzLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 1, labelBackgroundColor: '#E8B84B' } }
   });
   const serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   pane.chart = chart; pane.serie = serie;
