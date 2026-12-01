@@ -120,40 +120,11 @@ async function traerVelas(simbolo, tf, n = 1000) {
   const j = await r.json();
   return j.map((x) => ({ time: Math.floor(x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4] }));
 }
-/* ── Historia de Bitcoin recreada (2010 → inicio de Binance) ──
-   Binance solo da datos desde ~2017. Para que el analisis de ciclos muestre TODA
-   la historia, generamos velas sinteticas desde 2010 a partir de anclas de precio
-   REALES (cierres mensuales aproximados), con volatilidad determinista para que se
-   vean como velas de verdad. La parte reciente (2017+) sigue siendo Binance en vivo;
-   solo la parte antigua, que ya no se mueve, se recrea. */
-const BTC_ANCLAS = [
-  [2010, 6, 15, 0.08], [2010, 9, 15, 0.12], [2011, 1, 15, 0.30], [2011, 5, 15, 8], [2011, 6, 8, 31], [2011, 11, 15, 2.5],
-  [2012, 5, 15, 5], [2012, 12, 15, 13.5], [2013, 3, 15, 80], [2013, 4, 9, 230], [2013, 7, 5, 68], [2013, 11, 30, 1150], [2013, 12, 18, 540],
-  [2014, 6, 15, 600], [2014, 12, 15, 320], [2015, 1, 14, 180], [2015, 8, 15, 230], [2015, 12, 15, 430],
-  [2016, 6, 15, 670], [2016, 12, 15, 960], [2017, 6, 15, 2500], [2017, 8, 10, 3400],
-  [2017, 12, 17, 19000], [2018, 2, 5, 7000], [2018, 12, 15, 3700], [2019, 6, 26, 13000], [2019, 12, 18, 7200],
-  [2020, 3, 13, 5000], [2020, 12, 27, 28000], [2021, 4, 14, 63000], [2021, 7, 20, 30000], [2021, 11, 8, 67000],
-  [2022, 6, 18, 18000], [2022, 11, 21, 16000], [2023, 10, 22, 30000], [2024, 3, 13, 71000], [2024, 11, 10, 88000], [2025, 1, 20, 102000]
-].map(([y, m, d, p]) => [Math.floor(Date.UTC(y, m - 1, d) / 1000), p]);
+/* La historia ANTIGUA de Bitcoin (pre-2017) se toma SOLO de datos REALES
+   (historialReal, CryptoCompare). Antes habia un generador de velas SINTETICAS a
+   partir de anclas de precio: se quito porque esas velas no eran reales y no
+   servian. Si no hay historia real, se muestra solo lo que da Binance (2017+). */
 function stepSeg(tf) { return tf === '1M' ? 2629800 : tf === '1w' ? 604800 : 86400; }
-function precioAncla(ts) {
-  const a = BTC_ANCLAS; if (ts <= a[0][0]) return a[0][1];
-  for (let i = 1; i < a.length; i++) { if (ts <= a[i][0]) { const [t0, p0] = a[i - 1], [t1, p1] = a[i]; const f = (ts - t0) / (t1 - t0 || 1); return Math.pow(10, Math.log10(p0) + (Math.log10(p1) - Math.log10(p0)) * f); } }
-  return a[a.length - 1][1];
-}
-function historialBTC(tf, hastaTs) {
-  const paso = stepSeg(tf), ini = BTC_ANCLAS[0][0]; if (hastaTs <= ini) return [];
-  const out = []; let seed = 20100703;
-  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  for (let ts = ini; ts < hastaTs - paso * 0.5; ts += paso) {
-    const base = precioAncla(ts), next = precioAncla(ts + paso);
-    const o = base * (1 + (rnd() - 0.5) * 0.05), c = next * (1 + (rnd() - 0.5) * 0.05);
-    const amp = Math.max(o, c) * (0.03 + rnd() * 0.09);
-    const hi = Math.max(o, c) + amp * rnd(), lo = Math.max(0.01, Math.min(o, c) - amp * rnd());
-    out.push({ time: ts, open: +o.toFixed(4), high: +hi.toFixed(4), low: +lo.toFixed(4), close: +c.toFixed(4) });
-  }
-  return out;
-}
 /* Historial REAL de Bitcoin desde CryptoCompare (publico, CORS abierto, sin clave),
    con todo el registro desde 2010. Se cachea en localStorage una semana. Si falla,
    el llamador usa el generador sintetico como respaldo. Devuelve velas DIARIAS. */
@@ -381,7 +352,7 @@ async function cargarVelas() {
     if (_par === 'BTC') {
       let hist = null;
       try { const diarias = await historialReal(); if (gen !== C._gen) return; if (diarias && diarias.length) hist = agregarTf(diarias, _tf).filter((c) => c.time < v[0].time); } catch (_) {}
-      if (!hist || !hist.length) hist = historialBTC(_tf, v[0].time);
+      // sin respaldo sintetico: si historialReal no trae nada, se queda solo lo real de Binance (2017+)
       if (hist && hist.length) full = hist.concat(v);
     }
     C.velas = full; C.precio = full[full.length - 1].close;
@@ -456,13 +427,21 @@ function hexA(hex, a) { const h = hex.replace('#', ''); return `rgba(${parseInt(
 
 function dibujarRainbow(g, W, H) {
   const cols = [];
-  const mu = C._mu || []; for (let i = 0; i < mu.length; i++) { const ts = mu[i], x = Tc(ts); if (x == null || x < -40 || x > W + 40) continue; const ys = []; for (let k = 0; k < C.rb.off.length; k++) ys.push(Yp(rbBanda(ts, k))); cols.push({ x, ys }); }
+  const mu = C._mu || []; for (let i = 0; i < mu.length; i++) { const ts = mu[i], x = Tc(ts); if (x == null || x < -40 || x > W + 40) continue; const ys = []; for (let k = 0; k < C.rb.off.length; k++) ys.push(Yp(rbBanda(ts, k))); cols.push({ x, ys, ts }); }
+  // Bandas rellenas, mas VIVAS que antes (antes .4).
   for (let z = 0; z < RB_ZONAS.length; z++) {
     g.beginPath(); let ab = false;
     for (let i = 0; i < cols.length; i++) { const c = cols[i]; if (!c || c.ys[z] == null) { ab = false; continue; } if (!ab) { g.moveTo(c.x, c.ys[z]); ab = true; } else g.lineTo(c.x, c.ys[z]); }
     for (let i = cols.length - 1; i >= 0; i--) { const c = cols[i]; if (!c || c.ys[z + 1] == null) continue; g.lineTo(c.x, c.ys[z + 1]); }
-    g.closePath(); g.fillStyle = hexA(RB_ZONAS[z].c, 0.4); g.fill();
+    g.closePath(); g.fillStyle = hexA(RB_ZONAS[z].c, 0.52); g.fill();
   }
+  // ILUMINACION: cada frontera de banda con su color y un halo (el arcoiris "brilla").
+  const traza = (fn) => { g.beginPath(); let ab = false; for (let i = 0; i < cols.length; i++) { const c = cols[i]; const y = fn(c); if (y == null) { ab = false; continue; } if (!ab) { g.moveTo(c.x, y); ab = true; } else g.lineTo(c.x, y); } g.stroke(); };
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  for (let z = 0; z < RB_ZONAS.length; z++) { const col = RB_ZONAS[z].c; g.shadowColor = hexA(col, .95); g.shadowBlur = 6; g.strokeStyle = hexA(col, .72); g.lineWidth = 1.3; traza((c) => c.ys[z]); }
+  g.restore();
+  // Linea de VALOR JUSTO (centro de la regresion) con brillo dorado: el foco del indicador.
+  g.save(); g.lineJoin = 'round'; g.shadowColor = 'rgba(255,220,120,.85)'; g.shadowBlur = 11; g.strokeStyle = 'rgba(247,219,141,.92)'; g.lineWidth = 2; traza((c) => Yp(rbCentro(c.ts))); g.restore();
   pintarLeyenda(true);
 }
 
