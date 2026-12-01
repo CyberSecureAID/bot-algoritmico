@@ -146,3 +146,23 @@ export function relevante(v, L, atr) {
   }
   return L;
 }
+
+/* GARANTIA ANTI-CRUCE: una linea de tendencia NUNCA debe atravesar la estructura (las velas). Se
+   desplaza el intercepto para que quede POR FUERA: un SOPORTE (alcista) por DEBAJO de todos los
+   minimos, una RESISTENCIA (bajista) por ENCIMA de todos los maximos, tocando el extremo mas
+   ajustado. Asi no cruza las velas y sigue siendo rompible por el extremo reciente (el desplazamiento
+   SIEMPRE aleja la linea del precio, nunca la acerca, por lo que jamas crea una ruptura falsa). */
+export function bordear(v, L) {
+  if (!L || !isFinite(L.m)) return L;
+  const n = v.length, sop = L.tipo === 'alcista';
+  const b0 = (L.b != null) ? L.b : (L.p0 != null ? L.p0 - L.m * (L.i0 || 0) : 0);
+  let off = 0;
+  for (let i = 0; i < n; i++) { const d = (sop ? v[i].l : v[i].h) - (L.m * i + b0); if (sop ? d < off : d > off) off = d; }
+  if (off === 0) return (L.b != null) ? L : { ...L, b: b0 };     // ya bordea: nada que mover
+  const b = b0 + off, ref = Math.abs(v[n - 1].c) || 1, tol = ref * 0.004;
+  const toca = [];
+  for (let i = 0; i < n; i++) { const e = sop ? v[i].l : v[i].h; if (Math.abs((L.m * i + b) - e) <= tol) toca.push({ i, p: e }); }
+  const pts = toca.length >= 2 ? toca
+    : (L.pts && L.pts.length ? [{ i: L.pts[0].i, p: L.m * L.pts[0].i + b }, { i: n - 1, p: L.m * (n - 1) + b }] : L.pts);
+  return { ...L, b, pts };
+}
