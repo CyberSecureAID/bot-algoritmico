@@ -1214,7 +1214,7 @@ function dibujar() {
 
   let cv = caja.querySelector('.lq-cv');
   if (!cv) {
-    caja.innerHTML = `<canvas class="lq-cv"></canvas>
+    caja.innerHTML = `<canvas class="lq-cv" id="lq-cv"></canvas><canvas class="lq-cross" id="lq-cross"></canvas>
       <img class="lq-marca" src="assets/img/cco-marca.webp" alt="">`;
     cv = caja.querySelector('.lq-cv');
     engancharGestos(cv);
@@ -1969,40 +1969,10 @@ function dibujar() {
   /* ══════════════════════════════════════════════════════════════
      LA CRUZ — precio y hora bajo el puntero
      ══════════════════════════════════════════════════════════════ */
-  if (V.cruzX >= 0 && V.cruzX < x1 && V.cruzY >= 0 && V.cruzY < y1) {
-    g.strokeStyle = 'rgba(201,168,75,.5)';
-    g.setLineDash([3, 3]); g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(V.cruzX, 0); g.lineTo(V.cruzX, y1);
-    g.moveTo(0, V.cruzY); g.lineTo(x1, V.cruzY);
-    g.stroke();
-    g.setLineDash([]);
-
-    // El precio, en la escala
-    const pCruz = yMin + (yMax - yMin) * ((y1 - V.cruzY) / y1);
-    g.fillStyle = '#2b3139';
-    g.fillRect(x1 + 1, V.cruzY - 9, mDer - 3, 18);
-    g.fillStyle = '#eaecef';
-    g.font = 'bold 10px ui-monospace,monospace';
-    g.textAlign = 'left';
-    g.fillText(fmt(pCruz), x1 + 6, V.cruzY + 4);
-
-    // La hora, abajo
-    const iv = Math.floor(V.cruzX / paso);
-    if (iv >= 0 && iv < vis.length) {
-      const d = new Date(vis[iv].t * 1000);
-      const et = d.toLocaleDateString('es', { day: '2-digit', month: 'short' }) + ' ' +
-                 d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-      g.font = '9px ui-monospace,monospace';
-      const w = g.measureText(et).width + 14;
-      g.fillStyle = '#2b3139';
-      g.fillRect(Math.min(x1 - w, Math.max(0, V.cruzX - w / 2)), y1 + 2, w, 16);
-      g.fillStyle = '#eaecef';
-      g.textAlign = 'center';
-      g.fillText(et, Math.min(x1 - w / 2, Math.max(w / 2, V.cruzX)), y1 + 13);
-      g.textAlign = 'left';
-    }
-  }
+  /* Cruz del cursor en su capa propia (lq-cross) para seguir al cursor SIN lag,
+     sin esperar al redibujo pesado. Aqui solo se guarda su geometria. */
+  V._cruzGeo = { x1, y1, yMin, yMax, mDer, paso, vis };
+  dibujarCruzLQ();
 
   /* ── Tus órdenes y alertas (clic derecho): AL FINAL, encima de todo ── */
   if (_od) {
@@ -2023,6 +1993,33 @@ function dibujar() {
    El mapa NO se recalcula al mover: se vuelve a pintar con las
    coordenadas nuevas. Por eso queda pegado a las velas siempre.
    ══════════════════════════════════════════════════════════════ */
+/* Dibuja SOLO la cruz del cursor en su capa ligera (lq-cross). Barata: corre en
+   cada mousemove al instante, sin recalcular ni repintar el mapa de liquidez. */
+function dibujarCruzLQ() {
+  const cc = $('lq-cross'), cvm = $('lq-cv'), G = V._cruzGeo; if (!cc || !cvm || !G) return;
+  const W = cvm.clientWidth, H = cvm.clientHeight; if (!W || !H) return;
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  if (cc.width !== Math.round(W * d)) { cc.width = Math.round(W * d); cc.height = Math.round(H * d); cc.style.width = W + 'px'; cc.style.height = H + 'px'; }
+  const g = cc.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  const x1 = G.x1, y1 = G.y1, yMin = G.yMin, yMax = G.yMax, mDer = G.mDer, paso = G.paso, vis = G.vis || [];
+  if (!(V.cruzX >= 0 && V.cruzX < x1 && V.cruzY >= 0 && V.cruzY < y1)) return;
+  g.strokeStyle = 'rgba(201,168,75,.5)'; g.setLineDash([3, 3]); g.lineWidth = 1;
+  g.beginPath(); g.moveTo(V.cruzX, 0); g.lineTo(V.cruzX, y1); g.moveTo(0, V.cruzY); g.lineTo(x1, V.cruzY); g.stroke(); g.setLineDash([]);
+  const pCruz = yMin + (yMax - yMin) * ((y1 - V.cruzY) / y1);
+  g.fillStyle = '#2b3139'; g.fillRect(x1 + 1, V.cruzY - 9, mDer - 3, 18);
+  g.fillStyle = '#eaecef'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCruz), x1 + 6, V.cruzY + 4);
+  const iv = Math.floor(V.cruzX / paso);
+  if (iv >= 0 && iv < vis.length) {
+    const dt = new Date(vis[iv].t * 1000);
+    const et = dt.toLocaleDateString('es', { day: '2-digit', month: 'short' }) + ' ' + dt.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    g.font = '9px ui-monospace,monospace'; const w = g.measureText(et).width + 14;
+    g.fillStyle = '#2b3139'; g.fillRect(Math.min(x1 - w, Math.max(0, V.cruzX - w / 2)), y1 + 2, w, 16);
+    g.fillStyle = '#eaecef'; g.textAlign = 'center'; g.fillText(et, Math.min(x1 - w / 2, Math.max(w / 2, V.cruzX)), y1 + 13); g.textAlign = 'left';
+  }
+}
+let _lqPend = false;
+function lqVivo() { if (_lqPend) return; _lqPend = true; requestAnimationFrame(() => { _lqPend = false; try { dibujar(); } catch (_) {} }); }
+
 function engancharGestos(cv) {
   const total = () => V.mapa ? V.mapa.velas.length : 0;
 
@@ -2143,9 +2140,9 @@ function engancharGestos(cv) {
     if (!V.arrastrando && !V.herramienta) cv.style.cursor = (nx > cv.clientWidth - 56) ? 'ns-resize' : ((ny > cv.clientHeight - 24) ? 'ew-resize' : 'crosshair');   // precio → ↕ · fechas → ↔ · grafico → cruz
     if (nx === V.cruzX && ny === V.cruzY) return;
     V.cruzX = nx; V.cruzY = ny;
-    if (!V.arrastrando) dibujar();
+    dibujarCruzLQ(); if (!V.arrastrando) lqVivo();   // cruz al instante en su capa; mapa throttled
   });
-  cv.addEventListener('mouseleave', () => { V.cruzX = -1; V.cruzY = -1; dibujar(); });
+  cv.addEventListener('mouseleave', () => { V.cruzX = -1; V.cruzY = -1; dibujarCruzLQ(); });
 
   cv.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -2888,6 +2885,7 @@ function estilos() {
   #lq-overlay .lq-caja{flex:1;min-height:0;position:relative;background:#07090c;
     display:flex;align-items:center;justify-content:center;overflow:hidden}
   #lq-overlay .lq-cv{display:block}
+  #lq-overlay .lq-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
   #lq-overlay .lq-info{position:absolute;left:9px;top:8px;font-family:var(--mono,monospace);font-size:10px;
     color:#6b7681;background:rgba(7,9,12,.75);padding:3px 8px;border-radius:20px;pointer-events:none}
   #lq-overlay .lq-reintentar{display:block;margin:14px auto 0;min-height:42px;padding:0 22px;
