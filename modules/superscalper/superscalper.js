@@ -614,7 +614,7 @@ function dibujar() {
   /* La cruz del cursor va en su PROPIA capa (ss-cross) para seguir al cursor SIN
      lag, sin esperar al redibujo pesado de las velas. Aqui solo se guarda su
      geometria; el trazo lo hace dibujarCruzSS() en cada mousemove. */
-  M._cruzGeo = { x1, y1, yTime, pMin, pMax, mDer };
+  M._cruzGeo = { x1, y1, yTime, pMin, pMax, mDer, vis, xc0: Xc(pri), pasoX: (Xc(pri + 1) - Xc(pri)) || paso };
   dibujarCruzSS();
   refrescarCabecera();
   if (_barra && M._geo) _barra.redibujar({ W, H, x1, y1, pMin, pMax, Y, ancho, paso, fin: der + 1 }, M.velas, _par);
@@ -636,6 +636,13 @@ function dibujarCruzSS() {
   g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, yTime); g.stroke(); g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
   g.fillStyle = '#E8B84B'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
   g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
+  // etiqueta de FECHA abajo (amarilla), para igualar la cruceta del resto de servicios
+  if (G.vis && G.vis.length && G.pasoX) {
+    let idx = Math.round((cx - G.xc0) / G.pasoX); idx = Math.max(0, Math.min(G.vis.length - 1, idx));
+    const ht = fmtFecha(G.vis[idx].t); g.font = 'bold 9px ui-monospace,monospace'; const hw = g.measureText(ht).width + 12;
+    g.fillStyle = '#E8B84B'; redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), yTime + 3, hw, 15, 4); g.fill();
+    g.fillStyle = '#0b0e12'; g.textAlign = 'center'; g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), yTime + 13.5); g.textAlign = 'left';
+  }
 }
 let _ssPend = false;
 function ssVivo() { if (_ssPend) return; _ssPend = true; requestAnimationFrame(() => { _ssPend = false; try { dibujar(); } catch (_) {} }); }
