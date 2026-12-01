@@ -12,6 +12,7 @@ import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from
 import { gestos } from './interaccion.js?v=5';
 import { burbujas } from './burbujas.js?v=1';
 import { PARES } from './config.js?v=1';
+import { pintarCruceta } from './cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 
 const $ = (id) => document.getElementById(id);
 function velaEn(i) { return N.velas[i] || null; }
@@ -27,6 +28,11 @@ export function dibujar() {
   if (!cv.dataset.listo) {
     gestos(cv, dibujar, burbujas, guardarDib);
     cv.dataset.listo = '1';
+    /* Cruceta UNIFORME: sigue al cursor de forma SINCRONA en su propia capa
+       (nv-cross), sin recalcular ni repintar el gráfico, por eso no se retrasa.
+       Convive con los gestos de dibujo (listener aparte, no interfiere). */
+    cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); N._cursor = { x: e.clientX - r.left, y: e.clientY - r.top }; dibujarCruzNV(); });
+    cv.addEventListener('mouseleave', () => { N._cursor = null; dibujarCruzNV(); });
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
     import('../orden.js?v=137').then((od) => {
       od.conectar({
@@ -1079,4 +1085,23 @@ export function dibujar() {
 
   // Los dibujos del usuario (herramientas de análisis), encima de todo
   dibujarHerramientas(g, x1, y1);
+
+  // Cruceta uniforme: se refresca tras cada dibujado (para que siga bien tras un
+  // zoom o desplazamiento), y además se redibuja al instante en cada mousemove.
+  dibujarCruzNV();
+}
+
+/* Cruceta uniforme de Smart Pools: X punteada blanca + etiqueta de precio amarilla
+   a la derecha y etiqueta de fecha amarilla abajo, leyendo la geometría guardada en
+   N._geo. Se dibuja en su capa propia (nv-cross), sincrónica, sin lag. */
+function dibujarCruzNV() {
+  const cross = $('nv-cross'), cv = $('nv-cv'), G = N._geo;
+  if (!cross || !cv || !G) return;
+  const paso = G.paso, vis = G.vis || [];
+  pintarCruceta(cross, cv, {
+    x1: G.x1, y1: G.y1, mDer: G.W - G.x1, pMin: G.pMin, pMax: G.pMax,
+    timeAt: (cx) => { const i = Math.floor(cx / paso); return (i >= 0 && i < vis.length) ? vis[i].t : null; },
+    fmt: (p) => fmt(p),
+    fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  }, N._cursor);
 }
