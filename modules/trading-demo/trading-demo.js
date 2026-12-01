@@ -15,7 +15,7 @@
 import { estilos } from './estilos.js?v=10';
 import * as D from './datos.js?v=2';
 import * as M from './motor.js?v=6';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=19';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=20';
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
@@ -206,7 +206,15 @@ function cablear(ov) {
     e.preventDefault();
     const r = ($('td-cv') || chartHost).getBoundingClientRect();
     let px; try { px = S.serieVela.coordinateToPrice(e.clientY - r.top); } catch (_) { px = null; }
-    if (px > 0) abrirCtxDemo(e.clientX, e.clientY, +(+px).toFixed(dec(px)));
+    if (px > 0) {
+      const precio = +(+px).toFixed(dec(px));
+      // El clic DERECHO marca la entry del limite (como en Spot); asi el clic
+      // IZQUIERDO queda libre para editar indicadores y herramientas sin marcar
+      // un entry sin querer.
+      if (S.modo !== 'limit') { S.modo = 'limit'; const ov = $('td-overlay'); if (ov) ov.querySelectorAll('.td-mode').forEach((x) => x.classList.toggle('on', x.dataset.modo === 'limit')); const lw = $('td-limitwrap'); if (lw) lw.style.display = 'flex'; }
+      S.limitPx = precio; const li = $('td-limit'); if (li) li.value = S.limitPx; dibujarLimit(); renderEntry();
+      abrirCtxDemo(e.clientX, e.clientY, precio);
+    }
   });
 }
 
@@ -270,7 +278,7 @@ function pintarChart() {
     grid: { vertLines: { color: 'rgba(35,43,53,.4)' }, horzLines: { color: 'rgba(35,43,53,.4)' } },
     rightPriceScale: { borderColor: '#232b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: { borderColor: '#232b35', timeVisible: true, secondsVisible: false, barSpacing: 9, rightOffset: 10, minBarSpacing: 1 },
-    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: '#C9A84B', width: 1, style: 3, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: '#C9A84B', labelBackgroundColor: '#8f6a1a' } }
+    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 3, labelBackgroundColor: '#E8B84B' }, horzLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 3, labelBackgroundColor: '#E8B84B' } }
   });
   S.chart = chart;
   const V = S.velas;
@@ -279,7 +287,10 @@ function pintarChart() {
   S._eDispC = null; S._eTarget = null; if (S._eRaf) { cancelAnimationFrame(S._eRaf); S._eRaf = null; }   // reinicia el easing al reconstruir el chart
   S.velasDib = V.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume }));
   try { const ts = chart.timeScale(); ts.setVisibleLogicalRange({ from: V.length - 160, to: V.length + 10 }); ts.subscribeVisibleLogicalRangeChange(() => sincronizarDib()); } catch (_) {}
-  try { chart.subscribeClick((p) => { if (!p || !p.point || S.drag || !sinHerramienta()) return; const px = S.serieVela.coordinateToPrice(p.point.y); if (!(px > 0)) return; if (S.modo !== 'limit') { S.modo = 'limit'; const ov = $('td-overlay'); if (ov) ov.querySelectorAll('.td-mode').forEach((x) => x.classList.toggle('on', x.dataset.modo === 'limit')); const lw = $('td-limitwrap'); if (lw) lw.style.display = 'flex'; } S.limitPx = +px.toFixed(dec(px)); const li = $('td-limit'); if (li) li.value = S.limitPx; dibujarLimit(); renderEntry(); }); } catch (_) {}
+  /* El clic IZQUIERDO ya NO marca la entry (antes si, y chocaba con editar
+     indicadores y herramientas en tiempo real). La entry del limite se marca
+     ahora con clic DERECHO, justo donde se hace clic, igual que en Spot (ver el
+     'contextmenu' de arriba). Asi el clic izquierdo queda libre. */
   dibujarLimit();
   // Capa de indicadores (los 50 de Multichart): se remonta con el chart y
   // conserva los indicadores activos al cambiar de tf o moneda.

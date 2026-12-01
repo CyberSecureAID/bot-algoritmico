@@ -351,10 +351,11 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (Math.abs((pT - pe) / pe) < 0.0015) {
         // Default acorde al RANGO VISIBLE (cada temporalidad tiene su propia escala): asi la
         // posicion queda de un tamano util, no se sale de pantalla por arriba ni por abajo y
-        // se puede ajustar y llegar al SL/TP. Solo en Multichart; el resto no cambia.
+        // se puede ajustar y llegar al SL/TP. En TODOS los servicios (antes solo Multichart);
+        // en BTC 1min un 1% fijo del precio se salia de la pantalla (caja gigante).
         const g = N._geo;
-        if (N.seccion === 'multi' && g && g.pMax > g.pMin) { const d0 = (g.pMax - g.pMin) * 0.25; pT = largo ? pe + d0 : pe - d0; }
-        else pT = pe * (largo ? 1.01 : 0.99);  // proyección de ejemplo
+        if (g && g.pMax > g.pMin) { const d0 = (g.pMax - g.pMin) * 0.25; pT = largo ? pe + d0 : pe - d0; }
+        else pT = pe * (largo ? 1.01 : 0.99);  // proyección de ejemplo (sin rango visible)
       }
       d.pTarget = pT; d.pStop = pe - (pT - pe) * 0.5;
       const tf = _tfMs();
