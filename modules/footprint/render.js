@@ -153,7 +153,7 @@ export function crearRender(host, opts = {}) {
     if (!st.agg || !st.agg.candles || !st.agg.candles.length) { st._cvdPts = null; st._absMarks = null; st._warPos = null; st._winMarks = null; st._deltaTiles = null; return; }   // el loader DOM cubre la espera (sin texto en el canvas)
     const vis = visibles(L); rango(vis);
     ejeP(L); cols(L, vis); marcasFx(L, vis);
-    statFooter(L, vis); cvdPanel(L, vis); ejeT(L, vis); if (st.hover) cruz(L);
+    statFooter(L, vis); cvdPanel(L, vis); ejeT(L, vis); if (st.hover) cruz(L, vis);
   }
 
   // Calcula (no dibuja) lo que va en la capa FX: absorción flotando sobre su
@@ -374,7 +374,33 @@ export function crearRender(host, opts = {}) {
     ctx.textAlign = 'left';
   }
 
-  function cruz(L) { const { x, y } = st.hover, A = L.main; ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, L.cvd.y + L.cvd.h); ctx.stroke(); if (y < A.h) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(A.w, y + .5); ctx.stroke(); } ctx.setLineDash([]); }
+  function rrFP(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  /* Cruceta UNIFORME de toda la seccion: X punteada BLANCA + etiqueta de precio
+     amarilla a la derecha y etiqueta de fecha amarilla abajo. Antes la cruz era
+     una linea casi invisible (.13) y sin etiquetas. Se dibuja aqui, dentro del
+     render que ya corre en cada mousemove, asi que sigue al cursor sin lag. */
+  function cruz(L, vis) {
+    const { x, y } = st.hover, A = L.main;
+    ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, L.cvd.y + L.cvd.h); ctx.stroke();
+    if (y < A.h) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(A.w, y + .5); ctx.stroke(); }
+    ctx.setLineDash([]);
+    // etiqueta de PRECIO (derecha) amarilla redondeada
+    if (y >= 0 && y < A.h) {
+      ctx.fillStyle = C.poc; rrFP(ctx, L.main.w + 2, y - 9, GUT - 4, 18, 4); ctx.fill();
+      ctx.fillStyle = '#20160a'; ctx.font = '700 10px ui-monospace,monospace'; ctx.textAlign = 'left'; ctx.fillText(fp(pY(y, A)), L.main.w + 7, y + 3.5);
+    }
+    // etiqueta de FECHA (abajo) amarilla redondeada
+    const col = vis && vis.find((q) => x >= q.x && x < q.x + st.colW);
+    if (col) {
+      const et = new Date(col.c.t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      ctx.font = '700 9px ui-monospace,monospace'; const w = ctx.measureText(et).width + 12;
+      const yb = L.cvd.y + L.cvd.h + 2, cxl = Math.max(2 + w / 2, Math.min(L.main.w - w / 2, x));
+      ctx.fillStyle = C.poc; rrFP(ctx, cxl - w / 2, yb, w, 15, 4); ctx.fill();
+      ctx.fillStyle = '#20160a'; ctx.textAlign = 'center'; ctx.fillText(et, cxl, yb + 11);
+    }
+    ctx.textAlign = 'left';
+  }
 
   function hit(mx, my) {
     const L = layout(); if (!st.agg) return null; const vis = visibles(L);
