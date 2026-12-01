@@ -2310,14 +2310,14 @@ function dibujarCruz() {
   if (!(C.x < x1 && C.y < y1 && C.x > 0 && C.y > 0)) return;
   const cx = C.x, cy = C.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
   g.save();
-  g.strokeStyle = tema === 'claro' ? 'rgba(176,138,40,.6)' : 'rgba(201,168,75,.45)';
+  g.strokeStyle = tema === 'claro' ? 'rgba(90,96,104,.65)' : 'rgba(255,255,255,.72)';
   g.lineWidth = 1; g.setLineDash([4, 4]);
   g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
   g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke();
   g.restore(); g.setLineDash([]);
-  g.fillStyle = tema === 'claro' ? '#2a323d' : '#e8ecf2';
+  g.fillStyle = '#E8B84B';
   redondeado(g, x1 + 2, cy - 9, mDer - 5, 18, 4); g.fill();
-  g.fillStyle = tema === 'claro' ? '#eef2f7' : '#0b0e12';
+  g.fillStyle = '#0b0e12';
   g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left';
   g.fillText(fmt(pCur), x1 + 7, cy + 3.5);
   const idx = Math.floor(cx / paso);
@@ -2326,9 +2326,9 @@ function dibujarCruz() {
     const ht = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
     g.font = 'bold 9px ui-monospace,monospace';
     const hw = g.measureText(ht).width + 12;
-    g.fillStyle = tema === 'claro' ? '#2a323d' : '#e8ecf2';
+    g.fillStyle = '#E8B84B';
     redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
-    g.fillStyle = tema === 'claro' ? '#eef2f7' : '#0b0e12'; g.textAlign = 'center';
+    g.fillStyle = '#0b0e12'; g.textAlign = 'center';
     g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5);
     g.textAlign = 'left';
   }

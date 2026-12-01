@@ -2003,18 +2003,18 @@ function dibujarCruzLQ() {
   const g = cc.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   const x1 = G.x1, y1 = G.y1, yMin = G.yMin, yMax = G.yMax, mDer = G.mDer, paso = G.paso, vis = G.vis || [];
   if (!(V.cruzX >= 0 && V.cruzX < x1 && V.cruzY >= 0 && V.cruzY < y1)) return;
-  g.strokeStyle = 'rgba(201,168,75,.5)'; g.setLineDash([3, 3]); g.lineWidth = 1;
+  g.strokeStyle = 'rgba(255,255,255,.72)'; g.setLineDash([3, 3]); g.lineWidth = 1;
   g.beginPath(); g.moveTo(V.cruzX, 0); g.lineTo(V.cruzX, y1); g.moveTo(0, V.cruzY); g.lineTo(x1, V.cruzY); g.stroke(); g.setLineDash([]);
   const pCruz = yMin + (yMax - yMin) * ((y1 - V.cruzY) / y1);
-  g.fillStyle = '#2b3139'; g.fillRect(x1 + 1, V.cruzY - 9, mDer - 3, 18);
-  g.fillStyle = '#eaecef'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCruz), x1 + 6, V.cruzY + 4);
+  g.fillStyle = '#E8B84B'; g.fillRect(x1 + 1, V.cruzY - 9, mDer - 3, 18);
+  g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCruz), x1 + 6, V.cruzY + 4);
   const iv = Math.floor(V.cruzX / paso);
   if (iv >= 0 && iv < vis.length) {
     const dt = new Date(vis[iv].t * 1000);
     const et = dt.toLocaleDateString('es', { day: '2-digit', month: 'short' }) + ' ' + dt.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
     g.font = '9px ui-monospace,monospace'; const w = g.measureText(et).width + 14;
-    g.fillStyle = '#2b3139'; g.fillRect(Math.min(x1 - w, Math.max(0, V.cruzX - w / 2)), y1 + 2, w, 16);
-    g.fillStyle = '#eaecef'; g.textAlign = 'center'; g.fillText(et, Math.min(x1 - w / 2, Math.max(w / 2, V.cruzX)), y1 + 13); g.textAlign = 'left';
+    g.fillStyle = '#E8B84B'; g.fillRect(Math.min(x1 - w, Math.max(0, V.cruzX - w / 2)), y1 + 2, w, 16);
+    g.fillStyle = '#0b0e12'; g.textAlign = 'center'; g.fillText(et, Math.min(x1 - w / 2, Math.max(w / 2, V.cruzX)), y1 + 13); g.textAlign = 'left';
   }
 }
 let _lqPend = false;
