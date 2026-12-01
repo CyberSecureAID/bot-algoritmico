@@ -169,6 +169,7 @@ export async function abrirReaction() {
       </div>
       <div class="rz-graf" id="rz-graf">
         <canvas class="rz-cv" id="rz-cv"></canvas>
+        <canvas class="rz-cross" id="rz-cross"></canvas>
         <div class="rz-esperando" id="rz-esperando"><div class="rz-spin"></div><b>Scanning structure…</b><span>Mapping the levels where price is likely to react.</span></div>
         <img class="rz-marca" id="rz-marca" src="${LOGO}" alt="">
       </div>
@@ -360,25 +361,42 @@ function dibujar() {
   g.textAlign = 'left';
 
   // crosshair + tachuelas de precio (der) y hora (abajo)
-  if (M._cursor && M._cursor.x < x1 && M._cursor.y < y1 && M._cursor.x > 0 && M._cursor.y > 0) {
-    const cx = M._cursor.x, cy = M._cursor.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
-    g.save(); g.strokeStyle = 'rgba(201,168,75,.5)'; g.lineWidth = 1; g.setLineDash([4, 4]);
-    g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
-    g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
-    g.fillStyle = '#e8ecf2'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
-    g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
-    const idx = Math.floor(cx / paso);
-    if (idx >= 0 && idx < vis.length) {
-      const ht = fmtFecha(vis[idx].t); g.font = 'bold 9px ui-monospace,monospace';
-      const hw = g.measureText(ht).width + 12;
-      g.fillStyle = '#e8ecf2'; redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
-      g.fillStyle = '#0b0e12'; g.textAlign = 'center'; g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5); g.textAlign = 'left';
-    }
-  }
+  /* Cruz del cursor en su capa propia (rz-cross) para seguir al cursor SIN lag,
+     sin esperar al redibujo pesado. Aqui solo se guarda su geometria. */
+  M._cruzGeo = { x1, y1, pMin, pMax, mDer, paso, vis };
+  dibujarCruzRZ();
 
   // barra de dibujo compartida
   if (_barra && M._geo) _barra.redibujar({ W, H, x1: xVelas, y1, pMin, pMax, Y, ancho, paso, fin }, M.velas, _par);
 }
+
+/* Dibuja SOLO la cruz del cursor en su capa ligera (rz-cross). Barata: corre en
+   cada mousemove al instante, sin redibujar las velas ni las zonas. */
+function dibujarCruzRZ() {
+  const cc = $('rz-cross'), cvm = $('rz-cv'), G = M._cruzGeo; if (!cc || !cvm || !G) return;
+  const W = cvm.clientWidth, H = cvm.clientHeight; if (!W || !H) return;
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  if (cc.width !== Math.round(W * d)) { cc.width = Math.round(W * d); cc.height = Math.round(H * d); cc.style.width = W + 'px'; cc.style.height = H + 'px'; }
+  const g = cc.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  const C = M._cursor; if (!C) return;
+  const x1 = G.x1, y1 = G.y1, pMin = G.pMin, pMax = G.pMax, mDer = G.mDer, paso = G.paso, vis = G.vis || [];
+  if (!(C.x < x1 && C.y < y1 && C.x > 0 && C.y > 0)) return;
+  const cx = C.x, cy = C.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
+  g.save(); g.strokeStyle = 'rgba(201,168,75,.5)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
+  g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
+  g.fillStyle = '#e8ecf2'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
+  g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
+  const idx = Math.floor(cx / paso);
+  if (idx >= 0 && idx < vis.length) {
+    const ht = fmtFecha(vis[idx].t); g.font = 'bold 9px ui-monospace,monospace';
+    const hw = g.measureText(ht).width + 12;
+    g.fillStyle = '#e8ecf2'; redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
+    g.fillStyle = '#0b0e12'; g.textAlign = 'center'; g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5); g.textAlign = 'left';
+  }
+}
+let _rzPend = false;
+function rzVivo() { if (_rzPend) return; _rzPend = true; requestAnimationFrame(() => { _rzPend = false; try { dibujar(); } catch (_) {} }); }
 
 function dibujarVelas(g, vis, Y, paso) {
   const w = Math.max(1, paso * 0.62);
@@ -757,7 +775,7 @@ function engancharGestos(cv) {
         }
       }
       cv.style.cursor = cur || (enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'));   // precios → ↕ · fechas → ↔
-      if (M._geo) dibujar(); return;
+      dibujarCruzRZ(); if (M._geo) rzVivo(); return;   // cruz al instante; velas throttled
     }
     if (dragEsc) {   // arrastre sobre el eje de precios → estira/contrae la escala vertical (como TradingView)
       const dy = y - ay;
@@ -774,7 +792,7 @@ function engancharGestos(cv) {
     M.offsetY = (M.offsetY || 0) + dy; ay = y; dibujar();
   });
   window.addEventListener('mouseup', () => { arr = false; dragEsc = false; dragX = false; cv.style.cursor = 'crosshair'; });
-  cv.addEventListener('mouseleave', () => { M._cursor = null; dibujar(); });
+  cv.addEventListener('mouseleave', () => { M._cursor = null; dibujarCruzRZ(); });
   cv.addEventListener('dblclick', () => { M.ancho = window.innerWidth < 760 ? 70 : 120; M.desplaz = 0; M.zoomY = 1; M.offsetY = 0; dibujar(); });
 }
 
@@ -1109,6 +1127,7 @@ const CSS = `
 .rz-ico:hover{border-color:var(--gold);color:var(--gold)}
 .rz-graf{flex:1 1 auto;min-height:0;position:relative;background:#0a0e14}
 .rz-cv{display:block;position:absolute;inset:0}
+.rz-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
 .rz-marca{position:absolute;left:64px;bottom:40px;height:42px;width:auto;opacity:.8;pointer-events:none;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
 .rz-esperando{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;background:rgba(10,14,20,.6);z-index:2}
 .rz-esperando b{font-family:var(--mono);font-size:14px;color:#cbd3dc}
