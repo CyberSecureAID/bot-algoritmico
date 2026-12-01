@@ -12,6 +12,7 @@
    detras). Los indicadores NO invaden el eje de precios (se recortan al area util). */
 
 import { PARES, TFS, pintarIcono } from '../../assets/js/niveles/config.js?v=1';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -256,6 +257,7 @@ export async function abrirCycles() {
       <div class="cy-graf" id="cy-graf">
         <canvas class="cy-fx" id="cy-fx"></canvas>
         <div class="cy-mount" id="cy-mount"></div>
+        <canvas class="cy-cross" id="cy-cross"></canvas>
         <div class="cy-leyenda" id="cy-leyenda"></div>
         <img class="cy-marca" src="${LOGO}" alt="">
         <div class="cy-esperando" id="cy-esperando"><div class="cy-spin"></div><b id="cy-esperando-t">${esc(t('loading'))}</b></div>
@@ -300,7 +302,7 @@ function montarChart() {
     grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } },
     rightPriceScale: { borderColor: '#222b35', mode: (LC.PriceScaleMode ? LC.PriceScaleMode.Logarithmic : 1), scaleMargins: { top: 0.06, bottom: 0.06 }, entireTextOnly: true },
     timeScale: { borderColor: '#222b35', timeVisible: false, secondsVisible: false, rightOffset: 6, barSpacing: 7, minBarSpacing: 0.04 },
-    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: '#C9A84B', width: 1, style: 2, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: '#C9A84B', width: 1, style: 2, labelBackgroundColor: '#8f6a1a' } }
+    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }   // cruceta nativa apagada: se dibuja la UNIFORME encima
   });
   C.chart = chart;
   C.scaffT = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
@@ -309,6 +311,24 @@ function montarChart() {
   C._eDispC = null; C._eTarget = null; if (C._eRaf) { cancelAnimationFrame(C._eRaf); C._eRaf = null; }   // reinicia el easing al reconstruir
   C.fx = $('cy-fx'); C.body = $('cy-graf');
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => dibujarFx());
+  // cruceta UNIFORME (la nativa de LC quedo apagada): sigue al cursor en su capa cy-cross
+  const cm = $('cy-mount');
+  if (cm && !C._cruzWired) { C._cruzWired = true; cm.addEventListener('mousemove', (e) => { const r = cm.getBoundingClientRect(); C._cursor = { x: e.clientX - r.left, y: e.clientY - r.top }; dibujarCruzCY(); }); cm.addEventListener('mouseleave', () => { C._cursor = null; dibujarCruzCY(); }); }
+}
+/* Cruceta UNIFORME de toda la seccion sobre el chart de LC (ver niveles/cruceta.js). */
+function dibujarCruzCY() {
+  const cross = $('cy-cross'), mount = $('cy-mount'); if (!cross || !mount || !C.chart || !C.serie) return;
+  let psW = 64, tsH = 26;
+  try { psW = C.chart.priceScale('right').width() || 64; } catch (_) {}
+  try { tsH = C.chart.timeScale().height() || 26; } catch (_) {}
+  const W = mount.clientWidth, H = mount.clientHeight, ts = C.chart.timeScale();
+  pintarCruceta(cross, mount, {
+    x1: W - psW, y1: H - tsH, mDer: psW, yTime: H - tsH,
+    priceAt: (cy) => { try { const p = C.serie.coordinateToPrice(cy); return p == null ? null : p; } catch (_) { return null; } },
+    timeAt: (cx) => { try { const lg = ts.coordinateToLogical(cx); if (lg == null) return null; const v = C.velas || []; const i = Math.max(0, Math.min(v.length - 1, Math.round(lg))); return v[i] ? v[i].time : null; } catch (_) { return null; } },
+    fmt: (p) => fmt(p),
+    fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleDateString(_lang === 'es' ? 'es' : 'en-GB', { day: '2-digit', month: 'short', year: '2-digit' }); }
+  }, C._cursor);
 }
 function construirAndamio() {
   const r = C.rb, v = C.velas; if (!r || !v || !v.length) { C.barras = []; try { C.scaffT.setData([]); C.scaffB.setData([]); } catch (_) {} return; }
@@ -881,6 +901,7 @@ const CSS = `
   .cy-graf{flex:1 1 auto;min-height:0;position:relative;background:#0a0e14}
   .cy-fx{position:absolute;inset:0;pointer-events:none;z-index:1}
   .cy-mount{position:absolute;inset:0;z-index:2}
+  .cy-cross{position:absolute;inset:0;pointer-events:none;z-index:3}
   .cy-leyenda{position:absolute;left:16px;top:12px;z-index:4;display:flex;flex-wrap:wrap;gap:6px 12px;max-width:66%;pointer-events:none}
   .cy-lz{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#c3cbd4;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.85)}
   .cy-lz i{width:11px;height:11px;border-radius:3px;display:inline-block}
