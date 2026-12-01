@@ -49,6 +49,11 @@ export function estilos() {
   .td-icobtn{height:36px; min-width:36px; padding:0 9px; border-radius:9px; flex:0 0 auto; display:inline-grid; place-items:center; color:#8b96a3; background:rgba(255,255,255,.05); border:1px solid var(--td-line2)}
   .td-icobtn svg{width:15px; height:15px} .td-icobtn:hover{border-color:var(--td-gold-soft); color:var(--td-gold)}
   .td-icobtn.on{border-color:var(--td-gold); color:var(--td-gold); background:rgba(232,184,75,.12)}
+  /* La "I" de Indicadores en monospace, IGUAL que el resto de secciones. El
+     "#td-overlay button{font-family:inherit}" de arriba (sans) ganaba por
+     especificidad y hacia que la I saliera como un palito; esta regla
+     (#id + .clase) lo gana y restaura la I con serifas. */
+  #td-overlay .td-indbtn{font-family:ui-monospace,monospace}
   #td-help-btn{position:relative}
   #td-help-btn .td-dot{position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%; background:var(--td-gold); animation:tdPulse 1.8s ease-out infinite; pointer-events:none}
   @keyframes tdPulse{0%{box-shadow:0 0 0 0 rgba(232,184,75,.65)} 70%{box-shadow:0 0 0 7px rgba(232,184,75,0)} 100%{box-shadow:0 0 0 0 rgba(232,184,75,0)}}
