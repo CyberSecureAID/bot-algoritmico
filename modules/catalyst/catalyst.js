@@ -26,6 +26,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': 
 import * as D from './datos.js?v=16';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=19';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;   // watermark DecFreedom (como Multichart)
@@ -126,6 +127,7 @@ export async function abrirCatalyst() {
       <div class="cat-cvwrap" id="cat-cvwrap">
         <div class="cat-cv" id="cat-cv"></div>
         <canvas class="cat-fx" id="cat-fx"></canvas>
+        <canvas class="cat-cross" id="cat-cross"></canvas>
         <div class="cat-wm"><img src="${LOGO}" alt=""></div>
         <button class="cat-indbtn" id="cat-indbtn" title="Indicators"><i>${IC.ind}</i>Indicators<em class="cat-chev">${IC.chev}</em></button>
         <div class="cat-leg" id="cat-leg"></div>
@@ -257,7 +259,7 @@ async function montarChart() {
     grid: { vertLines: { color: 'rgba(255,255,255,.028)' }, horzLines: { color: 'rgba(255,255,255,.028)' } },
     rightPriceScale: { borderColor: '#222b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: { borderColor: '#222b35', timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h', secondsVisible: false, rightOffset: 4, barSpacing: 7, minBarSpacing: 0.5 },
-    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: '#C9A84B', width: 1, style: 3, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: '#C9A84B', labelBackgroundColor: '#8f6a1a' } }
+    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }   // cruceta nativa apagada: se dibuja la UNIFORME (niveles/cruceta.js) encima
   });
   S.chart = chart;
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
@@ -280,17 +282,17 @@ async function montarChart() {
   const enBarra = (e) => !!(e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-tools-tab'));
   let _hvRaf = 0, _hvXY = null;   // coalescer del hover/hit pesado a 1 frame (ver abajo)
   wrap.addEventListener('mousemove', (e) => {
-    if ((NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) { _hvXY = null; S._cursor = null; ponCursor(null); tipInd(null); S1.hover = null; return; }
+    if ((NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) { _hvXY = null; S._cursor = null; ponCursor(null); tipInd(null); S1.hover = null; dibujarCruzCAT(); return; }
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (S1.drag) { s1DragMove(x, y, S.chart, S.serie, S.velas); return; }
     // sobre el eje de PRECIOS: ns-resize; sobre el eje de FECHAS: ew-resize (como los demas servicios)
     let xw = wrap.clientWidth; try { xw = S.chart.timeScale().width() || xw; } catch (_) {}
-    if (x > xw) { _hvXY = null; S._cursor = null; ponCursor('ns-resize'); tipInd(null); S1.hover = null; return; }
-    if (y > wrap.clientHeight - 26) { _hvXY = null; S._cursor = null; ponCursor('ew-resize'); tipInd(null); S1.hover = null; return; }
+    if (x > xw) { _hvXY = null; S._cursor = null; ponCursor('ns-resize'); tipInd(null); S1.hover = null; dibujarCruzCAT(); return; }
+    if (y > wrap.clientHeight - 26) { _hvXY = null; S._cursor = null; ponCursor('ew-resize'); tipInd(null); S1.hover = null; dibujarCruzCAT(); return; }
     // Lo PESADO (hover de la zona + hit-test de indicadores, que recorre cada linea x cada vela)
     // se coalesce a UN frame con la ultima posicion: no se corre en cada mousemove. Asi el hilo
     // principal no se bloquea y la cruceta NATIVA sigue al cursor al instante aunque muevas rapido.
-    _hvXY = { x, y }; S._cursor = { x, y };   // posicion cruda para el hover del volumen (zoom + tooltip)
+    _hvXY = { x, y }; S._cursor = { x, y }; dibujarCruzCAT();   // posicion cruda para el hover del volumen (zoom + tooltip)
     if (!_hvRaf) _hvRaf = requestAnimationFrame(() => {
       _hvRaf = 0; const p = _hvXY; if (!p || !S.chart || !S.serie) return;
       const hv = esS1() ? s1Hover(p.x, p.y) : null; S1.hover = hv;
@@ -299,7 +301,7 @@ async function montarChart() {
       ponCursor(h ? 'pointer' : null); tipInd(h, p.x, p.y);
     });
   });
-  wrap.addEventListener('mouseleave', () => { S._cursor = null; if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
+  wrap.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruzCAT(); if (!S1.drag) { ponCursor(null); tipInd(null); S1.hover = null; } });
   // arrastre de la zona: en captura, para que la libreria no haga pan mientras se edita
   wrap.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
@@ -369,6 +371,21 @@ function rafLoop(ts) {
 }
 /* Canvas fx encima de la grafica (como el fx de Multichart): aqui se dibuja la
    estrategia 1 (linea de tendencia animada, ruptura, vela de confirmacion). */
+/* Cruceta UNIFORME de toda la seccion sobre el chart de LC (ver niveles/cruceta.js).
+   La nativa de LC quedo apagada; esta sigue al cursor en su capa cat-cross. */
+function dibujarCruzCAT() {
+  const cross = $('cat-cross'), wrap = $('cat-cvwrap'); if (!cross || !wrap || !S.chart || !S.serie) return;
+  let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
+  let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
+  const W = wrap.clientWidth, H = wrap.clientHeight, ts = S.chart.timeScale();
+  pintarCruceta(cross, wrap, {
+    x1, y1: H - tsH, mDer: Math.max(44, W - x1), yTime: H - tsH,
+    priceAt: (cy) => { try { const p = S.serie.coordinateToPrice(cy); return p == null ? null : p; } catch (_) { return null; } },
+    timeAt: (cx) => { try { const lg = ts.coordinateToLogical(cx); if (lg == null) return null; const v = S.velas || []; const i = Math.max(0, Math.min(v.length - 1, Math.round(lg))); return v[i] ? v[i].time : null; } catch (_) { return null; } },
+    fmt: (p) => (p < 1 ? p.toFixed(6) : p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: p < 100 ? 4 : 2 })),
+    fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  }, S._cursor);
+}
 function pintarFx() {
   const cv = $('cat-fx'), wrap = $('cat-cvwrap'); if (!cv || !wrap) return;
   const W = wrap.clientWidth, H = wrap.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
@@ -1443,6 +1460,7 @@ function estilos() {
   .cat-cv{position:absolute;inset:0;cursor:crosshair}
   .cat-cv canvas,.cat-cv td{cursor:crosshair}
   .cat-fx{position:absolute;inset:0;z-index:4;pointer-events:none}
+  .cat-cross{position:absolute;inset:0;z-index:5;pointer-events:none}
   /* Cartel de la estrategia 1: junto a las estrategias, corto (cabe en movil), con el tiempo perdido */
   .cat-s1ban{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid rgba(232,184,75,.55);background:rgba(232,184,75,.12);color:#E8B84B;font-family:'Chakra Petch',system-ui,sans-serif;font-size:12.5px;font-weight:700;white-space:nowrap;flex:none;cursor:pointer;animation:catBanIn .25s ease;transition:background .15s,border-color .15s}
   .cat-s1ban:hover{border-color:#E8B84B;background:rgba(232,184,75,.2)}
