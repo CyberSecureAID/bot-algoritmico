@@ -25,7 +25,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=19';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=1';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=3';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=7';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=8';
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -544,7 +544,7 @@ function dibujar() {
   if (esp) esp.style.display = 'none';
 
   const mDer = 66, mAba = 22, yTime = H - mAba;
-  const _capaOscH = (M._capa && M._capa.oscActivo && M._capa.oscActivo()) ? Math.max(70, Math.round(yTime * 0.26)) : 0;
+  const _capaOscH = (M._capa && M._capa.oscActivo && M._capa.oscActivo()) ? Math.max(70, Math.round(yTime * (M._capa.oscFrac ? M._capa.oscFrac() : 0.26))) : 0;
   const x1 = W - mDer, y1 = yTime - _capaOscH, Nv = M.velas.length;   // las velas dejan hueco para el sub-panel del oscilador
   // La proyección NO es una zona aparte: es una EXTENSIÓN del mismo gráfico. Barras reales 0..Nv-1 y
   // barras de futuro Nv..Nv+Hfut-1 comparten UN eje, UN paso y UN pan. Paneas y haces zoom sobre todo igual.

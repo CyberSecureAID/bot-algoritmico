@@ -15,7 +15,7 @@ import * as wallet from './wallet.js?v=129';
 import { montarBarra } from './niveles/barra.js?v=9';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
-import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=7';   // indicadores de Multichart (overlays + oscilador)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -1261,7 +1261,7 @@ function dibujar() {
      invertido y no aportaba), así que el gráfico recupera ese sitio.
      Queda un margen para ver hacia dónde apuntan los muros. */
   const xVelas = x1 * 0.78;
-  const _capaOscH = (V._capa && V._capa.oscActivo && V._capa.oscActivo()) ? Math.max(70, Math.round((H - mAba) * 0.26)) : 0;
+  const _capaOscH = (V._capa && V._capa.oscActivo && V._capa.oscActivo()) ? Math.max(70, Math.round((H - mAba) * (V._capa.oscFrac ? V._capa.oscFrac() : 0.26))) : 0;
   const y1 = (H - mAba) - _capaOscH;   // hueco abajo para el sub-panel del oscilador
 
   ajustarY();
