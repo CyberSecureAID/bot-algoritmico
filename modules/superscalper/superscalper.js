@@ -428,6 +428,7 @@ export async function abrirSuperScalper() {
       </div>
       <div class="ss-graf" id="ss-graf">
         <canvas class="ss-cv" id="ss-cv"></canvas>
+        <canvas class="ss-cross" id="ss-cross"></canvas>
         <div class="ss-esc" id="ss-esc">
           <button data-e="bull" type="button"><span>Bullish</span> <b>·</b></button>
           <button data-e="bear" type="button"><span>Bearish</span> <b>·</b></button>
@@ -610,16 +611,34 @@ function dibujar() {
   vis.forEach((v, i) => { if (i % cadaX !== 0) return; const x = Xc(pri + i); if (x < 2 || x > x1 - 8) return; g.fillText(fmtFecha(v.t), x, yTime + 14); });
   g.textAlign = 'left';
 
-  if (M._cursor && M._cursor.x < x1 && M._cursor.y < y1 && M._cursor.x > 0 && M._cursor.y > 0) {
-    const cx = M._cursor.x, cy = M._cursor.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
-    g.save(); g.strokeStyle = 'rgba(201,168,75,.5)'; g.lineWidth = 1; g.setLineDash([4, 4]);
-    g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, yTime); g.stroke(); g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
-    g.fillStyle = '#e8ecf2'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
-    g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
-  }
+  /* La cruz del cursor va en su PROPIA capa (ss-cross) para seguir al cursor SIN
+     lag, sin esperar al redibujo pesado de las velas. Aqui solo se guarda su
+     geometria; el trazo lo hace dibujarCruzSS() en cada mousemove. */
+  M._cruzGeo = { x1, y1, yTime, pMin, pMax, mDer };
+  dibujarCruzSS();
   refrescarCabecera();
   if (_barra && M._geo) _barra.redibujar({ W, H, x1, y1, pMin, pMax, Y, ancho, paso, fin: der + 1 }, M.velas, _par);
 }
+
+/* Dibuja SOLO la cruz del cursor en su capa ligera (ss-cross). Barata: corre en
+   cada mousemove y sigue al cursor al instante, sin redibujar las velas. */
+function dibujarCruzSS() {
+  const cc = $('ss-cross'), cvm = $('ss-cv'), G = M._cruzGeo; if (!cc || !cvm || !G) return;
+  const W = cvm.clientWidth, H = cvm.clientHeight; if (!W || !H) return;
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  if (cc.width !== Math.round(W * d)) { cc.width = Math.round(W * d); cc.height = Math.round(H * d); cc.style.width = W + 'px'; cc.style.height = H + 'px'; }
+  const g = cc.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  const C = M._cursor; if (!C) return;
+  const x1 = G.x1, y1 = G.y1, yTime = G.yTime, pMin = G.pMin, pMax = G.pMax, mDer = G.mDer;
+  if (!(C.x < x1 && C.y < y1 && C.x > 0 && C.y > 0)) return;
+  const cx = C.x, cy = C.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
+  g.save(); g.strokeStyle = 'rgba(201,168,75,.5)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, yTime); g.stroke(); g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
+  g.fillStyle = '#e8ecf2'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
+  g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
+}
+let _ssPend = false;
+function ssVivo() { if (_ssPend) return; _ssPend = true; requestAnimationFrame(() => { _ssPend = false; try { dibujar(); } catch (_) {} }); }
 
 function dibujarVelas(g, vis, Y, paso, Xc, pri) {
   const w = Math.max(1, paso * 0.62);
@@ -688,7 +707,7 @@ function engancharGestos(cv) {
   cv.addEventListener('mousedown', (e) => { const r = cv.getBoundingClientRect(), lx = e.clientX - r.left, ly = e.clientY - r.top; ax = lx; ay = ly; dragEsc = enEscala(lx); dragX = !dragEsc && enEjeX(lx, ly); arr = true; cv.style.cursor = dragX ? 'ew-resize' : (dragEsc ? 'ns-resize' : 'grabbing'); });
   window.addEventListener('mousemove', (e) => {
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; M._cursor = { x, y };
-    if (!arr) { cv.style.cursor = enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'); if (M._geo) dibujar(); return; }
+    if (!arr) { cv.style.cursor = enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'); dibujarCruzSS(); if (M._geo) ssVivo(); return; }   // cruz al instante en su capa; velas throttled
     if (dragEsc) { const dy = y - ay; if (Math.abs(dy) > 1) { M.zoomY = Math.max(0.2, Math.min(6, (M.zoomY || 1) * (1 + dy * 0.004))); ay = y; dibujar(); } return; }
     if (dragX) { const dxx = x - ax; if (Math.abs(dxx) > 2) { const maxA = Math.max(60, (M.velas.length || 800) - 2); M.ancho = Math.max(20, Math.min(maxA, Math.round((M.ancho || 120) * (1 + dxx * 0.006)))); ax = x; dibujar(); } return; }
     const paso = M._geo ? M._geo.paso : 8, dx = x - ax, dy = y - ay;
@@ -696,7 +715,7 @@ function engancharGestos(cv) {
     M.offsetY = (M.offsetY || 0) + dy; ay = y; dibujar();
   });
   window.addEventListener('mouseup', () => { arr = false; dragEsc = false; dragX = false; cv.style.cursor = 'crosshair'; });
-  cv.addEventListener('mouseleave', () => { M._cursor = null; dibujar(); });
+  cv.addEventListener('mouseleave', () => { M._cursor = null; dibujarCruzSS(); });
   cv.addEventListener('dblclick', () => { M.ancho = window.innerWidth < 760 ? 56 : 84; M.desplaz = 0; M.zoomY = 1; M.offsetY = 0; dibujar(); });
 }
 
@@ -862,6 +881,7 @@ const CSS = `
 #ss-overlay .nv-tool-fly{position:relative}
 #ss-overlay .nv-fly-mark{position:absolute;right:2px;bottom:2px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid currentColor;opacity:.7}
 .ss-cv{display:block;position:absolute;inset:0}
+.ss-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
 .ss-marca{position:absolute;left:64px;bottom:40px;z-index:4;height:42px;width:auto;opacity:.82;pointer-events:none;display:flex;align-items:center;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
 @media(max-width:620px){.ss-marca{left:58px;bottom:30px;height:32px}}
 .ss-esperando{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;background:rgba(10,14,20,.6);z-index:2}
