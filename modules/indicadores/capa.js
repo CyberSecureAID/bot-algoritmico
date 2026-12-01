@@ -519,7 +519,8 @@ function dibujarIndsCanvas(pane) {
   });
   g.restore();
   const oscTop = (G.oscTop != null) ? G.oscTop : y1, oscBot = (G.oscBot != null) ? G.oscBot : y1;
-  if (pane.oscR && oscBot > oscTop + 12) { try { dibujarOscStrip(g, pane, XL, x1, oscTop, oscBot); } catch (_) {} }
+  if (pane.oscR && oscBot > oscTop + 12) { try { dibujarOscStrip(g, pane, XL, x1, oscTop, oscBot); posicionarOscUI(pane, x1, oscTop, oscBot); } catch (_) {} }
+  else if (pane.oscUI) { try { pane.oscUI.wrap.style.display = 'none'; } catch (_) {} }
 }
 /* Oscilador en un sub-panel OPACO abajo del grafico (RSI/MACD/Stoch...), con su
    propia escala y lineas de referencia. Para los graficos de canvas que no tienen
@@ -540,7 +541,47 @@ function dibujarOscStrip(g, pane, XL, x1, top, bot) {
   const linea = (arr, col) => { if (!arr) return; g.strokeStyle = col; g.lineWidth = 1.4; g.lineJoin = 'round'; g.beginPath(); let st = false; for (let i = 0; i < arr.length; i++) { const val = arr[i]; if (val == null) { st = false; continue; } const x = XL(i + dsp); if (x == null || x < 0 || x > x1) { st = false; continue; } const y = Yo(val); if (!st) { g.moveTo(x, y); st = true; } else g.lineTo(x, y); } g.stroke(); };
   linea(r.serie3, r.col3 || '#49b6ff'); linea(r.serie2, r.col2 || '#ff8fbf'); linea(r.serie, c.col || '#5b8cff');
   g.fillStyle = c.col || '#9fb0c8'; g.font = '700 9px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(nomInd(def, c), 6, top + 12);
+  // Numeracion a la DERECHA: la escala del oscilador (alto / medio / bajo), como el eje de precios.
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '9px ui-monospace,monospace'; g.textAlign = 'left';
+  [hi, (hi + lo) / 2, lo].forEach((val) => { let y = Yo(val); y = Math.max(top + 10, Math.min(bot - 4, y)); g.fillText(String(+fmtOsc(val)), x1 + 4, y + 3); });
   g.restore();
+}
+/* UI del sub-panel del oscilador en los graficos de canvas: boton X para cerrarlo
+   y tirador superior (↕) para estirarlo, como los panes nativos de Multichart. */
+function _estiloOscUI() {
+  if (document.getElementById('mc-oscui-css')) return;
+  const st = document.createElement('style'); st.id = 'mc-oscui-css';
+  st.textContent = '.mc-oscgrip{background:transparent;transition:background .15s}.mc-oscgrip::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}.mc-oscgrip:hover::after,.mc-oscgrip.drag::after{background:#E8B84B;width:46px}.mc-oscx{display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.9);border:1px solid rgba(255,255,255,.18);border-radius:5px;color:#aeb6bf;padding:0;line-height:0}.mc-oscx:hover{color:#fff;border-color:#E8B84B}.mc-oscx svg{width:12px;height:12px;display:block}';
+  document.head.appendChild(st);
+}
+function oscUICanvas(pane) {
+  if (pane.oscUI) return pane.oscUI;
+  if (!pane.body) return null;
+  try { _estiloOscUI(); } catch (_) {}
+  const wrap = document.createElement('div');
+  Object.assign(wrap.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '5' });
+  const grip = document.createElement('div'); grip.className = 'mc-oscgrip';
+  Object.assign(grip.style, { position: 'absolute', height: '9px', cursor: 'ns-resize', pointerEvents: 'auto' });
+  const x = document.createElement('button'); x.className = 'mc-oscx'; x.type = 'button'; x.title = 'Cerrar oscilador';
+  Object.assign(x.style, { position: 'absolute', width: '20px', height: '18px', cursor: 'pointer', pointerEvents: 'auto' });
+  x.innerHTML = IC.x;
+  wrap.appendChild(grip); wrap.appendChild(x); pane.body.appendChild(wrap);
+  pane.oscUI = { wrap, grip, x };
+  x.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (pane.oscK) try { quitarInd(pane, pane.oscK); } catch (_) {} });
+  grip.addEventListener('mousedown', (e) => {
+    e.preventDefault(); e.stopPropagation(); grip.classList.add('drag');
+    const H = pane.body.clientHeight || 1, y0 = e.clientY, f0 = pane._oscFrac || 0.26;
+    const mv = (ev) => { let f = f0 - (ev.clientY - y0) / H; f = Math.max(0.14, Math.min(0.5, f)); pane._oscFrac = f; try { pane.redibujar && pane.redibujar(); } catch (_) {} };
+    const up = () => { grip.classList.remove('drag'); document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); };
+    document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+  });
+  return pane.oscUI;
+}
+function posicionarOscUI(pane, x1, top, bot) {
+  const ui = oscUICanvas(pane); if (!ui) return;
+  ui.wrap.style.display = 'block';
+  ui.grip.style.left = '0'; ui.grip.style.width = Math.max(0, x1) + 'px'; ui.grip.style.top = (top - 4) + 'px';
+  ui.x.style.left = Math.max(2, x1 - 24) + 'px'; ui.x.style.top = (top + 5) + 'px';
 }
 /* Monta la capa de indicadores sobre un grafico de CANVAS propio.
    host = { body, getVelas, getGeo, el, estado? }
@@ -558,7 +599,7 @@ export function montarCapaCanvas(host) {
   const pane = host._capaPane = {
     fx, body, el: host.el, getGeo: host.getGeo, redibujar: host.redibujar, _canvas: true,
     velas: [], ovl: new Set(), oscK: null, cfg: {}, ind: { ovl: [], nubes: [] },
-    oscR: null, oscDef: null, oscCfg: null, _lastOscAct: false, _vivo: true
+    oscR: null, oscDef: null, oscCfg: null, _lastOscAct: false, _vivo: true, _oscFrac: 0.26
   };
   if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscK = host.estado.oscK || null; pane.cfg = host.estado.cfg || {}; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
@@ -571,8 +612,9 @@ export function montarCapaCanvas(host) {
     abrirMenu: () => { refrescar(); try { recalcCanvas(pane); } catch (_) {} menuInd(pane); },
     hayActivos: () => { try { return indActivo(pane); } catch (_) { return false; } },
     oscActivo: () => !!pane.oscK,
+    oscFrac: () => pane._oscFrac || 0.26,
     estado: () => ({ ovl: [...pane.ovl], oscK: pane.oscK, cfg: pane.cfg }),
-    destruir: () => { pane._vivo = false; _panels.delete(pane); cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
+    destruir: () => { pane._vivo = false; _panels.delete(pane); cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { if (pane.oscUI) pane.oscUI.wrap.remove(); } catch (_) {} try { fx.remove(); } catch (_) {} }
   };
   host._capa = api;
   return api;

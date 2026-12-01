@@ -16,7 +16,7 @@ import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=1';
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=3';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=7';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=8';
 
 const WEB = 'decfreedom.com';
 /* Ruta del logo resuelta contra la URL del script (no del documento): así
@@ -282,7 +282,7 @@ function dibujar() {
   if (esp) esp.style.display = 'none';
 
   const mDer = 66, mAba = 22;
-  const _capaOscH = (M._capa && M._capa.oscActivo && M._capa.oscActivo()) ? Math.max(70, Math.round((H - mAba) * 0.26)) : 0;
+  const _capaOscH = (M._capa && M._capa.oscActivo && M._capa.oscActivo()) ? Math.max(70, Math.round((H - mAba) * (M._capa.oscFrac ? M._capa.oscFrac() : 0.26))) : 0;
   const x1 = W - mDer, y1 = (H - mAba) - _capaOscH, xVelas = x1;   // hueco abajo para el sub-panel del oscilador
   const ancho = Math.min(M.velas.length, M.ancho || 100);
   const huecoMax = Math.floor(ancho * 0.45);
