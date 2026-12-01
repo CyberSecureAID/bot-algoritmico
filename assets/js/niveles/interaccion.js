@@ -246,8 +246,13 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (a === 'fibpop') { if (popActual === 'fibpop') { cerrarPopups(); return; } return fibPop(b); }
       if (a === 'dash') return aplicar('punteado', !objEstilo().punteado);
       if (a === 'del') {
+        const tipoDel = (N.sel >= 0 && N.dibujos[N.sel]) ? N.dibujos[N.sel].tipo : N.herr;
         if (N.sel >= 0) { N.dibujos.splice(N.sel, 1); N.sel = -1; }
         else { for (let k = N.dibujos.length - 1; k >= 0; k--) if (N.dibujos[k].tipo === N.herr) { N.dibujos.splice(k, 1); break; } }
+        // Market Levels Point (marca): tras borrar, dejar seleccionado el ULTIMO
+        // punto que queda, para que la barrita siga visible y se puedan borrar
+        // varios seguidos (antes solo se podia borrar el ultimo una vez).
+        if (tipoDel === 'marca') { for (let k = N.dibujos.length - 1; k >= 0; k--) if (N.dibujos[k].tipo === 'marca') { N.sel = k; break; } }
         guardarDib(); cerrarPopups(); construirTopbar(); dibujar(); return;
       }
       if (a === 'fijar') { N.fijar = !N.fijar; construirTopbar(); }

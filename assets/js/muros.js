@@ -22,7 +22,7 @@
 //     mercado. Es la señal más fuerte que existe en el libro.
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
-import { montarBarra } from './niveles/barra.js?v=8';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
+import { montarBarra } from './niveles/barra.js?v=9';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=7';   // indicadores de Multichart (overlays + oscilador)
