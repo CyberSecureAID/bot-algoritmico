@@ -382,16 +382,16 @@ function dibujarCruzRZ() {
   const x1 = G.x1, y1 = G.y1, pMin = G.pMin, pMax = G.pMax, mDer = G.mDer, paso = G.paso, vis = G.vis || [];
   if (!(C.x < x1 && C.y < y1 && C.x > 0 && C.y > 0)) return;
   const cx = C.x, cy = C.y, pCur = pMin + (pMax - pMin) * ((y1 - cy) / y1);
-  g.save(); g.strokeStyle = 'rgba(201,168,75,.5)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+  g.save(); g.strokeStyle = 'rgba(255,255,255,.72)'; g.lineWidth = 1; g.setLineDash([4, 4]);
   g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
   g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
-  g.fillStyle = '#e8ecf2'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
+  g.fillStyle = '#E8B84B'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
   g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
   const idx = Math.floor(cx / paso);
   if (idx >= 0 && idx < vis.length) {
     const ht = fmtFecha(vis[idx].t); g.font = 'bold 9px ui-monospace,monospace';
     const hw = g.measureText(ht).width + 12;
-    g.fillStyle = '#e8ecf2'; redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
+    g.fillStyle = '#E8B84B'; redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
     g.fillStyle = '#0b0e12'; g.textAlign = 'center'; g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5); g.textAlign = 'left';
   }
 }
