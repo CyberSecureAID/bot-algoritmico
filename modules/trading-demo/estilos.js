@@ -67,6 +67,11 @@ export function estilos() {
   #td-overlay.td-expand .td-exit svg{width:14px; height:14px}
   .td-cv{position:absolute; inset:0}
   .td-fx{position:absolute; inset:0; z-index:4; pointer-events:none}
+  .td-cross{position:absolute; inset:0; z-index:5; pointer-events:none}
+  .td-ctx-pos{display:flex; gap:6px; margin-top:5px}
+  .td-ctx-b.poslong,.td-ctx-b.posshort{flex:1; text-align:center; font-weight:800; border:none; color:#06110b}
+  .td-ctx-b.poslong{background:linear-gradient(180deg,#2ee86a,#15b84f)}
+  .td-ctx-b.posshort{background:linear-gradient(180deg,#ff5b6e,#e23b4e); color:#2a0509}
   .td-wm{position:absolute; left:64px; bottom:40px; z-index:1; opacity:.82; pointer-events:none}
   .td-wm img{height:42px; width:auto; filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .td-ticket{position:absolute; z-index:6; pointer-events:none; left:12px; font-family:var(--td-disp); font-weight:800; font-size:12px; padding:5px 11px; border-radius:9px; transform:translateY(-50%); animation:tdTicket 2.4s ease forwards; white-space:nowrap; box-shadow:0 6px 20px rgba(0,0,0,.5)}

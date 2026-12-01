@@ -12,12 +12,13 @@
    compartido del resto de secciones: catálogo de monedas, sus logos y la misma
    barra de dibujo. */
 
-import { estilos } from './estilos.js?v=10';
+import { estilos } from './estilos.js?v=11';
 import * as D from './datos.js?v=2';
 import * as M from './motor.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=20';
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -104,6 +105,7 @@ function plantilla() {
       <div class="td-chart" id="td-chart">
         <div class="td-cv" id="td-cv"></div>
         <canvas class="td-fx" id="td-fx"></canvas>
+        <canvas class="td-cross" id="td-cross"></canvas>
         <div class="td-wm"><img src="${LOGO}" onerror="this.onerror=null;this.src='${LOGO_ALT}'" alt=""></div>
         <button class="td-icobtn td-exit" id="td-exit" title="Exit full chart">${IC.shrink} Exit</button>
         <div class="td-spin" id="td-spin"><i></i></div>
@@ -278,7 +280,7 @@ function pintarChart() {
     grid: { vertLines: { color: 'rgba(35,43,53,.4)' }, horzLines: { color: 'rgba(35,43,53,.4)' } },
     rightPriceScale: { borderColor: '#232b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: { borderColor: '#232b35', timeVisible: true, secondsVisible: false, barSpacing: 9, rightOffset: 10, minBarSpacing: 1 },
-    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 3, labelBackgroundColor: '#E8B84B' }, horzLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 3, labelBackgroundColor: '#E8B84B' } }
+    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }   // la cruceta nativa de LC se apaga: dibujamos la UNIFORME (modules niveles/cruceta.js) encima
   });
   S.chart = chart;
   const V = S.velas;
@@ -634,6 +636,24 @@ function botonCuadro(g, x, y, w, h, col, txt, hueco) {
 function etiqueta(g, xRight, y, txt, bg, fg) { g.save(); g.font = '700 10.5px "IBM Plex Mono", monospace'; const w = g.measureText(txt).width + 14; const x = xRight - w - 8; g.fillStyle = bg; redondea(g, x, y - 9, w, 18, 4); g.fill(); g.fillStyle = fg; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x + 7, y + 0.5); g.restore(); return x; }
 function redondea(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
+/* Cruceta UNIFORME sobre el chart de Lightweight Charts: se apaga la nativa de LC
+   y se dibuja la de toda la seccion (linea blanca punteada en X + etiqueta de
+   precio amarilla a la derecha y de fecha amarilla abajo) en su capa td-cross. */
+function dibujarCruzTD() {
+  const cross = $('td-cross'), cv = $('td-cv'); if (!cross || !cv || !S.chart || !S.serieVela) return;
+  let psW = 64, tsH = 28;
+  try { psW = S.chart.priceScale('right').width() || 64; } catch (_) {}
+  try { tsH = S.chart.timeScale().height() || 28; } catch (_) {}
+  const W = cv.clientWidth, H = cv.clientHeight, ts = S.chart.timeScale();
+  pintarCruceta(cross, cv, {
+    x1: W - psW, y1: H - tsH, mDer: psW, yTime: H - tsH,
+    priceAt: (cy) => { try { const p = S.serieVela.coordinateToPrice(cy); return p == null ? null : p; } catch (_) { return null; } },
+    timeAt: (cx) => { try { const lg = ts.coordinateToLogical(cx); if (lg == null) return null; const i = Math.max(0, Math.min(S.velas.length - 1, Math.round(lg))); return S.velas[i] ? S.velas[i].time : null; } catch (_) { return null; } },
+    fmt: (p) => fmtP(p),
+    fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  }, S._cursor);
+}
+
 /* ── Arrastre y creación de TP/SL (tiradores cuadrados del overlay) ── */
 function wireDrag() {
   const host = $('td-chart'), fx = $('td-fx'); if (!host || !fx) return;
@@ -646,11 +666,13 @@ function wireDrag() {
   /* La capa fx deja pasar TODO a la gráfica (pan, zoom, arrastre de ejes,
      crosshair y clic). Solo "despierta" (pointer-events:auto) sobre un tirador. */
   host.addEventListener('mousemove', (e) => {
+    const cvEl = $('td-cv'); if (cvEl) { const rc = cvEl.getBoundingClientRect(); S._cursor = { x: e.clientX - rc.left, y: e.clientY - rc.top }; dibujarCruzTD(); }
     if (S.drag) return;
     const h = handleEn(e);
     fx.style.pointerEvents = h ? 'auto' : 'none';
     fx.style.cursor = h ? (h.entryLine ? 'grab' : (h.entryX || h.cerrarPos || h.alertaX ? 'pointer' : 'ns-resize')) : '';
   });
+  host.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruzTD(); });
   fx.addEventListener('mousedown', (e) => {
     const h = handleEn(e); if (!h) return;
     e.stopPropagation(); e.preventDefault();
@@ -738,7 +760,8 @@ function abrirCtxDemo(clientX, clientY, px) {
   el.innerHTML = `<div class="td-ctx-px">${fmtP(px)}</div>` +
     `<div class="td-ctx-sub ${up ? 'up' : 'down'}">${S.mark > 0 ? (up ? '+' : '') + diff.toFixed(2) + '% vs mark' : 'price'}</div>` +
     `<button class="td-ctx-b" type="button" data-a="copy">Copy price</button>` +
-    `<button class="td-ctx-b alert" type="button" data-a="alert">Set alert</button>`;
+    `<button class="td-ctx-b alert" type="button" data-a="alert">Set alert</button>` +
+    `<div class="td-ctx-pos"><button class="td-ctx-b poslong" type="button" data-a="long">Long here</button><button class="td-ctx-b posshort" type="button" data-a="short">Short here</button></div>`;
   document.body.appendChild(el);
   const w = el.offsetWidth || 190, h = el.offsetHeight || 120;
   let left = clientX + 6, top = clientY + 6;
@@ -747,6 +770,10 @@ function abrirCtxDemo(clientX, clientY, px) {
   el.style.left = Math.max(6, left) + 'px'; el.style.top = Math.max(6, top) + 'px';
   el.querySelector('[data-a="copy"]').onclick = () => { try { navigator.clipboard && navigator.clipboard.writeText(String(px)); } catch (_) {} toast('Price copied.', 'ok'); cerrarCtxDemo(); };
   el.querySelector('[data-a="alert"]').onclick = () => { crearAlertaDemo(px); cerrarCtxDemo(); };
+  // SET POSITION: abrir la posicion (orden limite) en el precio del clic, Long o Short, desde el menu
+  const abrirLado = (lado) => { S.modo = 'limit'; S.limitPx = +(+px).toFixed(dec(px)); const li = $('td-limit'); if (li) li.value = S.limitPx; cerrarCtxDemo(); operar(lado); };
+  const bl = el.querySelector('[data-a="long"]'); if (bl) bl.onclick = () => abrirLado('long');
+  const bs = el.querySelector('[data-a="short"]'); if (bs) bs.onclick = () => abrirLado('short');
   setTimeout(() => { document.addEventListener('mousedown', ctxFueraDemo, true); document.addEventListener('keydown', ctxEscDemo, true); }, 0);
 }
 function ctxFueraDemo(e) { const el = $('td-ctx'); if (el && !el.contains(e.target)) cerrarCtxDemo(); }
