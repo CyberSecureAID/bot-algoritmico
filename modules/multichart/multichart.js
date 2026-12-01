@@ -12,7 +12,7 @@
 
 import { estilos } from './estilos.js?v=19';
 import * as D from '../trading-demo/datos.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=17';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=18';
 import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=4';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';

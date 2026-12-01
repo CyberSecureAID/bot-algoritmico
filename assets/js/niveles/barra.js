@@ -20,7 +20,7 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=13';
+import { gestos } from './interaccion.js?v=14';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=8';
 import { estilos } from './estilos.js?v=3';
 
@@ -101,7 +101,7 @@ export function montarBarra(host, opciones = {}) {
 
   /* Estado compartido mínimo que esperan interaccion.js / dibujo.js */
   N.herr = N.herr || 'cursor';
-  N.imant = (N.imant !== false);
+  N.imant = (N.imant === true);   // Snap a velas (iman) APAGADO por defecto; el usuario lo enciende con su boton
   N.fijar = !!N.fijar;
   N.cursorTipo = N.cursorTipo || 'cruz';
   N.sel = -1; N.dib = null;
