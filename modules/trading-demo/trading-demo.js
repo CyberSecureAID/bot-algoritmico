@@ -15,7 +15,7 @@
 import { estilos } from './estilos.js?v=10';
 import * as D from './datos.js?v=2';
 import * as M from './motor.js?v=6';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=18';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=19';
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 
