@@ -21,6 +21,7 @@ import * as D from './datos.js?v=6';
 import { leerVWAP } from './vwap-analista.js?v=4';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=1';   // monedas SVG para divisas (EUR €, GBP £)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=6';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=12';
@@ -541,8 +542,31 @@ function revisarConfluenciaViva() {
 /* Asegura la leyenda y la marca de agua como capas persistentes del chart, SIN
    borrar la barra de dibujo (que vive como hermana dentro de #it-cv). */
 function asegurarCapas(cv) {
+  try { if (getComputedStyle(cv).position === 'static') cv.style.position = 'relative'; } catch (_) {}
+  // Capa de la cruceta UNIFORME (misma que Order Block): X punteada blanca + etiquetas amarillas.
+  // Se dibuja sincronamente en mousemove, por eso no se retrasa respecto al cursor.
+  if (!cv.querySelector('.it-cross')) { const c = document.createElement('canvas'); c.className = 'it-cross'; c.id = 'it-cross'; Object.assign(c.style, { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: '6' }); cv.appendChild(c); }
   if (!document.getElementById('it-legend')) { const l = document.createElement('div'); l.className = 'it-legend'; l.id = 'it-legend'; cv.appendChild(l); }
   if (!cv.querySelector('.it-wm')) { const w = document.createElement('div'); w.className = 'it-wm'; w.setAttribute('aria-hidden', 'true'); w.innerHTML = '<img src="' + LOGO + '" onerror="this.onerror=null;this.src=\'' + LOGO_ALT + '\'">'; cv.appendChild(w); }
+}
+
+/* Cruceta uniforme de VWAP Pro: dibuja la X punteada blanca y las etiquetas
+   amarillas (precio a la derecha, fecha abajo) leyendo la geometria del chart LC.
+   Sincrona en cada mousemove => sin retraso. */
+function dibujarCruzIT() {
+  const cross = document.getElementById('it-cross'), cv = document.getElementById('it-cv');
+  if (!cross || !cv || !S.chart || !S.serieVela) return;
+  let psW = 64, tsH = 26;
+  try { psW = S.chart.priceScale('right').width() || 64; } catch (_) {}
+  try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
+  const W = cv.clientWidth, H = cv.clientHeight, ts = S.chart.timeScale(), V = S.velas || [];
+  pintarCruceta(cross, cv, {
+    x1: W - psW, y1: H - tsH, mDer: psW, yTime: H - tsH,
+    priceAt: (cy) => { try { const p = S.serieVela.coordinateToPrice(cy); return (p == null) ? null : p; } catch (_) { return null; } },
+    timeAt: (cx) => { try { const lg = ts.coordinateToLogical(cx); if (lg == null) return null; const i = Math.max(0, Math.min(V.length - 1, Math.round(lg))); return V[i] ? V[i].time : null; } catch (_) { return null; } },
+    fmt: (p) => (p < 1 ? p.toFixed(6) : p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: p < 100 ? 4 : 2 })),
+    fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  }, S._cursor);
 }
 
 function pintarChart() {
@@ -559,9 +583,16 @@ function pintarChart() {
     grid: { vertLines: { color: 'rgba(35,43,53,.45)' }, horzLines: { color: 'rgba(35,43,53,.45)' } },
     rightPriceScale: { borderColor: '#232b35', scaleMargins: { top: 0.08, bottom: 0.08 }, mode: LC.PriceScaleMode ? LC.PriceScaleMode.Normal : 0 },
     timeScale: { borderColor: '#232b35', timeVisible: true, secondsVisible: false, barSpacing: 9, rightOffset: 6, minBarSpacing: 1 },
-    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: '#C9A84B', width: 1, style: 3, labelBackgroundColor: '#8f6a1a' }, horzLine: { color: '#C9A84B', labelBackgroundColor: '#8f6a1a' } }
+    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
   S.chart = chart; const V = S.velas;
+  // Cruceta uniforme: un solo cableado para toda la vida del modulo (el chart se
+  // reconstruye, pero #it-cv persiste).
+  if (!S._cruzWired) {
+    S._cruzWired = true;
+    cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); S._cursor = { x: e.clientX - r.left, y: e.clientY - r.top }; dibujarCruzIT(); });
+    cv.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruzIT(); });
+  }
   const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0) });
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
   // Capa de indicadores (los 50 de Multichart), montada sobre este chart.
