@@ -221,6 +221,7 @@ export function estilos() {
   /* ── La gráfica ocupa todo ── */
   #nv-overlay .nv-graf{flex:1;min-height:0;position:relative;background:#0b0f16}
   #nv-overlay .nv-cv{display:block}
+  #nv-overlay .nv-cross{position:absolute;inset:0;pointer-events:none;z-index:5}
   /* ── Barra lateral de herramientas de dibujo ── */
   #nv-overlay .nv-tools{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:10000;
     display:flex;flex-direction:column;gap:3px;padding:5px;border-radius:13px;

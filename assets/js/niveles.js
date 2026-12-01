@@ -24,7 +24,7 @@
 // Preferimos callar que inventar una seÃ±al.
 
 import { pivotes, tendencia, detectarRango, calcularNiveles, detectarImpulso, detectarEstructuras, calcularTendencia, detectarDobles, marea, calcularATR, construirPlan, traerVelas } from './niveles/motor.js?v=2';
-import { estilos } from './niveles/estilos.js?v=2';
+import { estilos } from './niveles/estilos.js?v=3';
 import { N } from './niveles/estado.js?v=1';
 import { PARES, TFS } from './niveles/config.js?v=1';
 import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, cargarDib } from './niveles/dibujo.js?v=3';
@@ -37,7 +37,7 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools Â
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=2';
 import { gestos } from './niveles/interaccion.js?v=5';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=2';
-import { dibujar, initRender } from './niveles/render.js?v=12';
+import { dibujar, initRender } from './niveles/render.js?v=13';
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -161,6 +161,7 @@ export async function abrirNiveles() {
           <button class="nv-tool nv-tool-limpiar" id="nv-limpiar" title="Clear all"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
         </div>
         <canvas class="nv-cv" id="nv-cv"></canvas>
+        <canvas class="nv-cross" id="nv-cross"></canvas>
         <div class="nv-burbujas" id="nv-burbujas"></div>
         <div class="nv-esperando" id="nv-esperando">
           <div class="nv-spin"></div>
