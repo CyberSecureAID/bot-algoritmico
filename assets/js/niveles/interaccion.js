@@ -416,6 +416,18 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (x < minX || x > maxX) return false;
     return distSeg(x, y, b.ax, b.ay - b.px, b.bx, b.by - b.px) < 7 || distSeg(x, y, b.ax, b.ay + b.px, b.bx, b.by + b.px) < 7;
   };
+  /* Indice del canal cuyo tirador de ancho o borde esta bajo el cursor, SIN pasar
+     por dibujoEn (que solo reconoce el canal a <16px de su linea central, y por
+     eso al ensanchar el canal el tirador/borde quedaban fuera de alcance y el
+     ancho se "bloqueaba"). Limitado al tirador (10px) y a las lineas de borde
+     (7px), no a toda la banda, para no sacar ns-resize en medio del grafico. */
+  const canalAnchoEn = (x, y) => {
+    for (let k = N.dibujos.length - 1; k >= 0; k--) {
+      const d = N.dibujos[k];
+      if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(x - d._wHandle.x, y - d._wHandle.y) < 10) || canalBordeEn(d, x, y))) return k;
+    }
+    return -1;
+  };
   const dentro = (x, y, r) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   /* ¿el cursor está sobre un elemento interactivo del indicador Marea
      (la cápsula/panel para recoger, o una tachuela de disparo)? */
@@ -436,6 +448,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (!d.oculto && dentro(x, y, d._arrL)) { d.cardPos = girarPos(d.cardPos, -1); guardarDib(); dibujar(); return true; }
       if (!d.oculto && dentro(x, y, d._arrR)) { d.cardPos = girarPos(d.cardPos, 1); guardarDib(); dibujar(); return true; }
     }
+    { const ck = canalAnchoEn(x, y); if (ck >= 0) { N.sel = ck; construirTopbar(); arrAncho = { idx: ck }; cv.style.cursor = 'ns-resize'; dibujar(); return true; } }   // ancho del canal: funciona por ancho que sea, sin depender de dibujoEn
     const k = dibujoEn(x, y);
     N.sel = k; construirTopbar();
     if (k >= 0) {
@@ -512,8 +525,11 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (sobreMareaEn(p.x, p.y)) { cv.style.cursor = 'pointer'; dibujar(); return; }
     // cursor: manito sobre un dibujo, editar sobre las líneas de una posición
     if (N.herr === 'cursor' && !enEscala(p.x) && !enEjeX(p.x, p.y)) {
-      const k = dibujoEn(p.x, p.y); let cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'punto' ? 'none' : 'crosshair');
-      if (k >= 0) {
+      let cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'punto' ? 'none' : 'crosshair');
+      const ck = canalAnchoEn(p.x, p.y);
+      const k = ck >= 0 ? -1 : dibujoEn(p.x, p.y);
+      if (ck >= 0) cur = 'ns-resize';
+      else if (k >= 0) {
         const d = N.dibujos[k]; cur = 'grab';
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (posLineaEn(d, p.x, p.y)) cur = 'ns-resize'; }
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
