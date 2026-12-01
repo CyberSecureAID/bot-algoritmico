@@ -23,7 +23,7 @@
  *  6. Solo con TODO cumplido: LONG (call) si el cambio es al alza; SHORT (put) a la baja.
  */
 import { swings, tendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
-import { lineaEnDir, setupBajista, setupAlcista } from './deteccion.js?v=2';
+import { lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion } from './deteccion.js?v=3';
 
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
@@ -123,6 +123,17 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
       L = setupBajista(v, zzC, atr) || setupAlcista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
     }
     L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
+  }
+  // GARANTIA ANTI-CRUCE: la linea de tendencia NUNCA atraviesa las velas (soporte por debajo /
+  // resistencia por encima). Antes, sobre estructura no limpia, el casco corto trazaba una diagonal
+  // empinada que cortaba toda la estructura: eso se acabo.
+  if (L) L = bordear(v, L);
+  // SIEMPRE hay tendencia (lateral, alcista o bajista): si ninguna deteccion cuajo, se traza una
+  // regresion bordeada en el sentido dominante, para no quedar sin linea ("a veces no detecta").
+  if (!L) {
+    const dom = tendenciaDominante(v), WIN = Math.min(v.length, 170);
+    const g = lineaRegresion(v, dom, WIN) || lineaRegresion(v, dom === 'alcista' ? 'bajista' : 'alcista', WIN);
+    if (g) L = bordear(v, g);
   }
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;

@@ -13,7 +13,7 @@
  * distinto vocabulario.
  */
 
-import { S1 } from './estrategia1.js?v=32';
+import { S1 } from './estrategia1.js?v=33';
 import { leerEstructura, fraseEstructura } from './estructura.js?v=1';
 
 const dec = (x) => { const a = Math.abs(+x || 0); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; };
