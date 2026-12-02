@@ -89,6 +89,21 @@ function anclarAtras(v, L) {
   return mejor < 0 ? L : { ...L, pts: [{ i: mejor, p: val(mejor) }, ...L.pts] };
 }
 
+/* Una linea de tendencia esta DEGENERADA cuando se apoya en un tramo minimo (se clava en
+   una esquina) o cuando su pendiente se dispara (recorre varias veces el rango de precio):
+   en ambos casos se ve como la diagonal fea y poco representativa que molestaba. Cuando pasa,
+   se prefiere una regresion limpia sobre toda la estructura. */
+function lineaDegenerada(v, L) {
+  if (!L || !L.pts || L.pts.length < 2 || !isFinite(L.m)) return true;
+  const n = v.length; if (n < 20) return false;
+  let iMin = n, iMax = 0; for (const p of L.pts) { if (p.i < iMin) iMin = p.i; if (p.i > iMax) iMax = p.i; }
+  const spanRel = (iMax - iMin) / n;
+  let hi = -Infinity, lo = Infinity; for (const c of v) { if (c.h > hi) hi = c.h; if (c.l < lo) lo = c.l; }
+  const rango = Math.max(1e-9, hi - lo);
+  const pendRel = Math.abs(L.m) * (n - 1) / rango;
+  return spanRel < 0.22 || pendRel > 1.6;
+}
+
 /* Traza y CONGELA la linea de la temporalidad actual. En 1h arranca el procedimiento; en
    15m, tras la confirmacion, valida que la nueva tendencia corresponda. ma20: array crudo. */
 export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
@@ -128,12 +143,14 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
   // resistencia por encima). Antes, sobre estructura no limpia, el casco corto trazaba una diagonal
   // empinada que cortaba toda la estructura: eso se acabo.
   if (L) L = bordear(v, L);
-  // SIEMPRE hay tendencia (lateral, alcista o bajista): si ninguna deteccion cuajo, se traza una
-  // regresion bordeada en el sentido dominante, para no quedar sin linea ("a veces no detecta").
-  if (!L) {
+  // SIEMPRE hay tendencia (lateral, alcista o bajista). Si ninguna deteccion cuajo, O si la que
+  // salio es DEGENERADA (la diagonal fea clavada en una esquina), se traza una regresion bordeada
+  // en el sentido dominante: una linea limpia que recorre toda la estructura.
+  if (!L || lineaDegenerada(v, L)) {
     const dom = tendenciaDominante(v), WIN = Math.min(v.length, 170);
     const g = lineaRegresion(v, dom, WIN) || lineaRegresion(v, dom === 'alcista' ? 'bajista' : 'alcista', WIN);
-    if (g) L = bordear(v, g);
+    const gb = g ? (bordear(v, g) || g) : null;
+    if (gb) L = gb;
   }
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
