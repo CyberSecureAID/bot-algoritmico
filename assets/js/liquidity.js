@@ -2136,7 +2136,7 @@ function engancharGestos(cv) {
     if (!V.arrastrando && !V.herramienta) cv.style.cursor = (nx > cv.clientWidth - 56) ? 'ns-resize' : ((ny > cv.clientHeight - 24) ? 'ew-resize' : 'crosshair');   // precio → ↕ · fechas → ↔ · grafico → cruz
     if (nx === V.cruzX && ny === V.cruzY) return;
     V.cruzX = nx; V.cruzY = ny;
-    dibujarCruzLQ(); if (!V.arrastrando) lqVivo();   // cruz al instante en su capa; mapa throttled
+    dibujarCruzLQ();   // SOLO la cruz (capa ligera lq-cross). El mapa NO depende del cursor, asi que no se repinta al mover: repintarlo en cada mousemove (lo que habia antes) saturaba el hilo y hacia que la cruceta fuera con lag.
   });
   cv.addEventListener('mouseleave', () => { V.cruzX = -1; V.cruzY = -1; dibujarCruzLQ(); });
 
