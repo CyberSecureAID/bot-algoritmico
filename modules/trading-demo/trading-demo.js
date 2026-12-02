@@ -12,7 +12,7 @@
    compartido del resto de secciones: catálogo de monedas, sus logos y la misma
    barra de dibujo. */
 
-import { estilos } from './estilos.js?v=12';
+import { estilos } from './estilos.js?v=13';
 import * as D from './datos.js?v=2';
 import * as M from './motor.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
@@ -68,6 +68,7 @@ export async function abrirDemo() {
   ov.innerHTML = plantilla();
   document.body.appendChild(ov);
   cablear(ov);
+  try { const c = +localStorage.getItem('td-cap'); if (c > 0) S.cap = c; } catch (_) {}   // capital persistido
   S.cap = Math.min(S.cap, M.balance()); S.tam = +(S.cap * S.lev).toFixed(2); sincronCap();
   try { if (localStorage.getItem('td-help-seen')) { const dot = $('td-help-dot'); if (dot) dot.remove(); } } catch (_) {}
   renderTf(); cargarLogos();
@@ -223,7 +224,7 @@ function cablear(ov) {
 /* Capital (margen) y apalancamiento como dos barras progresivas independientes.
    Tamano de la orden = capital x apalancamiento. */
 function setLev(v) { S.lev = Math.max(1, Math.min(125, Math.round(v))); S.tam = +(S.cap * S.lev).toFixed(2); sincronCap(); renderEntry(); }
-function setCap(c) { S.cap = Math.max(0, Math.min(M.balance(), +(+c).toFixed(2))); S.tam = +(S.cap * S.lev).toFixed(2); sincronCap(); renderEntry(); }
+function setCap(c) { S.cap = Math.max(0, Math.min(M.balance(), +(+c).toFixed(2))); S.tam = +(S.cap * S.lev).toFixed(2); try { localStorage.setItem('td-cap', String(S.cap)); } catch (_) {} sincronCap(); renderEntry(); }
 function setTam(t) { S.tam = Math.max(0, +(+t).toFixed(2)); S.cap = S.lev > 0 ? +(S.tam / S.lev).toFixed(2) : 0; if (S.cap > M.balance()) { S.cap = M.balance(); S.tam = +(S.cap * S.lev).toFixed(2); } sincronCap(); renderEntry(); }
 function sincronCap() {
   const capr = $('td-capr'); if (capr) { capr.max = Math.max(1, Math.round(M.balance())); if (Math.round(+capr.value) !== Math.round(S.cap)) capr.value = Math.round(S.cap); }
@@ -757,11 +758,20 @@ function abrirCtxDemo(clientX, clientY, px) {
   cerrarCtxDemo();
   const up = px >= S.mark; const diff = S.mark > 0 ? (px - S.mark) / S.mark * 100 : 0;
   const el = document.createElement('div'); el.className = 'td-ctx'; el.id = 'td-ctx';
+  const capIni = S.cap > 0 ? +S.cap.toFixed(2) : '';
   el.innerHTML = `<div class="td-ctx-px">${fmtP(px)}</div>` +
     `<div class="td-ctx-sub ${up ? 'up' : 'down'}">${S.mark > 0 ? (up ? '+' : '') + diff.toFixed(2) + '% vs mark' : 'price'}</div>` +
     `<button class="td-ctx-b" type="button" data-a="copy">Copy price</button>` +
     `<button class="td-ctx-b alert" type="button" data-a="alert">Set alert</button>` +
-    `<div class="td-ctx-pos"><button class="td-ctx-b poslong" type="button" data-a="long">Long here</button><button class="td-ctx-b posshort" type="button" data-a="short">Short here</button></div>`;
+    `<div class="td-ctx-cap">` +
+      `<span class="td-ctx-cap-lbl">Capital</span>` +
+      `<button class="td-ctx-step" type="button" data-r="-1" aria-label="menos">&minus;</button>` +
+      `<input class="td-ctx-cap-in" id="td-ctx-cap" type="number" inputmode="decimal" step="any" min="0" max="10000" placeholder="0" value="${capIni}">` +
+      `<em>USDT</em>` +
+      `<button class="td-ctx-step" type="button" data-r="1" aria-label="mas">+</button>` +
+    `</div>` +
+    `<div class="td-ctx-lim">Limit order · fills at this price</div>` +
+    `<div class="td-ctx-pos"><button class="td-ctx-b poslong" type="button" data-a="long">Long</button><button class="td-ctx-b posshort" type="button" data-a="short">Short</button></div>`;
   document.body.appendChild(el);
   const w = el.offsetWidth || 190, h = el.offsetHeight || 120;
   let left = clientX + 6, top = clientY + 6;
@@ -770,11 +780,37 @@ function abrirCtxDemo(clientX, clientY, px) {
   el.style.left = Math.max(6, left) + 'px'; el.style.top = Math.max(6, top) + 'px';
   el.querySelector('[data-a="copy"]').onclick = () => { try { navigator.clipboard && navigator.clipboard.writeText(String(px)); } catch (_) {} toast('Price copied.', 'ok'); cerrarCtxDemo(); };
   el.querySelector('[data-a="alert"]').onclick = () => { crearAlertaDemo(px); cerrarCtxDemo(); };
-  // SET POSITION: abrir la posicion (orden limite) en el precio del clic, Long o Short, desde el menu
-  const abrirLado = (lado) => { S.modo = 'limit'; S.limitPx = +(+px).toFixed(dec(px)); const li = $('td-limit'); if (li) li.value = S.limitPx; cerrarCtxDemo(); operar(lado); };
+  // CAPITAL (USDT): se escribe o se ajusta con +/- manteniendo pulsado (ramp 0 -> 10000). Persiste
+  // (setCap guarda en localStorage) y lo comparte con el panel principal.
+  const capIn = el.querySelector('#td-ctx-cap');
+  const pintarCap = () => { if (capIn && document.activeElement !== capIn) capIn.value = S.cap > 0 ? +S.cap.toFixed(2) : ''; };
+  if (capIn) capIn.oninput = () => setCap(+capIn.value || 0);
+  el.querySelectorAll('.td-ctx-step').forEach((b) => {
+    const dir = +b.dataset.r;
+    const arrancar = (ev) => { ev.preventDefault(); rampCtxCap(dir, pintarCap); };
+    b.addEventListener('mousedown', arrancar);
+    b.addEventListener('touchstart', arrancar, { passive: false });
+  });
+  // SET POSITION: abrir la posicion como ORDEN LIMITE en el precio del clic, con el capital elegido.
+  const abrirLado = (lado) => { if (!(S.cap > 0)) { toast('Set a capital amount first.', 'warn'); return; } S.modo = 'limit'; S.limitPx = +(+px).toFixed(dec(px)); const li = $('td-limit'); if (li) li.value = S.limitPx; cerrarCtxDemo(); operar(lado); };
   const bl = el.querySelector('[data-a="long"]'); if (bl) bl.onclick = () => abrirLado('long');
   const bs = el.querySelector('[data-a="short"]'); if (bs) bs.onclick = () => abrirLado('short');
   setTimeout(() => { document.addEventListener('mousedown', ctxFueraDemo, true); document.addEventListener('keydown', ctxEscDemo, true); }, 0);
+}
+/* +/- del capital en el menu: un toque suma/resta; mantener pulsado hace un ramp acelerado entre 0 y
+   10000 USDT. setCap persiste el valor y lo comparte con el panel principal. */
+function rampCtxCap(dir, pintar) {
+  const t0 = performance.now();
+  const paso = () => {
+    const held = (performance.now() - t0) / 1000;
+    const inc = dir * (held < 0.4 ? 5 : held < 1.2 ? 25 : held < 2.5 ? 100 : 500);
+    setCap(Math.max(0, Math.min(10000, +(S.cap + inc).toFixed(2))));
+    if (pintar) pintar();
+  };
+  paso();
+  const iv = setInterval(paso, 100);
+  const stop = () => { clearInterval(iv); window.removeEventListener('mouseup', stop); window.removeEventListener('touchend', stop); window.removeEventListener('blur', stop); };
+  window.addEventListener('mouseup', stop); window.addEventListener('touchend', stop); window.addEventListener('blur', stop);
 }
 function ctxFueraDemo(e) { const el = $('td-ctx'); if (el && !el.contains(e.target)) cerrarCtxDemo(); }
 function ctxEscDemo(e) { if (e.key === 'Escape') cerrarCtxDemo(); }
