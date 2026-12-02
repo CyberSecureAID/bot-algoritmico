@@ -26,12 +26,11 @@ function lib() { return window.LightweightCharts ? Promise.resolve(window.Lightw
 
 /* Temporalidades propias del ciclo (largo plazo), presentadas con el MISMO grid que
    los demas servicios. */
-// EXACTAMENTE las temporalidades de Liquidity Pools (mismas ids y mismos nombres),
-// para que Cycles se sienta igual que el resto de la seccion y las velas se muevan.
+// Solo 4 temporalidades (numero par). En intradia fino (1m a 1h) los ciclos no se
+// leian: se veia una sola linea amarilla y la grafica alejadisima, sin ciclos. Con
+// 6H / 12H / 1D / 1W los ciclos siempre se ven bien. Default semanal.
 const TFS_CY = [
-  { id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' },
-  { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '12h', n: '12H' },
-  { id: '1d', n: '1D' }, { id: '1w', n: '1W' }
+  { id: '6h', n: '6H' }, { id: '12h', n: '12H' }, { id: '1d', n: '1D' }, { id: '1w', n: '1W' }
 ];
 
 let _par = 'BTC', _tf = '1w', _ind = 'cycles', _lang = 'en';   // por default: temporalidad SEMANAL (ciclos grandes y legibles, como se veia antes) y el indicador Cycles
