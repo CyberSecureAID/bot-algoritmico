@@ -34,7 +34,7 @@ const TFS_CY = [
   { id: '1d', n: '1D' }, { id: '1w', n: '1W' }
 ];
 
-let _par = 'BTC', _tf = '1h', _ind = 'cycles', _lang = 'en';   // por default: temporalidad viva (1H, como Liquidity) y el indicador Cycles
+let _par = 'BTC', _tf = '1w', _ind = 'cycles', _lang = 'en';   // por default: temporalidad SEMANAL (ciclos grandes y legibles, como se veia antes) y el indicador Cycles
 const C = { chart: null, serie: null, scaffT: null, scaffB: null, velas: [], precio: 0, fx: null, body: null, cargando: true, rb: null, tiempos: [] };
 let _stream = null, _streamKey = '', _pulso = null;
 
@@ -540,7 +540,13 @@ function zigzag(v, thr) {
   if (dir !== 0) piv.push({ ts: v[exI].time, p: exP, tipo: dir > 0 ? 'top' : 'bottom', i: exI, prov: true });   // la pata en curso (sin confirmar)
   return piv;
 }
-function pivotesCiclo() { const v = C.velas; return (v && v.length >= 5) ? zigzag(v, thrZig(v)) : []; }
+function pivotesCiclo() {
+  const v = C.velas; if (!(v && v.length >= 5)) return [];
+  // Vista "desde arriba": subimos el umbral hasta dejar POCOS ciclos grandes, no un serrucho.
+  let thr = Math.max(thrZig(v), 0.04), piv = zigzag(v, thr), guard = 0;
+  while (piv.length > 7 && guard++ < 30) { thr *= 1.3; piv = zigzag(v, thr); }
+  return piv;
+}
 function dibujarCiclosGen(g, W, H, v) {
   const piv = pivotesCiclo(); if (piv.length < 2) return;
   // Tramos de tendencia + duracion en el medio.
@@ -582,8 +588,16 @@ function dibujarCycles(g, W, H) {
   }
   // Linea de valor justo (centro de la regresion): referencia siempre presente.
   lineaTiempo(g, W, (ts) => rbCentro(ts), 'rgba(232,184,75,.85)', 2, [6, 4]);
-  // Ciclos y tendencias GENERICOS (cualquier moneda y temporalidad).
-  dibujarCiclosGen(g, W, H, v);
+  // Ciclos. BTC en dia/semana: vista MACRO legible (un techo por halving y un suelo entre
+  // techos), tal como se veia antes. Otras temporalidades o monedas: pocos ciclos grandes
+  // "desde arriba" (umbral auto-ajustado), nunca el serrucho sobresaturado.
+  if (_par === 'BTC' && (_tf === '1d' || _tf === '1w')) {
+    const ex = extremosCiclo();
+    ex.tops.forEach((s) => { const x = Tc(s.ts), y = Yp(s.p); if (x != null && y != null && x > 0 && x < W) { triangulo(g, x, y - 9, '#e23b3b', true); chip(g, x, y - 32, t('top') + ' · ' + fmt(s.p), '#e23b3b', 'center'); } });
+    ex.bottoms.forEach((s) => { const x = Tc(s.ts), y = Yp(s.p); if (x != null && y != null && x > 0 && x < W) { triangulo(g, x, y + 9, '#2ee86a', false); chip(g, x, y + 22, t('bottom') + ' · ' + fmt(s.p), '#2ee86a', 'center'); } });
+  } else {
+    dibujarCiclosGen(g, W, H, v);
+  }
 }
 
 function dibujarRoadmap(g, W, H) {
