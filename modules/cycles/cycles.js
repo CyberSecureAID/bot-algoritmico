@@ -329,7 +329,11 @@ function montarChart() {
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => dibujarFx());
   // cruceta UNIFORME (la nativa de LC quedo apagada): sigue al cursor en su capa cy-cross
   const cm = $('cy-mount');
-  if (cm && !C._cruzWired) { C._cruzWired = true; cm.addEventListener('mousemove', (e) => { const r = cm.getBoundingClientRect(); const lx = e.clientX - r.left, ly = e.clientY - r.top; C._cursor = { x: lx, y: ly }; dibujarCruzCY(); let pw = 64, th = 26; try { pw = C.chart.priceScale('right').width() || 64; } catch (_) {} try { th = C.chart.timeScale().height() || 26; } catch (_) {} cm.style.cursor = (lx > r.width - pw) ? 'ns-resize' : (ly > r.height - th ? 'ew-resize' : 'crosshair'); }); cm.addEventListener('mouseleave', () => { C._cursor = null; dibujarCruzCY(); cm.style.cursor = ''; }); }   // cursor TradingView en el plot y flechas en los ejes
+  // El guard va atado al ELEMENTO cy-mount (dataset), no al estado del modulo: abrirCycles recrea el
+  // overlay (cy-mount nuevo) en cada apertura; un guard de modulo (C._cruzWired) se quedaba en true y
+  // dejaba el cy-mount nuevo SIN listener -> la cruceta "desaparecia" al reabrir Cycles. Asi cada
+  // cy-mount fresco se cablea una vez y nunca se pierde.
+  if (cm && cm.dataset.cruzWired !== '1') { cm.dataset.cruzWired = '1'; cm.addEventListener('mousemove', (e) => { const r = cm.getBoundingClientRect(); const lx = e.clientX - r.left, ly = e.clientY - r.top; C._cursor = { x: lx, y: ly }; dibujarCruzCY(); let pw = 64, th = 26; try { pw = C.chart.priceScale('right').width() || 64; } catch (_) {} try { th = C.chart.timeScale().height() || 26; } catch (_) {} cm.style.cursor = (lx > r.width - pw) ? 'ns-resize' : (ly > r.height - th ? 'ew-resize' : 'crosshair'); }); cm.addEventListener('mouseleave', () => { C._cursor = null; dibujarCruzCY(); cm.style.cursor = ''; }); }   // cursor TradingView en el plot y flechas en los ejes
 }
 /* Cruceta UNIFORME de toda la seccion sobre el chart de LC (ver niveles/cruceta.js). */
 function dibujarCruzCY() {
