@@ -1073,7 +1073,7 @@ const CSS = `
   .cy-dp-meter{position:relative;height:30px;border-radius:9px;background:linear-gradient(90deg,rgba(247,147,26,.16),rgba(255,255,255,.025),rgba(46,232,106,.16));border:1px solid #232c37;display:flex;align-items:center;justify-content:space-between;padding:0 10px;overflow:hidden}
   .cy-dp-m-l,.cy-dp-m-r{font-family:var(--mono);font-size:8px;letter-spacing:.05em;color:#9aa4af;text-transform:uppercase;z-index:2;position:relative;text-shadow:0 1px 3px rgba(0,0,0,.85)}
   .cy-dp-m-f{position:absolute;left:0;top:0;bottom:0;border-radius:9px 0 0 9px;opacity:.2}
-  .cy-dp-m-k{position:absolute;top:4px;width:9px;height:9px;border-radius:50%;transform:translateX(-50%);box-shadow:0 0 0 2px rgba(6,8,12,.9),0 2px 7px rgba(0,0,0,.6);z-index:4}
+  .cy-dp-m-k{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px rgba(6,8,12,.9),0 2px 7px rgba(0,0,0,.6);z-index:4}
   .cy-dp-load{display:flex;align-items:center;gap:8px;font-size:12px;color:#9aa4af;font-weight:600;padding:8px 2px}
   @media (max-width:820px){ .cy-switch{order:9;margin:0} .cy-sub{display:none} .cy-leyenda{max-width:100%;font-size:10px} #cy-dompanel{left:10px;right:10px;top:10px;width:auto;max-width:none;padding:12px 13px} .cy-dp-big b{font-size:32px} }
 `;
