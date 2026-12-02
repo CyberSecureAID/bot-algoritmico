@@ -590,7 +590,7 @@ function pintarChart() {
   // reconstruye, pero #it-cv persiste).
   if (!S._cruzWired) {
     S._cruzWired = true;
-    cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); S._cursor = { x: e.clientX - r.left, y: e.clientY - r.top }; dibujarCruzIT(); });
+    cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); const lx = e.clientX - r.left, ly = e.clientY - r.top; S._cursor = { x: lx, y: ly }; dibujarCruzIT(); let pw = 64, th = 26; try { pw = S.chart.priceScale('right').width() || 64; } catch (_) {} try { th = S.chart.timeScale().height() || 26; } catch (_) {} cv.style.cursor = (lx > r.width - pw) ? 'ns-resize' : (ly > r.height - th ? 'ew-resize' : 'crosshair'); });   // cursor TradingView: cruz en plot, ↕ en eje precios, ↔ en eje fechas
     cv.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruzIT(); });
   }
   const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0) });

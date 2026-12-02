@@ -330,7 +330,7 @@ function montarChart() {
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => dibujarFx());
   // cruceta UNIFORME (la nativa de LC quedo apagada): sigue al cursor en su capa cy-cross
   const cm = $('cy-mount');
-  if (cm && !C._cruzWired) { C._cruzWired = true; cm.addEventListener('mousemove', (e) => { const r = cm.getBoundingClientRect(); C._cursor = { x: e.clientX - r.left, y: e.clientY - r.top }; dibujarCruzCY(); }); cm.addEventListener('mouseleave', () => { C._cursor = null; dibujarCruzCY(); }); }
+  if (cm && !C._cruzWired) { C._cruzWired = true; cm.addEventListener('mousemove', (e) => { const r = cm.getBoundingClientRect(); const lx = e.clientX - r.left, ly = e.clientY - r.top; C._cursor = { x: lx, y: ly }; dibujarCruzCY(); let pw = 64, th = 26; try { pw = C.chart.priceScale('right').width() || 64; } catch (_) {} try { th = C.chart.timeScale().height() || 26; } catch (_) {} cm.style.cursor = (lx > r.width - pw) ? 'ns-resize' : (ly > r.height - th ? 'ew-resize' : 'crosshair'); }); cm.addEventListener('mouseleave', () => { C._cursor = null; dibujarCruzCY(); cm.style.cursor = ''; }); }   // cursor TradingView en el plot y flechas en los ejes
 }
 /* Cruceta UNIFORME de toda la seccion sobre el chart de LC (ver niveles/cruceta.js). */
 function dibujarCruzCY() {
