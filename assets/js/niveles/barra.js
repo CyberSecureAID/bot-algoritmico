@@ -20,8 +20,8 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=18';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=9';
+import { gestos } from './interaccion.js?v=19';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=10';
 import { estilos } from './estilos.js?v=3';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
@@ -181,6 +181,7 @@ export function montarBarra(host, opciones = {}) {
   const modoCaptura = (x, y) => {
     if (N.herr !== 'cursor') return true;         // herramienta activa: dibuja
     if (N.sel >= 0 || N.dib) return true;         // editando un dibujo
+    if (x != null && N._copyHits && N._copyHits.some((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)) return true;   // sobre el boton de copiar precio de una posicion: captura para poder clicarlo
     return (x != null) ? cercaDeDibujo(x, y) : false;
   };
   const aplicarCaptura = (x, y) => { cv.style.pointerEvents = modoCaptura(x, y) ? 'auto' : 'none'; };

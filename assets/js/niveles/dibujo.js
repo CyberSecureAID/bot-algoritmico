@@ -260,7 +260,12 @@ function dibujarUno(g, d, x1, y1, sel) {
     // dejan las rayas dentro del plot y se guardan los datos de cada nivel.
     [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]].forEach(([lab, pr, yy, col]) => {
       g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = `rgba(${_hex2rgb(col)},.85)`;
-      g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1, yy); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1 - 22, yy); g.stroke(); g.setLineDash([]);   // deja hueco para el boton de copiar
+      // Boton de COPIAR el precio, DENTRO de la grafica (a la izquierda del eje), para no chocar
+      // con la barra vertical de precios. Igual que la X de entry del clic derecho. Se guarda su
+      // region clicable; el clic lo atiende barra.js.
+      iconoCopiar(g, x1 - 12, yy, col);
+      N._copyHits.push({ x: x1 - 22, y: yy - 9, w: 21, h: 18, p: fmt(pr).replace(/,/g, '') });
     });
     d._ejeTPSL = [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]];
     d._pos = { x, w, yt, ye, ys };   // referencia para editar bordes (arrastre horizontal)
@@ -382,8 +387,20 @@ function tarjetaMedida(g, x, y, w, h, alza, cc, crgb, pct, pills, x1, y1) {
   });
 }
 
+/* Icono de copiar (dos hojas) en una pastilla oscura, centrado en (cx, cy). */
+function iconoCopiar(g, cx, cy, col) {
+  g.save();
+  g.fillStyle = 'rgba(11,15,22,.92)'; redondeado(g, cx - 9, cy - 9, 18, 18, 5); g.fill();
+  g.strokeStyle = `rgba(${_hex2rgb(col)},.5)`; g.lineWidth = 1; redondeado(g, cx - 9, cy - 9, 18, 18, 5); g.stroke();
+  g.strokeStyle = col; g.lineWidth = 1.2; g.lineJoin = 'round'; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(cx - 4, cy + 1); g.lineTo(cx - 4, cy - 5); g.lineTo(cx + 2, cy - 5); g.stroke();   // hoja trasera (esquina visible)
+  g.beginPath(); redondeado(g, cx - 2, cy - 2, 7, 7, 1.5); g.stroke();   // hoja delantera
+  g.restore();
+}
+
 export function dibujarHerramientas(g, x1, y1) {
   const lista = N.dibujos || [];
+  N._copyHits = [];   // regiones clicables del boton de copiar precio (se reconstruyen en cada repintado)
   if (!lista.length && !N.dib && !N.gomaBox) return;
   g.save();
   g.beginPath(); g.rect(0, 0, x1, y1); g.clip();
