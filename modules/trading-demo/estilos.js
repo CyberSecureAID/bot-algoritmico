@@ -74,9 +74,25 @@ export function estilos() {
   .td-fx{position:absolute; inset:0; z-index:4; pointer-events:none}
   .td-cross{position:absolute; inset:0; z-index:5; pointer-events:none}
   .td-ctx-pos{display:flex; gap:6px; margin-top:5px}
-  .td-ctx-b.poslong,.td-ctx-b.posshort{flex:1; text-align:center; font-weight:800; border:none; color:#06110b}
+  .td-ctx-b.poslong,.td-ctx-b.posshort{flex:1; text-align:center; font-weight:800; border:none; color:#06110b; transition:transform .12s ease, box-shadow .14s ease, filter .12s ease}
   .td-ctx-b.poslong{background:linear-gradient(180deg,#2ee86a,#15b84f)}
   .td-ctx-b.posshort{background:linear-gradient(180deg,#ff5b6e,#e23b4e); color:#2a0509}
+  /* Hover de las posiciones: NADA de amarillo (chocaba con el verde). Se eleva con sombra en su color,
+     conservando su propio fondo (si no, el hover generico le pone fondo blanco). */
+  .td-ctx-b.poslong:hover{background:linear-gradient(180deg,#2ee86a,#15b84f); color:#06110b; transform:translateY(-2px); box-shadow:0 10px 22px rgba(46,232,106,.42); filter:brightness(1.07)}
+  .td-ctx-b.posshort:hover{background:linear-gradient(180deg,#ff5b6e,#e23b4e); color:#2a0509; transform:translateY(-2px); box-shadow:0 10px 22px rgba(255,91,110,.42); filter:brightness(1.07)}
+  .td-ctx-b.poslong:active,.td-ctx-b.posshort:active{transform:translateY(0); box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  /* Fila de capital con stepper +/- (mantener pulsado = ramp). El label empuja el grupo a la derecha. */
+  .td-ctx-cap{display:flex; align-items:center; gap:6px; margin-top:7px; padding:5px 7px; border:1px solid var(--td-line2); border-radius:9px; background:rgba(255,255,255,.025)}
+  .td-ctx-cap-lbl{flex:1; font-family:var(--td-mono); font-size:9px; text-transform:uppercase; letter-spacing:.05em; color:var(--td-ink3)}
+  .td-ctx-cap-in{width:70px; flex:none; min-width:0; border:none; background:transparent; outline:none; text-align:right; font-family:var(--td-disp); font-weight:800; font-size:15px; color:var(--td-gold)}
+  .td-ctx-cap-in::-webkit-outer-spin-button,.td-ctx-cap-in::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .td-ctx-cap-in[type=number]{-moz-appearance:textfield}
+  .td-ctx-cap em{font-style:normal; font-family:var(--td-mono); font-size:9px; color:var(--td-ink3)}
+  .td-ctx-step{width:26px; height:26px; flex:none; display:grid; place-items:center; border-radius:7px; border:1px solid var(--td-line2); background:rgba(255,255,255,.05); color:var(--td-ink); font-family:var(--td-disp); font-weight:800; font-size:16px; line-height:1; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none; transition:transform .1s ease, background .12s ease, border-color .12s ease}
+  .td-ctx-step:hover{border-color:var(--td-gold-soft); background:rgba(201,168,75,.14); color:var(--td-gold)}
+  .td-ctx-step:active{transform:scale(.88); background:rgba(201,168,75,.22)}
+  .td-ctx-lim{margin-top:7px; font-family:var(--td-mono); font-size:9px; color:var(--td-ink3); text-align:center; letter-spacing:.03em; text-transform:uppercase}
   .td-wm{position:absolute; left:64px; bottom:40px; z-index:1; opacity:.82; pointer-events:none}
   .td-wm img{height:42px; width:auto; filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .td-ticket{position:absolute; z-index:6; pointer-events:none; left:12px; font-family:var(--td-disp); font-weight:800; font-size:12px; padding:5px 11px; border-radius:9px; transform:translateY(-50%); animation:tdTicket 2.4s ease forwards; white-space:nowrap; box-shadow:0 6px 20px rgba(0,0,0,.5)}
@@ -258,9 +274,11 @@ export function estilos() {
   .td-ctx-px{font-family:var(--td-disp); font-weight:800; font-size:16px; color:var(--td-ink); padding:3px 6px 0}
   .td-ctx-sub{font-family:var(--td-mono); font-size:10.5px; padding:0 6px 7px; color:var(--td-ink3)}
   .td-ctx-sub.up{color:var(--td-up2)} .td-ctx-sub.down{color:var(--td-down2)}
-  .td-ctx-b{display:block; width:100%; text-align:left; height:34px; padding:0 10px; margin-top:4px; border-radius:8px; border:1px solid var(--td-line2); background:rgba(255,255,255,.03); color:var(--td-ink); font-family:var(--td-mono); font-size:12.5px; font-weight:600; cursor:pointer}
-  .td-ctx-b:hover{border-color:var(--td-gold-soft); color:var(--td-gold)}
-  .td-ctx-b.alert:hover{border-color:#5ec8e8; color:#5ec8e8}
+  .td-ctx-b{display:block; width:100%; text-align:left; height:34px; padding:0 10px; margin-top:4px; border-radius:8px; border:1px solid var(--td-line2); background:rgba(255,255,255,.03); color:var(--td-ink); font-family:var(--td-mono); font-size:12.5px; font-weight:600; cursor:pointer; transition:transform .12s ease, box-shadow .14s ease, border-color .12s ease, background .12s ease}
+  /* Hover: se eleva con sombra (animacion), no cambia a amarillo */
+  .td-ctx-b:hover{border-color:var(--td-gold-soft); background:rgba(255,255,255,.06); transform:translateY(-1px); box-shadow:0 8px 20px rgba(0,0,0,.42)}
+  .td-ctx-b:active{transform:translateY(0); box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .td-ctx-b.alert:hover{border-color:#5ec8e8}
 
   /* ── Responsivo ── */
   @media (max-width:980px){
