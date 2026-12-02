@@ -618,6 +618,10 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (goma) { const p = loc(e); moverGoma(p.x, p.y); return; }
     if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) { const p = loc(e); moverArrastre(p.x, p.y); return; }
     if (!arr) return;
+    // Reaplica el cursor del arrastre en cada movimiento: orden.js repone 'crosshair' con su
+    // propio mousemove, asi que al arrastrar el eje de precios la flecha vertical se perdia y
+    // volvia la cruceta.
+    cv.style.cursor = modo === 'y' ? 'ns-resize' : (modo === 'ejex' ? 'ew-resize' : 'grabbing');
     if (modo === 'y') {
       // Sobre la escala: estirar o comprimir
       const dy = e.clientY - ay;
@@ -647,7 +651,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     }
     if (cambio) refrescar();
   });
-  window.addEventListener('mouseup', () => { if (dibujando) { soltarDib(); return; } if (goma) { soltarGoma(); return; } if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) { soltarArrastre(); cv.style.cursor = 'grab'; return; } arr = false; cv.style.cursor = N.herr === 'cursor' ? 'crosshair' : 'crosshair'; });
+  window.addEventListener('mouseup', (e) => { if (dibujando) { soltarDib(); return; } if (goma) { soltarGoma(); return; } if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) { soltarArrastre(); cv.style.cursor = 'grab'; return; } arr = false; const r = cv.getBoundingClientRect(), lx = e.clientX - r.left, ly = e.clientY - r.top; cv.style.cursor = (lx >= 0 && ly >= 0 && lx <= r.width && ly <= r.height) ? (enEscala(lx) ? 'ns-resize' : (enEjeX(lx, ly) ? 'ew-resize' : 'crosshair')) : 'crosshair'; });
 
   /* Táctil: un dedo mueve, dos hacen zoom en ambos ejes */
   let d0 = 0, dy0 = 0, tx = 0;

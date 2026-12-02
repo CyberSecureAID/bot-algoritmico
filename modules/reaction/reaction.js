@@ -777,6 +777,7 @@ function engancharGestos(cv) {
       cv.style.cursor = cur || (enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'));   // precios → ↕ · fechas → ↔
       dibujarCruzRZ(); if (M._geo) rzVivo(); return;   // cruz al instante; velas throttled
     }
+    cv.style.cursor = dragEsc ? 'ns-resize' : (dragX ? 'ew-resize' : 'grabbing');   // re-impone el cursor del arrastre sobre el 'crosshair' que repone orden.js (si no, el eje de precios volvia a cruceta)
     if (dragEsc) {   // arrastre sobre el eje de precios → estira/contrae la escala vertical (como TradingView)
       const dy = y - ay;
       if (Math.abs(dy) > 1) { M.zoomY = Math.max(0.2, Math.min(6, (M.zoomY || 1) * (1 + dy * 0.004))); ay = y; dibujar(); }
@@ -791,7 +792,7 @@ function engancharGestos(cv) {
     if (Math.abs(dx) > paso) { M.desplaz = (M.desplaz || 0) + Math.round(dx / paso); ax = x; }
     M.offsetY = (M.offsetY || 0) + dy; ay = y; dibujar();
   });
-  window.addEventListener('mouseup', () => { arr = false; dragEsc = false; dragX = false; cv.style.cursor = 'crosshair'; });
+  window.addEventListener('mouseup', (e) => { arr = false; dragEsc = false; dragX = false; const r = cv.getBoundingClientRect(), lx = e.clientX - r.left, ly = e.clientY - r.top; cv.style.cursor = (lx >= 0 && ly >= 0 && lx <= r.width && ly <= r.height) ? (enEscala(lx) ? 'ns-resize' : (enEjeX(lx, ly) ? 'ew-resize' : 'crosshair')) : 'crosshair'; });
   cv.addEventListener('mouseleave', () => { M._cursor = null; dibujarCruzRZ(); });
   cv.addEventListener('dblclick', () => { M.ancho = window.innerWidth < 760 ? 70 : 120; M.desplaz = 0; M.zoomY = 1; M.offsetY = 0; dibujar(); });
 }

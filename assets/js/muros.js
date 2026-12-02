@@ -2446,6 +2446,10 @@ function engancharGestos(cv) {
   });
   window.addEventListener('mousemove', (e) => {
     if (!arr) return;
+    // Mantener el cursor del arrastre en CADA movimiento: orden.js engancha su propio mousemove
+    // y repone 'crosshair', asi que al arrastrar el eje de precios la flecha vertical se perdia y
+    // volvia la cruceta. Reaplicarlo aqui (ns-resize en precios, ew-resize en fechas) lo evita.
+    cv.style.cursor = modoG === 'y' ? 'ns-resize' : (modoG === 'x' ? 'ew-resize' : 'grabbing');
     const rC = cv.getBoundingClientRect();
     M._cursor = { x: e.clientX - rC.left, y: e.clientY - rC.top };   // la cruz sigue al cursor durante el arrastre
     if (modoG === 'y') {
@@ -2481,7 +2485,15 @@ function engancharGestos(cv) {
     }
     dibujar();   // siempre redibuja durante el arrastre (para que la cruz siga al cursor)
   });
-  window.addEventListener('mouseup', () => { arr = false; cv.style.cursor = 'crosshair'; });
+  window.addEventListener('mouseup', (e) => {
+    arr = false;
+    // Al soltar, recalcula el cursor segun donde quedo (eje de precios -> ns-resize, fechas ->
+    // ew-resize, herramienta -> el suyo) en vez de forzar siempre 'crosshair'.
+    const r = cv.getBoundingClientRect(), lx = e.clientX - r.left, ly = e.clientY - r.top;
+    cv.style.cursor = (lx >= 0 && ly >= 0 && lx <= r.width && ly <= r.height)
+      ? (cursorHerramienta(lx, ly) || (enEscalaM(lx) ? 'ns-resize' : (enEjeXM(lx, ly) ? 'ew-resize' : 'crosshair')))
+      : 'crosshair';
+  });
 
   /* CROSSHAIR estilo TradingView: al mover el cursor por el gráfico se dibuja
      una cruz y el precio exacto aparece en el eje derecho. */

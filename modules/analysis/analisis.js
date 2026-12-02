@@ -72,7 +72,7 @@ const HERRAMIENTAS = [
     pitch:'A professional footprint chart from live trades: buy vs sell at every price, imbalances, delta and a live flow analyst.',
     desc:'A professional footprint chart (ATAS / Sierra Chart style) built from live Binance trades. Buy vs sell volume in every price cell, highlighted diagonal imbalances, a POC on every candle and a delta row, plus stacked imbalance zones extended right as support and resistance. Three views (buy vs sell, delta, volume profile), a cumulative delta panel with divergence arrows, absorption alerts, and a live Footprint analyst that reads the flow in plain language. For order flow traders.' },
     // "Catalyst" = modulo propio modules/catalyst/ (6 estrategias de opciones sobre acciones de EE.UU.).
-    { id: 'catalyst', abre:'catalyst', nombre: 'Catalyst', cat: 'strategy', img:'assets/img/serv-catalyst.svg', activos:['Stocks'], spot:true, listo:true,
+    { id: 'catalyst', abre:'catalyst', nombre: 'Catalyst', cat: 'strategy', img:'assets/img/serv-catalyst.webp', activos:['Stocks'], spot:true, listo:true,
       lema:'Six setups, one trigger',
       pitch:'Six options setups (put/call) on US stocks, one at a time on a live chart, with moving averages, Bollinger and a Worden-style oscillator, plus email alerts when an entry is close.',
       desc:'A focused options desk built around six entry setups, trend change, magnet effect and midpoint bounce, each in its bullish and bearish version. Load one strategy at a time on a live US stock chart with moving averages 20/40/100/200, Bollinger bands and a Worden style stochastic, flip between Day, 1 hour and 15 minutes, and read the step by step checklist for that setup. Subscribe your email to be alerted the moment a setup is about to trigger, so you are early, not late. Education and signals, never financial advice.' },
@@ -86,7 +86,7 @@ const HERRAMIENTAS = [
     pitch:'A live money-flow radar of the whole crypto market: see where liquidity enters, which coins it pushes and the key levels where price reacts.',
     desc:'A cinematic, market-wide liquidity radar. Real time flow from the main exchanges and DEXs runs through a central filter that splits the market into buying and selling pressure and into the coins moving the most right now. Every card carries the live price plus the strongest support (SELL) and resistance (BUY) read from the 4h/daily volume profile, with a fine internal profile and a neural web of connections you can trace on hover. Built to read the whole market at a glance, and made to be shared.' },
   // "Cycles" = modulo propio y aislado modules/cycles/ (analisis de ciclos de Bitcoin).
-  { id:'cycles', abre:'cycles', nombre:'Cycles', cat:'analysis', img:'assets/img/serv-cycles.svg', activos:['Crypto'], spot:true, listo:true,
+  { id:'cycles', abre:'cycles', nombre:'Cycles', cat:'analysis', img:'assets/img/serv-cycles.webp', activos:['Crypto'], spot:true, listo:true,
     lema:'Where Bitcoin sits in its cycle',
     pitch:'Bitcoin’s big-picture cycle tools on one live chart: a logarithmic Rainbow now, halvings and a macro roadmap next.',
     desc:'A home for Bitcoin’s market-cycle tools, all on one live chart with real data that keeps updating. The Rainbow is a logarithmic regression over Bitcoin’s whole history, with colored bands from deep value at the bottom to bubble territory at the top that rise on their own with time, so it never freezes into an old picture. Switch indicators from the top, read where price sits versus fair value, flip the whole interface between English and Spanish, and save a clean image. Halving cycles and a clean macro roadmap with projection are on the way.' }
@@ -196,16 +196,16 @@ async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'pools')       await (await import(base + 'liquidity.js?v=163')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=160')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=144')).abrirNiveles();
+    if (abre === 'pools')       await (await import(base + 'liquidity.js?v=164')).abrirPools();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=161')).abrirMuros();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=145')).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=60', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=44', import.meta.url).href)).abrirReaction();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=45', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=34', import.meta.url).href)).abrirDemo();
     else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=51', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=12', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=19', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=44', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=45', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=41', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=102', import.meta.url).href)).abrirCatalyst();
   } catch (e) {

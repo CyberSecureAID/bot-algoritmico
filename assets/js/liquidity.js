@@ -2095,6 +2095,10 @@ function engancharGestos(cv) {
       return;
     }
     if (!V.arrastrando) return;
+    // Reaplica el cursor del arrastre en cada movimiento: orden.js repone 'crosshair' con su
+    // propio mousemove, asi que al arrastrar el eje de precios la flecha vertical se perdia y
+    // volvia la cruceta.
+    cv.style.cursor = V.dragEsc ? 'ns-resize' : (V.dragX ? 'ew-resize' : 'grabbing');
     if (V.dragEsc) {   // arrastre sobre el eje de precio → estira/contrae la escala vertical (como TradingView)
       const dy = e.clientY - V.y0;
       if (Math.abs(dy) > 1) { V.zoomY = Math.max(0.2, Math.min(6, (V.zoomY || 1) * (1 + dy * 0.004))); V.y0 = e.clientY; dibujar(); }
@@ -2108,7 +2112,7 @@ function engancharGestos(cv) {
     mover(e.clientX - V.x0, e.clientY - V.y0);
     V.x0 = e.clientX; V.y0 = e.clientY;
   });
-  window.addEventListener('mouseup', () => {
+  window.addEventListener('mouseup', (e) => {
     if (V.enCurso) {
       // Un clic sin arrastrar no cuenta como línea
       const movido = V.enCurso.t1 !== V.enCurso.t2 || V.enCurso.p1 !== V.enCurso.p2;
@@ -2120,7 +2124,9 @@ function engancharGestos(cv) {
       return;
     }
     V.arrastrando = false; V.dragEsc = false; V.dragX = false;
-    cv.style.cursor = 'crosshair';
+    // Al soltar, recalcula el cursor segun donde quedo (eje de precios -> ns-resize, fechas -> ew-resize).
+    const r = cv.getBoundingClientRect(), lx = e.clientX - r.left, ly = e.clientY - r.top;
+    cv.style.cursor = (lx >= 0 && ly >= 0 && lx <= r.width && ly <= r.height) ? ((lx > cv.clientWidth - 56) ? 'ns-resize' : ((ly > cv.clientHeight - 24) ? 'ew-resize' : 'crosshair')) : 'crosshair';
   });
   // La cruz sigue al puntero. Se redibuja solo si de verdad se movió.
   cv.addEventListener('mousemove', (e) => {

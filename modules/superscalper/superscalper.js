@@ -715,13 +715,14 @@ function engancharGestos(cv) {
   window.addEventListener('mousemove', (e) => {
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; M._cursor = { x, y };
     if (!arr) { cv.style.cursor = enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'); dibujarCruzSS(); if (M._geo) ssVivo(); return; }   // cruz al instante en su capa; velas throttled
+    cv.style.cursor = dragEsc ? 'ns-resize' : (dragX ? 'ew-resize' : 'grabbing');   // re-impone el cursor del arrastre sobre el 'crosshair' que repone orden.js (si no, el eje de precios volvia a cruceta)
     if (dragEsc) { const dy = y - ay; if (Math.abs(dy) > 1) { M.zoomY = Math.max(0.2, Math.min(6, (M.zoomY || 1) * (1 + dy * 0.004))); ay = y; dibujar(); } return; }
     if (dragX) { const dxx = x - ax; if (Math.abs(dxx) > 2) { const maxA = Math.max(60, (M.velas.length || 800) - 2); M.ancho = Math.max(20, Math.min(maxA, Math.round((M.ancho || 120) * (1 + dxx * 0.006)))); ax = x; dibujar(); } return; }
     const paso = M._geo ? M._geo.paso : 8, dx = x - ax, dy = y - ay;
     if (Math.abs(dx) > paso) { M.desplaz = (M.desplaz || 0) + Math.round(dx / paso); ax = x; }
     M.offsetY = (M.offsetY || 0) + dy; ay = y; dibujar();
   });
-  window.addEventListener('mouseup', () => { arr = false; dragEsc = false; dragX = false; cv.style.cursor = 'crosshair'; });
+  window.addEventListener('mouseup', (e) => { arr = false; dragEsc = false; dragX = false; const r = cv.getBoundingClientRect(), lx = e.clientX - r.left, ly = e.clientY - r.top; cv.style.cursor = (lx >= 0 && ly >= 0 && lx <= r.width && ly <= r.height) ? (enEscala(lx) ? 'ns-resize' : (enEjeX(lx, ly) ? 'ew-resize' : 'crosshair')) : 'crosshair'; });
   cv.addEventListener('mouseleave', () => { M._cursor = null; dibujarCruzSS(); });
   cv.addEventListener('dblclick', () => { M.ancho = window.innerWidth < 760 ? 56 : 84; M.desplaz = 0; M.zoomY = 1; M.offsetY = 0; dibujar(); });
 }
