@@ -253,19 +253,16 @@ function dibujarUno(g, d, x1, y1, sel) {
       g.strokeStyle = r[0]; g.lineWidth = sel ? gr + 0.6 : gr; g.beginPath(); g.moveTo(x, r[1]); g.lineTo(x + w, r[1]); g.stroke();
       if (sel) { g.fillStyle = '#fff'; g.strokeStyle = r[0]; g.lineWidth = 2; [x, x + w].forEach((xx) => { g.beginPath(); g.arc(xx, r[1], 4, 0, 6.283); g.fill(); g.stroke(); }); }
     });
-    // Rayas PUNTEADAS hasta el eje de precios con la etiqueta de cada precio
-    // (TP/EN/SL), igual que Reaction Zones: para leer el nivel de un vistazo. En
-    // TODAS las secciones, no solo Multichart. No se inventa, se replica.
-    { const W = (N._geo && N._geo.W) || (x1 + 66), mDer = Math.max(44, W - x1 - 4);
-      g.save(); g.font = '800 9px ui-monospace, monospace'; g.textAlign = 'left';
-      [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]].forEach(([lab, pr, yy, col]) => {
-        g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = `rgba(${_hex2rgb(col)},.85)`;
-        g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1, yy); g.stroke(); g.setLineDash([]);
-        g.fillStyle = col; redondeado(g, x1 + 2, yy - 8, mDer, 16, 4); g.fill();
-        g.fillStyle = '#0b0e12'; g.fillText(`${lab} ${fmt(pr)}`, x1 + 5, yy + 3);
-      });
-      g.restore(); g.textAlign = 'left';
-    }
+    // Rayas PUNTEADAS hasta el borde del plot. La ETIQUETA de precio (TP/EN/SL) va
+    // en el EJE de la derecha, igual que Reaction Zones; pero dibujarHerramientas
+    // recorta el lienzo al plot (clip a x1), asi que la etiqueta se pinta DESPUES,
+    // fuera del recorte (ver el segundo pase en dibujarHerramientas). Aqui solo se
+    // dejan las rayas dentro del plot y se guardan los datos de cada nivel.
+    [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]].forEach(([lab, pr, yy, col]) => {
+      g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = `rgba(${_hex2rgb(col)},.85)`;
+      g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1, yy); g.stroke(); g.setLineDash([]);
+    });
+    d._ejeTPSL = [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]];
     d._pos = { x, w, yt, ye, ys };   // referencia para editar bordes (arrastre horizontal)
     const gPct = ((pT - pe) / pe) * 100, rPct = ((pS - pe) / pe) * 100;
     const rr = Math.abs(rPct) > 0 ? Math.abs(gPct / rPct) : 0;
@@ -400,6 +397,21 @@ export function dibujarHerramientas(g, x1, y1) {
     g.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); g.setLineDash([]);
   }
   g.restore();
+  // Segundo pase SIN el recorte del plot: las etiquetas TP/EN/SL de las posiciones
+  // manuales (poslarga/poscorta) van en el EJE de precios, a la derecha de x1, igual
+  // que Reaction Zones. Dentro del clip a x1 se borraban. Solo corre si hay posicion.
+  { const W = (N._geo && N._geo.W) || (x1 + 66), mDer = Math.max(44, W - x1 - 4);
+    const conEje = (N.dibujos || []).concat(N.dib ? [N.dib] : []).filter((d) => (d.tipo === 'poslarga' || d.tipo === 'poscorta') && d._ejeTPSL);
+    if (conEje.length && (W - x1) > 10) {
+      g.save(); g.beginPath(); g.rect(x1, 0, W - x1, y1); g.clip();
+      g.font = '800 9px ui-monospace, monospace'; g.textAlign = 'left';
+      conEje.forEach((d) => d._ejeTPSL.forEach(([lab, pr, yy, col]) => {
+        g.fillStyle = col; redondeado(g, x1 + 2, yy - 8, mDer, 16, 4); g.fill();
+        g.fillStyle = '#0b0e12'; g.fillText(`${lab} ${fmt(pr)}`, x1 + 5, yy + 3);
+      }));
+      g.restore();
+    }
+  }
   g.textAlign = 'left';
 }
 
