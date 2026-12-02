@@ -5,7 +5,7 @@
 
 import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=4';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 

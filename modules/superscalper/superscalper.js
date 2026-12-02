@@ -21,10 +21,10 @@
 
    Datos: solo Binance SPOT (klines OHLCV + stream), regla de CLAUDE.md. Default 1H. */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=20';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=21';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=1';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=3';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=4';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=8';
 
 const WEB = 'decfreedom.com';

@@ -15,7 +15,7 @@
 import { estilos } from './estilos.js?v=12';
 import * as D from './datos.js?v=2';
 import * as M from './motor.js?v=6';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=21';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=22';
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
