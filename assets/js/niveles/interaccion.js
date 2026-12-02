@@ -105,6 +105,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     /* [FIX] El botón Eliminar solo cuando hay un dibujo SELECCIONADO. Antes
        salía siempre: con una herramienta recién elegida y nada dibujado, el
        botón no hacía nada y la barra parecía rota. */
+    // Duplicar (global, para CUALQUIER herramienta dibujada): deja una copia desplazada, no encima.
+    if (objSel()) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-dup" data-a="dup" title="Duplicate"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>`;
     if (objSel()) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-del" data-a="del" title="Delete"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
     topbar.innerHTML = h; topbar.style.display = 'flex';
   };
@@ -245,6 +247,21 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (a === 'colorpop') { if (popActual === 'colorpop') { cerrarPopups(); return; } const s = objSel(); return (s && (s.tipo === 'poslarga' || s.tipo === 'poscorta')) || N.herr === 'poslarga' || N.herr === 'poscorta' ? colorPopPos(b) : colorPop(b); }
       if (a === 'fibpop') { if (popActual === 'fibpop') { cerrarPopups(); return; } return fibPop(b); }
       if (a === 'dash') return aplicar('punteado', !objEstilo().punteado);
+      if (a === 'dup') {
+        // Duplica la herramienta seleccionada dejando la copia DESPLAZADA (no encima): unas
+        // velas a la derecha y un poco abajo, y la deja seleccionada para seguir editandola.
+        if (N.sel >= 0 && N.dibujos[N.sel] && N.velas && N.velas.length > 1) {
+          const copia = JSON.parse(JSON.stringify(N.dibujos[N.sel]));
+          const barMs = (N.velas[1].t - N.velas[0].t) || 3600000, g = N._geo;
+          const dt = barMs * 4, dp = g ? (g.pMax - g.pMin) * 0.05 : 0;
+          if (copia.pts) copia.pts = copia.pts.map((pt) => ({ ...pt, t: pt.t + dt, p: (pt.p != null ? pt.p - dp : pt.p) }));
+          if (copia.pTarget != null) copia.pTarget -= dp;
+          if (copia.pStop != null) copia.pStop -= dp;
+          N.dibujos.push(copia); N.sel = N.dibujos.length - 1;
+          guardarDib(); cerrarPopups(); construirTopbar(); dibujar();
+        }
+        return;
+      }
       if (a === 'del') {
         const tipoDel = (N.sel >= 0 && N.dibujos[N.sel]) ? N.dibujos[N.sel].tipo : N.herr;
         if (N.sel >= 0) { N.dibujos.splice(N.sel, 1); N.sel = -1; }
