@@ -5,9 +5,24 @@
 
 import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=5';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=6';
 
 const $ = (id) => document.getElementById(id);
+
+/* Copia un precio al portapapeles y muestra un aviso breve "Copied" junto al cursor.
+   Lo usan los botones de copiar de las etiquetas de posicion (TP/EN/SL), en todas las graficas. */
+function copiarPrecio(txt, cx, cy) {
+  let ok = false;
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(String(txt)); ok = true; } } catch (_) {}
+  if (!ok) { try { const ta = document.createElement('textarea'); ta.value = String(txt); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } catch (_) {} }
+  try {
+    const t = document.createElement('div'); t.textContent = 'Copied ' + txt;
+    Object.assign(t.style, { position: 'fixed', left: (cx + 12) + 'px', top: (cy - 12) + 'px', zIndex: '999999', background: 'rgba(11,15,22,.96)', color: '#eaecef', font: '700 11px ui-monospace, monospace', padding: '5px 9px', borderRadius: '7px', border: '1px solid #2b3139', pointerEvents: 'none', transition: 'opacity .35s ease', opacity: '1', boxShadow: '0 6px 18px rgba(0,0,0,.5)' });
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; }, 650);
+    setTimeout(() => { t.remove(); }, 1050);
+  } catch (_) {}
+}
 
 export function gestos(cv, dibujar, burbujas, guardarDib) {
   /* [CORREGIDO] El arrastre iba en cámara lenta porque redibujaba
@@ -591,6 +606,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (e.button !== 0) return;   // el clic derecho es para el menú de operar (orden.js)
     const r = cv.getBoundingClientRect();
     const lx = e.clientX - r.left, ly = e.clientY - r.top;
+    // Boton de COPIAR precio de una posicion (TP/EN/SL): tiene prioridad y NO inicia un dibujo.
+    if (N._copyHits && N._copyHits.length) { const hc = N._copyHits.find((h) => lx >= h.x && lx <= h.x + h.w && ly >= h.y && ly <= h.y + h.h); if (hc) { e.preventDefault(); e.stopPropagation(); copiarPrecio(hc.p, e.clientX, e.clientY); return; } }
     // Colapsar / desplegar el panel de Marea (cápsula)
     // Colapsar / desplegar el panel de Marea (cápsula o tachuela)
     if (N.marea && N.verMarea) {
