@@ -666,7 +666,7 @@ function wireDrag() {
   /* La capa fx deja pasar TODO a la gráfica (pan, zoom, arrastre de ejes,
      crosshair y clic). Solo "despierta" (pointer-events:auto) sobre un tirador. */
   host.addEventListener('mousemove', (e) => {
-    const cvEl = $('td-cv'); if (cvEl) { const rc = cvEl.getBoundingClientRect(); S._cursor = { x: e.clientX - rc.left, y: e.clientY - rc.top }; dibujarCruzTD(); }
+    const cvEl = $('td-cv'); if (cvEl) { const rc = cvEl.getBoundingClientRect(); const lx = e.clientX - rc.left, ly = e.clientY - rc.top; S._cursor = { x: lx, y: ly }; dibujarCruzTD(); let pw = 64, th = 28; try { pw = S.chart.priceScale('right').width() || 64; } catch (_) {} try { th = S.chart.timeScale().height() || 28; } catch (_) {} host.style.cursor = (lx > rc.width - pw) ? 'ns-resize' : (ly > rc.height - th ? 'ew-resize' : 'crosshair'); }   // cursor TradingView: cruz en el plot, flecha ↕ en eje precios, ↔ en eje fechas
     if (S.drag) return;
     const h = handleEn(e);
     fx.style.pointerEvents = h ? 'auto' : 'none';
