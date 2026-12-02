@@ -127,7 +127,7 @@ const V = {
   /* Tachuelas de zonas de alta liquidez (banda del perfil) */
   tachuelas: [],           // hitboxes recalculados en cada dibujo
   tachAbierta: null,       // índice de la tachuela desplegada, o null
-  libro: [],               // MUROS REALES del libro de ordenes (depth): no dependen de la temporalidad
+  perfil: [],              // perfil de volumen de lo visible (compra/venta), para las etiquetas
   tachCerrar: null,        // hitbox de la X de la tarjeta abierta
   tachPanel: null,         // hitbox de la tarjeta abierta (para consumir clics)
 
@@ -521,7 +521,7 @@ function conectarStreamLq() {
 function lqDibujarVivo() { if (_lqDrawPend) return; _lqDrawPend = true; requestAnimationFrame(() => { _lqDrawPend = false; try { dibujar(); } catch (_) {} }); }
 function onKlineLq(k) {
   if (!k || !V.velas || !V.velas.length || V.arrastrando || !V.mapa) return;
-  const c = { t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v };
+  const c = { t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, vb: +k.V };   // k.V = volumen taker buy en vivo
   if (!(c.c > 0)) return;
   const last = V.velas[V.velas.length - 1];
   let nueva = false;
@@ -617,62 +617,78 @@ async function traerVelas(simbolo, tf, n = 300) {
   return j.map((x) => ({
     t: Math.floor(x[0] / 1000),
     o: Number(x[1]), h: Number(x[2]), l: Number(x[3]), c: Number(x[4]),
-    v: Number(x[5])
+    v: Number(x[5]),
+    vb: Number(x[9])            // volumen TAKER BUY (compra real); venta = v - vb
   }));
 }
 
 /* ══════════════════════════════════════════════════════════════
-   LIBRO DE ORDENES REAL (depth) — la liquidez de verdad
+   PERFIL DE VOLUMEN REAL — cuanto se negocio de verdad en cada nivel
 
-   Las tachuelas de la derecha salian de la estimacion por velas, que
-   cambia con la temporalidad (mismas velas distintas => mismo nivel
-   mostraba $10M, luego $500K: parecia aleatorio). El dato REAL y que NO
-   depende de la TF es el LIBRO DE ORDENES de Binance (endpoint /depth,
-   del espejo data-api.binance.vision, spot, sin geobloqueo): las ordenes
-   limite que los market makers tienen puestas ahi AHORA.
-
-   El libro se guarda como un HISTOGRAMA fino de precio (cubos ~0.05%), con
-   el USD en ordenes de compra (bid) y de venta (ask) por cubo. Despues, para
-   cada NIVEL ROJO del mapa, se suma el USD del libro dentro de su rango:
-   ese es el dinero real en ordenes limite esperando en ese nivel. bids =
-   compras por DEBAJO (soporte); asks = ventas por ENCIMA (resistencia).
-   Es publico y real; no se inventa nada, y NO depende de la temporalidad.
+   Dato REAL y verificable (no una estimacion que cambie al azar): el VOLUMEN
+   negociado por las velas EN VISTA, por nivel de precio, partido en COMPRA
+   (taker buy = vb) y VENTA (v - vb). Las etiquetas salen en los niveles con
+   mas volumen de lo que haya a la vista, por eso aparecen en CUALQUIER zoom y
+   temporalidad (1m incluido) y no solo en zonas rojas. El mapa de calor NO se
+   toca: esto solo alimenta las etiquetas de la derecha.
    ══════════════════════════════════════════════════════════════ */
-function histogramaLibro(bids, asks) {
-  if (!bids.length || !asks.length) return [];
-  const mid = (bids[0][0] + asks[0][0]) / 2;
-  if (!(mid > 0)) return [];
-  const w = Math.max(mid * 0.0005, 1e-9);                 // cubos finos ~0.05%
+function perfilVolumen(velas, i0, i1, px) {
+  const ref = px || (velas.length ? velas[velas.length - 1].c : 1);
+  const w = Math.max(ref * 0.0009, 1e-9);                  // cubos ~0.09%
   const H = new Map();
-  const meter = (arr, campo) => arr.forEach(([p, q]) => {
-    if (!(p > 0) || !(q > 0)) return;
-    const k = Math.round(p / w), c = H.get(k) || { p: k * w, bid: 0, ask: 0 };
-    c[campo] += p * q; H.set(k, c);
-  });
-  meter(bids, 'bid'); meter(asks, 'ask');
-  return [...H.values()].sort((a, b) => a.p - b.p);        // ordenado por precio
+  const lo0 = Math.max(0, i0 | 0), hi0 = Math.min(velas.length - 1, i1 | 0);
+  for (let i = lo0; i <= hi0; i++) {
+    const c = velas[i], v = c.v || 0; if (!(v > 0)) continue;
+    const buy = Math.max(0, Math.min(v, (c.vb != null ? c.vb : v * 0.5))), sell = Math.max(0, v - buy);
+    const lo = Math.min(c.l, c.o, c.c), hi = Math.max(c.h, c.o, c.c);
+    const k0 = Math.floor(lo / w), k1 = Math.floor(hi / w), n = Math.max(1, k1 - k0 + 1);
+    const bb = buy / n, ss = sell / n;
+    for (let k = k0; k <= k1; k++) { const cur = H.get(k) || { p: (k + 0.5) * w, buy: 0, sell: 0 }; cur.buy += bb; cur.sell += ss; H.set(k, cur); }
+  }
+  return [...H.values()].sort((a, b) => a.p - b.p);
 }
 
-/* USD en ordenes limite (compra/venta) dentro de un rango de precio, leido del histograma del libro. */
-function usdLibroEnRango(pLow, pHigh) {
-  let bid = 0, ask = 0;
-  const L = V.libro || [];
-  for (let i = 0; i < L.length; i++) { const c = L[i]; if (c.p < pLow) continue; if (c.p > pHigh) break; bid += c.bid; ask += c.ask; }
-  return { bid, ask };
+/* VOLUMEN real (compra/venta) dentro de un rango de precio, leido del perfil. */
+function volEnRango(perfil, pLow, pHigh) {
+  let buy = 0, sell = 0;
+  for (let i = 0; i < perfil.length; i++) { const c = perfil[i]; if (c.p < pLow) continue; if (c.p > pHigh) break; buy += c.buy; sell += c.sell; }
+  return { buy, sell };
 }
 
-let _libroTimer = null;
-async function cargarLibro(simbolo, id) {
-  try {
-    const r = await fetch(`https://api.binance.com/api/v3/depth?symbol=${simbolo}&limit=5000`);
-    if (!r.ok) return;
-    const j = await r.json();
-    if (id != null && id !== _cargaId) return;             // llego tarde: otra moneda/TF
-    const bids = (j.bids || []).map((b) => [Number(b[0]), Number(b[1])]).filter((b) => b[0] > 0 && b[1] > 0);
-    const asks = (j.asks || []).map((a) => [Number(a[0]), Number(a[1])]).filter((a) => a[0] > 0 && a[1] > 0);
-    const hist = histogramaLibro(bids, asks);
-    if (hist.length) { V.libro = hist; try { dibujar(); } catch (_) {} }   // solo si trajo algo: si falla, se queda el ultimo bueno
-  } catch (_) {}
+/* ZONAS de etiqueta: se posan sobre los PICOS DE INTENSIDAD del mapa (las lineas ROJAS y tambien
+   las medias/debiles), que es lo que el usuario ve. Se ordenan por fuerza (las rojas primero) y se
+   eligen con SEPARACION EN PANTALLA (minPx) para que NO se encimen. Por eso, al hacer zoom caben mas
+   (aparecen las que de lejos se tapaban) y al alejar quedan menos y mas grandes. A cada zona se le
+   pega su VOLUMEN REAL del perfil (venta si esta encima del precio, compra si esta debajo). El mapa
+   de calor NO se toca: solo se LEE su intensidad para saber donde estan las lineas. */
+function zonasEtiquetas(mapa, perfil, px, Y, y1, maxN) {
+  if (!mapa || !mapa.velas || !mapa.velas.length) return [];
+  const col = columnaDe(mapa, mapa.velas.length - 1);      // intensidad actual del heatmap (las lineas rojas)
+  const yMin = mapa.yMin, aF = mapa.alturaFila;
+  let mx = 0; for (let f = 0; f < FILAS; f++) if (col[f] > mx) mx = col[f];
+  if (!(mx > 0)) return [];
+  // candidatos = picos de intensidad (lineas rojas + medias/debiles), con su VOLUMEN REAL del perfil
+  const cand = []; let maxVol = 0;
+  for (let f = 1; f < FILAS - 1; f++) {
+    if (col[f] >= col[f - 1] && col[f] >= col[f + 1] && col[f] > mx * 0.04) {
+      const precio = yMin + (f + 0.5) * aF, r = volEnRango(perfil, precio - aF * 2.5, precio + aF * 2.5), vol = r.buy + r.sell;
+      cand.push({ precio, fuerza: col[f], buy: r.buy, sell: r.sell, vol });
+      if (vol > maxVol) maxVol = vol;
+    }
+  }
+  if (!(maxVol > 0)) return [];
+  cand.sort((a, b) => b.fuerza - a.fuerza);                // las lineas mas rojas primero
+  const sel = [], minPx = 32, minVol = maxVol * 0.05;      // sin volumen real -> NO etiqueta (nada de "0")
+  for (const p of cand) {
+    if (p.vol < minVol) continue;
+    const yN = Y(p.precio); if (yN < 10 || yN > y1 - 10) continue;        // solo lo visible
+    if (sel.some((s) => Math.abs(Y(s.precio) - yN) < minPx)) continue;    // separacion en pantalla: no encimar
+    p.pLow = p.precio - aF * 2.5; p.pHigh = p.precio + aF * 2.5;
+    p.lado = p.precio >= px ? 'venta' : 'compra'; p.rel = p.fuerza / mx;
+    sel.push(p);
+    if (sel.length >= maxN) break;
+  }
+  return sel.sort((a, b) => a.precio - b.precio);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -959,7 +975,7 @@ export async function abrirPools() {
 
   const cerrar = () => {
     cerrarMenus();
-    clearInterval(_vivo); clearInterval(_vivoPx); clearInterval(_libroTimer);
+    clearInterval(_vivo); clearInterval(_vivoPx); clearInterval(_tachAnim);
     if (_lqStream) { try { _lqStream.cerrar(); } catch (_) {} _lqStream = null; _lqStreamKey = ''; }   // cierra el WebSocket de velas en vivo
     const e = $('lq-overlay'); if (e) e.remove();
     /* Al cerrar se vuelve a la portada de Liquidity, no se sale. */
@@ -1093,7 +1109,7 @@ async function pintar() {
      V.mapa se quedaba con los datos de la temporalidad anterior y el
      dibujo mezclaba las dos: el mapa desaparecía y solo quedaba la
      gráfica, que es justo lo que viste. */
-  clearInterval(_vivo); clearInterval(_libroTimer);
+  clearInterval(_vivo);
   V.mapa = null;
   V.velas = [];
   caja.innerHTML = `<div class="lq-cargando">Calculating liquidity zones…</div>`;
@@ -1128,12 +1144,6 @@ async function pintar() {
     if (!mapa) throw new Error('pocos datos');
     if (miId !== _cargaId) return;
     V.mapa = mapa;
-
-    // LIBRO DE ORDENES REAL para las tachuelas (no depende de la TF). Primera carga + refresco.
-    V.libro = [];
-    cargarLibro(par.s, miId);
-    clearInterval(_libroTimer);
-    _libroTimer = setInterval(() => { if (miId === _cargaId) cargarLibro(par.s, miId); else clearInterval(_libroTimer); }, 15000);
 
     encuadrar();
     arrancarVivo();
@@ -1675,21 +1685,12 @@ function dibujar() {
      ══════════════════════════════════════════════════════════════ */
   V.tachuelas = [];
   V.tachCerrar = null; V.tachPanel = null;
-  /* DATO REAL en las etiquetas, SIN moverlas: las tachuelas se quedan en los NIVELES ROJOS de
-     reaccion del mapa (lo importante, ya bien separados). Solo se rellena su numero con el LIBRO
-     DE ORDENES real: cuanto dinero en ordenes limite hay de verdad dentro del rango de ese nivel
-     rojo (no depende de la temporalidad). Debajo del precio = compras (bids); encima = ventas (asks).
-     El mapa de calor NO se toca. */
-  if (V.libro && V.libro.length && zonasLiq.length) {
-    const px = V.velas.length ? V.velas[V.velas.length - 1].c : 0;
-    zonasLiq.forEach((z) => {
-      const ob = usdLibroEnRango(z.pLow, z.pHigh);
-      z.capital = (z.precio < px) ? ob.bid : ob.ask;
-      z.libro = true;
-    });
-  }
-  /* Las tachuelas se ESCONDEN cuando el perfil de volumen está activo
-     (comparten la misma banda derecha) y reaparecen al apagarlo. */
+  /* Las etiquetas salen en los NIVELES CON MAS VOLUMEN de lo VISIBLE (perfil de volumen REAL,
+     compra/venta), no solo en zonas rojas. Asi aparecen en cualquier zoom y temporalidad (1m
+     incluido), siempre con el volumen que de verdad se negocio ahi. El mapa de calor NO se toca. */
+  const pxAhora = ult.c;
+  const perfilV = perfilVolumen(vis, 0, vis.length - 1, pxAhora);
+  zonasLiq = zonasEtiquetas(V.mapa, perfilV, pxAhora, Y, y1, 9);
   if (zonasLiq.length && !V.verPerfil) {
     const fmtVol = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B'
       : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M'
@@ -1697,74 +1698,54 @@ function dibujar() {
     const precioAhora = ult.c;
     let carta = null;   // la tarjeta abierta se dibuja al final, encima de todo
 
+    const _now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
     zonasLiq.forEach((z, idx) => {
       const yN = Y(z.precio);
       if (yN < 8 || yN > y1 - 10) return;
-      // volumen REAL negociado dentro de la zona, partido compra/venta
-      let volC = 0, volV = 0;
-      for (const v of vis) {
-        if (v.h >= z.pLow && v.l <= z.pHigh) { if (v.c >= v.o) volC += v.v; else volV += v.v; }
-      }
-
-      /* Color por posición: las de DEBAJO del precio (soportes) en VERDE,
-         las de ENCIMA (resistencias) en ROJO. Colores vivos. */
-      const alcista = z.precio < precioAhora;
+      const volC = z.buy || 0, volV = z.sell || 0;           // compra/venta REAL del perfil de volumen
+      const dom = (z.lado === 'venta') ? volV : volC;    // venta arriba, compra abajo
+      /* Debajo del precio = soporte (compra, VERDE); encima = resistencia (venta, ROJO). */
+      const alcista = z.lado === 'compra';
+      const pal = alcista ? TORNA_VERDE : TORNA_ROJO;
       const col = alcista ? '#2ee86a' : '#ff3b52';
       const cRGB = alcista ? '46,232,106' : '255,59,82';
 
-      const w = 84, h = 20, r = 7;
-      // Pegadas al ÁREA que señalan (lado izq. de la banda). Ya NO llevan
-      // guía punteada ni flecha.
+      g.font = 'bold 9.5px ui-monospace,monospace';
+      const pTxt = fmt(z.precio), vTxt = fmtVol(dom);
+      const pW = g.measureText(pTxt).width, vW = g.measureText(vTxt).width;
+      const h = 21, r = 7, padL = 19, gap = 8, padR = 19;
+      const w = Math.min(x1 - 10, padL + pW + gap + vW + padR);
       const x = Math.max(6, Math.min(x1 - w - 4, xVelas + 8));
       const y = Math.max(4, Math.min(y1 - h - 6, yN - h / 2));
 
-      // cuerpo redondeado, fondo oscuro
-      g.fillStyle = 'rgba(13,17,24,.94)';
-      redondeadoLq(g, x, y, w, h, r); g.fill();
+      // cuerpo oscuro con SOMBRA NEGRA (relieve 3D), sin brillo de color
+      g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
+      g.fillStyle = 'rgba(12,16,23,.96)'; redondeadoLq(g, x, y, w, h, r); g.fill(); g.restore();
+      // borde TORNASOL (gradiente que cicla y se desplaza lento, sin parpadeo)
+      g.save(); redondeadoLq(g, x + 1, y + 1, w - 2, h - 2, r - 1);
+      g.strokeStyle = gradTornaLq(g, x, y, x + w, y + h, pal, _now / 3400); g.lineWidth = 1.5; g.stroke(); g.restore();
 
-      /* RESPLANDOR INTERNO (hacia adentro, no hacia afuera): un trazo
-         grueso del color, recortado al cuerpo, deja un halo suave pegado
-         al borde por dentro. Nada de brillos hacia fuera. */
-      g.save();
-      redondeadoLq(g, x, y, w, h, r); g.clip();
-      g.strokeStyle = `rgba(${cRGB},.5)`; g.lineWidth = 6;
-      g.shadowColor = `rgba(${cRGB},.75)`; g.shadowBlur = 6;
-      redondeadoLq(g, x, y, w, h, r); g.stroke();
-      g.restore();
+      // puntico del color
+      g.fillStyle = col; g.beginPath(); g.arc(x + 11, y + h / 2, 2.8, 0, Math.PI * 2); g.fill();
+      // precio + volumen (el volumen en color, para que se vea)
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillStyle = '#eef1f4'; g.fillText(pTxt, x + padL, y + h / 2 + 3.3);
+      g.fillStyle = col; g.fillText(vTxt, x + padL + pW + gap, y + h / 2 + 3.3);
 
-      // borde nítido encima
-      g.strokeStyle = col; g.lineWidth = 1.4;
-      redondeadoLq(g, x, y, w, h, r); g.stroke();
-
-      // puntico latente (dot + anillo) del color de la tachuela
-      const dx = x + 12, dy = y + h / 2;
-      g.fillStyle = col; g.beginPath(); g.arc(dx, dy, 2.8, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = `rgba(${cRGB},.5)`; g.lineWidth = 1.3;
-      g.beginPath(); g.arc(dx, dy, 5.6, 0, Math.PI * 2); g.stroke();
-
-      // precio
-      g.fillStyle = '#eef1f4'; g.font = 'bold 9.5px ui-monospace,monospace'; g.textAlign = 'left';
-      g.fillText(fmt(z.precio), x + 22, y + h / 2 + 3.3);
-
-      // chevron desplegable, del MISMO color de la tachuela
-      const abierta = V.tachAbierta === idx;
-      const cx = x + w - 11, cy = y + h / 2;
-      g.strokeStyle = col; g.lineWidth = 1.7; g.lineCap = 'round';
-      g.beginPath();
+      // chevron desplegable
+      const abierta = V.tachAbierta === idx, cx = x + w - 11, cy = y + h / 2;
+      g.strokeStyle = col; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath();
       if (abierta) { g.moveTo(cx - 3.5, cy + 2); g.lineTo(cx, cy - 2); g.lineTo(cx + 3.5, cy + 2); }
       else { g.moveTo(cx - 3.5, cy - 2); g.lineTo(cx, cy + 2); g.lineTo(cx + 3.5, cy - 2); }
       g.stroke(); g.lineCap = 'butt';
 
       V.tachuelas.push({ x, y, w, h, idx });
-
-      // Si está abierta, guardamos sus datos para pintarla AL FINAL (así la
-      // tarjeta queda por encima de las demás tachuelas, no debajo).
-      if (abierta) carta = { z, idx, alcista, col, cRGB, volC, volV, x, y, h };
+      if (abierta) carta = { z, idx, alcista, col, cRGB, pal, volC, volV, x, y, h };
     });
 
     // ── TARJETA DESPLEGABLE (encima de todo) ──
     if (carta) {
-      const { z, alcista, col, cRGB, volC, volV } = carta;
+      const { z, alcista, col, cRGB, pal, volC, volV } = carta;
       const fmtV = fmtVol;
       const volT = volC + volV || 1;
       const pctC = Math.round((volC / volT) * 100);
@@ -1773,7 +1754,7 @@ function dibujar() {
       const signo = dist >= 0 ? '+' : '';
 
       const pw = Math.min(236, x1 - 12);
-      const ph = 226;   // +38: capital estimado + veces defendida
+      const ph = 190;   // número grande de volumen + barra compra/venta + lectura
       const px = Math.max(6, Math.min(x1 - pw - 6, carta.x));
       let py = carta.y + carta.h + 8;
       if (py + ph > y1 - 4) py = Math.max(4, carta.y - ph - 8);
@@ -1801,125 +1782,59 @@ function dibujar() {
       const tx = px + 13;
       g.textAlign = 'left';
       g.fillStyle = col; g.font = 'bold 10.5px ui-monospace,monospace';
-      g.fillText(alcista ? '\u25b2 SUPPORT \u00b7 DEMAND'
-                         : '\u25bc RESISTANCE \u00b7 SUPPLY', tx, py + 18);
+      g.fillText(alcista ? '\u25b2 SUPPORT \u00b7 DEMAND' : '\u25bc RESISTANCE \u00b7 SUPPLY', tx, py + 18);
 
-      // ── PRECIO (hero) + píldora de distancia al precio actual ──
-      g.fillStyle = '#f2f5f8'; g.font = 'bold 16px ui-monospace,monospace';
-      g.fillText(fmt(z.precio), tx, py + hb + 22);
+      // PRECIO + pildora de distancia
+      g.fillStyle = '#f2f5f8'; g.font = 'bold 14px ui-monospace,monospace';
+      g.fillText(fmt(z.precio), tx, py + hb + 19);
       g.font = 'bold 9px ui-monospace,monospace';
       const dtxt = signo + dist.toFixed(2) + '%';
       const dpw = g.measureText(dtxt).width + 16;
-      const dpx = px + pw - dpw - 12, dpy = py + hb + 8;
+      const dpx = px + pw - dpw - 12, dpy = py + hb + 6;
       g.fillStyle = `rgba(${cRGB},.16)`; redondeadoLq(g, dpx, dpy, dpw, 17, 8); g.fill();
       g.strokeStyle = `rgba(${cRGB},.5)`; g.lineWidth = 1; redondeadoLq(g, dpx, dpy, dpw, 17, 8); g.stroke();
-      g.fillStyle = col; g.textAlign = 'center';
-      g.fillText(dtxt, dpx + dpw / 2, dpy + 12);
-      g.textAlign = 'left';
+      g.fillStyle = col; g.textAlign = 'center'; g.fillText(dtxt, dpx + dpw / 2, dpy + 12); g.textAlign = 'left';
 
-      // ── RANGO de la zona (izq) + medidor de FUERZA en puntos (der) ──
-      g.fillStyle = '#8b95a1'; g.font = '9px ui-monospace,monospace'; g.textAlign = 'left';
-      const rango = (z.pLow && z.pHigh && Math.abs(z.pHigh - z.pLow) > 1e-9)
-        ? 'Zone ' + fmt(z.pLow) + '\u2013' + fmt(z.pHigh)
-        : 'Liquidity wall';
-      g.fillText(rango, tx, py + hb + 40);
-      const nf = Math.max(1, Math.min(5, z.filas || 1));   // fuerza = nº de muros (1..5)
-      const dgap = 7, dr = 2.3, dyC = py + hb + 37, dxEnd = px + pw - 14;
-      for (let i = 0; i < 5; i++) {
-        g.beginPath(); g.arc(dxEnd - (4 - i) * dgap, dyC, dr, 0, Math.PI * 2);
-        g.fillStyle = i < nf ? col : 'rgba(255,255,255,.18)'; g.fill();
-      }
+      // RANGO + fuerza por VOLUMEN (puntos)
+      g.fillStyle = '#8b95a1'; g.font = '9px ui-monospace,monospace';
+      g.fillText('Zone ' + fmt(z.pLow) + '\u2013' + fmt(z.pHigh), tx, py + hb + 37);
+      const nf = Math.max(1, Math.min(5, Math.round(1 + 4 * (z.rel || 0))));
+      const dgap = 7, dr = 2.3, dyC = py + hb + 34, dxEnd = px + pw - 14;
+      for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(dxEnd - (4 - i) * dgap, dyC, dr, 0, Math.PI * 2); g.fillStyle = i < nf ? col : 'rgba(255,255,255,.18)'; g.fill(); }
 
-      // ── QUÉ ES (lógica correcta: encima=venta/oferta, debajo=compra/demanda) ──
-      g.fillStyle = '#c8d0d8'; g.font = '9.5px ui-monospace,monospace';
-      if (alcista) {
-        g.fillText('Buying stacked BELOW price.', tx, py + hb + 58);
-        g.fillText('Floor that holds up the drops.', tx, py + hb + 71);
-      } else {
-        g.fillText('Accumulated selling ABOVE the price.', tx, py + hb + 58);
-        g.fillText('Ceiling that stops the rises.', tx, py + hb + 71);
-      }
+      // NUMERO GRANDE: el volumen que manda (compra en soporte, venta en resistencia).
+      // Latido suave (sin parpadeo) para que se vea vivo; color moderado + sombra negra 3D.
+      const heroVol = alcista ? volC : volV;
+      const pulso = 0.9 + 0.1 * (0.5 + 0.5 * Math.sin(_now / 700));
+      g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
+      g.fillStyle = col; g.globalAlpha = pulso; g.font = 'bold 26px ui-monospace,monospace'; g.textAlign = 'left';
+      g.fillText(fmtV(heroVol), tx, py + hb + 72); g.restore();
+      g.fillStyle = '#9aa4af'; g.font = '9px ui-monospace,monospace'; g.textAlign = 'left';
+      g.fillText(alcista ? 'buy volume traded at this level' : 'sell volume traded at this level', tx, py + hb + 88);
 
-      // ── FLUJO en la zona, con % (velas verdes vs rojas que pasaron por ella).
-      //    Si la zona NO tuvo actividad (volC=volV=0) no inventamos nada: barra
-      //    neutra y aviso honesto, en vez de pintarla toda roja. ──
-      const sinFlujo = (volC + volV) <= 0;
-      g.fillStyle = '#8b95a1'; g.font = '8.5px ui-monospace,monospace'; g.textAlign = 'left';
-      g.fillText('Flow in the zone', tx, py + hb + 90);
-      if (!sinFlujo) { g.textAlign = 'right'; g.fillText('Total ' + fmtV(volT), px + pw - 13, py + hb + 90); g.textAlign = 'left'; }
-      const bx = tx, by = py + hb + 96, bw = pw - 26, bh = 10;
+      // BARRA compra vs venta (REAL, se llena de verdad con taker buy/sell)
+      const bx = tx, by = py + hb + 100, bw = pw - 26, bh = 11;
       g.save(); redondeadoLq(g, bx, by, bw, bh, 5); g.clip();
-      if (sinFlujo) {
-        g.fillStyle = 'rgba(232,184,75,.28)'; g.fillRect(bx, by, bw, bh);
-      } else {
-        const wc = Math.max(0, Math.min(bw, bw * (volC / volT)));
-        g.fillStyle = 'rgba(46,232,106,.95)'; g.fillRect(bx, by, wc, bh);
-        g.fillStyle = 'rgba(255,70,90,.95)'; g.fillRect(bx + wc, by, bw - wc, bh);
-      }
+      const wc = Math.max(0, Math.min(bw, bw * (volC / volT)));
+      g.fillStyle = 'rgba(46,232,106,.95)'; g.fillRect(bx, by, wc, bh);
+      g.fillStyle = 'rgba(255,70,90,.95)'; g.fillRect(bx + wc, by, bw - wc, bh);
       g.restore();
       g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1; redondeadoLq(g, bx, by, bw, bh, 5); g.stroke();
-      if (sinFlujo) {
-        g.fillStyle = '#8b95a1'; g.font = '8.5px ui-monospace,monospace'; g.textAlign = 'center';
-        g.fillText('Resting liquidity, not yet swept', bx + bw / 2, by + bh + 13);
-        g.textAlign = 'left';
-      } else {
-        g.font = 'bold 8.5px ui-monospace,monospace';
-        g.fillStyle = '#2ee86a'; g.textAlign = 'left';
-        g.fillText('\u25b2 ' + fmtV(volC) + '  ' + pctC + '%', bx, by + bh + 13);
-        g.fillStyle = '#ff6b7a'; g.textAlign = 'right';
-        g.fillText(pctV + '%  ' + fmtV(volV) + ' \u25bc', bx + bw, by + bh + 13);
-        g.textAlign = 'left';
-      }
+      g.font = 'bold 8.5px ui-monospace,monospace'; g.fillStyle = '#2ee86a'; g.textAlign = 'left';
+      g.fillText('\u25b2 BUY ' + fmtV(volC) + '  ' + pctC + '%', bx, by + bh + 13);
+      g.fillStyle = '#ff6b7a'; g.textAlign = 'right';
+      g.fillText(pctV + '%  ' + fmtV(volV) + ' SELL \u25bc', bx + bw, by + bh + 13);
+      g.textAlign = 'left';
 
-      /* ── LIQUIDACIONES QUE DESCANSAN AQUÍ + VECES DEFENDIDA (datos del mapa) ──
-         `capital`: suma, en la columna más reciente y sin multiplicadores, de los
-         dólares estimados de posiciones apalancadas cuyo nivel de liquidación cae
-         en esta zona (debajo del precio = largos; encima = cortos). `toques`: veces
-         que el precio tocó y rechazó este nivel según los pivotes estructurales. */
-      const yL = py + hb + 141;
-      g.fillStyle = '#8b95a1'; g.font = '8.5px ui-monospace,monospace'; g.textAlign = 'left';
-      // Del LIBRO real: ordenes limite en reposo (compra abajo / venta arriba). Sin libro: estimacion.
-      const etqCap = z.libro
-        ? (alcista ? 'Buy limit orders resting' : 'Sell limit orders resting')
-        : (alcista ? 'Longs liquidate here (est.)' : 'Shorts liquidate here (est.)');
-      g.fillText(etqCap, tx, yL);
-      // Honesto: si el libro real no tiene ordenes en ese rango (nivel lejos del precio), se dice,
-      // en vez de un "$0" que parezca placeholder.
-      const capTxt = z.libro
-        ? (z.capital > 0 ? '$' + fmtV(z.capital) : 'none in live book')
-        : '$' + fmtV(z.capital || 0);
-      g.fillStyle = z.libro && !(z.capital > 0) ? '#8b95a1' : '#f2f5f8';
-      g.font = 'bold 9.5px ui-monospace,monospace'; g.textAlign = 'right';
-      g.fillText(capTxt, px + pw - 13, yL);
-      g.textAlign = 'left'; g.fillStyle = (z.toques > 0) ? col : '#8b95a1'; g.font = 'bold 8.5px ui-monospace,monospace';
-      g.fillText(z.toques > 0 ? ('Rejected ' + z.toques + '× at this level') : 'Level not tested yet', tx, yL + 13);
-
-      /* ── CHIP de lectura. Correcta para SPOT (aquí no hay cortos): en una
-         resistencia, si predominó la COMPRA es que compraron caro y el precio
-         los dejó abajo → oferta al recuperar ("atrapados arriba"). En un
-         soporte, si predominó la VENTA pero el piso aguantó → esa venta fue
-         ABSORBIDA por la demanda (no "vendedor atrapado", que en spot no
-         existe). Sin dominio claro = zona en disputa. Sin flujo = solo un
-         nivel de liquidez. Nada de frases vacías. ── */
-      let dom;
-      if (sinFlujo) {
-        dom = [alcista ? 'Liquidity floor' : 'Liquidity ceiling', '232,184,75'];
-      } else if (!alcista) {                 // RESISTENCIA (techo · oferta)
-        dom = volV > volC * 1.25 ? ['Firm supply, solid ceiling', '255,107,122']
-            : volC > volV * 1.25 ? ['Buyers trapped above', '245,183,74']
-            : ['Ceiling in play', '196,204,212'];
-      } else {                               // SOPORTE (piso · demanda)
-        dom = volC > volV * 1.25 ? ['Firm demand, solid floor', '46,232,106']
-            : volV > volC * 1.25 ? ['Selling absorbed, floor tested', '245,183,74']
-            : ['Floor in play', '196,204,212'];
-      }
+      // CHIP de lectura (comercial, segun quien domina el volumen real)
+      let lect;
+      if (!alcista) lect = volV > volC * 1.25 ? ['Heavy selling here', '255,107,122'] : volC > volV * 1.25 ? ['Buyers active above', '245,183,74'] : ['Battle zone', '196,204,212'];
+      else lect = volC > volV * 1.25 ? ['Strong demand floor', '46,232,106'] : volV > volC * 1.25 ? ['Sellers testing floor', '245,183,74'] : ['Battle zone', '196,204,212'];
       const chy = py + ph - 26, chh = 18, chx = px + 10, chw = pw - 20;
-      g.fillStyle = `rgba(${dom[1]},.14)`; redondeadoLq(g, chx, chy, chw, chh, 7); g.fill();
-      g.strokeStyle = `rgba(${dom[1]},.42)`; g.lineWidth = 1; redondeadoLq(g, chx, chy, chw, chh, 7); g.stroke();
-      g.fillStyle = `rgb(${dom[1]})`;
-      g.beginPath(); g.arc(chx + 11, chy + chh / 2, 2.6, 0, Math.PI * 2); g.fill();
-      g.font = 'bold 9px ui-monospace,monospace'; g.textAlign = 'left';
-      g.fillText(dom[0], chx + 19, chy + chh / 2 + 3.2);
+      g.fillStyle = `rgba(${lect[1]},.14)`; redondeadoLq(g, chx, chy, chw, chh, 7); g.fill();
+      g.strokeStyle = `rgba(${lect[1]},.42)`; g.lineWidth = 1; redondeadoLq(g, chx, chy, chw, chh, 7); g.stroke();
+      g.fillStyle = `rgb(${lect[1]})`; g.beginPath(); g.arc(chx + 11, chy + chh / 2, 2.6, 0, Math.PI * 2); g.fill();
+      g.font = 'bold 9px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(lect[0], chx + 19, chy + chh / 2 + 3.2);
 
       g.restore();   // fin recorte
 
@@ -2672,20 +2587,43 @@ function redondeadoLq(g, x, y, w, h, r) {
   g.closePath();
 }
 
+/* ── TORNASOL de las etiquetas (como las H/L de Catalyst): un gradiente que cicla colores de la
+   misma familia y se desplaza LENTO (sin parpadeo). Rojo estilo YouTube para ventas, verde para
+   compras. Moderado, nada de neon agresivo; el 3D lo da una sombra NEGRA, no un brillo de color. */
+const TORNA_ROJO = ['#ff5b6e', '#ff3b52', '#ff6a5b', '#ff4d6e', '#e23b4e'];
+const TORNA_VERDE = ['#2ee86a', '#46e88a', '#7af0c0', '#3ee88a', '#15b84f'];
+function gradTornaLq(g, x0, y0, x1b, y1b, pal, off) {
+  let grad; try { grad = g.createLinearGradient(x0, y0, x1b, y1b); } catch (_) { return pal[0]; }
+  const N = pal.length, o = ((off % 1) + 1) % 1;
+  for (let s = 0; s <= 8; s++) { const p = s / 8, idx = ((Math.floor((p + o) * N) % N) + N) % N; grad.addColorStop(p, pal[idx]); }
+  return grad;
+}
+
 /* ¿El punto (px,py) cayó sobre una tachuela, su X de cierre o su
    tarjeta? Actúa en consecuencia y devuelve true si consumió el toque. */
+/* Mientras una tarjeta está abierta, redibuja suave (~11 fps) para que el tornasol y el latido del
+   número se vean VIVOS. Se apaga sola al cerrar o al salir. Nada pesado: reusa lqDibujarVivo (1/frame). */
+let _tachAnim = null;
+function animarTarjeta() {
+  clearInterval(_tachAnim); _tachAnim = null;
+  if (V.tachAbierta == null) return;
+  _tachAnim = setInterval(() => {
+    if (V.tachAbierta == null || !document.getElementById('lq-cv')) { clearInterval(_tachAnim); _tachAnim = null; return; }
+    lqDibujarVivo();
+  }, 90);
+}
 function clicTachuela(px, py) {
   const dentro = (b) => b && px >= b.x - 4 && px <= b.x + b.w + 4 && py >= b.y - 4 && py <= b.y + b.h + 4;
   // 1) la X cierra la tarjeta
-  if (dentro(V.tachCerrar)) { V.tachAbierta = null; dibujar(); return true; }
+  if (dentro(V.tachCerrar)) { V.tachAbierta = null; animarTarjeta(); dibujar(); return true; }
   // 2) tocar dentro de la tarjeta no hace nada (no arrastra ni cierra)
   if (dentro(V.tachPanel)) return true;
   // 3) tocar una tachuela abre/cierra su tarjeta
   for (const b of (V.tachuelas || [])) {
-    if (dentro(b)) { V.tachAbierta = (V.tachAbierta === b.idx) ? null : b.idx; dibujar(); return true; }
+    if (dentro(b)) { V.tachAbierta = (V.tachAbierta === b.idx) ? null : b.idx; animarTarjeta(); dibujar(); return true; }
   }
   // 4) tocar fuera cierra cualquier tarjeta abierta
-  if (V.tachAbierta != null) { V.tachAbierta = null; dibujar(); }
+  if (V.tachAbierta != null) { V.tachAbierta = null; animarTarjeta(); dibujar(); }
   return false;
 }
 
