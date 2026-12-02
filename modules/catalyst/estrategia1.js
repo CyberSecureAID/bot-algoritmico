@@ -142,11 +142,13 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
   // GARANTIA ANTI-CRUCE: la linea de tendencia NUNCA atraviesa las velas (soporte por debajo /
   // resistencia por encima). Antes, sobre estructura no limpia, el casco corto trazaba una diagonal
   // empinada que cortaba toda la estructura: eso se acabo.
-  if (L) L = bordear(v, L);
+  // La linea de pivotes cripto (_bordeada) ya descansa sobre 3+ pivotes con su tolerancia: NO se
+  // re-borda estricto (despejar cada wick la colapsaria) ni se cambia por una regresion.
+  if (L && !L._bordeada) L = bordear(v, L);
   // SIEMPRE hay tendencia (lateral, alcista o bajista). Si ninguna deteccion cuajo, O si la que
   // salio es DEGENERADA (la diagonal fea clavada en una esquina), se traza una regresion bordeada
   // en el sentido dominante: una linea limpia que recorre toda la estructura.
-  if (!L || lineaDegenerada(v, L)) {
+  if (!L || (!L._bordeada && lineaDegenerada(v, L))) {
     const dom = tendenciaDominante(v), WIN = Math.min(v.length, 170);
     const g = lineaRegresion(v, dom, WIN) || lineaRegresion(v, dom === 'alcista' ? 'bajista' : 'alcista', WIN);
     const gb = g ? (bordear(v, g) || g) : null;

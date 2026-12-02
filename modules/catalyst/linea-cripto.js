@@ -43,6 +43,71 @@ function anclarAtrasC(v, L, atr) {
   return mejor < 0 ? L : { ...L, pts: [{ i: mejor, p: val(mejor) }, ...L.pts] };
 }
 
+/* ── LINEA POR PIVOTES (bordeado tipo "casco"): conocida la DIRECCION, se reconstruye la
+   geometria apoyandola en los PIVOTES DE SWING de ese sentido (minimos para soporte alcista,
+   maximos para resistencia bajista). Se elige el par de pivotes cuya recta deja a TODOS los
+   demas del lado correcto (soporte por debajo, resistencia por encima) y TOCA la mayor cantidad,
+   prefiriendo el tramo mas ancho. Asi la linea descansa sobre 3-4 pivotes repartidos y por
+   construccion NUNCA es una secante que corta la estructura ni un tramo corto pegado al precio.
+   Devuelve {tipo,m,b,pts} o null si no hay un apoyo de pivotes decente (entonces manda el camino
+   anterior). */
+function lineaPorPivotes(v, zzC, dir, atr) {
+  const n = v.length, sop = dir === 'alcista', R = 2;
+  const ref = Math.abs(v[n - 1].c) || 1;
+  // Universo de pivotes = SWINGS MAYORES del zigzag (filtran ruido por amplitud): los puntos que un
+  // humano uniria con la regla. Si el zigzag viene pobre, se completan con extremos locales (R=2).
+  let U = [];
+  const src = sop ? (zzC && zzC.bajos) : (zzC && zzC.altos);
+  if (src && src.length) U = src.map((q) => ({ i: q.i, p: q.p }));
+  if (U.length < 3) {
+    const F = [];
+    for (let i = R; i <= n - 1 - R; i++) { let es = true; const top = Math.min(n - 1, i + R);
+      for (let k = i - R; k <= top; k++) { if (k === i) continue; if (sop ? v[k].l < v[i].l : v[k].h > v[i].h) { es = false; break; } }
+      if (es) F.push({ i, p: sop ? v[i].l : v[i].h }); }
+    if (F.length > U.length) U = F;
+  }
+  if (U.length < 3) return null;
+  const tolLado = Math.max((atr || ref * 0.003) * 0.7, ref * 0.0025);   // un swing puede sobrepasar un poco
+  const tolToca = Math.max((atr || ref * 0.003) * 1.3, ref * 0.004);    // "toca" el pivote
+  const ajuste = (P) => {   // mejor recta que bordea los pivotes P tocando 3+, tolerando ~20% fuera (ruido)
+    if (P.length < 3) return null;
+    const maxViol = Math.max(1, Math.round(P.length * 0.2));
+    let best = null;
+    for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+      const m = (P[b].p - P[a].p) / ((P[b].i - P[a].i) || 1);
+      if (sop ? m <= 0 : m >= 0) continue;                 // soporte asciende; resistencia desciende
+      const val = (i) => P[a].p + m * (i - P[a].i);
+      let viol = 0, toca = 0, ok = true;
+      for (const q of P) { const d = q.p - val(q.i);
+        if (sop ? d < -tolLado : d > tolLado) { if (++viol > maxViol) { ok = false; break; } }
+        if (Math.abs(d) <= tolToca) toca++; }
+      if (!ok) continue;
+      const span = P[b].i - P[a].i, score = toca * 1000 + span - viol * 500;
+      if (!best || score > best.score) best = { m, i0: P[a].i, p0: P[a].p, toca, span, score };
+    }
+    if (!best || best.toca < 3) return null;
+    const bAbs = best.p0 - best.m * best.i0;
+    const pts = P.filter((q) => Math.abs((best.m * q.i + bAbs) - q.p) <= tolToca).sort((x, y) => x.i - y.i);
+    if (pts.length < 3 || pts[pts.length - 1].i - pts[0].i < Math.min(36, n * 0.14)) return null;
+    return { tipo: dir, m: best.m, b: bAbs, pts, toca: best.toca, span: best.span };
+  };
+  // Se prueban varias VENTANAS, de la mas RECIENTE a la mas amplia: el trend ACTUAL se apoya en los
+  // pivotes recientes (la linea mas accionable, pegada al precio de ahora), no en un tramo viejo lejano.
+  // Se toma la PRIMERA ventana con apoyo decente (3+ pivotes); una ventana mayor solo gana si suma
+  // apoyos claramente (2+ toques mas).
+  let best = null;
+  for (const W of [70, 110, 150, 200, 260]) {
+    const Lw = ajuste(U.filter((q) => q.i >= n - W));
+    if (!Lw) continue;
+    if (!best || Lw.toca >= best.toca + 2) best = Lw;
+    if (best && best.toca >= 3) break;
+  }
+  // _bordeada: ya descansa sobre los pivotes con su tolerancia (como un trendline a mano, con algun
+  // wick asomando). s1Cargar NO debe re-bordearla estricto (despejar cada wick la colapsaria al wick
+  // mas extremo y la volveria degenerada). Solo la linea de pivotes cripto lleva este flag.
+  return best ? { tipo: best.tipo, m: best.m, b: best.b, pts: best.pts, _bordeada: true } : null;
+}
+
 /* ── DETECTOR cripto. Mismo procedimiento que la estrategia (giro al alza: se prefiere una
    bajista real que el precio romperá), con DOS refuerzos propios de cripto:
    1) FALLBACK multifactor: si no hubo línea o salió casi plana, se traza por la tendencia
@@ -65,6 +130,18 @@ export function detectarLineaCripto(v, zzC, atr, ctx) {
       if (Lf && Lf.pts && Lf.pts.length && !esPlana(Lf, atrF)) L = Lf;
     }
   }
+  if (!L) return null;
+  // REFUERZO: con la DIRECCION ya fijada (la que el usuario confirmo correcta), la geometria se
+  // reconstruye BORDEANDO los pivotes de swing de ese sentido. Si hay un apoyo de pivotes decente,
+  // se usa (y se saltan relevante/anclarAtras, que colapsaban la linea en un tramo corto o una
+  // secante). Si no, se mantiene exactamente el camino anterior.
+  const Lp = lineaPorPivotes(v, zzC, L.tipo, atr);
+  if (Lp) return Lp;
+  // Si en la direccion detectada NO hay trendline de pivotes limpia pero en la OPUESTA si (3+ apoyos),
+  // esa es la tendencia real de la estructura actual: se usa (evita un soporte/resistencia degenerado
+  // pegado al precio cuando el mercado va al reves).
+  const Lp2 = lineaPorPivotes(v, zzC, L.tipo === 'alcista' ? 'bajista' : 'alcista', atr);
+  if (Lp2) return Lp2;
   L = relevante(v, L, atr);        // que refleje la estructura ACTUAL (no una subida/bajada vieja muy inclinada)
   return anclarAtrasC(v, L, atr);  // y se refuerza hacia atrás con esa pendiente ya relevante
 }
