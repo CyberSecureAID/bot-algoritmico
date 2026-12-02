@@ -199,11 +199,11 @@ async function abrirTool(abre, cardEl) {
     if (abre === 'pools')       await (await import(base + 'liquidity.js?v=166')).abrirPools();
     else if (abre === 'heat')   await (await import(base + 'muros.js?v=163')).abrirMuros();
     else if (abre === 'levels') await (await import(base + 'niveles.js?v=147')).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=62', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=63', import.meta.url).href)).abrirInstitutional();
     else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=46', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=36', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=52', import.meta.url).href)).abrirMulti();
-    else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=15', import.meta.url).href)).abrirCycles();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=37', import.meta.url).href)).abrirDemo();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=53', import.meta.url).href)).abrirMulti();
+    else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=16', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=19', import.meta.url).href)).abrirFootprint();
     else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=46', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=41', import.meta.url).href)).abrirOrderBlock();

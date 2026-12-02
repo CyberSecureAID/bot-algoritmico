@@ -275,7 +275,7 @@ function pintarChart() {
   try { if (S.chart) S.chart.remove(); } catch (_) {}
   S.chart = null; S.lineaLimit = null;
   const chart = LC.createChart(cv, {
-    autoSize: true, localization: { locale: 'en' },
+    autoSize: true, localization: { locale: 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 1 ? 2 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // formato de precio FIJO (sin punto de miles), no depende del idioma del navegador
     layout: { background: { color: 'transparent' }, textColor: '#7d8794', fontFamily: '"Chakra Petch", ui-monospace, monospace', attributionLogo: false },
     grid: { vertLines: { color: 'rgba(35,43,53,.4)' }, horzLines: { color: 'rgba(35,43,53,.4)' } },
     rightPriceScale: { borderColor: '#232b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
