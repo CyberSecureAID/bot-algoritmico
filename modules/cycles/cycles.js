@@ -26,23 +26,29 @@ function lib() { return window.LightweightCharts ? Promise.resolve(window.Lightw
 
 /* Temporalidades propias del ciclo (largo plazo), presentadas con el MISMO grid que
    los demas servicios. */
-const TFS_CY = [{ id: '1d', n: '1D' }, { id: '1w', n: '1W' }, { id: '1M', n: '1M' }];
+// EXACTAMENTE las temporalidades de Liquidity Pools (mismas ids y mismos nombres),
+// para que Cycles se sienta igual que el resto de la seccion y las velas se muevan.
+const TFS_CY = [
+  { id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' },
+  { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '12h', n: '12H' },
+  { id: '1d', n: '1D' }, { id: '1w', n: '1W' }
+];
 
-let _par = 'BTC', _tf = '1w', _ind = 'rainbow', _lang = 'en';
+let _par = 'BTC', _tf = '1h', _ind = 'cycles', _lang = 'en';   // por default: temporalidad viva (1H, como Liquidity) y el indicador Cycles
 const C = { chart: null, serie: null, scaffT: null, scaffB: null, velas: [], precio: 0, fx: null, body: null, cargando: true, rb: null, tiempos: [] };
 let _stream = null, _streamKey = '', _pulso = null;
 
 /* ── Idioma (por defecto ingles) ── */
 const T = {
   en: { analysis: 'ANALYSIS', spot: 'SPOT', back: 'Back', how: 'How it works', langTitle: 'Español', loading: 'Loading market data…', fail: 'Could not load. Try again.',
-        indRainbow: 'Rainbow', indCycles: 'Cycles', indRoadmap: 'Roadmap', fair: 'fair value', since: 'day', ofCycle: 'into the cycle', halving: 'Halving',
+        indRainbow: 'Rainbow', indCycles: 'Cycles', indRoadmap: 'Roadmap', fair: 'fair value', since: 'day', ofCycle: 'into the cycle', halving: 'Halving', up: 'Uptrend', down: 'Downtrend', ranging: 'Ranging',
         top: 'Cycle top', bottom: 'Cycle bottom', center: 'Fair value', upper: 'Upper band', lower: 'Lower band', etf: 'Spot ETF', election: 'US election', covid: 'COVID crash', projTop: 'Projected top', filter: 'Filter…', got: 'Got it', learn: 'Learn more',
         indDom: 'Dominance', domEye: 'BTC DOMINANCE', domLive: 'Live', domBtc: 'BTC', domDom: 'Dominance', domAlt: 'Altcoins', dUp: 'Rising', dDown: 'Falling', dFlat: 'Flat', domBtcSeason: 'Bitcoin season', domAltSeason: 'Alt season',
         cAltDown: 'Alts ↓', cAccum: 'Accumulate', cDoom: 'Crash', cAltSeason: 'Alt season', cAltUp: 'Alts ↑', cAltFlat: 'Alts →',
         vAltBleed: 'Altcoins bleeding', vAccum: 'Altcoin accumulation', vDoom: 'Doom · alts crashing', vAltSeason: 'Alt season', vAltUp: 'Altcoins rising', vAltFlat: 'Altcoins ranging',
         nAltBleed: 'BTC up and dominance up: capital favors Bitcoin over altcoins.', nAccum: 'BTC flat and dominance up: a quiet accumulation phase for alts.', nDoom: 'BTC down and dominance up: capital flees altcoins the hardest.', nAltSeason: 'BTC up and dominance down: capital rotates into altcoins.', nAltUp: 'BTC flat and dominance down: alts outperform a calm Bitcoin.', nAltFlat: 'BTC down and dominance down: alts drift with a weak Bitcoin.' },
   es: { analysis: 'ANÁLISIS', spot: 'SPOT', back: 'Atrás', how: 'Cómo funciona', langTitle: 'English', loading: 'Cargando datos de mercado…', fail: 'No se pudo cargar. Reintenta.',
-        indRainbow: 'Rainbow', indCycles: 'Ciclos', indRoadmap: 'Hoja de ruta', fair: 'valor justo', since: 'día', ofCycle: 'del ciclo', halving: 'Halving',
+        indRainbow: 'Rainbow', indCycles: 'Ciclos', indRoadmap: 'Hoja de ruta', fair: 'valor justo', since: 'día', ofCycle: 'del ciclo', halving: 'Halving', up: 'Tendencia alcista', down: 'Tendencia bajista', ranging: 'Lateral',
         top: 'Techo de ciclo', bottom: 'Suelo de ciclo', center: 'Valor justo', upper: 'Banda superior', lower: 'Banda inferior', etf: 'ETF al contado', election: 'Elecciones EE. UU.', covid: 'Caída COVID', projTop: 'Techo proyectado', filter: 'Filtrar…', got: 'Entendido', learn: 'Siguiente',
         indDom: 'Dominancia', domEye: 'DOMINANCIA BTC', domLive: 'En vivo', domBtc: 'BTC', domDom: 'Dominancia', domAlt: 'Altcoins', dUp: 'Subiendo', dDown: 'Bajando', dFlat: 'Plana', domBtcSeason: 'Temporada Bitcoin', domAltSeason: 'Alt season',
         cAltDown: 'Alts ↓', cAccum: 'Acumular', cDoom: 'Desplome', cAltSeason: 'Alt season', cAltUp: 'Alts ↑', cAltFlat: 'Alts →',
@@ -125,7 +131,7 @@ async function traerVelas(simbolo, tf, n = 1000) {
    (historialReal, CryptoCompare). Antes habia un generador de velas SINTETICAS a
    partir de anclas de precio: se quito porque esas velas no eran reales y no
    servian. Si no hay historia real, se muestra solo lo que da Binance (2017+). */
-function stepSeg(tf) { return tf === '1M' ? 2629800 : tf === '1w' ? 604800 : 86400; }
+function stepSeg(tf) { const M = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '12h': 43200, '1d': 86400, '1w': 604800, '1M': 2629800 }; return M[tf] || 86400; }
 /* Historial REAL de Bitcoin desde CryptoCompare (publico, CORS abierto, sin clave),
    con todo el registro desde 2010. Se cachea en localStorage una semana. Si falla,
    el llamador usa el generador sintetico como respaldo. Devuelve velas DIARIAS. */
@@ -243,8 +249,8 @@ export async function abrirCycles() {
         <button class="cy-tfchip" id="cy-tfchip" type="button"><b id="cy-tf-t">${esc(tfNom(_tf))}</b>${chev}</button>
         <div class="cy-px"><div class="cy-px-v" id="cy-px">—</div><div class="cy-sub" id="cy-sub">—</div></div>
         <div class="cy-switch" id="cy-switch">
-          <button class="cy-tab on" data-ind="rainbow">${esc(t('indRainbow'))}</button>
-          <button class="cy-tab" data-ind="cycles">${esc(t('indCycles'))}</button>
+          <button class="cy-tab" data-ind="rainbow">${esc(t('indRainbow'))}</button>
+          <button class="cy-tab on" data-ind="cycles">${esc(t('indCycles'))}</button>
           <button class="cy-tab" data-ind="roadmap">${esc(t('indRoadmap'))}</button>
           <button class="cy-tab" data-ind="dominance">${esc(t('indDom'))}</button>
         </div>
@@ -305,8 +311,12 @@ function montarChart() {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }   // cruceta nativa apagada: se dibuja la UNIFORME encima
   });
   C.chart = chart;
-  C.scaffT = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-  C.scaffB = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  // El andamio transparente solo FIJA la escala de precio al rainbow completo cuando
+  // se ve el Rainbow o el Roadmap. En Cycles/Dominance la escala se ajusta a las velas
+  // reales (si no, la proyeccion macro del rainbow estira el eje y aplasta las velas).
+  const soloRainbowEscala = (orig) => (_ind === 'rainbow' || _ind === 'roadmap') ? orig() : null;
+  C.scaffT = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: soloRainbowEscala });
+  C.scaffB = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: soloRainbowEscala });
   C.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#9ff5c0', wickDownColor: '#ffb0ba', priceLineVisible: true, lastValueVisible: true });
   C._eDispC = null; C._eTarget = null; if (C._eRaf) { cancelAnimationFrame(C._eRaf); C._eRaf = null; }   // reinicia el easing al reconstruir
   C.fx = $('cy-fx'); C.body = $('cy-graf');
@@ -369,7 +379,7 @@ async function cargarVelas() {
     // Historia completa: para BTC, antepone TODO el historial real (CryptoCompare,
     // desde 2010). Si la API falla, usa el generador sintetico como respaldo.
     let full = v;
-    if (_par === 'BTC') {
+    if (_par === 'BTC' && (_tf === '1d' || _tf === '1w')) {   // la historia diaria (CryptoCompare) solo tiene sentido en TF de dia o semana; en intradia se usa lo de Binance
       let hist = null;
       try { const diarias = await historialReal(); if (gen !== C._gen) return; if (diarias && diarias.length) hist = agregarTf(diarias, _tf).filter((c) => c.time < v[0].time); } catch (_) {}
       // sin respaldo sintetico: si historialReal no trae nada, se queda solo lo real de Binance (2017+)
@@ -402,10 +412,15 @@ function pintarPrecio() {
   if (_ind === 'rainbow') {
     const rel = C.precio / rbCentro(now), z = RB_ZONAS[zonaDe(now, C.precio)] || RB_ZONAS[4];
     sub.innerHTML = `<i style="background:${z.c}"></i>${esc(z[_lang] || z.en)} · ${rel >= 1 ? '+' : ''}${((rel - 1) * 100).toFixed(0)}% ${esc(t('fair'))}`;
-  } else if (_ind === 'cycles' && _par === 'BTC') {
-    const h = HALVINGS.filter((x) => x.ts <= now).slice(-1)[0];
-    if (h) { const dias = Math.round((now - h.ts) / 86400); sub.innerHTML = `<i style="background:#E8B84B"></i>${esc(t('since'))} ${dias} ${esc(t('ofCycle'))} · ${esc(t('halving'))} ${h.n}`; }
-    else sub.textContent = '';
+  } else if (_ind === 'cycles') {
+    const piv = pivotesCiclo();
+    if (piv.length >= 2) {
+      const last = piv[piv.length - 1], prev = piv[piv.length - 2];
+      const up = last.p >= prev.p, col = up ? '#2ee86a' : '#e23b3b';
+      let txt = `<i style="background:${col}"></i>${esc(up ? t('up') : t('down'))} · ${durTime(last.ts - prev.ts)}`;
+      if (_par === 'BTC' && (_tf === '1d' || _tf === '1w')) { const h = HALVINGS.filter((x) => x.ts <= now).slice(-1)[0]; if (h) txt += ` · ${esc(t('halving'))} ${h.n}`; }
+      sub.innerHTML = txt;
+    } else sub.textContent = '';
   } else if (_ind === 'roadmap') {
     const rel = C.precio / rbCentro(now);
     sub.innerHTML = `<i style="background:#E8B84B"></i>${rel >= 1 ? '+' : ''}${((rel - 1) * 100).toFixed(0)}% ${esc(t('fair'))}`;
@@ -484,29 +499,84 @@ function extremosCiclo() {
   return { tops: topsU, bottoms };
 }
 
+/* ── CICLOS GENERICOS ──────────────────────────────────────────────────────
+   Detector de pivotes (zigzag) sobre las velas REALES: marca los techos y suelos
+   de cada ciclo y la tendencia entre ellos (verde sube, rojo baja) en CUALQUIER
+   moneda y temporalidad, con la duracion de cada tramo. Es lo que convierte a
+   "Cycles" en un indicador que marca los ciclos en cualquier grafica. */
+function durTime(s) { const d = s / 86400; if (d >= 2) return Math.round(d) + 'd'; const h = s / 3600; if (h >= 2) return Math.round(h) + 'h'; return Math.max(1, Math.round(s / 60)) + 'm'; }
+function thrZig(v) {
+  const n = v.length; if (n < 3) return 0.05;
+  let tr = 0, cn = 0; for (let i = 1; i < n; i++) { if (v[i].close > 0 && v[i - 1].close > 0) { tr += Math.abs(Math.log(v[i].close / v[i - 1].close)); cn++; } }
+  const vol = cn ? tr / cn : 0.01;
+  return Math.min(0.16, Math.max(0.02, vol * 9));   // reversion minima para confirmar un pivote, segun la volatilidad del TF
+}
+function zigzag(v, thr) {
+  const n = v.length; if (n < 5) return [];
+  const piv = [];
+  let dir = 0, exI = 0, exP = v[0].close, hiI = 0, hiP = v[0].high, loI = 0, loP = v[0].low;
+  for (let i = 1; i < n; i++) {
+    const hi = v[i].high, lo = v[i].low;
+    if (dir === 0) {
+      if (hi > hiP) { hiP = hi; hiI = i; }
+      if (lo < loP) { loP = lo; loI = i; }
+      if (lo <= hiP * (1 - thr)) { piv.push({ ts: v[hiI].time, p: hiP, tipo: 'top', i: hiI }); dir = -1; exP = lo; exI = i; }
+      else if (hi >= loP * (1 + thr)) { piv.push({ ts: v[loI].time, p: loP, tipo: 'bottom', i: loI }); dir = 1; exP = hi; exI = i; }
+    } else if (dir > 0) {
+      if (hi > exP) { exP = hi; exI = i; }
+      if (lo <= exP * (1 - thr)) { piv.push({ ts: v[exI].time, p: exP, tipo: 'top', i: exI }); dir = -1; exP = lo; exI = i; }
+    } else {
+      if (lo < exP) { exP = lo; exI = i; }
+      if (hi >= exP * (1 + thr)) { piv.push({ ts: v[exI].time, p: exP, tipo: 'bottom', i: exI }); dir = 1; exP = hi; exI = i; }
+    }
+  }
+  if (dir !== 0) piv.push({ ts: v[exI].time, p: exP, tipo: dir > 0 ? 'top' : 'bottom', i: exI, prov: true });   // la pata en curso (sin confirmar)
+  return piv;
+}
+function pivotesCiclo() { const v = C.velas; return (v && v.length >= 5) ? zigzag(v, thrZig(v)) : []; }
+function dibujarCiclosGen(g, W, H, v) {
+  const piv = pivotesCiclo(); if (piv.length < 2) return;
+  // Tramos de tendencia + duracion en el medio.
+  for (let i = 1; i < piv.length; i++) {
+    const a = piv[i - 1], b = piv[i];
+    const xa = Tc(a.ts), ya = Yp(a.p), xb = Tc(b.ts), yb = Yp(b.p);
+    if (xa == null || ya == null || xb == null || yb == null) continue;
+    if ((xa < 0 && xb < 0) || (xa > W && xb > W)) continue;
+    const up = b.p >= a.p, col = up ? '46,232,106' : '226,59,59';
+    g.save(); g.lineJoin = 'round'; g.shadowColor = `rgba(${col},.5)`; g.shadowBlur = 6; g.strokeStyle = `rgba(${col},.92)`; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(xa, ya); g.lineTo(xb, yb); g.stroke(); g.restore();
+    const mx = (xa + xb) / 2, my = (ya + yb) / 2;
+    if (mx > 6 && mx < W - 6) chip(g, mx, my - 9, durTime(b.ts - a.ts), `rgb(${col})`, 'center');
+  }
+  // Marcas en cada pivote (techo rojo / suelo verde; la pata en curso, dorada).
+  for (let i = 0; i < piv.length; i++) {
+    const s = piv[i], x = Tc(s.ts), y = Yp(s.p); if (x == null || y == null || x < 0 || x > W) continue;
+    if (s.tipo === 'top') { const c = s.prov ? '#E8B84B' : '#e23b3b'; triangulo(g, x, y - 9, c, true); chip(g, x, y - 32, t('top') + ' · ' + fmt(s.p), c, 'center'); }
+    else { const c = s.prov ? '#E8B84B' : '#2ee86a'; triangulo(g, x, y + 9, c, false); chip(g, x, y + 22, t('bottom') + ' · ' + fmt(s.p), c, 'center'); }
+  }
+}
+
 function dibujarCycles(g, W, H) {
   pintarLeyenda(false);
   const v = C.velas; if (!v || !v.length) return;
-  // sombreado de ciclos entre halvings (BTC) y lineas verticales
-  if (_par === 'BTC') {
+  // Contexto MACRO de BTC (halvings) SOLO en TF de dia/semana: sombreado + lineas.
+  if (_par === 'BTC' && (_tf === '1d' || _tf === '1w')) {
     const bordes = [v[0].time, ...HALVINGS.map((h) => h.ts), v[v.length - 1].time + 730 * 86400];
     for (let i = 0; i < bordes.length - 1; i++) {
       let x0 = TcNear(bordes[i]), x1 = TcNear(bordes[i + 1]); if (x0 == null && x1 == null) continue;
       x0 = Math.max(0, x0 == null ? 0 : x0); x1 = Math.min(W, x1 == null ? W : x1);
       if (x1 > x0) { g.fillStyle = (i % 2 ? 'rgba(232,184,75,.035)' : 'rgba(80,120,255,.03)'); g.fillRect(x0, 0, x1 - x0, H); }
     }
-    HALVINGS.forEach((h, i) => {
+    HALVINGS.forEach((h) => {
       const x = TcNear(h.ts); if (x == null || x < 0 || x > W) return;
       g.save(); g.strokeStyle = 'rgba(232,184,75,.5)'; g.lineWidth = 1.3; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(x, 36); g.lineTo(x, H); g.stroke(); g.restore();
       chip(g, Math.min(W - 4, x + 6), 24, `${t('halving')} ${h.n} · ${h[_lang] || h.en}`, '#E8B84B', 'left');
     });
   }
-  // linea de valor justo (centro de la regresion)
+  // Linea de valor justo (centro de la regresion): referencia siempre presente.
   lineaTiempo(g, W, (ts) => rbCentro(ts), 'rgba(232,184,75,.85)', 2, [6, 4]);
-  // techos (rojo) y suelos (verde) detectados
-  const ex = extremosCiclo();
-  ex.tops.forEach((s) => { const x = Tc(s.ts), y = Yp(s.p); if (x != null && y != null && x > 0 && x < W) { triangulo(g, x, y - 9, '#e23b3b', true); chip(g, x, y - 32, t('top') + ' · ' + fmt(s.p), '#e23b3b', 'center'); } });
-  ex.bottoms.forEach((s) => { const x = Tc(s.ts), y = Yp(s.p); if (x != null && y != null && x > 0 && x < W) { triangulo(g, x, y + 9, '#2ee86a', false); chip(g, x, y + 22, t('bottom') + ' · ' + fmt(s.p), '#2ee86a', 'center'); } });
+  // Ciclos y tendencias GENERICOS (cualquier moneda y temporalidad).
+  dibujarCiclosGen(g, W, H, v);
 }
 
 function dibujarRoadmap(g, W, H) {
@@ -706,6 +776,8 @@ function setInd(ind) {
     clearInterval(_domTimer); _domTimer = setInterval(() => { if (_ind === 'dominance') cargarDom(); }, 60000);
     cargarDom();
   } else { clearInterval(_domTimer); _domTimer = null; const dp = $('cy-dompanel'); if (dp) dp.style.display = 'none'; }
+  // refresca la escala de precio: al pasar a Cycles ajusta a velas, al pasar a Rainbow al rainbow
+  try { const ps = C.chart.priceScale('right'); ps.applyOptions({ autoScale: false }); ps.applyOptions({ autoScale: true }); } catch (_) {}
   pintarPrecio(); dibujarFx();
 }
 function onResize() { if (C.chart) { try { C.chart.applyOptions({}); } catch (_) {} } dibujarFx(); }
