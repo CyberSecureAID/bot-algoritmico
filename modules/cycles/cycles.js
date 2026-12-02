@@ -309,7 +309,7 @@ function cerrar() {
 function montarChart() {
   const mount = $('cy-mount'); if (!mount) return;
   const chart = LC.createChart(mount, {
-    autoSize: true, localization: { locale: _lang === 'es' ? 'es' : 'en' },
+    autoSize: true, localization: { locale: _lang === 'es' ? 'es' : 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 1 ? 2 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // precio sin punto de miles, igual en es/en
     layout: { background: { type: 'solid', color: 'rgba(0,0,0,0)' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, attributionLogo: false },
     grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } },
     rightPriceScale: { borderColor: '#222b35', mode: (LC.PriceScaleMode ? LC.PriceScaleMode.Logarithmic : 1), scaleMargins: { top: 0.06, bottom: 0.06 }, entireTextOnly: true },

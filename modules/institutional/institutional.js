@@ -578,7 +578,7 @@ function pintarChart() {
   asegurarCapas(cv);
 
   const chart = LC.createChart(cv, {
-    autoSize: true, localization: { locale: 'en' },
+    autoSize: true, localization: { locale: 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 1 ? 2 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // precio sin punto de miles
     layout: { background: { color: 'transparent' }, textColor: '#7d8794', fontFamily: '"Chakra Petch", ui-monospace, monospace', attributionLogo: false, panes: { separatorColor: '#232b35' } },
     grid: { vertLines: { color: 'rgba(35,43,53,.45)' }, horzLines: { color: 'rgba(35,43,53,.45)' } },
     rightPriceScale: { borderColor: '#232b35', scaleMargins: { top: 0.08, bottom: 0.08 }, mode: LC.PriceScaleMode ? LC.PriceScaleMode.Normal : 0 },

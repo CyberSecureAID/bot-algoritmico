@@ -236,7 +236,7 @@ async function crearPanel(parId, tf, flotante, pos) {
   pane.ux = el.querySelector('.mc-ux');
   const mount = el.querySelector('.mc-cv');
   const chart = LC.createChart(mount, {
-    autoSize: true, localization: { locale: 'en' },
+    autoSize: true, localization: { locale: 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 1 ? 2 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // precio sin punto de miles
     layout: { background: { type: 'solid', color: '#05070a' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, attributionLogo: false },
     grid: { vertLines: { color: 'rgba(255,255,255,.028)' }, horzLines: { color: 'rgba(255,255,255,.028)' } },
     rightPriceScale: { borderColor: '#222b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
