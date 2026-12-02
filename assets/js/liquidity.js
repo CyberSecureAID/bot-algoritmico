@@ -127,6 +127,7 @@ const V = {
   /* Tachuelas de zonas de alta liquidez (banda del perfil) */
   tachuelas: [],           // hitboxes recalculados en cada dibujo
   tachAbierta: null,       // índice de la tachuela desplegada, o null
+  libro: [],               // MUROS REALES del libro de ordenes (depth): no dependen de la temporalidad
   tachCerrar: null,        // hitbox de la X de la tarjeta abierta
   tachPanel: null,         // hitbox de la tarjeta abierta (para consumir clics)
 
@@ -621,6 +622,60 @@ async function traerVelas(simbolo, tf, n = 300) {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   LIBRO DE ORDENES REAL (depth) — la liquidez de verdad
+
+   Las tachuelas de la derecha salian de la estimacion por velas, que
+   cambia con la temporalidad (mismas velas distintas => mismo nivel
+   mostraba $10M, luego $500K: parecia aleatorio). El dato REAL y que NO
+   depende de la TF es el LIBRO DE ORDENES de Binance (endpoint /depth,
+   del espejo data-api.binance.vision, spot, sin geobloqueo): las ordenes
+   limite que los market makers tienen puestas ahi AHORA.
+
+   El libro se guarda como un HISTOGRAMA fino de precio (cubos ~0.05%), con
+   el USD en ordenes de compra (bid) y de venta (ask) por cubo. Despues, para
+   cada NIVEL ROJO del mapa, se suma el USD del libro dentro de su rango:
+   ese es el dinero real en ordenes limite esperando en ese nivel. bids =
+   compras por DEBAJO (soporte); asks = ventas por ENCIMA (resistencia).
+   Es publico y real; no se inventa nada, y NO depende de la temporalidad.
+   ══════════════════════════════════════════════════════════════ */
+function histogramaLibro(bids, asks) {
+  if (!bids.length || !asks.length) return [];
+  const mid = (bids[0][0] + asks[0][0]) / 2;
+  if (!(mid > 0)) return [];
+  const w = Math.max(mid * 0.0005, 1e-9);                 // cubos finos ~0.05%
+  const H = new Map();
+  const meter = (arr, campo) => arr.forEach(([p, q]) => {
+    if (!(p > 0) || !(q > 0)) return;
+    const k = Math.round(p / w), c = H.get(k) || { p: k * w, bid: 0, ask: 0 };
+    c[campo] += p * q; H.set(k, c);
+  });
+  meter(bids, 'bid'); meter(asks, 'ask');
+  return [...H.values()].sort((a, b) => a.p - b.p);        // ordenado por precio
+}
+
+/* USD en ordenes limite (compra/venta) dentro de un rango de precio, leido del histograma del libro. */
+function usdLibroEnRango(pLow, pHigh) {
+  let bid = 0, ask = 0;
+  const L = V.libro || [];
+  for (let i = 0; i < L.length; i++) { const c = L[i]; if (c.p < pLow) continue; if (c.p > pHigh) break; bid += c.bid; ask += c.ask; }
+  return { bid, ask };
+}
+
+let _libroTimer = null;
+async function cargarLibro(simbolo, id) {
+  try {
+    const r = await fetch(`https://api.binance.com/api/v3/depth?symbol=${simbolo}&limit=5000`);
+    if (!r.ok) return;
+    const j = await r.json();
+    if (id != null && id !== _cargaId) return;             // llego tarde: otra moneda/TF
+    const bids = (j.bids || []).map((b) => [Number(b[0]), Number(b[1])]).filter((b) => b[0] > 0 && b[1] > 0);
+    const asks = (j.asks || []).map((a) => [Number(a[0]), Number(a[1])]).filter((a) => a[0] > 0 && a[1] > 0);
+    const hist = histogramaLibro(bids, asks);
+    if (hist.length) { V.libro = hist; try { dibujar(); } catch (_) {} }   // solo si trajo algo: si falla, se queda el ultimo bueno
+  } catch (_) {}
+}
+
+/* ══════════════════════════════════════════════════════════════
    ABRIR
    ══════════════════════════════════════════════════════════════ */
 /** ¿Tiene esta wallet la suscripción al día? */
@@ -904,7 +959,7 @@ export async function abrirPools() {
 
   const cerrar = () => {
     cerrarMenus();
-    clearInterval(_vivo); clearInterval(_vivoPx);
+    clearInterval(_vivo); clearInterval(_vivoPx); clearInterval(_libroTimer);
     if (_lqStream) { try { _lqStream.cerrar(); } catch (_) {} _lqStream = null; _lqStreamKey = ''; }   // cierra el WebSocket de velas en vivo
     const e = $('lq-overlay'); if (e) e.remove();
     /* Al cerrar se vuelve a la portada de Liquidity, no se sale. */
@@ -1038,7 +1093,7 @@ async function pintar() {
      V.mapa se quedaba con los datos de la temporalidad anterior y el
      dibujo mezclaba las dos: el mapa desaparecía y solo quedaba la
      gráfica, que es justo lo que viste. */
-  clearInterval(_vivo);
+  clearInterval(_vivo); clearInterval(_libroTimer);
   V.mapa = null;
   V.velas = [];
   caja.innerHTML = `<div class="lq-cargando">Calculating liquidity zones…</div>`;
@@ -1073,6 +1128,12 @@ async function pintar() {
     if (!mapa) throw new Error('pocos datos');
     if (miId !== _cargaId) return;
     V.mapa = mapa;
+
+    // LIBRO DE ORDENES REAL para las tachuelas (no depende de la TF). Primera carga + refresco.
+    V.libro = [];
+    cargarLibro(par.s, miId);
+    clearInterval(_libroTimer);
+    _libroTimer = setInterval(() => { if (miId === _cargaId) cargarLibro(par.s, miId); else clearInterval(_libroTimer); }, 15000);
 
     encuadrar();
     arrancarVivo();
@@ -1442,8 +1503,8 @@ function dibujar() {
       zonasLiq.sort((a, b) => b.fuerza - a.fuerza);
       const elegidas = [];
       for (const z of zonasLiq) {
-        if (elegidas.length >= 4) break;
-        if (elegidas.every((e) => Math.abs(Y(e.precio) - Y(z.precio)) > 30)) elegidas.push(z);
+        if (elegidas.length >= 6) break;                 // mas niveles, pero solo los rojos importantes
+        if (elegidas.every((e) => Math.abs(Y(e.precio) - Y(z.precio)) > 28)) elegidas.push(z);
       }
       zonasLiq = elegidas;
     }
@@ -1614,6 +1675,19 @@ function dibujar() {
      ══════════════════════════════════════════════════════════════ */
   V.tachuelas = [];
   V.tachCerrar = null; V.tachPanel = null;
+  /* DATO REAL en las etiquetas, SIN moverlas: las tachuelas se quedan en los NIVELES ROJOS de
+     reaccion del mapa (lo importante, ya bien separados). Solo se rellena su numero con el LIBRO
+     DE ORDENES real: cuanto dinero en ordenes limite hay de verdad dentro del rango de ese nivel
+     rojo (no depende de la temporalidad). Debajo del precio = compras (bids); encima = ventas (asks).
+     El mapa de calor NO se toca. */
+  if (V.libro && V.libro.length && zonasLiq.length) {
+    const px = V.velas.length ? V.velas[V.velas.length - 1].c : 0;
+    zonasLiq.forEach((z) => {
+      const ob = usdLibroEnRango(z.pLow, z.pHigh);
+      z.capital = (z.precio < px) ? ob.bid : ob.ask;
+      z.libro = true;
+    });
+  }
   /* Las tachuelas se ESCONDEN cuando el perfil de volumen está activo
      (comparten la misma banda derecha) y reaparecen al apagarlo. */
   if (zonasLiq.length && !V.verPerfil) {
@@ -1804,9 +1878,19 @@ function dibujar() {
          que el precio tocó y rechazó este nivel según los pivotes estructurales. */
       const yL = py + hb + 141;
       g.fillStyle = '#8b95a1'; g.font = '8.5px ui-monospace,monospace'; g.textAlign = 'left';
-      g.fillText(alcista ? 'Longs liquidate here (est.)' : 'Shorts liquidate here (est.)', tx, yL);
-      g.fillStyle = '#f2f5f8'; g.font = 'bold 9.5px ui-monospace,monospace'; g.textAlign = 'right';
-      g.fillText('$' + fmtV(z.capital || 0), px + pw - 13, yL);
+      // Del LIBRO real: ordenes limite en reposo (compra abajo / venta arriba). Sin libro: estimacion.
+      const etqCap = z.libro
+        ? (alcista ? 'Buy limit orders resting' : 'Sell limit orders resting')
+        : (alcista ? 'Longs liquidate here (est.)' : 'Shorts liquidate here (est.)');
+      g.fillText(etqCap, tx, yL);
+      // Honesto: si el libro real no tiene ordenes en ese rango (nivel lejos del precio), se dice,
+      // en vez de un "$0" que parezca placeholder.
+      const capTxt = z.libro
+        ? (z.capital > 0 ? '$' + fmtV(z.capital) : 'none in live book')
+        : '$' + fmtV(z.capital || 0);
+      g.fillStyle = z.libro && !(z.capital > 0) ? '#8b95a1' : '#f2f5f8';
+      g.font = 'bold 9.5px ui-monospace,monospace'; g.textAlign = 'right';
+      g.fillText(capTxt, px + pw - 13, yL);
       g.textAlign = 'left'; g.fillStyle = (z.toques > 0) ? col : '#8b95a1'; g.font = 'bold 8.5px ui-monospace,monospace';
       g.fillText(z.toques > 0 ? ('Rejected ' + z.toques + '× at this level') : 'Level not tested yet', tx, yL + 13);
 
