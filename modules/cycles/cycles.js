@@ -93,21 +93,28 @@ const RB_ZONAS = [
 ];
 function configRainbow() {
   const v = C.velas; if (!v || !v.length) { C.rb = null; return; }
-  const fin = v[v.length - 1].time + 820 * 86400;                 // ~2.3 años de proyeccion
-  if (_par === 'BTC') { C.rb = { a: RB_A, b: RB_B, orig: RB_ORIG, off: RB_OFF.slice(), ini: v[0].time, fin, btc: true }; return; }
-  if (v.length < 24) { C.rb = null; return; }
-  const orig = v[0].time - 180 * 86400;
+  // Proyeccion hacia la derecha en BARRAS (no en dias): en intradia no genera miles de
+  // puntos de andamio y el rainbow se extiende LEJOS en cualquier temporalidad (infinito).
+  const projBars = Math.min(1200, Math.max(300, v.length));
+  const fin = v[v.length - 1].time + projBars * stepSeg(_tf);
+  // BTC en TF macro (dia / semana): el Rainbow CLASICO (regresion log-TIEMPO calibrada).
+  if (_par === 'BTC' && (_tf === '1d' || _tf === '1w')) { C.rb = { a: RB_A, b: RB_B, orig: RB_ORIG, off: RB_OFF.slice(), ini: v[0].time, fin, btc: true }; return; }
+  if (v.length < 12) { C.rb = null; return; }
+  // Resto (cualquier moneda y BTC intradia): canal de regresion ADAPTATIVO en log-precio
+  // sobre tiempo lineal. Se ajusta a la tendencia y a la volatilidad del TF actual y se
+  // proyecta recto hacia la derecha; por eso sirve de verdad en TODAS las temporalidades.
+  const t0 = v[0].time;
   let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-  for (const c of v) { if (!(c.close > 0)) continue; const d = Math.max(1, (c.time - orig) / 86400); const x = Math.log(d), y = Math.log10(c.close); n++; sx += x; sy += y; sxx += x * x; sxy += x * y; }
-  const a = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), b = (sy - a * sx) / n;
+  for (const c of v) { if (!(c.close > 0)) continue; const x = (c.time - t0), y = Math.log10(c.close); n++; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+  const m = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), b = (sy - m * sx) / n;
   let ss = 0, cn = 0;
-  for (const c of v) { if (!(c.close > 0)) continue; const d = Math.max(1, (c.time - orig) / 86400); const r = Math.log10(c.close) - (a * Math.log(d) + b); ss += r * r; cn++; }
-  const sg = Math.max(0.05, Math.sqrt(ss / (cn || 1)));
+  for (const c of v) { if (!(c.close > 0)) continue; const r = Math.log10(c.close) - (m * (c.time - t0) + b); ss += r * r; cn++; }
+  const sg = Math.max(1e-7, Math.sqrt(ss / (cn || 1)));
   const Z = [-2.3, -1.75, -1.2, -0.62, -0.05, 0.52, 1.1, 1.68, 2.25, 2.95];
-  C.rb = { a, b, orig, off: Z.map((z) => z * sg), ini: v[0].time, fin: v[v.length - 1].time + 730 * 86400, btc: false };
+  C.rb = { lin: true, m, b, t0, off: Z.map((z) => z * sg), ini: v[0].time, fin, btc: false };
 }
-function rbCentro(tsec) { const r = C.rb; if (!r) return 0; return Math.pow(10, r.a * Math.log(Math.max(1, (tsec - r.orig) / 86400)) + r.b); }
-function rbBanda(tsec, k) { const r = C.rb; if (!r) return 0; return Math.pow(10, r.a * Math.log(Math.max(1, (tsec - r.orig) / 86400)) + r.b + r.off[k]); }
+function rbCentro(tsec) { const r = C.rb; if (!r) return 0; if (r.lin) return Math.pow(10, r.m * (tsec - r.t0) + r.b); return Math.pow(10, r.a * Math.log(Math.max(1, (tsec - r.orig) / 86400)) + r.b); }
+function rbBanda(tsec, k) { const r = C.rb; if (!r) return 0; const centro = r.lin ? (r.m * (tsec - r.t0) + r.b) : (r.a * Math.log(Math.max(1, (tsec - r.orig) / 86400)) + r.b); return Math.pow(10, centro + r.off[k]); }
 function zonaDe(tsec, precio) { const r = C.rb; if (!r) return 4; for (let k = r.off.length - 1; k >= 1; k--) { if (precio >= rbBanda(tsec, k - 1)) return Math.min(RB_ZONAS.length - 1, k - 1); } return 0; }
 
 /* ── Datos (Binance con respaldo de hosts; el shim reescribe al espejo para EE. UU.) ── */
@@ -314,7 +321,7 @@ function montarChart() {
   // El andamio transparente solo FIJA la escala de precio al rainbow completo cuando
   // se ve el Rainbow o el Roadmap. En Cycles/Dominance la escala se ajusta a las velas
   // reales (si no, la proyeccion macro del rainbow estira el eje y aplasta las velas).
-  const soloRainbowEscala = (orig) => (_ind === 'rainbow' || _ind === 'roadmap') ? orig() : null;
+  const soloRainbowEscala = () => null;   // la escala SIEMPRE se ajusta a las velas; las bandas del rainbow se dibujan alrededor del precio (se ve bien en toda TF y deja escrollar infinito a la derecha)
   C.scaffT = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: soloRainbowEscala });
   C.scaffB = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: soloRainbowEscala });
   C.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#9ff5c0', wickDownColor: '#ffb0ba', priceLineVisible: true, lastValueVisible: true });
