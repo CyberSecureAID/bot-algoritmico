@@ -196,9 +196,9 @@ async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'pools')       await (await import(base + 'liquidity.js?v=165')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=162')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=146')).abrirNiveles();
+    if (abre === 'pools')       await (await import(base + 'liquidity.js?v=166')).abrirPools();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=163')).abrirMuros();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=147')).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=62', import.meta.url).href)).abrirInstitutional();
     else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=46', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=36', import.meta.url).href)).abrirDemo();

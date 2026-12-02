@@ -1234,9 +1234,10 @@ function dibujar() {
   /* Órdenes desde el gráfico: clic derecho o toque largo. */
   if (!cv.dataset.ordenOk) {
     cv.dataset.ordenOk = '1';
-    import('./orden.js?v=137').then((od) => {
+    import('./orden.js?v=138').then((od) => {
       od.conectar({
         canvas: cv,
+        cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return (lx > cv.clientWidth - 56) ? 'ns-resize' : (ly > cv.clientHeight - 24 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)
         precioEn: (yy) => {
           if (!V._geo) return 0;
           const { pMin, pMax, y1: h } = V._geo;
