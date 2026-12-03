@@ -70,6 +70,26 @@ export function dibujarMaxMinDia(g, W, H, ctx) {
     const DUR = 1500, t = (now % DUR) / DUR, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
     const py = yP + (labEdgeY - yP) * e, llega = Math.max(0, (e - .7) / .3);
     g.save(); g.shadowColor = 'rgba(180,200,255,.95)'; g.shadowBlur = 10; g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.arc(x, py, 2.3, 0, 6.2832); g.fill(); g.restore();
+    /* ── Del MISMO puntico, una linea punteada HORIZONTAL hacia la DERECHA (nunca a la izquierda)
+       hasta el eje de precio, con una pildora TORNASOL que muestra el precio nitido y el mismo
+       latido viajando hacia ella. Asi el nivel de ayer queda marcado tambien en la barra de precio. */
+    g.save();
+    g.font = '800 11px "IBM Plex Mono",monospace';
+    const rtw = g.measureText(txt).width, rpadX = 8, rph = 20, rpw = rtw + rpadX * 2;
+    const rpx = W - rpw - 3;                                   // pegada al eje de precio (borde derecho)
+    const rpy = Math.max(3, Math.min(H - rph - 3, yP - rph / 2));
+    const rLineEnd = Math.max(x + 4, rpx - 2);                 // termina justo antes de la pildora
+    // 1) linea punteada horizontal del puntico a la pildora (solo hacia la derecha)
+    g.strokeStyle = 'rgba(210,218,228,.5)'; g.lineWidth = 1.1; g.setLineDash([2, 4]);
+    g.beginPath(); g.moveTo(x, yP); g.lineTo(rLineEnd, yP); g.stroke(); g.setLineDash([]);
+    // 2) latido horizontal: del puntico hacia la pildora (mismo DUR/easing que el vertical)
+    const hx = x + (rLineEnd - x) * e;
+    g.save(); g.shadowColor = 'rgba(180,200,255,.95)'; g.shadowBlur = 10; g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.arc(hx, yP, 2.3, 0, 6.2832); g.fill(); g.restore();
+    // 3) pildora TORNASOL con el precio (fondo oscuro + borde tornasol + texto claro + sombra 3D)
+    redondeado(g, rpx, rpy, rpw, rph, 6); g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = 'rgba(13,18,25,.98)'; g.fill(); g.restore();
+    g.save(); redondeado(g, rpx + 1, rpy + 1, rpw - 2, rph - 2, 5); g.strokeStyle = gradTorna(g, rpx, rpy, rpx + rpw, rpy + rph, now / 2600); g.lineWidth = 1.6; g.globalAlpha = 0.5 + 0.5 * llega; g.stroke(); g.restore();
+    g.fillStyle = '#eef3f8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, rpx + rpw / 2, rpy + rph / 2 + .5);
+    g.restore();
     // 4) etiqueta: fondo oscuro + halo tornasol que crece cuando llega el latido
     redondeado(g, lx, ly, pw, ph, 7); g.save(); g.shadowColor = 'rgba(150,130,230,' + (.5 * llega).toFixed(3) + ')'; g.shadowBlur = 16 * llega; g.fillStyle = 'rgba(13,18,25,.97)'; g.fill(); g.restore();
     // borde tornasol (más vivo al llegar el latido)
