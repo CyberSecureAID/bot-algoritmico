@@ -20,8 +20,11 @@ import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=5';
+import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=1';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
+import { mensajeRebote } from './analista-rebote.js?v=1';                            // analista ESPECIALIZADO del Rebote
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
+const esRebote = () => !!(S.estr && (S.estr.id === 'rebote-alza' || S.estr.id === 'rebote-baja'));   // ESTRATEGIAS 3 y 4: rebote en el punto medio diario (motor propio, bidireccional)
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=16';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
@@ -238,12 +241,12 @@ function menuTfs() {
    siempre sepas en cual estas; los demas, solo el numero (con el nombre en title). */
 function pintarStrat() {
   $('cat-strat').innerHTML = ESTRATEGIAS.map((e) => {
-    const on = e.id === S.estr.id, lock = e.id !== 'cambio-alza';   // solo la estrategia 1 esta activa
+    const on = e.id === S.estr.id, lock = !['cambio-alza', 'rebote-alza', 'rebote-baja'].includes(e.id);   // activas: Cambio de tendencia (1/2) y Rebote en punto medio (3/4)
     return `<button class="cat-sx ${e.lado} ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-id="${e.id}" ${lock ? 'disabled aria-disabled="true"' : ''} title="${lock ? (S.lang === 'es' ? 'Próximamente' : 'Coming soon') : e.corto}"><b>${e.corto}</b>${lock ? `<svg class="cat-sx-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>` : ''}</button>`;
   }).join('');
   $('cat-strat').querySelectorAll('.cat-sx:not(.lock)').forEach((b) => b.onclick = () => {
     S.estr = porId(b.getAttribute('data-id'));
-    s1Reset();                                      // cada estrategia arranca limpia
+    s1Reset(); rReset();                            // cada estrategia arranca limpia (ambos motores)
     S.indU = {}; cerrarSetbar();                                    // los indicadores elegidos vuelven al default de la estrategia
     if (S.estr.tfEntrada) { S.tf = S.estr.tfEntrada; pintarTfs(); }
     S.feed = []; S.lastKey = ''; pintarStrat(); cargar();
@@ -408,6 +411,7 @@ function pintarFx() {
   } catch (e) { console.error('[cat] vwap', e); }   // VWAP de sesion (modulo); el volumen va aparte
   try { if (S.bbCfg && S.bbCfg.diaHL) dibujarMaxMinDia(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart }); } catch (e) { console.error('[cat] maxmin-dia', e); }   // maximo/minimo del DIA LOCAL (modulo)
   try { if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20); } catch (e) { console.error('[cat] s1Dibujar', e); }   // linea de tendencia
+  try { if (esRebote()) rDibujar(g, W, H, S.serie, S.chart, x1); } catch (e) { console.error('[cat] rDibujar', e); }   // Rebote: MM20 diaria + estado
   try {
     if (S.trendPlus && S.velas && S.velas.length) {
       const _tpT = (S1.linea && S1.linea.tipo) || null, _tpK = S.velas[S.velas.length - 1].time + ':' + _tpT + ':' + (S.activo && S.activo.s);
@@ -634,6 +638,19 @@ async function cargar(soft) {
     ajustarPrecision(velas);
     recalc();
     if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at, S.activo.cripto); s1Evaluar(S.velas, S._r20, S.tf, at); }
+    if (esRebote()) {
+      /* REBOTE (3/4): multi-temporalidad SIN duplicar proveedores. Se REUTILIZA S.velas para el TF que
+         ya esta en pantalla y se piden los otros con D.velas, que CACHEA por (simbolo, TF) con su TTL:
+         pedir Diario/Hora/15m repetido no vuelve a golpear a Binance dentro del TTL. */
+      const sym = S.activo.par || S.activo.s, cr = S.activo.cripto;
+      const need = { '1D': null, '1h': null, '15m': null };
+      if (Object.prototype.hasOwnProperty.call(need, S.tf)) need[S.tf] = S.velas;   // el TF actual ya esta cargado
+      const faltan = Object.keys(need).filter((tf) => !need[tf]);
+      const got = await Promise.all(faltan.map((tf) => D.velas(sym, tf, 400, cr).then((r) => r && r.velas).catch(() => null)));
+      if (gen !== S.gen) return;
+      faltan.forEach((tf, i) => { need[tf] = got[i]; });
+      try { rEvaluar({ d1: need['1D'], h1: need['1h'], m15: need['15m'], lado: S.estr.lado }); } catch (_) {}
+    }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.par || S.activo.s, S.activo.cripto).catch(() => null);
@@ -765,7 +782,7 @@ function aplicarVisibilidad() {
   const lbl = $('cat-osclabel'); if (lbl) lbl.style.display = cfg.worden ? '' : 'none';
   const wrap = $('cat-cvwrap'); if (wrap) wrap.classList.toggle('con-osc', !!cfg.worden);   // el logo sube si hay panel abajo
   try { if (S.ind.pmLine) { S.serie.removePriceLine(S.ind.pmLine); S.ind.pmLine = null; } } catch (_) {}
-  if (cfg.pm && S._ma20 != null) {
+  if (cfg.pm && S._ma20 != null && !esRebote()) {   // en Rebote el punto medio REAL es el MM20 DIARIO, lo dibuja rDibujar (no el MM20 del TF actual)
     try { S.ind.pmLine = S.serie.createPriceLine({ price: S._ma20, color: 'rgba(232,184,75,.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Midpoint' }); } catch (_) {}
   }
   // Panel de indicadores del cliente: lo que el usuario elige GANA sobre el default de la estrategia.
@@ -1122,10 +1139,12 @@ function hhmm() { const d = new Date(); return ('0' + d.getHours()).slice(-2) + 
 function empujarFeed() {
   const e = S.estr; e._sym = S.activo.s;
   // MISMO motor (S1) para acciones y cripto; solo cambia la VOZ: en cripto habla en long/short con SL/TP.
-  const m = esS1() ? (S.activo.cripto ? mensajeCripto(S.activo.s, S.velas, S._r20) : mensajeAcciones(S.activo.s, S.velas, S._r20)) : leerCatalyst(S.velas, e, S.seq);
+  const m = esS1() ? (S.activo.cripto ? mensajeCripto(S.activo.s, S.velas, S._r20) : mensajeAcciones(S.activo.s, S.velas, S._r20))
+          : esRebote() ? mensajeRebote(REB, S.activo.cripto)
+          : leerCatalyst(S.velas, e, S.seq);
   if (!m) return;
   // en la estrategia 1 cada vela de confirmacion nueva es un aviso nuevo (la mas reciente manda)
-  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '') + (S.activo.cripto && S1.linea && S1.linea.manual ? ':man' : '');
+  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '') + (esRebote() ? ':' + REB.fase + ':' + (REB.maDia ? REB.maDia.toFixed(2) : '') : '') + (S.activo.cripto && S1.linea && S1.linea.manual ? ':man' : '');
   if (key === S.lastKey && S.feed.length) return;
   S.lastKey = key; S.seq++;
   S.feed.unshift({ seq: S.seq, ts: hhmm(), ...m });
