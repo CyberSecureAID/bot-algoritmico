@@ -632,60 +632,63 @@ async function traerVelas(simbolo, tf, n = 300) {
    temporalidad (1m incluido) y no solo en zonas rojas. El mapa de calor NO se
    toca: esto solo alimenta las etiquetas de la derecha.
    ══════════════════════════════════════════════════════════════ */
-function perfilVolumen(velas, i0, i1, px) {
-  const ref = px || (velas.length ? velas[velas.length - 1].c : 1);
-  const w = Math.max(ref * 0.0009, 1e-9);                  // cubos ~0.09%
-  const H = new Map();
-  const lo0 = Math.max(0, i0 | 0), hi0 = Math.min(velas.length - 1, i1 | 0);
-  for (let i = lo0; i <= hi0; i++) {
-    const c = velas[i], v = c.v || 0; if (!(v > 0)) continue;
-    const buy = Math.max(0, Math.min(v, (c.vb != null ? c.vb : v * 0.5))), sell = Math.max(0, v - buy);
-    const lo = Math.min(c.l, c.o, c.c), hi = Math.max(c.h, c.o, c.c);
-    const k0 = Math.floor(lo / w), k1 = Math.floor(hi / w), n = Math.max(1, k1 - k0 + 1);
-    const bb = buy / n, ss = sell / n;
-    for (let k = k0; k <= k1; k++) { const cur = H.get(k) || { p: (k + 0.5) * w, buy: 0, sell: 0 }; cur.buy += bb; cur.sell += ss; H.set(k, cur); }
-  }
-  return [...H.values()].sort((a, b) => a.p - b.p);
-}
+/* ══════════════════════════════════════════════════════════════
+   MUROS DE LIQUIDEZ — la MAGNITUD sale del propio mapa de calor.
 
-/* VOLUMEN real (compra/venta) dentro de un rango de precio, leido del perfil. */
-function volEnRango(perfil, pLow, pHigh) {
-  let buy = 0, sell = 0;
-  for (let i = 0; i < perfil.length; i++) { const c = perfil[i]; if (c.p < pLow) continue; if (c.p > pHigh) break; buy += c.buy; sell += c.sell; }
-  return { buy, sell };
-}
+   Antes el numero salia de un "perfil de volumen" recalculado en CADA
+   frame sobre la ventana visible: por eso el mismo precio parpadeaba
+   (1.600 -> 2.100 -> 1.600), salian etiquetas donde no habia nada y
+   todas las tarjetas mostraban 50/50 (el volumen se repartia uniforme
+   por toda la vela). Mal de raiz.
 
-/* ZONAS de etiqueta: se posan sobre los PICOS DE INTENSIDAD del mapa (las lineas ROJAS y tambien
-   las medias/debiles), que es lo que el usuario ve. Se ordenan por fuerza (las rojas primero) y se
-   eligen con SEPARACION EN PANTALLA (minPx) para que NO se encimen. Por eso, al hacer zoom caben mas
-   (aparecen las que de lejos se tapaban) y al alejar quedan menos y mas grandes. A cada zona se le
-   pega su VOLUMEN REAL del perfil (venta si esta encima del precio, compra si esta debajo). El mapa
-   de calor NO se toca: solo se LEE su intensidad para saber donde estan las lineas. */
-function zonasEtiquetas(mapa, perfil, px, Y, y1, maxN) {
+   Ahora la magnitud es la INTENSIDAD del heatmap: columnaDe(ultima
+   columna). Reforzada = lo que PINTA el rojo (para ordenar y filtrar);
+   cruda = los $ de liquidacion reales por fila (el numero que se
+   muestra). Como el mapa SOLO se reconstruye al cerrar vela, esto es
+   ESTABLE dentro de la vela (no parpadea) y por definicion COINCIDE con
+   lo que se ve: pico rojo fuerte = numero grande; zona sin intensidad =
+   NO hay muro (ninguna etiqueta). El mapa de calor NO se toca: se LEE.
+   ══════════════════════════════════════════════════════════════ */
+function calcularMuros(mapa) {
   if (!mapa || !mapa.velas || !mapa.velas.length) return [];
-  const col = columnaDe(mapa, mapa.velas.length - 1);      // intensidad actual del heatmap (las lineas rojas)
+  const ultima = mapa.velas.length - 1;
+  const inten = columnaDe(mapa, ultima);          // REFORZADA: lo que se ve (rojo/amarillo/verde/azul)
+  const crudo = columnaDe(mapa, ultima, true);    // CRUDA: $ de liquidacion por fila (sin refuerzo)
   const yMin = mapa.yMin, aF = mapa.alturaFila;
-  let mx = 0; for (let f = 0; f < FILAS; f++) if (col[f] > mx) mx = col[f];
+  let mx = 0, sumInt = 0, sumRaw = 0;
+  for (let f = 0; f < FILAS; f++) { if (inten[f] > mx) mx = inten[f]; sumInt += inten[f]; sumRaw += crudo[f]; }
   if (!(mx > 0)) return [];
-  // candidatos = picos de intensidad (lineas rojas + medias/debiles), con su VOLUMEN REAL del perfil
-  const cand = []; let maxVol = 0;
+  // $ por unidad de intensidad: reparte el dinero REAL de liquidacion (crudo) en proporcion a lo
+  // que pinta el rojo (reforzado). Asi el NUMERO sube con lo rojo que se ve: muro mas rojo = mas $,
+  // SIEMPRE, y el total sigue cuadrando con el dinero estimado. Sin esto, un muro menos rojo pero
+  // lejano mostraba mas $ que el muro mas rojo (justo la queja del usuario).
+  const escala = sumInt > 0 ? sumRaw / sumInt : 0;
+  const muros = [];
+  // Pico local de intensidad POR ENCIMA de un piso real (10% del maximo):
+  // asi solo hay muro donde de verdad hay mancha; el azul de fondo no cuenta.
   for (let f = 1; f < FILAS - 1; f++) {
-    if (col[f] >= col[f - 1] && col[f] >= col[f + 1] && col[f] > mx * 0.04) {
-      const precio = yMin + (f + 0.5) * aF, r = volEnRango(perfil, precio - aF * 2.5, precio + aF * 2.5), vol = r.buy + r.sell;
-      cand.push({ precio, fuerza: col[f], buy: r.buy, sell: r.sell, vol });
-      if (vol > maxVol) maxVol = vol;
+    if (inten[f] >= inten[f - 1] && inten[f] >= inten[f + 1] && inten[f] > mx * 0.10) {
+      let intBand = 0; for (let d = -3; d <= 3; d++) { const gi = f + d; if (gi >= 0 && gi < FILAS) intBand += inten[gi]; }
+      muros.push({ precio: yMin + (f + 0.5) * aF, inten: inten[f], rel: inten[f] / mx, usd: intBand * escala, aF: aF });
     }
   }
-  if (!(maxVol > 0)) return [];
-  cand.sort((a, b) => b.fuerza - a.fuerza);                // las lineas mas rojas primero
-  const sel = [], minPx = 32, minVol = maxVol * 0.05;      // sin volumen real -> NO etiqueta (nada de "0")
-  for (const p of cand) {
-    if (p.vol < minVol) continue;
-    const yN = Y(p.precio); if (yN < 10 || yN > y1 - 10) continue;        // solo lo visible
-    if (sel.some((s) => Math.abs(Y(s.precio) - yN) < minPx)) continue;    // separacion en pantalla: no encimar
-    p.pLow = p.precio - aF * 2.5; p.pHigh = p.precio + aF * 2.5;
-    p.lado = p.precio >= px ? 'venta' : 'compra'; p.rel = p.fuerza / mx;
-    sel.push(p);
+  return muros.sort((a, b) => a.precio - b.precio);
+}
+
+/* De los muros ESTABLES elige los VISIBLES con separacion en pantalla (minPx): los mas rojos
+   (mayor intensidad) ganan el hueco, de modo que al hacer zoom caben mas (aparecen los que de
+   lejos se tapaban) y al alejar quedan menos y mas grandes. NO recalcula la magnitud: usa la ya
+   guardada (estable). venta = por encima del precio; compra = por debajo. */
+function murosVisibles(muros, px, Y, y1, maxN) {
+  if (!muros || !muros.length) return [];
+  const orden = muros.slice().sort((a, b) => b.inten - a.inten);   // las lineas mas rojas primero
+  const sel = [], minPx = 34;
+  for (const m of orden) {
+    const yN = Y(m.precio); if (yN < 10 || yN > y1 - 10) continue;        // solo lo visible
+    if (sel.some((sv) => Math.abs(Y(sv.precio) - yN) < minPx)) continue;  // separacion: no encimar
+    sel.push({ precio: m.precio, inten: m.inten, rel: m.rel, usd: m.usd,
+               pLow: m.precio - m.aF * 3.5, pHigh: m.precio + m.aF * 3.5,
+               lado: m.precio >= px ? 'venta' : 'compra' });
     if (sel.length >= maxN) break;
   }
   return sel.sort((a, b) => a.precio - b.precio);
@@ -1689,8 +1692,10 @@ function dibujar() {
      compra/venta), no solo en zonas rojas. Asi aparecen en cualquier zoom y temporalidad (1m
      incluido), siempre con el volumen que de verdad se negocio ahi. El mapa de calor NO se toca. */
   const pxAhora = ult.c;
-  const perfilV = perfilVolumen(vis, 0, vis.length - 1, pxAhora);
-  zonasLiq = zonasEtiquetas(V.mapa, perfilV, pxAhora, Y, y1, 9);
+  // Muros ESTABLES del mapa (magnitud $ ya calculada). Solo se recalculan cuando
+  // cambia el mapa (cierre de vela) o el filtro de apalancamiento: nunca por frame.
+  if (V._murosMapa !== V.mapa || V._murosApal !== V.apal) { V.muros = calcularMuros(V.mapa); V._murosMapa = V.mapa; V._murosApal = V.apal; }
+  zonasLiq = murosVisibles(V.muros, pxAhora, Y, y1, 9);
   if (zonasLiq.length && !V.verPerfil) {
     const fmtVol = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B'
       : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M'
@@ -1702,8 +1707,7 @@ function dibujar() {
     zonasLiq.forEach((z, idx) => {
       const yN = Y(z.precio);
       if (yN < 8 || yN > y1 - 10) return;
-      const volC = z.buy || 0, volV = z.sell || 0;           // compra/venta REAL del perfil de volumen
-      const dom = (z.lado === 'venta') ? volV : volC;    // venta arriba, compra abajo
+      const dom = z.usd || 0;                                // magnitud ESTABLE de liquidacion ($) en el muro
       /* Debajo del precio = soporte (compra, VERDE); encima = resistencia (venta, ROJO). */
       const alcista = z.lado === 'compra';
       const pal = alcista ? TORNA_VERDE : TORNA_ROJO;
@@ -1723,7 +1727,7 @@ function dibujar() {
       g.fillStyle = 'rgba(12,16,23,.96)'; redondeadoLq(g, x, y, w, h, r); g.fill(); g.restore();
       // borde TORNASOL (gradiente que cicla y se desplaza lento, sin parpadeo)
       g.save(); redondeadoLq(g, x + 1, y + 1, w - 2, h - 2, r - 1);
-      g.strokeStyle = gradTornaLq(g, x, y, x + w, y + h, pal, _now / 3400); g.lineWidth = 1.5; g.stroke(); g.restore();
+      g.strokeStyle = gradTornaLq(g, x, y, x + w, y + h, pal, _now / 3400); g.lineWidth = 2.2; g.stroke(); g.restore();
 
       // puntico del color
       g.fillStyle = col; g.beginPath(); g.arc(x + 11, y + h / 2, 2.8, 0, Math.PI * 2); g.fill();
@@ -1740,21 +1744,20 @@ function dibujar() {
       g.stroke(); g.lineCap = 'butt';
 
       V.tachuelas.push({ x, y, w, h, idx });
-      if (abierta) carta = { z, idx, alcista, col, cRGB, pal, volC, volV, x, y, h };
+      if (abierta) carta = { z, idx, alcista, col, cRGB, pal, x, y, h };
     });
 
     // ── TARJETA DESPLEGABLE (encima de todo) ──
     if (carta) {
-      const { z, alcista, col, cRGB, pal, volC, volV } = carta;
+      const { z, alcista, col, cRGB, pal } = carta;
       const fmtV = fmtVol;
-      const volT = volC + volV || 1;
-      const pctC = Math.round((volC / volT) * 100);
-      const pctV = 100 - pctC;
+      const mag = z.usd || 0;                 // magnitud ESTABLE ($) del muro (sale del heatmap)
+      const rel = z.rel || 0;                 // fuerza 0..1 = lo rojo que es (intensidad / max)
       const dist = ((z.precio - precioAhora) / precioAhora) * 100;
       const signo = dist >= 0 ? '+' : '';
 
       const pw = Math.min(236, x1 - 12);
-      const ph = 190;   // número grande de volumen + barra compra/venta + lectura
+      const ph = 164;   // numero grande + lectura (sin barra 50/50 falsa)
       const px = Math.max(6, Math.min(x1 - pw - 6, carta.x));
       let py = carta.y + carta.h + 8;
       if (py + ph > y1 - 4) py = Math.max(4, carta.y - ph - 8);
@@ -1782,7 +1785,7 @@ function dibujar() {
       const tx = px + 13;
       g.textAlign = 'left';
       g.fillStyle = col; g.font = 'bold 10.5px ui-monospace,monospace';
-      g.fillText(alcista ? '\u25b2 SUPPORT \u00b7 DEMAND' : '\u25bc RESISTANCE \u00b7 SUPPLY', tx, py + 18);
+      g.fillText(alcista ? '▲ SUPPORT · DEMAND' : '▼ RESISTANCE · SUPPLY', tx, py + 18);
 
       // PRECIO + pildora de distancia
       g.fillStyle = '#f2f5f8'; g.font = 'bold 14px ui-monospace,monospace';
@@ -1795,41 +1798,27 @@ function dibujar() {
       g.strokeStyle = `rgba(${cRGB},.5)`; g.lineWidth = 1; redondeadoLq(g, dpx, dpy, dpw, 17, 8); g.stroke();
       g.fillStyle = col; g.textAlign = 'center'; g.fillText(dtxt, dpx + dpw / 2, dpy + 12); g.textAlign = 'left';
 
-      // RANGO + fuerza por VOLUMEN (puntos)
+      // RANGO + fuerza del muro (puntos = lo rojo que es)
       g.fillStyle = '#8b95a1'; g.font = '9px ui-monospace,monospace';
-      g.fillText('Zone ' + fmt(z.pLow) + '\u2013' + fmt(z.pHigh), tx, py + hb + 37);
-      const nf = Math.max(1, Math.min(5, Math.round(1 + 4 * (z.rel || 0))));
+      g.fillText('Zone ' + fmt(z.pLow) + '–' + fmt(z.pHigh), tx, py + hb + 37);
+      const nf = Math.max(1, Math.min(5, Math.round(1 + 4 * rel)));
       const dgap = 7, dr = 2.3, dyC = py + hb + 34, dxEnd = px + pw - 14;
       for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(dxEnd - (4 - i) * dgap, dyC, dr, 0, Math.PI * 2); g.fillStyle = i < nf ? col : 'rgba(255,255,255,.18)'; g.fill(); }
 
-      // NUMERO GRANDE: el volumen que manda (compra en soporte, venta en resistencia).
-      // Latido suave (sin parpadeo) para que se vea vivo; color moderado + sombra negra 3D.
-      const heroVol = alcista ? volC : volV;
+      // ── NUMERO GRANDE: la magnitud de liquidacion del muro ($). Estable y
+      //    coincide con lo rojo. Neon moderado + sombra NEGRA 3D + latido suave. ──
       const pulso = 0.9 + 0.1 * (0.5 + 0.5 * Math.sin(_now / 700));
       g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
-      g.fillStyle = col; g.globalAlpha = pulso; g.font = 'bold 26px ui-monospace,monospace'; g.textAlign = 'left';
-      g.fillText(fmtV(heroVol), tx, py + hb + 72); g.restore();
+      g.fillStyle = col; g.globalAlpha = pulso; g.font = 'bold 27px ui-monospace,monospace'; g.textAlign = 'left';
+      g.fillText('$' + fmtV(mag), tx, py + hb + 78); g.restore();
       g.fillStyle = '#9aa4af'; g.font = '9px ui-monospace,monospace'; g.textAlign = 'left';
-      g.fillText(alcista ? 'buy volume traded at this level' : 'sell volume traded at this level', tx, py + hb + 88);
+      g.fillText(alcista ? 'est. liquidity resting below price' : 'est. liquidity resting above price', tx, py + hb + 94);
 
-      // BARRA compra vs venta (REAL, se llena de verdad con taker buy/sell)
-      const bx = tx, by = py + hb + 100, bw = pw - 26, bh = 11;
-      g.save(); redondeadoLq(g, bx, by, bw, bh, 5); g.clip();
-      const wc = Math.max(0, Math.min(bw, bw * (volC / volT)));
-      g.fillStyle = 'rgba(46,232,106,.95)'; g.fillRect(bx, by, wc, bh);
-      g.fillStyle = 'rgba(255,70,90,.95)'; g.fillRect(bx + wc, by, bw - wc, bh);
-      g.restore();
-      g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1; redondeadoLq(g, bx, by, bw, bh, 5); g.stroke();
-      g.font = 'bold 8.5px ui-monospace,monospace'; g.fillStyle = '#2ee86a'; g.textAlign = 'left';
-      g.fillText('\u25b2 BUY ' + fmtV(volC) + '  ' + pctC + '%', bx, by + bh + 13);
-      g.fillStyle = '#ff6b7a'; g.textAlign = 'right';
-      g.fillText(pctV + '%  ' + fmtV(volV) + ' SELL \u25bc', bx + bw, by + bh + 13);
-      g.textAlign = 'left';
-
-      // CHIP de lectura (comercial, segun quien domina el volumen real)
+      // CHIP de lectura (segun la fuerza REAL del muro, no un 50/50 inventado)
       let lect;
-      if (!alcista) lect = volV > volC * 1.25 ? ['Heavy selling here', '255,107,122'] : volC > volV * 1.25 ? ['Buyers active above', '245,183,74'] : ['Battle zone', '196,204,212'];
-      else lect = volC > volV * 1.25 ? ['Strong demand floor', '46,232,106'] : volV > volC * 1.25 ? ['Sellers testing floor', '245,183,74'] : ['Battle zone', '196,204,212'];
+      if (rel >= 0.80) lect = alcista ? ['Strong demand wall', '46,232,106'] : ['Strong supply wall', '255,107,122'];
+      else if (rel >= 0.50) lect = ['Significant level', '245,183,74'];
+      else lect = ['Minor level', '150,160,172'];
       const chy = py + ph - 26, chh = 18, chx = px + 10, chw = pw - 20;
       g.fillStyle = `rgba(${lect[1]},.14)`; redondeadoLq(g, chx, chy, chw, chh, 7); g.fill();
       g.strokeStyle = `rgba(${lect[1]},.42)`; g.lineWidth = 1; redondeadoLq(g, chx, chy, chw, chh, 7); g.stroke();
@@ -2587,11 +2576,12 @@ function redondeadoLq(g, x, y, w, h, r) {
   g.closePath();
 }
 
-/* ── TORNASOL de las etiquetas (como las H/L de Catalyst): un gradiente que cicla colores de la
-   misma familia y se desplaza LENTO (sin parpadeo). Rojo estilo YouTube para ventas, verde para
-   compras. Moderado, nada de neon agresivo; el 3D lo da una sombra NEGRA, no un brillo de color. */
-const TORNA_ROJO = ['#ff5b6e', '#ff3b52', '#ff6a5b', '#ff4d6e', '#e23b4e'];
-const TORNA_VERDE = ['#2ee86a', '#46e88a', '#7af0c0', '#3ee88a', '#15b84f'];
+/* ── TORNASOL de las etiquetas (como las H/L de Catalyst): gradiente IRIDISCENTE que recorre
+   varios tonos y se desplaza LENTO (sin parpadeo). Dos familias: una CALIDA que lee ROJO estilo
+   YouTube (ventas) y una FRIA que lee VERDE neon (compras). Varios tonos a la vez = tornasol que
+   se ve de verdad; moderado, sin neon agresivo. El 3D lo da la sombra NEGRA, no un brillo. */
+const TORNA_ROJO = ['#ff4d6e', '#ff7a3c', '#ffcf5e', '#ff5bc0', '#ff3b52', '#ffa86b'];
+const TORNA_VERDE = ['#2ee86a', '#46f0c0', '#8ef0ff', '#c6f07a', '#15b84f', '#7af0a0'];
 function gradTornaLq(g, x0, y0, x1b, y1b, pal, off) {
   let grad; try { grad = g.createLinearGradient(x0, y0, x1b, y1b); } catch (_) { return pal[0]; }
   const N = pal.length, o = ((off % 1) + 1) % 1;
