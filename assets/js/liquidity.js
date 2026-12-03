@@ -439,7 +439,31 @@ function construirMapa(velas) {
     });
   });
 
-  return { niveles, velas, yMin, yMax, alturaFila, refuerzo, refuerzoCol, zonasEst };
+  /* ══════════════════════════════════════════════════════════════
+     6. VOLUMEN REAL NEGOCIADO POR NIVEL  (perfil de volumen, dato REAL y testeable)
+
+     Cada vela negocio v.v (volumen base de Binance) repartido en el rango [l,h] que cubrio.
+     Se acumula por fila de precio sobre TODO el historial cargado. A diferencia de las
+     liquidaciones (que se CONSUMEN al tocarse y por eso desaparecen por debajo tras una caida),
+     el volumen negociado PERSISTE: ahi es donde el precio reacciono de verdad en el pasado y
+     donde tiende a reaccionar otra vez. Esto da dos cosas:
+       · contenido de heatmap GENUINO por DEBAJO del precio (zonas reaccionarias historicas),
+       · el NUMERO REAL que muestran las etiquetas (volumen de verdad, no una acumulacion
+         abstracta de miles de millones que no se puede testear).
+     ══════════════════════════════════════════════════════════════ */
+  const volFila = new Float64Array(FILAS);
+  velas.forEach((v) => {
+    if (!(v.v > 0)) return;
+    const f1 = Math.max(0, filaDe(v.l)), f2 = Math.min(FILAS - 1, filaDe(v.h));
+    const n = Math.max(1, f2 - f1 + 1), cuota = v.v / n;
+    for (let f = f1; f <= f2; f++) volFila[f] += cuota;
+  });
+  // Techo de color del volumen: percentil 97 de las filas con volumen (no el maximo, que una
+  // sola fila enorme aplastaria). Sirve para normalizar la capa de volumen al pintar.
+  const volOrden = Array.from(volFila).filter((x) => x > 0).sort((a, b) => a - b);
+  const volMax = volOrden.length ? (volOrden[Math.floor(volOrden.length * 0.97)] || volOrden[volOrden.length - 1]) : 0;
+
+  return { niveles, velas, yMin, yMax, alturaFila, refuerzo, refuerzoCol, zonasEst, volFila, volMax };
 }
 
 /** Suma los niveles según el filtro de apalancamiento activo. */
@@ -661,6 +685,16 @@ function calcularMuros(mapa) {
   const ultima = mapa.velas.length - 1;
   const inten = columnaDe(mapa, ultima);          // REFORZADA: lo que se ve (rojo/amarillo/verde/azul)
   const crudo = columnaDe(mapa, ultima, true);    // CRUDA: $ de liquidacion por fila (sin refuerzo)
+  /* El VOLUMEN REAL negociado por nivel (persiste, tambien DEBAJO del precio tras una caida) se
+     mezcla en la intensidad para que las etiquetas salgan tambien en los nodos de alto volumen
+     (zonas reaccionarias reales), no solo en picos de liquidacion que se consumen al caer el precio.
+     Se escala al nivel de la intensidad de liquidacion para que compitan de igual a igual. */
+  const vfI = mapa.volFila || null, volMaxI = mapa.volMax || 0;
+  if (vfI && volMaxI > 0) {
+    let mxI = 0; for (let f = 0; f < FILAS; f++) if (inten[f] > mxI) mxI = inten[f];
+    const kv = mxI > 0 ? (mxI / volMaxI) * 0.85 : 0;
+    if (kv > 0) for (let f = 0; f < FILAS; f++) inten[f] += Math.min(vfI[f], volMaxI) * kv;
+  }
   const yMin = mapa.yMin, aF = mapa.alturaFila;
   let mx = 0, sumInt = 0, sumRaw = 0;
   for (let f = 0; f < FILAS; f++) { if (inten[f] > mx) mx = inten[f]; sumInt += inten[f]; sumRaw += crudo[f]; }
@@ -670,13 +704,17 @@ function calcularMuros(mapa) {
   // SIEMPRE, y el total sigue cuadrando con el dinero estimado. Sin esto, un muro menos rojo pero
   // lejano mostraba mas $ que el muro mas rojo (justo la queja del usuario).
   const escala = sumInt > 0 ? sumRaw / sumInt : 0;
+  const vf = mapa.volFila || null;        // volumen REAL negociado por fila (dato testeable)
   const muros = [];
   // Pico local de intensidad POR ENCIMA de un piso real (10% del maximo):
   // asi solo hay muro donde de verdad hay mancha; el azul de fondo no cuenta.
   for (let f = 1; f < FILAS - 1; f++) {
     if (inten[f] >= inten[f - 1] && inten[f] >= inten[f + 1] && inten[f] > mx * 0.10) {
-      let intBand = 0; for (let d = -3; d <= 3; d++) { const gi = f + d; if (gi >= 0 && gi < FILAS) intBand += inten[gi]; }
-      muros.push({ precio: yMin + (f + 0.5) * aF, inten: inten[f], rel: inten[f] / mx, usd: intBand * escala, aF: aF });
+      let intBand = 0, volBand = 0;
+      for (let d = -3; d <= 3; d++) { const gi = f + d; if (gi < 0 || gi >= FILAS) continue; intBand += inten[gi]; if (vf) volBand += vf[gi]; }
+      const precioN = yMin + (f + 0.5) * aF;
+      // volBase = unidades reales negociadas en la banda (suma de volumen de klines); volUsd = su nocional.
+      muros.push({ precio: precioN, inten: inten[f], rel: inten[f] / mx, usd: intBand * escala, aF: aF, volBase: volBand, volUsd: volBand * precioN });
     }
   }
   return muros.sort((a, b) => a.precio - b.precio);
@@ -694,6 +732,7 @@ function murosVisibles(muros, px, Y, y1, maxN) {
     const yN = Y(m.precio); if (yN < 10 || yN > y1 - 10) continue;        // solo lo visible
     if (sel.some((sv) => Math.abs(Y(sv.precio) - yN) < minPx)) continue;  // separacion: no encimar
     sel.push({ precio: m.precio, inten: m.inten, rel: m.rel, usd: m.usd,
+               volBase: m.volBase || 0, volUsd: m.volUsd || 0,
                pLow: m.precio - m.aF * 3.5, pHigh: m.precio + m.aF * 3.5,
                lado: m.precio >= px ? 'venta' : 'compra' });
     if (sel.length >= maxN) break;
@@ -1296,7 +1335,7 @@ function dibujar() {
 
   let cv = caja.querySelector('.lq-cv');
   if (!cv) {
-    caja.innerHTML = `<canvas class="lq-cv" id="lq-cv"></canvas><canvas class="lq-cross" id="lq-cross"></canvas>
+    caja.innerHTML = `<canvas class="lq-cv" id="lq-cv"></canvas><canvas class="lq-div" id="lq-div"></canvas><canvas class="lq-cross" id="lq-cross"></canvas>
       <img class="lq-marca" src="assets/img/cco-marca.webp" alt="">`;
     cv = caja.querySelector('.lq-cv');
     engancharGestos(cv);
@@ -1399,6 +1438,11 @@ function dibujar() {
     if (max > 0) {
       const fMin = Math.max(0, Math.floor((yMin - V.mapa.yMin) / V.mapa.alturaFila));
       const fMax = Math.min(FILAS, Math.ceil((yMax - V.mapa.yMin) / V.mapa.alturaFila));
+      /* Capa de VOLUMEN REAL negociado por nivel: un SUELO de heatmap que PERSISTE y rellena,
+         sobre todo por DEBAJO del precio tras una caida (donde las liquidaciones ya se consumieron
+         y solo quedaban hilitos). Es dato real de los klines, por eso coincide con las zonas donde
+         el precio reacciono de verdad. Normalizado a su propio techo (percentil 97). */
+      const vFila = V.mapa.volFila || null, vMax = V.mapa.volMax || 0;
 
       /* ══════════════════════════════════════════════════════════
          CELDAS, NO BARRAS
@@ -1450,8 +1494,12 @@ function dibujar() {
 
         for (let f = fMin; f < fMax; f++) {
           const v = col[f];
-          if (v <= 0) continue;
-          const rel = Math.min(1, v / max);
+          /* Volumen real de esta fila -> intensidad 0..0.98. Curva de contraste (pow 0.72) para que
+             los NODOS de alto volumen (zonas donde el precio reacciono de verdad) salgan calidos y el
+             mayor llegue a ROJO, mientras lo flojo se queda azul. Asi el heatmap de debajo del precio
+             tiene jerarquia real, no una mancha plana. */
+          const volInt = (vFila && vMax > 0) ? Math.min(0.98, Math.pow(Math.min(1, vFila[f] / vMax), 0.72) * 0.98) : 0;
+          if (v <= 0 && volInt <= 0) continue;   // ni liquidacion ni volumen real: celda vacia
           const umbral = 0.03 + (V.intensidad - 0.55) * 0.30;
           /* [CORREGIDO] Ya NO existe la excepción "fila cruda ≥0.96 = rojo tal
              cual". Esa excepción pintaba en rojo cualquier fila fuerte AISLADA
@@ -1473,6 +1521,9 @@ function dibujar() {
             const sv = Math.min(1, suave(i, f) / max);
             relC = sv >= CUMULO_ROJO ? 0.97 : Math.min(0.95, sv);
           }
+          // El volumen real es un SUELO: el color de la celda es el mayor de liquidacion y volumen.
+          // Asi debajo del precio (liquidacion ~0) manda el volumen y hay heatmap genuino.
+          if (volInt > relC) relC = volInt;
           if (relC < umbral) continue;
           const rgb = calor(relC);
           if (!rgb) continue;
@@ -1722,7 +1773,7 @@ function dibujar() {
     zonasLiq.forEach((z, idx) => {
       const yN = Y(z.precio);
       if (yN < 8 || yN > y1 - 10) return;
-      const dom = z.usd || 0;                                // magnitud ESTABLE de liquidacion ($) en el muro
+      const dom = z.volUsd || 0;                             // VOLUMEN REAL negociado ($) en el nivel (testeable)
       /* Debajo del precio = soporte (compra, VERDE); encima = resistencia (venta, ROJO). */
       const alcista = z.lado === 'compra';
       const pal = alcista ? TORNA_VERDE : TORNA_ROJO;
@@ -1769,7 +1820,8 @@ function dibujar() {
     if (carta) {
       const { z, alcista, col, cRGB, pal } = carta;
       const fmtV = fmtVol;
-      const mag = z.usd || 0;                           // magnitud ESTABLE ($) del muro
+      const mag = z.volUsd || 0;                        // VOLUMEN REAL negociado ($ nocional) en el nivel
+      const volB = z.volBase || 0;                      // unidades reales de la moneda negociadas ahi
       const rel = Math.max(0, Math.min(1, z.rel || 0)); // fuerza 0..1 = lo rojo que es
       const pct = Math.round(rel * 100);
       const dist = ((z.precio - precioAhora) / precioAhora) * 100;
@@ -1817,12 +1869,12 @@ function dibujar() {
 
       // HERO: magnitud de liquidacion (estatica, sombra negra 3D, sin latido)
       g.fillStyle = '#7e8896'; g.font = '700 8.5px ' + F;
-      g.fillText('LIQUIDATION CLUSTER', tx, py + 79);
+      g.fillText('VOLUME TRADED HERE', tx, py + 79);
       g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
       g.fillStyle = col; g.font = '800 30px ' + F;
       g.fillText('$' + fmtV(mag), tx, py + 108); g.restore();
       g.fillStyle = '#9aa4af'; g.font = '400 9px ' + F;
-      g.fillText(alcista ? 'estimated long liquidations below price' : 'estimated short liquidations above price', tx, py + 124);
+      g.fillText((volB > 0 ? fmtV(volB) + ' ' + _par : 'real') + ' traded at this level (spot volume)', tx, py + 124);
 
       // STRENGTH: etiqueta + % + barra (en vez de puntos)
       g.fillStyle = '#7e8896'; g.font = '700 8.5px ' + F; g.fillText('WALL STRENGTH', tx, py + 144);
@@ -1986,6 +2038,10 @@ function dibujar() {
   /* Cruz del cursor en su capa propia (lq-cross) para seguir al cursor SIN lag,
      sin esperar al redibujo pesado. Aqui solo se guarda su geometria. */
   V._cruzGeo = { x1, y1, yMin, yMax, mDer, paso, vis };
+  // Geometria para la LINEA DIVISORIA animada (capa lq-div): marca donde acaban las velas y
+  // empieza la zona de proyeccion (etiquetas / perfil). Su loop rAF se anima solo.
+  V._divGeo = { xVelas, x1, y1, W, H };
+  if (!_divRAF && $('lq-div')) tickDivisorLQ();
   dibujarCruzLQ();
 
   /* ── Tus órdenes y alertas (clic derecho): AL FINAL, encima de todo ── */
@@ -2022,6 +2078,56 @@ function dibujarCruzLQ() {
 let _lqPend = false;
 function lqVivo() { if (_lqPend) return; _lqPend = true; requestAnimationFrame(() => { _lqPend = false; try { dibujar(); } catch (_) {} }); }
 
+/* ══════════════════════════════════════════════════════════════
+   LINEA DIVISORIA de la zona de proyeccion (capa propia lq-div)
+
+   La grafica real termina en xVelas; de ahi a la escala de precio hay una banda de PROYECCION
+   (transparente) donde viven las etiquetas y el perfil de volumen. Si el usuario arrastra las velas
+   hasta meterlas ahi, se le "desaparecen". Esta linea punteada animada marca el limite: "de aqui a la
+   derecha es informacion, no metas la grafica". Vive en su propia capa ligera (lq-div) con su loop
+   rAF, asi se anima suave SIN repintar el heatmap (que solo se redibuja por evento). No toca el eje
+   inferior de precio/fechas (se detiene en y1). El arrastre ademas queda topado (mover/zoom) para que
+   las velas nunca se escondan del todo. */
+let _divRAF = null;
+function dibujarDivisorLQ() {
+  const cd = $('lq-div'), G = V._divGeo; if (!cd || !G) return;
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const W = G.W, H = G.H, x = Math.round(G.xVelas) + 0.5, y0 = 5, y1 = G.y1;
+  const wPx = Math.round(W * dpr), hPx = Math.round(H * dpr);
+  if (cd.width !== wPx || cd.height !== hPx) { cd.width = wPx; cd.height = hPx; cd.style.width = W + 'px'; cd.style.height = H + 'px'; }
+  const g = cd.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const CY = '92,208,238';
+  // Tinte muy sutil de la banda de proyeccion [xVelas, x1], para que se vea DONDE esta la zona.
+  const gt = g.createLinearGradient(x, 0, G.x1, 0);
+  gt.addColorStop(0, `rgba(${CY},.07)`); gt.addColorStop(1, `rgba(${CY},0)`);
+  g.fillStyle = gt; g.fillRect(x, y0, G.x1 - x, y1 - y0);
+  // Linea punteada animada (marcha hacia abajo) con glow suave.
+  g.save();
+  g.strokeStyle = `rgba(${CY},.9)`; g.lineWidth = 1.4;
+  g.shadowColor = `rgba(${CY},.75)`; g.shadowBlur = 7;
+  g.setLineDash([6, 7]); g.lineDashOffset = -((now / 32) % 13);
+  g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
+  g.restore();
+  // Puntico latente arriba y etiqueta vertical pequena.
+  const pulso = 0.5 + 0.5 * Math.sin(now / 420);
+  g.save(); g.shadowColor = `rgba(${CY},.9)`; g.shadowBlur = 5 + 5 * pulso;
+  g.fillStyle = `rgba(${CY},${(0.6 + 0.4 * pulso).toFixed(3)})`;
+  g.beginPath(); g.arc(x, y0 + 2.5, 2.4, 0, 6.2832); g.fill(); g.restore();
+  g.save();
+  g.translate(x + 4, y0 + 14); g.rotate(Math.PI / 2);
+  g.font = '700 7.5px ui-monospace,monospace'; g.fillStyle = `rgba(${CY},.72)`;
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('PROJECTION', 0, 0);
+  g.restore();
+}
+function tickDivisorLQ() {
+  if (!$('lq-div')) { _divRAF = null; return; }        // seccion cerrada: se detiene solo
+  if (!document.hidden) { try { dibujarDivisorLQ(); } catch (_) {} }
+  _divRAF = requestAnimationFrame(tickDivisorLQ);
+}
+
 function engancharGestos(cv) {
   const total = () => V.mapa ? V.mapa.velas.length : 0;
 
@@ -2033,7 +2139,7 @@ function engancharGestos(cv) {
        a la derecha. Ahora se puede seguir hasta dejar las velas atrás,
        que es lo normal en cualquier gráfico de trading: así se ve el
        espacio de proyección hacia delante. */
-    const topeDer = total() - Math.round(V.ancho * 0.25);
+    const topeDer = total() - Math.round(V.ancho * 0.5);   // tope: nunca menos del ~50% de velas (no se esconden en la zona de proyeccion)
     V.desde = Math.max(-V.ancho * 0.15, Math.min(topeDer, V.desde - velasMovidas));
     if (dy !== 0) {
       // Mover en vertical desactiva el ajuste automático
@@ -2051,7 +2157,7 @@ function engancharGestos(cv) {
     const rel = Math.max(0, Math.min(1, centroX / (W * 0.70)));
     const anclaje = V.desde + V.ancho * rel;
     V.ancho = Math.max(25, Math.min(total(), Math.round(V.ancho * factor)));
-    const topeDer = total() - Math.round(V.ancho * 0.25);
+    const topeDer = total() - Math.round(V.ancho * 0.5);   // tope: nunca menos del ~50% de velas (no se esconden en la zona de proyeccion)
     V.desde = Math.max(-V.ancho * 0.15, Math.min(topeDer, anclaje - V.ancho * rel));
     V.autoY = true;
     dibujar();
@@ -2917,6 +3023,7 @@ function estilos() {
   #lq-overlay .lq-caja{flex:1;min-height:0;position:relative;background:#07090c;
     display:flex;align-items:center;justify-content:center;overflow:hidden}
   #lq-overlay .lq-cv{display:block}
+  #lq-overlay .lq-div{position:absolute;inset:0;pointer-events:none;z-index:3}
   #lq-overlay .lq-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
   #lq-overlay .lq-info{position:absolute;left:9px;top:8px;font-family:var(--mono,monospace);font-size:10px;
     color:#6b7681;background:rgba(7,9,12,.75);padding:3px 8px;border-radius:20px;pointer-events:none}

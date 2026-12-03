@@ -135,13 +135,19 @@ export function detectarLineaCripto(v, zzC, atr, ctx) {
   // reconstruye BORDEANDO los pivotes de swing de ese sentido. Si hay un apoyo de pivotes decente,
   // se usa (y se saltan relevante/anclarAtras, que colapsaban la linea en un tramo corto o una
   // secante). Si no, se mantiene exactamente el camino anterior.
-  const Lp = lineaPorPivotes(v, zzC, L.tipo, atr);
+  // CLAVE 15m: en la validacion (cont15) la direccion es la YA CONFIRMADA (ctx.nuevo) y NO se voltea.
+  // Si se volteaba a la opuesta, la linea quedaba al reves y el paso de 15m daba 'noCorresponde' (sin
+  // entrada) aunque 1h mandara ir a 15m. Fuera de cont15 (deteccion inicial) si manda la estructura real.
+  const dirP = (ctx.cont15 && ctx.nuevo) ? ctx.nuevo : L.tipo;
+  const Lp = lineaPorPivotes(v, zzC, dirP, atr);
   if (Lp) return Lp;
-  // Si en la direccion detectada NO hay trendline de pivotes limpia pero en la OPUESTA si (3+ apoyos),
-  // esa es la tendencia real de la estructura actual: se usa (evita un soporte/resistencia degenerado
-  // pegado al precio cuando el mercado va al reves).
-  const Lp2 = lineaPorPivotes(v, zzC, L.tipo === 'alcista' ? 'bajista' : 'alcista', atr);
-  if (Lp2) return Lp2;
+  if (!(ctx.cont15 && ctx.nuevo)) {
+    // Si en la direccion detectada NO hay trendline de pivotes limpia pero en la OPUESTA si (3+ apoyos),
+    // esa es la tendencia real de la estructura actual: se usa (evita un soporte/resistencia degenerado
+    // pegado al precio cuando el mercado va al reves). Solo en la deteccion inicial, nunca en validacion.
+    const Lp2 = lineaPorPivotes(v, zzC, dirP === 'alcista' ? 'bajista' : 'alcista', atr);
+    if (Lp2) return Lp2;
+  }
   L = relevante(v, L, atr);        // que refleje la estructura ACTUAL (no una subida/bajada vieja muy inclinada)
   return anclarAtrasC(v, L, atr);  // y se refuerza hacia atrás con esa pendiente ya relevante
 }

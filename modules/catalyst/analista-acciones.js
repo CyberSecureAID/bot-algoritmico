@@ -10,7 +10,7 @@
  * (modulo estructura.js, el MISMO ojo que el analista cripto) con su plan 1:2, en vez de callar.
  */
 
-import { S1 } from './estrategia1.js?v=36';
+import { S1 } from './estrategia1.js?v=37';
 import { leerEstructura, fraseEstructura } from './estructura.js?v=1';
 
 /* Coherente con lo que se ve. ACCIONES = opciones: CALL al alza (long), PUT a la baja (short).

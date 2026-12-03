@@ -141,9 +141,15 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
        reconstruye BORDEANDO los pivotes de swing de ese sentido, apoyada en 3-4 pivotes repartidos. Antes
        la deteccion de acciones colapsaba en UN pivote viejo + la vela en curso y la linea "se apoyaba en un
        solo punto" (lo que reportaba el usuario en AAPL). Si NO hay apoyo de pivotes limpio (3+), se mantiene
-       EXACTO el camino anterior (anclarAtras): nunca empeora. _bordeada evita el re-bordeo estricto de abajo. */
-    const dirL = L && (L.tipo || (L.m < 0 ? 'bajista' : L.m > 0 ? 'alcista' : null));
-    const Lp = dirL ? (lineaPorPivotes(v, zzC, dirL, atr) || lineaPorPivotes(v, zzC, dirL === 'alcista' ? 'bajista' : 'alcista', atr)) : null;
+       EXACTO el camino anterior (anclarAtras): nunca empeora. _bordeada evita el re-bordeo estricto de abajo.
+
+       CLAVE 15m: en la validacion (cont15) la direccion es la YA CONFIRMADA (S1.nuevo) y NO se puede
+       voltear: si se volteaba a la opuesta, la linea quedaba en el sentido contrario y el paso de 15m
+       daba 'noCorresponde' (sin entrada) aunque 1h mandara ir a 15m. Solo la deteccion INICIAL puede
+       preferir la direccion opuesta cuando la estructura real manda. */
+    const dirL = cont15 ? S1.nuevo : (L && (L.tipo || (L.m < 0 ? 'bajista' : L.m > 0 ? 'alcista' : null)));
+    let Lp = dirL ? lineaPorPivotes(v, zzC, dirL, atr) : null;
+    if (!Lp && !cont15 && dirL) Lp = lineaPorPivotes(v, zzC, dirL === 'alcista' ? 'bajista' : 'alcista', atr);
     L = Lp || anclarAtras(v, L);   // pivotes repartidos si los hay; si no, se abraza un pivote atras como antes
   }
   // GARANTIA ANTI-CRUCE: la linea de tendencia NUNCA atraviesa las velas (soporte por debajo /
