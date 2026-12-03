@@ -402,8 +402,8 @@ function construirMapa(velas) {
      la izquierda (ver el pintado). */
   const reaccion = [];
   for (const c of candidatos) {
-    if (reaccion.length >= 14) break;
-    if (reaccion.some((r) => Math.abs(r.f - c.f) < 5)) continue;
+    if (reaccion.length >= 10) break;
+    if (reaccion.some((r) => Math.abs(r.f - c.f) < 12)) continue;   // bien separados: dos cunas nunca se funden en una masa
     reaccion.push({ p: c.p, f: c.f, rel: Math.min(1, c.pts / (candidatos[0].pts || 1)) });
   }
 
@@ -1451,23 +1451,28 @@ function dibujar() {
       const reacc = V.mapa.reaccion || [];
       if (reacc.length) {
         const nCols = hasta - desde, vMp = V.mapa.velas, aF = V.mapa.alturaFila;
-        const LARGO_MAX = Math.max(6, Math.round(nCols * 0.42));    // nunca un tubo infinito
-        const HW_BASE = 3;                                          // media anchura en la base (filas)
+        const LARGO_MAX = Math.max(6, Math.round(nCols * 0.34));    // nunca un tubo infinito
         reacc.forEach((z) => {
+          // TODO proporcional a la fuerza del nivel, para que no sean copias iguales:
+          //  · largo: los fuertes se estiran, los flojos son cortos
+          //  · ancho en la base: 3 filas los fuertes, 2 medios, 1 los flojos
+          //  · intensidad: solo los fuertes llegan al rojo; los medios naranja; los flojos amarillo/verde
+          const HW_BASE = z.rel >= 0.75 ? 3 : z.rel >= 0.4 ? 2 : 1;
           if (z.f < fMin - HW_BASE || z.f >= fMax + HW_BASE) return;
+          const largoZ = Math.max(4, Math.round(LARGO_MAX * (0.28 + 0.72 * z.rel * z.rel)));
           // hasta donde puede estirarse hacia la izquierda: se para ANTES de la primera vela que toca el nivel
           const tolP = aF * 1.5, pLo = z.p - tolP, pHi = z.p + tolP;
-          let largo = LARGO_MAX;
-          for (let k = 0; k < LARGO_MAX; k++) {
+          let largo = largoZ;
+          for (let k = 0; k < largoZ; k++) {
             const w = vMp[hasta - 1 - k];
             if (w && w.l <= pHi && w.h >= pLo) { largo = Math.max(0, k - 2); break; }   // deja 2 columnas de aire
           }
           if (largo < 3) return;                                   // precio encima del nivel: la cuna no cabe
-          const base = max * (1.0 + 0.4 * z.rel);
+          const base = max * (0.72 + 0.5 * z.rel);
           for (let k = 0; k < largo; k++) {
             const t = k / largo;                                   // 0 en la base (derecha) -> 1 en la punta (izquierda)
             const hw = Math.round(HW_BASE * (1 - t));              // se afina hasta 1 fila
-            const val = base * (1 - 0.55 * t);                     // y se enfria hacia la punta (rojo -> amarillo/verde)
+            const val = base * (1 - 0.5 * t);                      // y se enfria hacia la punta
             const col = cols[nCols - 1 - k]; if (!col) continue;
             for (let f = z.f - hw; f <= z.f + hw; f++) { if (f < 0 || f >= FILAS) continue; if (col[f] < val) col[f] = val; }
           }
