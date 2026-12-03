@@ -397,6 +397,16 @@ function construirMapa(velas) {
     zonasEst.push({ tipo: 'pivote', f: c.f, fuerza, desde: c.i, hasta: barridaEn(c.i, c.p, c.esAlto), p: c.p, esAlto: c.esAlto, toques: c.toques || 1 });
   });
 
+  /* NIVELES DE REACCION relevantes (los pivotes de mayor puntuacion, bien separados). Solo la lista:
+     el dibujo lo hace el propio heatmap como una CUNA que nace en el borde derecho y se afina hacia
+     la izquierda (ver el pintado). */
+  const reaccion = [];
+  for (const c of candidatos) {
+    if (reaccion.length >= 14) break;
+    if (reaccion.some((r) => Math.abs(r.f - c.f) < 5)) continue;
+    reaccion.push({ p: c.p, f: c.f, rel: Math.min(1, c.pts / (candidatos[0].pts || 1)) });
+  }
+
   /* Refuerzo POR COLUMNA: cada zona multiplica solo las columnas de su
      ventana [desde, hasta). Las columnas sin zona quedan en null (= ×1).
      El pivote se extiende ±3 filas con caída gaussiana (cúmulo, no raya);
@@ -463,7 +473,7 @@ function construirMapa(velas) {
   const volOrden = Array.from(volFila).filter((x) => x > 0).sort((a, b) => a - b);
   const volMax = volOrden.length ? (volOrden[Math.floor(volOrden.length * 0.97)] || volOrden[volOrden.length - 1]) : 0;
 
-  return { niveles, velas, yMin, yMax, alturaFila, refuerzo, refuerzoCol, zonasEst, volFila, volMax };
+  return { niveles, velas, yMin, yMax, alturaFila, refuerzo, refuerzoCol, zonasEst, volFila, volMax, reaccion };
 }
 
 /** Suma los niveles según el filtro de apalancamiento activo. */
@@ -1430,6 +1440,41 @@ function dibujar() {
       const fMax = Math.min(FILAS, Math.ceil((yMax - V.mapa.yMin) / V.mapa.alturaFila));
 
       /* ══════════════════════════════════════════════════════════
+         NIVELES DE REACCION — una CUNA, pintada por el propio heatmap
+
+         Cada nivel relevante se marca como un triangulo horizontal: NACE ANCHO en el borde derecho
+         (donde acaban las velas) y se va AFINANDO hacia la izquierda hasta quedar finito. Si hay velas
+         en medio, la cuna se queda CORTA sin llegar a tocarlas (termina un par de columnas antes). No
+         es un tubo infinito ni cruza el precio. No se dibuja nada aparte: se INYECTA intensidad en las
+         columnas y el mismo bucle de celdas de abajo lo pinta con el rojo natural (mismo calor, mismo
+         suavizado, mismos bordes amarillo/verde). Grosor en FILAS (igual en todas las temporalidades). */
+      const reacc = V.mapa.reaccion || [];
+      if (reacc.length) {
+        const nCols = hasta - desde, vMp = V.mapa.velas, aF = V.mapa.alturaFila;
+        const LARGO_MAX = Math.max(6, Math.round(nCols * 0.42));    // nunca un tubo infinito
+        const HW_BASE = 3;                                          // media anchura en la base (filas)
+        reacc.forEach((z) => {
+          if (z.f < fMin - HW_BASE || z.f >= fMax + HW_BASE) return;
+          // hasta donde puede estirarse hacia la izquierda: se para ANTES de la primera vela que toca el nivel
+          const tolP = aF * 1.5, pLo = z.p - tolP, pHi = z.p + tolP;
+          let largo = LARGO_MAX;
+          for (let k = 0; k < LARGO_MAX; k++) {
+            const w = vMp[hasta - 1 - k];
+            if (w && w.l <= pHi && w.h >= pLo) { largo = Math.max(0, k - 2); break; }   // deja 2 columnas de aire
+          }
+          if (largo < 3) return;                                   // precio encima del nivel: la cuna no cabe
+          const base = max * (1.0 + 0.4 * z.rel);
+          for (let k = 0; k < largo; k++) {
+            const t = k / largo;                                   // 0 en la base (derecha) -> 1 en la punta (izquierda)
+            const hw = Math.round(HW_BASE * (1 - t));              // se afina hasta 1 fila
+            const val = base * (1 - 0.55 * t);                     // y se enfria hacia la punta (rojo -> amarillo/verde)
+            const col = cols[nCols - 1 - k]; if (!col) continue;
+            for (let f = z.f - hw; f <= z.f + hw; f++) { if (f < 0 || f >= FILAS) continue; if (col[f] < val) col[f] = val; }
+          }
+        });
+      }
+
+      /* ══════════════════════════════════════════════════════════
          CELDAS, NO BARRAS
 
          Antes se pintaban franjas que cruzaban toda la pantalla y
@@ -1511,38 +1556,6 @@ function dibujar() {
           g.fillRect(x, y, ancho, h);
         }
       });
-
-      /* ══════════════════════════════════════════════════════════
-         ZONAS DE REACCION HISTORICAS POR DEBAJO DEL PRECIO
-
-         El mapa de liquidaciones se CONSUME por donde pasa el precio: tras una caida, por DEBAJO del
-         precio queda vacio aunque ahi haya niveles donde el precio reacciono fuerte en el pasado (el
-         refuerzo estructural es un MULTIPLICADOR y, sin liquidacion debajo que multiplicar, no pinta).
-         Aqui se marcan ESOS niveles de reaccion (los pivotes fuertes = maximos/minimos probados) por
-         debajo del precio con su color de calor, LOCALIZADOS (pocas bandas finas, no una capa): "donde
-         reacciono, rojo". No toca el mapa de ARRIBA (que ya esta bien) y las velas se dibujan despues,
-         asi que quedan por encima y se siguen viendo. ══════════════════════════════════════════════ */
-      const pxDebajo = (V.mapa.velas[V.mapa.velas.length - 1] || {}).close || 0;
-      const reacc = (V.mapa.zonasEst || []).filter((z) => z.tipo === 'pivote' && z.p < pxDebajo && z.p >= yMin && z.p <= yMax);
-      if (reacc.length) {
-        const fuMax = reacc.reduce((m, z) => Math.max(m, z.fuerza), 0) || 1;
-        const xFin = (hasta - desde) * paso;
-        const hb = Math.max(2.5, altoFila * 4.5);                 // grosor de pocas filas
-        reacc.sort((a, b) => b.fuerza - a.fuerza).slice(0, 8).forEach((z) => {
-          const rel = Math.min(1, z.fuerza / fuMax);
-          const rgb = calor(0.62 + rel * 0.35); if (!rgb) return;   // verde (moderado) -> rojo (el mas fuerte)
-          const yc = Y(z.p);
-          g.save();
-          // banda suave (gradiente que se desvanece en los bordes, no un bloque macizo)
-          g.globalAlpha = 0.30 + rel * 0.38;
-          g.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-          g.fillRect(0, yc - hb / 2, xFin, hb);
-          // nucleo nitido: una linea fina en el nivel exacto, para que lea como NIVEL de reaccion
-          g.globalAlpha = 0.5 + rel * 0.45;
-          g.fillRect(0, yc - 0.75, xFin, 1.5);
-          g.restore();
-        });
-      }
 
       /* ══════════════════════════════════════════════════════════
          ZONAS DE ALTA LIQUIDEZ (datos reales del mapa)
