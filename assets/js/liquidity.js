@@ -1692,9 +1692,12 @@ function dibujar() {
      compra/venta), no solo en zonas rojas. Asi aparecen en cualquier zoom y temporalidad (1m
      incluido), siempre con el volumen que de verdad se negocio ahi. El mapa de calor NO se toca. */
   const pxAhora = ult.c;
-  // Muros ESTABLES del mapa (magnitud $ ya calculada). Solo se recalculan cuando
-  // cambia el mapa (cierre de vela) o el filtro de apalancamiento: nunca por frame.
-  if (V._murosMapa !== V.mapa || V._murosApal !== V.apal) { V.muros = calcularMuros(V.mapa); V._murosMapa = V.mapa; V._murosApal = V.apal; }
+  // Muros ESTABLES: la magnitud se recalcula SOLO cuando CIERRA una vela (cambia el numero de
+  // velas) o cambia el apalancamiento. NO en el refresco intravela de cada 3s (que reconstruye
+  // V.mapa con la vela en formacion y, antes, reescalaba todos los numeros: 6.7K -> 57K), ni por
+  // frame. Asi el numero de un nivel se queda FIJO toda la vela y solo cambia al cerrar.
+  const claveMuros = V.mapa.velas.length + '|' + V.apal;
+  if (V._murosClave !== claveMuros) { V.muros = calcularMuros(V.mapa); V._murosClave = claveMuros; }
   zonasLiq = murosVisibles(V.muros, pxAhora, Y, y1, 9);
   if (zonasLiq.length && !V.verPerfil) {
     const fmtVol = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B'
