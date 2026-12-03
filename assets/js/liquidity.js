@@ -397,6 +397,28 @@ function construirMapa(velas) {
     zonasEst.push({ tipo: 'pivote', f: c.f, fuerza, desde: c.i, hasta: barridaEn(c.i, c.p, c.esAlto), p: c.p, esAlto: c.esAlto, toques: c.toques || 1 });
   });
 
+  /* ══════════════════════════════════════════════════════════════
+     NIVELES DE REACCION  (la capa roja que "viste" el mapa)
+
+     En TFs altos (semanal/diario/12h) el mapa de liquidaciones queda ralo = "alfiletero azul": las
+     liquidaciones se reparten finas y se consumen. Pero los niveles donde el precio REACCIONO fuerte
+     (maximos historicos, rechazos con mecha, origenes de impulso, suelos defendidos) siguen siendo
+     liquidez real que vuelve a reaccionar. Aqui se eligen los pivotes de MAYOR puntuacion, bien
+     separados, cada uno con el RANGO de su cumulo (no una linea). La capa de dibujo los pinta como un
+     rio rojo que NO atraviesa las velas (se corta donde hay vela), tambien por ENCIMA y por DEBAJO
+     del precio. candidatos ya viene ordenado por pts (desc). ══════════════════════════════════════ */
+  const reaccion = [];
+  for (const c of candidatos) {
+    if (reaccion.length >= 14) break;
+    if (reaccion.some((r) => Math.abs(r.f - c.f) < 6)) continue;   // separacion (mas densa que los 9 elegidos)
+    const v = velas[c.i];
+    const mecha = c.esAlto ? (v.h - Math.min(v.o, v.c)) : (Math.max(v.o, v.c) - v.l);
+    const half = Math.max(mecha * 0.45, c.p * 0.009);              // cumulo = rechazo/impulso que lo formo, min ~0.9%
+    reaccion.push({ p: c.p, f: c.f, i: c.i, pLo: c.p - half, pHi: c.p + half, fuerza: c.pts, esAlto: c.esAlto });
+  }
+  const reacMax = reaccion.length ? reaccion[0].fuerza : 1;        // el primero = mayor pts
+  reaccion.forEach((r) => { r.rel = Math.min(1, r.fuerza / reacMax); });
+
   /* Refuerzo POR COLUMNA: cada zona multiplica solo las columnas de su
      ventana [desde, hasta). Las columnas sin zona quedan en null (= ×1).
      El pivote se extiende ±3 filas con caída gaussiana (cúmulo, no raya);
@@ -463,7 +485,7 @@ function construirMapa(velas) {
   const volOrden = Array.from(volFila).filter((x) => x > 0).sort((a, b) => a - b);
   const volMax = volOrden.length ? (volOrden[Math.floor(volOrden.length * 0.97)] || volOrden[volOrden.length - 1]) : 0;
 
-  return { niveles, velas, yMin, yMax, alturaFila, refuerzo, refuerzoCol, zonasEst, volFila, volMax };
+  return { niveles, velas, yMin, yMax, alturaFila, refuerzo, refuerzoCol, zonasEst, volFila, volMax, reaccion };
 }
 
 /** Suma los niveles según el filtro de apalancamiento activo. */
@@ -1513,35 +1535,44 @@ function dibujar() {
       });
 
       /* ══════════════════════════════════════════════════════════
-         ZONAS DE REACCION HISTORICAS POR DEBAJO DEL PRECIO
+         CAPA DE ZONAS DE REACCION  (el "rio rojo" que VISTE el mapa)
 
-         El mapa de liquidaciones se CONSUME por donde pasa el precio: tras una caida, por DEBAJO del
-         precio queda vacio aunque ahi haya niveles donde el precio reacciono fuerte en el pasado (el
-         refuerzo estructural es un MULTIPLICADOR y, sin liquidacion debajo que multiplicar, no pinta).
-         Aqui se marcan ESOS niveles de reaccion (los pivotes fuertes = maximos/minimos probados) por
-         debajo del precio con su color de calor, LOCALIZADOS (pocas bandas finas, no una capa): "donde
-         reacciono, rojo". No toca el mapa de ARRIBA (que ya esta bien) y las velas se dibujan despues,
-         asi que quedan por encima y se siguen viendo. ══════════════════════════════════════════════ */
-      const pxDebajo = (V.mapa.velas[V.mapa.velas.length - 1] || {}).close || 0;
-      const reacc = (V.mapa.zonasEst || []).filter((z) => z.tipo === 'pivote' && z.p < pxDebajo && z.p >= yMin && z.p <= yMax);
+         Marca los niveles donde el precio reacciono fuerte (maximos historicos, rechazos con mecha,
+         origenes de impulso, suelos defendidos), ARRIBA y ABAJO del precio. Luce sobre todo en TFs
+         altos (semanal/diario/12h), donde el mapa de liquidaciones queda ralo ("alfiletero azul").
+         REGLA del usuario: el rio NO atraviesa las velas. En cada columna, si la vela entra en el
+         cumulo, ahi NO se pinta (la vela manda y queda por encima); donde no hay vela, el rio fluye.
+         Asi "donde reacciono, rojo" sin tapar el precio. Color por fuerza: los mas fuertes al ROJO,
+         los moderados naranja/amarillo. Grosor con minimo en pixeles para que tambien se vean los
+         niveles comprimidos de los precios bajos en semanal. ════════════════════════════════════════ */
+      const reacc = V.mapa.reaccion || [];
       if (reacc.length) {
-        const fuMax = reacc.reduce((m, z) => Math.max(m, z.fuerza), 0) || 1;
-        const xFin = (hasta - desde) * paso;
-        const hb = Math.max(2.5, altoFila * 4.5);                 // grosor de pocas filas
-        reacc.sort((a, b) => b.fuerza - a.fuerza).slice(0, 8).forEach((z) => {
-          const rel = Math.min(1, z.fuerza / fuMax);
-          const rgb = calor(0.62 + rel * 0.35); if (!rgb) return;   // verde (moderado) -> rojo (el mas fuerte)
-          const yc = Y(z.p);
-          g.save();
-          // banda suave (gradiente que se desvanece en los bordes, no un bloque macizo)
-          g.globalAlpha = 0.30 + rel * 0.38;
-          g.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-          g.fillRect(0, yc - hb / 2, xFin, hb);
-          // nucleo nitido: una linea fina en el nivel exacto, para que lea como NIVEL de reaccion
-          g.globalAlpha = 0.5 + rel * 0.45;
-          g.fillRect(0, yc - 0.75, xFin, 1.5);
-          g.restore();
+        const vMp = V.mapa.velas;
+        g.save();
+        reacc.forEach((z) => {
+          if (z.pHi < yMin || z.pLo > yMax) return;               // fuera de la vista vertical
+          const rgb = calor(0.6 + z.rel * 0.37); if (!rgb) return;    // moderado -> naranja; fuerte -> ROJO
+          const col = `${rgb[0]},${rgb[1]},${rgb[2]}`;
+          const yc = Y(z.p), hb = Math.max(7, Math.min(20, Y(z.pLo) - Y(z.pHi))), yTop = yc - hb / 2;
+          // Banda como BRILLO DE CALOR: degradado vertical que se desvanece en los bordes (no un bloque
+          // macizo), para que lea como heatmap profesional. Se crea UNA vez por zona (es vertical).
+          const peak = 0.12 + z.rel * 0.5;                         // intensidad del nucleo del brillo (sube con la fuerza)
+          const grad = g.createLinearGradient(0, yTop, 0, yTop + hb);
+          grad.addColorStop(0, `rgba(${col},0)`);
+          grad.addColorStop(0.5, `rgba(${col},${peak.toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${col},0)`);
+          // Desde la vela que FORMO el nivel hacia la DERECHA (no a lo ancho de toda la historia donde el
+          // precio nunca estuvo). El rio se CORTA donde hay vela (no la atraviesa).
+          const i0 = Math.max(desde, z.i | 0);
+          for (let i = i0; i < hasta; i++) {
+            const w = vMp[i];
+            if (w && w.l <= z.pHi && w.h >= z.pLo) continue;       // hay vela en el cumulo: NO pintar
+            const x = (i - desde) * paso, wC = Math.max(1, paso);
+            g.globalAlpha = 1; g.fillStyle = grad; g.fillRect(x, yTop, wC, hb);     // brillo (alpha en el degradado)
+            g.globalAlpha = 0.28 + z.rel * 0.5; g.fillStyle = `rgb(${col})`; g.fillRect(x, yc - 0.6, wC, 1.2);   // nucleo nitido
+          }
         });
+        g.globalAlpha = 1; g.restore();
       }
 
       /* ══════════════════════════════════════════════════════════
@@ -1838,7 +1869,7 @@ function dibujar() {
       const F = 'ui-monospace,"IBM Plex Mono",monospace';
 
       const pw = Math.min(252, x1 - 12);
-      const ph = 182;
+      const ph = 193;   // +11 px para que el veredicto del pie (Strong supply / Minor level) tenga margen y no quede pegado al fondo
       const px = Math.max(6, Math.min(x1 - pw - 6, carta.x));
       let py = carta.y + carta.h + 8;
       if (py + ph > y1 - 4) py = Math.max(4, carta.y - ph - 8);
