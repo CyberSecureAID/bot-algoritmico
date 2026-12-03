@@ -8,7 +8,7 @@
  * en vivo, sin revelar la estrategia. Terminologia LONG/SHORT.
  */
 
-import { ESTRATEGIAS, porId } from './estrategias.js?v=3';
+import { ESTRATEGIAS, porId } from './estrategias.js?v=4';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
@@ -20,11 +20,11 @@ import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=5';
-import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=1';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
+import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=2';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { mensajeRebote } from './analista-rebote.js?v=1';                            // analista ESPECIALIZADO del Rebote
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
-const esRebote = () => !!(S.estr && (S.estr.id === 'rebote-alza' || S.estr.id === 'rebote-baja'));   // ESTRATEGIAS 3 y 4: rebote en el punto medio diario (motor propio, bidireccional)
+const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=16';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
@@ -241,7 +241,7 @@ function menuTfs() {
    siempre sepas en cual estas; los demas, solo el numero (con el nombre en title). */
 function pintarStrat() {
   $('cat-strat').innerHTML = ESTRATEGIAS.map((e) => {
-    const on = e.id === S.estr.id, lock = !['cambio-alza', 'rebote-alza', 'rebote-baja'].includes(e.id);   // activas: Cambio de tendencia (1/2) y Rebote en punto medio (3/4)
+    const on = e.id === S.estr.id, lock = !['cambio-alza', 'rebote'].includes(e.id);   // activas: Cambio de tendencia y Rebote en punto medio (ambas BIDIRECCIONALES)
     return `<button class="cat-sx ${e.lado} ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-id="${e.id}" ${lock ? 'disabled aria-disabled="true"' : ''} title="${lock ? (S.lang === 'es' ? 'Próximamente' : 'Coming soon') : e.corto}"><b>${e.corto}</b>${lock ? `<svg class="cat-sx-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>` : ''}</button>`;
   }).join('');
   $('cat-strat').querySelectorAll('.cat-sx:not(.lock)').forEach((b) => b.onclick = () => {
@@ -1184,7 +1184,7 @@ function pintarAnalista() {
       <button class="cat-anc-lang" id="cat-anc-lang">${lang === 'en' ? 'ES' : 'EN'}</button>
       <button class="cat-anc-min" id="cat-anc-min" title="${lang === 'es' ? 'Ocultar' : 'Hide'}">${IC.close}</button>
     </div>
-    <div class="cat-anc-sub"><i class="cat-anc-dot"></i><span>${lang === 'es' ? 'EN VIVO' : 'LIVE'}</span><em>${esc(e.corto)} · ${ladoLabel(e.lado, S.activo && S.activo.cripto)}</em></div>
+    <div class="cat-anc-sub"><i class="cat-anc-dot"></i><span>${lang === 'es' ? 'EN VIVO' : 'LIVE'}</span><em>${esc(e.corto)} · ${ladoLabel(esRebote() && REB.lado ? REB.lado : e.lado, S.activo && S.activo.cripto)}</em></div>
     <div class="cat-feed">${cards || `<div class="cat-anc-wait">${lang === 'es' ? 'Leyendo el precio…' : 'Reading the tape…'}</div>`}</div>
     <p class="cat-anc-dis">${dis}</p>`;
   const lb = $('cat-anc-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarAnalista(); };

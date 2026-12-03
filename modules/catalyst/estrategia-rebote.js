@@ -93,16 +93,20 @@ function rebotando15(m15, dirFondo) {
 
 /* Evaluacion: TODO se deriva de los datos. */
 export function rEvaluar(ctx) {
-  const d1 = ctx && ctx.d1, h1 = ctx && ctx.h1, m15 = ctx && ctx.m15, lado = ctx && ctx.lado;
-  R.lado = lado; R.entrada = null;
-  if (!d1 || !h1 || d1.length < 25 || h1.length < 25) { R.fase = 'leyendo'; R.dirDia = null; R.maDia = null; return R; }
-
-  const quiereDia = lado === 'call' ? 'alcista' : 'bajista';     // CALL: diario alcista; PUT: diario bajista
-  const quiereHora = lado === 'call' ? 'bajista' : 'alcista';    // la correccion es contraria al fondo
-  const up = lado === 'call';                                     // sentido del rebote esperado (hacia arriba en CALL)
+  const d1 = ctx && ctx.d1, h1 = ctx && ctx.h1, m15 = ctx && ctx.m15;
+  R.entrada = null;
+  if (!d1 || !h1 || d1.length < 25 || h1.length < 25) { R.fase = 'leyendo'; R.lado = null; R.dirDia = null; R.maDia = null; return R; }
 
   const tD = tendenciaBB(d1);
   R.dirDia = tD.dir; R.maDia = tD.ma; R.claridadDia = tD.claridad;
+  // BIDIRECCIONAL: el DIARIO manda el sentido. Diario alcista -> CALL (rebote en el soporte);
+  // diario bajista -> PUT (rechazo en la resistencia). Sin direccion diaria clara, no hay escenario.
+  const lado = tD.dir === 'alcista' ? 'call' : tD.dir === 'bajista' ? 'put' : null;
+  R.lado = lado;
+  if (!lado) { R.fase = 'leyendo'; return R; }
+
+  const quiereHora = lado === 'call' ? 'bajista' : 'alcista';    // la correccion es contraria al fondo
+  const up = lado === 'call';                                     // sentido del rebote esperado (hacia arriba en CALL)
   R.claridadHora = contraHora(h1, quiereHora);
   const cl = (tendenciaBB(h1)).dir; R.dirHora = cl;
 
@@ -112,9 +116,6 @@ export function rEvaluar(ctx) {
   const atrH = atr(h1, 14);
   const tol = Math.max(atrH * 0.5, ma * 0.0015); R.tol = tol;
   R.dist = (precio - ma) / ma;
-
-  // 1) El DIARIO debe estar claramente en su direccion de fondo. Si no, no hay escenario.
-  if (tD.dir !== quiereDia) { R.fase = 'leyendo'; return R; }
 
   // 2) ¿El precio CERRO a traves del MM20 en contra del rebote? (no lo respeto) -> setup roto.
   //    CALL: un cierre por DEBAJO del MM20 (perdio el soporte). PUT: un cierre por ENCIMA.
@@ -137,8 +138,8 @@ export function rEvaluar(ctx) {
   if (respeta) {
     // 4) Toco y respeta: ¿ya hay vela de confirmacion en HORA en la direccion de fondo?
     const velaConf = up ? (uh.close > uh.open && uh.close > ma) : (uh.close < uh.open && uh.close < ma);
-    if (velaConf && rebotando15(m15, quiereDia)) { R.fase = 'confirmada'; R.entrada = { price: precio }; return R; }
-    if (rebotando15(m15, quiereDia)) { R.fase = 'rebote'; return R; }
+    if (velaConf && rebotando15(m15, up ? 'alcista' : 'bajista')) { R.fase = 'confirmada'; R.entrada = { price: precio }; return R; }
+    if (rebotando15(m15, up ? 'alcista' : 'bajista')) { R.fase = 'rebote'; return R; }
     R.fase = 'toque'; return R;                              // toco y respeta, aun sin rebote confirmado
   }
 

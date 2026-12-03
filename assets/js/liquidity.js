@@ -409,11 +409,11 @@ function construirMapa(velas) {
      del precio. candidatos ya viene ordenado por pts (desc). ══════════════════════════════════════ */
   const reaccion = [];
   for (const c of candidatos) {
-    if (reaccion.length >= 14) break;
-    if (reaccion.some((r) => Math.abs(r.f - c.f) < 6)) continue;   // separacion (mas densa que los 9 elegidos)
+    if (reaccion.length >= 12) break;
+    if (reaccion.some((r) => Math.abs(r.f - c.f) < 7)) continue;   // separacion (mas densa que los 9 elegidos)
     const v = velas[c.i];
     const mecha = c.esAlto ? (v.h - Math.min(v.o, v.c)) : (Math.max(v.o, v.c) - v.l);
-    const half = Math.max(mecha * 0.45, c.p * 0.009);              // cumulo = rechazo/impulso que lo formo, min ~0.9%
+    const half = Math.min(Math.max(mecha * 0.4, c.p * 0.008), c.p * 0.035);   // cumulo: entre ~0.8% y 3.5% (tope para que no salgan bloques gigantes)
     reaccion.push({ p: c.p, f: c.f, i: c.i, pLo: c.p - half, pHi: c.p + half, fuerza: c.pts, esAlto: c.esAlto });
   }
   const reacMax = reaccion.length ? reaccion[0].fuerza : 1;        // el primero = mayor pts
@@ -1452,6 +1452,36 @@ function dibujar() {
       const fMax = Math.min(FILAS, Math.ceil((yMax - V.mapa.yMin) / V.mapa.alturaFila));
 
       /* ══════════════════════════════════════════════════════════
+         ZONAS DE REACCION — se REPLICA la logica del heatmap, NO se dibuja nada aparte
+
+         En vez de pintar una mancha/difuminado nuevo, se INYECTA intensidad en las filas de cada nivel
+         de reaccion dentro del array de columnas (cols). Asi el MISMO bucle de celdas de abajo las
+         pinta en ROJO exactamente igual que pinta los cumulos naturales: mismo calor, mismo suavizado,
+         mismo degradado. Es "vestir" con lo que ya existe, no inventar. Solo donde NO hay vela (no
+         cruza el precio) y desde la vela que formo el nivel hacia la derecha. Asi los TFs altos (y
+         cualquier zona vacia) quedan con el rojo de siempre en los niveles donde el precio reacciono. */
+      const reacc = V.mapa.reaccion || [];
+      reacc.forEach((z) => {
+        const fLo = Math.floor((z.pLo - V.mapa.yMin) / V.mapa.alturaFila);
+        const fHi = Math.floor((z.pHi - V.mapa.yMin) / V.mapa.alturaFila);
+        if (fHi < fMin || fLo >= fMax) return;
+        const inj = max * (1.15 + z.rel * 0.45);          // nucleo al ROJO; el perfil con pico da el degradado natural
+        const fc = (fLo + fHi) / 2, rad = Math.max(1.6, (fHi - fLo) / 2 + 1.2);
+        const i0 = Math.max(desde, z.i | 0);
+        for (let i = i0; i < hasta; i++) {
+          const w = V.mapa.velas[i];
+          if (w && w.l <= z.pHi && w.h >= z.pLo) continue;  // hay vela en el cumulo: NO inyectar (no cruza el precio)
+          const col = cols[i - desde]; if (!col) continue;
+          // perfil con PICO: fuerte al centro (rojo), cae a los bordes (naranja/amarillo via suavizado) = degradado natural
+          for (let f = Math.max(0, Math.floor(fLo - 2)); f <= Math.min(FILAS - 1, Math.ceil(fHi + 2)); f++) {
+            const d = (f - fc) / rad, prof = Math.exp(-d * d * 0.9);
+            if (prof < 0.12) continue;
+            col[f] = Math.max(col[f], inj * prof);
+          }
+        }
+      });
+
+      /* ══════════════════════════════════════════════════════════
          CELDAS, NO BARRAS
 
          Antes se pintaban franjas que cruzaban toda la pantalla y
@@ -1533,47 +1563,8 @@ function dibujar() {
           g.fillRect(x, y, ancho, h);
         }
       });
-
-      /* ══════════════════════════════════════════════════════════
-         CAPA DE ZONAS DE REACCION  (el "rio rojo" que VISTE el mapa)
-
-         Marca los niveles donde el precio reacciono fuerte (maximos historicos, rechazos con mecha,
-         origenes de impulso, suelos defendidos), ARRIBA y ABAJO del precio. Luce sobre todo en TFs
-         altos (semanal/diario/12h), donde el mapa de liquidaciones queda ralo ("alfiletero azul").
-         REGLA del usuario: el rio NO atraviesa las velas. En cada columna, si la vela entra en el
-         cumulo, ahi NO se pinta (la vela manda y queda por encima); donde no hay vela, el rio fluye.
-         Asi "donde reacciono, rojo" sin tapar el precio. Color por fuerza: los mas fuertes al ROJO,
-         los moderados naranja/amarillo. Grosor con minimo en pixeles para que tambien se vean los
-         niveles comprimidos de los precios bajos en semanal. ════════════════════════════════════════ */
-      const reacc = V.mapa.reaccion || [];
-      if (reacc.length) {
-        const vMp = V.mapa.velas;
-        g.save();
-        reacc.forEach((z) => {
-          if (z.pHi < yMin || z.pLo > yMax) return;               // fuera de la vista vertical
-          const rgb = calor(0.6 + z.rel * 0.37); if (!rgb) return;    // moderado -> naranja; fuerte -> ROJO
-          const col = `${rgb[0]},${rgb[1]},${rgb[2]}`;
-          const yc = Y(z.p), hb = Math.max(7, Math.min(20, Y(z.pLo) - Y(z.pHi))), yTop = yc - hb / 2;
-          // Banda como BRILLO DE CALOR: degradado vertical que se desvanece en los bordes (no un bloque
-          // macizo), para que lea como heatmap profesional. Se crea UNA vez por zona (es vertical).
-          const peak = 0.12 + z.rel * 0.5;                         // intensidad del nucleo del brillo (sube con la fuerza)
-          const grad = g.createLinearGradient(0, yTop, 0, yTop + hb);
-          grad.addColorStop(0, `rgba(${col},0)`);
-          grad.addColorStop(0.5, `rgba(${col},${peak.toFixed(3)})`);
-          grad.addColorStop(1, `rgba(${col},0)`);
-          // Desde la vela que FORMO el nivel hacia la DERECHA (no a lo ancho de toda la historia donde el
-          // precio nunca estuvo). El rio se CORTA donde hay vela (no la atraviesa).
-          const i0 = Math.max(desde, z.i | 0);
-          for (let i = i0; i < hasta; i++) {
-            const w = vMp[i];
-            if (w && w.l <= z.pHi && w.h >= z.pLo) continue;       // hay vela en el cumulo: NO pintar
-            const x = (i - desde) * paso, wC = Math.max(1, paso);
-            g.globalAlpha = 1; g.fillStyle = grad; g.fillRect(x, yTop, wC, hb);     // brillo (alpha en el degradado)
-            g.globalAlpha = 0.28 + z.rel * 0.5; g.fillStyle = `rgb(${col})`; g.fillRect(x, yc - 0.6, wC, 1.2);   // nucleo nitido
-          }
-        });
-        g.globalAlpha = 1; g.restore();
-      }
+      /* (Las zonas de reaccion NO se dibujan aqui: se inyectaron ARRIBA en cols y las pinta el mismo
+         bucle de celdas con el rojo natural del heatmap. Nada de capas/manchas aparte.) */
 
       /* ══════════════════════════════════════════════════════════
          ZONAS DE ALTA LIQUIDEZ (datos reales del mapa)

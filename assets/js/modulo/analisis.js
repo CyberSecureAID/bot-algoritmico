@@ -50,7 +50,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
 // Abre una herramienta spot reusando los modulos de la web (sin duplicar logica).
 async function abrirTool(abre) {
   const base = new URL('../', import.meta.url).href;   // => assets/js/
-  if (abre === 'pools')  return (await import(base + 'liquidity.js?v=129')).abrirPools();
+  if (abre === 'pools')  return (await import(base + 'liquidity.js?v=130')).abrirPools();
   if (abre === 'heat')   return (await import(base + 'muros.js?v=127')).abrirMuros();
   if (abre === 'levels') return (await import(base + 'niveles.js?v=127')).abrirNiveles();
 }

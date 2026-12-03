@@ -80,43 +80,26 @@ export const ESTRATEGIAS = [
     ]
   },
 
-  /* ──────────── REBOTE EN PUNTO MEDIO, TENDENCIA AL ALZA (CALL) ──────────── */
+  /* ──────────── REBOTE EN PUNTO MEDIO (CALL al alza · PUT a la baja) ────────────
+     UNA sola estrategia BIDIRECCIONAL, en espejo (igual que Cambio de tendencia): el MISMO
+     procedimiento caza el rebote AL ALZA (fondo alcista -> CALL) y el rechazo A LA BAJA (fondo
+     bajista -> PUT). El motor decide el sentido segun la tendencia del DIARIO; no se separan en dos. */
   {
-    id: 'rebote-alza',
+    id: 'rebote',
     grupo: 'Rebote en punto medio',
-    nombre: 'Rebote en punto medio, al alza',
+    nombre: 'Rebote en punto medio',
     corto: 'Bounce',
     lado: 'call',
     tfs: ['1D', '1h', '15m'],
     tfEntrada: '1h',
     base: 'Bollinger · temporalidad Día',
-    resumen: 'Alcista de fondo (Día), corrige a la baja (Hora) hasta el punto medio (media 20). Lo respeta, rebota -> CALL.',
+    resumen: 'Mismo procedimiento en espejo: el fondo (Día) manda la dirección y el precio corrige en la Hora hasta el punto medio (media 20). Si lo respeta y rebota, se entra A FAVOR del fondo: fondo alcista -> CALL, fondo bajista -> PUT.',
     pasos: [
-      { clave: 'dia', t: 'Tendencia claramente alcista en Bollinger, temporalidad DÍA.' },
-      { clave: 'hora', t: 'Tendencia claramente bajista en Bollinger, temporalidad HORA.' },
-      { clave: 'puntomedio', t: 'El precio viene en caída acercándose al punto medio en diario (la media móvil de 20), que marcamos con una línea como referencia del rebote.' },
-      { clave: 'respeto', t: 'Al tocar esa marca, verificar que NO la cruce sino que la respete; cambiar a 15min y esperar que empiece a rebotar.' },
-      { clave: 'entrada', t: 'En temporalidad HORA, esperar vela de confirmación alcista y tomar entrada en CALL.' }
-    ]
-  },
-
-  /* ──────────── REBOTE EN PUNTO MEDIO, TENDENCIA A LA BAJA (PUT) ──────────── */
-  {
-    id: 'rebote-baja',
-    grupo: 'Rebote en punto medio',
-    nombre: 'Rebote en punto medio, a la baja',
-    corto: 'Rejection',
-    lado: 'put',
-    tfs: ['1D', '1h', '15m'],
-    tfEntrada: '1h',
-    base: 'Bollinger · temporalidad Día',
-    resumen: 'Bajista de fondo (Día), rebota al alza (Hora) hasta el punto medio (media 20). Lo respeta, cae -> PUT.',
-    pasos: [
-      { clave: 'dia', t: 'Tendencia claramente bajista en Bollinger, temporalidad DÍA.' },
-      { clave: 'hora', t: 'Tendencia claramente alcista en Bollinger, temporalidad HORA.' },
-      { clave: 'puntomedio', t: 'El precio viene en subida acercándose al punto medio en diario (la media móvil de 20), que marcamos con una línea como referencia del rebote.' },
-      { clave: 'respeto', t: 'Al tocar esa marca, verificar que NO la cruce sino que la respete; cambiar a 15min y esperar que empiece a rebotar.' },
-      { clave: 'entrada', t: 'En temporalidad HORA, esperar vela de confirmación bajista y tomar entrada en PUT.' }
+      { clave: 'dia', t: 'Tendencia claramente definida en Bollinger, temporalidad DÍA (alcista o bajista: el fondo manda el sentido).' },
+      { clave: 'hora', t: 'En la Hora, una corrección CONTRA ese fondo (baja si el fondo es alcista; sube si el fondo es bajista).' },
+      { clave: 'puntomedio', t: 'El precio se acerca al punto medio del diario (la media móvil de 20), que marcamos con una línea como referencia del rebote.' },
+      { clave: 'respeto', t: 'Al tocar esa marca, verificar que NO la cruce sino que la respete; cambiar a 15min y esperar que empiece a rebotar a favor del fondo.' },
+      { clave: 'entrada', t: 'En temporalidad HORA, esperar la vela de confirmación a favor del fondo y tomar la entrada: CALL si el fondo es alcista, PUT si es bajista.' }
     ]
   }
 ];
