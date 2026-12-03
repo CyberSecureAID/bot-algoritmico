@@ -685,16 +685,6 @@ function calcularMuros(mapa) {
   const ultima = mapa.velas.length - 1;
   const inten = columnaDe(mapa, ultima);          // REFORZADA: lo que se ve (rojo/amarillo/verde/azul)
   const crudo = columnaDe(mapa, ultima, true);    // CRUDA: $ de liquidacion por fila (sin refuerzo)
-  /* El VOLUMEN REAL negociado por nivel (persiste, tambien DEBAJO del precio tras una caida) se
-     mezcla en la intensidad para que las etiquetas salgan tambien en los nodos de alto volumen
-     (zonas reaccionarias reales), no solo en picos de liquidacion que se consumen al caer el precio.
-     Se escala al nivel de la intensidad de liquidacion para que compitan de igual a igual. */
-  const vfI = mapa.volFila || null, volMaxI = mapa.volMax || 0;
-  if (vfI && volMaxI > 0) {
-    let mxI = 0; for (let f = 0; f < FILAS; f++) if (inten[f] > mxI) mxI = inten[f];
-    const kv = mxI > 0 ? (mxI / volMaxI) * 0.85 : 0;
-    if (kv > 0) for (let f = 0; f < FILAS; f++) inten[f] += Math.min(vfI[f], volMaxI) * kv;
-  }
   const yMin = mapa.yMin, aF = mapa.alturaFila;
   let mx = 0, sumInt = 0, sumRaw = 0;
   for (let f = 0; f < FILAS; f++) { if (inten[f] > mx) mx = inten[f]; sumInt += inten[f]; sumRaw += crudo[f]; }
@@ -1438,11 +1428,6 @@ function dibujar() {
     if (max > 0) {
       const fMin = Math.max(0, Math.floor((yMin - V.mapa.yMin) / V.mapa.alturaFila));
       const fMax = Math.min(FILAS, Math.ceil((yMax - V.mapa.yMin) / V.mapa.alturaFila));
-      /* Capa de VOLUMEN REAL negociado por nivel: un SUELO de heatmap que PERSISTE y rellena,
-         sobre todo por DEBAJO del precio tras una caida (donde las liquidaciones ya se consumieron
-         y solo quedaban hilitos). Es dato real de los klines, por eso coincide con las zonas donde
-         el precio reacciono de verdad. Normalizado a su propio techo (percentil 97). */
-      const vFila = V.mapa.volFila || null, vMax = V.mapa.volMax || 0;
 
       /* ══════════════════════════════════════════════════════════
          CELDAS, NO BARRAS
@@ -1494,12 +1479,7 @@ function dibujar() {
 
         for (let f = fMin; f < fMax; f++) {
           const v = col[f];
-          /* Volumen real de esta fila -> intensidad 0..0.98. Curva de contraste (pow 0.72) para que
-             los NODOS de alto volumen (zonas donde el precio reacciono de verdad) salgan calidos y el
-             mayor llegue a ROJO, mientras lo flojo se queda azul. Asi el heatmap de debajo del precio
-             tiene jerarquia real, no una mancha plana. */
-          const volInt = (vFila && vMax > 0) ? Math.min(0.98, Math.pow(Math.min(1, vFila[f] / vMax), 0.72) * 0.98) : 0;
-          if (v <= 0 && volInt <= 0) continue;   // ni liquidacion ni volumen real: celda vacia
+          if (v <= 0) continue;
           const umbral = 0.03 + (V.intensidad - 0.55) * 0.30;
           /* [CORREGIDO] Ya NO existe la excepción "fila cruda ≥0.96 = rojo tal
              cual". Esa excepción pintaba en rojo cualquier fila fuerte AISLADA
@@ -1521,9 +1501,6 @@ function dibujar() {
             const sv = Math.min(1, suave(i, f) / max);
             relC = sv >= CUMULO_ROJO ? 0.97 : Math.min(0.95, sv);
           }
-          // El volumen real es un SUELO: el color de la celda es el mayor de liquidacion y volumen.
-          // Asi debajo del precio (liquidacion ~0) manda el volumen y hay heatmap genuino.
-          if (volInt > relC) relC = volInt;
           if (relC < umbral) continue;
           const rgb = calor(relC);
           if (!rgb) continue;
@@ -1534,6 +1511,38 @@ function dibujar() {
           g.fillRect(x, y, ancho, h);
         }
       });
+
+      /* ══════════════════════════════════════════════════════════
+         ZONAS DE REACCION HISTORICAS POR DEBAJO DEL PRECIO
+
+         El mapa de liquidaciones se CONSUME por donde pasa el precio: tras una caida, por DEBAJO del
+         precio queda vacio aunque ahi haya niveles donde el precio reacciono fuerte en el pasado (el
+         refuerzo estructural es un MULTIPLICADOR y, sin liquidacion debajo que multiplicar, no pinta).
+         Aqui se marcan ESOS niveles de reaccion (los pivotes fuertes = maximos/minimos probados) por
+         debajo del precio con su color de calor, LOCALIZADOS (pocas bandas finas, no una capa): "donde
+         reacciono, rojo". No toca el mapa de ARRIBA (que ya esta bien) y las velas se dibujan despues,
+         asi que quedan por encima y se siguen viendo. ══════════════════════════════════════════════ */
+      const pxDebajo = (V.mapa.velas[V.mapa.velas.length - 1] || {}).close || 0;
+      const reacc = (V.mapa.zonasEst || []).filter((z) => z.tipo === 'pivote' && z.p < pxDebajo && z.p >= yMin && z.p <= yMax);
+      if (reacc.length) {
+        const fuMax = reacc.reduce((m, z) => Math.max(m, z.fuerza), 0) || 1;
+        const xFin = (hasta - desde) * paso;
+        const hb = Math.max(2.5, altoFila * 4.5);                 // grosor de pocas filas
+        reacc.sort((a, b) => b.fuerza - a.fuerza).slice(0, 8).forEach((z) => {
+          const rel = Math.min(1, z.fuerza / fuMax);
+          const rgb = calor(0.62 + rel * 0.35); if (!rgb) return;   // verde (moderado) -> rojo (el mas fuerte)
+          const yc = Y(z.p);
+          g.save();
+          // banda suave (gradiente que se desvanece en los bordes, no un bloque macizo)
+          g.globalAlpha = 0.30 + rel * 0.38;
+          g.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+          g.fillRect(0, yc - hb / 2, xFin, hb);
+          // nucleo nitido: una linea fina en el nivel exacto, para que lea como NIVEL de reaccion
+          g.globalAlpha = 0.5 + rel * 0.45;
+          g.fillRect(0, yc - 0.75, xFin, 1.5);
+          g.restore();
+        });
+      }
 
       /* ══════════════════════════════════════════════════════════
          ZONAS DE ALTA LIQUIDEZ (datos reales del mapa)
@@ -2100,10 +2109,7 @@ function dibujarDivisorLQ() {
   g.clearRect(0, 0, W, H);
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const CY = '92,208,238';
-  // Tinte muy sutil de la banda de proyeccion [xVelas, x1], para que se vea DONDE esta la zona.
-  const gt = g.createLinearGradient(x, 0, G.x1, 0);
-  gt.addColorStop(0, `rgba(${CY},.07)`); gt.addColorStop(1, `rgba(${CY},0)`);
-  g.fillStyle = gt; g.fillRect(x, y0, G.x1 - x, y1 - y0);
+  // (sin tinte de banda: la zona del perfil de volumen se deja EXACTAMENTE como estaba)
   // Linea punteada animada (marcha hacia abajo) con glow suave.
   g.save();
   g.strokeStyle = `rgba(${CY},.9)`; g.lineWidth = 1.4;
