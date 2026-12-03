@@ -76,5 +76,23 @@ export function mensajeAcciones(sym, velas, ma20) {
   } else {
     m = (M[S1.fase] || M.leyendo);
   }
-  return { escena: m.escena, prox: m.prox, lado, nivel: null, entrada: (S1.fase === 'valida' && S1.entrada) ? S1.entrada : null, titulo: { en: m.t[0], es: m.t[1] }, txt: { en: m.x[0], es: m.x[1] }, hacer: { en: m.d[0], es: m.d[1] } };
+  /* RUTA ACCIONABLE: cuando hay una linea viva, el analista NO se queda en "espera". Da el NIVEL
+     clave (donde esta la linea ahora), el DETONANTE (cierre a traves) y la INVALIDACION (el pivote
+     que mata la idea). Es informacion que el usuario no ve de un vistazo, no un consejo de compra. */
+  let sufEn = '', sufES = '';
+  if (S1.linea && velas && velas.length) {
+    const iA = velas.findIndex((v) => v.time === S1.linea.tA);
+    if (iA >= 0 && isFinite(S1.linea.m) && isFinite(S1.linea.pA)) {
+      const nivel = S1.linea.pA + S1.linea.m * (velas.length - 1 - iA);
+      const dec = Math.abs(nivel) >= 100 ? 2 : Math.abs(nivel) >= 1 ? 3 : 5;
+      const fp = (p) => p.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      const piv = baja ? (S1._piv && S1._piv.altos) : (S1._piv && S1._piv.bajos);
+      const inval = (piv && piv.length) ? piv[piv.length - 1].p : null;
+      const invEn = inval != null ? ` Idea off on a ${tfD} close ${baja ? 'above' : 'below'} ${fp(inval)}.` : '';
+      const invES = inval != null ? ` Se invalida con un cierre de ${tfD} ${baja ? 'por encima de' : 'por debajo de'} ${fp(inval)}.` : '';
+      sufEn = ` Key level ${fp(nivel)} — the trigger is a ${tfD} close ${baja ? 'below' : 'above'} it.${invEn}`;
+      sufES = ` Nivel clave ${fp(nivel)}: el detonante es un cierre de ${tfD} ${baja ? 'por debajo de' : 'por encima de'} él.${invES}`;
+    }
+  }
+  return { escena: m.escena, prox: m.prox, lado, nivel: null, entrada: (S1.fase === 'valida' && S1.entrada) ? S1.entrada : null, titulo: { en: m.t[0], es: m.t[1] }, txt: { en: m.x[0] + sufEn, es: m.x[1] + sufES }, hacer: { en: m.d[0], es: m.d[1] } };
 }

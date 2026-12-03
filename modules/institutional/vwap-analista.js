@@ -252,9 +252,14 @@ export function leerVWAP(velas, precioVivo, meta) {
   const dondeEsta = dos(
     `Right now price is ${ap(distPct)} from the VWAP (${zTxt}).`,
     `Ahora mismo el precio está a ${ap(distPct)} del VWAP (${zTxt}).`);
+  /* El PLAN CONCRETO (entrada, stop, objetivo, R:R) ahora va en el mensaje principal, no enterrado
+     en el detalle: el usuario se quejaba de que el analista "decia lo obvio" (zona, pendiente, ancho)
+     y nunca daba la ruta, cuando la ruta ya se calculaba pero quedaba escondida. La pendiente y el
+     ancho (lo obvio) bajan al detalle. */
+  const plan = planConcreto(zona, pend, { vwap: mid, up, lo, precio, sigma });
   const txt = dos(
-    `${nucleo.en} ${dondeEsta.en} ${fp.en} ${fa.en}`,
-    `${nucleo.es} ${dondeEsta.es} ${fp.es} ${fa.es}`);
+    `${nucleo.en} ${dondeEsta.en} ${plan.en}`,
+    `${nucleo.es} ${dondeEsta.es} ${plan.es}`);
   const hacer = recomendar(zona, pend, ancho, { vwap: mid, up, lo });
 
   const par = (meta && meta.par) || '';
@@ -266,7 +271,7 @@ export function leerVWAP(velas, precioVivo, meta) {
     dos(`Price vs VWAP: ${pc(distPct)} (${zTxt})`, `Precio vs VWAP: ${pc(distPct)} (${zTxt})`),
     dos(`VWAP slope: ${pend === 'sube' ? 'rising' : pend === 'baja' ? 'falling' : 'flat'} (${pc(pendPct)} over ${k} candles)`, `Pendiente del VWAP: ${pend === 'sube' ? 'al alza' : pend === 'baja' ? 'a la baja' : 'plana'} (${pc(pendPct)} en ${k} velas)`),
     dos(`Bands: ${ancho === 'abre' ? 'widening' : ancho === 'cierra' ? 'tightening' : 'steady'} (${pc(anchoChg)} width)`, `Bandas: ${ancho === 'abre' ? 'ensanchando' : ancho === 'cierra' ? 'estrechando' : 'estables'} (${pc(anchoChg)} de ancho)`),
-    planConcreto(zona, pend, { vwap: mid, up, lo, precio, sigma }),
+    plan,
     dos('VWAP is the volume weighted average price: the fair value institutions benchmark against.', 'El VWAP es el precio medio ponderado por volumen: el valor justo que las instituciones usan como referencia.'),
     dos('Support to use the VWAP the best way possible, not financial advice. It never guarantees a result.', 'Soporte para usar el VWAP de la mejor manera posible, no es consejo financiero. No garantiza ningún resultado.')
   ];
