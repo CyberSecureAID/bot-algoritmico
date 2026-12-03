@@ -207,7 +207,7 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=19', import.meta.url).href)).abrirFootprint();
     else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=47', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=41', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=106', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=107', import.meta.url).href)).abrirCatalyst();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}

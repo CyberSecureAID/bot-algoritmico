@@ -16,7 +16,7 @@ import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEv
 import { mensajeCripto } from './analista-cripto.js?v=6';
 import { mensajeAcciones } from './analista-acciones.js?v=6';
 import { detectarLineaCripto } from './linea-cripto.js?v=6';
-import { dibujarMaxMinDia } from './maxmin-dia.js?v=2';
+import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=5';
@@ -650,23 +650,45 @@ async function cargar(soft) {
    cuando se busca A LA BAJA) de las ultimas velas con una regresion y la prolonga hasta
    la vela actual. Es la linea que la estrategia pide trazar; aqui aparece sola para que
    el escenario se vea de verdad. Devuelve un array alineado por indice (null antes). */
+/* [REESCRITA] La version anterior buscaba el extremo de una "tendencia previa" y degeneraba en
+   una tendencia limpia (en una alcista el minimo mas bajo cae al inicio, el tramo queda minusculo
+   y la recta se clavaba en un solo punto). Ahora se detecta la tendencia REAL por pivotes swing y
+   se traza la recta que DESCANSA sobre ellos: casco inferior para el soporte alcista, superior
+   para la resistencia bajista. Asi se apoya en 3-4 pivotes o mas, no en uno. */
 function lineaTendencia(velas, alza) {
   const n = velas.length, out = velas.map((c) => ({ time: c.time, value: null }));
-  if (n < 30) return out;
-  const N = Math.min(120, n), i0 = n - N;
-  const H = (i) => velas[i].high, L = (i) => velas[i].low;
-  // T: donde TERMINA la tendencia previa (el minimo si buscamos el cambio al alza; el maximo si a la baja)
-  let T = i0; for (let i = i0; i < n; i++) { if (alza ? L(i) < L(T) : H(i) > H(T)) T = i; }
-  if (T - i0 < 8) return out;
-  // A: ancla al inicio del tramo (su maximo en la bajista / su minimo en la alcista)
-  let A = i0; for (let i = i0; i <= T; i++) { if (alza ? H(i) > H(A) : L(i) < L(A)) A = i; }
-  if (T - A < 4) return out;
-  // B: borde del casco convexo desde A: la recta que BORDEA todos los maximos (o minimos) del tramo
-  let m = alza ? -Infinity : Infinity, B = -1;
-  for (let i = A + 2; i <= T; i++) { const s = ((alza ? H(i) : L(i)) - (alza ? H(A) : L(A))) / (i - A); if (alza ? s > m : s < m) { m = s; B = i; } }
-  if (B < 0 || !isFinite(m)) return out;
-  const yA = alza ? H(A) : L(A);
-  for (let i = A; i < n; i++) out[i].value = yA + m * (i - A);   // prolongada hasta la vela actual
+  if (n < 40) return out;
+  const N = Math.min(140, n), i0 = n - N, w = 3;
+  // pivotes swing confirmados (ventana w a cada lado)
+  const piv = (lado) => { const r = []; for (let i = i0 + w; i < n - w; i++) { let ok = true; for (let j = i - w; j <= i + w; j++) { if (j === i) continue; if (lado === 'lo' ? velas[j].low <= velas[i].low : velas[j].high >= velas[i].high) { ok = false; break; } } if (ok) r.push(i); } return r; };
+  const lows = piv('lo'), highs = piv('hi');
+  // direccion REAL: minimos ascendentes => alcista (soporte); maximos descendentes => bajista (resistencia)
+  const subLows = lows.length >= 2 && velas[lows[lows.length - 1]].low > velas[lows[0]].low;
+  const subHighs = highs.length >= 2 && velas[highs[highs.length - 1]].high > velas[highs[0]].high;
+  let soporte;
+  if (subLows && subHighs) soporte = true;
+  else if (!subLows && !subHighs) soporte = false;
+  else soporte = !!alza;                                 // mixto: lo decide la estrategia
+  const pts = soporte ? lows : highs;
+  if (pts.length < 2) return out;
+  const Y = (i) => soporte ? velas[i].low : velas[i].high;
+  // casco monotono: inferior para soporte (deja todos los minimos por encima), superior para resistencia
+  const hull = [];
+  for (const i of pts) {
+    while (hull.length >= 2) {
+      const a = hull[hull.length - 2], b = hull[hull.length - 1];
+      const cross = (b.i - a.i) * (Y(i) - a.y) - (b.y - a.y) * (i - a.i);
+      if (soporte ? cross <= 0 : cross >= 0) hull.pop(); else break;
+    }
+    hull.push({ i, y: Y(i) });
+  }
+  if (hull.length < 2) return out;
+  // segmento dominante del casco (el de mayor recorrido): descansa sobre los pivotes alineados
+  let best = -1, s1 = hull[0], s2 = hull[1];
+  for (let k = 1; k < hull.length; k++) { const span = hull[k].i - hull[k - 1].i; if (span > best) { best = span; s1 = hull[k - 1]; s2 = hull[k]; } }
+  const m = (s2.y - s1.y) / (s2.i - s1.i);
+  if (!isFinite(m)) return out;
+  for (let i = s1.i; i < n; i++) out[i].value = s1.y + m * (i - s1.i);   // prolongada hasta la vela actual
   return out;
 }
 function recalc() {
