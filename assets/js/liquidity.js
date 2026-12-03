@@ -237,7 +237,14 @@ function construirMapa(velas) {
   const his = velas.map((v) => v.h), los = velas.map((v) => v.l);
   const pAlto = Math.max(...his), pBajo = Math.min(...los);
   const margen = (pAlto - pBajo) * 0.22;
-  const yMax = pAlto + margen, yMin = Math.max(0, pBajo - margen);
+  /* Hacia ABAJO se garantiza cubrir las liquidaciones de longs de 10x (caen en ~0.9*precio). En
+     monedas poco volatiles (BTC, BNB) el 22% del rango se quedaba corto: el grid terminaba justo
+     debajo del precio y toda liquidacion mas abajo se descartaba (fila negativa), por eso NO habia
+     heatmap debajo del precio y, si caia, te quedabas sin indicador. Se toma el mayor entre el 22%
+     del rango y el 13% del precio: en monedas volatiles manda el rango (sin cambio visual), en las
+     estables baja lo justo para que el mapa llegue por debajo del precio. Arriba no cambia. */
+  const margenAb = Math.max(margen, pBajo * 0.13);
+  const yMax = pAlto + margen, yMin = Math.max(0, pBajo - margenAb);
   const alturaFila = (yMax - yMin) / FILAS;
   const filaDe = (p) => Math.floor((p - yMin) / alturaFila);
   const rango = pAlto - pBajo;
@@ -1696,7 +1703,12 @@ function dibujar() {
   // velas) o cambia el apalancamiento. NO en el refresco intravela de cada 3s (que reconstruye
   // V.mapa con la vela en formacion y, antes, reescalaba todos los numeros: 6.7K -> 57K), ni por
   // frame. Asi el numero de un nivel se queda FIJO toda la vela y solo cambia al cerrar.
-  const claveMuros = V.mapa.velas.length + '|' + V.apal;
+  // La clave DEBE incluir la moneda (_par) y la temporalidad (_tf): sin ellas, al cambiar de
+  // moneda o de TF con el mismo numero de velas la clave no cambiaba y se quedaban los muros de
+  // la moneda anterior (BNB), fuera de pantalla para las demas -> no salian etiquetas en BTC/NEAR
+  // ni en temporalidad diaria. Con _par y _tf se recalcula al cambiar de moneda o TF, pero NO en
+  // el refresco intravela de 3s (misma moneda, TF y numero de velas), asi sigue estable.
+  const claveMuros = _par + '|' + _tf + '|' + V.mapa.velas.length + '|' + V.apal;
   if (V._murosClave !== claveMuros) { V.muros = calcularMuros(V.mapa); V._murosClave = claveMuros; }
   zonasLiq = murosVisibles(V.muros, pxAhora, Y, y1, 9);
   if (zonasLiq.length && !V.verPerfil) {
@@ -1730,7 +1742,10 @@ function dibujar() {
       g.fillStyle = 'rgba(12,16,23,.96)'; redondeadoLq(g, x, y, w, h, r); g.fill(); g.restore();
       // borde TORNASOL (gradiente que cicla y se desplaza lento, sin parpadeo)
       g.save(); redondeadoLq(g, x + 1, y + 1, w - 2, h - 2, r - 1);
-      g.strokeStyle = gradTornaLq(g, x, y, x + w, y + h, pal, _now / 3400); g.lineWidth = 2.2; g.stroke(); g.restore();
+      // Tornasol ESTATICO: la fase sale del PRECIO del nivel (cada etiqueta con su iridiscencia
+      // propia) y NO del tiempo. Antes dependia de _now y, como la etiqueta solo se redibuja cada
+      // 3s, el degradado saltaba a pasos (el "cambia-pausa-cambia" que se veia raro). Asi es fijo.
+      g.strokeStyle = gradTornaLq(g, x, y, x + w, y + h, pal, z.precio * 0.013); g.lineWidth = 2.2; g.stroke(); g.restore();
 
       // puntico del color
       g.fillStyle = col; g.beginPath(); g.arc(x + 11, y + h / 2, 2.8, 0, Math.PI * 2); g.fill();
@@ -1754,91 +1769,97 @@ function dibujar() {
     if (carta) {
       const { z, alcista, col, cRGB, pal } = carta;
       const fmtV = fmtVol;
-      const mag = z.usd || 0;                 // magnitud ESTABLE ($) del muro (sale del heatmap)
-      const rel = z.rel || 0;                 // fuerza 0..1 = lo rojo que es (intensidad / max)
+      const mag = z.usd || 0;                           // magnitud ESTABLE ($) del muro
+      const rel = Math.max(0, Math.min(1, z.rel || 0)); // fuerza 0..1 = lo rojo que es
+      const pct = Math.round(rel * 100);
       const dist = ((z.precio - precioAhora) / precioAhora) * 100;
       const signo = dist >= 0 ? '+' : '';
+      const F = 'ui-monospace,"IBM Plex Mono",monospace';
 
-      const pw = Math.min(236, x1 - 12);
-      const ph = 164;   // numero grande + lectura (sin barra 50/50 falsa)
+      const pw = Math.min(252, x1 - 12);
+      const ph = 182;
       const px = Math.max(6, Math.min(x1 - pw - 6, carta.x));
       let py = carta.y + carta.h + 8;
       if (py + ph > y1 - 4) py = Math.max(4, carta.y - ph - 8);
 
-      // sombra + cuerpo
-      g.save();
-      g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
-      g.fillStyle = 'rgba(17,21,28,.995)';
-      redondeadoLq(g, px, py, pw, ph, 14); g.fill();
-      g.restore();
+      // cuerpo + sombra + borde sutil del color del rol
+      g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 22; g.shadowOffsetY = 7;
+      g.fillStyle = 'rgba(15,19,27,.995)'; redondeadoLq(g, px, py, pw, ph, 15); g.fill(); g.restore();
+      g.strokeStyle = 'rgba(' + cRGB + ',.30)'; g.lineWidth = 1; redondeadoLq(g, px + .5, py + .5, pw - 1, ph - 1, 15); g.stroke();
 
-      // recorte al cuerpo (nada se desborda)
-      g.save();
-      redondeadoLq(g, px, py, pw, ph, 14); g.clip();
+      g.save(); redondeadoLq(g, px, py, pw, ph, 15); g.clip();
 
-      // ── CABECERA con degradado del color del rol ──
-      const hb = 28;
-      const gh = g.createLinearGradient(px, py, px, py + hb);
-      gh.addColorStop(0, `rgba(${cRGB},.30)`);
-      gh.addColorStop(1, `rgba(${cRGB},.05)`);
-      g.fillStyle = gh; g.fillRect(px, py, pw, hb);
-      g.strokeStyle = `rgba(${cRGB},.45)`; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(px, py + hb + .5); g.lineTo(px + pw, py + hb + .5); g.stroke();
+      // barra de acento superior
+      const gacc = g.createLinearGradient(px, py, px + pw, py);
+      gacc.addColorStop(0, 'rgba(' + cRGB + ',.9)'); gacc.addColorStop(1, 'rgba(' + cRGB + ',.30)');
+      g.fillStyle = gacc; g.fillRect(px, py, pw, 3);
 
-      const tx = px + 13;
-      g.textAlign = 'left';
-      g.fillStyle = col; g.font = 'bold 10.5px ui-monospace,monospace';
-      g.fillText(alcista ? '▲ SUPPORT · DEMAND' : '▼ RESISTANCE · SUPPLY', tx, py + 18);
+      const tx = px + 15;
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      // lado (soporte/demanda arriba verde, resistencia/oferta rojo)
+      g.fillStyle = col; g.font = '700 10px ' + F;
+      g.fillText(alcista ? '▲  SUPPORT · DEMAND' : '▼  RESISTANCE · SUPPLY', tx, py + 22);
 
-      // PRECIO + pildora de distancia
-      g.fillStyle = '#f2f5f8'; g.font = 'bold 14px ui-monospace,monospace';
-      g.fillText(fmt(z.precio), tx, py + hb + 19);
-      g.font = 'bold 9px ui-monospace,monospace';
+      // precio grande + pildora de distancia
+      g.fillStyle = '#f4f6f9'; g.font = '700 18px ' + F;
+      g.fillText(fmt(z.precio), tx, py + 48);
+      g.font = '700 9.5px ' + F;
       const dtxt = signo + dist.toFixed(2) + '%';
-      const dpw = g.measureText(dtxt).width + 16;
-      const dpx = px + pw - dpw - 12, dpy = py + hb + 6;
-      g.fillStyle = `rgba(${cRGB},.16)`; redondeadoLq(g, dpx, dpy, dpw, 17, 8); g.fill();
-      g.strokeStyle = `rgba(${cRGB},.5)`; g.lineWidth = 1; redondeadoLq(g, dpx, dpy, dpw, 17, 8); g.stroke();
-      g.fillStyle = col; g.textAlign = 'center'; g.fillText(dtxt, dpx + dpw / 2, dpy + 12); g.textAlign = 'left';
+      const dpw = g.measureText(dtxt).width + 18;
+      const dpx = px + pw - dpw - 14, dpy = py + 33;
+      g.fillStyle = 'rgba(' + cRGB + ',.16)'; redondeadoLq(g, dpx, dpy, dpw, 18, 9); g.fill();
+      g.strokeStyle = 'rgba(' + cRGB + ',.5)'; g.lineWidth = 1; redondeadoLq(g, dpx, dpy, dpw, 18, 9); g.stroke();
+      g.fillStyle = col; g.textAlign = 'center'; g.fillText(dtxt, dpx + dpw / 2, dpy + 12.5); g.textAlign = 'left';
 
-      // RANGO + fuerza del muro (puntos = lo rojo que es)
-      g.fillStyle = '#8b95a1'; g.font = '9px ui-monospace,monospace';
-      g.fillText('Zone ' + fmt(z.pLow) + '–' + fmt(z.pHigh), tx, py + hb + 37);
-      const nf = Math.max(1, Math.min(5, Math.round(1 + 4 * rel)));
-      const dgap = 7, dr = 2.3, dyC = py + hb + 34, dxEnd = px + pw - 14;
-      for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(dxEnd - (4 - i) * dgap, dyC, dr, 0, Math.PI * 2); g.fillStyle = i < nf ? col : 'rgba(255,255,255,.18)'; g.fill(); }
+      // divisor
+      g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(px + 14, py + 62.5); g.lineTo(px + pw - 14, py + 62.5); g.stroke();
 
-      // ── NUMERO GRANDE: la magnitud de liquidacion del muro ($). Estable y
-      //    coincide con lo rojo. Neon moderado + sombra NEGRA 3D + latido suave. ──
-      const pulso = 0.9 + 0.1 * (0.5 + 0.5 * Math.sin(_now / 700));
-      g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
-      g.fillStyle = col; g.globalAlpha = pulso; g.font = 'bold 27px ui-monospace,monospace'; g.textAlign = 'left';
-      g.fillText('$' + fmtV(mag), tx, py + hb + 78); g.restore();
-      g.fillStyle = '#9aa4af'; g.font = '9px ui-monospace,monospace'; g.textAlign = 'left';
-      g.fillText(alcista ? 'est. liquidity resting below price' : 'est. liquidity resting above price', tx, py + hb + 94);
+      // HERO: magnitud de liquidacion (estatica, sombra negra 3D, sin latido)
+      g.fillStyle = '#7e8896'; g.font = '700 8.5px ' + F;
+      g.fillText('LIQUIDATION CLUSTER', tx, py + 79);
+      g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
+      g.fillStyle = col; g.font = '800 30px ' + F;
+      g.fillText('$' + fmtV(mag), tx, py + 108); g.restore();
+      g.fillStyle = '#9aa4af'; g.font = '400 9px ' + F;
+      g.fillText(alcista ? 'estimated long liquidations below price' : 'estimated short liquidations above price', tx, py + 124);
 
-      // CHIP de lectura (segun la fuerza REAL del muro, no un 50/50 inventado)
+      // STRENGTH: etiqueta + % + barra (en vez de puntos)
+      g.fillStyle = '#7e8896'; g.font = '700 8.5px ' + F; g.fillText('WALL STRENGTH', tx, py + 144);
+      g.fillStyle = col; g.textAlign = 'right'; g.fillText(pct + '%', px + pw - 15, py + 144); g.textAlign = 'left';
+      const bx = tx, by = py + 150, bw = pw - 30, bh = 7;
+      g.fillStyle = 'rgba(255,255,255,.08)'; redondeadoLq(g, bx, by, bw, bh, 3.5); g.fill();
+      g.save(); redondeadoLq(g, bx, by, bw, bh, 3.5); g.clip();
+      const gbar = g.createLinearGradient(bx, by, bx + bw, by);
+      gbar.addColorStop(0, 'rgba(' + cRGB + ',.5)'); gbar.addColorStop(1, col);
+      g.fillStyle = gbar; g.fillRect(bx, by, Math.max(bh, bw * rel), bh); g.restore();
+
+      // FOOTER: rango de la zona + veredicto
       let lect;
       if (rel >= 0.80) lect = alcista ? ['Strong demand wall', '46,232,106'] : ['Strong supply wall', '255,107,122'];
       else if (rel >= 0.50) lect = ['Significant level', '245,183,74'];
       else lect = ['Minor level', '150,160,172'];
-      const chy = py + ph - 26, chh = 18, chx = px + 10, chw = pw - 20;
-      g.fillStyle = `rgba(${lect[1]},.14)`; redondeadoLq(g, chx, chy, chw, chh, 7); g.fill();
-      g.strokeStyle = `rgba(${lect[1]},.42)`; g.lineWidth = 1; redondeadoLq(g, chx, chy, chw, chh, 7); g.stroke();
-      g.fillStyle = `rgb(${lect[1]})`; g.beginPath(); g.arc(chx + 11, chy + chh / 2, 2.6, 0, Math.PI * 2); g.fill();
-      g.font = 'bold 9px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(lect[0], chx + 19, chy + chh / 2 + 3.2);
+      g.fillStyle = '#6b7482'; g.font = '400 8.5px ' + F;
+      g.fillText(fmt(z.pLow) + '  –  ' + fmt(z.pHigh), tx, py + 173);
+      g.font = '700 9px ' + F;
+      const vpw = g.measureText(lect[0]).width + 24, vph = 17;
+      const vpx = px + pw - vpw - 14, vpy = py + 162;
+      g.fillStyle = 'rgba(' + lect[1] + ',.14)'; redondeadoLq(g, vpx, vpy, vpw, vph, 8); g.fill();
+      g.strokeStyle = 'rgba(' + lect[1] + ',.42)'; g.lineWidth = 1; redondeadoLq(g, vpx, vpy, vpw, vph, 8); g.stroke();
+      g.fillStyle = 'rgb(' + lect[1] + ')'; g.beginPath(); g.arc(vpx + 10, vpy + vph / 2, 2.4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgb(' + lect[1] + ')'; g.fillText(lect[0], vpx + 17, vpy + vph / 2 + 3.3);
 
       g.restore();   // fin recorte
 
-      // ── X para cerrar (en la cabecera) ──
-      const xw = 15, xx = px + pw - xw - 8, xy = py + 7;
-      g.strokeStyle = 'rgba(220,226,232,.85)'; g.lineWidth = 1.5; g.lineCap = 'round';
+      // X para cerrar
+      const xw = 14, xx = px + pw - xw - 10, xy = py + 9;
+      g.strokeStyle = 'rgba(210,218,228,.8)'; g.lineWidth = 1.5; g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(xx + 3, xy + 3); g.lineTo(xx + xw - 3, xy + xw - 3);
-      g.moveTo(xx + xw - 3, xy + 3); g.lineTo(xx + 3, xy + xw - 3);
+      g.moveTo(xx + 2, xy + 2); g.lineTo(xx + xw - 2, xy + xw - 2);
+      g.moveTo(xx + xw - 2, xy + 2); g.lineTo(xx + 2, xy + xw - 2);
       g.stroke(); g.lineCap = 'butt';
 
-      V.tachCerrar = { x: xx - 5, y: xy - 5, w: xw + 10, h: xw + 10 };
+      V.tachCerrar = { x: xx - 6, y: xy - 6, w: xw + 12, h: xw + 12 };
       V.tachPanel = { x: px, y: py, w: pw, h: ph };
     }
   }
