@@ -44,7 +44,7 @@
 <script type="module">
   import { avisoSpot } from './aviso.js';
   try {
-    const m = await import('./spot.js?v=48');
+    const m = await import('./spot.js?v=49');
     await m.abrirSpot();
     const boot = document.getElementById('sp-boot'); if (boot) boot.remove();
     // En su propia página, el botón Back vuelve al inicio (no deja la página en blanco).
