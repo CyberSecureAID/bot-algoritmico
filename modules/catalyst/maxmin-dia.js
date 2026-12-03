@@ -27,15 +27,32 @@ export function dibujarMaxMinDia(g, W, H, ctx) {
   if (!g || !v || !v.length || !serie || !chart) return;
   const dk = (t) => { const d = new Date(t * 1000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const n = v.length, dLast = dk(v[n - 1].time);
-  let hi = -Infinity, lo = Infinity, iHi = n - 1, iLo = n - 1;
-  for (let i = n - 1; i >= 0; i--) { if (dk(v[i].time) !== dLast) break; if (v[i].high > hi) { hi = v[i].high; iHi = i; } if (v[i].low < lo) { lo = v[i].low; iLo = i; } }
-  if (!(hi > -Infinity) || !(lo < Infinity)) return;
+  /* ══════════════════════════════════════════════════════════════
+     DIA ANTERIOR (PDH/PDL), no el de hoy.
+
+     Antes se tomaba el maximo y minimo del DIA EN CURSO (dLast). Al
+     abrir el dia ese maximo/minimo era la propia vela reciente: en 1h
+     las etiquetas caian sobre la vela de la misma hora y no informaban
+     de ningun nivel. El maximo y el minimo del dia ANTERIOR si son
+     niveles de referencia reales (PDH/PDL), que es lo que se espera.
+
+     dPrev = el ultimo dia distinto al de la vela mas reciente. Se recorre
+     hacia atras: se saltan las velas de hoy (d > dPrev), se acumulan las
+     de ayer (d === dPrev) y se para al llegar a antier (d < dPrev).
+     ══════════════════════════════════════════════════════════════ */
+  let dPrev = null;
+  for (let i = n - 1; i >= 0; i--) { const d = dk(v[i].time); if (d !== dLast) { dPrev = d; break; } }
+  if (dPrev == null) return;                         // solo hay un dia de datos: nada que dibujar
+  let hi = -Infinity, lo = Infinity, iHi = -1, iLo = -1;
+  for (let i = n - 1; i >= 0; i--) { const d = dk(v[i].time); if (d > dPrev) continue; if (d < dPrev) break; if (v[i].high > hi) { hi = v[i].high; iHi = i; } if (v[i].low < lo) { lo = v[i].low; iLo = i; } }
+  if (iHi < 0 || iLo < 0) return;
   let ts; try { ts = chart.timeScale(); } catch (_) { return; }
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const dec = (p) => { const a = Math.abs(p); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; };
   const marca = (price, idx, etq, arriba) => {
     let x, yP; try { x = ts.timeToCoordinate(v[idx].time); yP = serie.priceToCoordinate(price); } catch (_) { return; }
-    if (x == null || yP == null) return;
+    if (yP == null) return;
+    if (x == null) x = 2;   // la vela de ayer quedo fuera de vista: etiqueta de referencia pegada al borde izquierdo
     const txt = price.toLocaleString('en-US', { minimumFractionDigits: dec(price), maximumFractionDigits: dec(price) });
     g.save();
     g.font = '800 11px "IBM Plex Mono",monospace';
