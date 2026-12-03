@@ -25,7 +25,10 @@ function gradTorna(g, x0, y0, x1b, y1b, off) {
 export function dibujarMaxMinDia(g, W, H, ctx) {
   const v = ctx && ctx.velas, serie = ctx && ctx.serie, chart = ctx && ctx.chart;
   if (!g || !v || !v.length || !serie || !chart) return;
-  const dk = (t) => { const d = new Date(t * 1000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  // Dia de BOLSA (UTC), el mismo que usan las velas diarias de Binance. Asi "ayer" es el mismo dia
+  // en 1H, 2h o diaria (antes, con la hora local, el corte del dia variaba por zona horaria y no
+  // coincidia con lo que marca la vela diaria).
+  const dk = (t) => { const d = new Date(t * 1000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
   const n = v.length, dLast = dk(v[n - 1].time);
   /* ══════════════════════════════════════════════════════════════
      DIA ANTERIOR (PDH/PDL), no el de hoy.
