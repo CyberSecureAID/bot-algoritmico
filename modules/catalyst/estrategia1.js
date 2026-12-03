@@ -23,7 +23,7 @@
  *  6. Solo con TODO cumplido: LONG (call) si el cambio es al alza; SHORT (put) a la baja.
  */
 import { swings, tendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
-import { lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion } from './deteccion.js?v=3';
+import { lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes } from './deteccion.js?v=4';
 
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
@@ -137,7 +137,14 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
     } else {
       L = setupBajista(v, zzC, atr) || setupAlcista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
     }
-    L = anclarAtras(v, L);   // si hay un pivote atras que coincide con la trayectoria, se abraza
+    /* REFUERZO DE PIVOTES (el MISMO que ya usa cripto): con la DIRECCION ya detectada, la geometria se
+       reconstruye BORDEANDO los pivotes de swing de ese sentido, apoyada en 3-4 pivotes repartidos. Antes
+       la deteccion de acciones colapsaba en UN pivote viejo + la vela en curso y la linea "se apoyaba en un
+       solo punto" (lo que reportaba el usuario en AAPL). Si NO hay apoyo de pivotes limpio (3+), se mantiene
+       EXACTO el camino anterior (anclarAtras): nunca empeora. _bordeada evita el re-bordeo estricto de abajo. */
+    const dirL = L && (L.tipo || (L.m < 0 ? 'bajista' : L.m > 0 ? 'alcista' : null));
+    const Lp = dirL ? (lineaPorPivotes(v, zzC, dirL, atr) || lineaPorPivotes(v, zzC, dirL === 'alcista' ? 'bajista' : 'alcista', atr)) : null;
+    L = Lp || anclarAtras(v, L);   // pivotes repartidos si los hay; si no, se abraza un pivote atras como antes
   }
   // GARANTIA ANTI-CRUCE: la linea de tendencia NUNCA atraviesa las velas (soporte por debajo /
   // resistencia por encima). Antes, sobre estructura no limpia, el casco corto trazaba una diagonal

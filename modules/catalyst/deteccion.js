@@ -70,6 +70,63 @@ export function lineaEnDir(v, zzC, dir, atr) {
   return null;
 }
 
+/* ── LINEA POR PIVOTES (bordeado tipo "casco"): conocida la DIRECCION, reconstruye la geometria
+   apoyandola en los PIVOTES DE SWING de ese sentido (minimos para soporte alcista, maximos para
+   resistencia bajista). Elige el par de pivotes cuya recta deja a TODOS los demas del lado correcto
+   y TOCA la mayor cantidad, prefiriendo el tramo mas ancho: asi la linea descansa sobre 3-4 pivotes
+   repartidos y NUNCA es una secante que corta la estructura ni un tramo corto pegado al precio.
+   COMPARTIDA (cripto ya la usaba en su modulo; ahora tambien acciones): es la que evita que la linea
+   se clave en UN pivote viejo + la vela en curso ("se apoyaba en un solo punto"). Devuelve
+   {tipo,m,b,pts,_bordeada} o null si no hay apoyo de 3+ pivotes decente (entonces manda el camino
+   anterior). zzC = zigzag {altos:[{i,p}], bajos:[{i,p}]}; si viene pobre, usa extremos locales (R=2). */
+export function lineaPorPivotes(v, zzC, dir, atr) {
+  const n = v.length, sop = dir === 'alcista', R = 2;
+  const ref = Math.abs(v[n - 1].c) || 1;
+  let U = [];
+  const src = sop ? (zzC && zzC.bajos) : (zzC && zzC.altos);
+  if (src && src.length) U = src.map((q) => ({ i: q.i, p: q.p }));
+  if (U.length < 3) {
+    const F = [];
+    for (let i = R; i <= n - 1 - R; i++) { let es = true; const top = Math.min(n - 1, i + R);
+      for (let k = i - R; k <= top; k++) { if (k === i) continue; if (sop ? v[k].l < v[i].l : v[k].h > v[i].h) { es = false; break; } }
+      if (es) F.push({ i, p: sop ? v[i].l : v[i].h }); }
+    if (F.length > U.length) U = F;
+  }
+  if (U.length < 3) return null;
+  const tolLado = Math.max((atr || ref * 0.003) * 0.7, ref * 0.0025);
+  const tolToca = Math.max((atr || ref * 0.003) * 1.3, ref * 0.004);
+  const ajuste = (P) => {
+    if (P.length < 3) return null;
+    const maxViol = Math.max(1, Math.round(P.length * 0.2));
+    let best = null;
+    for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+      const m = (P[b].p - P[a].p) / ((P[b].i - P[a].i) || 1);
+      if (sop ? m <= 0 : m >= 0) continue;
+      const val = (i) => P[a].p + m * (i - P[a].i);
+      let viol = 0, toca = 0, ok = true;
+      for (const q of P) { const d = q.p - val(q.i);
+        if (sop ? d < -tolLado : d > tolLado) { if (++viol > maxViol) { ok = false; break; } }
+        if (Math.abs(d) <= tolToca) toca++; }
+      if (!ok) continue;
+      const span = P[b].i - P[a].i, score = toca * 1000 + span - viol * 500;
+      if (!best || score > best.score) best = { m, i0: P[a].i, p0: P[a].p, toca, span, score };
+    }
+    if (!best || best.toca < 3) return null;
+    const bAbs = best.p0 - best.m * best.i0;
+    const pts = P.filter((q) => Math.abs((best.m * q.i + bAbs) - q.p) <= tolToca).sort((x, y) => x.i - y.i);
+    if (pts.length < 3 || pts[pts.length - 1].i - pts[0].i < Math.min(36, n * 0.14)) return null;
+    return { tipo: dir, m: best.m, b: bAbs, pts, toca: best.toca, span: best.span };
+  };
+  let best = null;
+  for (const W of [70, 110, 150, 200, 260]) {
+    const Lw = ajuste(U.filter((q) => q.i >= n - W));
+    if (!Lw) continue;
+    if (!best || Lw.toca >= best.toca + 2) best = Lw;
+    if (best && best.toca >= 3) break;
+  }
+  return best ? { tipo: best.tipo, m: best.m, b: best.b, pts: best.pts, _bordeada: true } : null;
+}
+
 /* ¿Hay un SETUP bajista valido para la estrategia 1? Una RESISTENCIA descendente real (la tendencia
    bajista que el precio rompera hacia arriba), no una consolidacion de 3 picos: el tramo debe cubrir
    bastantes velas y caer de verdad respecto al ATR. Devuelve la linea bajista o null. */
