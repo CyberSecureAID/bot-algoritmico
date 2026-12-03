@@ -18,7 +18,7 @@
 
 import { estilos } from './estilos.js?v=17';
 import * as D from './datos.js?v=6';
-import { leerVWAP } from './vwap-analista.js?v=4';
+import { leerVWAP } from './vwap-analista.js?v=5';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=1';   // monedas SVG para divisas (EUR €, GBP £)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
