@@ -27,15 +27,32 @@ export function dibujarMaxMinDia(g, W, H, ctx) {
   if (!g || !v || !v.length || !serie || !chart) return;
   const dk = (t) => { const d = new Date(t * 1000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const n = v.length, dLast = dk(v[n - 1].time);
-  let hi = -Infinity, lo = Infinity, iHi = n - 1, iLo = n - 1;
-  for (let i = n - 1; i >= 0; i--) { if (dk(v[i].time) !== dLast) break; if (v[i].high > hi) { hi = v[i].high; iHi = i; } if (v[i].low < lo) { lo = v[i].low; iLo = i; } }
-  if (!(hi > -Infinity) || !(lo < Infinity)) return;
+  /* ══════════════════════════════════════════════════════════════
+     DIA ANTERIOR (PDH/PDL), no el de hoy.
+
+     Antes se tomaba el maximo y minimo del DIA EN CURSO (dLast). Al
+     abrir el dia ese maximo/minimo era la propia vela reciente: en 1h
+     las etiquetas caian sobre la vela de la misma hora y no informaban
+     de ningun nivel. El maximo y el minimo del dia ANTERIOR si son
+     niveles de referencia reales (PDH/PDL), que es lo que se espera.
+
+     dPrev = el ultimo dia distinto al de la vela mas reciente. Se recorre
+     hacia atras: se saltan las velas de hoy (d > dPrev), se acumulan las
+     de ayer (d === dPrev) y se para al llegar a antier (d < dPrev).
+     ══════════════════════════════════════════════════════════════ */
+  let dPrev = null;
+  for (let i = n - 1; i >= 0; i--) { const d = dk(v[i].time); if (d !== dLast) { dPrev = d; break; } }
+  if (dPrev == null) return;                         // solo hay un dia de datos: nada que dibujar
+  let hi = -Infinity, lo = Infinity, iHi = -1, iLo = -1;
+  for (let i = n - 1; i >= 0; i--) { const d = dk(v[i].time); if (d > dPrev) continue; if (d < dPrev) break; if (v[i].high > hi) { hi = v[i].high; iHi = i; } if (v[i].low < lo) { lo = v[i].low; iLo = i; } }
+  if (iHi < 0 || iLo < 0) return;
   let ts; try { ts = chart.timeScale(); } catch (_) { return; }
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const dec = (p) => { const a = Math.abs(p); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; };
   const marca = (price, idx, etq, arriba) => {
     let x, yP; try { x = ts.timeToCoordinate(v[idx].time); yP = serie.priceToCoordinate(price); } catch (_) { return; }
-    if (x == null || yP == null) return;
+    if (yP == null) return;
+    if (x == null) x = 2;   // la vela de ayer quedo fuera de vista: etiqueta de referencia pegada al borde izquierdo
     const txt = price.toLocaleString('en-US', { minimumFractionDigits: dec(price), maximumFractionDigits: dec(price) });
     g.save();
     g.font = '800 11px "IBM Plex Mono",monospace';
@@ -53,6 +70,26 @@ export function dibujarMaxMinDia(g, W, H, ctx) {
     const DUR = 1500, t = (now % DUR) / DUR, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
     const py = yP + (labEdgeY - yP) * e, llega = Math.max(0, (e - .7) / .3);
     g.save(); g.shadowColor = 'rgba(180,200,255,.95)'; g.shadowBlur = 10; g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.arc(x, py, 2.3, 0, 6.2832); g.fill(); g.restore();
+    /* ── Del MISMO puntico, una linea punteada HORIZONTAL hacia la DERECHA (nunca a la izquierda)
+       hasta el eje de precio, con una pildora TORNASOL que muestra el precio nitido y el mismo
+       latido viajando hacia ella. Asi el nivel de ayer queda marcado tambien en la barra de precio. */
+    g.save();
+    g.font = '800 11px "IBM Plex Mono",monospace';
+    const rtw = g.measureText(txt).width, rpadX = 8, rph = 20, rpw = rtw + rpadX * 2;
+    const rpx = W - rpw - 3;                                   // pegada al eje de precio (borde derecho)
+    const rpy = Math.max(3, Math.min(H - rph - 3, yP - rph / 2));
+    const rLineEnd = Math.max(x + 4, rpx - 2);                 // termina justo antes de la pildora
+    // 1) linea punteada horizontal del puntico a la pildora (solo hacia la derecha)
+    g.strokeStyle = 'rgba(210,218,228,.5)'; g.lineWidth = 1.1; g.setLineDash([2, 4]);
+    g.beginPath(); g.moveTo(x, yP); g.lineTo(rLineEnd, yP); g.stroke(); g.setLineDash([]);
+    // 2) latido horizontal: del puntico hacia la pildora (mismo DUR/easing que el vertical)
+    const hx = x + (rLineEnd - x) * e;
+    g.save(); g.shadowColor = 'rgba(180,200,255,.95)'; g.shadowBlur = 10; g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.arc(hx, yP, 2.3, 0, 6.2832); g.fill(); g.restore();
+    // 3) pildora TORNASOL con el precio (fondo oscuro + borde tornasol + texto claro + sombra 3D)
+    redondeado(g, rpx, rpy, rpw, rph, 6); g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = 'rgba(13,18,25,.98)'; g.fill(); g.restore();
+    g.save(); redondeado(g, rpx + 1, rpy + 1, rpw - 2, rph - 2, 5); g.strokeStyle = gradTorna(g, rpx, rpy, rpx + rpw, rpy + rph, now / 2600); g.lineWidth = 1.6; g.globalAlpha = 0.5 + 0.5 * llega; g.stroke(); g.restore();
+    g.fillStyle = '#eef3f8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, rpx + rpw / 2, rpy + rph / 2 + .5);
+    g.restore();
     // 4) etiqueta: fondo oscuro + halo tornasol que crece cuando llega el latido
     redondeado(g, lx, ly, pw, ph, 7); g.save(); g.shadowColor = 'rgba(150,130,230,' + (.5 * llega).toFixed(3) + ')'; g.shadowBlur = 16 * llega; g.fillStyle = 'rgba(13,18,25,.97)'; g.fill(); g.restore();
     // borde tornasol (más vivo al llegar el latido)

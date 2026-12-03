@@ -16,7 +16,7 @@ import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEv
 import { mensajeCripto } from './analista-cripto.js?v=6';
 import { mensajeAcciones } from './analista-acciones.js?v=6';
 import { detectarLineaCripto } from './linea-cripto.js?v=6';
-import { dibujarMaxMinDia } from './maxmin-dia.js?v=1';
+import { dibujarMaxMinDia } from './maxmin-dia.js?v=2';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=5';
