@@ -241,17 +241,31 @@ function dibujarUno(g, d, x1, y1, sel) {
     const pS = (d.pStop != null) ? d.pStop : pe - (pT - pe) * 0.5;
     const ye = A.y, yt = N._geo.Y(pT), ys = N._geo.Y(pS);
     const x = Math.min(A.x, B.x), w = Math.abs(B.x - A.x) || 130;
+    /* ── Mantener la posicion VISIBLE al cambiar de temporalidad ──
+       La caja se ancla al TIEMPO; al bajar/subir la temporalidad la ventana cargada
+       cubre otro tramo y la caja se iba fuera del plot: solo quedaban las etiquetas
+       del eje. Pero los niveles (entrada/TP/SL) son referencias de PRECIO y deben
+       verse SIEMPRE. Se recorta el dibujo al plot [0,x1]; si la caja queda del todo
+       fuera, las lineas se extienden a lo ancho (sin el relleno pesado). El caso
+       normal (caja dentro) queda EXACTAMENTE igual: bxL=x, bxR=x+w. */
+    const _fuera = (x + w < 2) || (x > x1 - 2);
+    const bxL = _fuera ? 0 : Math.max(0, Math.min(x, x1));
+    const bxR = _fuera ? x1 : Math.max(0, Math.min(x + w, x1));
+    const bw = bxR - bxL;
     const gr = d.grosor || 2, inten = d.intensidad != null ? d.intensidad : 1;
     const cT = d.cTarget || '#2ee86a', cE = d.cEntry || '#eaecef', cS = d.cStop || '#ff3b52';
     const rgbT = _hex2rgb(cT), rgbS = _hex2rgb(cS);
-    // zonas de ganancia/riesgo (intensidad ajustable)
-    g.fillStyle = `rgba(${rgbT},${(0.16 * inten).toFixed(3)})`; g.fillRect(x, Math.min(ye, yt), w, Math.abs(yt - ye));
-    g.fillStyle = `rgba(${rgbS},${(0.16 * inten).toFixed(3)})`; g.fillRect(x, Math.min(ye, ys), w, Math.abs(ys - ye));
+    // zonas de ganancia/riesgo (intensidad ajustable). Si la caja quedo fuera de vista
+    // no se rellena (seria tinta por toda la grafica); solo se dejan las lineas.
+    if (!_fuera) {
+      g.fillStyle = `rgba(${rgbT},${(0.16 * inten).toFixed(3)})`; g.fillRect(bxL, Math.min(ye, yt), bw, Math.abs(yt - ye));
+      g.fillStyle = `rgba(${rgbS},${(0.16 * inten).toFixed(3)})`; g.fillRect(bxL, Math.min(ye, ys), bw, Math.abs(ys - ye));
+    }
     // 3 líneas: objetivo, entrada, stop (color y grosor propios). En Multichart,
     // cada una lleva su etiqueta de precio a la izquierda, como en Reaction Zones.
     [[cT, yt, pT], [cE, ye, pe], [cS, ys, pS]].forEach((r) => {
-      g.strokeStyle = r[0]; g.lineWidth = sel ? gr + 0.6 : gr; g.beginPath(); g.moveTo(x, r[1]); g.lineTo(x + w, r[1]); g.stroke();
-      if (sel) { g.fillStyle = '#fff'; g.strokeStyle = r[0]; g.lineWidth = 2; [x, x + w].forEach((xx) => { g.beginPath(); g.arc(xx, r[1], 4, 0, 6.283); g.fill(); g.stroke(); }); }
+      g.strokeStyle = r[0]; g.lineWidth = sel ? gr + 0.6 : gr; g.beginPath(); g.moveTo(bxL, r[1]); g.lineTo(bxR, r[1]); g.stroke();
+      if (sel && !_fuera) { g.fillStyle = '#fff'; g.strokeStyle = r[0]; g.lineWidth = 2; [bxL, bxR].forEach((xx) => { g.beginPath(); g.arc(xx, r[1], 4, 0, 6.283); g.fill(); g.stroke(); }); }
     });
     // Rayas PUNTEADAS hasta el borde del plot. La ETIQUETA de precio (TP/EN/SL) va
     // en el EJE de la derecha, igual que Reaction Zones; pero dibujarHerramientas
@@ -260,7 +274,7 @@ function dibujarUno(g, d, x1, y1, sel) {
     // dejan las rayas dentro del plot y se guardan los datos de cada nivel.
     [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]].forEach(([lab, pr, yy, col]) => {
       g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = `rgba(${_hex2rgb(col)},.85)`;
-      g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1 - 22, yy); g.stroke(); g.setLineDash([]);   // deja hueco para el boton de copiar
+      g.beginPath(); g.moveTo(bxR, yy); g.lineTo(x1 - 22, yy); g.stroke(); g.setLineDash([]);   // deja hueco para el boton de copiar
       // Boton de COPIAR el precio, DENTRO de la grafica (a la izquierda del eje), para no chocar
       // con la barra vertical de precios. Igual que la X de entry del clic derecho. Se guarda su
       // region clicable; el clic lo atiende barra.js.
@@ -275,7 +289,7 @@ function dibujarUno(g, d, x1, y1, sel) {
 
     // ── Mini-cuadro cuando está oculta (clic para volver a mostrar) ──
     if (d.oculto) {
-      const mp = _anclaTarjeta(d.cardPos, x, w, yt, ye, ys, 20, 20, x1, y1);
+      const mp = _anclaTarjeta(d.cardPos, bxL, bw, yt, ye, ys, 20, 20, x1, y1);
       g.save(); g.shadowColor = `rgba(${accRGB},.55)`; g.shadowBlur = 9;
       g.fillStyle = acc; redondeado(g, mp.cx, mp.cy, 20, 20, 6); g.fill(); g.restore();
       g.fillStyle = '#0b0f16'; g.font = '800 12px "Chakra Petch",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -288,7 +302,7 @@ function dibujarUno(g, d, x1, y1, sel) {
     // ── Tarjeta de presentación ──
     const cw = 226, ch = 140;
     const cyMid = (Math.min(yt, ye, ys) + Math.max(yt, ye, ys)) / 2;
-    const ap = _anclaTarjeta(d.cardPos, x, w, yt, ye, ys, cw, ch, x1, y1);
+    const ap = _anclaTarjeta(d.cardPos, bxL, bw, yt, ye, ys, cw, ch, x1, y1);
     const cx = ap.cx, cy = ap.cy;
     g.save(); g.shadowColor = 'rgba(0,0,0,.62)'; g.shadowBlur = 22;
     g.fillStyle = 'rgba(12,16,23,.97)'; redondeado(g, cx, cy, cw, ch, 16); g.fill(); g.restore();
@@ -296,7 +310,7 @@ function dibujarUno(g, d, x1, y1, sel) {
     g.fillStyle = acc; redondeado(g, cx, cy + 14, 4, ch - 28, 2); g.fill();
     g.textAlign = 'left';
     g.fillStyle = acc; g.font = '800 11px "Chakra Petch", system-ui, sans-serif';
-    g.fillText(largo ? 'POSICIÓN LARGA' : 'POSICIÓN CORTA', cx + 16, cy + 23);
+    g.fillText(largo ? 'LONG POSITION' : 'SHORT POSITION', cx + 16, cy + 23);
     // botón Hide (arriba a la derecha)
     const hb = { x: cx + cw - 30, y: cy + 10, w: 20, h: 16 };
     g.fillStyle = 'rgba(255,255,255,.07)'; redondeado(g, hb.x, hb.y, hb.w, hb.h, 5); g.fill();

@@ -20,8 +20,8 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=19';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=10';
+import { gestos } from './interaccion.js?v=20';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=11';
 import { estilos } from './estilos.js?v=3';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
@@ -182,6 +182,14 @@ export function montarBarra(host, opciones = {}) {
     if (N.herr !== 'cursor') return true;         // herramienta activa: dibuja
     if (N.sel >= 0 || N.dib) return true;         // editando un dibujo
     if (x != null && N._copyHits && N._copyHits.some((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)) return true;   // sobre el boton de copiar precio de una posicion: captura para poder clicarlo
+    // Sobre un boton de la TARJETA de posicion (ocultar "-", reabrir, flechas): capturar para poder
+    // clicarlo. Antes no estaba aqui, asi que cuando la tarjeta quedaba lejos del trazo el canvas
+    // estaba en pointer-events:none y el clic en "-" no hacia nada (el "a veces si, a veces no").
+    if (x != null && (N.dibujos || []).some((d) => {
+      if (d.tipo !== 'poslarga' && d.tipo !== 'poscorta') return false;
+      const dentro = (b) => b && x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 3 && y <= b.y + b.h + 3;
+      return dentro(d._hideBtn) || dentro(d._miniBtn) || dentro(d._arrL) || dentro(d._arrR);
+    })) return true;
     return (x != null) ? cercaDeDibujo(x, y) : false;
   };
   const aplicarCaptura = (x, y) => { cv.style.pointerEvents = modoCaptura(x, y) ? 'auto' : 'none'; };
