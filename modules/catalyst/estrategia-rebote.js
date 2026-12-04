@@ -138,7 +138,7 @@ export function rEvaluar(ctx) {
   if (respeta) {
     // 4) Toco y respeta: ¿ya hay vela de confirmacion en HORA en la direccion de fondo?
     const velaConf = up ? (uh.close > uh.open && uh.close > ma) : (uh.close < uh.open && uh.close < ma);
-    if (velaConf && rebotando15(m15, up ? 'alcista' : 'bajista')) { R.fase = 'confirmada'; R.entrada = { price: precio }; return R; }
+    if (velaConf && rebotando15(m15, up ? 'alcista' : 'bajista')) { R.fase = 'confirmada'; R.entrada = { time: uh.time, high: uh.high, low: uh.low, price: precio }; return R; }
     if (rebotando15(m15, up ? 'alcista' : 'bajista')) { R.fase = 'rebote'; return R; }
     R.fase = 'toque'; return R;                              // toco y respeta, aun sin rebote confirmado
   }
@@ -148,9 +148,11 @@ export function rEvaluar(ctx) {
   R.fase = 'lejos'; return R;                                // fondo OK pero el precio aun lejos del MM20
 }
 
-/* ── DIBUJO sobre el canvas fx: la MM20 DIARIA (linea de referencia del rebote) con su banda de
-   tolerancia, una etiqueta con el estado, y, si hay entrada, su marca. Horizontal porque el MM20
-   diario apenas se mueve dentro del dia. No depende del TF que se este viendo. */
+/* ── DIBUJO sobre el canvas fx: SOLO la MM20 DIARIA (la linea de referencia del rebote que pide el
+   procedimiento), punteada tornasol. Horizontal porque el MM20 diario apenas se mueve dentro del dia.
+   Sin recuadros ni bandas: el estado lo dice el analista y la ENTRADA se marca con la MISMA tachuela,
+   etiqueta y arco de la estrategia 1 (catalyst.js actualizarEntrada), que ya funciona. La etiqueta
+   del nivel en el eje la pone catalyst.js con una price line nativa (lineaRebote). */
 const TORNA = ['#f6d98f', '#f0b2de', '#bfa6f2', '#8ec8ff', '#7af0d2'];
 function gradTorna(g, x0, y0, x1b, y1b, off) {
   let grad; try { grad = g.createLinearGradient(x0, y0, x1b, y1b); } catch (_) { return '#8ec8ff'; }
@@ -163,47 +165,13 @@ export function rDibujar(g, W, H, serie, chart, x1) {
   let y; try { y = serie.priceToCoordinate(R.maDia); } catch (_) { return; }
   if (y == null) return;
   const xEnd = (x1 || W) - 2;
-  const up = R.lado === 'call';
-  const col = R.fase === 'confirmada' ? (up ? '46,232,106' : '255,91,110')
-            : R.fase === 'roto' ? '150,160,172'
-            : '140,200,255';
-  let yTol = 10; try { const yb = serie.priceToCoordinate(R.maDia + R.tol); if (yb != null) yTol = Math.abs(y - yb); } catch (_) {}
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-
-  // banda de tolerancia (sutil)
   g.save();
-  g.fillStyle = `rgba(${col},.07)`;
-  g.fillRect(0, y - yTol, xEnd, yTol * 2);
-  // la linea del punto medio (MM20 diaria), punteada tornasol animada
-  g.strokeStyle = gradTorna(g, 0, y, xEnd, y, now / 3000); g.lineWidth = 1.8;
+  if (R.fase === 'roto') { g.strokeStyle = 'rgba(150,160,172,.7)'; }
+  else if (R.fase === 'confirmada') { g.strokeStyle = R.lado === 'call' ? 'rgba(46,232,106,.95)' : 'rgba(255,91,110,.95)'; }
+  else g.strokeStyle = gradTorna(g, 0, y, xEnd, y, now / 3000);
+  g.lineWidth = 1.8;
   g.setLineDash([7, 6]); g.lineDashOffset = -((now / 40) % 13);
   g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(xEnd, y + 0.5); g.stroke(); g.setLineDash([]);
   g.restore();
-
-  // etiqueta a la izquierda con el nivel y el estado
-  const txtNivel = 'Daily MA20  ' + R.maDia.toLocaleString('en-US', { maximumFractionDigits: R.maDia >= 100 ? 2 : 4 });
-  const estEN = { leyendo: 'waiting for setup', lejos: 'price still far', vigilar: 'approaching the level', toque: 'touched & respected -> go 15m', rebote: 'bounce starting on 15m', confirmada: (up ? 'CALL confirmation' : 'PUT confirmation'), roto: 'level broken -> idea off' };
-  const et = estEN[R.fase] || '';
-  g.save();
-  g.font = '800 10.5px "IBM Plex Mono",monospace';
-  const w1 = g.measureText(txtNivel).width, w2 = g.measureText(et).width, pw = Math.max(w1, w2) + 18, ph = 34;
-  let ly = y - ph - 7; if (ly < 4) ly = y + 7; ly = Math.max(4, Math.min(H - ph - 4, ly));
-  g.fillStyle = 'rgba(13,18,25,.95)';
-  g.beginPath(); g.rect(6, ly, pw, ph); g.fill();
-  g.strokeStyle = `rgba(${col},.55)`; g.lineWidth = 1.2; g.strokeRect(6.5, ly + 0.5, pw - 1, ph - 1);
-  g.fillStyle = '#eef3f8'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.fillText(txtNivel, 15, ly + 15);
-  g.fillStyle = `rgb(${col})`; g.font = '700 9.5px "IBM Plex Mono",monospace';
-  g.fillText(et, 15, ly + 28);
-  g.restore();
-
-  // marca de entrada (confirmada): un triangulo en la direccion del rebote junto al borde derecho
-  if (R.fase === 'confirmada') {
-    g.save(); g.fillStyle = `rgb(${col})`; g.shadowColor = `rgba(${col},.9)`; g.shadowBlur = 8;
-    const ax = xEnd - 16, ay = y + (up ? 16 : -16), s = 7;
-    g.beginPath();
-    if (up) { g.moveTo(ax, ay - s); g.lineTo(ax - s, ay + s); g.lineTo(ax + s, ay + s); }
-    else { g.moveTo(ax, ay + s); g.lineTo(ax - s, ay - s); g.lineTo(ax + s, ay - s); }
-    g.closePath(); g.fill(); g.restore();
-  }
 }

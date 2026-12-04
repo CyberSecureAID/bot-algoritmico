@@ -20,7 +20,8 @@ import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=5';
-import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=2';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
+import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=3';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
+import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
 import { mensajeRebote } from './analista-rebote.js?v=1';                            // analista ESPECIALIZADO del Rebote
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
@@ -650,6 +651,7 @@ async function cargar(soft) {
       if (gen !== S.gen) return;
       faltan.forEach((tf, i) => { need[tf] = got[i]; });
       try { rEvaluar({ d1: need['1D'], h1: need['1h'], m15: need['15m'], lado: S.estr.lado }); } catch (_) {}
+      lineaRebote();
     }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
@@ -785,6 +787,7 @@ function aplicarVisibilidad() {
   if (cfg.pm && S._ma20 != null && !esRebote()) {   // en Rebote el punto medio REAL es el MM20 DIARIO, lo dibuja rDibujar (no el MM20 del TF actual)
     try { S.ind.pmLine = S.serie.createPriceLine({ price: S._ma20, color: 'rgba(232,184,75,.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Midpoint' }); } catch (_) {}
   }
+  lineaRebote();
   // Panel de indicadores del cliente: lo que el usuario elige GANA sobre el default de la estrategia.
   // (La iluminacion del VWAP Pro ya recorre toda linea visible, asi que al encender una, se ilumina.)
   for (const id of ['ma20', 'ma40', 'ma100', 'ma200', 'bb']) {
@@ -792,6 +795,14 @@ function aplicarVisibilidad() {
     indKeys(id).forEach((k) => set(S.ind[k], S.indU[id]));
   }
   const ib = $('cat-indbtn'); if (ib) ib.classList.toggle('on', indAlgunoVisible());
+}
+/* Rebote: etiqueta del punto medio DIARIO en el eje de precios (price line nativa SIN linea: la linea
+   tornasol la dibuja rDibujar en fx). Se quita sola al salir de la estrategia o si no hay nivel. */
+function lineaRebote() {
+  try { if (S.ind.rebLine) { S.serie.removePriceLine(S.ind.rebLine); S.ind.rebLine = null; } } catch (_) {}
+  if (!esRebote() || !S.serie || REB.maDia == null) return;
+  const color = REB.fase === 'roto' ? 'rgba(150,160,172,.9)' : REB.lado === 'call' ? 'rgba(46,232,106,.9)' : REB.lado === 'put' ? 'rgba(255,91,110,.9)' : 'rgba(140,200,255,.9)';
+  try { S.ind.rebLine = S.serie.createPriceLine({ price: REB.maDia, color, lineWidth: 1, lineStyle: 1, lineVisible: false, axisLabelVisible: true, title: 'Daily MA20' }); } catch (_) {}
 }
 /* Series que controla cada indicador del panel (individuales, para poder quitar la MA 20 sola). */
 function indKeys(id) {
@@ -831,8 +842,8 @@ function menuIndicadores() {
     e.stopPropagation(); const id = b.getAttribute('data-id'); const on = !indOn(id);
     if (id === 'trend') { if (S1.estilo) S1.estilo.oculto = !on; }
     else if (id === 'vwap') { S.vwapCfg.on = on; try { pintarAnalista(); } catch (_) {} }   // refresca la lectura de VWAP del analista al instante
-    else if (id === 'vol') { S.vwapCfg.volOn = on; }
-    else { S.indU[id] = on; aplicarVisibilidad(); }
+    else if (id === 'vol') { S.vwapCfg.volOn = on; try { pintarAnalista(); } catch (_) {} }
+    else { S.indU[id] = on; aplicarVisibilidad(); try { pintarAnalista(); } catch (_) {} }
     b.classList.toggle('on', indOn(id));
   });
   setTimeout(() => document.addEventListener('click', function cl(ev) { const sel = $('cat-indbtn'); if (!m.contains(ev.target) && sel && !sel.contains(ev.target)) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
@@ -1144,7 +1155,7 @@ function empujarFeed() {
           : leerCatalyst(S.velas, e, S.seq);
   if (!m) return;
   // en la estrategia 1 cada vela de confirmacion nueva es un aviso nuevo (la mas reciente manda)
-  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '') + (esRebote() ? ':' + REB.fase + ':' + (REB.maDia ? REB.maDia.toFixed(2) : '') : '') + (S.activo.cripto && S1.linea && S1.linea.manual ? ':man' : '');
+  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '') + (esRebote() ? ':' + REB.fase + ':' + (REB.lado || '') + (REB.entrada ? ':' + REB.entrada.time : '') : '') + (S.activo.cripto && S1.linea && S1.linea.manual ? ':man' : '');
   if (key === S.lastKey && S.feed.length) return;
   S.lastKey = key; S.seq++;
   S.feed.unshift({ seq: S.seq, ts: hhmm(), ...m });
@@ -1165,6 +1176,21 @@ function pintarAnalista() {
   const vdir = (esS1() && S1 && S1.nuevo) ? (S1.nuevo === 'bajista' ? 'down' : 'up') : null;
   let vnota = '';
   try { if (S.vwapCfg && S.vwapCfg.on && S.velas && S.velas.length) vnota = vwapNota(vwapRead(S.velas, S.vwapCfg), lang, vdir); } catch (_) { vnota = ''; }
+  // El analista LEE los indicadores que el usuario tenga encendidos (medias, Bollinger, volumen) en
+  // funcion del setup en marcha: lado, estrategia y nivel de referencia. Calculado, no texto fijo.
+  let notas = [], balance = '';
+  try {
+    const ladoAn = esRebote() ? (REB.lado || null) : (esS1() && S1.nuevo) ? (S1.nuevo === 'bajista' ? 'put' : 'call') : (esS1() ? null : e.lado);
+    notas = leerIndicadores({
+      velas: S.velas, lin: S._lin, tf: S.tf, estr: e.id, lado: ladoAn, cripto: !!(S.activo && S.activo.cripto),
+      nivel: esRebote() ? REB.maDia : null, volOn: !!(S.vwapCfg && S.vwapCfg.volOn),
+      visibles: { ma20: indVisible('ma20'), ma40: indVisible('ma40'), ma100: indVisible('ma100'), ma200: indVisible('ma200'), bb: indVisible('bbA') }
+    });
+    balance = balanceIndicadores(notas, ladoAn, lang, !!(S.activo && S.activo.cripto));
+  } catch (err) { notas = []; balance = ''; console.error('[cat] indicadores', err); }
+  const notasHtml = (vnota ? `<div class="cat-msg-vwap"><b>VWAP</b><span>${esc(vnota)}</span></div>` : '')
+    + notas.map((n) => `<div class="cat-msg-vwap s-${n.sesgo}"><b>${esc(n.nombre)}</b><span>${esc(lang === 'es' ? n.es : n.en)}</span></div>`).join('')
+    + (balance ? `<div class="cat-msg-vwap s-bal"><b>${lang === 'es' ? 'Lectura' : 'Read'}</b><span>${esc(balance)}</span></div>` : '');
   const cards = S.feed.map((m, i) => {
     const tg = (TAG[m.escena] || ['', ''])[lang === 'es' ? 1 : 0];
     const prox = Math.round((m.prox || 0) * 100);
@@ -1172,7 +1198,7 @@ function pintarAnalista() {
       <div class="cat-msg-h"><span class="cat-msg-n">#${m.seq}</span><em class="cat-msg-tg">${tg}</em><span class="cat-msg-pct e-${m.escena}">${prox}<i>%</i></span><span class="cat-msg-ts">${m.ts}</span>${i === 0 ? `<span class="cat-msg-new">${lang === 'es' ? 'NUEVO' : 'NEW'}</span>` : ''}</div>
       <div class="cat-msg-t">${esc(m.titulo[lang])}</div>
       <p class="cat-msg-x">${esc(m.txt[lang])}</p>
-      ${i === 0 && vnota ? `<div class="cat-msg-vwap"><b>VWAP</b><span>${esc(vnota)}</span></div>` : ''}
+      ${i === 0 ? notasHtml : ''}
       <div class="cat-msg-do"><i style="width:${prox}%"></i><b>${esc(m.hacer[lang])}</b></div>
     </div>`;
   }).join('');
@@ -1284,7 +1310,12 @@ function actualizarEntrada() {
   if (!live || !S.velas.length) { S.pin = null; S._pinConn = null; S.pinOff = null; if (pin) pin.style.display = 'none'; if (box) box.style.display = 'none'; return; }
   const long = top.lado === 'call';
   // la alerta va donde se cumplio (la vela de 15m del mismo horario que la hora), no en el precio actual
-  const ult = top.entrada ? top.entrada : S.velas[S.velas.length - 1];
+  let ult = top.entrada ? top.entrada : S.velas[S.velas.length - 1];
+  if (top.entrada && top.entrada.time != null && !S.velas.some((c) => c.time === top.entrada.time)) {
+    // la entrada se confirmo en OTRA temporalidad (p.ej. la hora del Rebote mirando el diario): se ancla a la vela de este TF que la contiene
+    let k = S.velas.length - 1; while (k > 0 && S.velas[k].time > top.entrada.time) k--;
+    ult = Object.assign({}, top.entrada, { time: S.velas[k].time });
+  }
   const px = top.entrada ? top.entrada.price : ult.close;
   const etq = ladoLabel(top.lado, S.activo && S.activo.cripto);   // CALL LONG / PUT SHORT en acciones; LONG / SHORT en cripto
   try { S.ind.entryLine = S.serie.createPriceLine({ price: px, color: long ? '#2ee86a' : '#ff5b6e', lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: etq }); } catch (_) {}
@@ -1454,6 +1485,10 @@ function estilos() {
   .cat-msg-vwap{display:flex;gap:7px;align-items:baseline;margin:9px 0 10px;padding:7px 9px;background:rgba(138,180,255,.08);border-left:2px solid rgba(138,180,255,.6);border-radius:5px}
   .cat-msg-vwap b{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.06em;color:#8ab4ff;flex:0 0 auto}
   .cat-msg-vwap span{font-size:11.5px;color:#c4ccd4;line-height:1.35}
+  .cat-msg-vwap+.cat-msg-vwap{margin-top:-5px}
+  .cat-msg-vwap.s-favor{background:rgba(46,232,106,.07);border-left-color:rgba(46,232,106,.6)} .cat-msg-vwap.s-favor b{color:#2ee86a}
+  .cat-msg-vwap.s-contra{background:rgba(255,91,110,.07);border-left-color:rgba(255,91,110,.6)} .cat-msg-vwap.s-contra b{color:#ff5b6e}
+  .cat-msg-vwap.s-bal{background:rgba(232,184,75,.07);border-left-color:rgba(232,184,75,.6)} .cat-msg-vwap.s-bal b{color:#E8B84B}
   #cat-indmenu .cat-ihdr{font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:13.5px;color:#eaecef;padding:5px 8px 3px}
   #cat-indmenu .cat-isec{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1.3px;text-transform:uppercase;color:#616b76;padding:9px 8px 4px}
   #cat-indmenu .cat-irow{display:flex;align-items:center;gap:11px;width:100%;padding:8px 9px;border-radius:9px;border:none;background:transparent;color:#cdd4dc;cursor:pointer;text-align:left;font-family:'Plus Jakarta Sans',system-ui,sans-serif;transition:background .13s}
