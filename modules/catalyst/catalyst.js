@@ -20,7 +20,7 @@ import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=5';
-import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=4';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
+import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=5';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
 import { mensajeRebote } from './analista-rebote.js?v=2';                            // analista ESPECIALIZADO del Rebote
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.

@@ -152,7 +152,7 @@ export function rEvaluar(ctx) {
 
   R.sinHora = respeta && !horaCorrige;                       // toco el nivel pero la hora NO viene en correccion clara: el analista lo explica
   if (respeta || cerca) { R.fase = 'vigilar'; return R; }    // cerca del MM20 (o tocado sin que la hora haya corregido): aun no cuenta
-  if (aproxima && R.claridadHora > 0) { R.fase = 'vigilar'; return R; }
+  if (aproxima && horaCorrige) { R.fase = 'vigilar'; return R; }   // 'acercandose' solo si la hora viene corrigiendo de verdad, no por ruido
   R.fase = 'lejos'; return R;                                // fondo OK pero el precio aun lejos del MM20
 }
 
