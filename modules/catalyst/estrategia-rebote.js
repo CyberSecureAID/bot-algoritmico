@@ -94,7 +94,7 @@ function rebotando15(m15, dirFondo) {
 /* Evaluacion: TODO se deriva de los datos. */
 export function rEvaluar(ctx) {
   const d1 = ctx && ctx.d1, h1 = ctx && ctx.h1, m15 = ctx && ctx.m15;
-  R.entrada = null;
+  R.entrada = null; R.sinHora = false;
   if (!d1 || !h1 || d1.length < 25 || h1.length < 25) { R.fase = 'leyendo'; R.lado = null; R.dirDia = null; R.maDia = null; return R; }
 
   const tD = tendenciaBB(d1);
@@ -120,22 +120,29 @@ export function rEvaluar(ctx) {
   // 2) ¿El precio CERRO a traves del MM20 en contra del rebote? (no lo respeto) -> setup roto.
   //    CALL: un cierre por DEBAJO del MM20 (perdio el soporte). PUT: un cierre por ENCIMA.
   const cerroThrough = up ? (precio < ma - tol) : (precio > ma + tol);
-  // ¿Hubo TOQUE reciente del MM20? CALL: algun minimo recientes llego al MM20; PUT: algun maximo.
-  let toco = false;
+  // ¿Hubo TOQUE reciente del MM20? CALL: algun minimo reciente llego al MM20; PUT: algun maximo.
+  // Requisito 4: "que NO cruce el punto sino que lo respete": NINGUN cierre de la ventana del toque
+  // puede quedar a traves del nivel (no solo el actual). Un cierre a traves = nivel roto.
+  let toco = false, cruzoCierre = false;
   for (let i = Math.max(0, h1.length - 6); i < h1.length; i++) {
-    if (up ? (h1[i].low <= ma + tol) : (h1[i].high >= ma - tol)) { toco = true; break; }
+    if (up ? (h1[i].low <= ma + tol) : (h1[i].high >= ma - tol)) toco = true;
+    if (up ? (h1[i].close < ma - tol) : (h1[i].close > ma + tol)) cruzoCierre = true;
   }
-  // respeta = toco pero el cierre actual sigue del lado correcto (por encima en CALL, por debajo en PUT)
-  const respeta = toco && (up ? precio >= ma - tol * 0.2 : precio <= ma + tol * 0.2) && !cerroThrough;
+  // respeta = toco y el cierre actual sigue del lado correcto (por encima en CALL, por debajo en PUT)
+  const respeta = toco && (up ? precio >= ma - tol * 0.2 : precio <= ma + tol * 0.2) && !cerroThrough && !cruzoCierre;
 
-  if (cerroThrough) { R.fase = 'roto'; return R; }
+  if (cerroThrough || (toco && cruzoCierre)) { R.fase = 'roto'; return R; }
 
   // 3) ¿La HORA viene en la correccion (acercandose al MM20)? Si el fondo es claro pero la hora aun no
   //    corrige lo suficiente, es 'lejos' o 'vigilar' segun la distancia.
   const cerca = Math.abs(precio - ma) <= tol * 2.2;         // a tiro de toque
   const aproxima = up ? (precio > ma) : (precio < ma);      // el precio esta del lado de partida (va hacia el MM20)
 
-  if (respeta) {
+  // Requisito 2: la HORA debe venir CLARAMENTE en tendencia contraria al fondo (bajista en CALL,
+  // alcista en PUT). Sin esa correccion en la hora no hay toque valido: solo se vigila.
+  const horaCorrige = R.claridadHora >= 0.25;               // 'claramente': pendiente real de la MM20 horaria en contra del fondo, no un pelo
+
+  if (respeta && horaCorrige) {
     // 4) Toco y respeta: ¿ya hay vela de confirmacion en HORA en la direccion de fondo?
     const velaConf = up ? (uh.close > uh.open && uh.close > ma) : (uh.close < uh.open && uh.close < ma);
     if (velaConf && rebotando15(m15, up ? 'alcista' : 'bajista')) { R.fase = 'confirmada'; R.entrada = { time: uh.time, high: uh.high, low: uh.low, price: precio }; return R; }
@@ -143,7 +150,8 @@ export function rEvaluar(ctx) {
     R.fase = 'toque'; return R;                              // toco y respeta, aun sin rebote confirmado
   }
 
-  if (cerca) { R.fase = 'vigilar'; return R; }               // cerca del MM20, aun sin tocar
+  R.sinHora = respeta && !horaCorrige;                       // toco el nivel pero la hora NO viene en correccion clara: el analista lo explica
+  if (respeta || cerca) { R.fase = 'vigilar'; return R; }    // cerca del MM20 (o tocado sin que la hora haya corregido): aun no cuenta
   if (aproxima && R.claridadHora > 0) { R.fase = 'vigilar'; return R; }
   R.fase = 'lejos'; return R;                                // fondo OK pero el precio aun lejos del MM20
 }

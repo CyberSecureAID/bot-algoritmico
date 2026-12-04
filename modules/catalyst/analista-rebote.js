@@ -61,6 +61,14 @@ export function mensajeRebote(R, cripto) {
                  `Ve a 15m y vigila que el rebote EMPIECE antes de actuar. No entres en la hora hasta que 15m gire y la hora haga su vela ${velaES}.`)
       };
     case 'vigilar':
+      if (R.sinHora) return {
+        escena: 'vigilar', prox: 0.45,
+        titulo: dos('At the midpoint, but the hour has not corrected', 'En el punto medio, pero la hora no ha corregido'),
+        txt: dos(`Price is at the daily MA20 (${ma}), but the hour is not clearly ${up ? 'bearish' : 'bullish'} first. The procedure needs the hour to come ${corrEN} INTO the midpoint; without that correction the touch does not count.`,
+               `El precio está en la MM20 diaria (${ma}), pero la hora no viene claramente ${up ? 'bajista' : 'alcista'} antes. El procedimiento exige que la hora llegue ${corrES} HASTA el punto medio; sin esa corrección el toque no cuenta.`),
+        hacer: dos('Wait. Let the hour build the correction and come back to the level; then we look for the bounce.',
+                 'Espera. Deja que la hora construya la corrección y vuelva al nivel; entonces buscamos el rebote.')
+      };
       return {
         escena: 'vigilar', prox: 0.42,
         titulo: dos('Approaching the daily midpoint', 'Acercándose al punto medio diario'),
