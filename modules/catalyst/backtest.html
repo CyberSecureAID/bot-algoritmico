@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Catalyst · Backtest Rebote en punto medio</title>
+<script src="../../assets/js/feed-shim.js?v=2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;background:#05070a;color:#eaecef;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 16px 60px}
+  h1{font-size:22px;margin:0 0 4px} h1 small{font-size:12px;color:#8a94a0;font-weight:400;margin-left:8px}
+  h2{font-size:15px;margin:26px 0 8px;color:#E8B84B}
+  .sub{color:#8a94a0;margin:0 0 18px;line-height:1.5}
+  .ctl{display:grid;grid-template-columns:1fr 110px 140px;gap:10px;align-items:end}
+  label{display:block;font-size:11px;color:#8a94a0;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+  textarea,input{width:100%;box-sizing:border-box;background:#0b0f14;color:#eaecef;border:1px solid #29313b;border-radius:9px;padding:9px 11px;font:inherit;font-family:'IBM Plex Mono',monospace;font-size:12.5px}
+  textarea{height:64px;resize:vertical}
+  button{height:40px;border-radius:9px;border:1px solid #29313b;background:#E8B84B;color:#141414;font:inherit;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  #bt-csv{background:rgba(255,255,255,.06);color:#eaecef;margin-top:14px;height:34px;padding:0 14px}
+  pre{background:#0b0f14;border:1px solid #1d232b;border-radius:9px;padding:10px 12px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#a7b0bb;min-height:60px;white-space:pre-wrap;margin:14px 0 0}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;color:#8a94a0;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;border-bottom:1px solid #29313b}
+  td{padding:6px 8px;border-bottom:1px solid #151a20;font-variant-numeric:tabular-nums} td.nota{color:#8a94a0;font-size:11.5px}
+  .lead{line-height:1.55;color:#c4ccd4} .lead b{color:#eaecef}
+  .scroll{max-height:420px;overflow:auto;border:1px solid #1d232b;border-radius:9px}
+  .warn{border-left:3px solid #E8B84B;background:rgba(232,184,75,.07);padding:8px 12px;border-radius:0 8px 8px 0;color:#c4ccd4;font-size:12.5px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Backtest · Rebote en punto medio <small>mismo motor que Catalyst, velas reales de Binance</small></h1>
+  <p class="sub">Recorre la hora vela a vela reconstruyendo lo que Catalyst habría visto en cada momento (día en curso parcial incluido), registra cada señal "confirmada" y mide si llegó a 1R y 2R antes de que un cierre horario cruzara el punto medio (el stop). Si en la misma vela se tocan stop y objetivo cuenta como stop. Después compara cada filtro candidato con y sin él.</p>
+  <div class="ctl">
+    <div><label>Monedas (pares spot de Binance)</label><textarea id="bt-syms"></textarea></div>
+    <div><label>Meses</label><input id="bt-meses" type="number" min="1" max="24" value="6"></div>
+    <div><button id="bt-run">Correr backtest</button></div>
+  </div>
+  <pre id="bt-log">Listo. 20 monedas × 6 meses tarda unos 3 a 5 minutos (descarga ~900 páginas de velas y evalúa ~85.000 horas).</pre>
+  <div class="warn" style="margin-top:14px">Resultados del pasado. Sirven para decidir qué filtros exigir y qué objetivo proponer; no garantizan nada hacia adelante. Una señal a la vez por moneda, sin comisiones ni deslizamiento.</div>
+  <div id="bt-res"></div>
+  <button id="bt-csv" style="display:none">Descargar CSV de señales</button>
+</div>
+<script type="module" src="./backtest.js?v=1"></script>
+</body>
+</html>
