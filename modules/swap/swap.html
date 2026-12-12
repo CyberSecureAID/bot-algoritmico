@@ -61,9 +61,9 @@
 
       <div class="pt-nav__i"><a class="pt-nav__b lp-on" href="/modules/swap/swap">Swap</a></div>
       <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/launchpad/launchpad">Launchpad</a></div>
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/listing/listing">List Your Token</a></div>
       <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/terminal/terminal">Terminal</a></div>
 
-      <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/bots/bots">Bots</a></div>
 
       <div class="pt-nav__i"><a class="pt-nav__b" href="/app?abrir=analisis">Analysis</a></div>
 
@@ -89,7 +89,7 @@
 <script>window.__botLogoFail = function (img, ini) { var d = document.createElement("div"); d.className = "pio-mono"; d.textContent = ini; img.replaceWith(d); };</script>
 <script type="module">
   import * as wallet from './wallet.js';
-  import { initSwap, abrirSwap } from './swap.js';
+  import { initSwap, abrirSwap } from './swap.js?v=2';
   import { arrancarIdioma } from './idioma.js';
   import { brasas } from './chispas.js';
   import { avisoSwap } from './aviso.js';

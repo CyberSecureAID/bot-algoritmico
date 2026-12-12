@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="../../assets/js/feed-shim.js?v=2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>List Your Token · DecFreedom</title>
+  <meta name="description" content="List your BEP-20 token on the DecFreedom Swap in minutes. Permissionless listing through a public contract on BNB Smart Chain: your token appears for everyone to trade.">
+  <link rel="canonical" href="https://decfreedom.com/modules/listing/listing">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DecFreedom">
+  <meta property="og:title" content="List Your Token · DecFreedom">
+  <meta property="og:description" content="List your BEP-20 token on the DecFreedom Swap in minutes, through a public contract on BNB Smart Chain.">
+  <meta property="og:url" content="https://decfreedom.com/modules/listing/listing">
+  <meta property="og:image" content="https://decfreedom.com/modules/listing/img/fondo.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="List Your Token · DecFreedom">
+  <meta name="twitter:description" content="List your BEP-20 token on the DecFreedom Swap in minutes.">
+<link rel="icon" type="image/png" sizes="16x16" href="../../assets/img/cco-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/img/cco-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="../../assets/img/cco-48.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../../assets/img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- List Your Token: seccion propia. El panel (listing.js), el contrato MercadoTokens (mercado.js), la wallet
+     y la cinta son los MISMOS archivos del modulo Swap, porque son el mismo servicio visto desde otra pagina:
+     una sola verdad, nada duplicado. El fondo y las particulas son los de la antigua seccion Bots. -->
+<link rel="stylesheet" href="../swap/estilos.css">
+<link rel="stylesheet" href="../swap/cinta.css?v=3">
+<style>
+  :root{
+    --bg:#05070a; --ink:#eaecef; --ink-2:#b7bdc6; --ink-3:#7d8794;
+    --gold:#E8B84B; --gold-soft:#C9A84B; --line:#232b36;
+    --display:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --sans:var(--display);
+    --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+  }
+  html,body{margin:0;padding:0;background:#05070a;color:var(--ink);font-family:var(--display);min-height:100%;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+  *{box-sizing:border-box}
+  ::-webkit-scrollbar{width:0;height:0;display:none} html,body{scrollbar-width:none}
+  /* Fondo: el de la antigua seccion Bots (imagen + velo dorado + franja superior), fijo, bajo la interfaz. */
+  #pt .lt-fondo{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:#05070a;
+    background-image:radial-gradient(120% 75% at 50% 0%,rgba(232,184,75,.06),transparent 58%),linear-gradient(180deg,rgba(10,14,19,.35),rgba(5,7,10,.55) 55%),url('./img/fondo.webp');
+    background-size:auto,auto,cover;background-position:center,center,center center;background-repeat:no-repeat}
+  #pt .lt-top{position:fixed;top:0;left:0;right:0;height:300px;z-index:0;pointer-events:none;opacity:.8;background:url('./img/header.webp') center top/cover no-repeat;
+    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%)}
+  /* Escenario: el panel centrado, con aire bajo la cinta. */
+  #pt .lt-stage{position:relative;z-index:2;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:112px 16px 48px}
+  #pt .lt-stage > #lt-slot{width:100%;max-width:720px;display:flex;justify-content:center}
+  /* Cristal sobre el fondo: el panel del listing se oscurece un poco para leerse sobre la imagen. */
+  #pt #lt-panel{backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}
+  @media(max-width:760px){
+    #pt .lt-fondo{background-image:radial-gradient(120% 75% at 50% 0%,rgba(232,184,75,.06),transparent 58%),linear-gradient(180deg,#0a0e13,#05070a 55%)}
+    #pt .lt-top,#pt-chispas{display:none}
+    #pt .lt-stage{padding:84px 10px 32px}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="chev"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g></defs></svg>
+<div id="pt">
+  <div class="lt-fondo" aria-hidden="true"></div>
+  <div class="lt-top" aria-hidden="true"></div>
+  <canvas id="pt-chispas" data-n="130" aria-hidden="true"></canvas>
+<header class="pt-hdr" id="hdr">
+  <div class="pt-hdr__in">
+    <a class="sw-back" href="/" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Back</a>
+    <a class="pt-logo" href="/" aria-label="DecFreedom">
+      <img src="../../assets/img/cco-full.webp" alt="DecFreedom" width="150" height="30">
+    </a>
+
+    <nav class="pt-nav" aria-label="Principal">
+
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/swap/swap">Swap</a></div>
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/launchpad/launchpad">Launchpad</a></div>
+      <div class="pt-nav__i"><a class="pt-nav__b lp-on" href="/modules/listing/listing">List Your Token</a></div>
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/terminal/terminal">Terminal</a></div>
+
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/app?abrir=analisis">Analysis</a></div>
+
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/spot/spot">Spot</a></div>
+
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/aportar">Staking</a></div>
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/shield/shield">Shield</a></div>
+
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/p2p">P2P</a></div>
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/app?abrir=academy">Academia</a></div>
+
+    </nav>
+
+    <div class="pt-hdr__a"><span class="sw-wallet" id="sw-wallet"><span class="sw-wp"></span><span class="sw-wl">Wallet</span><span class="sw-wd" id="sw-cuenta"></span></span></div>
+  </div>
+</header>
+  <main class="lt-stage"><div id="lt-slot"></div></main>
+</div>
+<div id="colmena-modal"><div class="m-card"><h4 id="cm-title"></h4><p id="cm-body"></p>
+  <div class="m-btns"><button class="btn btn-linea" id="cm-cancel">Cancelar</button><button class="btn btn-oro" id="cm-ok">Confirmar</button></div></div></div>
+
+<script type="module">
+  import * as wallet from '../swap/wallet.js';
+  import { montarListing, inyectarCSS } from '../swap/listing.js';
+  import { avisoListing } from '../swap/aviso.js';
+  import { brasas } from './chispas.js';
+
+  /* Particulas: las mismas de la antigua seccion Bots y del lobby. */
+  try {
+    const quieto = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+    const lienzo = document.getElementById('pt-chispas');
+    if (!quieto && lienzo) brasas(lienzo);
+  } catch (e) { console.warn('[listing] chispas:', e); }
+
+  const caps = document.getElementById('sw-wallet'), cta = document.getElementById('sw-cuenta');
+  const pinta = () => { const c = wallet.cuentaActual(); if (c) { cta.textContent = c.slice(0, 6) + '…' + c.slice(-4); caps.classList.add('on'); } else { caps.classList.remove('on'); } };
+
+  const slot = document.getElementById('lt-slot');
+  const montar = async () => {
+    try { inyectarCSS(); await montarListing(slot, { back: false }); } catch (e) { console.error('[listing] montar:', e); slot.innerHTML = '<div style="padding:24px;color:#b7bdc6">Could not load the listing panel. Reload the page.</div>'; }
+    pinta();
+  };
+
+  try { await wallet.reconectarSiProcede(); } catch (_) {}
+  let ok = true;
+  try { ok = await avisoListing(); } catch (e) { console.warn('[listing] aviso:', e); }   // terminos de List Your Token, una vez por navegador
+  if (ok === false) { location.href = '/'; } else { await montar(); }
+  try { wallet.alCambiar(() => montar()); } catch (_) {}
+</script>
+</body>
+</html>

@@ -89,7 +89,7 @@ const fmt = (p) => {
    Misma URL ?v que spot.js para compartir la instancia del modulo.
    ══════════════════════════════════════════════════════════════ */
 let _spot = null;
-try { import(new URL('../../modules/spot/motor.js?v=15', import.meta.url).href).then((m) => { _spot = m; if (_marcadorTick) { try { _marcadorTick(); } catch (_) {} } }).catch(() => {}); } catch (_) {}
+try { import(new URL('../../modules/spot/motor.js?v=16', import.meta.url).href).then((m) => { _spot = m; if (_marcadorTick) { try { _marcadorTick(); } catch (_) {} } }).catch(() => {}); } catch (_) {}
 /* Flechas de Footprint Pro (verde = comprador/long, roja = vendedor/short) para el icono de la ficha. */
 const IMG_FLECHA_UP = new URL('../img/fp-flecha-verde.webp', import.meta.url).href;
 const IMG_FLECHA_DN = new URL('../img/fp-flecha-roja.webp', import.meta.url).href;
@@ -436,7 +436,9 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
      - Clic en un precio ALEJADO del actual  -> LIMIT en ese precio (el usuario marco un nivel).
      - Clic en el precio actual (o muy cerca) -> MARKET (abre a precio de ahora).
      Umbral relativo (0.15%) para que valga igual en monedas caras y baratas. */
-  const modoInicial = (precio > 0 && actual > 0 && Math.abs(precio - actual) / actual > 0.0015) ? 'limit' : 'market';
+  // Solo MARKET (diciembre 2026: las ordenes limite se retiraron de la plataforma; un nivel alejado
+  // se marca con el boton de ALERTA del menu, no con una orden pendiente).
+  const modoInicial = 'market';
 
   const d = document.createElement('div');
   d.className = 'od-ficha ' + (vender ? 'vender' : 'comprar');
@@ -463,12 +465,9 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
       <button class="od-side-b short ${vender ? 'on' : ''}" type="button" data-lado="short">Short<small>sell</small></button>
     </div>
 
-    <!-- Market debajo de Long, Limit debajo de Short. Market = a mercado (ahora).
-         Limit = orden pendiente en el precio marcado (se dibuja en la grafica; se
-         ejecutara con el contrato de spot). -->
+    <!-- Solo Market (a mercado, ahora). Las ordenes limite se retiraron. -->
     <div class="od-modo">
       <button class="od-modo-b on" type="button" data-modo="market">Market</button>
-      <button class="od-modo-b" type="button" data-modo="limit">Limit</button>
     </div>
 
     <div class="od-campo od-cantidad">

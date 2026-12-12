@@ -3,8 +3,9 @@
    libro de órdenes en vivo (Binance), selector de moneda, Market/Limit, y
    Comprar/Vender. La ejecución real se enruta a lo que ya existe:
    · Market  → Swap (compra/venta al momento).
-   · Limit   → Smart Levels (poner orden a un precio).
-   Accesos arriba: mini-gráfica, bots, velas (Smart Levels) y ⋮ (Herramientas). */
+   Solo MARKET (las ordenes limite y los bots se retiraron de la plataforma en diciembre de 2026: la
+   ejecucion dependia del keeper de Cloudflare). Las ordenes limite ya abiertas siguen listadas en
+   "Mis ordenes" SOLO para cancelarlas. Accesos arriba: alerta, graficas y ⋮ (Herramientas). */
 
 import { IC } from './iconos.js?v=1';
 import { t } from '../idioma.js?v=164';
@@ -32,9 +33,9 @@ let _api = null;
    El móvil usa la MISMA lógica que Spot web; solo cambia cómo se ve. ── */
 let _spC = null, _spK = null;
 async function _spotContrato() { if (!_spC) _spC = await import('../../../modules/spot/contrato.js?v=12'); return _spC; }
-async function _spotKeeper() { if (!_spK) _spK = await import('../../../modules/spot/keeper-spot.js?v=7'); return _spK; }
+async function _spotKeeper() { if (!_spK) _spK = await import('../../../modules/spot/keeper-spot.js?v=8'); return _spK; }
 let _spM = null;
-async function _spotMotor() { if (!_spM) _spM = await import('../../../modules/spot/motor.js?v=15'); return _spM; }   // MISMO motor que Spot web (posiciones compartidas)
+async function _spotMotor() { if (!_spM) _spM = await import('../../../modules/spot/motor.js?v=16'); return _spM; }   // MISMO motor que Spot web (posiciones compartidas)
 function _errMovil(e) { const m = String((e && (e.reason || e.shortMessage || e.message)) || e); if (/user rejected|rejected the request|denied/i.test(m)) return 'You cancelled the transaction.'; if (/insufficient/i.test(m)) return 'Not enough balance or allowance.'; return m.slice(0, 120); }
 
 export async function pintarOperar(host, api) {
@@ -52,7 +53,6 @@ export async function pintarOperar(host, api) {
       <div class="op-acts">
         <button class="op-ic" id="op-alert" title="Alerta de precio">${IC.bell}</button>
         <button class="op-ic" id="op-chart" title="Gráficas (Liquidity Pools)">${IC.candles}</button>
-        <button class="op-ic" id="op-bots" title="Bots">${IC.bot}</button>
         <button class="op-ic" id="op-tools" title="Herramientas">${IC.dots}</button>
       </div>
     </div>
@@ -67,7 +67,6 @@ export async function pintarOperar(host, api) {
       <div class="op-form">
         <div class="op-ol">
           <button class="op-olt on" data-ol="market">Market</button>
-          <button class="op-olt" data-ol="limit">Limit</button>
         </div>
         <div class="op-field" id="op-field-price" style="display:none">
           <span>Precio</span><input id="op-in-price" inputmode="decimal" placeholder="0.00"><b>${esc(_quote)}</b>
@@ -91,7 +90,6 @@ export async function pintarOperar(host, api) {
     <div class="op-tabs">
       <button class="op-tab on" data-pt="pos">Posición</button>
       <button class="op-tab" data-pt="ord">Mis órdenes</button>
-      <button class="op-tab" data-pt="bots">Bots</button>
       <button class="op-histbtn" id="op-hist" title="Historial de operaciones" aria-label="Historial de operaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></button>
     </div>
     <div class="op-panel" id="op-panel"></div>
@@ -100,7 +98,6 @@ export async function pintarOperar(host, api) {
   // Cabecera
   $('op-sel').onclick = () => selectorMoneda();
   $('op-chart').onclick = () => api.abrir('liquidity');   // Charts → Liquidity Pools
-  $('op-bots').onclick = () => api.abrir('bots');
   $('op-tools').onclick = () => api.abrir('tools');
   $('op-alert').onclick = () => abrirAlerta(_par);
   if ($('op-hist')) $('op-hist').onclick = () => abrirHistorialMovil();
@@ -193,10 +190,8 @@ function inyectarSpotOrdCss() {
 async function pintarPanel(t) {
   const el = $('op-panel'); if (!el) return;
   const con = _api && _api.estaConectado && _api.estaConectado();
-  if (t === 'bots') {
-    if (!con) { restaurarBotCard(); el.innerHTML = `<div class="op-empty">Connect your wallet to see your active bots.</div>`; return; }
-    el.innerHTML = `<div class="op-loading"><span class="op-spin"></span>Loading your bots…</div>`;
-    reflejarBotsReales(el);
+  if (t === 'bots') {   // pestaña retirada (los bots se retiran de la plataforma); por si llega un estado viejo
+    el.innerHTML = `<div class="op-empty">Bots have been retired.</div>`;
     return;
   }
   restaurarBotCard();
@@ -209,7 +204,7 @@ async function pintarPanel(t) {
     // 2) Órdenes de gridbot (1 nivel) que ya tuvieras: se siguen mostrando hasta que se llenen/cancelen.
     let ordenes = [];
     try {
-      const o = await import('../orden.js?v=127');
+      const o = await import('../orden.js?v=128');
       const w = await import('../wallet.js?v=129');
       const cuenta = w.cuentaActual && w.cuentaActual();
       if (o.sincronizarOrdenes && cuenta) await o.sincronizarOrdenes(cuenta);
@@ -367,7 +362,7 @@ async function cancelarOrden(o, el) {
       await gb.cancelarRejillaK(clave);         // cancela el bot on-chain (libera cupo)
     }
   } catch (_) {}
-  try { const ordn = await import('../orden.js?v=127'); if (ordn.cancelar) ordn.cancelar(o.id); } catch (_) {}
+  try { const ordn = await import('../orden.js?v=128'); if (ordn.cancelar) ordn.cancelar(o.id); } catch (_) {}
   pintarPanel('ord');
 }
 
@@ -504,7 +499,7 @@ async function cargarPrecio() {
 async function operar(lado) {
   // ¿Se puede comerciar esta moneda en la plataforma?
   let ok = true;
-  try { const o = await import('../orden.js?v=127'); if (o.sePuedeOperar) ok = await o.sePuedeOperar(_par.id); } catch (_) {}
+  try { const o = await import('../orden.js?v=128'); if (o.sePuedeOperar) ok = await o.sePuedeOperar(_par.id); } catch (_) {}
   if (!ok) { mensaje('Solo para análisis', `${_par.id} is available to analyze on the charts, but cannot be traded on the platform.`); return; }
   // Al vender, ¿tiene saldo de esa moneda?
   if (lado === 'sell') {
@@ -552,30 +547,7 @@ async function operar(lado) {
       })();
     } catch (e) { mensaje('Error', _errMovil(e)); }
     finally { if (bb) bb.disabled = false; if (ss) ss.disabled = false; }
-  } else {
-    // LIMIT: orden REAL on chain por SpotDF (misma lógica que Spot web) + armada en el worker.
-    // Se mantiene el diseño móvil; solo cambia lo que hace el botón (antes iba a Smart Levels).
-    if (!(_api.estaConectado && _api.estaConectado())) { mensaje('Wallet', 'Connect your wallet first.'); return; }
-    if (_quote !== 'USDT') { mensaje('Limit', 'Las órdenes límite se fondean en USDT. Cambia la moneda de pago a USDT.'); return; }
-    const amt = parseFloat(($('op-in-amt') || {}).value) || 0;
-    const precio = parseFloat(($('op-in-price') || {}).value) || 0;
-    if (!(amt > 0)) { mensaje(t('Monto'), 'Enter an amount first.'); return; }
-    if (!(precio > 0)) { mensaje('Limit', 'Enter a target price.'); return; }
-    const parObj = { id: _par.id, simbolo: _par.s, coin: _par.id };
-    const bb = $('op-buy'), ss = $('op-sell');
-    try {
-      const C = await _spotContrato();
-      if (!C.operableOnchain(parObj)) { mensaje('Only for analysis', `${_par.id} cannot be traded on-chain yet.`); return; }
-      if (bb) bb.disabled = true; if (ss) ss.disabled = true;
-      mensaje('Limit', 'Confirm in your wallet (approve + create + arm)…');
-      const K = await _spotKeeper();
-      await K.ponerLimiteSpot({ par: parObj, lado: lado === 'sell' ? 'short' : 'long', montoUsdt: amt, objetivo: precio, markActual: _libro.precio || 0, slippageBps: 100 });
-      mensaje(lado === 'buy' ? 'Limit buy armed' : 'Limit sell armed', 'The keeper opens it when price hits.');
-      const inA = $('op-in-amt'), inP = $('op-in-price'); if (inA) inA.value = ''; if (inP) inP.value = '';
-      pintarPanel('ord');
-    } catch (e) { mensaje('Error', _errMovil(e)); }
-    finally { if (bb) bb.disabled = false; if (ss) ss.disabled = false; }
-  }
+  }   // (el modo Limit se retiro: solo Market)
 }
 
 

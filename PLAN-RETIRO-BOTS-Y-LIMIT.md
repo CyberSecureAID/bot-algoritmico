@@ -133,10 +133,10 @@ El orden está pensado para que **en ningún momento** se rompa la navegación n
 ---
 
 ## 6. Estado
-- [ ] Decisiones 3.1 a 3.4 tomadas por el owner
-- [ ] Fase 0
-- [ ] Fase 1
-- [ ] Fase 2
-- [ ] Fase 3
-- [ ] Fase 4
-- [ ] Limpieza
+- [x] Decisiones 3.1 a 3.4: A (TP/SL como alertas), 30 días, pausa solo si no bloquea el cierre (verificado: no lo bloquea), app.html redirige a la portada.
+- [x] Fase 0 (12-12-2026): cursor manita en Liquidity; alertas de Spot persistentes.
+- [x] Fase 1 (12-12-2026): modules/bots en modo retiro (sin crear, sin recargar gas; cerrar y retirar sí); candado en crearRejilla. Pendiente del owner: setPausado(true) en Remix y apagar el keeper de bots en Cloudflare.
+- [x] Fase 2 (12-12-2026): Spot solo Market (sin Limit, sin keeper, TP/SL y trailing como alertas, órdenes límite viejas solo para cancelar); ficha "Set position" solo Market en Spot y en todas las herramientas de Análisis; Operar móvil solo Market.
+- [x] Fase 3 (12-12-2026): Bots fuera de las 10 barras, portada, lista de Análisis, móvil (inicio, menú, buscador, Operar), disclaimer de bots fuera de movil.html y app.html; GridBot y sus librerías en "Retired contracts" en transparency; app.html sin parámetros redirige a la portada. La página /modules/bots/bots sigue existiendo SIN enlaces (solo URL directa) como ventana de retiro hasta el 12-01-2027.
+- [x] Fase 4 (12-12-2026): /modules/listing/listing con el fondo y las partículas de la antigua sección Bots, misma barra, reutilizando listing.js, mercado.js, wallet y aviso del módulo Swap; Swap, móvil y portada enlazan ahí.
+- [ ] Limpieza (al vencer la ventana): borrar modules/bots, UI de bots de gridbot-ui.js, operar/activos de bots en móvil, "Mis rejillas" de perfil.js, textos del asistente y Academy, imágenes de bots del hero de la portada; actualizar DO-NOT-BREAK-MAP y CLAUDE.md.

@@ -5,7 +5,6 @@ import { IC } from './iconos.js?v=20';
 
 const GRUPOS = [
   { sub: 'Trade', items: [
-    { k: 'bots', ic: 'bot', t: 'Bots' },
     { k: 'swap', ic: 'swap', t: 'Swap' },
     { k: 'launchpad', ic: 'coins', t: 'Launchpad' },
     { k: 'terminal', ic: 'candles', t: 'Terminal' },

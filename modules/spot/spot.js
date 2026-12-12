@@ -17,7 +17,7 @@
 
 import { estilos } from './estilos.js?v=21';
 import * as D from './datos.js?v=14';
-import * as M from './motor.js?v=15';
+import * as M from './motor.js?v=16';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=9';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { cuentaActual, saldosTodas, alCambiar, reconectarSiProcede } from '../../assets/js/wallet.js?v=130';
@@ -143,11 +143,7 @@ function plantilla() {
           <button class="sp-side-b short" data-side="short" id="sp-side-short">Short<small>profit if it drops</small></button>
         </div>
         <div class="sp-side-hint" id="sp-side-hint">Pick <b>Long</b> or <b>Short</b> above to set up your trade.</div>
-        <div class="sp-modes"><button class="sp-mode on" data-modo="market">Market</button><button class="sp-mode" data-modo="limit">Limit (mark)</button></div>
-        <div class="sp-fld" id="sp-limitwrap" style="display:none">
-          <div class="sp-fld-l"><span>Entry price</span><span>click the chart</span></div>
-          <div class="sp-in"><input type="number" id="sp-limit" placeholder="0.00" step="any"><em>USDT</em></div>
-        </div>
+        <div class="sp-modes"><button class="sp-mode on" data-modo="market">Market</button></div>
         <div class="sp-sld">
           <div class="sp-sld-top"><span class="lbl">Amount</span><span class="val sp-capedit"><input id="sp-capv" type="number" step="any" inputmode="decimal" placeholder="0"><button type="button" class="sp-amtunit" id="sp-amtunit">USDT</button></span></div>
           <input type="range" class="sp-range" id="sp-capr" min="0" max="100" step="1" value="0">
@@ -207,8 +203,6 @@ function cablear(ov) {
   ov.querySelectorAll('.sp-pct').forEach((b) => b.onclick = () => setCapPct(+b.dataset.pct));
   // Unidad del importe: para short abre el selector de moneda que tienes disponible.
   $('sp-amtunit').onclick = (e) => { e.stopPropagation(); menuPagar(); };
-  $('sp-limit').oninput = () => { S.limitPx = Math.max(0, +$('sp-limit').value || 0); dibujarLimit(); renderEntry(); };
-  ov.querySelectorAll('.sp-mode').forEach((b) => b.onclick = () => { S.modo = b.dataset.modo; ov.querySelectorAll('.sp-mode').forEach((x) => x.classList.toggle('on', x === b)); $('sp-limitwrap').style.display = S.modo === 'limit' ? 'flex' : 'none'; dibujarLimit(); renderEntry(); });
   $('sp-long').onclick = () => operar('long');
   $('sp-short').onclick = () => operar('short');
   $('sp-long').disabled = true; $('sp-short').disabled = true;   // hasta marcar un lado arriba
@@ -234,8 +228,7 @@ function cablear(ov) {
     let px; try { px = S.serieVela.coordinateToPrice(e.clientY - r.top); } catch (_) { px = null; }
     if (!(px > 0)) return;
     const precio = +(+px).toFixed(dec(px));
-    marcarEntryLimite(precio);   // clic DERECHO marca la entry del limite JUSTO donde se hizo clic
-    abrirCtxDemo(e.clientX, e.clientY, precio);
+    abrirCtxDemo(e.clientX, e.clientY, precio);   // menu: alerta en ese precio, o Set position (a mercado)
   });
 }
 
@@ -554,6 +547,16 @@ function nuevoPrecio(px, hi, lo) {
   if (ev.fills.length) { ev.fills.forEach((p) => { flash(p.entrada, p.lado, (p.lado === 'long' ? 'LONG' : 'SHORT') + ' filled'); toast(`Marked ${p.lado} filled at ${fmtP(p.entrada)}`, 'ok'); snd('open'); }); cambio = true; }
   if (ev.tp.length) { ev.tp.forEach((r) => { flash(r.salida, r.pos.lado, 'TAKE PROFIT'); toast(`Take profit hit · ${fmtPnL(r.pnl, r.denom)}`, 'ok'); snd('tp'); }); cambio = true; }
   if (ev.sl.length) { ev.sl.forEach((r) => { flash(r.salida, r.pos.lado, 'STOP LOSS'); toast(`Stop loss hit · ${fmtPnL(r.pnl, r.denom)}`, 'bad'); snd('sl'); }); cambio = true; }
+  // Posiciones REALES: el TP/SL es una ALERTA (sin keeper). Suena, notifica y pide cerrar a mano.
+  if (ev.avisos && ev.avisos.length) {
+    ev.avisos.forEach((a) => {
+      const esTp = a.cual === 'tp';
+      flash(a.nivel, a.pos.lado, esTp ? 'TAKE PROFIT REACHED' : 'STOP LOSS REACHED');
+      toast(`${esTp ? 'Take profit' : 'Stop loss'} reached on your ${a.pos.lado} ${a.pos.par} at ${fmtP(a.nivel)}. Close it from Positions (your wallet signs).`, esTp ? 'ok' : 'bad');
+      try { dispararAlerta({ px: a.nivel, texto: `${a.pos.par} ${esTp ? 'take profit' : 'stop loss'} reached at ${fmtP(a.nivel)}` }); } catch (_) {}
+    });
+    cambio = true;
+  }
   if (cambio) renderPos();
 }
 
@@ -841,43 +844,11 @@ async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v
 
 /* ── Puente al KEEPER (Worker de Cloudflare) para TP/SL/limite automaticos ── */
 let _spK = null;
-async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=7'); return _spK; }
-/* Registra (o actualiza/cancela) el TP/SL de una posicion REAL en el keeper. Firma del
-   dueno, sin gas. Si ya no hay ni TP ni SL, cancela la orden automatica. */
-/* La salida automatica (keeper) vigila el precio en Binance, asi que SOLO funciona con pares
-   listados en Binance. Los 86 de la lista lo estan; un token DEX pegado por contrato no. */
-function _tieneBinance(par) { try { return !!(D.PARES && D.PARES.find((x) => x.id === par && x.s)); } catch (_) { return false; } }
-async function _armarKeeper(id) {
-  try {
-    const p = M.posiciones().find((x) => x.id === id);
-    if (!p || p.chainId == null) return;                 // solo posiciones reales
-    const K = await _keeperSpot();
-    // Si ya no hay TP ni SL ni trailing, se CANCELA la orden del keeper. Esto NO puede fallar en
-    // silencio: quitar un stop que en realidad sigue activo es peligroso.
-    if (p.tp == null && p.sl == null && !(p.trailing && p.trailing.pct > 0)) {
-      try { await K.cancelarOrden(p.chainId); toast('Automatic order cancelled.', 'ok'); }
-      catch (_) { toast('Could not cancel the automatic order; it may still be active. Try again.', 'bad'); }
-      return;
-    }
-    // Par fuera de Binance: NO se puede vigilar su precio. En vez de dar un error, se avisa claro
-    // (la proteccion no debe estorbar: simplemente no hay salida automatica para esa moneda).
-    if (!_tieneBinance(p.par)) { toast('Automatic TP/SL runs on Binance-listed coins only; for this coin, close it manually.', 'warn'); return; }
-    toast('Sign to arm your auto order (no gas)…', 'warn');
-    await K.armarOrden(p);
-    toast('Auto TP/SL armed. The keeper will fire it even with the app closed.', 'ok');
-  } catch (e) { toast('Could not arm the auto order: ' + _errSpot(e), 'bad'); }
-}
-async function _cancelarKeeper(chainId) {
-  if (chainId == null) return;
-  try { const K = await _keeperSpot(); await K.cancelarOrden(chainId); } catch (_) {}
-}
-/* Reconcilia el registro local con el keeper: cierra aqui una posicion real SOLO cuando el
-   keeper la marca 'cerrada' (ya CONFIRMADA cerrada on chain), no con solo 'disparada' (la tx
-   pudo revertir): asi la vista nunca se desfasa mostrando cerrada una que sigue abierta. El
-   nivel mostrado es aproximado; el resultado real esta on chain. No es un bucle: se llama con
-   throttle solo mientras la vista esta abierta. */
+async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=8'); return _spK; }
+/* Sin keeper (diciembre 2026): el TP y el SL son ALERTAS locales (suenan, notifican y marcan la
+   posicion); el cierre lo firma el usuario. Aqui solo quedan lecturas on chain con throttle. */
 let _reconKT = 0;
-function _reconKeeperThrottle() { if (Date.now() - _reconKT < 30000) return; _reconKT = Date.now(); _reconciliarKeeper(); _cargarLimites(); _sincronizarPos(); }
+function _reconKeeperThrottle() { if (Date.now() - _reconKT < 30000) return; _reconKT = Date.now(); _cargarLimites(); _sincronizarPos(); }   // solo lecturas on chain, nada de keeper
 /* Importa a la vista las posiciones REALES abiertas on chain que falten (p.ej. las que abrio el
    keeper al disparar una orden limite, o abiertas desde otro dispositivo). Aditiva y sin
    duplicados; la logica compartida vive en keeper-spot. */
@@ -901,30 +872,6 @@ async function _preciosPos() {
     let cambio = false;
     syms.forEach((x) => { if (map[x.s] > 0) { S.marks[x.id] = map[x.s]; cambio = true; } });
     if (cambio) refrescarPnL();
-  } catch (_) {}
-}
-async function _reconciliarKeeper() {
-  try {
-    if (!S.walletOn) return;
-    const cuenta = S.cuenta || (cuentaActual && cuentaActual());
-    if (!cuenta) return;
-    // Solo gastar KV del keeper si hay algo que vigilar para ESTE usuario: limites armados o
-    // posiciones on-chain (chainId). Sin eso, /estado no diria nada util y gastaria lecturas en
-    // balde. Asi un usuario navegando sin ordenes vivas consume CERO del plan gratis de Cloudflare.
-    const hayKeeper = (S.limites && S.limites.length > 0) || M.posiciones().some((p) => p && p.chainId != null);
-    if (!hayKeeper) return;
-    const K = await _keeperSpot();
-    const est = await K.estadoKeeper(cuenta);
-    if (!est || !Array.isArray(est.ordenes)) return;
-    let cambio = false;
-    for (const o of est.ordenes) {
-      if (o.estado !== 'cerrada') continue;
-      const p = M.posiciones().find((x) => x.chainId != null && Number(x.chainId) === Number(o.id));
-      if (!p) continue;
-      const nivel = (p.tp && p.sl) ? (S.marks[p.par] || p.entrada) : (p.tp || p.sl || S.marks[p.par] || p.entrada);
-      M.cerrar(p.id, nivel, 'auto'); cambio = true;
-    }
-    if (cambio) renderPos();
   } catch (_) {}
 }
 
@@ -969,7 +916,7 @@ async function operar(lado) {
   if (!(S.cap > 0)) { toast('Enter an amount first.', 'warn'); return; }
   arranqueAudio();
   const base = S.par.id;
-  const pxRef = S.modo === 'limit' ? S.limitPx : S.mark;
+  const pxRef = S.mark;
   if (!(pxRef > 0)) { toast('No price yet.', 'bad'); return; }
   // SPOT (long y short) sobre la moneda EN PANTALLA. El capital se compromete en USDT;
   // si fondeas con BNB, se valora con el precio de BNB. El contrato convierte solo.
@@ -979,34 +926,9 @@ async function operar(lado) {
   const markClic = S.mark;   // precio EN EL MOMENTO DEL CLIC: la entrada se graba aquí, no tras minar (minutos después el precio ya se movió).
   const tp = tpslPrecioReal('tp', lado), sl = tpslPrecioReal('sl', lado);
 
-  // ── LIMIT ── Con wallet + moneda operable en BSC: orden limite REAL on chain (crearLimite) que
-  // arma el keeper; la abre el keeper cuando el precio llega, respetando el piso del usuario. Sin
-  // wallet o moneda no operable: queda marcada de vista previa local (como antes).
-  if (S.modo === 'limit') {
-    if (!(S.limitPx > 0)) { toast('Select Limit, then click the chart to mark the entry.', 'warn'); return; }
-    let operableL = false;
-    try { const C = await _contratoSpot(); operableL = C.operableOnchain(S.par); } catch (_) {}
-    if (S.walletOn && operableL) {
-      const bL = $('sp-long'), bS = $('sp-short'); if (bL) bL.disabled = true; if (bS) bS.disabled = true;
-      toast('Confirm the limit order in your wallet (approve + create + arm)…', 'warn');
-      try {
-        const K = await _keeperSpot();
-        const lim = await K.ponerLimiteSpot({ par: S.par, lado, montoUsdt: capUsdt, objetivo: S.limitPx, simbolo: (S.par.simbolo || S.par.id), markActual: S.mark, slippageBps: 100 });
-        S.limites = K.listarLimites();
-        toast(`Limit ${lado} armed at ${fmtP(lim.objetivo)}. The keeper opens it when price hits.`, 'ok'); snd('open');
-      } catch (e) { toast('Could not place the limit order: ' + _errSpot(e), 'bad'); }
-      finally { setSide(S.side); }
-      S.limitPx = 0; $('sp-limit').value = ''; dibujarLimit();
-      $('sp-tp').value = ''; $('sp-sl').value = ''; S.cap = 0; S.tam = 0; sincronCap(); renderPos(); renderEntry();
-      return;
-    }
-    const r = M.colocarOrden(S.par.id, base, lado, capUsdt, S.limitPx, S.mark, tp, sl);
-    if (!r.ok) { toast('Could not mark the order.', 'bad'); return; }
-    toast(`Marked ${lado} at ${fmtP(S.limitPx)} (local preview).`, 'ok');
-    S.limitPx = 0; $('sp-limit').value = ''; dibujarLimit();
-    $('sp-tp').value = ''; $('sp-sl').value = ''; S.cap = 0; S.tam = 0; sincronCap(); renderPos(); renderEntry();
-    return;
-  }
+  // Solo MARKET. Las ordenes limite se retiraron de Spot (diciembre 2026): dependian del keeper de
+  // Cloudflare. El clic derecho crea una ALERTA de precio en su lugar.
+  if (S.modo !== 'market') S.modo = 'market';
 
   // ── MARKET ── Con wallet conectada y moneda operable en BSC: transacción real (no custodial).
   let operable = false;
@@ -1035,7 +957,7 @@ async function operar(lado) {
           let cid = null; try { cid = await (await _contratoSpot()).idDeRecibo(rec); } catch (_) {}
           if (posId) {
             if (cid != null) {
-              M.setChainId(posId, cid); _armarKeeper(posId);   // confirma y arma el TP/SL en el keeper
+              M.setChainId(posId, cid);   // confirmada on chain (TP/SL = alertas locales, sin keeper)
               toast(`${lado === 'long' ? 'Long' : 'Short'} confirmed on-chain`, 'ok');
             } else {
               // Mino, pero no se pudo leer el id on chain. NO se confirma (se queda 'pend' para que
@@ -1143,12 +1065,12 @@ async function cerrarPosicion(id, btn, forzar) {
       try {
         const rec = await env.tx.wait();
         if (rec && Number(rec.status) === 0) throw new Error('reverted');
-        _cancelarKeeper(p.chainId);   // cancelar el keeper SOLO con el cierre ya CONFIRMADO (si revierte, su TP/SL debe seguir)
+        // (sin keeper: nada que cancelar; el TP/SL era una alerta local)
         const x = M.cerrar(id, S.marks[p.par] || p.entrada, 'manual');
         if (x) toast(`Closed ${x.pos.lado} · ${fmtPnL(x.pnl, x.denom)}${feeTxt(x)}`, x.pnl >= 0 ? 'ok' : 'bad');
         renderPos();
       } catch (err) {
-        // No se confirmo. Sigue abierta y el keeper NO se cancelo, asi que su TP/SL sigue protegiendo.
+        // No se confirmo. Sigue abierta; su TP/SL sigue como alerta local.
         M.marcarCerrando(id, false);
         toast('The close did not confirm; the position stays open and still protected.', 'warn'); renderPos();
       }
@@ -1176,11 +1098,11 @@ function renderPos() {
     body.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => editarTPSL(b.dataset.edit, b.dataset.k));
     body.querySelectorAll('[data-share]').forEach((b) => b.onclick = () => { const p = pos.find((x) => x.id === b.dataset.share); if (p) tarjetaPnL(cerradoDesde(p)); });
   } else if (S.tab === 'ord') {
-    // Ordenes limite REALES on chain (las dispara el keeper) + ordenes locales de vista previa.
+    // Ordenes limite REALES on chain que queden abiertas (solo para CANCELARLAS) + ordenes locales viejas.
     // Se pintan con la MISMA fila (filaOrd) para que se vean igual que siempre.
     const lims = (S.limites || []).map((l) => ({ par: l.par, base: l.par, lado: l.lado, amount: l.amount, precio: l.objetivo, tp: null, sl: null, id: l.id, _onchain: true }));
     const todas = lims.concat(ord);
-    if (!todas.length) { body.innerHTML = '<div class="sp-empty">No orders. In Limit mode, mark a target and place it; the keeper opens it when price hits.</div>'; return; }
+    if (!todas.length) { body.innerHTML = '<div class="sp-empty">No orders. Limit orders were retired: right click the chart to set a price alert instead.</div>'; return; }
     body.innerHTML = `<table class="sp-tbl"><thead><tr><th>Symbol</th><th>Side</th><th>Size</th><th>Mark-in</th><th>Current</th><th>TP</th><th>SL</th><th></th></tr></thead><tbody>${todas.map(filaOrd).join('')}</tbody></table>`;
     body.querySelectorAll('[data-cancel]').forEach((b) => b.onclick = () => _cancelarOrdenTab(b.dataset.cancel));
     body.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => editarTPSL(b.dataset.edit, b.dataset.k));
@@ -1212,10 +1134,7 @@ function filaPos(p) {
   const btnCerrar = (p.pend || p.cerrando)
     ? `<button class="sp-x" disabled style="opacity:.55;cursor:default">${p.cerrando ? 'Closing…' : 'Confirming…'}</button>`
     : `<button class="sp-x" data-cerrar="${esc(p.id)}" data-par="${esc(p.par)}">Close</button>`;
-  // Trailing stop (stop movil): solo en posiciones REALES (las dispara el keeper).
-  const btnTrail = (p.chainId != null && !p.pend && !p.cerrando)
-    ? `<button class="sp-x" data-trail="${esc(p.id)}" title="Trailing stop (automatico)" style="${p.trailing ? 'background:linear-gradient(180deg,#f0a93a,#c9781a);border-color:#ffcf7a;color:#241503' : ''}">${p.trailing ? 'Trail ' + p.trailing.pct + '%' : 'Trail'}</button>`
-    : '';
+  const btnTrail = '';   // trailing stop retirado: necesitaba el keeper para seguir el precio con la app cerrada
   return `<tr><td><span class="sp-sym">${logoChip(p.par)} ${esc(etqPar(p.par))} <span class="sp-tag ${p.lado}">${p.lado.toUpperCase()}</span>${est}${badgePrev}</span></td>
     <td>${fmtCoin(qty)} ${esc(p.base || p.par)}</td><td>${fmtP(p.entrada)}</td><td data-mark="${p.id}">${fmtP(S.marks[p.par] || p.entrada)}</td>
     <td>${fmtMoney(p.amount)}</td>
@@ -1256,12 +1175,12 @@ function editarTPSL(id, k) {
     ok: (v) => {
       let tp = p.tp || 0, sl = p.sl || 0;
       if (esTP) tp = v > 0 ? v : 0; else sl = v > 0 ? v : 0;
-      M.setTPSL(p.id, tp, sl); renderPos(); _armarKeeper(p.id);   // propaga el TP/SL al keeper
+      M.setTPSL(p.id, tp, sl); renderPos();   // TP/SL = alertas locales (suenan y notifican; cierre manual)
     }
   });
 }
-/* Trailing stop: el usuario fija un porcentaje; el keeper hace que el stop siga al mejor
-   precio sin retroceder. Solo en posiciones reales (las dispara el keeper). */
+/* Trailing stop (retirado de la interfaz: necesitaba el keeper). Se conserva la funcion por si se
+   reactiva con un ejecutor fiable; hoy no hay boton que la abra. */
 function editarTrailing(id) {
   const p = M.posiciones().find((x) => x.id === id);
   if (!p) return;
@@ -1270,7 +1189,7 @@ function editarTrailing(id) {
     titulo: 'Trailing stop',
     sub: `${esc(etqPar(p.par))} · ${p.lado === 'long' ? 'Long' : 'Short'} · % from the best price`,
     valor: p.trailing ? p.trailing.pct : '', unidad: '%', tono: 'sl',
-    ok: (v) => { M.setTrailing(p.id, v > 0 ? v : 0); renderPos(); _armarKeeper(p.id); }
+    ok: (v) => { M.setTrailing(p.id, v > 0 ? v : 0); renderPos(); }
   });
 }
 /* Confirmacion simple (si/no). Reutiliza el estilo de la hoja de modalValor, sin campo. */
@@ -1306,19 +1225,6 @@ function dibujarLimit() {
   if (!S.serieVela) return;
   if (S.lineaLimit) { try { S.serieVela.removePriceLine(S.lineaLimit); } catch (_) {} S.lineaLimit = null; }
   if (S.modo === 'limit' && S.limitPx > 0 && sinHerramienta()) { try { S.lineaLimit = S.serieVela.createPriceLine({ price: S.limitPx, color: '#C9A84B', lineWidth: 1, lineStyle: 3, axisLabelVisible: true }); } catch (_) {} }
-}
-/* Marca la entrada de una orden limite en el precio dado (clic DERECHO en la grafica): activa el
-   modo limite, fija el precio y dibuja la linea. El usuario completa monto + Long/Short en el panel. */
-function marcarEntryLimite(precio) {
-  if (!(precio > 0)) return;
-  if (S.modo !== 'limit') {
-    S.modo = 'limit';
-    const ov = $('sp-overlay'); if (ov) ov.querySelectorAll('.sp-mode').forEach((x) => x.classList.toggle('on', x.dataset.modo === 'limit'));
-    const lw = $('sp-limitwrap'); if (lw) lw.style.display = 'flex';
-  }
-  S.limitPx = precio;
-  const li = $('sp-limit'); if (li) li.value = S.limitPx;
-  dibujarLimit(); renderEntry();
 }
 /* Dibuja una linea persistente por CADA orden limite ya puesta (S.limites) de la moneda EN
    PANTALLA, para verlas esperando a activarse. Verde = compra (long), rojo = venta (short). */
@@ -1411,8 +1317,7 @@ function ctrlTPSLfijo(g, p, cual, col, plotR, Y, gp) {
   const xbw = 16, xbx = etqLeft - 6 - xbw;
   botonAspa(g, xbx, y - 8, xbw, 16, 'rgba(255,107,122,.7)', '#ff6b7a');
   S._handles.push({ quitarTPSL: p.id, cual, x0: xbx - 4, x1: xbx + xbw + 4, y0: y - 10, y1: y + 10 });
-  // Un TP/SL YA fijado NO se re-arrastra (eso obligaba a re-armar el keeper y era fuente de
-  // errores). Se arrastra UNA sola vez al crearlo; para cambiarlo, se quita con la X y se vuelve
+  // Un TP/SL YA fijado NO se re-arrastra (era fuente de errores). Se arrastra UNA sola vez al crearlo; para cambiarlo, se quita con la X y se vuelve
   // a arrastrar desde cero. Por eso aqui ya no se registra ninguna zona de arrastre, solo la X.
 }
 /* Recuadro con aspa (X): cancelar la entry, cerrar una posición o quitar una alerta. */
@@ -1466,7 +1371,7 @@ function wireDrag() {
     e.stopPropagation(); e.preventDefault();
     if (h.entryX) { S.limitPx = 0; const li = $('sp-limit'); if (li) li.value = ''; dibujarLimit(); renderEntry(); fx.style.pointerEvents = 'none'; return; }
     if (h.cerrarPos) { cerrarPosicion(h.cerrarPos); fx.style.pointerEvents = 'none'; return; }
-    if (h.quitarTPSL) { const p = M.posiciones().find((x) => x.id === h.quitarTPSL); if (p) { M.setTPSL(p.id, h.cual === 'tp' ? 0 : (p.tp || 0), h.cual === 'sl' ? 0 : (p.sl || 0)); toast(`${h.cual.toUpperCase()} removed.`, 'ok'); renderPos(); _armarKeeper(p.id); } fx.style.pointerEvents = 'none'; return; }
+    if (h.quitarTPSL) { const p = M.posiciones().find((x) => x.id === h.quitarTPSL); if (p) { M.setTPSL(p.id, h.cual === 'tp' ? 0 : (p.tp || 0), h.cual === 'sl' ? 0 : (p.sl || 0)); toast(`${h.cual.toUpperCase()} removed.`, 'ok'); renderPos(); } fx.style.pointerEvents = 'none'; return; }
     if (h.alertaX) { S.alertas = (S.alertas || []).filter((a) => a.id !== h.alertaX); guardarAlertas(); toast('Alert removed.', 'ok'); fx.style.pointerEvents = 'none'; return; }
     if (h.entryLine) { S.drag = { entryLine: true }; fx.style.cursor = 'grabbing'; return; }
     const p = M.posiciones().find((x) => x.id === h.id); if (!p) return;
@@ -1489,12 +1394,10 @@ function wireDrag() {
     if (!S.drag) return;
     const line = S.drag.entryLine; const did = S.drag.id;
     S.drag = null; fx.style.pointerEvents = 'none';
-    // Re-armar el keeper UNA sola vez, al SOLTAR (no en cada movimiento del arrastre, que pediria
-    // una firma por pixel). Durante el arrastre solo se actualiza el nivel local para la linea.
-    if (!line) { renderPos(); if (did != null) _armarKeeper(did); }
+    if (!line) { renderPos(); }   // el nivel ya quedo guardado como alerta local durante el arrastre
   });
 }
-/* Fija TP o SL al precio arrastrado (solo registro local; el keeper se re-arma al soltar).
+/* Fija TP o SL al precio arrastrado (registro local: es una ALERTA, el cierre lo firma el usuario).
    En spot no hay liquidación que respetar. */
 function fijarTPSL(p, cual, px) {
   px = +(+px).toFixed(dec(px));
@@ -1551,10 +1454,10 @@ function revisarAlertas() {
 }
 function dispararAlerta(al) {
   try { arranqueAudio(); snd('alert'); } catch (_) {}
-  try { toast(`Alert hit · ${S.par.id} at ${fmtP(al.px)}`, 'ok'); } catch (_) {}
+  if (!al.texto) { try { toast(`Alert hit · ${S.par.id} at ${fmtP(al.px)}`, 'ok'); } catch (_) {} }
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
-      const opts = { body: `${S.par.id} reached ${fmtP(al.px)}`, tag: 'sp-alert', renotify: true };
+      const opts = { body: al.texto || `${S.par.id} reached ${fmtP(al.px)}`, tag: 'sp-alert', renotify: true };
       if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistration) {
         navigator.serviceWorker.getRegistration().then((reg) => { try { (reg && reg.showNotification) ? reg.showNotification('Price alert', opts) : new Notification('Price alert', opts); } catch (_) {} }).catch(() => {});
       } else { new Notification('Price alert', opts); }
@@ -1585,7 +1488,7 @@ function abrirCtxDemo(clientX, clientY, px) {
    con su barra de capital (slider %), Long/Short y Limit/Market. No se reinventa nada: es la
    misma ficha que usa Análisis. La colocación va por el sistema REAL de Spot mediante
    cfg.colocar: aquí fijamos el estado y llamamos a operar() -> límite on-chain que arma el
-   keeper, o market on-chain. Con cfg.colocar la ficha NO hace su colocación local (evita
+   market on-chain (un precio alejado deja una ALERTA). Con cfg.colocar la ficha NO hace su colocación local (evita
    doble orden) ni muestra textos de preview. */
 let _odSpot = null;
 function _colocarSpotReal({ precio, cant, vender, modo, lado }) {
@@ -1593,21 +1496,15 @@ function _colocarSpotReal({ precio, cant, vender, modo, lado }) {
   const montoUsdt = vender ? cant * priceRef : cant;   // ficha: long=USDT, short=cantidad de moneda
   if (!(montoUsdt > 0)) { toast('Enter an amount first.', 'warn'); return; }
   S.pagar = 'USDT';
-  if (modo === 'limit') {
-    marcarEntryLimite(precio);                         // S.modo='limit' + S.limitPx + línea Entry
-  } else {
-    S.modo = 'market';
-    const ov = $('sp-overlay'); if (ov) ov.querySelectorAll('.sp-mode').forEach((x) => x.classList.toggle('on', x.dataset.modo === 'market'));
-    const lw = $('sp-limitwrap'); if (lw) lw.style.display = 'none';
-    dibujarLimit();
-  }
+  if (modo === 'limit') { crearAlertaDemo(precio); return; }   // sin ordenes limite: en ese precio se deja una ALERTA
+  S.modo = 'market';
   setSide(lado);                                       // fija el lado (resetea S.cap)
   setCap(montoUsdt);                                   // el monto, DESPUÉS de setSide
-  operar(lado);                                        // colocación REAL (keeper on-chain / market)
+  operar(lado);                                        // colocación REAL a mercado (on-chain)
 }
 async function abrirSetPosDemo(px, cx, cy) {
   try {
-    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=142', import.meta.url).href);
+    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href);
     const cfg = {
       canvas: $('sp-cv'),
       par: () => (S.par && (S.par.coin || S.par.id)) || '',

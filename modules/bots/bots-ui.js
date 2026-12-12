@@ -743,11 +743,13 @@ function aplicarModoRetiro(host) {
       #colmena-app.retiro .cols > .card:first-child{display:none !important}
       #colmena-app.retiro #c-chart,#colmena-app.retiro .prev,#colmena-app.retiro #c-asesor,#colmena-app.retiro #c-hint,#colmena-app.retiro #c-acum-side,#colmena-app.retiro #c-cash-side,#colmena-app.retiro #c-dca-side,#colmena-app.retiro #c-cash-price{display:none !important}
       #colmena-app.retiro .cols{grid-template-columns:1fr;max-width:560px;margin:0 auto}
-      #colmena-app .retiro-box{display:flex;gap:14px;align-items:flex-start;margin:0 0 18px;padding:16px 18px;border-radius:14px;border:1px solid rgba(232,184,75,.55);background:linear-gradient(180deg,rgba(232,184,75,.12),rgba(232,184,75,.05));color:var(--ink,#eaecef)}
+      #colmena-app.retiro #f-gasdep,#colmena-app.retiro .gas-stepper{display:none !important}   /* sin recargar gas: solo retirar */
+      #colmena-app.retiro .gas-row{justify-content:flex-start}
+      #colmena-app .retiro-box{display:flex;gap:12px;align-items:flex-start;margin:0 auto 16px;max-width:560px;padding:12px 14px;border-radius:14px;border:1px solid rgba(232,184,75,.55);background:linear-gradient(180deg,rgba(232,184,75,.12),rgba(232,184,75,.05));color:var(--ink,#eaecef)}
       #colmena-app .retiro-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(232,184,75,.16);color:var(--gold,#E8B84B)}
       #colmena-app .retiro-tx b{color:var(--gold,#E8B84B)}
-      #colmena-app .retiro-tx > b{display:block;font-size:16px;margin-bottom:6px}
-      #colmena-app .retiro-tx p{margin:0 0 6px;font-size:13.5px;line-height:1.5;color:var(--ink-2,#c4ccd4)}
+      #colmena-app .retiro-tx > b{display:block;font-size:14.5px;margin-bottom:4px}
+      #colmena-app .retiro-tx p{margin:0 0 4px;font-size:12.5px;line-height:1.45;color:var(--ink-2,#c4ccd4)}
       #colmena-app .retiro-tx .retiro-sub{color:var(--ink-3,#8a94a0);font-size:12.5px}`;
     document.head.appendChild(st);
   }

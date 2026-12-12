@@ -8,10 +8,9 @@ import * as wallet from './wallet.js';
 import { num, escT, moneda, enCristiano, fmtPrecioUSD, icoInner, modalBusy, modalError, limpiarBusy } from './util.js';
 import { LOGOS, LOGO_ST } from './estado.js';
 import { APP, BASES } from './config.js';
-import { montarListing, inyectarCSS as inyectarListingCSS } from './listing.js';
+// listing.js ya no se monta aqui: List Your Token vive en /modules/listing/listing (misma logica, pagina propia).
 import * as mercadoTK from './mercado.js';
 import * as flogosTK from './firebase-logos.js';
-import { avisoListing } from './aviso.js';
 
 const $ = (id) => document.getElementById(id);
 let _conectarWallet = () => {}, _cargarLogosPrecios = () => {};
@@ -279,10 +278,10 @@ export function abrirSwap() {
     var _lstParam = new URLSearchParams(location.search).get('listado');
     if (_lstParam && /^0x[0-9a-fA-F]{40}$/.test(_lstParam)) { setTimeout(function () { swAbrirListado(_lstParam); }, 300); }
   } catch (_) {}
-  // Deep link ?abrir=listar (movil, boton 'List your token'): abre el panel de listado.
+  // Deep link ?abrir=listar (enlaces viejos): List Your Token es ahora una seccion propia.
   try {
     if (new URLSearchParams(location.search).get('abrir') === 'listar') {
-      if (!_deepListarHecho) { _deepListarHecho = true; setTimeout(function () { var b = $('sw-listbtn'); if (b) b.click(); }, 350); }
+      if (!_deepListarHecho) { _deepListarHecho = true; location.replace('/modules/listing/listing'); return; }
     }
   } catch (_) {}
   $('sw-amt').addEventListener('input', swInput);
@@ -291,24 +290,10 @@ export function abrirSwap() {
   $('sw-tok-from').onclick = () => abrirSwapCoinModal('from');
   $('sw-tok-to').onclick = () => abrirSwapCoinModal('to');
   $('sw-go').onclick = swEjecutar;
-  // botón "List your token": despliega el panel al lado
+  // botón "List your token": List Your Token es una seccion propia (misma logica, otra pagina). El panel
+  // lateral se quito de aqui para que Swap sea solo Swap.
   const lbtn = $('sw-listbtn');
-  if (lbtn) lbtn.onclick = async () => {
-    const modal = $('swap-modal');
-    const slot = $('lt-slot');
-    if (modal.classList.contains('lt-open')) { modal.classList.remove('lt-open'); return; }
-    if (!(await avisoListing())) return;   // terminos de List your token (una vez por navegador)
-    modal.classList.add('lt-open');
-    try { inyectarListingCSS(); await montarListing(slot, { back: true, onBack: () => modal.classList.remove('lt-open') }); } catch (e) { console.warn('listing:', e); }
-    // Igualar la altura del panel de listar a la del swap (medida real, solo en escritorio).
-    try {
-      if (window.innerWidth > 1000) {
-        const box = document.querySelector('#swap-modal .sw-box');
-        const panel = document.getElementById('lt-panel');
-        if (box && panel) { const h = box.getBoundingClientRect().height; if (h > 0) panel.style.height = h + 'px'; }
-      }
-    } catch (_) {}
-  };
+  if (lbtn) lbtn.onclick = () => { location.href = '/modules/listing/listing'; };
   $('sw-amt').value = S.amount || '';
   // Reintento de iconos: si los logos aún no cargaron, re-pintar los tokens al llegar.
   (function reintentarIconos(n){

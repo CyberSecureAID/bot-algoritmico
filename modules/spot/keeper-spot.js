@@ -168,8 +168,7 @@ export async function ponerLimiteSpot({ par, lado, montoUsdt, objetivo, simbolo,
 /* Cancela una orden limite: on chain (libera la autorizacion) + en el keeper (deja de vigilarla) +
    la quita del registro local. */
 export async function cancelarLimiteSpotFull(id) {
-  await cancelarLimiteSpot(id);
-  try { await cancelarLimiteKeeper(id); } catch (_) {}
+  await cancelarLimiteSpot(id);   // on chain. El worker ya no interviene (las ordenes limite se retiraron; esto solo cancela las que quedaban).
   _guardarLim(_leerLim().filter((x) => String(x.id) !== String(id)));
 }
 

@@ -12,7 +12,7 @@ const QUICK = [
   { k: 'sell',      ic: 'market', t: 'P2P' },
   { k: 'swap',      ic: 'swap',   t: 'Swap' },
   { k: 'launchpad', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4c3 0 6 3 6 6l-6 6-4-4z"/><path d="M10 12l-4 1 2 2 2 2 1-4"/><path d="M6 18l-2 2"/><circle cx="15" cy="9" r="1.3"/></svg>', t: 'Launchpad', tag: 'NEW' },
-  { k: 'bots',      ic: 'bot',    t: 'Bots', tag: 'HOT' },
+  { k: 'addtoken',  ic: 'coins',  t: 'List Token' },
   { k: 'liquidity', ic: 'pool',   t: 'Charts' },
   { k: 'academy',   ic: 'book',   t: 'Academia', tag: 'TOP' },
 ];
@@ -20,20 +20,14 @@ const QUICK = [
 const PROMOS = [
   { ic: 'rocket', t: 'Launchpad', s: 'Create your own coin in minutes', go: 'launchpad' },
   { ic: 'book',   t: 'Academia DecFreedom', s: 'Aprende a operar y multiplica tu ventaja', go: 'academy' },
-  { ic: 'bot',    t: 'Bots que operan por ti', s: 'Compran abajo y venden arriba, en tu wallet', go: 'bots' },
   { ic: 'tools',  t: 'Herramientas', s: 'Calculadoras y utilidades para operar mejor', go: 'tools' },
   { ic: 'shield', t: 'Wallet Shield', s: 'Revisa permisos y protege tus fondos', go: 'shield' },
 ];
 
-/* TODOS los servicios pasan por las tarjetas. Iconos y colores REALES (los de
-   la web para los bots). */
+/* TODOS los servicios pasan por las tarjetas. Iconos y colores REALES. (Bots retirados.) */
 const SERVICIOS = [
   { go: 'launchpad', color: '#E8B84B', ic: 'rocket',  kick: 'Launchpad',       h: 'Create your coin',  p: 'Launch your own coin with a floor price and locked liquidity.' },
   { go: 'shield',    color: '#E8B84B', ic: 'shield',  kick: 'Wallet Shield',   h: 'Protege tu wallet', p: 'Revisa permisos, detecta trampas y saca tus fondos a salvo.' },
-  { go: 'bots',      color: '#4d9fff', ic: 'botGrid', kick: 'Smart Grid',      h: 'Gana en el rango',   p: 'Compra y vende en niveles; cierra cada cuadrícula solo en ganancia.' },
-  { go: 'bots',      color: '#b47cff', ic: 'botAcum', kick: 'Acumulador',      h: 'Compra en caídas',   p: 'Compra por tramos cuando baja y arma posición sin que estés pendiente.' },
-  { go: 'bots',      color: '#e8b84b', ic: 'botCash', kick: 'Cash Out',        h: 'Asegura ganancia',   p: 'Vende lo que ya tienes al precio o % que elijas.' },
-  { go: 'bots',      color: '#34d97b', ic: 'botDca',  kick: 'DCA',             h: 'A intervalos',       p: 'Compra cantidades fijas cada cierto tiempo para promediar tu entrada.' },
   { go: 'liquidity', color: '#2ebd85', ic: 'pool',    kick: 'Charts',          h: 'Depth',        p: 'Mira dónde está la liquidez y los muros del mercado.' },
   { go: 'muros',     color: '#f6465d', ic: 'candles', kick: 'Heat Pools',      h: 'Order flow',         p: 'Spot the big players: large orders and absorption zones.' },
   { go: 'niveles',   color: '#E8B84B', ic: 'chart',   kick: 'Smart Levels',    h: 'Analyze and trade',    p: 'Niveles, indicadores y compra/venta al toque en la gráfica.' },

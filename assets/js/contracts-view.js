@@ -72,6 +72,7 @@
    +'.cc-dep-v a{color:#E8B84B}'
    +'.cc-dep-view{display:block;margin-top:16px;text-align:center;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:12.5px;color:#241900;text-decoration:none;border:1px solid #c79426;border-radius:10px;padding:10px;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);box-shadow:0 3px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5)}'
    +'.cc-dep-view:hover{filter:brightness(1.06)}';
+  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
   /* ── List: name + the two addresses, each on ONE aligned line ── */
@@ -83,12 +84,18 @@
   }
   function renderList(el){
     var D=window.CONTRATOS||[],html="";
-    D.forEach(function(c){
-      html+='<div class="cc-card"><div class="cc-name"><span class="cc-dot" style="background:'+(COL[c.cat]||'#888')+'"></span>'+c.nombre+'</div>';
-      html+=row(c.lib?'Library':(c.impl?'Proxy':'Addr'),c.proxy);
-      if(c.impl)html+=row('Impl',c.impl);
-      html+='</div>';
-    });
+    var card=function(c){
+      var h='<div class="cc-card'+(c.retirado?' cc-ret':'')+'"><div class="cc-name"><span class="cc-dot" style="background:'+(COL[c.cat]||'#888')+'"></span>'+c.nombre+(c.retirado?' <span class="cc-rtag">Retired</span>':'')+'</div>';
+      h+=row(c.lib?'Library':(c.impl?'Proxy':'Addr'),c.proxy);
+      if(c.impl)h+=row('Impl',c.impl);
+      return h+'</div>';
+    };
+    D.filter(function(c){return !c.retirado;}).forEach(function(c){html+=card(c);});
+    var ret=D.filter(function(c){return !!c.retirado;});
+    if(ret.length){
+      html+='<div class="cc-rethead"><b>Retired contracts</b><span>Still deployed and verified on BNB Smart Chain, no longer used by the platform. Listed for transparency: anyone with funds in them can still interact directly.</span></div>';
+      ret.forEach(function(c){html+=card(c);});
+    }
     el.innerHTML=html;
     el.addEventListener("click",function(e){var b=e.target.closest("[data-cp]");if(!b)return;try{navigator.clipboard.writeText(b.getAttribute("data-cp"));var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t;},1200);}catch(_){}});
   }
@@ -109,6 +116,7 @@
     D.forEach(function(c){imgs[c.logo]=new Image();imgs[c.logo].src=LOGO+c.logo+".webp";});
     var brain=new Image();brain.src=LOGO+"cerebro.webp";
     var k=0;
+    D=D.filter(function(c){return !c.retirado;});   // los retirados no estan en el cerebro vivo (si en la lista)
     D.forEach(function(c){var n={id:c.id,cat:c.cat,hub:!!c.hub,logo:c.logo,url:bs(c.proxy),hs:1,free:false,x:cx,y:cy,holdUntil:0};
       if(n.hub){n.tx=cx;n.ty=cy;n.ang=0;}else{var i=k++;var a=-Math.PI/2+i*(2*Math.PI/ring.length);n.ang=a;n.tx=cx+RD*Math.cos(a);n.ty=cy+RD*Math.sin(a);n.delay=i*0.03;}
       byId[c.id]=n;arr.push(n);});

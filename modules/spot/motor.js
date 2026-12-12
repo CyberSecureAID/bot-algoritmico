@@ -202,7 +202,7 @@ export function cerrar(id, mark, motivo) {
    por DEBAJO (gana al bajar) y el SL por ARRIBA, como en cualquier venta en corto.
    Esta es la misma lógica que ejecutará el smart contract cuando se conecte. */
 export function onPrecio(par, mark, hi, lo) {
-  const ev = { fills: [], tp: [], sl: [] };
+  const ev = { fills: [], tp: [], sl: [], avisos: [] };   // avisos: TP/SL tocado en una posicion REAL (alerta, cierre manual)
   if (!(mark > 0)) return ev;
   hi = (hi > 0) ? Math.max(hi, mark) : mark;
   lo = (lo > 0) ? Math.min(lo, mark) : mark;
@@ -213,12 +213,17 @@ export function onPrecio(par, mark, hi, lo) {
   }
   for (let i = ST.pos.length - 1; i >= 0; i--) {
     const p = ST.pos[i]; if (p.par !== par) continue;
-    // Las posiciones REALES (con id on chain) las cierra el KEEPER del lado del servidor,
-    // aunque no haya pestana abierta. Aqui NO se simulan, para no dar un cierre falso.
-    // TAMPOCO las que tienen la apertura ENVIADA y aun minando (pend): durante esos segundos
-    // el chainId aun no esta puesto, y simularlas cerraria en falso una posicion real on chain.
-    if (p.chainId != null || p.pend) continue;
     const esL = p.lado === 'long';
+    // Posiciones REALES (con id on chain): NO se cierran solas (ya no hay keeper): el TP/SL es una
+    // ALERTA que avisa UNA vez por nivel; el cierre lo firma el usuario. Las que tienen la apertura
+    // ENVIADA y aun minando (pend) se dejan en paz hasta que confirmen.
+    if (p.pend) continue;
+    if (p.chainId != null) {
+      const slR = p.sl && (esL ? lo <= p.sl : hi >= p.sl), tpR = p.tp && (esL ? hi >= p.tp : lo <= p.tp);
+      if (slR && p.avisoSl !== p.sl) { p.avisoSl = p.sl; ev.avisos.push({ pos: p, cual: 'sl', nivel: p.sl }); guardar(); }
+      else if (tpR && p.avisoTp !== p.tp) { p.avisoTp = p.tp; ev.avisos.push({ pos: p, cual: 'tp', nivel: p.tp }); guardar(); }
+      continue;
+    }
     const slHit = p.sl && (esL ? lo <= p.sl : hi >= p.sl);
     const tpHit = p.tp && (esL ? hi >= p.tp : lo <= p.tp);
     if (slHit) { const rr = cerrar(p.id, p.sl, 'sl'); if (rr) ev.sl.push(rr); }
