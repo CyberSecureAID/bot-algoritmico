@@ -242,22 +242,60 @@ export function regresionCentro(v, dir, atr) {
    de swing REALES en esa direccion (la central, por los picos), 3) si no hay pivotes limpios, regresion
    central en esa direccion para que una tendencia clara nunca quede sin linea. NUNCA voltea de direccion
    ni borda por fuera. Si todo esta plano/lateral, null (sin linea). */
+/* GARANTIA FINAL: si el precio tiene un RECORRIDO NETO claro en la ventana (lo que un humano llama "hay
+   tendencia"), SIEMPRE se traza una recta de la estructura en esa direccion, aunque los pivotes y la
+   regresion "limpios" hayan fallado por casos limite (tramo que se aplana al final, pocos pivotes de swing,
+   ruido). Solo el LATERAL de verdad (recorrido neto < ~3 ATR o 1.2%) queda sin linea. Es la red que hace
+   que "una tendencia clara nunca se quede sin deteccion", general para acciones y cripto. Central (por los
+   extremos), no borda por fuera. */
+export function lineaForzada(v, atr) {
+  const n = v.length; if (n < 30) return null;
+  const ref = Math.abs(v[n - 1].c) || 1;
+  const Wn = Math.min(160, n);
+  const prom = (a, b) => { let s = 0, k = 0; for (let i = Math.max(0, a); i < b; i++) { s += v[i].c; k++; } return k ? s / k : v[n - 1].c; };
+  const net = prom(n - 10, n) - prom(n - Wn, n - Wn + 10);                    // media de los ultimos 10 vs los primeros 10 de la ventana
+  if (Math.abs(net) < Math.max((atr || ref * 0.003) * 3, ref * 0.012)) return null;   // lateral de verdad: sin linea
+  const dir = net < 0 ? 'bajista' : 'alcista', sop = dir === 'alcista';
+  const W = Math.min(120, n), s0 = n - W;                                     // la recta sobre la estructura RECIENTE (pegada al precio)
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (let i = s0; i < n; i++) { const x = i - s0, y = sop ? v[i].l : v[i].h; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+  const den = W * sxx - sx * sx; let m = den ? (W * sxy - sx * sy) / den : (net / Wn);
+  if (sop ? m <= 0 : m >= 0) m = net / Wn;                                    // si los extremos no cuadran con la direccion neta, usar la pendiente neta
+  const bAbs = (sy - m * sx) / W - m * s0;
+  return { tipo: dir, m, b: bAbs, pts: [{ i: s0, p: m * s0 + bAbs }, { i: n - 1, p: m * (n - 1) + bAbs }] };
+}
+
 export function detectarTendencia(v, zzC, atr, ctx) {
   ctx = ctx || {};
   // Validacion 15m: SOLO la direccion ya confirmada (no voltea ni busca la otra: debe confirmar la MISMA).
-  if (ctx.cont15 && ctx.nuevo) return lineaPorPivotes(v, zzC, ctx.nuevo, atr) || regresionCentro(v, ctx.nuevo, atr) || null;
+  if (ctx.cont15 && ctx.nuevo) return lineaPorPivotes(v, zzC, ctx.nuevo, atr) || regresionCentro(v, ctx.nuevo, atr) || lineaForzadaDir(v, ctx.nuevo, atr) || null;
   const dir = direccionRobusta(v);
   // 1) direccion robusta reciente (la que un humano ve AHORA): es la que manda cuando SI hay linea.
   let L = lineaPorPivotes(v, zzC, dir, atr) || regresionCentro(v, dir, atr);
   if (L) return L;
   // 2) si esa direccion no tiene estructura (p.ej. un pullback joven que voltea la señal reciente pero
   //    aun no forma tendencia contraria), se busca en la OTRA: la tendencia ESTABLECIDA que el precio va
-  //    a romper (una subida clara da SOPORTE -> PUT; una bajada clara da RESISTENCIA -> CALL). Asi una
-  //    tendencia clara SIEMPRE tiene linea, en vez de quedarse "leyendo la estructura" sin marcar nada.
-  //    Solo entra cuando la primera no dio nada, asi que no cambia la direccion cuando ya hay linea.
+  //    a romper (una subida clara da SOPORTE -> PUT; una bajada clara da RESISTENCIA -> CALL).
   const otra = dir === 'alcista' ? 'bajista' : 'alcista';
   L = lineaPorPivotes(v, zzC, otra, atr) || regresionCentro(v, otra, atr);
-  return L || null;
+  if (L) return L;
+  // 3) GARANTIA: si hay recorrido neto claro, SIEMPRE una linea (solo el lateral de verdad queda sin ella).
+  return lineaForzada(v, atr) || null;
+}
+
+/* lineaForzada pero en una direccion IMPUESTA (para la validacion 15m, que no debe voltear). */
+export function lineaForzadaDir(v, dir, atr) {
+  const n = v.length; if (n < 30) return null;
+  const sop = dir === 'alcista', W = Math.min(120, n), s0 = n - W, ref = Math.abs(v[n - 1].c) || 1;
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (let i = s0; i < n; i++) { const x = i - s0, y = sop ? v[i].l : v[i].h; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+  const den = W * sxx - sx * sx; if (!den) return null;
+  let m = (W * sxy - sx * sy) / den;
+  const net = v[n - 1].c - v[s0].c;
+  if (sop ? m <= 0 : m >= 0) m = net / W;                                     // si los extremos no cuadran, pendiente de cierres
+  if (sop ? m <= 0 : m >= 0) return null;                                     // ni asi cuadra la direccion impuesta: nada
+  const bAbs = (sy - m * sx) / W - m * s0;
+  return { tipo: dir, m, b: bAbs, pts: [{ i: s0, p: m * s0 + bAbs }, { i: n - 1, p: m * (n - 1) + bAbs }] };
 }
 
 /* RELEVANCIA: la linea debe reflejar la ESTRUCTURA ACTUAL, no una subida/bajada vieja muy inclinada
