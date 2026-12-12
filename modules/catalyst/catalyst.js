@@ -1170,6 +1170,34 @@ function empujarFeed() {
   S.feed = S.feed.slice(0, 4);
 }
 
+/* EFECTO DE ESCRITURA del analista: el parrafo del mensaje NUEVO de arriba se "teclea" letra a letra,
+   como si Jesus lo escribiera en vivo. Corre UNA sola vez por mensaje (lo dispara pintarAnalista cuando
+   el mensaje de arriba es nuevo); el refresco en vivo no lo reinicia porque el panel no se reconstruye
+   si no cambia. El mensaje mas nuevo siempre gana (cancela la escritura anterior). Respeta
+   "prefers-reduced-motion": si el usuario pidio menos animacion, el texto aparece completo de golpe. */
+function escribirTop(col, seq) {
+  if (S._typeRaf) { try { cancelAnimationFrame(S._typeRaf); } catch (_) {} S._typeRaf = null; }
+  S._typing = false;
+  let reduce = false;
+  try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) {}
+  const el = col.querySelector('.cat-msg.top .cat-msg-x');
+  if (!el) return;
+  const full = el.textContent;
+  if (reduce || !full || full.length < 2) return;            // sin animacion: el texto ya esta completo
+  S._typing = true; S._typingSeq = seq;
+  el.textContent = ''; el.classList.add('cat-typing');
+  const total = full.length, dur = Math.min(1100, Math.max(280, total * 9));   // ~9 ms/letra, tope 1.1 s
+  const ahora = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const t0 = ahora();
+  const paso = (t) => {
+    const p = Math.min(1, ((t || ahora()) - t0) / dur);
+    el.textContent = full.slice(0, Math.round(p * total));
+    if (p < 1) S._typeRaf = requestAnimationFrame(paso);
+    else { el.textContent = full; el.classList.remove('cat-typing'); S._typing = false; S._typeRaf = null; }
+  };
+  S._typeRaf = requestAnimationFrame(paso);
+}
+
 function pintarAnalista() {
   const col = $('cat-an-col'), btn = $('cat-anbtn');
   if (S.ovOpen) { if (btn) btn.style.display = 'flex'; return pintarOverview(); }   // modo Overview: el panel muestra la cadena de opciones
@@ -1210,6 +1238,14 @@ function pintarAnalista() {
       <div class="cat-msg-do"><i style="width:${prox}%"></i><b>${esc(m.hacer[lang])}</b></div>
     </div>`;
   }).join('');
+  const topSeq = S.feed.length ? S.feed[0].seq : 0;
+  /* Firma de lo VISIBLE: si no cambia, NO se reconstruye el panel (evita el parpadeo del refresco en
+     vivo y deja terminar la escritura del mensaje). Mientras se teclea el de arriba y no llega uno
+     nuevo, tampoco se toca; asi la animacion corre entera. */
+  const sig = [lang, S.senalar ? 1 : 0, e.id, e.corto, ladoLabel(esRebote() && REB.lado ? REB.lado : e.lado, S.activo && S.activo.cripto), S.feed.map((m) => m.seq + m.escena).join(','), notasHtml].join('|');
+  if (S._typing && topSeq === S._typingSeq) return;
+  if (sig === S._anSig) return;
+  S._anSig = sig;
   col.innerHTML = `
     <div class="cat-anc-head">
       <img class="cat-anc-ava" src="${AVATAR}" alt="Jesús" onerror="this.style.display='none'">
@@ -1224,6 +1260,8 @@ function pintarAnalista() {
   const lb = $('cat-anc-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarAnalista(); };
   const mb = $('cat-anc-min'); if (mb) mb.onclick = () => { S.anOpen = false; pintarAnalista(); };
   const sb = $('cat-anc-point'); if (sb) sb.onclick = () => { S.senalar = !S.senalar; try { localStorage.setItem('catalyst_senalar', S.senalar ? '1' : '0'); } catch (_) {} if (!S.senalar) S.senalAnim = null; pintarAnalista(); };
+  // El mensaje NUEVO de arriba se teclea una sola vez (Jesus escribiendo en vivo).
+  if (topSeq && topSeq !== S._typedSeq) { S._typedSeq = topSeq; escribirTop(col, topSeq); }
 }
 
 /* ───────── Overview: la cadena de OPCIONES del broker en el mismo panel derecho ─────────
@@ -1616,6 +1654,8 @@ function estilos() {
   .e-entra .cat-msg-tg{background:rgba(46,232,106,.2);color:#2ee86a}
   .cat-msg-t{font-family:'Chakra Petch',system-ui,sans-serif;font-size:16px;line-height:1.15;color:#fff;margin-bottom:5px}
   .cat-msg-x{font-size:12.8px;line-height:1.5;color:#c4ccd4;margin:0 0 9px}
+  .cat-msg-x.cat-typing::after{content:'▌';color:#E8B84B;margin-left:1px;animation:catCaret .7s step-end infinite}
+  @keyframes catCaret{0%,100%{opacity:1}50%{opacity:0}}
   .cat-msg-pct{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:800;color:#9aa4b0;letter-spacing:.02em}
   .cat-msg-pct i{font-style:normal;font-size:9px;opacity:.7;margin-left:1px}
   .cat-msg-pct.e-rotura,.cat-msg-pct.e-cerca{color:#E8B84B;text-shadow:0 0 6px rgba(232,184,75,.45)}
