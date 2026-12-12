@@ -1,4 +1,4 @@
-try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Analysis · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que la app carga el código nuevo
+try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Analysis · build 2026-12-12 TrendShift-v2'); } catch (_) {}   // marca de versión: confirma en consola que la app carga el código nuevo
 /* analisis.js. Entrada y catalogo del Analisis Profesional.
    ──────────────────────────────────────────────────────────────────────────
    FASE 1 (estetica): catalogo con la MISMA cinta superior de las secciones
