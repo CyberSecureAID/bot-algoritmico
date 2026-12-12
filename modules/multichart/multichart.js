@@ -12,6 +12,7 @@
 
 import { estilos } from './estilos.js?v=19';
 import * as D from '../trading-demo/datos.js?v=2';
+import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
 import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=7';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -43,7 +44,7 @@ let LC = null;
 let _od = null;
 /* Operar desde la grafica: clic derecho → Set Position / Alerta (mismo orden.js
    del resto del area de analisis). Las posiciones se registran en el ledger de Spot. */
-try { import(new URL('../../assets/js/orden.js?v=142', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
+try { import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
 
 /* ── Temporalidades: las normales (D.TFS) + SEGUNDOS agregados desde 1s ──
    Binance solo da 1s nativo por debajo del minuto; 2s/5s/10s/30s se arman agregando
@@ -1500,19 +1501,13 @@ function pop(anc, html, w) {
 }
 /* Alterna un menu: si ya esta abierto DESDE este mismo boton, lo cierra; si no, lo abre. */
 function alternarMenu(anc, abrir) { if (S.menu && S.menuAnc === anc) cerrarMenu(); else abrir(); }
+/* [UNIFICADO] Selector de monedas compartido de Análisis (el de Liquidity Pools). Antes solo cripto;
+   ahora las mismas monedas que el resto de la sección (Forex y oro incluidos: velas de Binance). */
 function menuMonedas(pane, anc) {
-  const m = pop(anc, `<input class="mc-search" placeholder="Search coin (USDT pairs)…"><div class="mc-list" id="mc-coinlist"></div>`, 260);
-  const list = m.querySelector('#mc-coinlist'), inp = m.querySelector('.mc-search');
-  const base = D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia');   // solo pares USDT (cripto), como el resto de la sección
-  const render = (f) => {
-    const t = (f || '').trim().toLowerCase();
-    const arr = base.filter((p) => !t || p.id.toLowerCase().includes(t) || (p.n || '').toLowerCase().includes(t)).slice(0, 140);
-    list.innerHTML = arr.map((p) => `<div class="mc-opt${p.id === pane.par.id ? ' on' : ''}" data-id="${p.id}"><span class="ic" data-cg="${p.cg || ''}" data-id2="${p.id}">${p.id[0]}</span><b>${p.id}</b><span>${esc(p.n || '')}</span></div>`).join('') || `<div class="mc-opt" style="opacity:.6">No matches</div>`;
-    list.querySelectorAll('.mc-opt[data-id]').forEach((o) => o.onclick = () => { cambiarMoneda(pane, o.dataset.id); cerrarMenu(); });
-    list.querySelectorAll('.ic[data-cg]').forEach((ic) => { const url = (S.logos && ic.dataset.cg && S.logos[ic.dataset.cg]) || ICONO(ic.dataset.id2); const im = new Image(); im.onload = () => { ic.style.backgroundImage = `url(${url})`; ic.textContent = ''; }; im.src = url; });
-  };
-  render(''); setTimeout(() => inp.focus(), 30);
-  inp.oninput = () => render(inp.value);
+  cerrarMenu();
+  if (document.querySelector('.psel-menu') && S._pselAnc === anc) { cerrarSelector(); S._pselAnc = null; return; }
+  S._pselAnc = anc;
+  abrirSelectorPares(anc, { actual: pane.par && pane.par.id, alSeleccionar: (id) => { S._pselAnc = null; cambiarMoneda(pane, id); } });
 }
 function limpiarWarp(pane) { if (pane.cfg) Object.keys(pane.cfg).forEach((k) => { if (pane.cfg[k]) pane.cfg[k].warp = null; }); }
 async function cambiarMoneda(pane, id) {
@@ -1529,18 +1524,10 @@ async function cambiarMoneda(pane, id) {
    se pone en TODAS las gráficas de la rejilla a la vez. No toca los selectores
    propios de cada gráfica (esos siguen cambiando solo la suya). */
 function menuMonedasMulti(anc) {
-  const m = pop(anc, `<input class="mc-search" placeholder="Search coin · applies to ALL charts…"><div class="mc-list" id="mc-coinlist"></div>`, 280);
-  const list = m.querySelector('#mc-coinlist'), inp = m.querySelector('.mc-search');
-  const base = D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia');
-  const render = (f) => {
-    const t = (f || '').trim().toLowerCase();
-    const arr = base.filter((p) => !t || p.id.toLowerCase().includes(t) || (p.n || '').toLowerCase().includes(t)).slice(0, 140);
-    list.innerHTML = arr.map((p) => `<div class="mc-opt" data-id="${p.id}"><span class="ic" data-cg="${p.cg || ''}" data-id2="${p.id}">${p.id[0]}</span><b>${p.id}</b><span>${esc(p.n || '')}</span></div>`).join('') || `<div class="mc-opt" style="opacity:.6">No matches</div>`;
-    list.querySelectorAll('.mc-opt[data-id]').forEach((o) => o.onclick = () => { aplicarMonedaTodas(o.dataset.id); cerrarMenu(); });
-    list.querySelectorAll('.ic[data-cg]').forEach((ic) => { const url = (S.logos && ic.dataset.cg && S.logos[ic.dataset.cg]) || ICONO(ic.dataset.id2); const im = new Image(); im.onload = () => { ic.style.backgroundImage = `url(${url})`; ic.textContent = ''; }; im.src = url; });
-  };
-  render(''); setTimeout(() => inp.focus(), 30);
-  inp.oninput = () => render(inp.value);
+  cerrarMenu();
+  if (document.querySelector('.psel-menu') && S._pselAnc === anc) { cerrarSelector(); S._pselAnc = null; return; }
+  S._pselAnc = anc;
+  abrirSelectorPares(anc, { actual: S.focus && S.focus.par && S.focus.par.id, alSeleccionar: (id) => { S._pselAnc = null; aplicarMonedaTodas(id); } });
 }
 function aplicarMonedaTodas(id) {
   const par = D.PARES.find((p) => p.id === id); if (!par) return;

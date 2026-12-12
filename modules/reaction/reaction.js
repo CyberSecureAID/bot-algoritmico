@@ -13,6 +13,7 @@
 
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=1';
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=6';
@@ -260,7 +261,7 @@ function dibujar() {
     // N.dibujos quedaba undefined → al soltar un trazo, soltarDib() reventaba
     // (push sobre undefined) y la barra quedaba congelada. Lo garantizamos aquí.
     try { N.seccion = 'reaction'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
-    import('../../assets/js/orden.js?v=142').then((od) => {
+    import('../../assets/js/orden.js?v=143').then((od) => {
       od.conectar({
         canvas: cv,
         precioEn: (y) => { if (!M._geo) return 0; const { pMin, pMax, y1 } = M._geo; return pMin + (pMax - pMin) * ((y1 - y) / y1); },
@@ -798,21 +799,16 @@ function engancharGestos(cv) {
 }
 
 /* ══════════════════ SELECTOR DE MONEDAS / TF ══════════════════ */
-const grupoNm = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' };
+/* [UNIFICADO] El selector de monedas es el compartido de Análisis (el de Liquidity Pools):
+   assets/js/niveles/selector-pares.js. Aquí solo se decide qué pasa al elegir. */
 function menuPares() {
-  if ($('rz-picker')) { $('rz-picker').remove(); return; }
-  const ancla = $('rz-sel'); const m = document.createElement('div'); m.id = 'rz-picker'; m.className = 'rz-pop';
-  const grupos = {}; PARES.forEach((p) => { (grupos[p.grupo || 'cripto'] = grupos[p.grupo || 'cripto'] || []).push(p); });
-  let html = '<div class="rz-cm-top"><input id="rz-cm-q" placeholder="Filter…" autocomplete="off"></div><div class="rz-cm-list">';
-  ['cripto', 'divisa', 'materia'].forEach((gr) => { if (!grupos[gr]) return; html += `<div class="rz-cm-cat">${grupoNm[gr]}</div>` + grupos[gr].map((p) => `<button class="rz-cm-it ${p.id === _par ? 'on' : ''}" data-id="${esc(p.id)}" data-b="${esc((p.id + ' ' + (p.n || '')).toLowerCase())}"><i class="rz-mini" data-cg="${esc(p.cg || '')}" data-ico="${esc(p.ico || '')}"></i><b>${esc(p.id)}</b><span>${esc(p.n || '')}</span></button>`).join(''); });
-  html += '</div>'; m.innerHTML = html; document.body.appendChild(m);
-  const r = ancla.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.left) + 'px';
-  ponerLogos(m);
-  m.querySelectorAll('.rz-cm-it').forEach((b) => b.onclick = () => { const id = b.dataset.id; m.remove(); if (id !== _par) { _par = id; const p = PARES.find((x) => x.id === id) || {}; const lg = $('rz-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; } $('rz-par').textContent = id; $('rz-nm').textContent = p.n || ''; ponerLogos(); M._posAuto = null; M._posEdit = null; M._posExcl = null; cerrarPosCfgRz(); cargarVelas(); } });
-  const q = m.querySelector('#rz-cm-q'); q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); m.querySelectorAll('.rz-cm-it').forEach((b) => b.style.display = (!v || b.dataset.b.includes(v)) ? '' : 'none'); });
-  setTimeout(() => q.focus(), 30);
-  const fuera = (ev) => { if (!m.contains(ev.target) && !ancla.contains(ev.target)) { m.remove(); document.removeEventListener('mousedown', fuera); } };
-  setTimeout(() => document.addEventListener('mousedown', fuera), 10);
+  abrirSelectorPares($('rz-sel'), { actual: _par, alSeleccionar: (id) => {
+    if (id === _par) return;
+    _par = id; const p = PARES.find((x) => x.id === id) || {};
+    const lg = $('rz-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; }
+    $('rz-par').textContent = id; $('rz-nm').textContent = p.n || ''; ponerLogos();
+    M._posAuto = null; M._posEdit = null; M._posExcl = null; cerrarPosCfgRz(); cargarVelas();
+  } });
 }
 function menuTf() {
   if ($('rz-tfmenu')) { $('rz-tfmenu').remove(); return; }

@@ -28,6 +28,7 @@ const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=16';
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
@@ -1400,16 +1401,12 @@ function menuActivos() {
 
 /* Selector de CRIPTO/FOREX/ORO: MISMO catálogo y logos que Liquidity Pools (PARES). La moneda
    elegida se muestra en ESTE selector (logo + símbolo), no en el de acciones. */
+/* [UNIFICADO] El selector de CRIPTO es el compartido de Análisis (el de Liquidity Pools): mismas
+   monedas, Forex y oro, buscador y filtro. El de ACCIONES (cat-coin) no se toca. */
 async function menuCripto() {
-  if (document.querySelector('.cat-menu')) { cerrarMenus(); return; }
-  try { await D.cargarLogosCripto(); } catch (_) {}
-  if (!$('cat-cripto') || document.querySelector('.cat-menu')) return;
-  const m = document.createElement('div'); m.className = 'cat-menu cat-menu-cr';
-  m.innerHTML = D.CRIPTOS.map((a) => `<button data-s="${esc(a.s)}"><i class="cat-mlg cat-mlg-cr">${logoCriptoInner(a)}</i><b>${esc(a.s)}</b><em>${esc(a.n)}</em></button>`).join('');
-  document.body.appendChild(m);
-  const r = $('cat-cripto').getBoundingClientRect(); m.style.left = Math.max(8, Math.min(window.innerWidth - 246, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  m.querySelectorAll('button').forEach((b) => b.onclick = () => { const a = D.CRIPTOS.find((x) => x.s === b.getAttribute('data-s')) || D.CRIPTOS[0]; S.activo = a; S._ultCripto = a; S.feed = []; S.lastKey = ''; S.ovOpen = false; pintarCripto(); pintarSelActivo(); refrescarOv(); cerrarMenus(); cerrarSetbar(); cargar(); });
-  setTimeout(() => document.addEventListener('click', function cl(ev) { if (!m.contains(ev.target) && !ev.target.closest('#cat-cripto')) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
+  cerrarMenus();
+  if (!$('cat-cripto')) return;
+  abrirSelectorPares($('cat-cripto'), { actual: S.activo && S.activo.cripto ? S.activo.s : null, alSeleccionar: (id) => { const a = D.CRIPTOS.find((x) => x.s === id) || D.CRIPTOS[0]; S.activo = a; S._ultCripto = a; S.feed = []; S.lastKey = ''; S.ovOpen = false; pintarCripto(); pintarSelActivo(); refrescarOv(); cerrarSetbar(); cargar(); } });
 }
 
 /* ───────── ajustes (correo de alerta) ───────── */

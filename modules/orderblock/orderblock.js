@@ -11,6 +11,7 @@ import * as D from './datos.js?v=10';
    logos (misma que Multichart/VWAP Pro), velas y stream en vivo, y el catálogo PARES/TFS. */
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=2';
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=1';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
+import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
@@ -645,8 +646,13 @@ function frame(now){ const dt=Math.min(0.05,(now-last)/1000||0.016); last=now; t
 /* ===== datos reales ===== */
 function synthVP(pct){ const M=24, v=[], cen=M*(0.5-clamp(pct,-8,8)/26);
   for(let i=0;i<M;i++){ const d=(i-cen)/(M*0.22); v.push(Math.exp(-d*d)*(0.5+Math.random()*0.5)+Math.random()*0.1); } return v; }
+/* El universo de tarjetas son SOLO las monedas del catálogo que se pueden operar on chain con liquidez
+   (las mismas que ofrece Spot: BTC, ETH, BNB, SOL, XRP...), ordenadas por volumen real en Binance. Antes
+   salían las 200 de más volumen de Binance, con monedas raras que nadie podía comprar o vender sin un
+   impacto brutal de liquidez. */
 async function cargarUniverso(){
-  let u=[]; try{ u=await D.universo(200); }catch(_){ u=[]; }
+  let u=[]; try{ u=await D.universo(400); }catch(_){ u=[]; }
+  try{ const op=await operables(); const okSym=new Set(SP.filter(p=>(p.grupo||'cripto')==='cripto'&&op.has(p.id)).map(p=>p.s)); const f=u.filter(x=>okSym.has(x.symbol)); if(f.length>=8) u=f; }catch(_){}
   COINS=u.map((x,idx)=>({ id:idx, symbol:x.symbol, sym:x.sym, sec:x.sector, exch:idx%EXCH.length, major:x.major,
     pct:x.chgPct, disp:x.chgPct, vel:0, rank:0, vol:x.volQuote, price:x.price, cur:x.price,
     res:x.price*1.05, sup:x.price*0.95, vp:synthVP(x.chgPct), vpHi:0, vpLo:0, ini:Math.random()*6.28 }));
@@ -742,15 +748,9 @@ function estilos(){
   .ob-search:focus-within{border-color:#C9A84B;color:#E8B84B}
   .ob-search svg{flex:0 0 auto}
   .ob-search input{flex:1 1 auto;min-width:0;background:transparent;border:0;outline:0;color:#eaf0f6;font:600 13px 'IBM Plex Mono',monospace}
+  button.ob-search{cursor:pointer;color:#8b96a3;font:inherit;text-align:left} button.ob-search:hover{border-color:#C9A84B;color:#E8B84B}
+  .ob-search .ob-q-tx{flex:1 1 auto;min-width:0;color:#5c6773;font:500 13px 'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ob-search input::placeholder{color:#5c6773;font-weight:500}
-  .ob-sug{position:absolute;top:42px;left:0;right:0;z-index:50;display:none;max-height:320px;overflow:auto;border-radius:11px;border:1px solid #2b3139;background:#0d1117;box-shadow:0 22px 50px rgba(0,0,0,.6)}
-  .ob-sug.open{display:block}
-  .ob-sugi{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04)}
-  .ob-sugi:hover,.ob-sugi.on{background:rgba(232,184,75,.1)}
-  .ob-sugi .ic{width:22px;height:22px;border-radius:50%;background-size:cover;background-position:center;flex:0 0 auto;background-color:#1a2230}
-  .ob-sugi .sy{color:#eaf0f6;font:700 13px 'Saira Condensed',sans-serif}
-  .ob-sugi .nm{color:#7d8794;font:500 12px 'Saira Condensed',sans-serif;flex:1 1 auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .ob-sugi .pc{font:600 12px 'IBM Plex Mono',monospace}
   .ob-info-ov{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:rgba(3,5,10,.74);backdrop-filter:blur(3px);animation:obfade .2s}
   .ob-info-card{width:min(94vw,620px);max-height:88vh;overflow:auto;border-radius:18px;border:1px solid #2b3139;background:linear-gradient(180deg,#0c1119,#070b12);box-shadow:0 30px 90px rgba(0,0,0,.6);padding:30px 30px 24px;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   .ob-info-card .ob-info-ey{display:inline-flex;align-items:center;gap:8px;font:700 11px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#E8B84B;margin-bottom:14px}
@@ -1056,25 +1056,13 @@ function syncExPopup(){ const el=document.getElementById('ob-expop'); if(!el)ret
   const ph=el.offsetHeight||150, py=clamp(ry-8,Z.y0,Math.max(Z.y0,H-ph-8));
   el.style.left=(Z.secX+Z.secW+12)+'px'; el.style.top=py+'px'; el.style.opacity='1'; el._on=true; }
 /* ===== búsqueda: abrir CUALQUIER moneda (esté o no en la cascada) ===== */
+/* [UNIFICADO] El buscador de monedas es el selector compartido de Análisis (el de Liquidity Pools):
+   mismas monedas, logos, grupos y filtro. Al elegir, abre el detalle (gráfica emergente) de esa moneda. */
 function wireBuscador(){
-  const inp=document.getElementById('ob-q'), sug=document.getElementById('ob-sug'); if(!inp||!sug)return;
-  let items=[], sel=-1;
-  const build=qr=>{ const q=qr.trim().toUpperCase(); if(!q){ sug.classList.remove('open'); sug.innerHTML=''; items=[]; return; }
-    const seen={}, out=[];
-    COINS.forEach(c=>{ if(seen[c.sym])return; const nm=(NAME[c.sym]||'').toUpperCase(); if(c.sym.indexOf(q)>=0||nm.indexOf(q)>=0){ seen[c.sym]=1; out.push({sym:c.sym,symbol:c.symbol,nm:NAME[c.sym]||c.sym,coin:c}); } });
-    try{ SP.forEach(p=>{ if(seen[p.id])return; const nm=(p.n||'').toUpperCase(); if(p.id.indexOf(q)>=0||nm.indexOf(q)>=0){ seen[p.id]=1; out.push({sym:p.id,symbol:p.s||(p.id+'USDT'),nm:p.n||p.id,coin:null}); } }); }catch(_){}
-    items=out.slice(0,10); sel=-1;
-    sug.innerHTML=items.map((it,i)=>{ const u=_symUrl[it.sym]||(SPOT+it.sym.toLowerCase()+'.png'); const pc=it.coin?((it.coin.disp>=0?'+':'')+(it.coin.disp||0).toFixed(1)+'%'):''; const pcc=(it.coin&&it.coin.disp<0)?'#FF4D6E':'#2BF59E';
-      return `<div class="ob-sugi" data-i="${i}"><i class="ic" style="background-image:url(${u})"></i><span class="sy">${it.sym}</span><span class="nm">${it.nm}</span><span class="pc" style="color:${pcc}">${pc}</span></div>`; }).join('');
-    sug.classList.add('open'); };
-  const abrir=it=>{ if(!it)return; sug.classList.remove('open'); inp.value=''; inp.blur();
-    const c=it.coin||{sym:it.sym,symbol:it.symbol,price:0,cur:0,disp:0,_up:true,res:0,sup:0}; abrirDetalle(c); };
-  inp.oninput=()=>build(inp.value);
-  inp.onkeydown=e=>{ if(e.key==='ArrowDown')sel=Math.min(items.length-1,sel+1); else if(e.key==='ArrowUp')sel=Math.max(0,sel-1);
-    else if(e.key==='Enter'){ abrir(items[sel<0?0:sel]); return; } else if(e.key==='Escape'){ sug.classList.remove('open'); return; } else return;
-    sug.querySelectorAll('.ob-sugi').forEach((el,i)=>el.classList.toggle('on',i===sel)); e.preventDefault(); };
-  sug.onclick=e=>{ const d=e.target.closest('.ob-sugi'); if(d)abrir(items[+d.dataset.i]); };
-  document.addEventListener('click',e=>{ if(!e.target.closest('.ob-search'))sug.classList.remove('open'); });
+  const btn=document.getElementById('ob-q'); if(!btn)return;
+  btn.onclick=(e)=>{ e.stopPropagation(); abrirSelectorPares(btn,{ alSeleccionar:(id,par)=>{
+    const c=COINS.find(x=>x.sym===id) || { sym:id, symbol:(par&&par.s)||(id+'USDT'), price:0, cur:0, disp:0, _up:true, res:0, sup:0 };
+    abrirDetalle(c); } }); };
 }
 /* ===== panel "qué es esto": lectura corporativa de alta frecuencia ===== */
 /* "How it works": walkthrough por pasos, misma dinamica que Smart Pools. Presenta la
@@ -1154,7 +1142,7 @@ export async function abrirOrderBlock(){
   ov.innerHTML=`
     <div class="ob-top">
       <button class="ob-back" id="ob-back">${IC.back}Back</button>
-      <div class="ob-search">${IC.search}<input id="ob-q" type="text" placeholder="Search any coin to analyze…" autocomplete="off" spellcheck="false"><div class="ob-sug" id="ob-sug"></div></div>
+      <button class="ob-search" id="ob-q" type="button" title="Pick a coin to analyze">${IC.search}<span class="ob-q-tx">Pick a coin to analyze…</span></button>
       <button class="ob-ico ob-snd" id="ob-snd" title="Alert sound: off">${IC.sndOff}</button>
       <div class="ob-sp"></div>
       <div class="ob-pulse" id="ob-pulse"></div>
@@ -1414,7 +1402,7 @@ function cablearOrden(host){
     od.clicCancelar(host,()=>_ordZonas,()=>{});
   }catch(_){} };
   if(_od){ wire(_od); return; }
-  import(new URL('../../assets/js/orden.js?v=142', import.meta.url).href).then(wire).catch(()=>{});
+  import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then(wire).catch(()=>{});
 }
 async function cargarChart(){ if(!mSeries||!mCoin)return;
   const sym=mCoin.symbol, tf=mTF;   // identidad de ESTA carga: si cambian moneda/TF durante el await, se descarta (no pinta velas de una selección vieja)

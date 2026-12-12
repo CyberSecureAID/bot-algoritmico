@@ -12,13 +12,13 @@
    detras). Los indicadores NO invaden el eje de precios (se recortan al area util). */
 
 import { PARES, TFS, pintarIcono } from '../../assets/js/niveles/config.js?v=1';
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const grupoNm = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' };
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 let LC = null;
@@ -821,20 +821,14 @@ function cambiarIdioma() {
 }
 
 /* ── Selector de moneda y temporalidad (EL MISMO que los demas servicios) ── */
+/* [UNIFICADO] Selector de monedas compartido de Análisis (el de Liquidity Pools). */
 function menuPares() {
-  if ($('cy-picker')) { $('cy-picker').remove(); return; }
-  const ancla = $('cy-sel'); const m = document.createElement('div'); m.id = 'cy-picker'; m.className = 'cy-pop';
-  const grupos = {}; PARES.forEach((p) => { (grupos[p.grupo || 'cripto'] = grupos[p.grupo || 'cripto'] || []).push(p); });
-  let html = `<div class="cy-cm-top"><input id="cy-cm-q" placeholder="${esc(t('filter'))}" autocomplete="off"></div><div class="cy-cm-list">`;
-  ['cripto', 'divisa', 'materia'].forEach((gr) => { if (!grupos[gr]) return; html += `<div class="cy-cm-cat">${grupoNm[gr]}</div>` + grupos[gr].map((p) => `<button class="cy-cm-it ${p.id === _par ? 'on' : ''}" data-id="${esc(p.id)}" data-b="${esc((p.id + ' ' + (p.n || '')).toLowerCase())}"><i class="cy-mini" data-cg="${esc(p.cg || '')}" data-ico="${esc(p.ico || '')}"></i><b>${esc(p.id)}</b><span>${esc(p.n || '')}</span></button>`).join(''); });
-  html += '</div>'; m.innerHTML = html; document.body.appendChild(m);
-  const r = ancla.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.left) + 'px';
-  ponerLogos(m);
-  m.querySelectorAll('.cy-cm-it').forEach((b) => b.onclick = () => { const id = b.dataset.id; m.remove(); if (id !== _par) { _par = id; const p = PARES.find((x) => x.id === id) || {}; const lg = $('cy-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; } $('cy-par').textContent = id; $('cy-nm').textContent = p.n || ''; ponerLogos(); cargarVelas(); } });
-  const q = m.querySelector('#cy-cm-q'); q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); m.querySelectorAll('.cy-cm-it').forEach((b) => b.style.display = (!v || b.dataset.b.includes(v)) ? '' : 'none'); });
-  setTimeout(() => q.focus(), 30);
-  const fuera = (ev) => { if (!m.contains(ev.target) && !ancla.contains(ev.target)) { m.remove(); document.removeEventListener('mousedown', fuera); } };
-  setTimeout(() => document.addEventListener('mousedown', fuera), 10);
+  abrirSelectorPares($('cy-sel'), { actual: _par, alSeleccionar: (id) => {
+    if (id === _par) return;
+    _par = id; const p = PARES.find((x) => x.id === id) || {};
+    const lg = $('cy-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; }
+    $('cy-par').textContent = id; $('cy-nm').textContent = p.n || ''; ponerLogos(); cargarVelas();
+  } });
 }
 function menuTf() {
   if ($('cy-tfmenu')) { $('cy-tfmenu').remove(); return; }

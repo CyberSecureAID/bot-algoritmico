@@ -840,11 +840,11 @@ async function arrancarWallet() {
 
 /* Carga perezosa del cableado on chain (no trae ethers hasta que de verdad se opera). */
 let _spC = null;
-async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v=12'); return _spC; }
+async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v=13'); return _spC; }
 
 /* ── Puente al KEEPER (Worker de Cloudflare) para TP/SL/limite automaticos ── */
 let _spK = null;
-async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=8'); return _spK; }
+async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=9'); return _spK; }
 /* Sin keeper (diciembre 2026): el TP y el SL son ALERTAS locales (suenan, notifican y marcan la
    posicion); el cierre lo firma el usuario. Aqui solo quedan lecturas on chain con throttle. */
 let _reconKT = 0;
@@ -1519,7 +1519,7 @@ function _colocarSpotReal({ precio, cant, vender, modo, lado }) {
 }
 async function abrirSetPosDemo(px, cx, cy) {
   try {
-    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=144', import.meta.url).href);
+    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=145', import.meta.url).href);
     const cfg = {
       canvas: $('sp-cv'),
       par: () => (S.par && (S.par.coin || S.par.id)) || '',
@@ -1998,13 +1998,22 @@ function montarBarraDemo() {
   try { NIV.seccion = 'demo'; S.barra = montarBarra(host); if (S.barra && S.barra._tools) S.barra._tools.classList.add('nv-oculta'); S.dibMontada = true; if (window.ResizeObserver && !S.cvObs) { S.cvObs = new ResizeObserver(() => sincronizarDib()); S.cvObs.observe($('sp-cv')); } sincronizarDib(); } catch (_) { S.barra = null; }
 }
 
+/* Operable on chain = tiene contrato verificado en BSC (tokens.js). BTC se opera como BTCB. */
+let _opSet = null;
+function _spotOperable(p) {
+  if (!_opSet) { _opSet = new Set(Object.values(MONEDAS).filter((x) => x.address !== undefined).map((x) => x.simbolo)); if (_opSet.has('BTCB')) _opSet.add('BTC'); }
+  return _opSet.has(p.id);
+}
 /* ── Menú de monedas ── */
 function menuMonedas() {
   cerrarPops();
   const anc = $('sp-coin'), r = anc.getBoundingClientRect();
   const m = document.createElement('div'); m.className = 'sp-pop'; m.id = 'sp-coinmenu';
   m.style.left = Math.max(8, r.left) + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  const lista = D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia');
+  // SOLO monedas operables on chain con liquidez en BSC (contrato en tokens.js: BTC como BTCB, ETH,
+  // BNB, SOL, XRP...). Las demas del catalogo son solo de analisis: aqui no se ofrecen, para que nadie
+  // compre algo que no pueda vender bien. (Spot ademas bloquea cualquier pool que se desvie > 5%.)
+  const lista = D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia' && _spotOperable(p));
   const esCT = (s) => /^0x[0-9a-fA-F]{40}$/.test(String(s || '').trim());
   const pintar = (q) => {
     const lst = m.querySelector('.sp-lst');

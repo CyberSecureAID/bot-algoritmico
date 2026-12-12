@@ -23,6 +23,7 @@
 
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=1';
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=6';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=8';
@@ -528,7 +529,7 @@ function dibujar() {
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel), sobre canvas propio
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('ss-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => G.Xc(i), Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.x1, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     try { N.seccion = 'superscalper'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
-    import('../../assets/js/orden.js?v=142').then((od) => {
+    import('../../assets/js/orden.js?v=143').then((od) => {
       od.conectar({ canvas: cv, precioEn: (y) => { if (!M._geo) return 0; const { pMin, pMax, y1 } = M._geo; return pMin + (pMax - pMin) * ((y1 - y) / y1); },
         precioActual: () => M.precio > 0 ? M.precio : (M.velas.length ? M.velas[M.velas.length - 1].c : 0), par: () => _par,
         simbolo: () => (PARES.find((p) => p.id === _par) || {}).s || '', repintar: () => dibujar() });
@@ -728,21 +729,14 @@ function engancharGestos(cv) {
 }
 
 /* ══════════════════ SELECTORES ══════════════════ */
-const grupoNm = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' };
+/* [UNIFICADO] Selector de monedas compartido de Análisis (el de Liquidity Pools). */
 function menuPares() {
-  if ($('ss-picker')) { $('ss-picker').remove(); return; }
-  const ancla = $('ss-sel'); const m = document.createElement('div'); m.id = 'ss-picker'; m.className = 'ss-pop';
-  const grupos = {}; PARES.forEach((p) => { (grupos[p.grupo || 'cripto'] = grupos[p.grupo || 'cripto'] || []).push(p); });
-  let html = '<div class="ss-cm-top"><input id="ss-cm-q" placeholder="Filter…" autocomplete="off"></div><div class="ss-cm-list">';
-  ['cripto', 'divisa', 'materia'].forEach((gr) => { if (!grupos[gr]) return; html += `<div class="ss-cm-cat">${grupoNm[gr]}</div>` + grupos[gr].map((p) => `<button class="ss-cm-it ${p.id === _par ? 'on' : ''}" data-id="${esc(p.id)}" data-b="${esc((p.id + ' ' + (p.n || '')).toLowerCase())}"><i class="ss-mini" data-cg="${esc(p.cg || '')}" data-ico="${esc(p.ico || '')}"></i><b>${esc(p.id)}</b><span>${esc(p.n || '')}</span></button>`).join(''); });
-  html += '</div>'; m.innerHTML = html; document.body.appendChild(m);
-  const r = ancla.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.left) + 'px';
-  ponerLogos(m);
-  m.querySelectorAll('.ss-cm-it').forEach((b) => b.onclick = () => { const id = b.dataset.id; m.remove(); if (id !== _par) { _par = id; const p = PARES.find((x) => x.id === id) || {}; const lg = $('ss-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; } $('ss-par').textContent = id; $('ss-nm').textContent = p.n || ''; ponerLogos(); cargarVelas(); } });
-  const q = m.querySelector('#ss-cm-q'); q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); m.querySelectorAll('.ss-cm-it').forEach((b) => b.style.display = (!v || b.dataset.b.includes(v)) ? '' : 'none'); });
-  setTimeout(() => q.focus(), 30);
-  const fuera = (ev) => { if (!m.contains(ev.target) && !ancla.contains(ev.target)) { m.remove(); document.removeEventListener('mousedown', fuera); } };
-  setTimeout(() => document.addEventListener('mousedown', fuera), 10);
+  abrirSelectorPares($('ss-sel'), { actual: _par, alSeleccionar: (id) => {
+    if (id === _par) return;
+    _par = id; const p = PARES.find((x) => x.id === id) || {};
+    const lg = $('ss-logo'); if (lg) { lg.dataset.cg = p.cg || ''; lg.dataset.ico = p.ico || ''; }
+    $('ss-par').textContent = id; $('ss-nm').textContent = p.n || ''; ponerLogos(); cargarVelas();
+  } });
 }
 function menuTf() {
   if ($('ss-tfmenu')) { $('ss-tfmenu').remove(); return; }

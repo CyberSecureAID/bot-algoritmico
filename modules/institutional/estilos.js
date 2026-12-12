@@ -77,9 +77,6 @@ const CSS = `
 .it-search input{width:100%; height:34px; border-radius:9px; border:1px solid var(--it-line-2); background:#0a0d12; color:var(--it-ink); padding:0 12px 0 32px; font-size:13px; font-family:var(--it-mono); outline:none}
 .it-search input:focus{border-color:var(--it-gold-soft)}
 .it-search svg{position:absolute; left:10px; top:9px; width:15px; height:15px; color:var(--it-dim)}
-.it-sug{position:absolute; top:40px; left:0; right:0; max-height:300px; overflow-y:auto; z-index:40; background:#0c1016; border:1px solid var(--it-line-2); border-radius:10px; padding:5px; box-shadow:0 18px 50px rgba(0,0,0,.6)}
-.it-sug button{display:flex; align-items:center; gap:10px; width:100%; padding:7px 9px; border:0; background:transparent; color:var(--it-ink); cursor:pointer; border-radius:7px; text-align:left; font-size:13px}
-.it-sug button:hover,.it-sug button.on{background:rgba(232,184,75,.12)}
 .it-sug b{font-family:var(--it-mono); min-width:50px; color:var(--it-gold)}
 .it-sug span{color:var(--it-dim); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .it-top-r{display:flex; align-items:center; gap:9px; margin-left:auto; flex:0 0 auto}

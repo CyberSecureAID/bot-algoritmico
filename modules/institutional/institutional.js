@@ -16,10 +16,11 @@
    redimensionan, se maximizan a pantalla completa, se cierran, y se restauran.
 */
 
-import { estilos } from './estilos.js?v=17';
+import { estilos } from './estilos.js?v=18';
 import * as D from './datos.js?v=6';
 import { leerVWAP } from './vwap-analista.js?v=5';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=1';   // monedas SVG para divisas (EUR €, GBP £)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
@@ -86,7 +87,6 @@ function fmtBig(v) {
 }
 const cls = (v) => v > 0 ? 'up' : v < 0 ? 'down' : 'dim';
 const $ = (sel, root) => (root || document).querySelector(sel);
-const grupoNm = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' };
 
 /* sig:true → el indicador emite señales long/short (marcas verdes/rojas). */
 const INDS = [
@@ -247,7 +247,7 @@ function plantilla() {
       <div class="it-px" id="it-top-px">—</div>
       <div class="it-pxhl"><span>H <b id="it-top-h" class="up">—</b></span><span>L <b id="it-top-l" class="down">—</b></span></div>
     </div>
-    <div class="it-search">${icoSearch}<input id="it-q" type="text" autocomplete="off" placeholder="Search symbol"><div class="it-sug" id="it-sug" style="display:none"></div></div>
+    <div class="it-search">${icoSearch}<input id="it-q" type="text" autocomplete="off" placeholder="Search symbol"></div>
     <div class="it-top-r">
       <button class="it-ico it-indbtn" id="it-ind" data-ind title="Indicators">I</button>
       <button class="it-ico" id="it-export" title="Export image">${expo}</button>
@@ -321,25 +321,12 @@ function cablearTop(ov) {
   const tfNm = (D.TFS.find((t) => t.id === S.tf) || {}).n || S.tf;
   $('#it-tf-btn', ov).childNodes[0].nodeValue = tfNm + ' ';
 
-  const inp = $('#it-q', ov), sug = $('#it-sug', ov);
-  let idx = -1, lista = [];
-  const pintar = () => {
-    const q = inp.value.trim().toLowerCase();
-    lista = !q ? [] : D.PARES.filter((p) => p.id.toLowerCase().includes(q) || (p.n || '').toLowerCase().includes(q)).slice(0, 8);
-    if (!lista.length) { sug.style.display = 'none'; return; }
-    sug.innerHTML = lista.map((p, i) => `<button data-i="${i}" class="${i === idx ? 'on' : ''}">${logoHTML('it-mini-lg', p)}<b>${esc(p.id)}</b><span>${esc(p.n || '')}</span></button>`).join('');
-    sug.style.display = '';
-    sug.querySelectorAll('button').forEach((b) => b.onclick = () => elegir(lista[+b.dataset.i]));
-  };
-  const elegir = (p) => { if (!p) return; sug.style.display = 'none'; inp.value = ''; idx = -1; setSimbolo(p); };
-  inp.addEventListener('input', () => { idx = -1; pintar(); });
-  inp.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { idx = Math.min(lista.length - 1, idx + 1); pintar(); e.preventDefault(); }
-    else if (e.key === 'ArrowUp') { idx = Math.max(0, idx - 1); pintar(); e.preventDefault(); }
-    else if (e.key === 'Enter') { elegir(lista[idx >= 0 ? idx : 0]); }
-    else if (e.key === 'Escape') { sug.style.display = 'none'; }
-  });
-  document.addEventListener('click', (e) => { const s = $('.it-search', ov); if (s && !s.contains(e.target)) sug.style.display = 'none'; });
+  /* [UNIFICADO] La caja "Search symbol" ya no tiene su propia lista de sugerencias: al tocarla se abre el
+     MISMO selector compartido de Análisis (el de Liquidity Pools), con su buscador. Una sola forma de elegir moneda. */
+  { const inp = $('#it-q', ov), caja = $('.it-search', ov);
+    if (inp) { inp.readOnly = true; inp.style.cursor = 'pointer'; inp.placeholder = 'Search symbol';
+      const abrir = (e) => { e.preventDefault(); e.stopPropagation(); inp.blur(); menuMonedasDesde(caja || inp); };
+      inp.addEventListener('mousedown', abrir); inp.addEventListener('focus', () => { try { inp.blur(); } catch (_) {} }); } }
 }
 
 function setSimbolo(par) {
@@ -362,32 +349,14 @@ function cierreFuera(m, ancla) {
   setTimeout(() => document.addEventListener('click', fn), 10);
 }
 
-function menuMonedas() {
-  if (document.getElementById('it-coinmenu')) { cerrarPopups(); return; }
+/* [UNIFICADO] Selector de monedas compartido de Análisis (el de Liquidity Pools). */
+function menuMonedasDesde(ancla) {
   cerrarPopups();
-  const ancla = document.getElementById('it-coin');
-  const m = document.createElement('div'); m.className = 'it-pop it-coinmenu'; m.id = 'it-coinmenu';
-  const grupos = {};
-  D.PARES.forEach((p) => { const g = p.grupo || 'cripto'; (grupos[g] = grupos[g] || []).push(p); });
-  let html = '<div class="it-cm-top"><input id="it-cm-q" placeholder="Filter…" autocomplete="off"></div><div class="it-cm-list" id="it-cm-list">';
-  ['cripto', 'divisa', 'materia'].forEach((g) => {
-    if (!grupos[g]) return;
-    html += `<div class="it-cm-cat">${grupoNm[g]}</div>`;
-    html += grupos[g].map((p) => `<button class="it-cm-it ${p.id === S.par.id ? 'on' : ''}" data-id="${esc(p.id)}" data-buscar="${esc((p.id + ' ' + (p.n || '')).toLowerCase())}">${logoHTML('it-mini-lg', p)}<b>${esc(p.id)}</b><span>${esc(p.n || '')}</span></button>`).join('');
-  });
-  html += '</div>';
-  m.innerHTML = html;
-  document.body.appendChild(m); posicionar(m, ancla);
-  m.querySelectorAll('.it-cm-it').forEach((b) => b.onclick = () => { const p = D.PARES.find((x) => x.id === b.dataset.id); cerrarPopups(); if (p) setSimbolo(p); });
-  const q = m.querySelector('#it-cm-q');
-  q.addEventListener('input', () => {
-    const v = q.value.trim().toLowerCase();
-    m.querySelectorAll('.it-cm-it').forEach((b) => b.style.display = (!v || b.dataset.buscar.includes(v)) ? '' : 'none');
-    m.querySelectorAll('.it-cm-cat').forEach((c) => { let n = c.nextElementSibling, hay = false; while (n && !n.classList.contains('it-cm-cat')) { if (n.style.display !== 'none') { hay = true; break; } n = n.nextElementSibling; } c.style.display = hay ? '' : 'none'; });
-  });
-  setTimeout(() => q.focus(), 30);
-  cierreFuera(m, ancla);
+  abrirSelectorPares(ancla, { actual: S.par && S.par.id, alSeleccionar: (id) => {
+    const p = D.PARES.find((x) => x.id === id); if (p) setSimbolo(p);
+  } });
 }
+function menuMonedas() { menuMonedasDesde(document.getElementById('it-coin')); }
 
 function menuTf() {
   if (document.getElementById('it-tfmenu')) { cerrarPopups(); return; }
@@ -1181,7 +1150,7 @@ function conectarOrdenesChart() {
   // pintarChart lo reintenta (antes un fallo puntual lo dejaba roto para siempre).
   if (cv.dataset.ordChart || cv.dataset.ordLoading) return;
   cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=142', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then((od) => {
     _od = od;
     od.conectar({
       canvas: cv,

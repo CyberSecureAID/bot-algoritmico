@@ -14,6 +14,7 @@
 
 import { estilos } from './estilos.js?v=13';
 import * as D from './datos.js?v=2';
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 import * as M from './motor.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=24';
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
@@ -1135,22 +1136,14 @@ function montarBarraDemo() {
 }
 
 /* ── Menú de monedas ── */
+/* [UNIFICADO] Selector de monedas compartido de Análisis (el de Liquidity Pools): mismas monedas,
+   incluidas Forex y oro (las velas salen de Binance igual que las cripto). */
 function menuMonedas() {
   cerrarPops();
-  const anc = $('td-coin'), r = anc.getBoundingClientRect();
-  const m = document.createElement('div'); m.className = 'td-pop'; m.id = 'td-coinmenu';
-  m.style.left = Math.max(8, r.left) + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  const lista = D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia');
-  const pintar = (q) => {
-    const f = !q ? lista : lista.filter((p) => (p.id + ' ' + (p.n || '')).toLowerCase().includes(q.toLowerCase()));
-    m.querySelector('.td-lst').innerHTML = f.slice(0, 60).map((p) => { const url = p.cg && S.logos[p.cg]; return `<button class="it ${p.id === S.par.id ? 'on' : ''}" data-id="${esc(p.id)}">${url ? `<i class="con" style="background-image:url(${esc(url)})"></i>` : `<i>${esc(p.id[0])}</i>`}<b>${esc(p.id)}</b><span>${esc(p.n || '')}</span></button>`; }).join('');
-    m.querySelectorAll('.it').forEach((b) => b.onclick = async () => { const p = D.PARES.find((x) => x.id === b.dataset.id); if (p) { S.par = p; cerrarPops(); await cargarDatos(); montarBarraDemo(); } });
-  };
-  m.innerHTML = `<input type="text" placeholder="Search symbol" id="td-cm-q"><div class="td-lst"></div>`;
-  document.body.appendChild(m); pintar('');
-  const inp = m.querySelector('#td-cm-q'); inp.oninput = () => pintar(inp.value.trim()); setTimeout(() => inp.focus(), 0);
-  m.onclick = (e) => e.stopPropagation();
-  setTimeout(() => document.addEventListener('mousedown', cierraPopFuera), 0);
+  abrirSelectorPares($('td-coin'), { actual: S.par && S.par.id, alSeleccionar: async (id) => {
+    const p = D.PARES.find((x) => x.id === id); if (!p || (S.par && p.id === S.par.id)) return;
+    S.par = p; await cargarDatos(); montarBarraDemo();
+  } });
 }
 function cierraPopFuera(e) { const ids = ['td-coinmenu']; const anc = ['td-coin']; const hit = ids.some((id) => { const m = $(id); return m && m.contains(e.target); }) || anc.some((id) => { const a = $(id); return a && a.contains(e.target); }); if (!hit) cerrarPops(); }
 function cerrarPops() { ['td-coinmenu'].forEach((id) => { const m = $(id); if (m) m.remove(); }); document.removeEventListener('mousedown', cierraPopFuera); }

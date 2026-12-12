@@ -919,14 +919,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=133');
+        const mu = await import('./muros.js?v=134');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=131');
+        const sl = await import('./niveles.js?v=132');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1354,7 +1354,7 @@ function dibujar() {
   /* Órdenes desde el gráfico: clic derecho o toque largo. */
   if (!cv.dataset.ordenOk) {
     cv.dataset.ordenOk = '1';
-    import('./orden.js?v=141').then((od) => {
+    import('./orden.js?v=142').then((od) => {
       od.conectar({
         canvas: cv,
         cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return sobreTachuela(lx, ly) ? 'pointer' : (lx > cv.clientWidth - 56) ? 'ns-resize' : (ly > cv.clientHeight - 24 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)
@@ -2540,7 +2540,7 @@ function montarFiltroLq() {
   if (bus) bus.oninput = aplicarBusqueda;      // reemplaza la búsqueda plana de abrirMenu
   const aplicarFiltro = async () => {
     if (!_operables) {
-      try { const tk = await import('./tokens.js?v=125'); _operables = new Set(Object.values(tk.MONEDAS).map((x) => x.simbolo)); }
+      try { const tk = await import('./tokens.js?v=125'); _operables = new Set(Object.values(tk.MONEDAS).map((x) => x.simbolo)); if (_operables.has('BTCB')) _operables.add('BTC'); }
       catch (_) { _operables = new Set(); }
     }
     m.querySelectorAll('[data-val]').forEach((x) => x.classList.toggle('no-operable', !_operables.has(x.dataset.val)));

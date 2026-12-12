@@ -134,7 +134,7 @@ async function _feeAperturaWei(ethers, prov) {
    contra el precio REAL del gráfico (refPrice). Si se alejan demasiado, el pool está ilíquido
    o manipulado y la operación te clavaría (como pasó con ZKC): se BLOQUEA. La anti slippage
    normal no basta porque mide contra el propio pool podrido. */
-const DESV_MAX = 0.15;   // 15%: las monedas líquidas quedan < 1%; un pool podrido se dispara.
+const DESV_MAX = 0.05;   // 5%: las monedas líquidas quedan < 1%; un pool fino o podrido se dispara. Antes 15%, que dejaba pasar perdidas de hasta 30% ida y vuelta (caso real: $9 que volvieron como $4).
 function _guardPrecio(ethers, r, usdtWei, refPrice, coinDec) {
   if (!(refPrice > 0) || !r) return;
   const coinOut = Number(ethers.formatUnits(r.out, coinDec)); if (!(coinOut > 0)) return;
@@ -315,7 +315,7 @@ async function _decimalsToken(ethers, prov, addr) {
    mucho mas (short) que el mercado, NO se cierra en silencio: se lanza POOL_MALO_SALIDA para que
    el front AVISE y deje decidir. Con forzar=true (el usuario confirmo) se salta, para NUNCA
    atrapar a quien de verdad necesita salir aunque la moneda se haya desplomado. */
-const TOL_SALIDA = 0.12;   // 12% peor que el mercado dispara el aviso
+const TOL_SALIDA = 0.05;   // 5% peor que el mercado dispara el aviso (antes 12%)
 function _guardSalida(ethers, esShort, r, p, refPrice, coinDec, forzar) {
   if (forzar || !(refPrice > 0) || !r) return;
   if (!esShort) {

@@ -17,10 +17,11 @@ import { crearRender } from './render.js?v=10';
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=1';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */
-try { import(new URL('../../assets/js/orden.js?v=142', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
+try { import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
 
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const LOGO_ALT = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
@@ -447,20 +448,12 @@ function pintarLogo(el, p) {
 function cerrarPops() { document.querySelectorAll('.fp-menu').forEach((m) => m.remove()); }
 function posPop(m, ancla) { const r = ancla.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(window.innerWidth - 270, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px'; }
 
+/* [UNIFICADO] Selector de monedas compartido de Análisis (el de Liquidity Pools). */
 function menuCoin(ancla) {
   cerrarPops();
-  const m = document.createElement('div'); m.className = 'fp-menu fp-coinmenu';
-  const li = (p) => {
-    const u = p.cg && S.logos[p.cg];
-    const svg = !u ? ICONOS[p.ico || ''] : null;
-    const inner = u ? '' : (svg || esc((p.ico || p.id || '?')[0]));
-    return `<button class="fp-mi ${p.id === S.par.id ? 'on' : ''}" data-id="${esc(p.id)}" data-b="${esc((p.id + ' ' + (p.n || '')).toLowerCase())}"><i class="fp-mi-lg ${u ? 'con' : ''} ${svg ? 'con-svg' : ''}" style="${u ? `background-image:url(${u})` : ''}">${inner}</i><b>${esc(p.id)}</b><span>${esc(p.n || '')}</span></button>`;
-  };
-  m.innerHTML = `<input class="fp-mbuscar" id="fp-mbuscar" placeholder="Search symbol" autocomplete="off"><div class="fp-mlista" id="fp-mlista">${PARES.map(li).join('')}</div>`;
-  document.body.appendChild(m); posPop(m, ancla);
-  const q = $('fp-mbuscar'); if (q) { q.focus(); q.oninput = () => { const t = q.value.toLowerCase().trim(); m.querySelectorAll('.fp-mi').forEach((b) => b.style.display = !t || b.dataset.b.includes(t) ? '' : 'none'); }; }
-  m.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => { const p = PARES.find((x) => x.id === b.dataset.id); if (p) { S.par = p; pintarCoin(); cerrarPops(); cargar(); } });
-  setTimeout(() => document.addEventListener('click', cerrarAlClic), 0);
+  abrirSelectorPares(ancla, { actual: S.par && S.par.id, alSeleccionar: (id) => {
+    const p = PARES.find((x) => x.id === id); if (p) { S.par = p; pintarCoin(); cargar(); }
+  } });
 }
 function menuTF(ancla) {
   cerrarPops();
