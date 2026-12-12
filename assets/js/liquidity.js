@@ -919,14 +919,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=130');
+        const mu = await import('./muros.js?v=131');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=128');
+        const sl = await import('./niveles.js?v=129');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1354,10 +1354,10 @@ function dibujar() {
   /* Órdenes desde el gráfico: clic derecho o toque largo. */
   if (!cv.dataset.ordenOk) {
     cv.dataset.ordenOk = '1';
-    import('./orden.js?v=138').then((od) => {
+    import('./orden.js?v=139').then((od) => {
       od.conectar({
         canvas: cv,
-        cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return (lx > cv.clientWidth - 56) ? 'ns-resize' : (ly > cv.clientHeight - 24 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)
+        cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return sobreTachuela(lx, ly) ? 'pointer' : (lx > cv.clientWidth - 56) ? 'ns-resize' : (ly > cv.clientHeight - 24 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)
         precioEn: (yy) => {
           if (!V._geo) return 0;
           const { pMin, pMax, y1: h } = V._geo;
@@ -2275,7 +2275,7 @@ function engancharGestos(cv) {
   cv.addEventListener('mousemove', (e) => {
     const r = cv.getBoundingClientRect();
     const nx = Math.round(e.clientX - r.left), ny = Math.round(e.clientY - r.top);
-    if (!V.arrastrando && !V.herramienta) cv.style.cursor = (nx > cv.clientWidth - 56) ? 'ns-resize' : ((ny > cv.clientHeight - 24) ? 'ew-resize' : 'crosshair');   // precio → ↕ · fechas → ↔ · grafico → cruz
+    if (!V.arrastrando && !V.herramienta) cv.style.cursor = sobreTachuela(nx, ny) ? 'pointer' : (nx > cv.clientWidth - 56) ? 'ns-resize' : ((ny > cv.clientHeight - 24) ? 'ew-resize' : 'crosshair');   // etiqueta → manita · precio → ↕ · fechas → ↔ · grafico → cruz
     if (nx === V.cruzX && ny === V.cruzY) return;
     V.cruzX = nx; V.cruzY = ny;
     dibujarCruzLQ();   // SOLO la cruz (capa ligera lq-cross). El mapa NO depende del cursor, asi que no se repinta al mover: repintarlo en cada mousemove (lo que habia antes) saturaba el hilo y hacia que la cruceta fuera con lag.
@@ -2755,6 +2755,14 @@ function animarTarjeta() {
     if (V.tachAbierta == null || !document.getElementById('lq-cv')) { clearInterval(_tachAnim); _tachAnim = null; return; }
     lqDibujarVivo();
   }, 90);
+}
+/* ¿El punto esta sobre una etiqueta de liquidez (tachuela) o sobre la X de la tarjeta abierta?
+   Para que el cursor se vuelva manita y el usuario sepa que ahi se puede tocar. */
+function sobreTachuela(px, py) {
+  const dentro = (b) => b && px >= b.x - 4 && px <= b.x + b.w + 4 && py >= b.y - 4 && py <= b.y + b.h + 4;
+  if (dentro(V.tachCerrar)) return true;
+  for (const b of (V.tachuelas || [])) if (dentro(b)) return true;
+  return false;
 }
 function clicTachuela(px, py) {
   const dentro = (b) => b && px >= b.x - 4 && px <= b.x + b.w + 4 && py >= b.y - 4 && py <= b.y + b.h + 4;

@@ -50,7 +50,7 @@ async function leerSaldoTotal() {
     const wallet = await import('./wallet.js?v=128');
     const cuenta = wallet.cuentaActual && wallet.cuentaActual();
     if (!cuenta) return null;                        // sin wallet → se esconde
-    const gb = await import('./gridbot.js?v=129');
+    const gb = await import('./gridbot.js?v=130');
     if (!gb.balanceToken || !gb.fmt) return null;
 
     let total = 0;

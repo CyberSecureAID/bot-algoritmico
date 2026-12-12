@@ -196,17 +196,17 @@ async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'pools')       await (await import(base + 'liquidity.js?v=180')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=165')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=149')).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=66', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=48', import.meta.url).href)).abrirReaction();
+    if (abre === 'pools')       await (await import(base + 'liquidity.js?v=181')).abrirPools();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=166')).abrirMuros();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=150')).abrirNiveles();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=67', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=49', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=40', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=55', import.meta.url).href)).abrirMulti();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=56', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=18', import.meta.url).href)).abrirCycles();
-    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=19', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=48', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=41', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=20', import.meta.url).href)).abrirFootprint();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=49', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=42', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=116', import.meta.url).href)).abrirCatalyst();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }

@@ -760,7 +760,11 @@ export async function construirConfigCashOut(p) {
   };
 }
 
+/* RETIRO DE BOTS (diciembre 2026): ya no se crean bots nuevos desde ninguna interfaz (seccion Bots,
+   app antigua, movil, "set position" de las herramientas). Cerrar, retirar gas e historial siguen. */
+export const BOTS_RETIRADOS = true;
 export async function crearRejilla(config) {
+  if (BOTS_RETIRADOS) { const e = new Error('Los bots se han retirado de DecFreedom: ya no se pueden crear bots nuevos. Puedes cerrar los que tengas y retirar tu gas. / Bots have been retired from DecFreedom: new bots can no longer be created. You can close the ones you have and withdraw your gas.'); e.code = 'BOTS_RETIRADOS'; throw e; }
   const c = {
     base: config.base, quote: config.quote,
     ordenQuote: config.ordenQuote, ordenBase: config.ordenBase,

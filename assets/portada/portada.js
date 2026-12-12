@@ -116,14 +116,14 @@ const PUERTAS = {
      su motor: por eso cualquier cambio en los bots rompia el swap. Ahora se navega. */
   swap: () => { location.href = '/modules/swap/swap'; },
   market:  async () => (await import(J + 'market.js?v=126')).abrirMarket(),
-  liq:     async () => (await import(J + 'liquidity.js?v=148')).abrirLiquidity(),
-  pools:   async () => (await import(J + 'liquidity.js?v=148')).abrirPools(),
-  heat:    async () => (await import(J + 'muros.js?v=140')).abrirMuros(),
-  levels:  async () => (await import(J + 'niveles.js?v=129')).abrirNiveles(),
-  tools:   async (tid) => (await import(J + 'tools.js?v=129')).abrirTools(tid),
+  liq:     async () => (await import(J + 'liquidity.js?v=149')).abrirLiquidity(),
+  pools:   async () => (await import(J + 'liquidity.js?v=149')).abrirPools(),
+  heat:    async () => (await import(J + 'muros.js?v=141')).abrirMuros(),
+  levels:  async () => (await import(J + 'niveles.js?v=130')).abrirNiveles(),
+  tools:   async (tid) => (await import(J + 'tools.js?v=130')).abrirTools(tid),
   academy: async () => { location.href = '/modules/academy/academy'; },
   aportar: async () => (await import(J + 'aportar.js?v=15')).abrirAportar(),
-  perfil:  async () => (await import(J + 'perfil.js?v=130')).abrirPerfil(),
+  perfil:  async () => (await import(J + 'perfil.js?v=131')).abrirPerfil(),
   analisis: async () => {
     const w = await wallet();
     const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=126');

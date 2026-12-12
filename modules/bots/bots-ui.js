@@ -6,7 +6,7 @@
  */
 
 import * as gb from './motor.js';
-import { t } from './idioma.js';
+import { t, idiomaActual } from './idioma.js';
 import * as wallet from './wallet.js';
 import { MONEDAS, LISTA_TODAS } from './tokens.js';
 import * as tutorial from './tutorial.js';
@@ -712,6 +712,49 @@ function wireFaq() {
 /* ================================================================== */
 /* Render                                                              */
 /* ================================================================== */
+/* ══════════ MODO RETIRO (diciembre 2026) ══════════
+   La seccion Bots se retira de la plataforma (decision del owner: la ejecucion dependia del keeper en
+   Cloudflare y no era fiable). Durante la ventana de retiro NO se pueden crear bots nuevos, pero todo lo
+   demas sigue: ver los bots, CERRARLOS y RETIRAR el gas. Se oculta por CSS la tarjeta de creacion (sin
+   quitar sus elementos del DOM, para no romper el cableado existente) y se muestra el aviso. */
+const RETIRO = true;
+const RETIRO_HASTA = '2027-01-12';   // fin de la ventana (30 dias desde el 12-12-2026)
+function avisoRetiroHTML() {
+  const es = (idiomaActual() || 'es') !== 'en';
+  const f = new Date(RETIRO_HASTA + 'T00:00:00');
+  const fecha = f.toLocaleDateString(es ? 'es-ES' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `<div class="retiro-box" role="alert">
+    <div class="retiro-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+    <div class="retiro-tx">
+      <b>${es ? 'Los bots se retiran de DecFreedom' : 'Bots are being retired from DecFreedom'}</b>
+      <p>${es
+        ? `Ya no se pueden crear bots nuevos. Tus bots abiertos siguen siendo tuyos, en tu wallet: puedes <b>cerrarlos</b> y <b>retirar tu gas</b> desde esta página hasta el <b>${fecha}</b>. Después de esa fecha la página desaparece, pero el contrato sigue en la cadena y tus fondos nunca dejan de ser tuyos.`
+        : `New bots can no longer be created. Your open bots remain yours, in your wallet: you can <b>close them</b> and <b>withdraw your gas</b> from this page until <b>${fecha}</b>. After that date this page goes away, but the contract stays on chain and your funds never stop being yours.`}</p>
+      <p class="retiro-sub">${es ? 'Para operar usa Spot (a mercado, long y short) y las herramientas de Análisis.' : 'To trade, use Spot (market orders, long and short) and the Analysis tools.'}</p>
+    </div>
+  </div>`;
+}
+function aplicarModoRetiro(host) {
+  if (!RETIRO || !host) return;
+  host.classList.add('retiro');
+  if (!document.getElementById('retiro-css')) {
+    const st = document.createElement('style'); st.id = 'retiro-css';
+    st.textContent = `
+      #colmena-app.retiro .cols > .card:first-child{display:none !important}
+      #colmena-app.retiro #c-chart,#colmena-app.retiro .prev,#colmena-app.retiro #c-asesor,#colmena-app.retiro #c-hint,#colmena-app.retiro #c-acum-side,#colmena-app.retiro #c-cash-side,#colmena-app.retiro #c-dca-side,#colmena-app.retiro #c-cash-price{display:none !important}
+      #colmena-app.retiro .cols{grid-template-columns:1fr;max-width:560px;margin:0 auto}
+      #colmena-app .retiro-box{display:flex;gap:14px;align-items:flex-start;margin:0 0 18px;padding:16px 18px;border-radius:14px;border:1px solid rgba(232,184,75,.55);background:linear-gradient(180deg,rgba(232,184,75,.12),rgba(232,184,75,.05));color:var(--ink,#eaecef)}
+      #colmena-app .retiro-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(232,184,75,.16);color:var(--gold,#E8B84B)}
+      #colmena-app .retiro-tx b{color:var(--gold,#E8B84B)}
+      #colmena-app .retiro-tx > b{display:block;font-size:16px;margin-bottom:6px}
+      #colmena-app .retiro-tx p{margin:0 0 6px;font-size:13.5px;line-height:1.5;color:var(--ink-2,#c4ccd4)}
+      #colmena-app .retiro-tx .retiro-sub{color:var(--ink-3,#8a94a0);font-size:12.5px}`;
+    document.head.appendChild(st);
+  }
+  const wrap = host.querySelector('.wrap'); const cols = host.querySelector('.cols');
+  if (wrap && !wrap.querySelector('.retiro-box')) { const d = document.createElement('div'); d.innerHTML = avisoRetiroHTML(); wrap.insertBefore(d.firstElementChild, cols || wrap.firstChild); }
+}
+
 function render() {
   const host = $(APP); if (!host) return;
   inyectarEstilo(tipoNum);
@@ -721,11 +764,12 @@ function render() {
     host.innerHTML = headerHTML() + `<div class="wrap">
       <div class="conectar-box">
         <h2>DecFreedom</h2>
-        <p>Bots que compran barato y venden caro por ti, en tu propia wallet. Sin custodia y sin KYC.</p>
+        <p>${RETIRO ? ((idiomaActual() || 'es') === 'en' ? 'Connect your wallet to see, close and withdraw your bots.' : 'Conecta tu wallet para ver, cerrar y retirar tus bots.') : 'Bots que compran barato y venden caro por ti, en tu propia wallet. Sin custodia y sin KYC.'}</p>
         <button class="btn btn-oro" id="c-conectar2">Conectar wallet</button>
         <div id="c-hero-msg" style="margin-top:12px"></div>
       </div>
       ${footerHTML()}</div>`;
+    aplicarModoRetiro(host);
     wireHeader(); wireFaq();
     if ($('c-conectar2')) $('c-conectar2').onclick = conectarWallet;
     return;
@@ -954,6 +998,7 @@ function render() {
     ${footerHTML()}
   </div>`;
 
+  aplicarModoRetiro(host);
   wireHeader(); wireFaq();
   if ($('f-base-btn')) $('f-base-btn').onclick = () => abrirCoinModal('base');
   if ($('f-quote-btn')) $('f-quote-btn').onclick = () => abrirCoinModal('quote');

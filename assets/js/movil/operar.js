@@ -209,7 +209,7 @@ async function pintarPanel(t) {
     // 2) Órdenes de gridbot (1 nivel) que ya tuvieras: se siguen mostrando hasta que se llenen/cancelen.
     let ordenes = [];
     try {
-      const o = await import('../orden.js?v=126');
+      const o = await import('../orden.js?v=127');
       const w = await import('../wallet.js?v=129');
       const cuenta = w.cuentaActual && w.cuentaActual();
       if (o.sincronizarOrdenes && cuenta) await o.sincronizarOrdenes(cuenta);
@@ -359,7 +359,7 @@ async function cancelarOrden(o, el) {
   if (!o) return;
   if (el) el.innerHTML = `<div class="op-loading"><span class="op-spin"></span>Cancelling the order…</div>`;
   try {
-    const gb = await import('../gridbot.js?v=125');
+    const gb = await import('../gridbot.js?v=126');
     const w = await import('../wallet.js?v=129');
     const cuenta = w.cuentaActual && w.cuentaActual();
     if (cuenta && o.base && o.quote && o.botId != null && gb.claveBot && gb.cancelarRejillaK) {
@@ -367,7 +367,7 @@ async function cancelarOrden(o, el) {
       await gb.cancelarRejillaK(clave);         // cancela el bot on-chain (libera cupo)
     }
   } catch (_) {}
-  try { const ordn = await import('../orden.js?v=126'); if (ordn.cancelar) ordn.cancelar(o.id); } catch (_) {}
+  try { const ordn = await import('../orden.js?v=127'); if (ordn.cancelar) ordn.cancelar(o.id); } catch (_) {}
   pintarPanel('ord');
 }
 
@@ -504,7 +504,7 @@ async function cargarPrecio() {
 async function operar(lado) {
   // ¿Se puede comerciar esta moneda en la plataforma?
   let ok = true;
-  try { const o = await import('../orden.js?v=126'); if (o.sePuedeOperar) ok = await o.sePuedeOperar(_par.id); } catch (_) {}
+  try { const o = await import('../orden.js?v=127'); if (o.sePuedeOperar) ok = await o.sePuedeOperar(_par.id); } catch (_) {}
   if (!ok) { mensaje('Solo para análisis', `${_par.id} is available to analyze on the charts, but cannot be traded on the platform.`); return; }
   // Al vender, ¿tiene saldo de esa moneda?
   if (lado === 'sell') {
@@ -743,7 +743,7 @@ export async function abrirHistorialMovil() {
   const body = d.querySelector('#mh-body');
   let gb, cuenta;
   try {
-    gb = await import('../gridbot.js?v=125');
+    gb = await import('../gridbot.js?v=126');
     const w = await import('../wallet.js?v=129');
     cuenta = w.cuentaActual && w.cuentaActual();
   } catch (_) {}

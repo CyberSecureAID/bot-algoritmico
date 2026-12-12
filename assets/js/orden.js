@@ -540,7 +540,7 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
   let _bal = null;   // saldos crudos, para recomputar el poder cuando cambia el precio
   async function leerPoder() {
     const tk = await import('./tokens.js?v=125');
-    const gb = await import('./gridbot.js?v=125');
+    const gb = await import('./gridbot.js?v=126');
     const w = await import('./wallet.js?v=125');
     let cuenta = (w.cuentaActual && w.cuentaActual()) || null;
     if (!cuenta && window.ethereum) { try { const cs = await window.ethereum.request({ method: 'eth_accounts' }); if (cs && cs.length) cuenta = cs[0]; } catch (_) {} }
@@ -795,7 +795,7 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
    lo que ya está desplegado.
    ══════════════════════════════════════════════════════════════ */
 async function ponerOrdenReal({ cfg, precio, cant, vender, sl, alPaso }) {
-  const gb = await import('./gridbot.js?v=125');
+  const gb = await import('./gridbot.js?v=126');
   const tk = await import('./tokens.js?v=125');
   const w  = await import('./wallet.js?v=125');
 
@@ -1023,7 +1023,7 @@ let _vigila = null;
 export async function sincronizarOrdenes(cuenta) {
   const ords = leerOrdenesGuardadas();
   if (!cuenta || !ords.length) return [];
-  let gb; try { gb = await import('./gridbot.js?v=125'); } catch (_) { return []; }
+  let gb; try { gb = await import('./gridbot.js?v=126'); } catch (_) { return []; }
   const hechas = [];
   for (const o of ords) {
     if (!(o && o.base && o.quote && o.botId != null)) continue;
@@ -1578,7 +1578,7 @@ export function pedirCancelar(orden, alCancelar) {
     si.disabled = true;
     si.textContent = T('Firma en tu wallet…');
     try {
-      const gb = await import('./gridbot.js?v=125');
+      const gb = await import('./gridbot.js?v=126');
       const w = await import('./wallet.js?v=125');
       const cuenta = (w.cuentaActual && w.cuentaActual()) || null;
       if (!cuenta) throw new Error(T('Conecta tu wallet.'));

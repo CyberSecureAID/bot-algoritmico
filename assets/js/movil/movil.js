@@ -5,12 +5,12 @@
    · Las secciones reales abren por ENCIMA del contenido de la cáscara */
 
 import * as wallet from '../wallet.js?v=129';
-import * as gb from '../gridbot.js?v=130';
+import * as gb from '../gridbot.js?v=131';
 import { inyectarMovil } from './estilos.js?v=31';
 import { IC } from './iconos.js?v=20';
 import { pintarInicio } from './inicio.js?v=54';
 import { pintarMercados } from './markets.js?v=52';
-import { pintarOperar, prepararOperar, restaurarBotCard } from './operar.js?v=58';
+import { pintarOperar, prepararOperar, restaurarBotCard } from './operar.js?v=59';
 import { pintarActivos } from './activos.js?v=54';
 import { abrirMenu } from './menu.js?v=25';
 import { abrirBuscar } from './buscar.js?v=21';
@@ -86,12 +86,12 @@ async function abrir(clave, arg) {
       case 'buy':       await abrirMarketTab('mk-t5'); break;
       case 'sell':      await abrirMarketTab('mk-t2'); break;
       case 'fondos':    abrirMetamaskBuy(); break;
-      case 'perfil':    { const m = await import('../perfil.js?v=132'); m.abrirPerfil && m.abrirPerfil(); if (_movil()) uidEnPerfil(); break; }
-      case 'tools':     { inyectarFixTools(); const m = await import('../tools.js?v=126'); m.abrirTools && m.abrirTools(); break; }
+      case 'perfil':    { const m = await import('../perfil.js?v=133'); m.abrirPerfil && m.abrirPerfil(); if (_movil()) uidEnPerfil(); break; }
+      case 'tools':     { inyectarFixTools(); const m = await import('../tools.js?v=127'); m.abrirTools && m.abrirTools(); break; }
       case 'academy':   { location.href = '/modules/academy/academy'; break; }   // modulo nuevo con pagina propia
-      case 'niveles':   { inyectarFixGrafica(); const m = await import('../niveles.js?v=128'); m.abrirNiveles && m.abrirNiveles(); break; }
-      case 'muros':     { inyectarFixGrafica(); const m = await import('../muros.js?v=128'); m.abrirMuros && m.abrirMuros(); break; }
-      case 'liquidity': { inyectarFixGrafica(); const m = await import('../liquidity.js?v=139'); m.abrirLiquidity && m.abrirLiquidity(); break; }
+      case 'niveles':   { inyectarFixGrafica(); const m = await import('../niveles.js?v=129'); m.abrirNiveles && m.abrirNiveles(); break; }
+      case 'muros':     { inyectarFixGrafica(); const m = await import('../muros.js?v=129'); m.abrirMuros && m.abrirMuros(); break; }
+      case 'liquidity': { inyectarFixGrafica(); const m = await import('../liquidity.js?v=140'); m.abrirLiquidity && m.abrirLiquidity(); break; }
       case 'shield':    { location.href = '/modules/shield/shield'; break; }   // modulo sellado con pagina propia
       case 'spot':      { location.href = '/modules/spot/spot'; break; }   // Spot: pagina propia, responsive (antes no estaba en movil)
       case 'bots':      { location.href = '/modules/bots/bots'; break; }
@@ -113,10 +113,10 @@ async function abrirGrafica(g, par) {
   const id = par && (par.id || par);
   inyectarFixGrafica();
   try {
-    if (g === 'grafica') { const m = await import('../tools.js?v=126'); m.abrirGraficaLimpia && m.abrirGraficaLimpia(id); inyectarFixTools(); }
-    else if (g === 'niveles') { const m = await import('../niveles.js?v=128'); m.abrirNiveles && m.abrirNiveles(id); montarTfMovil(); }
-    else if (g === 'muros') { const m = await import('../muros.js?v=128'); m.abrirMuros && m.abrirMuros(id); }
-    else if (g === 'liquidity') { const m = await import('../liquidity.js?v=139'); m.abrirLiquidity && m.abrirLiquidity(id); }
+    if (g === 'grafica') { const m = await import('../tools.js?v=127'); m.abrirGraficaLimpia && m.abrirGraficaLimpia(id); inyectarFixTools(); }
+    else if (g === 'niveles') { const m = await import('../niveles.js?v=129'); m.abrirNiveles && m.abrirNiveles(id); montarTfMovil(); }
+    else if (g === 'muros') { const m = await import('../muros.js?v=129'); m.abrirMuros && m.abrirMuros(id); }
+    else if (g === 'liquidity') { const m = await import('../liquidity.js?v=140'); m.abrirLiquidity && m.abrirLiquidity(id); }
     else { await abrir(g); }
   } catch (_) { await abrir(g === 'niveles' ? 'niveles' : g); }
 }
@@ -195,7 +195,7 @@ function inyectarFixMarket() {
 }
 async function abrirToolDirecto(id) {
   inyectarFixTools();
-  const m = await import('../tools.js?v=126');
+  const m = await import('../tools.js?v=127');
   if (m.abrirTools) m.abrirTools();
   const tl = $('tl-overlay'); if (tl) tl.style.visibility = 'hidden';   // sin flash de Tools
   setTimeout(() => {
@@ -676,7 +676,7 @@ async function irA(tab) {
     // al instante; y si por caché llegara una versión sin el export, m.precargar
     // sería undefined y NO rompe nada.
     setTimeout(() => {
-      import('./operar.js?v=58').then((m) => { try { m.precargarOperar && m.precargarOperar(); } catch (_) {} }).catch(() => {});
+      import('./operar.js?v=59').then((m) => { try { m.precargarOperar && m.precargarOperar(); } catch (_) {} }).catch(() => {});
     }, 1200);
     return; }
   if (tab === 'markets') { pintarMercados(host, api()); return; }

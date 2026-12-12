@@ -94,7 +94,7 @@ const IC = {
 export async function abrirSpot() {
   estilos();
   const prev = $('sp-overlay'); if (prev) prev.remove();
-  S.par = (D.PARES.find((p) => p.id === 'BTC') || D.PARES[0]);
+  S.par = (D.PARES.find((p) => p.id === 'BTC') || D.PARES[0]); cargarAlertas();
   const ov = document.createElement('div'); ov.id = 'sp-overlay';
   ov.innerHTML = plantilla();
   document.body.appendChild(ov);
@@ -303,7 +303,7 @@ async function seleccionarMoneda(coinId) {
   const p = parDeMoneda(coinId);
   if (!p) { toast('No chart available for this coin yet.', 'bad'); return; }
   if (S.par && p.id === S.par.id && (p.addr || '') === (S.par.addr || '')) { cerrarPops(); return; }
-  S.par = p; S._posAuto = null;
+  S.par = p; S._posAuto = null; cargarAlertas();
   cerrarPops();
   await cargarDatos();
 }
@@ -318,7 +318,7 @@ async function cargarContrato(addr) {
   let info = null; try { info = await D.resolverToken(addr); } catch (_) {}
   if (!info || !info.address) { if (spin) spin.style.display = 'none'; toast('Token not found or without a pool to chart.', 'bad'); return; }
   S.par = { id: info.address, coin: info.address, s: null, addr: info.address, fuente: 'dex', n: info.nombre, cg: null, simbolo: info.simbolo, disp: (info.simbolo || 'Token') + '/USD' };
-  S._posAuto = null;
+  S._posAuto = null; cargarAlertas();
   await cargarDatos();
 }
 /* Menú para elegir con qué pagas la operación: USDT o BNB. Vale para long y short. */
@@ -1467,7 +1467,7 @@ function wireDrag() {
     if (h.entryX) { S.limitPx = 0; const li = $('sp-limit'); if (li) li.value = ''; dibujarLimit(); renderEntry(); fx.style.pointerEvents = 'none'; return; }
     if (h.cerrarPos) { cerrarPosicion(h.cerrarPos); fx.style.pointerEvents = 'none'; return; }
     if (h.quitarTPSL) { const p = M.posiciones().find((x) => x.id === h.quitarTPSL); if (p) { M.setTPSL(p.id, h.cual === 'tp' ? 0 : (p.tp || 0), h.cual === 'sl' ? 0 : (p.sl || 0)); toast(`${h.cual.toUpperCase()} removed.`, 'ok'); renderPos(); _armarKeeper(p.id); } fx.style.pointerEvents = 'none'; return; }
-    if (h.alertaX) { S.alertas = (S.alertas || []).filter((a) => a.id !== h.alertaX); toast('Alert removed.', 'ok'); fx.style.pointerEvents = 'none'; return; }
+    if (h.alertaX) { S.alertas = (S.alertas || []).filter((a) => a.id !== h.alertaX); guardarAlertas(); toast('Alert removed.', 'ok'); fx.style.pointerEvents = 'none'; return; }
     if (h.entryLine) { S.drag = { entryLine: true }; fx.style.cursor = 'grabbing'; return; }
     const p = M.posiciones().find((x) => x.id === h.id); if (!p) return;
     if (h.creating) {
@@ -1517,14 +1517,26 @@ function snd(tipo) {
   } catch (_) {}
 }
 
-/* ── Alertas de precio (menú con clic derecho sobre la gráfica) ── */
+/* ── Alertas de precio (menú con clic derecho sobre la gráfica) ──
+   Persisten en localStorage por moneda (sp-alertas-v1): son el sustituto de la orden limite y no
+   pueden perderse al recargar o cambiar de moneda. */
+const AL_KEY = 'sp-alertas-v1';
+function _alTodas() { try { const j = JSON.parse(localStorage.getItem(AL_KEY) || '{}'); return (j && typeof j === 'object') ? j : {}; } catch (_) { return {}; } }
+function guardarAlertas() {
+  if (!S.par) return;
+  try { const t = _alTodas(); if (S.alertas && S.alertas.length) t[S.par.id] = S.alertas; else delete t[S.par.id]; localStorage.setItem(AL_KEY, JSON.stringify(t)); } catch (_) {}
+}
+function cargarAlertas() {
+  if (!S.par) { S.alertas = []; return; }
+  const l = _alTodas()[S.par.id]; S.alertas = Array.isArray(l) ? l.filter((a) => a && a.px > 0) : []; S._alMark = 0;
+}
 function crearAlertaDemo(px) {
   if (!(px > 0) || !S.par) return;
   arranqueAudio();   // el gesto del usuario desbloquea el sonido del navegador
   try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (_) {}
   S.alertas = S.alertas || [];
   S.alertas.push({ id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), px: +(+px).toFixed(dec(px)), dir: px >= S.mark ? 'up' : 'down' });
-  S._alMark = S.mark;
+  S._alMark = S.mark; guardarAlertas();
   toast(`Alert set at ${fmtP(px)}. You'll hear it when price gets there.`, 'ok');
 }
 function revisarAlertas() {
@@ -1534,7 +1546,7 @@ function revisarAlertas() {
   for (let i = S.alertas.length - 1; i >= 0; i--) {
     const al = S.alertas[i];
     const cruzo = al.dir === 'up' ? (prev < al.px && S.mark >= al.px) : (prev > al.px && S.mark <= al.px);
-    if (cruzo) { dispararAlerta(al); S.alertas.splice(i, 1); }
+    if (cruzo) { dispararAlerta(al); S.alertas.splice(i, 1); guardarAlertas(); }
   }
 }
 function dispararAlerta(al) {
@@ -1595,7 +1607,7 @@ function _colocarSpotReal({ precio, cant, vender, modo, lado }) {
 }
 async function abrirSetPosDemo(px, cx, cy) {
   try {
-    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=141', import.meta.url).href);
+    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=142', import.meta.url).href);
     const cfg = {
       canvas: $('sp-cv'),
       par: () => (S.par && (S.par.coin || S.par.id)) || '',
@@ -2119,7 +2131,7 @@ function cargarParBinance(base, logo, addr) {
   const p = { id: base, coin: base, s: base + 'USDT', fuente: 'binance', n: base, cg: null, simbolo: base, disp: base + '/USDT', logo: logo || '', address: (typeof addr === 'string' && /^0x[0-9a-fA-F]{40}$/.test(addr)) ? addr : '' };
   cerrarPops();
   if (S.par && S.par.id === p.id && S.par.fuente === 'binance') return;
-  S.par = p; S._posAuto = null;
+  S.par = p; S._posAuto = null; cargarAlertas();
   cargarDatos();
 }
 /* Selector de ALTA VOLATILIDAD: los que mas se mueven hoy (Binance 24h), con liquidez,
