@@ -23,7 +23,7 @@
  *  6. Solo con TODO cumplido: LONG (call) si el cambio es al alza; SHORT (put) a la baja.
  */
 import { swings, tendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
-import { lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes } from './deteccion.js?v=4';
+import { lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes, relevante } from './deteccion.js?v=5';
 
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
@@ -151,6 +151,20 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
     let Lp = dirL ? lineaPorPivotes(v, zzC, dirL, atr) : null;
     if (!Lp && !cont15 && dirL) Lp = lineaPorPivotes(v, zzC, dirL === 'alcista' ? 'bajista' : 'alcista', atr);
     L = Lp || anclarAtras(v, L);   // pivotes repartidos si los hay; si no, se abraza un pivote atras como antes
+    /* BORDE SIEMPRE (acciones): la estrategia exige que la linea bordee los extremos (por encima
+       de los maximos en una resistencia bajista, por debajo de los minimos en un soporte alcista),
+       nunca que cruce las velas. lineaPorPivotes admite tolerancia (hasta ~20% de pivotes del otro
+       lado) y quedaba marcada _bordeada, saltandose el anti-cruce de mas abajo: por eso en AAPL/TSLA
+       la linea se proyectaba por en MEDIO de las velas. Se borda desde su primer pivote (no arrastra
+       las velas anteriores). No cambia la pendiente ni el trazo: solo desplaza el intercepto. */
+    if (L) {
+      // RELEVANCIA: si la linea quedo anclada a una tendencia VIEJA y cae lejos del precio actual,
+      // se re-traza la MISMA direccion sobre una ventana RECIENTE (si nada reciente queda cerca, se
+      // deja como estaba: funcion conservadora). Asi la linea refleja la estructura ACTUAL y no "el
+      // pasado", que es lo que hacia que la tendencia pareciera mal detectada. Se borda despues.
+      L = relevante(v, L, atr);
+      L = bordear(v, L);
+    }
   }
   // GARANTIA ANTI-CRUCE: la linea de tendencia NUNCA atraviesa las velas (soporte por debajo /
   // resistencia por encima). Antes, sobre estructura no limpia, el casco corto trazaba una diagonal
