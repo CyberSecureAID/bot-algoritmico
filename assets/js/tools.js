@@ -134,7 +134,7 @@ export function abrirTools(tid) {
         <div class="tl-eyebrow">Herramientas</div>
         <button class="tl-x" aria-label="Cerrar">✕</button>
       </div>
-      <p class="tl-s">Cosas útiles para el día a día con tus bots.</p>
+      <p class="tl-s">Cosas útiles para el día a día operando.</p>
 
       <div class="tl-lista">
         ${HERRAMIENTAS.map((h) => `

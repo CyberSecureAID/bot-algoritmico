@@ -175,7 +175,7 @@ function plantilla() {
       <div class="sp-pos-hint">${IC.down} Positions · Marked orders · History ${IC.down}</div>
       <div class="sp-pos-tabs">
         <button class="sp-pos-tab on" data-tab="pos">Positions <b id="sp-npos">0</b></button>
-        <button class="sp-pos-tab" data-tab="ord">Marked orders <b id="sp-nord">0</b></button>
+        <button class="sp-pos-tab" data-tab="ord">Price alerts <b id="sp-nord">0</b></button>
         <button class="sp-pos-tab" data-tab="hist">History <b id="sp-nhist">0</b></button>
         <div class="sp-pos-r" id="sp-pos-r"></div>
       </div>
@@ -1087,23 +1087,38 @@ function renderPos() {
   _preciosPos();   // precio por par de posiciones/ordenes de OTRA moneda (no el del grafico abierto)
   try { dibujarLimites(); } catch (_) {}   // lineas de las ordenes limite puestas, sobre la grafica
   const pos = M.posiciones(), ord = M.ordenes(), hist = M.historial();
-  $('sp-npos').textContent = pos.length; $('sp-nord').textContent = ord.length + (S.limites || []).length; $('sp-nhist').textContent = hist.length;
+  const alTodas = _alTodas(); const nAl = Object.keys(alTodas).reduce((n, k) => n + (Array.isArray(alTodas[k]) ? alTodas[k].length : 0), 0);
+  $('sp-npos').textContent = pos.length; $('sp-nord').textContent = nAl + ord.length + (S.limites || []).length; $('sp-nhist').textContent = hist.length;
   const r = $('sp-pos-r'); if (r) r.innerHTML = '';
   const body = $('sp-pos-body'); if (!body) return;
   if (S.tab === 'pos') {
-    if (!pos.length) { body.innerHTML = '<div class="sp-empty">No open positions. Open a Market trade, or mark a Limit entry on the chart.</div>'; return; }
+    if (!pos.length) { body.innerHTML = '<div class="sp-empty">No open positions. Pick Long or Short and open a Market trade. Positions opened from the Analysis tools also show up here.</div>'; return; }
     body.innerHTML = `<table class="sp-tbl"><thead><tr><th>Symbol</th><th>Coins</th><th>Entry</th><th>Mark</th><th>Amount</th><th>TP</th><th>SL</th><th>PnL</th><th></th></tr></thead><tbody>${pos.map(filaPos).join('')}</tbody></table>`;
     body.querySelectorAll('[data-cerrar]').forEach((b) => b.onclick = () => cerrarPosicion(b.dataset.cerrar, b));
     body.querySelectorAll('[data-trail]').forEach((b) => b.onclick = () => editarTrailing(b.dataset.trail));
     body.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => editarTPSL(b.dataset.edit, b.dataset.k));
     body.querySelectorAll('[data-share]').forEach((b) => b.onclick = () => { const p = pos.find((x) => x.id === b.dataset.share); if (p) tarjetaPnL(cerradoDesde(p)); });
   } else if (S.tab === 'ord') {
-    // Ordenes limite REALES on chain que queden abiertas (solo para CANCELARLAS) + ordenes locales viejas.
-    // Se pintan con la MISMA fila (filaOrd) para que se vean igual que siempre.
+    // PRICE ALERTS (todas las monedas, persistentes) + las ordenes limite viejas que queden on chain
+    // (solo para cancelarlas) y las ordenes locales antiguas. Sin ordenes limite nuevas.
+    const filas = [];
+    Object.keys(alTodas).forEach((parId) => (alTodas[parId] || []).forEach((al) => {
+      const cur = parId === (S.par && S.par.id) ? S.mark : (S.marks[parId] || 0);
+      filas.push(`<tr><td><span class="sp-sym">${logoChip(parId)} ${esc(etqPar(parId))} <span class="sp-tag ${al.dir === 'up' ? 'long' : 'short'}">${al.dir === 'up' ? 'ABOVE' : 'BELOW'}</span></span></td><td>${fmtP(al.px)}</td><td>${cur > 0 ? fmtP(cur) : '—'}</td><td style="text-align:right"><button class="sp-x" data-quitar-al="${esc(parId)}|${esc(al.id)}">Remove</button></td></tr>`);
+    }));
     const lims = (S.limites || []).map((l) => ({ par: l.par, base: l.par, lado: l.lado, amount: l.amount, precio: l.objetivo, tp: null, sl: null, id: l.id, _onchain: true }));
-    const todas = lims.concat(ord);
-    if (!todas.length) { body.innerHTML = '<div class="sp-empty">No orders. Limit orders were retired: right click the chart to set a price alert instead.</div>'; return; }
-    body.innerHTML = `<table class="sp-tbl"><thead><tr><th>Symbol</th><th>Side</th><th>Size</th><th>Mark-in</th><th>Current</th><th>TP</th><th>SL</th><th></th></tr></thead><tbody>${todas.map(filaOrd).join('')}</tbody></table>`;
+    const viejas = lims.concat(ord);
+    if (!filas.length && !viejas.length) { body.innerHTML = '<div class="sp-empty">No price alerts. Right click the chart at any price and choose <b>Set alert</b>: it rings and notifies you when price gets there.</div>'; return; }
+    let html = filas.length ? `<table class="sp-tbl"><thead><tr><th>Symbol</th><th>Alert price</th><th>Current</th><th></th></tr></thead><tbody>${filas.join('')}</tbody></table>` : '<div class="sp-empty">No price alerts. Right click the chart and choose <b>Set alert</b>.</div>';
+    if (viejas.length) html += `<div class="sp-empty" style="margin-top:14px;text-align:left">Legacy limit orders (limit orders were retired; these can only be cancelled):</div><table class="sp-tbl"><thead><tr><th>Symbol</th><th>Side</th><th>Size</th><th>Mark-in</th><th>Current</th><th>TP</th><th>SL</th><th></th></tr></thead><tbody>${viejas.map(filaOrd).join('')}</tbody></table>`;
+    body.innerHTML = html;
+    body.querySelectorAll('[data-quitar-al]').forEach((b) => b.onclick = () => {
+      const [parId, id] = b.dataset.quitarAl.split('|'); const t = _alTodas();
+      t[parId] = (t[parId] || []).filter((a) => a.id !== id); if (!t[parId].length) delete t[parId];
+      try { localStorage.setItem(AL_KEY, JSON.stringify(t)); } catch (_) {}
+      if (S.par && parId === S.par.id) S.alertas = t[parId] || [];
+      toast('Alert removed.', 'ok'); renderPos();
+    });
     body.querySelectorAll('[data-cancel]').forEach((b) => b.onclick = () => _cancelarOrdenTab(b.dataset.cancel));
     body.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => editarTPSL(b.dataset.edit, b.dataset.k));
   } else {
@@ -1440,7 +1455,7 @@ function crearAlertaDemo(px) {
   S.alertas = S.alertas || [];
   S.alertas.push({ id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), px: +(+px).toFixed(dec(px)), dir: px >= S.mark ? 'up' : 'down' });
   S._alMark = S.mark; guardarAlertas();
-  toast(`Alert set at ${fmtP(px)}. You'll hear it when price gets there.`, 'ok');
+  toast(`Alert set at ${fmtP(px)}. You'll hear it when price gets there.`, 'ok'); try { renderPos(); } catch (_) {}
 }
 function revisarAlertas() {
   if (!S.alertas || !S.alertas.length || !(S.mark > 0)) return;
@@ -1504,7 +1519,7 @@ function _colocarSpotReal({ precio, cant, vender, modo, lado }) {
 }
 async function abrirSetPosDemo(px, cx, cy) {
   try {
-    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href);
+    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=144', import.meta.url).href);
     const cfg = {
       canvas: $('sp-cv'),
       par: () => (S.par && (S.par.coin || S.par.id)) || '',

@@ -7,7 +7,7 @@
      documento), así que necesita el shim aquí para el failover de región a Binance.US. -->
 <script src="assets/js/feed-shim.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DecFreedom · Automated trading in your own wallet</title>
+<title>DecFreedom · Non-custodial crypto platform in your own wallet</title>
 
 <!-- ══════════════════════════════════════════════════════════════════════
      PORTADA · decfreedom.com
@@ -23,15 +23,15 @@
      MÓVIL: por debajo de 900px se salta directo a la app.
      ══════════════════════════════════════════════════════════════════════ -->
 
-<meta name="description" content="Trading bots that run from your own wallet on BNB Smart Chain. Non-custodial, no KYC, revocable allowances.">
+<meta name="description" content="Non-custodial crypto platform on BNB Smart Chain: Spot trading, Swap, Analysis tools, Launchpad, Staking and P2P, all from your own wallet. No KYC, revocable allowances.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#0b0e11">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DecFreedom">
 <meta property="og:locale" content="es_ES">
 <meta property="og:url" content="https://decfreedom.com/">
-<meta property="og:title" content="DecFreedom · Automated trading in your own wallet">
-<meta property="og:description" content="Bots that buy and sell for you on BNB Smart Chain. Your money never leaves your wallet.">
+<meta property="og:title" content="DecFreedom · Non-custodial crypto platform in your own wallet">
+<meta property="og:description" content="Trade, swap, analyze and launch on BNB Smart Chain. Your money never leaves your wallet.">
 <meta property="og:image" content="https://decfreedom.com/assets/img/aurex-og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://decfreedom.com/">
@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=223">
+<link rel="stylesheet" href="assets/portada/portada.css?v=224">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -333,7 +333,7 @@ if ('serviceWorker' in navigator) {
     </div>
 
     <div class="pt-rise">
-      <h2>Más que bots,<br><em>es tu ecosistema cripto.</em></h2>
+      <h2>Más que un exchange,<br><em>es tu ecosistema cripto.</em></h2>
       <p class="pt-lede">Opera, analiza, intercambia y aprende.<br>Todo en una sola plataforma, sin salir de tu wallet.</p>
 
       <div class="pt-rule"></div>
@@ -464,7 +464,7 @@ if ('serviceWorker' in navigator) {
       </div>
     </div>
     <p class="pt-risk">
-      Trading crypto carries risk. A bot organises and executes your trades, but it does not predict the market and guarantees no profit. You can lose part or all of what you invest. Only trade with money you can afford to lose. This platform is non-custodial: you are the sole custodian of your wallet and your keys.
+      Trading crypto carries risk. The platform organises and executes the trades you sign, but it does not predict the market and guarantees no profit. You can lose part or all of what you invest. Only trade with money you can afford to lose. This platform is non-custodial: you are the sole custodian of your wallet and your keys.
     </p>
 
     <div class="pt-foot__bar">
@@ -511,13 +511,13 @@ if ('serviceWorker' in navigator) {
     // que app.html. Antes la portada solo cargaba la española y el motor
     // viejo, por eso el chatbot siempre hablaba español aquí.
     var kbEs = document.createElement('script');
-    kbEs.src = 'assets/js/asistente/conocimiento.js?v=129';
+    kbEs.src = 'assets/js/asistente/conocimiento.js?v=130';
     kbEs.onload = function () {
       var kbEn = document.createElement('script');
-      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=4';
+      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=6';
       var arrancarMotor = function () {
         var m = document.createElement('script');
-        m.src = 'assets/js/asistente/motor.js?v=133';
+        m.src = 'assets/js/asistente/motor.js?v=135';
         document.body.appendChild(m);
       };
       kbEn.onload = arrancarMotor;
@@ -564,9 +564,9 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=378"></script>
-<script src="assets/js/contracts-data.js?v=13"></script>
-<script src="assets/js/contracts-view.js?v=11"></script>
+<script type="module" src="assets/portada/portada.js?v=379"></script>
+<script src="assets/js/contracts-data.js?v=14"></script>
+<script src="assets/js/contracts-view.js?v=12"></script>
 <script>try{if(window.CCView){
   var _l=document.getElementById("ccx-list"); if(_l) CCView.renderList(_l);
   var _cb=document.getElementById("ccx-commit-badge"); if(_cb) CCView.mountCommit(_cb,"gold");

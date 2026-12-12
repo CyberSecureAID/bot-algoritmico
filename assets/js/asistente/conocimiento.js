@@ -142,7 +142,7 @@ window.NP_BOT_KB = {
     /* Cuando preguntan algo que no tiene nada que ver. */
     redirect: {
       any:      ['Eso se sale de lo mío: yo estoy aquí para DecFreedom.\n\n¿Te ayudo con algo de la plataforma?'],
-      nuevo:    ['De eso no sé, lo siento. Lo mío son los bots y la plataforma.\n\n¿Quieres que te cuente cómo funciona?'],
+      nuevo:    ['De eso no sé, lo siento. Lo mío es la plataforma: Spot, Swap, Análisis, Staking, Launchpad.\n\n¿Quieres que te cuente cómo funciona?'],
       experto:  ['Ahí no te puedo ayudar. Pregúntame de la plataforma y te respondo mejor.'],
       problema: ['Eso no lo llevo yo. Si tienes algún problema con DecFreedom, cuéntamelo y lo miramos.']
     },
@@ -152,7 +152,7 @@ window.NP_BOT_KB = {
 
     /* Preguntas para saber por dónde ayudar. */
     triage: {
-      any:      ['Para no adivinar: ¿es sobre **los bots**, sobre **el marketplace**, o sobre **algo que no te funciona**?'],
+      any:      ['Para no adivinar: ¿es sobre **Spot o el Swap**, sobre **el marketplace**, o sobre **algo que no te funciona**?'],
       nuevo:    ['¿Te cuento primero **qué es DecFreedom**, o prefieres ir directo a **cómo empezar**?'],
       experto:  ['¿De qué bot me hablas, y qué configuración tienes puesta?'],
       problema: ['Cuéntame qué está pasando exactamente y desde cuándo.']
@@ -253,7 +253,7 @@ window.NP_BOT_KB = {
       explain: {
         answer: [
           'Dime qué parte quieres que te explique y lo vemos con calma.',
-          'Claro. ¿De qué quieres que te hable: los bots, las comisiones, cómo empezar?'
+          'Claro. ¿De qué quieres que te hable: Spot, el Swap, las comisiones, cómo empezar?'
         ]
       },
       experience: {
@@ -265,7 +265,7 @@ window.NP_BOT_KB = {
       intro: {
         answer: [
           'Soy Jesús, el asistente de DecFreedom. Estoy aquí para lo que necesites de la plataforma.',
-          'Jesús, asistente de DecFreedom. Pregúntame lo que quieras sobre los bots o la web.'
+          'Jesús, asistente de DecFreedom. Pregúntame lo que quieras sobre la plataforma.'
         ]
       },
       compare: {

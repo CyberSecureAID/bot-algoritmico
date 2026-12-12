@@ -31,9 +31,9 @@
       { label: 'Talk to someone', q: 'contact' }
     ],
     fallback: [
-      "I'm not sure I got that. I can explain the bots (Smart Grid, Accumulator, Cash Out, DCA), the tools, fees, or how to start. Which one?",
+      "I'm not sure I got that. I can explain Spot, the Swap, the Analysis tools, fees, or how to start. Which one?",
       "I didn't quite catch that. Try asking about a specific bot, the tools, or how to begin.",
-      "Hmm, I don't have a clear answer for that. I can help with the bots, tools, security or fees. What would you like?"
+      "Hmm, I don't have a clear answer for that. I can help with Spot, the Swap, tools, security or fees. What would you like?"
     ]
   });
 

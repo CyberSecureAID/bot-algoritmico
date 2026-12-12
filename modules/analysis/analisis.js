@@ -196,17 +196,17 @@ async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'pools')       await (await import(base + 'liquidity.js?v=182')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=167')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=151')).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=68', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=50', import.meta.url).href)).abrirReaction();
+    if (abre === 'pools')       await (await import(base + 'liquidity.js?v=183')).abrirPools();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=168')).abrirMuros();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=152')).abrirNiveles();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=69', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=51', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=40', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=57', import.meta.url).href)).abrirMulti();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=58', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=18', import.meta.url).href)).abrirCycles();
-    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=21', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=50', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=43', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=22', import.meta.url).href)).abrirFootprint();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=51', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=44', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=116', import.meta.url).href)).abrirCatalyst();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
@@ -370,7 +370,7 @@ function abrirColaboracion() {
       </div>
       <p class="an-colab-sub">If you have a profitable strategy or a trading indicator that you want to sell on our platform, get in touch with us by email. We will need you to send us the following information:</p>
       <ul class="an-colab-list">
-        <li>What it is: a strategy, an indicator or a bot.</li>
+        <li>What it is: a strategy or an indicator.</li>
         <li>Profitability history that we can study.</li>
         <li>Risk and reward ratio.</li>
         <li>How it works, and on which markets and timeframes.</li>
@@ -438,6 +438,7 @@ function mostrarDisclaimer(reView) {
         <img class="an-disc-fl" src="${DISCLAIMER_IMG}" alt="">
         <p>DecFreedom provides analytical tools, indicators and strategies for informational and educational purposes only. Nothing here is financial, investment, legal or tax advice, and we do not guarantee any result, profit or performance. Trading digital assets carries substantial risk and you may lose part or all of your capital. Every decision is your own and you are solely responsible for it.</p>
         <p>Some tools include an <b>analyst</b>. The analyst is there only to <b>support your own professional analysis</b> with a live read of the market, in plain words. It is not a financial advisor, it does not guarantee any profit or result, and it never tells you what to buy or sell. Treat it as support, never as a recommendation.</p>
+        <p><b>Trading from these tools.</b> Right click on a chart to set a price alert or to open a position <b>at market</b> (long or short). Positions are executed, non custodially, by the same public Spot contract that powers the Spot section, and they appear in <b>Spot › Positions</b>. There are no limit orders: use price alerts instead. The contract converts what you pay with (USDT or BNB) and every transaction is signed in your wallet.</p>
         <p>All tools are provided as is, without warranty of any kind, and part of the data may come from third parties. To the maximum extent permitted by law, DecFreedom, its owners and affiliates accept no liability for any loss or damage arising from the use of this platform. By continuing you accept this notice and our Terms and Conditions.</p>
         ${reView ? '' : `<label class="an-disc-chk" style="display:flex;align-items:flex-start;gap:10px;margin:2px 0 14px;cursor:pointer;font-size:12.5px;line-height:1.5;color:#d4dae1">
           <input type="checkbox" id="an-disc-agree" style="flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#E8B84B;cursor:pointer">
@@ -696,10 +697,11 @@ const CSS = `
 #an-sel .pt-menu b{display:block;font-size:13px;font-weight:600;color:var(--ink)}
 #an-sel .pt-hdr__a{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
 /* SERVICIO ACTIVO (igual que en las aprobadas): dorado + halo + barra inferior */
-#an-sel .pt-nav__b.lp-on{position:relative;color:#f1cf6a;cursor:default;text-shadow:0 0 16px rgba(232,184,75,.55),0 0 2px rgba(232,184,75,.35),0 1px 4px rgba(0,0,0,.9)}
-#an-sel .pt-nav__b.lp-on:hover{color:#f6dc8a;background:transparent}
-#an-sel .pt-nav__b.lp-on::before{content:"";position:absolute;left:0;right:0;top:calc(50% + 7px);height:22px;pointer-events:none;background:radial-gradient(ellipse 60% 100% at 50% 100%,rgba(232,184,75,.42),rgba(232,184,75,.12) 45%,transparent 72%)}
-#an-sel .pt-nav__b.lp-on::after{content:"";position:absolute;left:2px;right:2px;top:calc(50% + 26px);height:3px;pointer-events:none;border-radius:3px;background:radial-gradient(ellipse 50% 100% at 50% 100%,#fff3c4 0%,#E8B84B 30%,rgba(232,184,75,.55) 60%,transparent 100%)}
+#an-sel .pt-nav__b.lp-on,#an-sel .pt-nav__b:hover{position:relative;color:#f1cf6a;text-shadow:0 0 16px rgba(232,184,75,.55),0 0 2px rgba(232,184,75,.35),0 1px 4px rgba(0,0,0,.9)}
+#an-sel .pt-nav__b.lp-on:hover,#an-sel .pt-nav__b:hover{color:#f6dc8a;background:transparent}
+#an-sel .pt-nav__b.lp-on{cursor:default}
+#an-sel .pt-nav__b.lp-on::before,#an-sel .pt-nav__b:hover::before{content:"";position:absolute;left:0;right:0;top:calc(50% + 7px);height:22px;pointer-events:none;background:radial-gradient(ellipse 60% 100% at 50% 100%,rgba(232,184,75,.42),rgba(232,184,75,.12) 45%,transparent 72%)}
+#an-sel .pt-nav__b.lp-on::after,#an-sel .pt-nav__b:hover::after{content:"";position:absolute;left:2px;right:2px;top:calc(50% + 26px);height:3px;pointer-events:none;border-radius:3px;background:radial-gradient(ellipse 50% 100% at 50% 100%,#fff3c4 0%,#E8B84B 30%,rgba(232,184,75,.55) 60%,transparent 100%)}
 /* boton unico wallet+suscripcion */
 #an-sel .an-wpill{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:9px;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink2);background:rgba(255,255,255,.05);border:1px solid var(--line2);white-space:nowrap}
 #an-sel .an-wpill[hidden]{display:none}

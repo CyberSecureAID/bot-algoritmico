@@ -105,7 +105,7 @@
        sideways, so the two bottom names (OraculoPrecios / OracleGuard) separate.
        Draw order: brain (back, floating) -> dotted lines (middle) -> logos (front). ── */
   function renderBrain(cv){
-    var D=window.CONTRATOS||[];
+    var D=(window.CONTRATOS||[]).filter(function(c){return !c.retirado;});   // los retirados no estan en el cerebro vivo (si en la lista): el anillo se reparte entre los que quedan
     var ctx=cv.getContext("2d");
     if(!cv.classList.contains("cc-net"))cv.classList.add("cc-net");
     var W=720,H=500,dpr=Math.min(window.devicePixelRatio||1,2);
@@ -116,7 +116,6 @@
     D.forEach(function(c){imgs[c.logo]=new Image();imgs[c.logo].src=LOGO+c.logo+".webp";});
     var brain=new Image();brain.src=LOGO+"cerebro.webp";
     var k=0;
-    D=D.filter(function(c){return !c.retirado;});   // los retirados no estan en el cerebro vivo (si en la lista)
     D.forEach(function(c){var n={id:c.id,cat:c.cat,hub:!!c.hub,logo:c.logo,url:bs(c.proxy),hs:1,free:false,x:cx,y:cy,holdUntil:0};
       if(n.hub){n.tx=cx;n.ty=cy;n.ang=0;}else{var i=k++;var a=-Math.PI/2+i*(2*Math.PI/ring.length);n.ang=a;n.tx=cx+RD*Math.cos(a);n.ty=cy+RD*Math.sin(a);n.delay=i*0.03;}
       byId[c.id]=n;arr.push(n);});

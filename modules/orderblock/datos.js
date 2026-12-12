@@ -33,7 +33,12 @@ function baseDe(sym) { return sym.endsWith('USDT') ? sym.slice(0, -4) : null; }
 
 /* ---- universo real: top por volumen 24h en USDT ---- */
 export async function universo(max = 200) {
-  const arr = await traer(`${BINANCE}/ticker/24hr`);           // TODOS los símbolos
+  // ticker/24hr de TODOS los simbolos pesa ~1.5 MB: en una red lenta los 9 s de tope se quedaban cortos y
+  // la seccion decia "no se pudieron cargar los datos" de forma intermitente. Tres intentos con tope
+  // creciente (9, 16 y 25 s) antes de rendirse.
+  let arr = null, err = null;
+  for (const ms of [9000, 16000, 25000]) { try { arr = await traer(`${BINANCE}/ticker/24hr`, ms); break; } catch (e) { err = e; } }
+  if (!arr) throw err || new Error('ticker/24hr');
   const out = [];
   for (const t of arr) {
     const s = t.symbol;

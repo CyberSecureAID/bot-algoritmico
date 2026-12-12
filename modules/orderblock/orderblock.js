@@ -6,7 +6,7 @@
 
    Export: abrirOrderBlock()
 */
-import * as D from './datos.js?v=9';
+import * as D from './datos.js?v=10';
 /* Reutilizamos la infraestructura YA probada de la plataforma: caché compartida de
    logos (misma que Multichart/VWAP Pro), velas y stream en vivo, y el catálogo PARES/TFS. */
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=2';
@@ -1193,7 +1193,10 @@ export async function abrirOrderBlock(){
   await cargarUniverso();
   const l=document.getElementById('ob-load'); if(l)l.remove();
   if(!COINS.length){ const m=document.createElement('div'); m.style.cssText='position:absolute;inset:0;display:grid;place-items:center;color:#a7b0bb;font:600 14px sans-serif;text-align:center;padding:24px';
-    m.textContent='No se pudieron cargar los datos de mercado. Revisa la conexión y reintenta.'; (document.getElementById('ob-stage')||ov).appendChild(m); return; }
+    m.innerHTML='<div>Market data could not be loaded (the exchange did not answer in time).<br><button type="button" id="ob-retry" style="margin-top:14px;height:38px;padding:0 18px;border-radius:10px;border:1px solid #c79426;background:linear-gradient(180deg,#f7db8d,#E8B84B 45%,#c79426);color:#241503;font:700 13px sans-serif;cursor:pointer">Retry</button></div>';
+    (document.getElementById('ob-stage')||ov).appendChild(m);
+    const rb=m.querySelector('#ob-retry'); if(rb) rb.onclick=async()=>{ rb.disabled=true; rb.textContent='Loading…'; await cargarUniverso(); if(COINS.length){ m.remove(); booted=false; boot(); cargarLogos(); cargarExchanges(); try{ stream=D.streamMini(aplicarTick); }catch(_){} } else { rb.disabled=false; rb.textContent='Retry'; } };
+    return; }
 
   booted=false; boot();
   cargarLogos(); cargarExchanges();
@@ -1411,7 +1414,7 @@ function cablearOrden(host){
     od.clicCancelar(host,()=>_ordZonas,()=>{});
   }catch(_){} };
   if(_od){ wire(_od); return; }
-  import(new URL('../../assets/js/orden.js?v=141', import.meta.url).href).then(wire).catch(()=>{});
+  import(new URL('../../assets/js/orden.js?v=142', import.meta.url).href).then(wire).catch(()=>{});
 }
 async function cargarChart(){ if(!mSeries||!mCoin)return;
   const sym=mCoin.symbol, tf=mTF;   // identidad de ESTA carga: si cambian moneda/TF durante el await, se descarta (no pinta velas de una selección vieja)

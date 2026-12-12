@@ -712,13 +712,31 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
       const lado = vender ? 'short' : 'long';
       const mark = (cfg.precioActual ? cfg.precioActual() : 0) || precio;
       const amountUsdt = vender ? cant * mark : cant;   // long: USDT; short: cantidad de moneda · precio
+      const simb = cfg.simbolo ? cfg.simbolo() : '';
       let pos = null;
+
+      /* ON CHAIN por el MISMO contrato de Spot (SpotDF): las posiciones abiertas desde Analisis las
+         administra Spot y se ven en Spot › Positions. El contrato convierte lo que tengas (USDT o BNB)
+         y abre el long o el short sobre la moneda de la grafica. Sin wallet, o si la moneda no tiene
+         pool on chain, se registra como vista previa local (lo de siempre). */
+      const real = await abrirRealSpot({ par, simb, lado, amountUsdt, mark, ok });
+      if (real && real.ok) {
+        pos = real.pos;
+        notificarPosicion(lado, par, mark, cant, vender, true);
+        if (cfg.repintar) cfg.repintar();
+        if (cfg.alPoner) cfg.alPoner({ precio: mark, cant, vender, modo: 'market', lado, pos });
+        exito(d, vender ? 'Short sent' : 'Long sent',
+          `Sent on-chain at market ≈ ${fmt(mark)}. Confirming… follow it live in Spot › Positions.`);
+        return;
+      }
+      if (real && real.error) { ok.disabled = false; ok.textContent = vender ? 'Sell at market' : 'Buy at market'; fallo(d, real.error); return; }
+
       try { if (_spot && _spot.abrirMercado) { const r = _spot.abrirMercado(par, par, lado, amountUsdt, mark); if (r && r.ok) pos = r.pos; } } catch (_) {}
-      notificarPosicion(lado, par, mark, cant, vender);
+      notificarPosicion(lado, par, mark, cant, vender, false);
       if (cfg.repintar) cfg.repintar();
       if (cfg.alPoner) cfg.alPoner({ precio: mark, cant, vender, modo: 'market', lado, pos });
       exito(d, vender ? 'Short opened' : 'Long opened',
-        `Opened at market ≈ ${fmt(mark)}. Follow it live in Spot › Positions.`);
+        `Opened at market ≈ ${fmt(mark)} (local preview: ${real && real.motivo ? real.motivo : 'no wallet'}). Follow it in Spot › Positions.`);
     } catch (er) {
       ok.disabled = false;
       ok.textContent = vender ? 'Sell at market' : 'Buy at market';
@@ -1187,23 +1205,89 @@ function toastAlerta(vender, precio) {
 
 /* Notificacion al EJECUTAR una posicion desde analisis: sonido + aviso del
    sistema (si hay permiso) + toast visible. La posicion queda en Spot › Positions. */
-function notificarPosicion(lado, par, precio, cant, vender) {
+/* ── Apertura REAL por el contrato de Spot (SpotDF), desde cualquier herramienta de Analisis ──
+   Elige con que pagar segun lo que haya en la wallet: USDT si alcanza; si no, BNB (el contrato lo
+   convierte a USDT y abre la posicion; es lo que permite abrir un short de BTC teniendo solo BNB).
+   Devuelve { ok, pos } si la tx se ENVIO (se confirma en segundo plano, igual que en Spot),
+   { motivo } si no procede ir on chain (sin wallet, sin pool) o { error } si fallo de verdad. */
+let _spotC = null;
+async function abrirRealSpot({ par, simb, lado, amountUsdt, mark, ok }) {
+  try {
+    if (!_spotC) _spotC = await import(new URL('../../modules/spot/contrato.js?v=12', import.meta.url).href);
+    const w = await import('./wallet.js?v=125');
+    const cuenta = (w.cuentaActual && w.cuentaActual()) || null;
+    if (!cuenta) return { motivo: 'no wallet' };
+    const parObj = { id: par, coin: par, simbolo: simb || par };
+    if (!_spotC.operableOnchain(parObj)) return { motivo: 'no on-chain pool' };
+    if (!(_spot && _spot.abrirMercado)) return { motivo: 'Spot engine not ready' };
+    // ¿Con que pagar? USDT si hay; si no, BNB (valorado con el precio BNBUSDT de Binance).
+    let pagar = 'USDT', monto = amountUsdt;
+    try {
+      const gb = await import('./gridbot.js?v=126');
+      const USDT = '0x55d398326f99059fF775485246999027B3197955';
+      const usdtBal = Number(gb.fmt(await gb.balanceToken(USDT, cuenta), 18));
+      if (!(usdtBal >= amountUsdt)) {
+        let bnbPx = 0; try { const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BNBUSDT'); bnbPx = +((await r.json()).price) || 0; } catch (_) {}
+        const bnbBal = Number(gb.fmt(await gb.saldoNativoBNB(cuenta), 18));
+        if (bnbPx > 0 && bnbBal * bnbPx >= amountUsdt * 1.01) { pagar = 'BNB'; monto = amountUsdt / bnbPx; }
+      }
+    } catch (_) {}
+    if (ok) { ok.disabled = true; ok.textContent = 'Confirm in your wallet…'; }
+    const env = await _spotC.abrirMercadoSpot({ par: parObj, lado, pagar, monto, slippageBps: 100, floorOut: 0, refPrice: mark });
+    const r = _spot.abrirMercado(par, par, lado, (env.costoUsdt > 0 ? env.costoUsdt : amountUsdt), mark, null, null, null, true);   // pend: se confirma al minar
+    const posId = r && r.ok ? r.pos.id : null;
+    (async () => {
+      try {
+        const rec = await env.tx.wait();
+        if (rec && Number(rec.status) === 0) throw new Error('reverted');
+        let cid = null; try { cid = await _spotC.idDeRecibo(rec); } catch (_) {}
+        if (posId && cid != null) _spot.setChainId(posId, cid);
+      } catch (err) {
+        if (posId && err && err.message === 'reverted') { try { _spot.eliminar(posId); } catch (_) {} }
+      }
+    })();
+    return { ok: true, pos: r && r.ok ? r.pos : null };
+  } catch (e) {
+    const m = String((e && (e.reason || e.shortMessage || e.message)) || e);
+    if (m === 'NO_POOL') return { motivo: 'no on-chain pool' };
+    if (m === 'POOL_MALO') return { error: 'Blocked: this coin has an illiquid or mispriced on-chain pool. Trading it would lose you money.' };
+    if (/user rejected|denied|rechaz/i.test(m)) return { error: 'You cancelled the signature in your wallet.' };
+    return { error: m.slice(0, 160) };
+  }
+}
+
+/* Aviso tras abrir desde Analisis: la posicion vive en Spot › Positions. Con boton para ir y
+   "Don't show again" (localStorage). Siempre suena y manda notificacion del sistema. */
+const AVISO_SPOT_KEY = 'od-aviso-spot-positions-off';
+function notificarPosicion(lado, par, precio, cant, vender, real) {
   try { sonarHecho(); } catch (_) {}
-  const titulo = (lado === 'long' ? 'Long' : 'Short') + ' opened · ' + (par || '');
+  const titulo = (lado === 'long' ? 'Long' : 'Short') + (real ? ' sent · ' : ' opened · ') + (par || '');
   const cuerpo = cant + ' ' + (vender ? par : 'USDT') + ' at ' + fmt(precio) + ' · see it in Spot › Positions';
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification(titulo, { body: cuerpo, icon: 'assets/img/aurex-192.png' });
     }
   } catch (_) {}
+  let silenciado = false; try { silenciado = !!localStorage.getItem(AVISO_SPOT_KEY); } catch (_) {}
   const t = document.createElement('div');
-  t.className = 'od-toast ' + (vender ? 'vender' : 'comprar');
-  t.innerHTML = `<span class="od-t-ic">${vender ? '▼' : '▲'}</span>
-    <div><b>${esc(titulo)}</b><span>${esc(cuerpo)}</span></div>
-    <button type="button" class="od-t-x">✕</button>`;
+  t.className = 'od-toast ' + (vender ? 'vender' : 'comprar') + (silenciado ? '' : ' od-toast-spot');
+  if (silenciado) {
+    t.innerHTML = `<span class="od-t-ic">${vender ? '▼' : '▲'}</span>
+      <div><b>${esc(titulo)}</b><span>${esc(cuerpo)}</span></div>
+      <button type="button" class="od-t-x">✕</button>`;
+    setTimeout(() => { if (t.parentNode) t.remove(); }, 9000);
+  } else {
+    t.innerHTML = `<span class="od-t-ic">${vender ? '▼' : '▲'}</span>
+      <div class="od-t-body"><b>${esc(titulo)}</b>
+        <span>Your ${lado} position ${real ? 'is being opened by the Spot contract' : 'was registered'}. You will find it, with its live PnL, in <b>Spot › Positions</b>.</span>
+        <div class="od-t-btns"><a class="od-t-go" href="/modules/spot/spot">Open Spot › Positions</a><button type="button" class="od-t-mute">Don't show again</button></div>
+      </div>
+      <button type="button" class="od-t-x">✕</button>`;
+    t.querySelector('.od-t-mute').onclick = () => { try { localStorage.setItem(AVISO_SPOT_KEY, '1'); } catch (_) {} t.remove(); };
+    setTimeout(() => { if (t.parentNode) t.remove(); }, 20000);
+  }
   document.body.appendChild(t);
   t.querySelector('.od-t-x').onclick = () => t.remove();
-  setTimeout(() => { if (t.parentNode) t.remove(); }, 9000);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1846,6 +1930,14 @@ function estilos() {
     color:#8b96a3;line-height:1.5;margin-bottom:14px}
 
   /* El aviso cuando el precio llega */
+  .od-toast.od-toast-spot{align-items:flex-start;max-width:min(460px,calc(100vw - 24px));border-color:rgba(232,184,75,.55)}
+  .od-toast .od-t-body{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .od-toast .od-t-body > span{font-size:12.5px;line-height:1.45;color:#c4ccd4}
+  .od-toast .od-t-body > span b{color:#E8B84B}
+  .od-toast .od-t-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .od-toast .od-t-go{display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:9px;background:linear-gradient(180deg,#f7db8d,#E8B84B 45%,#c79426);color:#241503;font-weight:700;font-size:12.5px;text-decoration:none}
+  .od-toast .od-t-mute{height:32px;padding:0 11px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid #3a424c;color:#a7b0bb;font-size:12px;cursor:pointer}
+  .od-toast .od-t-mute:hover{color:#eaecef;border-color:#6b7480}
   .od-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:9880;
     display:flex;align-items:center;gap:11px;max-width:calc(100vw - 24px);
     padding:12px 14px;border-radius:13px;

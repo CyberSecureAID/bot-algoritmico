@@ -2488,6 +2488,20 @@
       release(); return;
     }
 
+    /* ── BOTS RETIRADOS (diciembre 2026) ──
+       La base de conocimiento nacio con los bots en el centro. Cualquier pregunta sobre bots, grid,
+       acumulador, cash out o DCA se contesta con la verdad de hoy y se redirige a lo que si existe.
+       Va ANTES de las guias y los temas para que ninguna respuesta vieja prometa un bot. */
+    var _nR = normalize(text);
+    if (/\b(bots?|robots?|grid|rejillas?|acumuladora?|accumulators?|cash ?out|dca)\b/i.test(_nR) && !/\b(sniper|anti ?bot|antibot|launch guard)\b/i.test(_nR)) {
+      var _en = idiomaUI() === 'en';
+      var _msg = _en
+        ? 'The trading bots were **retired from DecFreedom** in December 2026. New bots cannot be created anymore.\n\nIf you still have a bot open, you can close it and withdraw your gas from the retirement page (ask us for the link).\n\nTo trade today use **Spot** (market orders, long and short, non custodial) and the **Analysis** tools; to put your coin on sale, **List Your Token**.'
+        : 'Los bots de trading se **retiraron de DecFreedom** en diciembre de 2026. Ya no se pueden crear bots nuevos.\n\nSi todavía tienes un bot abierto, puedes cerrarlo y retirar tu gas desde la página de retiro (pídenos el enlace).\n\nPara operar hoy usa **Spot** (a mercado, long y short, sin custodia) y las herramientas de **Análisis**; para poner tu moneda a la venta, **List Your Token**.';
+      speak(_msg, null, release);
+      return;
+    }
+
     /* ── SI ESTAMOS EN MEDIO DE UNA GUÍA, MANDA LA GUÍA ──────────
        Salvo que el usuario pregunte otra cosa: entonces se le responde
        y luego se le recuerda dónde estábamos. Nunca se le deja tirado
