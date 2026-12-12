@@ -13,7 +13,7 @@
  * distinto vocabulario.
  */
 
-import { S1 } from './estrategia1.js?v=43';
+import { S1 } from './estrategia1.js?v=44';
 import { leerEstructura, fraseEstructura } from './estructura.js?v=1';
 
 const dec = (x) => { const a = Math.abs(+x || 0); return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8; };
@@ -34,7 +34,10 @@ function slDist(tf) {
 /* Mensaje del analista cripto, mismo contrato que el de acciones:
    { escena, prox, lado, nivel, entrada, titulo:{en,es}, txt:{en,es}, hacer:{en,es} }. */
 export function mensajeCripto(sym, velas, ma20) {
-  const baja = S1.nuevo === 'bajista';                       // giro a la baja -> SHORT
+  // Direccion: ya detectada (S1.nuevo) tras la rotura; antes (fase 'linea') aun no se fija, asi que sale de la
+  // PENDIENTE de la linea igual que s1Evaluar (m>0 soporte alcista -> SHORT; m<0 resistencia -> LONG). Asi el
+  // analista dice el lado correcto desde que se arma la linea, sin caer siempre en "al alza". Dos caras, misma moneda.
+  const baja = S1.nuevo ? (S1.nuevo === 'bajista') : !!(S1.linea && S1.linea.m > 0);   // giro a la baja -> SHORT
   const lado = baja ? 'put' : 'call';                        // pin: call=LONG, put=SHORT
   const POS = baja ? 'SHORT' : 'LONG';
   const giroEn = baja ? 'turn down' : 'turn up', giroEs = baja ? 'giro a la baja' : 'giro al alza';

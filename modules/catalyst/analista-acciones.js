@@ -10,13 +10,16 @@
  * (modulo estructura.js, el MISMO ojo que el analista cripto) con su plan 1:2, en vez de callar.
  */
 
-import { S1 } from './estrategia1.js?v=43';
+import { S1 } from './estrategia1.js?v=44';
 import { leerEstructura, fraseEstructura } from './estructura.js?v=1';
 
 /* Coherente con lo que se ve. ACCIONES = opciones: CALL al alza (long), PUT a la baja (short).
    `baja` dirige el texto en espejo segun el sentido detectado. */
 export function mensajeAcciones(sym, velas, ma20) {
-  const baja = S1.nuevo === 'bajista', lado = baja ? 'put' : 'call', pos = baja ? 'SHORT' : 'LONG', opt = baja ? 'PUT' : 'CALL';
+  // Direccion del escenario: ya detectada (S1.nuevo) tras la rotura; antes (fase 'linea') aun no se fija,
+  // asi que sale de la PENDIENTE de la linea igual que s1Evaluar (m>0 soporte alcista -> PUT; m<0 resistencia -> CALL),
+  // para que el analista diga el lado correcto desde que se arma, sin caer siempre en "al alza".
+  const baja = S1.nuevo ? (S1.nuevo === 'bajista') : !!(S1.linea && S1.linea.m > 0), lado = baja ? 'put' : 'call', pos = baja ? 'SHORT' : 'LONG', opt = baja ? 'PUT' : 'CALL';
   const dirEn = baja ? 'down' : 'up', dirEs = baja ? 'a la baja' : 'al alza';
   const glEn = baja ? 'it profits if the stock falls' : 'it profits if the stock rises';
   const glEs = baja ? 'gana si la acción baja' : 'gana si la acción sube';

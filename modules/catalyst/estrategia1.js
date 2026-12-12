@@ -133,7 +133,12 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
   // sin linea.
   if (cripto && _detCripto) L = _detCripto(v, zzC, atr, { cont15, nuevo: S1.nuevo });   // cripto usa la MISMA deteccion (inyectada)
   else L = detectarTendencia(v, zzC, atr, { cont15, nuevo: S1.nuevo });
-  if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
+  if (!L || !L.pts || !L.pts.length) {
+    // setup EN CURSO en esta temporalidad: una lectura puntual sin linea NO lo cancela (se conserva la
+    // congelada); s1Evaluar la suelta (reArmar) cuando la señal madura. Solo se borra si no habia nada en marcha.
+    if (S1.linea && S1.tfLinea === tf && S1.fase !== 'leyendo' && S1.fase !== 'sinSetup') return;
+    S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return;
+  }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
   linea.ptsT = puntosTocados(velas, linea); if (linea.ptsT.length < 2) linea.ptsT = L.pts.map((p) => velas[p.i].time);
@@ -143,45 +148,20 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
        rompe hacia arriba -> CALL) y una linea ALCISTA arma el giro a la BAJA (el precio la rompe
        hacia abajo -> PUT). Una vez armada (o editada a mano), la linea se CONGELA: NO se vuelve a
        interpretar, porque si se ajustara el precio nunca la romperia. */
-    let congelada = S1.linea && S1.tfLinea === tf && (S1.linea.manual || S1.linea.m !== 0) && S1.fase !== 'leyendo';
-    // Pero una linea bajista ARMADA (fase 'linea', aun sin romper en regla) que el precio ya dejo
-    // muy ATRAS (la rompio hace rato y se fue para arriba: queda a "kilometros" por DEBAJO del precio)
-    // NO es una resistencia por delante: esta vieja. Se SUELTA para re-leer la tendencia ACTUAL, en
-    // vez de quedar fija "detectando el pasado". Una MANUAL o una en pleno giro (rotura/confirmada/
-    // valida) NO se suelta: ahi el procedimiento esta en curso.
-    if (congelada && S1.linea && !S1.linea.manual && S1.linea.m !== 0 && S1.fase === 'linea') {
-      const iA0 = idxDe(velas, S1.linea.tA), nn0 = velas.length, bajaL = S1.linea.m < 0;
-      if (iA0 >= 0) {
-        const lv0 = S1.linea.pA + S1.linea.m * ((nn0 - 1) - iA0);
-        const lejos = Math.max((S1._atr || 0) * 5, Math.abs(velas[nn0 - 1].close) * 0.01);
-        // vieja si el precio dejo la linea MUY atras en el sentido de la ruptura (alza: muy por
-        // encima de la resistencia; baja: muy por debajo del soporte): se suelta para re-leer.
-        if (bajaL ? velas[nn0 - 1].close > lv0 + lejos : velas[nn0 - 1].close < lv0 - lejos) congelada = false;
-      }
-    }
-    if (congelada) { /* linea fija: el procedimiento corre sobre ella, el precio la rompe */ }
+    /* Una linea ARMADA (fase != leyendo/sinSetup) se CONGELA: el procedimiento (rotura -> confirmada
+       -> valida) corre sobre ELLA en s1Evaluar, que la SUELTA (reArmar) cuando la señal madura. NO se
+       vuelve a detectar mientras el setup esta en curso: la ruptura ESPERADA es el precio rompiendo la
+       linea (hacia ARRIBA en una resistencia bajista = CALL; hacia ABAJO en un soporte alcista = PUT),
+       y reinterpretar en ese instante cambiaria la direccion justo con la señal, matando el flujo (el
+       analista se quedaba "leyendo" para siempre, sin marcar la estrategia que SI se estaba cumpliendo).
+       Vale igual para alza y baja: son la misma estrategia. Solo se re-detecta en reposo. */
+    const congelada = S1.linea && S1.tfLinea === tf && (S1.linea.manual || S1.linea.m !== 0) && S1.fase !== 'leyendo' && S1.fase !== 'sinSetup';
+    if (congelada) { /* linea fija: s1Evaluar maneja rotura/confirmada/valida y la libera al terminar */ }
     else {
-      /* Al RE-LEER tras consumir una señal (ya hubo un giro este dia: _usadoHasta>0), una resistencia
-         bajista valida tiene que estar por DELANTE del precio (por encima): es la que el precio
-         rompera subiendo. Si la recien detectada queda por DEBAJO del precio actual, es una linea
-         vieja anclada sobre datos ya gastados que aun quedan en la ventana (p.ej. la bajada anterior):
-         NO se congela, se sigue leyendo hasta que se forme una resistencia de verdad delante (cuando
-         una bajada nueva madura, el detector ya la ancla sobre lo reciente). En la PRIMERA lectura del
-         dia (_usadoHasta===0) NO se descarta: ahi un precio por encima de la linea puede ser un giro
-         recien ocurrido que el usuario acaba de abrir, y el detonante lo caza. Una linea ya congelada
-         se rompe con normalidad (gap incluido): en esa rotura manda "congelada" y este bloque no corre. */
-      const nn = velas.length, lvN = linea.pA + linea.m * ((nn - 1) - iA), cN = velas[nn - 1].close, bajaN = linea.m < 0;
-      const bandN = (S1._bandP > 0) ? S1._bandP : Math.max((S1._atr || 0) * 0.5, Math.abs(cN) * 0.0008);
-      // tras consumir una señal, una linea valida debe estar POR DELANTE del precio en su sentido
-      // (resistencia por encima para el alza; soporte por debajo para la baja). Si quedo del otro
-      // lado, es vieja: se suelta y se sigue leyendo.
-      if (linea.m !== 0 && (S1._usadoHasta || 0) > 0 && (bajaN ? cN > lvN + bandN : cN < lvN - bandN)) {
-        S1.linea = null; S1.tfLinea = tf; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false; S1.fase = 'leyendo';
-      } else {
-        S1.linea = linea; S1.tfLinea = tf; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false;
-        S1.fase = (linea.m !== 0) ? 'linea' : 'sinSetup';     // bajista = giro al alza; alcista = giro a la baja; ambas arman
-        S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; traza();
-      }
+      // en reposo (leyendo / sinSetup): se arma la tendencia recien detectada
+      S1.linea = linea; S1.tfLinea = tf; S1.dir = L.tipo; S1.nuevo = null; S1.rotura = null; S1.confirm = null; S1.confirmAt = null; S1.entrada = null; S1._directo = false;
+      S1.fase = (linea.m !== 0) ? 'linea' : 'sinSetup';       // bajista = giro al alza; alcista = giro a la baja; ambas arman
+      S1.card = { pos: null, min: false, anim: null, rect: null, btn: null }; traza();
     }
   } else if (tf === '15m' && (S1.fase === 'confirmada' || S1.fase === 'valida' || S1.fase === 'noCorresponde')) {
     S1.linea = linea; S1.tfLinea = '15m';
