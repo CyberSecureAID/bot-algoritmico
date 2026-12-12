@@ -1,0 +1,142 @@
+# PLAN · Retiro de Bots y de órdenes límite, Spot solo a mercado, List Your Token como sección propia
+
+> Auditoría del 12 de diciembre de 2026 sobre `main` (`dcbf4f4`). Documento de trabajo: primero el
+> mapa real de lo que está interconectado, después las decisiones que hay que tomar, y al final el
+> plan por fases. Regla de oro: en ningún momento un usuario con fondos en un bot se queda sin forma
+> de cerrarlo y retirar.
+
+---
+
+## 1. Por qué (resumen de la decisión)
+
+- Las órdenes límite (Spot y bots) dependen del keeper en Cloudflare. Dos operaciones de prueba agotan el
+  consumo diario del KV y el keeper falla de forma intermitente. Un año intentándolo sin resultado fiable.
+- Los bots son el origen de la plataforma, pero su ejecución depende de ese mismo keeper: la
+  inconsistencia (un bot que no se pudo cerrar durante 15 días) viene de ahí.
+- Decisión del owner: Spot **solo a mercado** (long y short, como ya hace el contrato), el clic derecho pasa a
+  crear **alertas de precio**, se retira la sección de **Bots**, y **List Your Token** sale de Swap a una
+  sección propia.
+- La plataforma queda con: Swap, List Your Token, Launchpad, Terminal, Análisis, Spot, Staking, Sale, P2P y Academia.
+
+---
+
+## 2. Mapa de lo interconectado (verificado en el código)
+
+### 2.1 Bots
+
+| Pieza | Qué es | Qué hacer |
+|---|---|---|
+| `modules/bots/` (1.4 MB) | La sección Bots actual, sellada con sus propias copias de ethers, idioma, estilos, wallet, motor, orden. | Se convierte en "ventana de retiro" (solo cerrar y retirar) y después se borra. |
+| `app.html` + `assets/js/gridbot-ui.js` (294) | La app web antigua (colmena). Su pantalla de conexión aún dice "Bots que compran barato y venden caro". Se usa como redirector (`?abrir=analisis`, `?abrir=swap`, `?abrir=shield`, `?abrir=academy`). | Mantener solo el redirector; retirar la UI de bots. |
+| `movil.html` + `assets/js/movil/*` | Cáscara móvil. **No es solo bots**: desde ahí se abren Liquidity, Muros, Niveles, Market, Tools, Perfil, Alertas. `operar.js` y `activos.js` son la parte de bots. `disclaimer-bots.js` se carga ahí. | Quitar pestañas y acciones de bots; el resto se queda. |
+| `assets/js/gridbot.js` (biblioteca) | ABI, direcciones, `fmt`, `fmtBNB`, `precioGasWei`, `infoToken`, `misRejillas`, `resumenK`. Lo importan `perfil.js`, `tools.js`, `movil.js`, `operar.js`, `fx-saldo-futuros.js`, `colector-polvo.js`, `orden.js`. | **No se borra.** Es biblioteca compartida. Solo deja de usarse lo de rejillas. |
+| `assets/js/orden.js` + `orden.js` (raíz) | "Set position" desde el gráfico en las herramientas de Análisis. Una orden límite ahí **es una rejilla de 1 nivel en el GridBot** (DO-NOT-BREAK-MAP §5). Lo importan `muros.js`, `niveles/render.js`, `liquidity.js`, `reaction.js`, `superscalper.js`, `movil/operar.js`. | El clic derecho pasa a crear una **alerta**. Mismo gesto, otro resultado. |
+| Enlaces a `/modules/bots/bots` | 13 sitios: barra superior de `index.html`, `aportar.html`, `p2p.html`, `swap.html`, `launchpad.html`, `terminal.html`, `academy.html`, `shield.js`, `bots.html`; botones y "features" de la portada (`index.html` ×4); lista de `analysis/analisis.js`; `movil.js` caso `bots`. | Un solo pase que quita Bots y añade List Your Token en todas las barras a la vez. |
+| `transparency.html` + `assets/js/contracts-data.js` | Listan GridBot y las librerías `SwapLib`, `CashOutLib`, `AcumLib`, `DcaLib`. | Pasan a un apartado "Retirados" (transparencia real: estuvieron, siguen verificados, ya no se usan). |
+| Textos | `asistente/conocimiento(-en).js`, `academy-ruta.js`, `tutorial.js`, `disclaimer-bots.js`, audios. | Actualizar o quitar en la fase de limpieza. |
+| Contratos | `GridBotV15` proxy `0x4e86…F93B` (UUPS). `setPausado(true)` bloquea `swap` y `ejecutar` **pero no `crearRejilla`**, y hay que confirmar si bloquea también el cierre. | **No se pausa sin antes comprobar que cerrar y retirar siguen funcionando con pausa.** Los contratos no se "retiran" de la cadena: se dejan de usar y se documenta. Contabilidad y Staking no cambian (solo pierden una fuente de comisiones). |
+
+### 2.2 Órdenes límite en Spot
+
+| Pieza | Qué hace hoy |
+|---|---|
+| `modules/spot/spot.js` | Botón `Limit (mark)`, campo `#sp-limit`, clic derecho (`contextmenu` → `marcarEntryLimite`), `dibujarLimit/dibujarLimites`, `S.limites`, `_cargarLimites`, cancelación. |
+| `modules/spot/keeper-spot.js` | `ponerLimiteSpot` (approve + `crearLimite` on chain + armar keeper), `reconciliarLimites`, `cancelarLimiteSpotFull`, **y también el TP/SL automático** (`_armarKeeper`, `reconciliarKeeper`, trailing). |
+| `modules/spot/motor.js` | `colocarOrden` (límite en modo demo/papel) y `abrirMercado`. |
+| `contracts/spot/SpotDF.sol` | `crearLimite / ejecutarLimite / cancelarLimite` siguen existiendo on chain. No hace falta upgrade: simplemente la interfaz deja de llamarlas. |
+| Alertas | **Ya existen** en Spot: `S.alertas`, línea punteada cian con X, sonido al cruzar (`_alMark`). Hoy viven solo en memoria de la sesión. |
+
+> **Punto que hay que decidir (ver §3.1):** el TP/SL automático de Spot también lo dispara el keeper
+> (el contrato no tiene TP/SL). Quitar el límite y dejar el TP/SL automático sigue consumiendo KV.
+
+### 2.3 List Your Token
+
+| Pieza | Qué hace hoy |
+|---|---|
+| `modules/swap/listing.js` | Panel completo (formulario, lista, CSS propio) que se despliega al lado del Swap. Usa `mercado.js` (contrato `MercadoTokens`), `firebase-logos.js`, `wallet.js`, `aviso.js` del propio módulo swap. |
+| `modules/swap/swap.js` | Botón "List your token", deep link `?abrir=listar`, cierre del panel al pulsar Swap, etiqueta "Community listing" en monedas. |
+| `movil.js` caso `addtoken` | Lleva a `/modules/swap/swap?abrir=listar`. |
+| Contrato | `MercadoTokens` (ya separado del swap on chain). |
+
+Conclusión: ya es un servicio aparte en código y en contrato; solo está **alojado** dentro de la página de Swap.
+
+---
+
+## 3. Decisiones que necesito del owner antes de tocar código
+
+### 3.1 TP/SL automático en Spot
+- **A)** Spot 100% sin keeper: el TP y el SL se convierten en **alertas** (suenan y notifican; el usuario cierra a mercado). Cero dependencia de Cloudflare. Es coherente con la decisión tomada.
+- **B)** Mantener el TP/SL automático con el keeper (sigue gastando KV; es la misma fragilidad que se quiere eliminar).
+
+Recomendación: **A**. Si más adelante hay un ejecutor fiable (no Cloudflare), se reactiva.
+
+### 3.2 Ventana de retiro de bots
+Cuánto tiempo queda visible la página de "cerrar mis bots" antes de borrar `modules/bots`. Propuesta: **30 días** con aviso dentro de la página y en la portada. Durante la ventana nadie puede crear bots nuevos (se oculta el botón y se apaga el keeper de bots), pero cerrar y retirar funciona.
+
+### 3.3 Pausa on chain del GridBot
+Solo si se confirma que `cerrar` y `retirar` no dependen de `!pausado`. Si dependen, **no se pausa**: basta con quitar la interfaz y apagar el keeper.
+
+### 3.4 `app.html`
+Queda como redirector de los enlaces viejos (`?abrir=`) o se redirige entero a la portada. Propuesta: redirector a la portada, sin interfaz propia.
+
+---
+
+## 4. Plan por fases (4 fases + limpieza)
+
+Cada fase es una entrega verificable, con cadena `?v=` completa y prueba en navegador antes de subir.
+El orden está pensado para que **en ningún momento** se rompa la navegación ni se deje a un usuario sin salida.
+
+### Fase 0 · Pequeños arreglos ya pedidos (sin riesgo)
+- Liquidity Pulse: el cursor pasa a **manita (`pointer`)** al pasar sobre las etiquetas de liquidez del lado derecho (hoy es cruz; `zonasLiq` ya tiene la geometría de cada etiqueta).
+- Alertas de Spot persistentes (`localStorage` por wallet y moneda) para que sirvan como sustituto real del límite en la Fase 2.
+
+### Fase 1 · Red de seguridad para quien tiene bots abiertos
+1. `modules/bots` pasa a **modo retiro**: banner claro (ES/EN), se oculta crear bot, quedan visibles cerrar, retirar gas y el historial.
+2. Se apaga el keeper de bots (deja de ejecutar niveles). Si se confirma 3.3, se pausa on chain.
+3. Verificación: con una wallet de prueba, cerrar un bot y retirar gas desde la página de retiro.
+
+### Fase 2 · Spot solo a mercado + alertas (y "set position" de Análisis → alerta)
+1. Spot: se quita el modo `Limit`, el campo, las líneas de límite y toda la ruta `ponerLimiteSpot / reconciliarLimites / cancelarLimite`. El clic derecho crea una **alerta** en ese precio. `Set position` queda solo como **Market** (long/short, igual que ahora).
+2. TP/SL según decisión 3.1.
+3. Herramientas de Análisis (`orden.js`): el clic derecho crea la misma alerta (compartida, persistente) en vez de una rejilla de 1 nivel.
+4. El audio/explicación de Spot lo cambia el owner (fuera del alcance de esta fase).
+5. Verificación: Playwright sobre Spot (abrir a mercado long y short en demo, alerta por clic derecho que suena al cruzar, sin llamadas al keeper en la red) y sobre Liquidity/Muros/Niveles (clic derecho → alerta).
+
+### Fase 3 · Bots fuera de la navegación y del producto
+1. Un solo pase sobre las 10 barras superiores y la portada: fuera **Bots**, entra **List Your Token** (apunta a la página de la Fase 4; mientras no exista, al Swap con `?abrir=listar`).
+2. `movil.js`: fuera pestañas y acciones de bots (`operar`, `activos`, `disclaimer-bots`); se mantienen Liquidity, Muros, Niveles, Market, Tools, Perfil, Alertas.
+3. `perfil.js`: "Mis rejillas" pasa a solo lectura (ver y cerrar), después desaparece con la limpieza.
+4. `transparency` y `contracts-data.js`: GridBot y sus librerías al apartado "Retirados", con la dirección y el enlace a BscScan (siguen verificados).
+5. `app.html`: redirector según 3.4.
+6. Textos del asistente, Academy y tutorial.
+7. Verificación: recorrido Playwright por las 10 páginas comprobando que ninguna barra enlaza a `/modules/bots/bots` y que todos los enlaces responden.
+
+### Fase 4 · List Your Token como sección propia
+1. Nueva página `modules/listing/listing.html` con la misma barra superior, fondo propio y el mismo lenguaje visual que Launchpad; reutiliza `listing.js`, `mercado.js`, `firebase-logos.js`, `aviso.js` (copias selladas, como hace cada módulo).
+2. Swap: el botón "List your token" pasa a enlazar la nueva página; se quita el panel lateral y el deep link `?abrir=listar` redirige.
+3. `movil.js` caso `addtoken` → nueva página. Portada: botón junto a Launchpad.
+4. Verificación: listar un token en testnet/demo desde la nueva página y comprobar que aparece en el Swap con la etiqueta "Community listing".
+
+### Limpieza (cuando venza la ventana de retiro)
+- Borrar `modules/bots/`, `assets/js/movil/operar.js`, `activos.js`, `disclaimer-bots.js`, la UI de bots de `gridbot-ui.js` y las rutas de rejilla de `orden.js`. `gridbot.js` se queda como biblioteca (o se reduce a `fmt`, `fmtBNB`, `precioGasWei`, `infoToken` y direcciones).
+- Actualizar `DO-NOT-BREAK-MAP.md`, `CLAUDE.md` §0 y `README`.
+- Quitar `modules/bots/bots` del `sitemap`/canonical y dejar una redirección a la portada para los enlaces externos.
+
+---
+
+## 5. Lo que NO se toca
+- `assets/js/liquidity.js` (mapa aprobado), salvo el cursor de la Fase 0.
+- Direcciones de contratos en producción. Nada se "elimina" de la cadena.
+- `assets/css/styles.css` (define `--gold` y tipografías), `wallet.js`, arranque de `gridbot-ui.js` mientras `app.html` siga sirviendo de redirector.
+- Swap, Launchpad, Terminal, Shield, P2P, Staking, Academia: solo cambia su barra superior.
+
+---
+
+## 6. Estado
+- [ ] Decisiones 3.1 a 3.4 tomadas por el owner
+- [ ] Fase 0
+- [ ] Fase 1
+- [ ] Fase 2
+- [ ] Fase 3
+- [ ] Fase 4
+- [ ] Limpieza
