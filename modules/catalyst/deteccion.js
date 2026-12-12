@@ -244,8 +244,20 @@ export function regresionCentro(v, dir, atr) {
    ni borda por fuera. Si todo esta plano/lateral, null (sin linea). */
 export function detectarTendencia(v, zzC, atr, ctx) {
   ctx = ctx || {};
-  const dir = (ctx.cont15 && ctx.nuevo) ? ctx.nuevo : direccionRobusta(v);
-  return lineaPorPivotes(v, zzC, dir, atr) || regresionCentro(v, dir, atr) || null;
+  // Validacion 15m: SOLO la direccion ya confirmada (no voltea ni busca la otra: debe confirmar la MISMA).
+  if (ctx.cont15 && ctx.nuevo) return lineaPorPivotes(v, zzC, ctx.nuevo, atr) || regresionCentro(v, ctx.nuevo, atr) || null;
+  const dir = direccionRobusta(v);
+  // 1) direccion robusta reciente (la que un humano ve AHORA): es la que manda cuando SI hay linea.
+  let L = lineaPorPivotes(v, zzC, dir, atr) || regresionCentro(v, dir, atr);
+  if (L) return L;
+  // 2) si esa direccion no tiene estructura (p.ej. un pullback joven que voltea la señal reciente pero
+  //    aun no forma tendencia contraria), se busca en la OTRA: la tendencia ESTABLECIDA que el precio va
+  //    a romper (una subida clara da SOPORTE -> PUT; una bajada clara da RESISTENCIA -> CALL). Asi una
+  //    tendencia clara SIEMPRE tiene linea, en vez de quedarse "leyendo la estructura" sin marcar nada.
+  //    Solo entra cuando la primera no dio nada, asi que no cambia la direccion cuando ya hay linea.
+  const otra = dir === 'alcista' ? 'bajista' : 'alcista';
+  L = lineaPorPivotes(v, zzC, otra, atr) || regresionCentro(v, otra, atr);
+  return L || null;
 }
 
 /* RELEVANCIA: la linea debe reflejar la ESTRUCTURA ACTUAL, no una subida/bajada vieja muy inclinada

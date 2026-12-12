@@ -23,7 +23,7 @@
  *  6. Solo con TODO cumplido: LONG (call) si el cambio es al alza; SHORT (put) a la baja.
  */
 import { swings, tendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
-import { detectarTendencia, lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes, relevante } from './deteccion.js?v=8';
+import { detectarTendencia, lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes, relevante } from './deteccion.js?v=9';
 
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
