@@ -143,11 +143,13 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
     if (!Lp && !cont15) Lp = lineaPorPivotes(v, zzC, dirL === 'alcista' ? 'bajista' : 'alcista', atr);
     L = Lp;
   }
-  // BORDE + RELEVANCIA (acciones y cripto): la linea refleja la estructura ACTUAL y NUNCA cruza las
-  // velas (resistencia por encima de los maximos, soporte por debajo de los minimos). Solo desplaza el
-  // intercepto desde su primer pivote: no cambia la pendiente ni el trazo. Si no hubo linea de pivotes
-  // (2-3 swings reales), NO se dibuja ninguna: mejor sin linea que una falsa de un solo punto.
-  if (L) { L = relevante(v, L, atr); L = bordear(v, L); }
+  // La linea es la CENTRAL del canal: pasa POR los pivotes de swing (2-3 puntos tocandola), NO se borda
+  // por fuera. Las dos lineas EXTERNAS (la banda) absorben la inconsistencia y las mechas. Antes se
+  // bordeaba (empujar la recta al extremo): en una recuperacion en V eso la clavaba al fondo (1 toque,
+  // lejos del precio) y el long salia "de un solo punto". La recta cruda de lineaPorPivotes ya descansa
+  // sobre 2-3 pivotes reales, reciente y pegada al precio (ventana reciente). Si no hubo linea de
+  // pivotes, NO se dibuja ninguna: mejor sin linea que una falsa.
+  // (sin transformar L: se usa tal cual sale de la deteccion)
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
