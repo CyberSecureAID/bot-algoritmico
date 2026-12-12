@@ -116,10 +116,10 @@ const PUERTAS = {
      su motor: por eso cualquier cambio en los bots rompia el swap. Ahora se navega. */
   swap: () => { location.href = '/modules/swap/swap'; },
   market:  async () => (await import(J + 'market.js?v=126')).abrirMarket(),
-  liq:     async () => (await import(J + 'liquidity.js?v=152')).abrirLiquidity(),
-  pools:   async () => (await import(J + 'liquidity.js?v=152')).abrirPools(),
-  heat:    async () => (await import(J + 'muros.js?v=144')).abrirMuros(),
-  levels:  async () => (await import(J + 'niveles.js?v=133')).abrirNiveles(),
+  liq:     async () => (await import(J + 'liquidity.js?v=153')).abrirLiquidity(),
+  pools:   async () => (await import(J + 'liquidity.js?v=153')).abrirPools(),
+  heat:    async () => (await import(J + 'muros.js?v=145')).abrirMuros(),
+  levels:  async () => (await import(J + 'niveles.js?v=134')).abrirNiveles(),
   tools:   async (tid) => (await import(J + 'tools.js?v=131')).abrirTools(tid),
   academy: async () => { location.href = '/modules/academy/academy'; },
   aportar: async () => (await import(J + 'aportar.js?v=15')).abrirAportar(),
@@ -127,7 +127,7 @@ const PUERTAS = {
   analisis: async () => {
     const w = await wallet();
     const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=126');
-    const m = await import(new URL('modules/analysis/analisis.js?v=349', document.baseURI).href);
+    const m = await import(new URL('modules/analysis/analisis.js?v=355', document.baseURI).href);
     await m.abrirAnalisis('hero', w, ethers);
   }
 };

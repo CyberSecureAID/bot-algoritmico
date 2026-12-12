@@ -41,7 +41,7 @@ function guardarFav() { try { localStorage.setItem('mv-fav', JSON.stringify([...
 export async function pintarMercados(host, api) {
   _apiRef = api;
   if (!_pares.length) {
-    try { const c = await import('../niveles/config.js?v=1'); _pares = (c.PARES || []).slice(); } catch (_) { _pares = []; }
+    try { const c = await import('../niveles/config.js?v=2'); _pares = (c.PARES || []).slice(); } catch (_) { _pares = []; }
   }
   host.innerHTML = `
     <div class="mv-top" style="padding-left:0;padding-right:0">

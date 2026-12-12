@@ -11,7 +11,7 @@
  * El usuario puede sobreescribir la clave en Ajustes (localStorage catalyst_td_key).
  */
 
-import { PARES, ICONOS } from '../../assets/js/niveles/config.js?v=1';
+import { PARES, ICONOS } from '../../assets/js/niveles/config.js?v=2';
 
 /* clave ofuscada (XOR 0x3c) */
 const _K = [94,88,89,94,14,15,9,8,10,5,15,94,8,9,5,10,93,15,4,95,10,89,10,90,15,9,89,9,8,8,90,5];

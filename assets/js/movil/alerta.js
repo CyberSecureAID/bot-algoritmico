@@ -7,7 +7,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 let _pares = [];
 
 export async function abrirAlerta(par) {
-  if (!_pares.length) { try { const c = await import('../niveles/config.js?v=1'); _pares = (c.PARES || []).slice(); } catch (_) { _pares = []; } }
+  if (!_pares.length) { try { const c = await import('../niveles/config.js?v=2'); _pares = (c.PARES || []).slice(); } catch (_) { _pares = []; } }
   if (par && par.id) return dialogo(par);
   abrirPicker('Alerta de precio', _pares, (id) => { const p = _pares.find((x) => x.id === id); if (p) dialogo(p); });
 }

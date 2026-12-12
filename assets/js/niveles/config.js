@@ -105,12 +105,13 @@ export const PARES = [
   { id: 'WLD',    s: 'WLDUSDT',    n: 'Worldcoin',            cg: 'worldcoin-wld' },
   { id: 'NOT',    s: 'NOTUSDT',    n: 'Notcoin',              cg: 'notcoin' },
 
-  /* ── Forex (análisis; no operable en spot BNB Chain) ── */
-  { id: 'EUR',    s: 'EURUSDT',    n: 'Euro',                 cg: '', grupo: 'divisa', ico: '€' },
-  { id: 'GBP',    s: 'GBPUSDT',    n: 'Libra esterlina',      cg: '', grupo: 'divisa', ico: '£' },
-
-  /* ── Materias primas ── */
-  { id: 'PAXG',   s: 'PAXGUSDT',   n: 'Oro (PAX Gold)',       cg: 'pax-gold', grupo: 'materia' }
+  /* ── Forex (análisis; no operable en spot BNB Chain) ──
+     Solo EUR. En Binance spot (nuestra única fuente de datos) GBP está SUSPENDIDO
+     (estado BREAK) y el oro PAXG es casi plano en intradía (rango ~0.02% en 5m):
+     ambos son inanalizables, así que se retiran de las herramientas en lugar de
+     mostrar gráficas rotas. EUR (EURUSDT) sí tiene datos reales y se mueve 24/7
+     por ser par de exchange cripto. */
+  { id: 'EUR',    s: 'EURUSDT',    n: 'Euro',                 cg: '', grupo: 'divisa', ico: '€' }
 ];
 
 /* ── LOGOS de divisas (EUR, GBP…) ──────────────────────────────────────────

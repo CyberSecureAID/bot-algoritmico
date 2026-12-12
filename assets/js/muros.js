@@ -24,7 +24,7 @@
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
 import { montarBarra } from './niveles/barra.js?v=13';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
-import { PARES, pintarIcono } from './niveles/config.js?v=1';        // catálogo ÚNICO de monedas (las tres secciones)
+import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}

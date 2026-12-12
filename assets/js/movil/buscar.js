@@ -23,7 +23,7 @@ const SERVICIOS = [
 let _pares = [];
 
 export async function abrirBuscar(api) {
-  if (!_pares.length) { try { const c = await import('../niveles/config.js?v=1'); _pares = (c.PARES || []).slice(); } catch (_) { _pares = []; } }
+  if (!_pares.length) { try { const c = await import('../niveles/config.js?v=2'); _pares = (c.PARES || []).slice(); } catch (_) { _pares = []; } }
 
   let m = document.getElementById('mv-buscar'); if (m) m.remove();
   m = document.createElement('div');

@@ -18,7 +18,7 @@
  *   operables()     Set de ids con contrato en BSC (los que Spot puede abrir on chain)
  *   cerrarSelector()
  */
-import { PARES, pintarIcono } from './config.js?v=1';
+import { PARES, pintarIcono } from './config.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

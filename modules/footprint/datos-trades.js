@@ -15,7 +15,7 @@
    La misma lista de monedas (PARES) y temporalidades (TFS) del catálogo único
    del sitio, y la misma caché de logos (aurex-logos). */
 
-import { PARES, TFS } from '../../assets/js/niveles/config.js?v=1';
+import { PARES, TFS } from '../../assets/js/niveles/config.js?v=2';
 export { PARES, TFS };
 
 const BINANCE = 'https://api.binance.com/api/v3';

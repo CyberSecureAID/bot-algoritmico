@@ -12,8 +12,8 @@
    triángulos titilando, zonas con latido). */
 
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
-import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=1';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
+import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=6';

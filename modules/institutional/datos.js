@@ -8,7 +8,7 @@
    un hosting estático: esos paneles se conectan en el "entorno conectado" que
    describe el disclaimer. Cada llamada lleva timeout y cadena de respaldo. */
 
-import { PARES, TFS } from '../../assets/js/niveles/config.js?v=1';
+import { PARES, TFS } from '../../assets/js/niveles/config.js?v=2';
 
 export { PARES, TFS };   // MISMAS temporalidades clásicas que el resto de secciones
 

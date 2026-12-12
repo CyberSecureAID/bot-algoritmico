@@ -11,7 +11,7 @@ import { panelMarea } from './panel.js?v=1';
 import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=6';
 import { gestos } from './interaccion.js?v=10';
 import { burbujas } from './burbujas.js?v=1';
-import { PARES } from './config.js?v=1';
+import { PARES } from './config.js?v=2';
 import { pintarCruceta } from './cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 
 const $ = (id) => document.getElementById(id);

@@ -17,10 +17,10 @@
 */
 
 import { estilos } from './estilos.js?v=18';
-import * as D from './datos.js?v=6';
+import * as D from './datos.js?v=7';
 import { leerVWAP } from './vwap-analista.js?v=5';
-import { ICONOS } from '../../assets/js/niveles/config.js?v=1';   // monedas SVG para divisas (EUR €, GBP £)
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
+import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
@@ -60,7 +60,8 @@ function fmtP(p) {
   if (!(p > 0)) return '—';
   if (p >= 10000) return p.toLocaleString('en-US', { maximumFractionDigits: 0 });
   if (p >= 100) return p.toFixed(2);
-  if (p >= 1) return p.toFixed(3);
+  if (p >= 10) return p.toFixed(3);
+  if (p >= 1) return p.toFixed(4);   // EUR y cripto 1-10: no colapsa a 2 decimales
   if (p >= 0.01) return p.toFixed(5);
   return p.toFixed(8);
 }
@@ -71,7 +72,8 @@ function fmtP(p) {
 function precioFmt(p) {
   p = +p || 0;
   if (p >= 100) return { type: 'price', precision: 2, minMove: 0.01 };
-  if (p >= 1) return { type: 'price', precision: 3, minMove: 0.001 };
+  if (p >= 10) return { type: 'price', precision: 3, minMove: 0.001 };
+  if (p >= 1) return { type: 'price', precision: 4, minMove: 0.0001 };   // EUR (~1.08) y cripto 1-10: muestra el pip, el eje no colapsa en "1.08"
   if (p >= 0.01) return { type: 'price', precision: 5, minMove: 0.00001 };
   return { type: 'price', precision: 8, minMove: 0.00000001 };
 }
@@ -547,7 +549,7 @@ function pintarChart() {
   asegurarCapas(cv);
 
   const chart = LC.createChart(cv, {
-    autoSize: true, localization: { locale: 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 1 ? 2 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // precio sin punto de miles
+    autoSize: true, localization: { locale: 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 10 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // precio sin punto de miles
     layout: { background: { color: 'transparent' }, textColor: '#7d8794', fontFamily: '"Chakra Petch", ui-monospace, monospace', attributionLogo: false, panes: { separatorColor: '#232b35' } },
     grid: { vertLines: { color: 'rgba(35,43,53,.45)' }, horzLines: { color: 'rgba(35,43,53,.45)' } },
     rightPriceScale: { borderColor: '#232b35', scaleMargins: { top: 0.08, bottom: 0.08 }, mode: LC.PriceScaleMode ? LC.PriceScaleMode.Normal : 0 },

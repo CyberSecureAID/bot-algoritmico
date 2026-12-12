@@ -6,7 +6,7 @@
    vela en formación en cada tick: movimiento en tiempo real). Logos de las
    monedas desde CoinGecko, con la MISMA caché que el resto de secciones. */
 
-import { PARES, TFS } from '../../assets/js/niveles/config.js?v=1';
+import { PARES, TFS } from '../../assets/js/niveles/config.js?v=2';
 export { PARES, TFS };
 /* Respaldo ON-CHAIN: reutiliza los módulos SELLADOS y probados de Terminal (resuelve el
    par real en PancakeSwap y arma velas desde los eventos Sync del par). Sirve para tokens

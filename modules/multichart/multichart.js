@@ -11,8 +11,8 @@
    Pools / Trading Demo (barra.js). Nada de widgets externos. */
 
 import { estilos } from './estilos.js?v=19';
-import * as D from '../trading-demo/datos.js?v=2';
-import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
+import * as D from '../trading-demo/datos.js?v=3';
+import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
 import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=7';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -237,7 +237,7 @@ async function crearPanel(parId, tf, flotante, pos) {
   pane.ux = el.querySelector('.mc-ux');
   const mount = el.querySelector('.mc-cv');
   const chart = LC.createChart(mount, {
-    autoSize: true, localization: { locale: 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 1 ? 2 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // precio sin punto de miles
+    autoSize: true, localization: { locale: 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 10 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // precio sin punto de miles
     layout: { background: { type: 'solid', color: '#05070a' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, attributionLogo: false },
     grid: { vertLines: { color: 'rgba(255,255,255,.028)' }, horzLines: { color: 'rgba(255,255,255,.028)' } },
     rightPriceScale: { borderColor: '#222b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
@@ -285,6 +285,9 @@ async function cargarPanel(pane) {
     pane.velas = v;
     pane.velasMs = v.map((c) => ({ t: c.time * 1000, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume }));
     pane.serie.setData(v.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+    // Precisión del eje por instrumento: EUR (~1.08) necesita minMove fino o el eje
+    // colapsa en "1.08". Cripto grande se queda en 2 decimales como antes.
+    try { const lp = v.length ? v[v.length - 1].close : 0, a = Math.abs(lp); const d = a >= 10 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7; pane.serie.applyOptions({ priceFormat: { type: 'price', precision: d, minMove: Math.pow(10, -d) } }); } catch (_) {}
     pane.formT = null; pane.formReal = null; pane.realC = null; pane.dispC = null;   // reinicia el easing de la vela en formación
     recalc(pane);
     if (t) pintarPx(pane, t.last, t.chgPct); else if (v.length) pintarPx(pane, v[v.length - 1].close);

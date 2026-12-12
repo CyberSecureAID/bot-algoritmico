@@ -27,8 +27,8 @@ s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detecci�
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-import * as D from './datos.js?v=16';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=1';   // selector de monedas compartido (el de Liquidity Pools)
+import * as D from './datos.js?v=17';
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
@@ -608,7 +608,9 @@ function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) 
    a 0.06 con 5; PEPE a 0.000012 con 8. Así el eje y la etiqueta no redondean de más. */
 function precisionDe(px) {
   const a = Math.abs(+px || 0);
-  return a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8;
+  // Acciones y cripto grande (>=10) en 2 decimales; EUR (~1.08) y cripto 1-10 en 4,
+  // para que el eje no colapse en "1.08".
+  return a >= 10 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8;
 }
 function ajustarPrecision(velas) {
   const last = velas && velas.length ? velas[velas.length - 1].close : 0;
@@ -832,7 +834,7 @@ function menuIndicadores() {
     `<div class="cat-isec">${lbl}</div>` + rows.map((d) => `<button type="button" class="cat-irow ${indOn(d.id) ? 'on' : ''}" data-id="${d.id}">
       <i class="cat-idot" style="background:${d.dot}"></i><span class="cat-iname">${d.nom}</span>${d.gear ? `<span class="cat-igear" data-gear="${d.id}" title="Settings">${IC.gear}</span>` : ''}<span class="cat-isw"><i></i></span></button>`).join('')
   ).join('');
-  document.body.appendChild(m);
+  ($('cat-overlay') || document.body).appendChild(m);   // dentro del overlay: al dar Back se va con la herramienta y no queda flotando sobre otra sección
   const r = $('cat-indbtn').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.style.maxHeight = Math.max(160, window.innerHeight - (r.bottom + 6) - 12) + 'px';   // responsivo: nunca rompe la parte de abajo, hace scroll
   m.querySelectorAll('.cat-igear').forEach((gr) => gr.onclick = (e) => {

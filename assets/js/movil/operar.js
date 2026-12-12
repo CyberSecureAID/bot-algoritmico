@@ -10,7 +10,7 @@
 import { IC } from './iconos.js?v=1';
 import { t } from '../idioma.js?v=164';
 import { abrirPicker } from './picker.js?v=1';
-import { abrirAlerta } from './alerta.js?v=1';
+import { abrirAlerta } from './alerta.js?v=2';
 import { precio as fmtPrecio, money, cantidad, logoDe } from './fmt.js?v=3';
 
 const $ = (id) => document.getElementById(id);
@@ -42,7 +42,7 @@ export async function pintarOperar(host, api) {
   _api = api;
   if (!_pares.length) {
     try {
-      const c = await import('../niveles/config.js?v=1');
+      const c = await import('../niveles/config.js?v=2');
       // Solo monedas operables on chain con liquidez (las mismas que Spot web): contrato en tokens.js, BTC como BTCB.
       let op = null; try { const tk = await import('../tokens.js?v=125'); op = new Set(Object.values(tk.MONEDAS).filter((x) => x.address !== undefined).map((x) => x.simbolo)); if (op.has('BTCB')) op.add('BTC'); } catch (_) {}
       _pares = (c.PARES || []).filter((p) => (p.grupo || 'cripto') === 'cripto' && (!op || op.has(p.id)));
@@ -483,7 +483,7 @@ function cerrarLibro() { if (_ws) { try { _ws.close(); } catch (_) {} _ws = null
    try/catch: si algo falla, no afecta a Home ni a nada más. */
 export async function precargarOperar() {
   try {
-    if (!_pares.length) { const c = await import('../niveles/config.js?v=1'); _pares = (c.PARES || []).slice(); }
+    if (!_pares.length) { const c = await import('../niveles/config.js?v=2'); _pares = (c.PARES || []).slice(); }
     if (!_par) _par = _pares.find((p) => p.id === 'BNB') || _pares.find((p) => p.id === 'BTC') || _pares[0];
     if (!_par) return;
     conectarLibro();     // abre (o reutiliza) el WS → _libro se va llenando solo
@@ -615,7 +615,7 @@ async function _preciosDePosiciones(pos) {
 export function prepararOperar(parId, lado) {
   const set = (list) => { const p = (list || []).find((x) => x.id === parId); if (p) _par = p; _lado = lado || null; _libro = { asks: [], bids: [], precio: null, chg: null }; };
   if (_pares.length) set(_pares);
-  else { import('../niveles/config.js?v=1').then((c) => { _pares = (c.PARES || []).slice(); set(_pares); }).catch(() => {}); }
+  else { import('../niveles/config.js?v=2').then((c) => { _pares = (c.PARES || []).slice(); set(_pares); }).catch(() => {}); }
 }
 
 function selectorMoneda() {

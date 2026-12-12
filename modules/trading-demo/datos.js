@@ -6,7 +6,7 @@
    vela en formación en cada tick: movimiento en tiempo real). Logos de las
    monedas desde CoinGecko, con la MISMA caché que el resto de secciones. */
 
-import { PARES, TFS } from '../../assets/js/niveles/config.js?v=1';
+import { PARES, TFS } from '../../assets/js/niveles/config.js?v=2';
 export { PARES, TFS };
 
 const BINANCE = 'https://api.binance.com/api/v3';
