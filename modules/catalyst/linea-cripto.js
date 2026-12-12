@@ -21,7 +21,7 @@
  *   atr  = ATR de la ventana
  *   ctx  = { cont15:bool, nuevo:'alcista'|'bajista'|null } estado de la máquina compartida
  */
-import { lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=7';
+import { detectarTendencia, lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=8';
 
 /* ── ANCLAR ATRÁS (afinado para cripto): busca hasta ~260 velas atrás el pico/valle alineado
    con la trayectoria para abrazarlo y darle más fuerza a la línea (el "punto bajo de más a la
@@ -120,41 +120,9 @@ function lineaPorPivotes(v, zzC, dir, atr) {
       descarta: no "tirar la línea como quiera por encima de lo que haya").
    2) ANCLAJE LEJANO (~260 velas) para abrazar el pico/valle alineado de más atrás. */
 export function detectarLineaCripto(v, zzC, atr, ctx) {
-  ctx = ctx || {};
-  let L;
-  if (ctx.cont15 && ctx.nuevo) {
-    // validación 15m: se sigue la dirección ya detectada del cambio (sin fallback: aquí no se re-inventa)
-    L = lineaEnDir(v, zzC, ctx.nuevo, atr) || lineaEnDir(v, zzC, ctx.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
-  } else {
-    L = setupBajista(v, zzC, atr) || setupAlcista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
-    const nV = v.length, atrF = (atr || Math.abs(v[nV - 1].c) * 0.002);
-    if (!L || !L.pts || !L.pts.length || esPlana(L, atrF)) {
-      const dir = tendenciaDominante(v), alt = dir === 'alcista' ? 'bajista' : 'alcista';
-      const Lf = lineaEnDir(v, zzC, dir, atr) || lineaRegresion(v, dir, Math.min(nV, 170)) || lineaEnDir(v, zzC, alt, atr) || lineaRegresion(v, alt, Math.min(nV, 170));
-      if (Lf && Lf.pts && Lf.pts.length && !esPlana(Lf, atrF)) L = Lf;
-    }
-  }
-  if (!L) return null;
-  // REFUERZO: con la DIRECCION ya fijada (la que el usuario confirmo correcta), la geometria se
-  // reconstruye BORDEANDO los pivotes de swing de ese sentido. Si hay un apoyo de pivotes decente,
-  // se usa (y se saltan relevante/anclarAtras, que colapsaban la linea en un tramo corto o una
-  // secante). Si no, se mantiene exactamente el camino anterior.
-  // CLAVE 15m: en la validacion (cont15) la direccion es la YA CONFIRMADA (ctx.nuevo) y NO se voltea.
-  // Si se volteaba a la opuesta, la linea quedaba al reves y el paso de 15m daba 'noCorresponde' (sin
-  // entrada) aunque 1h mandara ir a 15m. Fuera de cont15 (deteccion inicial) si manda la estructura real.
-  const dirP = (ctx.cont15 && ctx.nuevo) ? ctx.nuevo : L.tipo;
-  const Lp = lineaPorPivotes(v, zzC, dirP, atr);
-  if (Lp) return Lp;
-  if (!(ctx.cont15 && ctx.nuevo)) {
-    // Si en la direccion detectada NO hay trendline de pivotes limpia pero en la OPUESTA si (3+ apoyos),
-    // esa es la tendencia real de la estructura actual: se usa (evita un soporte/resistencia degenerado
-    // pegado al precio cuando el mercado va al reves). Solo en la deteccion inicial, nunca en validacion.
-    const Lp2 = lineaPorPivotes(v, zzC, dirP === 'alcista' ? 'bajista' : 'alcista', atr);
-    if (Lp2) return Lp2;
-  }
-  // Sin apoyo de 2-3 pivotes de swing REALES en ninguna dirección: NO hay tendencia que trazar.
-  // Antes se forzaba una línea anclada a un solo punto (anclarAtrasC) o una regresión, y eso es lo
-  // que el usuario reportaba como "detección desde un solo punto". Mejor sin línea que una falsa:
-  // estrategia1 pondrá S1.linea = null y el analista dirá que no hay tendencia clara.
-  return null;
+  // Cripto usa EXACTAMENTE la misma deteccion que acciones (dos caras de la misma moneda): direccion
+  // ROBUSTA reciente (pendiente de la MM + estructura) + linea CENTRAL por 2-3 pivotes de swing reales
+  // en esa direccion (o regresion central si no hay pivotes limpios), sin bordear por fuera. Toda la
+  // logica vive en deteccion.js para que cripto y acciones no puedan divergir nunca.
+  return detectarTendencia(v, zzC, atr, ctx);
 }

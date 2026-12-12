@@ -23,7 +23,7 @@
  *  6. Solo con TODO cumplido: LONG (call) si el cambio es al alza; SHORT (put) a la baja.
  */
 import { swings, tendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
-import { lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes, relevante } from './deteccion.js?v=7';
+import { detectarTendencia, lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes, relevante } from './deteccion.js?v=8';
 
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
@@ -124,32 +124,15 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
   // En todo lo demas (incluido "cualquier temporalidad") se re-detecta desde cero: se prefiere un
   // SETUP bajista real (la bajada que romper al alza); si no hay, soporte alcista (dormido).
   const cont15 = tf === '15m' && !anyTf && S1.nuevo && (S1.fase === 'confirmada' || S1.fase === 'valida' || S1.fase === 'noCorresponde');
-  if (cripto && _detCripto) {
-    // CRIPTO: la deteccion vive en su PROPIO modulo independiente (linea-cripto.js), afinado
-    // para cripto (fallback multifactor + anclaje lejano). Trabajar en el NO afecta a acciones.
-    L = _detCripto(v, zzC, atr, { cont15, nuevo: S1.nuevo });
-  } else {
-    // ACCIONES: direccion BIDIRECCIONAL. Un setup REAL manda (resistencia bajista -> giro al alza/CALL;
-    // soporte alcista -> giro a la baja/PUT); si no hay setup claro, la tendencia dominante. En la
-    // validacion 15m la direccion es la YA CONFIRMADA (S1.nuevo) y no se voltea.
-    let dirL;
-    if (cont15) dirL = S1.nuevo;
-    else { const sb = setupBajista(v, zzC, atr), sa = setupAlcista(v, zzC, atr); dirL = sb ? 'bajista' : (sa ? 'alcista' : tendenciaDominante(v)); }
-    // GEOMETRIA: SOLO linea por pivotes de swing REALES, apoyada en 2-3 puntos repartidos (lo que un
-    // humano uniria con la regla). Nada de anclar a un solo punto ni regresiones por el medio: si no
-    // hay 2-3 pivotes que la sostengan, NO hay linea. En la deteccion inicial, si en la direccion no
-    // hay apoyo pero en la opuesta si, esa es la tendencia real de la estructura actual.
-    let Lp = lineaPorPivotes(v, zzC, dirL, atr);
-    if (!Lp && !cont15) Lp = lineaPorPivotes(v, zzC, dirL === 'alcista' ? 'bajista' : 'alcista', atr);
-    L = Lp;
-  }
-  // La linea es la CENTRAL del canal: pasa POR los pivotes de swing (2-3 puntos tocandola), NO se borda
-  // por fuera. Las dos lineas EXTERNAS (la banda) absorben la inconsistencia y las mechas. Antes se
-  // bordeaba (empujar la recta al extremo): en una recuperacion en V eso la clavaba al fondo (1 toque,
-  // lejos del precio) y el long salia "de un solo punto". La recta cruda de lineaPorPivotes ya descansa
-  // sobre 2-3 pivotes reales, reciente y pegada al precio (ventana reciente). Si no hubo linea de
-  // pivotes, NO se dibuja ninguna: mejor sin linea que una falsa.
-  // (sin transformar L: se usa tal cual sale de la deteccion)
+  // DETECCION DE TENDENCIA, UNICA Y COMPARTIDA para cripto y acciones (identica, "dos caras de la misma
+  // moneda"): direccion ROBUSTA y reciente (pendiente de la MM + estructura, no se deja engañar por un
+  // rebote menor dentro de una bajada clara), linea CENTRAL por 2-3 pivotes de swing reales en esa
+  // direccion (o regresion central si no hay pivotes limpios, para que una tendencia clara nunca quede
+  // sin linea), SIN bordear por fuera: las dos lineas externas (la banda) absorben la inconsistencia.
+  // En la validacion 15m la direccion es la YA CONFIRMADA (S1.nuevo) y no se voltea. Si todo esta plano,
+  // sin linea.
+  if (cripto && _detCripto) L = _detCripto(v, zzC, atr, { cont15, nuevo: S1.nuevo });   // cripto usa la MISMA deteccion (inyectada)
+  else L = detectarTendencia(v, zzC, atr, { cont15, nuevo: S1.nuevo });
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };

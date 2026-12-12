@@ -193,6 +193,61 @@ export function tendenciaDominante(v) {
 
 export const esPlana = (Lx, atrF) => Lx && Lx.pts && Lx.pts.length >= 2 && Math.abs(Lx.m) * ((Lx.pts[Lx.pts.length - 1].i - Lx.pts[0].i) || 1) < atrF * 0.35;
 
+/* DIRECCION ROBUSTA Y RECIENTE: la tendencia que un humano ve AHORA. Pesa fuerte la PENDIENTE DE LA
+   MEDIA MOVIL reciente (si la MM20 apunta abajo es bajista, si apunta arriba es alcista), confirmada
+   por la regresion de cierres y el cambio neto reciente. No se deja engañar por un rebote menor dentro
+   de una bajada clara (el caso que reportaba el usuario: MM20 y Bollinger bajando y aun asi marcaba
+   alcista). Mira la estructura RECIENTE (~35 velas), no un tramo viejo. */
+export function direccionRobusta(v) {
+  const n = v.length; if (n < 25) return 'alcista';
+  const c = v.map((x) => x.c), ref = Math.abs(c[n - 1]) || 1;
+  const ma = (i, p) => { let s = 0, cnt = 0; for (let k = Math.max(0, i - p + 1); k <= i; k++) { s += c[k]; cnt++; } return s / cnt; };
+  const P = Math.min(20, n - 1);
+  const slopeMA = ma(n - 1, P) - ma(Math.max(P, n - 1 - 12), P);   // MM20 ahora vs hace 12 velas (señal principal)
+  const W = Math.min(35, n - 1);
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (let i = n - W; i < n; i++) { const x = i - (n - W), y = c[i]; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+  const den = W * sxx - sx * sx, slopeReg = den ? (W * sxy - sx * sy) / den : 0;   // regresion de cierres reciente
+  const net = c[n - 1] - c[n - 1 - W];                                              // cambio neto reciente
+  const umb = ref * 0.0003;
+  let score = 0;
+  if (slopeMA < -umb) score -= 2; else if (slopeMA > umb) score += 2;              // la pendiente de la MM manda
+  if (slopeReg < 0) score -= 1; else if (slopeReg > 0) score += 1;
+  if (net < 0) score -= 1; else if (net > 0) score += 1;
+  return score < 0 ? 'bajista' : (score > 0 ? 'alcista' : (slopeMA < 0 ? 'bajista' : 'alcista'));
+}
+
+/* REGRESION CENTRO: recta por los EXTREMOS recientes (lows para soporte alcista, highs para resistencia
+   bajista) SIN desplazar a bordear: es la CENTRAL del canal (los extremos quedan a ambos lados; la banda
+   absorbe). Fallback cuando no hay 2-3 pivotes limpios, para que una tendencia clara SIEMPRE tenga linea.
+   Rechaza lo casi plano. Solo en la direccion dada (no voltea). */
+export function regresionCentro(v, dir, atr) {
+  const n = v.length, sop = dir === 'alcista', ref = Math.abs(v[n - 1].c) || 1;
+  for (const W of [45, 70, 110, 160]) {
+    const s0 = Math.max(0, n - W), WW = n - s0; if (WW < 20) continue;
+    let sx = 0, sy = 0, sxy = 0, sxx = 0;
+    for (let i = s0; i < n; i++) { const x = i - s0, y = sop ? v[i].l : v[i].h; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+    const den = WW * sxx - sx * sx; if (!den) continue;
+    const m = (WW * sxy - sx * sy) / den;
+    if (sop ? m <= 0 : m >= 0) continue;                                           // soporte sube, resistencia baja
+    if (Math.abs(m) * WW < Math.max((atr || ref * 0.003) * 1.2, ref * 0.0035)) continue;   // casi plana: no es tendencia
+    const bAbs = (sy - m * sx) / WW - m * s0;
+    return { tipo: dir, m, b: bAbs, pts: [{ i: s0, p: m * s0 + bAbs }, { i: n - 1, p: m * (n - 1) + bAbs }] };
+  }
+  return null;
+}
+
+/* DETECCION DE TENDENCIA, UNICA Y COMPARTIDA (acciones y cripto, para que sean identicas):
+   1) direccion = la robusta reciente (o la ya confirmada en la validacion 15m), 2) linea por 2-3 pivotes
+   de swing REALES en esa direccion (la central, por los picos), 3) si no hay pivotes limpios, regresion
+   central en esa direccion para que una tendencia clara nunca quede sin linea. NUNCA voltea de direccion
+   ni borda por fuera. Si todo esta plano/lateral, null (sin linea). */
+export function detectarTendencia(v, zzC, atr, ctx) {
+  ctx = ctx || {};
+  const dir = (ctx.cont15 && ctx.nuevo) ? ctx.nuevo : direccionRobusta(v);
+  return lineaPorPivotes(v, zzC, dir, atr) || regresionCentro(v, dir, atr) || null;
+}
+
 /* RELEVANCIA: la linea debe reflejar la ESTRUCTURA ACTUAL, no una subida/bajada vieja muy inclinada
    que ya quedo lejos del precio y se dispara fuera de pantalla. Si, proyectada a la vela actual, cae
    MUY lejos del precio, se vuelve a trazar la MISMA direccion sobre una ventana RECIENTE. Si nada
