@@ -175,6 +175,7 @@ function cerrar() {
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
   try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
+  try { quitarPip(); } catch (_) {}
   try { S.chart && S.chart.remove(); } catch (_) {} S.chart = null;
   const ov = $('cat-overlay'); if (ov) ov.remove();
 }
@@ -185,7 +186,7 @@ function tic() {
   if (S._fetchAt && Date.now() - S._fetchAt > 150000) { cargar(true); return; }
   precioEnVivo();                                  // mueve la ultima vela (como un stream)
   if (esS1()) { const at = anyTfOn(); if (S.tf === '1h' || at) s1Evaluar(S.velas, S._r20, S.tf, at); else if (S.tf !== '15m' && S1.linea) S1._fuera = s1FueraEval(S.velas, S._r20, S1.linea.tipo, S.tf); }
-  empujarFeed(); pintarAnalista(); actualizarEntrada();
+  empujarFeed(); pintarAnalista(); actualizarEntrada(); actualizarPip();
 }
 
 /* ───────── top bar ───────── */
@@ -583,6 +584,60 @@ function s1Pop() {
   const go = $('cat-s1pop-go'); if (go) go.onclick = () => { pop.remove(); if (S.tf !== '15m') { S.tf = '15m'; try { pintarTfs(); } catch (_) {} cargar(); } };
   setTimeout(() => document.addEventListener('click', function cl(ev) { if (!pop.contains(ev.target) && ev.target !== anchor && !anchor.contains(ev.target)) { pop.remove(); document.removeEventListener('click', cl); } }), 0);
 }
+
+/* ─────────── PANTALLITA 15m (PiP) ───────────
+   Cuando la estrategia se cumple en 1h (fase 'confirmada': el analista ya marco "LISTO" y pide ir a 15m)
+   aparece un recuadro pequeno en la esquina SUPERIOR DERECHA DENTRO de la grafica (no sobre el analista),
+   con bordes redondeados y sombra 3D, mostrando una mini-grafica de 15m ACERCADA de la MISMA accion:
+   velas + media 20 + la estructura reciente, en la direccion confirmada. Le dice al usuario "ya es momento
+   de ir a 15m"; al tocarla (manito) cambia automaticamente a 15m. Es SOLO visual: no toca el estado S1,
+   asi que no interfiere con el procedimiento de 1h, que sigue mostrandose igual. */
+let _pip = { chart: null, velas: null, ma: null, linea: null, at: 0, key: '' };
+function quitarPip() {
+  const el = $('cat-pip'); if (el) el.remove();
+  try { if (_pip.chart) _pip.chart.remove(); } catch (_) {}
+  _pip = { chart: null, velas: null, ma: null, linea: null, at: 0, key: '' };
+}
+async function actualizarPip() {
+  // Solo estrategia 1, en 1h, con el escenario CONFIRMADO (es el momento de ir a 15m) y sin Overview abierto.
+  const activa = esS1() && S.tf === '1h' && !S.ovOpen && s1TiempoPerdido('1h') != null;
+  if (!activa) { if ($('cat-pip')) quitarPip(); return; }
+  const wrap = $('cat-cvwrap'); if (!wrap || !S.LC) return;
+  const es = S.lang === 'es', baja = S1.nuevo === 'bajista';
+  let box = $('cat-pip');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'cat-pip'; box.className = 'cat-pip';
+    box.innerHTML = `<div class="cat-pip-h"><b>15m</b><span class="cat-pip-dir"></span><em class="cat-pip-go">${es ? 'Toca para ir →' : 'Tap to go →'}</em></div><div class="cat-pip-cv" id="cat-pip-cv"></div><div class="cat-pip-ft">${es ? 'Cumplido en 1H · confirma en 15m' : 'Met on 1H · confirm on 15m'}</div>`;
+    wrap.appendChild(box);
+    box.onclick = () => { quitarPip(); if (S.tf !== '15m') { S.tf = '15m'; try { pintarTfs(); } catch (_) {} cargar(); } };
+    try {
+      const LC = S.LC;
+      _pip.chart = LC.createChart($('cat-pip-cv'), { width: 238, height: 126, layout: { background: { type: 'solid', color: '#0a0e13' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 8, attributionLogo: false }, rightPriceScale: { visible: false, borderVisible: false }, leftPriceScale: { visible: false }, timeScale: { visible: false, borderVisible: false }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, crosshair: { mode: 0, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }, handleScroll: false, handleScale: false });
+      _pip.velas = _pip.chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: false, lastValueVisible: false });
+      _pip.ma = _pip.chart.addSeries(LC.LineSeries, { color: '#E8B84B', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      _pip.linea = _pip.chart.addSeries(LC.LineSeries, { color: '#f4d089', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    } catch (_) {}
+  }
+  const dl = box.querySelector('.cat-pip-dir'); if (dl) { dl.textContent = baja ? (es ? '▼ bajista' : '▼ down') : (es ? '▲ alcista' : '▲ up'); dl.className = 'cat-pip-dir ' + (baja ? 'd-baja' : 'd-alza'); }
+  const sym = S.activo.par || S.activo.s, key = sym + '|' + S.activo.s;
+  if (_pip.key !== key) { _pip.at = 0; _pip.key = key; }              // cambio de activo: refresca ya
+  if (Date.now() - _pip.at < 20000) return;                           // refresco suave cada 20s (D.velas cachea)
+  _pip.at = Date.now();
+  try {
+    const r = await D.velas(sym, '15m', 160, S.activo.cripto); const v = r && r.velas;
+    if (!v || !v.length || !_pip.velas || !$('cat-pip')) return;
+    const vis = v.slice(-56);                                          // ~14 h de 15m: estructura reciente, acercada
+    _pip.velas.setData(vis.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+    const ma = []; for (let i = 19; i < v.length; i++) { let s = 0; for (let k = i - 19; k <= i; k++) s += v[k].close; ma.push({ time: v[i].time, value: s / 20 }); }
+    if (_pip.ma) _pip.ma.setData(ma.filter((p) => p.time >= vis[0].time));
+    // estructura reciente: regresion de cierres visibles (solo visual, no toca S1)
+    const W = Math.min(40, vis.length), s0 = vis.length - W; let sx = 0, sy = 0, sxy = 0, sxx = 0;
+    for (let i = s0; i < vis.length; i++) { const x = i - s0, y = vis[i].close; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+    const den = W * sxx - sx * sx, m = den ? (W * sxy - sx * sy) / den : 0, b = (sy - m * sx) / W;
+    if (_pip.linea) _pip.linea.setData(vis.slice(s0).map((c, i) => ({ time: c.time, value: m * i + b })));
+    try { _pip.chart.timeScale().fitContent(); } catch (_) {}
+  } catch (_) {}
+}
 /* VELA VIVA con la fluidez de Footprint: alli cada trade mueve la vela. Aqui no hay
    trades (acciones sin WebSocket), asi que la vela avanza hacia el precio real en
    PASOS irregulares, como si fueran llegando trades: cada 180..520 ms un paso de tamano
@@ -666,7 +721,7 @@ async function cargar(soft) {
     const t = await D.ticker(S.activo.par || S.activo.s, S.activo.cripto).catch(() => null);
     if (gen !== S.gen) return;   // cambió de activo mientras pedía el ticker
     pintarPx(t); pintarFuente();
-    empujarFeed(); pintarAnalista(); actualizarEntrada();
+    empujarFeed(); pintarAnalista(); actualizarEntrada(); actualizarPip();
     if (S.ovOpen && S.opc.sym !== S.activo.s) cargarOpciones(true);   // cambio de simbolo: recarga la cadena
   } catch (_) {}
   if (gen === S.gen && sp && !soft) sp.style.display = 'none';
@@ -1576,6 +1631,17 @@ function estilos() {
   .cat-stage{flex:1;display:flex;min-height:0}
   .cat-cvwrap{flex:1;position:relative;min-width:0}
   .cat-cv{position:absolute;inset:0;cursor:crosshair}
+  .cat-pip{position:absolute;top:12px;right:12px;z-index:40;width:238px;background:#0a0e13;border:1px solid #2b3139;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease;animation:catPipIn .28s cubic-bezier(.2,.9,.3,1)}
+  .cat-pip:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 1px rgba(232,184,75,.55)}
+  @keyframes catPipIn{from{opacity:0;transform:translateY(-8px) scale(.95)}to{opacity:1;transform:none}}
+  .cat-pip-h{display:flex;align-items:center;gap:7px;padding:7px 10px 5px}
+  .cat-pip-h b{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#E8B84B;letter-spacing:.05em}
+  .cat-pip-dir{font-size:10px;font-weight:700}
+  .cat-pip-dir.d-alza{color:#2ee86a}
+  .cat-pip-dir.d-baja{color:#ff5b6e}
+  .cat-pip-go{margin-left:auto;font-style:normal;font-size:9.5px;color:#9aa4b0}
+  .cat-pip-cv{width:238px;height:126px}
+  .cat-pip-ft{padding:5px 10px 8px;font-size:9.5px;color:#c4ccd4;line-height:1.3}
   .cat-cv canvas,.cat-cv td{cursor:crosshair}
   .cat-fx{position:absolute;inset:0;z-index:4;pointer-events:none}
   .cat-cross{position:absolute;inset:0;z-index:5;pointer-events:none}
