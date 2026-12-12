@@ -21,7 +21,7 @@
  *   atr  = ATR de la ventana
  *   ctx  = { cont15:bool, nuevo:'alcista'|'bajista'|null } estado de la máquina compartida
  */
-import { lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=6';
+import { lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=7';
 
 /* ── ANCLAR ATRÁS (afinado para cripto): busca hasta ~260 velas atrás el pico/valle alineado
    con la trayectoria para abrazarlo y darle más fuerza a la línea (el "punto bajo de más a la
@@ -98,12 +98,13 @@ function lineaPorPivotes(v, zzC, dir, atr) {
   // pivotes recientes (la linea mas accionable, pegada al precio de ahora), no en un tramo viejo lejano.
   // Se toma la PRIMERA ventana con apoyo decente (3+ pivotes); una ventana mayor solo gana si suma
   // apoyos claramente (2+ toques mas).
+  // Ventanas de la MAS RECIENTE a la mas amplia: se toma la PRIMERA con apoyo valido (2+ pivotes), para
+  // que la linea sea la tendencia ACTUAL pegada al precio, no un tramo viejo con mas toques historicos
+  // que la ancla al pico lejano y la deja flotando sobre los maximos recientes.
   let best = null;
-  for (const W of [70, 110, 150, 200, 260]) {
+  for (const W of [50, 80, 120, 170, 240]) {
     const Lw = ajuste(U.filter((q) => q.i >= n - W));
-    if (!Lw) continue;
-    if (!best || Lw.toca >= best.toca + 2) best = Lw;
-    if (best && best.toca >= 3) break;
+    if (Lw) { best = Lw; break; }
   }
   // _bordeada: ya descansa sobre los pivotes con su tolerancia (como un trendline a mano, con algun
   // wick asomando). s1Cargar NO debe re-bordearla estricto (despejar cada wick la colapsaria al wick

@@ -121,12 +121,15 @@ export function lineaPorPivotes(v, zzC, dir, atr) {
     if (pts.length < 2 || pts[pts.length - 1].i - pts[0].i < Math.min(36, n * 0.14)) return null;   // los 2+ puntos deben estar repartidos, no pegados
     return { tipo: dir, m: best.m, b: bAbs, pts, toca: best.toca, span: best.span };
   };
+  // Ventanas de la MAS RECIENTE a la mas amplia: se toma la PRIMERA con apoyo valido (2+ pivotes).
+  // Asi la linea refleja la tendencia ACTUAL (pegada al precio) y no un tramo viejo con mas toques
+  // historicos, que la anclaba al pico de hace semanas y la dejaba flotando por encima de los maximos
+  // recientes mas bajos (lo que el usuario veia en QQQ: linea lejos del precio, "de un solo punto").
+  // Una ventana mayor solo entra si la reciente NO da una recta valida.
   let best = null;
-  for (const W of [70, 110, 150, 200, 260]) {
+  for (const W of [50, 80, 120, 170, 240]) {
     const Lw = ajuste(U.filter((q) => q.i >= n - W));
-    if (!Lw) continue;
-    if (!best || Lw.toca >= best.toca + 2) best = Lw;
-    if (best && best.toca >= 3) break;
+    if (Lw) { best = Lw; break; }
   }
   return best ? { tipo: best.tipo, m: best.m, b: best.b, pts: best.pts, _bordeada: true } : null;
 }
