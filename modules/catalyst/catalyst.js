@@ -12,14 +12,14 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=4';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=39';
-import { mensajeCripto } from './analista-cripto.js?v=10';
-import { mensajeAcciones } from './analista-acciones.js?v=11';
-import { detectarLineaCripto } from './linea-cripto.js?v=8';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=40';
+import { mensajeCripto } from './analista-cripto.js?v=11';
+import { mensajeAcciones } from './analista-acciones.js?v=12';
+import { detectarLineaCripto } from './linea-cripto.js?v=9';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
-import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=6';
+import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=7';
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=5';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
 import { mensajeRebote } from './analista-rebote.js?v=2';                            // analista ESPECIALIZADO del Rebote
@@ -227,14 +227,19 @@ function logoEn(el, a) {
   el.classList.remove('mono');
   el.innerHTML = `<img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" data-fav="${D.logoFav(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else if(this.dataset.fav){this.src=this.dataset.fav;this.dataset.fav='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span>`;
 }
+/* Forex/oro (EUR) en Binance es una linea plana con ruido de 1 tick por debajo de 15m: inanalizable
+   (datos reales verificados). Para esos activos NO se ofrecen 1m/3m/5m; 15m es el minimo analizable. */
+const esForexCat = () => !!(S.activo && (S.activo.grupo === 'divisa' || S.activo.grupo === 'materia'));
+const TF_SUBBAJA = new Set(['1m', '3m', '5m']);
+const tfsDisponibles = () => esForexCat() ? TFS.filter((t) => !TF_SUBBAJA.has(t.id)) : TFS;
 function pintarTfs() { const el = $('cat-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[2]).n; }
 function menuTfs() {
   if ($('cat-tfmenu')) { cerrarMenus(); return; }
   cerrarMenus();
   // Menu AISLADO por id, igual que #lq-tfmenu: sin la clase .cat-menu para que su base no lo pise.
   const m = document.createElement('div'); m.id = 'cat-tfmenu';
-  m.innerHTML = TFS.map((t) => `<button type="button" class="cat-tfm-it ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('');
-  document.body.appendChild(m);
+  m.innerHTML = tfsDisponibles().map((t) => `<button type="button" class="cat-tfm-it ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('');
+  ($('cat-overlay') || document.body).appendChild(m);
   const r = $('cat-tfsel').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.querySelectorAll('.cat-tfm-it').forEach((b) => b.onclick = () => { S.tf = b.getAttribute('data-tf'); pintarTfs(); cerrarMenus(); cargar(); });
   setTimeout(() => document.addEventListener('click', function cl(ev) { const sel = $('cat-tfsel'); if (!m.contains(ev.target) && sel && ev.target !== sel && !sel.contains(ev.target)) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
@@ -1408,7 +1413,7 @@ function menuActivos() {
 async function menuCripto() {
   cerrarMenus();
   if (!$('cat-cripto')) return;
-  abrirSelectorPares($('cat-cripto'), { actual: S.activo && S.activo.cripto ? S.activo.s : null, alSeleccionar: (id) => { const a = D.CRIPTOS.find((x) => x.s === id) || D.CRIPTOS[0]; S.activo = a; S._ultCripto = a; S.feed = []; S.lastKey = ''; S.ovOpen = false; pintarCripto(); pintarSelActivo(); refrescarOv(); cerrarSetbar(); cargar(); } });
+  abrirSelectorPares($('cat-cripto'), { actual: S.activo && S.activo.cripto ? S.activo.s : null, alSeleccionar: (id) => { const a = D.CRIPTOS.find((x) => x.s === id) || D.CRIPTOS[0]; S.activo = a; if ((a.grupo === 'divisa' || a.grupo === 'materia') && TF_SUBBAJA.has(S.tf)) S.tf = '15m'; S._ultCripto = a; S.feed = []; S.lastKey = ''; S.ovOpen = false; pintarCripto(); pintarSelActivo(); pintarTfs(); refrescarOv(); cerrarSetbar(); cargar(); } });
 }
 
 /* ───────── ajustes (correo de alerta) ───────── */

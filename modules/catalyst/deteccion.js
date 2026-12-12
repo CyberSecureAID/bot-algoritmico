@@ -111,10 +111,14 @@ export function lineaPorPivotes(v, zzC, dir, atr) {
       const span = P[b].i - P[a].i, score = toca * 1000 + span - viol * 500;
       if (!best || score > best.score) best = { m, i0: P[a].i, p0: P[a].p, toca, span, score };
     }
-    if (!best || best.toca < 3) return null;
+    if (!best || best.toca < 2) return null;   // 2 pivotes es una tendencia (el usuario pide 2-3 mínimo); 3 se prefiere vía score
+    // CASI PLANA / LATERAL: si el recorrido total de la recta (pendiente x tramo) es menor que ~1.2 ATR
+    // o 0.35% del precio, no es una tendencia: no se traza (p.ej. EUR en 1m, que es una linea plana con
+    // ruido de 1 tick). Evita inventar una "tendencia" donde solo hay lateral.
+    if (Math.abs(best.m) * best.span < Math.max((atr || ref * 0.003) * 1.2, ref * 0.0035)) return null;
     const bAbs = best.p0 - best.m * best.i0;
     const pts = P.filter((q) => Math.abs((best.m * q.i + bAbs) - q.p) <= tolToca).sort((x, y) => x.i - y.i);
-    if (pts.length < 3 || pts[pts.length - 1].i - pts[0].i < Math.min(36, n * 0.14)) return null;
+    if (pts.length < 2 || pts[pts.length - 1].i - pts[0].i < Math.min(36, n * 0.14)) return null;   // los 2+ puntos deben estar repartidos, no pegados
     return { tipo: dir, m: best.m, b: bAbs, pts, toca: best.toca, span: best.span };
   };
   let best = null;

@@ -21,7 +21,7 @@
  *   atr  = ATR de la ventana
  *   ctx  = { cont15:bool, nuevo:'alcista'|'bajista'|null } estado de la máquina compartida
  */
-import { lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=3';
+import { lineaRegresion, lineaEnDir, setupBajista, setupAlcista, tendenciaDominante, relevante, esPlana } from './deteccion.js?v=6';
 
 /* ── ANCLAR ATRÁS (afinado para cripto): busca hasta ~260 velas atrás el pico/valle alineado
    con la trayectoria para abrazarlo y darle más fuerza a la línea (el "punto bajo de más a la
@@ -85,10 +85,13 @@ function lineaPorPivotes(v, zzC, dir, atr) {
       const span = P[b].i - P[a].i, score = toca * 1000 + span - viol * 500;
       if (!best || score > best.score) best = { m, i0: P[a].i, p0: P[a].p, toca, span, score };
     }
-    if (!best || best.toca < 3) return null;
+    if (!best || best.toca < 2) return null;   // 2 pivotes es una tendencia (el usuario pide 2-3 mínimo); 3 se prefiere vía score
+    // CASI PLANA / LATERAL: si el recorrido total (pendiente x tramo) es menor que ~1.2 ATR o 0.35% del
+    // precio, no es tendencia: no se traza (p.ej. EUR/cripto en lateral). No se inventa una tendencia.
+    if (Math.abs(best.m) * best.span < Math.max((atr || ref * 0.003) * 1.2, ref * 0.0035)) return null;
     const bAbs = best.p0 - best.m * best.i0;
     const pts = P.filter((q) => Math.abs((best.m * q.i + bAbs) - q.p) <= tolToca).sort((x, y) => x.i - y.i);
-    if (pts.length < 3 || pts[pts.length - 1].i - pts[0].i < Math.min(36, n * 0.14)) return null;
+    if (pts.length < 2 || pts[pts.length - 1].i - pts[0].i < Math.min(36, n * 0.14)) return null;   // los 2+ puntos repartidos, no pegados
     return { tipo: dir, m: best.m, b: bAbs, pts, toca: best.toca, span: best.span };
   };
   // Se prueban varias VENTANAS, de la mas RECIENTE a la mas amplia: el trend ACTUAL se apoya en los
@@ -148,6 +151,9 @@ export function detectarLineaCripto(v, zzC, atr, ctx) {
     const Lp2 = lineaPorPivotes(v, zzC, dirP === 'alcista' ? 'bajista' : 'alcista', atr);
     if (Lp2) return Lp2;
   }
-  L = relevante(v, L, atr);        // que refleje la estructura ACTUAL (no una subida/bajada vieja muy inclinada)
-  return anclarAtrasC(v, L, atr);  // y se refuerza hacia atrás con esa pendiente ya relevante
+  // Sin apoyo de 2-3 pivotes de swing REALES en ninguna dirección: NO hay tendencia que trazar.
+  // Antes se forzaba una línea anclada a un solo punto (anclarAtrasC) o una regresión, y eso es lo
+  // que el usuario reportaba como "detección desde un solo punto". Mejor sin línea que una falsa:
+  // estrategia1 pondrá S1.linea = null y el analista dirá que no hay tendencia clara.
+  return null;
 }

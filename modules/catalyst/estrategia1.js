@@ -23,7 +23,7 @@
  *  6. Solo con TODO cumplido: LONG (call) si el cambio es al alza; SHORT (put) a la baja.
  */
 import { swings, tendencia, calcularATR } from '../../assets/js/niveles/motor.js?v=2';
-import { lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes, relevante } from './deteccion.js?v=5';
+import { lineaEnDir, setupBajista, setupAlcista, bordear, tendenciaDominante, lineaRegresion, lineaPorPivotes, relevante } from './deteccion.js?v=6';
 
 export const S1 = { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, estilo: { rgb: null, grosor: 1, inten: 1, oculto: false }, _fuera: null, _directo: false, _anim: null, _sym: null, _piv: null, _geo: null, hover: null, drag: null,
   card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null };
@@ -129,58 +129,25 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
     // para cripto (fallback multifactor + anclaje lejano). Trabajar en el NO afecta a acciones.
     L = _detCripto(v, zzC, atr, { cont15, nuevo: S1.nuevo });
   } else {
-    // ACCIONES: deteccion propia, BIDIRECCIONAL. Giro al alza (resistencia bajista -> CALL) o giro
-    // a la baja (soporte alcista -> PUT). Se prueba primero el setup al alza (intacto) y luego el
-    // espejo a la baja; si ninguno, la mejor linea en cada sentido.
-    if (cont15) {
-      L = lineaEnDir(v, zzC, S1.nuevo, atr) || lineaEnDir(v, zzC, S1.nuevo === 'alcista' ? 'bajista' : 'alcista', atr);
-    } else {
-      L = setupBajista(v, zzC, atr) || setupAlcista(v, zzC, atr) || lineaEnDir(v, zzC, 'alcista', atr) || lineaEnDir(v, zzC, 'bajista', atr);
-    }
-    /* REFUERZO DE PIVOTES (el MISMO que ya usa cripto): con la DIRECCION ya detectada, la geometria se
-       reconstruye BORDEANDO los pivotes de swing de ese sentido, apoyada en 3-4 pivotes repartidos. Antes
-       la deteccion de acciones colapsaba en UN pivote viejo + la vela en curso y la linea "se apoyaba en un
-       solo punto" (lo que reportaba el usuario en AAPL). Si NO hay apoyo de pivotes limpio (3+), se mantiene
-       EXACTO el camino anterior (anclarAtras): nunca empeora. _bordeada evita el re-bordeo estricto de abajo.
-
-       CLAVE 15m: en la validacion (cont15) la direccion es la YA CONFIRMADA (S1.nuevo) y NO se puede
-       voltear: si se volteaba a la opuesta, la linea quedaba en el sentido contrario y el paso de 15m
-       daba 'noCorresponde' (sin entrada) aunque 1h mandara ir a 15m. Solo la deteccion INICIAL puede
-       preferir la direccion opuesta cuando la estructura real manda. */
-    const dirL = cont15 ? S1.nuevo : (L && (L.tipo || (L.m < 0 ? 'bajista' : L.m > 0 ? 'alcista' : null)));
-    let Lp = dirL ? lineaPorPivotes(v, zzC, dirL, atr) : null;
-    if (!Lp && !cont15 && dirL) Lp = lineaPorPivotes(v, zzC, dirL === 'alcista' ? 'bajista' : 'alcista', atr);
-    L = Lp || anclarAtras(v, L);   // pivotes repartidos si los hay; si no, se abraza un pivote atras como antes
-    /* BORDE SIEMPRE (acciones): la estrategia exige que la linea bordee los extremos (por encima
-       de los maximos en una resistencia bajista, por debajo de los minimos en un soporte alcista),
-       nunca que cruce las velas. lineaPorPivotes admite tolerancia (hasta ~20% de pivotes del otro
-       lado) y quedaba marcada _bordeada, saltandose el anti-cruce de mas abajo: por eso en AAPL/TSLA
-       la linea se proyectaba por en MEDIO de las velas. Se borda desde su primer pivote (no arrastra
-       las velas anteriores). No cambia la pendiente ni el trazo: solo desplaza el intercepto. */
-    if (L) {
-      // RELEVANCIA: si la linea quedo anclada a una tendencia VIEJA y cae lejos del precio actual,
-      // se re-traza la MISMA direccion sobre una ventana RECIENTE (si nada reciente queda cerca, se
-      // deja como estaba: funcion conservadora). Asi la linea refleja la estructura ACTUAL y no "el
-      // pasado", que es lo que hacia que la tendencia pareciera mal detectada. Se borda despues.
-      L = relevante(v, L, atr);
-      L = bordear(v, L);
-    }
+    // ACCIONES: direccion BIDIRECCIONAL. Un setup REAL manda (resistencia bajista -> giro al alza/CALL;
+    // soporte alcista -> giro a la baja/PUT); si no hay setup claro, la tendencia dominante. En la
+    // validacion 15m la direccion es la YA CONFIRMADA (S1.nuevo) y no se voltea.
+    let dirL;
+    if (cont15) dirL = S1.nuevo;
+    else { const sb = setupBajista(v, zzC, atr), sa = setupAlcista(v, zzC, atr); dirL = sb ? 'bajista' : (sa ? 'alcista' : tendenciaDominante(v)); }
+    // GEOMETRIA: SOLO linea por pivotes de swing REALES, apoyada en 2-3 puntos repartidos (lo que un
+    // humano uniria con la regla). Nada de anclar a un solo punto ni regresiones por el medio: si no
+    // hay 2-3 pivotes que la sostengan, NO hay linea. En la deteccion inicial, si en la direccion no
+    // hay apoyo pero en la opuesta si, esa es la tendencia real de la estructura actual.
+    let Lp = lineaPorPivotes(v, zzC, dirL, atr);
+    if (!Lp && !cont15) Lp = lineaPorPivotes(v, zzC, dirL === 'alcista' ? 'bajista' : 'alcista', atr);
+    L = Lp;
   }
-  // GARANTIA ANTI-CRUCE: la linea de tendencia NUNCA atraviesa las velas (soporte por debajo /
-  // resistencia por encima). Antes, sobre estructura no limpia, el casco corto trazaba una diagonal
-  // empinada que cortaba toda la estructura: eso se acabo.
-  // La linea de pivotes cripto (_bordeada) ya descansa sobre 3+ pivotes con su tolerancia: NO se
-  // re-borda estricto (despejar cada wick la colapsaria) ni se cambia por una regresion.
-  if (L && !L._bordeada) L = bordear(v, L);
-  // SIEMPRE hay tendencia (lateral, alcista o bajista). Si ninguna deteccion cuajo, O si la que
-  // salio es DEGENERADA (la diagonal fea clavada en una esquina), se traza una regresion bordeada
-  // en el sentido dominante: una linea limpia que recorre toda la estructura.
-  if (!L || (!L._bordeada && lineaDegenerada(v, L))) {
-    const dom = tendenciaDominante(v), WIN = Math.min(v.length, 170);
-    const g = lineaRegresion(v, dom, WIN) || lineaRegresion(v, dom === 'alcista' ? 'bajista' : 'alcista', WIN);
-    const gb = g ? (bordear(v, g) || g) : null;
-    if (gb) L = gb;
-  }
+  // BORDE + RELEVANCIA (acciones y cripto): la linea refleja la estructura ACTUAL y NUNCA cruza las
+  // velas (resistencia por encima de los maximos, soporte por debajo de los minimos). Solo desplaza el
+  // intercepto desde su primer pivote: no cambia la pendiente ni el trazo. Si no hubo linea de pivotes
+  // (2-3 swings reales), NO se dibuja ninguna: mejor sin linea que una falsa de un solo punto.
+  if (L) { L = relevante(v, L, atr); L = bordear(v, L); }
   if (!L || !L.pts || !L.pts.length) { S1.linea = null; if (tf === '1h') S1.fase = 'leyendo'; return; }
   const iA = L.pts[0].i;
   const linea = { tipo: L.tipo, m: L.m, tA: velas[iA].time, pA: L.m * iA + L.b, ptsT: [], band: null, manual: false };
