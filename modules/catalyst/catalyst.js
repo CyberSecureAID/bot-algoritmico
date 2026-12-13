@@ -22,7 +22,7 @@ import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=11';
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=6';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
-import { mensajeRebote } from './analista-rebote.js?v=3';                            // analista ESPECIALIZADO del Rebote
+import { mensajeRebote } from './analista-rebote.js?v=4';                            // analista ESPECIALIZADO del Rebote
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
@@ -259,7 +259,8 @@ function pintarStrat() {
     s1Reset(); rReset();                            // cada estrategia arranca limpia (ambos motores)
     S.indU = {}; cerrarSetbar();                                    // los indicadores elegidos vuelven al default de la estrategia
     if (S.estr) { S.tf = (S.estr.tfs && S.estr.tfs[0]) || S.estr.tfEntrada; pintarTfs(); }   // al elegir estrategia salta a su temporalidad de ARRANQUE: Rebote -> 1D (Diario)
-    S.feed = []; S.lastKey = ''; pintarStrat(); cargar();
+    S.feed = []; S.lastKey = ''; S.ovOpen = false; S._anSig = null; refrescarOv();   // al cambiar de estrategia se sale del Overview (no se arrastra el estado y el analista vuelve)
+    pintarStrat(); cargar();
   });
 }
 
@@ -851,7 +852,10 @@ function aplicarVisibilidad() {
     if (prec != null) comun.priceFormat = { type: 'price', precision: prec, minMove: Math.pow(10, -prec) };
     S.ind.bbA.applyOptions({ ...comun, color: S.bbCfg.colUp || bcol, lineStyle: LS[S.bbCfg.estiloUp] != null ? LS[S.bbCfg.estiloUp] : 0 });
     S.ind.bbB.applyOptions({ ...comun, color: S.bbCfg.colLo || bcol, lineStyle: LS[S.bbCfg.estiloLo] != null ? LS[S.bbCfg.estiloLo] : 0 });
-    S.ind.bbM.applyOptions(Object.assign({ lastValueVisible: lab, priceLineVisible: false, lineStyle: LS[S.bbCfg.estilo] != null ? LS[S.bbCfg.estilo] : 0 }, prec != null ? { priceFormat: comun.priceFormat } : {}, S.bbCfg.col ? { color: S.bbCfg.col } : {}));
+    // La linea CENTRAL de Bollinger se ve IGUAL que en Trend Shift (alli es la MM20 dorada): misma
+    // media de 20, mismo color dorado y mismo grosor. Se reutiliza, no se reinventa. El usuario puede
+    // cambiarle el color desde los ajustes (S.bbCfg.col) y eso manda.
+    S.ind.bbM.applyOptions(Object.assign({ lastValueVisible: lab, priceLineVisible: false, lineWidth: 2, color: MA_DEFCOL.ma20, lineStyle: LS[S.bbCfg.estilo] != null ? LS[S.bbCfg.estilo] : 0 }, prec != null ? { priceFormat: comun.priceFormat } : {}, S.bbCfg.col ? { color: S.bbCfg.col } : {}));
   } catch (_) {}
   // estilos por indicador (barra de ajustes al hacer clic en su linea)
   for (const key of ['ma20', 'ma40', 'ma100', 'ma200']) {
@@ -1278,7 +1282,7 @@ function escribirTop(col, seq) {
 
 function pintarAnalista() {
   const col = $('cat-an-col'), btn = $('cat-anbtn');
-  if (S.ovOpen) { if (btn) btn.style.display = 'flex'; return pintarOverview(); }   // modo Overview: el panel muestra la cadena de opciones
+  if (S.ovOpen) { if (btn) btn.style.display = 'flex'; S._anSig = null; return pintarOverview(); }   // modo Overview: el panel muestra la cadena de opciones. S._anSig=null para que al CERRAR el Overview el analista SIEMPRE se reconstruya (si no, la firma coincide y el panel se queda bloqueado en la cadena)
   if (btn) btn.style.display = S.anOpen ? 'none' : 'flex';   // la foto arriba SOLO cuando el analista esta colapsado
   if (!col) return;
   if (!S.anOpen) { col.style.display = 'none'; return; }
@@ -1390,7 +1394,7 @@ function pintarOverview() {
   else if ((o.error === 'notoken' || o.error === 'token') && !o.data) {
     body = `<div class="cat-ov-state err">
       <b>${es ? 'Cadena de opciones no disponible' : 'Option chain unavailable'}</b>
-      <p>${es ? 'Hoy no hay una fuente gratuita de cadenas de opciones de EE.UU. que se pueda pedir desde el navegador sin una cuenta verificada (con teléfono). En cuanto aparezca una vía gratis y sin registro, se conecta aquí. El análisis de velas y las estrategias funcionan con normalidad.' : 'There is no free US option-chain source that works from the browser without a verified (phone) account right now. As soon as a free, sign-up-free route exists, it gets connected here. Candle analysis and strategies work normally.'}</p></div>`;
+      <p>${es ? 'La cadena de opciones en vivo no está disponible por ahora. El análisis de velas y las estrategias funcionan con normalidad.' : 'The live option chain is not available right now. Candle analysis and the strategies work normally.'}</p></div>`;
   } else if (o.error && !o.data) body = `<div class="cat-ov-state err">
       <b>${es ? 'Cadena no disponible' : 'Chain unavailable'}</b>
       <p>${es ? 'No se pudo cargar la cadena de opciones en vivo. Revisa la conexión e inténtalo de nuevo.' : 'Could not load the live option chain. Check the connection and try again.'}</p>
@@ -1414,7 +1418,7 @@ function pintarOverview() {
       <div class="cat-ov-legend"><span class="up">▲ ${es ? 'CALLS · al alza' : 'CALLS · up'}</span><span class="dn">${es ? 'PUTS · a la baja' : 'PUTS · down'} ▼</span></div>
       <div class="cat-ov-gh"><span>Bid</span><span>Ask</span><span>Last</span><span class="k">Strike</span><span>Bid</span><span>Ask</span><span>Last</span></div>
       <div class="cat-ov-rows" id="cat-ov-rows">${rows}</div>
-      <p class="cat-ov-dis">${es ? 'Precio medio operable: bid-ask ≤ $10 (resaltado). Datos de Market Data (token gratis, como el de las velas). No es asesoría.' : 'Tradable spread: bid-ask ≤ $10 (highlighted). Data from Market Data (free token, like the candle key). Not advice.'}</p>`;
+      <p class="cat-ov-dis">${es ? 'Precio medio operable: bid-ask ≤ $10 (resaltado). Datos de Market Data. No es asesoría.' : 'Tradable spread: bid-ask ≤ $10 (highlighted). Data from Market Data. Not advice.'}</p>`;
   } else body = `<div class="cat-ov-state"><i class="cat-ov-spin"></i>${es ? 'Cargando…' : 'Loading…'}</div>`;
   col.innerHTML = `<div class="cat-ov">${head}${body}</div>`;
   const xb = $('cat-ov-x'); if (xb) xb.onclick = () => { S.ovOpen = false; refrescarOv(); pintarAnalista(); };
