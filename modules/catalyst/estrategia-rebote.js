@@ -91,6 +91,20 @@ function rebotando15(m15, dirFondo) {
   return favor >= 2 && giro;
 }
 
+/* Vela de CONFIRMACION de la HORA (requisito 5): una vela CERRADA que bajo al punto medio (su minimo
+   toco el nivel en CALL / su maximo lo toco en PUT) y CERRO a favor del rebote (por encima en CALL /
+   por debajo en PUT). Se busca en la VENTANA reciente, no solo en la vela viva: asi, una vez impresa,
+   la ENTRADA queda MARCADA y no parpadea cuando la vela en curso deja de cumplir. Devuelve la vela o null. */
+function velaConfirma(h1, ma, tol, up, ventana) {
+  for (let i = h1.length - 1; i >= Math.max(0, h1.length - ventana); i--) {
+    const c = h1[i];
+    const ok = up ? (c.close > c.open && c.close > ma && c.low <= ma + tol)
+                  : (c.close < c.open && c.close < ma && c.high >= ma - tol);
+    if (ok) return c;
+  }
+  return null;
+}
+
 /* Evaluacion: TODO se deriva de los datos. */
 export function rEvaluar(ctx) {
   const d1 = ctx && ctx.d1, h1 = ctx && ctx.h1, m15 = ctx && ctx.m15;
@@ -143,10 +157,13 @@ export function rEvaluar(ctx) {
   const horaCorrige = R.claridadHora >= 0.25;               // 'claramente': pendiente real de la MM20 horaria en contra del fondo, no un pelo
 
   if (respeta && horaCorrige) {
-    // 4) Toco y respeta: ¿ya hay vela de confirmacion en HORA en la direccion de fondo?
-    const velaConf = up ? (uh.close > uh.open && uh.close > ma) : (uh.close < uh.open && uh.close < ma);
-    if (velaConf && rebotando15(m15, up ? 'alcista' : 'bajista')) { R.fase = 'confirmada'; R.entrada = { time: uh.time, high: uh.high, low: uh.low, price: precio }; return R; }
-    if (rebotando15(m15, up ? 'alcista' : 'bajista')) { R.fase = 'rebote'; return R; }
+    const dir = up ? 'alcista' : 'bajista';
+    // 4-5) Toco y respeta: la vela de confirmacion de la HORA (requisito 5) ya cerro rebotando en el
+    // punto medio, buscada en ventana para que la entrada quede MARCADA. El 15m debio arrancar el
+    // rebote antes (requisito 4). La entrada se ancla a ESA vela de confirmacion, no al precio vivo.
+    const conf = velaConfirma(h1, ma, tol, up, 6);
+    if (conf && rebotando15(m15, dir)) { R.fase = 'confirmada'; R.entrada = { time: conf.time, high: conf.high, low: conf.low, price: conf.close }; return R; }
+    if (rebotando15(m15, dir)) { R.fase = 'rebote'; return R; }
     R.fase = 'toque'; return R;                              // toco y respeta, aun sin rebote confirmado
   }
 

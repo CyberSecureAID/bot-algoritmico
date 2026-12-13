@@ -20,7 +20,7 @@ import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=11';
-import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=5';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
+import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=6';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
 import { mensajeRebote } from './analista-rebote.js?v=3';                            // analista ESPECIALIZADO del Rebote
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
@@ -605,7 +605,11 @@ function quitarPip() {
    · Rebote (Bounce): el DIARIO manda; antes del toque mira la 1h (la correccion hacia el punto medio),
      y al tocar/rebotar pasa a 15m (donde se ve arrancar el rebote). */
 function pipTgt() {
-  if (esRebote()) return ['toque', 'rebote', 'confirmada'].includes(REB.fase) ? '15m' : '1h';
+  if (esRebote()) {
+    if (REB.fase === 'toque') return '15m';                                 // toco el punto medio: ve a 15m a ver ARRANCAR el rebote (requisito 4)
+    if (REB.fase === 'rebote' || REB.fase === 'confirmada') return '1h';    // ya rebota: vuelve a la HORA por la vela de confirmacion y la entrada (requisito 5)
+    return '1h';                                                            // acercandose: mira en la hora la correccion hacia el punto medio
+  }
   return '15m';
 }
 async function actualizarPip() {

@@ -14,7 +14,7 @@
  * No toca el motor ni el producto. Solo lectura de datos publicos. Los numeros son del pasado y
  * no garantizan nada hacia adelante.
  */
-import { rReset, rEvaluar } from './estrategia-rebote.js?v=5';
+import { rReset, rEvaluar } from './estrategia-rebote.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const BIN = 'https://api.binance.com';          // feed-shim lo reescribe al espejo abierto
