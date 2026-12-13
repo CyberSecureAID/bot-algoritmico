@@ -22,9 +22,9 @@ import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=11';
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=6';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
-import { mensajeRebote } from './analista-rebote.js?v=4';                            // analista ESPECIALIZADO del Rebote
+import { mensajeRebote } from './analista-rebote.js?v=5';                            // analista ESPECIALIZADO del Rebote
 import { I as IMAN, iReset, iEvaluar } from './estrategia-iman.js?v=1';   // motor BIDIRECCIONAL de Efecto imán (Overshoot PUT / Oversell CALL)
-import { mensajeIman } from './analista-iman.js?v=1';                     // analista ESPECIALIZADO del Efecto imán
+import { mensajeIman } from './analista-iman.js?v=2';                     // analista ESPECIALIZADO del Efecto imán
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
@@ -384,6 +384,7 @@ function rafLoop(ts) {
     try { animarVela(); } catch (e) { console.error('[cat] animarVela', e); }
     try { pintarFx(); } catch (e) { console.error('[cat] pintarFx', e); }
     try { pintarBanner(); } catch (e) { console.error('[cat] pintarBanner', e); }
+    try { posicionarOscLabel(); } catch (e) { console.error('[cat] oscLabel', e); }
   }
   S._raf = requestAnimationFrame(rafLoop);
 }
@@ -403,6 +404,15 @@ function dibujarCruzCAT() {
     fmt: (p) => (p < 1 ? p.toFixed(6) : p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: p < 100 ? 4 : 2 })),
     fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   }, S._cursor);
+}
+/* La etiqueta del oscilador ("Worden Stochastics") sigue al BORDE SUPERIOR del panel del oscilador:
+   si el usuario arrastra el divisor y cambia la altura del panel, la etiqueta se mueve con él (antes
+   quedaba pegada en bottom:140px fijo). El logo (marca de agua) no se toca: ese sí va fijo. */
+function posicionarOscLabel() {
+  const lbl = $('cat-osclabel'); if (!lbl || lbl.style.display === 'none') return;
+  let h = 140; try { const pn = S.chart && S.chart.panes(); if (pn && pn[1]) { const gh = pn[1].getHeight(); if (gh > 0) h = gh; } } catch (_) {}
+  const b = Math.round(h);
+  if (lbl._b !== b) { lbl._b = b; lbl.style.bottom = b + 'px'; }
 }
 function pintarFx() {
   const cv = $('cat-fx'), wrap = $('cat-cvwrap'); if (!cv || !wrap) return;

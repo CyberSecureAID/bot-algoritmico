@@ -34,10 +34,10 @@ export function mensajeIman(I, cripto) {
       return {
         escena: 'entra', prox: 1, lado: I.lado, entrada: I.entrada,
         titulo: dos(`Enter ${ladoC} now`, `Entra ${ladoC} ahora`),
-        txt: dos(`The Worden %K just crossed its red line ${cruceEN}. Price overshot (${saltoEN}) ${distPct} past ${lineaEN} with a 15m candle fully outside the ${bandaEN} band; the magnet pulls it back. This is the entry.`,
-               `El Worden %K acaba de cruzar su línea roja ${cruceES}. El precio se sobre-extendió (${saltoES}) ${distPct} más allá de ${lineaES} con una vela de 15m completa fuera de la banda ${bandaES}; el imán lo regresa. Esta es la entrada.`),
-        hacer: dos(`Take ${ladoC}. It is marked on the chart. The target is ${lineaEN}; invalidation is price extending further ${saltoDirEN} instead of reverting.`,
-                 `Toma ${ladoC}. Está marcada en la gráfica. El objetivo es ${lineaES}; tu invalidación es que el precio siga extendiéndose ${saltoDirES} en vez de regresar.`)
+        txt: dos(`Every condition for this strategy is now met. The Worden %K just crossed its red line ${cruceEN}, after price overshot (${saltoEN}) ${distPct} past ${lineaEN} with a 15m candle fully outside the ${bandaEN} band. The magnet pulls it back.`,
+               `Todas las condiciones de la estrategia están cumplidas. El Worden %K acaba de cruzar su línea roja ${cruceES}, tras sobre-extenderse el precio (${saltoES}) ${distPct} más allá de ${lineaES} con una vela de 15m completa fuera de la banda ${bandaES}. El imán lo regresa.`),
+        hacer: dos(`The setup is 100% in — take ${ladoC} now. It is marked on the chart. Target: ${lineaEN}; invalidation: price extends further ${saltoDirEN} instead of reverting.`,
+                 `El setup está al 100% — toma ${ladoC} ahora. Está marcada en la gráfica. Objetivo: ${lineaES}; invalidación: que el precio siga ${saltoDirES} en vez de regresar.`)
       };
     case 'estirado':
       return {

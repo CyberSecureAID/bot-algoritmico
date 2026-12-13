@@ -46,8 +46,8 @@ export function mensajeRebote(R, cripto) {
         titulo: dos(`Enter ${ladoC} now`, `Entra ${ladoC} ahora`),
         txt: dos(`Done. Daily ${fondoEN}, price tagged ${lineaEN} at ${ma} and respected it, and the hour just closed a ${velaEN} confirmation candle back ${ladoDe} it with the 15m already turning. This is the entry the strategy waits for.`,
                `Hecho. Diario ${fondoES}, el precio tocó ${lineaES} en ${ma} y la respetó, y la hora acaba de cerrar una vela de confirmación ${velaES} de vuelta ${ladoDeES} con el 15m ya girando. Esta es la entrada que la estrategia espera.`),
-        hacer: dos(`Take ${ladoC}. It is marked on the chart. Your invalidation is a close back through ${lineaEN}.`,
-                 `Toma ${ladoC}. Está marcada en la gráfica. Tu invalidación es un cierre de vuelta a través de ${lineaES}.`)
+        hacer: dos(`Every condition is met — this setup is 100% in. Take ${ladoC} now; it is marked on the chart. Invalidation: a close back through ${lineaEN}.`,
+                 `Todas las condiciones están cumplidas: el setup está al 100%. Toma ${ladoC} ahora; está marcada en la gráfica. Invalidación: un cierre de vuelta a través de ${lineaES}.`)
       };
     case 'rebote':
       return {
