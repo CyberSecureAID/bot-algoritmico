@@ -8,7 +8,7 @@
  * en vivo, sin revelar la estrategia. Terminologia LONG/SHORT.
  */
 
-import { ESTRATEGIAS, porId } from './estrategias.js?v=4';
+import { ESTRATEGIAS, porId } from './estrategias.js?v=5';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
@@ -23,9 +23,12 @@ import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=11';
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=6';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
 import { mensajeRebote } from './analista-rebote.js?v=4';                            // analista ESPECIALIZADO del Rebote
+import { I as IMAN, iReset, iEvaluar } from './estrategia-iman.js?v=1';   // motor BIDIRECCIONAL de Efecto imán (Overshoot PUT / Oversell CALL)
+import { mensajeIman } from './analista-iman.js?v=1';                     // analista ESPECIALIZADO del Efecto imán
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
+const esIman = () => !!(S.estr && S.estr.id === 'iman');   // EFECTO IMÁN: UNA estrategia BIDIRECCIONAL (Overshoot -> PUT / Oversell -> CALL), el motor decide el sentido
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=18';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
@@ -252,12 +255,12 @@ function menuTfs() {
    siempre sepas en cual estas; los demas, solo el numero (con el nombre en title). */
 function pintarStrat() {
   $('cat-strat').innerHTML = ESTRATEGIAS.map((e) => {
-    const on = e.id === S.estr.id, lock = !['cambio-alza', 'rebote'].includes(e.id);   // activas: Cambio de tendencia y Rebote en punto medio (ambas BIDIRECCIONALES)
+    const on = e.id === S.estr.id, lock = !['cambio-alza', 'rebote', 'iman'].includes(e.id);   // activas y BIDIRECCIONALES: Trend Shift, Bounce y Efecto imán
     return `<button class="cat-sx ${e.lado} ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-id="${e.id}" ${lock ? 'disabled aria-disabled="true"' : ''} title="${lock ? (S.lang === 'es' ? 'Próximamente' : 'Coming soon') : e.corto}"><b>${e.corto}</b>${lock ? `<svg class="cat-sx-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>` : ''}</button>`;
   }).join('');
   $('cat-strat').querySelectorAll('.cat-sx:not(.lock)').forEach((b) => b.onclick = () => {
     S.estr = porId(b.getAttribute('data-id'));
-    s1Reset(); rReset();                            // cada estrategia arranca limpia (ambos motores)
+    s1Reset(); rReset(); iReset();                  // cada estrategia arranca limpia (los tres motores)
     S.indU = {}; cerrarSetbar();                                    // los indicadores elegidos vuelven al default de la estrategia
     if (S.estr) { S.tf = (S.estr.tfs && S.estr.tfs[0]) || S.estr.tfEntrada; pintarTfs(); }   // al elegir estrategia salta a su temporalidad de ARRANQUE: Rebote -> 1D (Diario)
     S.feed = []; S.lastKey = ''; S.ovOpen = false; S._anSig = null; refrescarOv();   // al cambiar de estrategia se sale del Overview (no se arrastra el estado y el analista vuelve)
@@ -808,6 +811,18 @@ async function cargar(soft) {
       try { rEvaluar({ d1: need['1D'], h1: need['1h'], m15: need['15m'], lado: S.estr.lado }); } catch (_) {}
       lineaRebote();
     }
+    if (esIman()) {
+      /* EFECTO IMÁN: tendencia de VARIOS DÍAS (Diario) + sobre-extensión y Worden en 15m. Se reutiliza
+         S.velas para el TF en pantalla y se piden los otros con D.velas (cachea por simbolo+TF). */
+      const sym = S.activo.par || S.activo.s, cr = S.activo.cripto;
+      const need = { '1D': null, '15m': null };
+      if (Object.prototype.hasOwnProperty.call(need, S.tf)) need[S.tf] = S.velas;
+      const faltan = Object.keys(need).filter((tf) => !need[tf]);
+      const got = await Promise.all(faltan.map((tf) => D.velas(sym, tf, 400, cr).then((r) => r && r.velas).catch(() => null)));
+      if (gen !== S.gen) return;
+      faltan.forEach((tf, i) => { need[tf] = got[i]; });
+      try { iEvaluar({ d1: need['1D'], m15: need['15m'] }); } catch (_) {}
+    }
     if (S.chart) S.chart.timeScale().applyOptions({ timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h' });
     if (!soft) { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {} vistaDefecto(); }   // en el refresco en vivo NO se resetea el zoom (antes 'parpadeaba')
     const t = await D.ticker(S.activo.par || S.activo.s, S.activo.cripto).catch(() => null);
@@ -1309,10 +1324,11 @@ function empujarFeed() {
   // MISMO motor (S1) para acciones y cripto; solo cambia la VOZ: en cripto habla en long/short con SL/TP.
   const m = esS1() ? (S.activo.cripto ? mensajeCripto(S.activo.s, S.velas, S._r20) : mensajeAcciones(S.activo.s, S.velas, S._r20))
           : esRebote() ? mensajeRebote(REB, S.activo.cripto)
+          : esIman() ? mensajeIman(IMAN, S.activo.cripto)
           : leerCatalyst(S.velas, e, S.seq);
   if (!m) return;
   // en la estrategia 1 cada vela de confirmacion nueva es un aviso nuevo (la mas reciente manda)
-  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '') + (esRebote() ? ':' + REB.fase + ':' + (REB.lado || '') + (REB.entrada ? ':' + REB.entrada.time : '') : '') + (S.activo.cripto && S1.linea && S1.linea.manual ? ':man' : '');
+  const key = e.id + ':' + m.escena + (esS1() && S1.confirm ? ':' + S1.confirm.time + ':' + S1.confirm.evT : '') + (esS1() && S1._fuera ? ':' + S1.tfLinea : '') + (esRebote() ? ':' + REB.fase + ':' + (REB.lado || '') + (REB.entrada ? ':' + REB.entrada.time : '') : '') + (esIman() ? ':' + IMAN.fase + ':' + (IMAN.lado || '') + (IMAN.entrada ? ':' + IMAN.entrada.time : '') : '') + (S.activo.cripto && S1.linea && S1.linea.manual ? ':man' : '');
   if (key === S.lastKey && S.feed.length) return;
   S.lastKey = key; S.seq++;
   S.feed.unshift({ seq: S.seq, ts: hhmm(), ...m });
@@ -1365,7 +1381,7 @@ function pintarAnalista() {
   // funcion del setup en marcha: lado, estrategia y nivel de referencia. Calculado, no texto fijo.
   let notas = [], balance = '';
   try {
-    const ladoAn = esRebote() ? (REB.lado || null) : (esS1() && S1.nuevo) ? (S1.nuevo === 'bajista' ? 'put' : 'call') : (esS1() ? null : e.lado);
+    const ladoAn = esRebote() ? (REB.lado || null) : esIman() ? (IMAN.lado || null) : (esS1() && S1.nuevo) ? (S1.nuevo === 'bajista' ? 'put' : 'call') : (esS1() ? null : e.lado);
     notas = leerIndicadores({
       velas: S.velas, lin: S._lin, tf: S.tf, estr: e.id, lado: ladoAn, cripto: !!(S.activo && S.activo.cripto),
       nivel: esRebote() ? REB.maDia : null, volOn: !!(S.vwapCfg && S.vwapCfg.volOn),
@@ -1391,7 +1407,7 @@ function pintarAnalista() {
   /* Firma de lo VISIBLE: si no cambia, NO se reconstruye el panel (evita el parpadeo del refresco en
      vivo y deja terminar la escritura del mensaje). Mientras se teclea el de arriba y no llega uno
      nuevo, tampoco se toca; asi la animacion corre entera. */
-  const sig = [lang, S.senalar ? 1 : 0, e.id, e.corto, ladoLabel(esRebote() && REB.lado ? REB.lado : e.lado, S.activo && S.activo.cripto), S.feed.map((m) => m.seq + m.escena).join(','), notasHtml].join('|');
+  const sig = [lang, S.senalar ? 1 : 0, e.id, e.corto, ladoLabel(esRebote() && REB.lado ? REB.lado : esIman() && IMAN.lado ? IMAN.lado : e.lado, S.activo && S.activo.cripto), S.feed.map((m) => m.seq + m.escena).join(','), notasHtml].join('|');
   if (S._typing && topSeq === S._typingSeq) return;
   if (sig === S._anSig) return;
   S._anSig = sig;
@@ -1403,7 +1419,7 @@ function pintarAnalista() {
       <button class="cat-anc-lang" id="cat-anc-lang">${lang === 'en' ? 'ES' : 'EN'}</button>
       <button class="cat-anc-min" id="cat-anc-min" title="${lang === 'es' ? 'Ocultar' : 'Hide'}">${IC.close}</button>
     </div>
-    <div class="cat-anc-sub"><i class="cat-anc-dot"></i><span>${lang === 'es' ? 'EN VIVO' : 'LIVE'}</span><em>${esc(e.corto)} · ${ladoLabel(esRebote() && REB.lado ? REB.lado : e.lado, S.activo && S.activo.cripto)}</em></div>
+    <div class="cat-anc-sub"><i class="cat-anc-dot"></i><span>${lang === 'es' ? 'EN VIVO' : 'LIVE'}</span><em>${esc(e.corto)} · ${ladoLabel(esRebote() && REB.lado ? REB.lado : esIman() && IMAN.lado ? IMAN.lado : e.lado, S.activo && S.activo.cripto)}</em></div>
     <div class="cat-feed">${cards || `<div class="cat-anc-wait">${lang === 'es' ? 'Leyendo el precio…' : 'Reading the tape…'}</div>`}</div>
     <p class="cat-anc-dis">${dis}</p>`;
   const lb = $('cat-anc-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarAnalista(); };
