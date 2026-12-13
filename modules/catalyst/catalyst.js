@@ -21,7 +21,7 @@ import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=11';
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=6';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
-import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
+import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=2';   // el analista LEE los indicadores que el usuario encienda (incluido el Worden)
 import { mensajeRebote } from './analista-rebote.js?v=5';                            // analista ESPECIALIZADO del Rebote
 import { I as IMAN, iReset, iEvaluar } from './estrategia-iman.js?v=1';   // motor BIDIRECCIONAL de Efecto imán (Overshoot PUT / Oversell CALL)
 import { mensajeIman } from './analista-iman.js?v=2';                     // analista ESPECIALIZADO del Efecto imán
@@ -1393,9 +1393,9 @@ function pintarAnalista() {
   try {
     const ladoAn = esRebote() ? (REB.lado || null) : esIman() ? (IMAN.lado || null) : (esS1() && S1.nuevo) ? (S1.nuevo === 'bajista' ? 'put' : 'call') : (esS1() ? null : e.lado);
     notas = leerIndicadores({
-      velas: S.velas, lin: S._lin, tf: S.tf, estr: e.id, lado: ladoAn, cripto: !!(S.activo && S.activo.cripto),
-      nivel: esRebote() ? REB.maDia : null, volOn: !!(S.vwapCfg && S.vwapCfg.volOn),
-      visibles: { ma20: indVisible('ma20'), ma40: indVisible('ma40'), ma100: indVisible('ma100'), ma200: indVisible('ma200'), bb: indVisible('bbA') }
+      velas: S.velas, lin: (S._wData ? S._lin.concat([['wK', S._wData.k], ['wS', S._wData.s]]) : S._lin), tf: S.tf, estr: e.id, lado: ladoAn, cripto: !!(S.activo && S.activo.cripto),
+      nivel: esRebote() ? REB.maDia : esIman() ? IMAN.mm20 : null, volOn: !!(S.vwapCfg && S.vwapCfg.volOn),
+      visibles: { ma20: indVisible('ma20'), ma40: indVisible('ma40'), ma100: indVisible('ma100'), ma200: indVisible('ma200'), bb: indVisible('bbA'), worden: !!(S.ind.wK) }
     });
     balance = balanceIndicadores(notas, ladoAn, lang, !!(S.activo && S.activo.cripto));
   } catch (err) { notas = []; balance = ''; console.error('[cat] indicadores', err); }

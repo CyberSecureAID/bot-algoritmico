@@ -165,6 +165,36 @@ function notaVolumen(ctx, up, lado) {
   return { id: 'vol', nombre: 'Volume', es, en, sesgo };
 }
 
+/* Worden Stochastics (%K y su línea ROJA %D): el analista interactúa con él en CUALQUIER estrategia,
+   no solo en Magnet. Lee la zona (sobrecompra/sobreventa/media), el cruce reciente de %K con la roja,
+   y lo relaciona con el lado del setup. */
+function notaWorden(ctx, up, lado) {
+  const K = ctx.lin.wK, D = ctx.lin.wS; const uk = ultimo(K), ud = ultimo(D); if (!uk || !ud) return null;
+  const k = uk.v, d = ud.v, Kv = k.toFixed(0), Dv = d.toFixed(0);
+  let cr = null;
+  for (let i = K.length - 1; i >= Math.max(1, K.length - 4); i--) {
+    const k0 = K[i] && K[i].value, d0 = D[i] && D[i].value, k1 = K[i - 1] && K[i - 1].value, d1 = D[i - 1] && D[i - 1].value;
+    if (k0 == null || d0 == null || k1 == null || d1 == null) continue;
+    if (k1 <= d1 && k0 > d0) { cr = { hace: K.length - 1 - i, sentido: 'arriba' }; break; }
+    if (k1 >= d1 && k0 < d0) { cr = { hace: K.length - 1 - i, sentido: 'abajo' }; break; }
+  }
+  const zonaES = k >= 80 ? 'sobrecompra' : k <= 20 ? 'sobreventa' : 'zona media', zonaEN = k >= 80 ? 'overbought' : k <= 20 ? 'oversold' : 'mid-range';
+  let es, en, sesgo = 'neutro';
+  if (cr && cr.hace <= 2) {
+    const aFavor = lado ? ((cr.sentido === 'arriba') === up) : null;
+    sesgo = aFavor == null ? 'neutro' : aFavor ? 'favor' : 'contra';
+    const hES = cr.hace === 0 ? 'ahora' : cr.hace === 1 ? 'hace una vela' : `hace ${cr.hace} velas`;
+    const hEN = cr.hace === 0 ? 'now' : cr.hace === 1 ? 'one candle ago' : `${cr.hace} candles ago`;
+    es = `el Worden %K (${Kv}) cruzó su línea roja (${Dv}) ${cr.sentido === 'arriba' ? 'al alza' : 'a la baja'} ${hES}, desde ${zonaES}.` + (aFavor == null ? '' : aFavor ? ` Confirma el ${lado}: úsalo de disparador.` : ` Va en contra del ${lado}: no fuerces la entrada.`);
+    en = `Worden %K (${Kv}) crossed its red line (${Dv}) ${cr.sentido === 'arriba' ? 'up' : 'down'} ${hEN}, from ${zonaEN}.` + (aFavor == null ? '' : aFavor ? ` It confirms the ${lado}: use it as the trigger.` : ` It cuts against the ${lado}: do not force the entry.`);
+    return { id: 'worden', nombre: 'Worden', es, en, sesgo };
+  }
+  if (k >= 80) { sesgo = lado ? (up ? 'contra' : 'favor') : 'neutro'; es = `el Worden está en sobrecompra (%K ${Kv}).` + (lado ? (up ? ` El ${lado} va estirado; espera a que %K cruce la roja a la baja o se enfríe.` : ` Apoya un giro a la baja: favorece el ${lado} si %K cruza la roja.`) : ''); en = `Worden is overbought (%K ${Kv}).` + (lado ? (up ? ` The ${lado} is stretched; wait for %K to cross the red line down or cool off.` : ` It backs a turn down: favors the ${lado} if %K crosses the red line.`) : ''); }
+  else if (k <= 20) { sesgo = lado ? (up ? 'favor' : 'contra') : 'neutro'; es = `el Worden está en sobreventa (%K ${Kv}).` + (lado ? (up ? ` Apoya un rebote: favorece el ${lado} si %K cruza la roja al alza.` : ` El ${lado} va estirado; espera a que %K cruce la roja al alza o se enfríe.`) : ''); en = `Worden is oversold (%K ${Kv}).` + (lado ? (up ? ` It backs a bounce: favors the ${lado} if %K crosses the red line up.` : ` The ${lado} is stretched; wait for %K to cross the red line up or cool off.`) : ''); }
+  else { const sube = k > d; if (lado) sesgo = (sube === up) ? 'favor' : 'contra'; es = `el Worden va por zona media (%K ${Kv}, roja ${Dv}): %K ${sube ? 'por encima' : 'por debajo'} de su señal, momentum ${sube ? 'al alza' : 'a la baja'}.`; en = `Worden is mid-range (%K ${Kv}, red ${Dv}): %K ${sube ? 'above' : 'below'} its signal, momentum ${sube ? 'up' : 'down'}.`; }
+  return { id: 'worden', nombre: 'Worden', es, en, sesgo };
+}
+
 export function leerIndicadores(ctx) {
   if (!ctx || !ctx.velas || ctx.velas.length < 25) return [];
   const lin = {}; (ctx.lin || []).forEach(([k, arr]) => { lin[k] = arr; });
@@ -180,7 +210,8 @@ export function leerIndicadores(ctx) {
   if (vis.ma40 && vis.ma20) push(notaPar('ma20', 'ma40', 'corto plazo', 'short term', c, up, lado));
   else if (vis.ma40) push(notaMedia('ma40', 'MA 40', c, up, lado));
   if (vis.bb) push(notaBollinger(c, up, lado));
-  return out.slice(0, 5);
+  if (vis.worden) push(notaWorden(c, up, lado));
+  return out.slice(0, 6);
 }
 
 /* Resumen de confluencia: cuantas notas van a favor y cuantas en contra del lado (para el cierre). */
@@ -189,7 +220,7 @@ export function balanceIndicadores(notas, lado, lang, cripto) {
   const f = notas.filter((n) => n.sesgo === 'favor').length, k = notas.filter((n) => n.sesgo === 'contra').length;
   const L = cripto ? (lado === 'call' ? 'LONG' : 'SHORT') : (lado === 'call' ? 'CALL' : 'PUT'), es = lang === 'es';
   if (!f && !k) return '';
-  if (f && !k) return es ? `Todo lo que tienes encendido acompaña al ${L}.` : `Everything you have on supports the ${L}.`;
+  if (f && !k) return es ? `Todo lo que añadiste acompaña al ${L}: confluencia limpia, mejor entrada.` : `Everything you added lines up with the ${L}: clean confluence, a better entry.`;
   if (k && !f) return es ? `Lo que tienes encendido va en contra del ${L}: pide más confirmación.` : `What you have on goes against the ${L}: ask for more confirmation.`;
   return es ? `Lecturas mixtas (${f} a favor, ${k} en contra): que mande el procedimiento, no un indicador suelto.` : `Mixed readings (${f} for, ${k} against): let the procedure lead, not a single indicator.`;
 }
