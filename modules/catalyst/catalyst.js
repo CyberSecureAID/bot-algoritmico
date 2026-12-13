@@ -67,8 +67,10 @@ const GRUPO_IND = {
   'Cambio de tendencia':   { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 0, pm: 0, trend: 1 },
   // Efecto iman: distancia a la media 20, Bollinger 15m y el Worden Stochastics como CONFIRMACION.
   'Efecto imán':           { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 1, pm: 0, trend: 0 },
-  // Rebote en punto medio: tendencia de fondo (100/200), la media 20 como punto medio y Bollinger Dia/Hora.
-  'Rebote en punto medio': { ma20: 1, ma40: 0, ma100: 1, ma200: 1, bb: 1, worden: 0, pm: 1, trend: 0 }
+  // Rebote en punto medio (Bounce): SOLO Bollinger. Su banda CENTRAL es la media de 20 = el punto medio.
+  // El punto medio del DIARIO se marca aparte con su linea de referencia (rDibujar / lineaRebote). Nada de
+  // MA 100/200 ni MA 20 suelta: los requisitos de la estrategia solo usan Bollinger y su media de 20.
+  'Rebote en punto medio': { ma20: 0, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 0, pm: 0, trend: 0 }
 };
 /* Nombres de cada linea para el rotulo de la manito (dinamica de Multichart). */
 const NOMBRE_IND = { ma20: 'MA 20', ma40: 'MA 40', ma100: 'MA 100', ma200: 'MA 200', trend: 'Trend line', bbA: 'Bollinger', bbB: 'Bollinger' };
@@ -158,7 +160,7 @@ export async function abrirCatalyst() {
   $('cat-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs(); };
   $('cat-indbtn').onclick = (e) => { e.stopPropagation(); menuIndicadores(); };
   $('cat-present').onclick = vistaDefecto;
-  if (S.estr && S.estr.tfEntrada) S.tf = S.estr.tfEntrada;   // la estrategia manda su temporalidad (la 1 arranca en 1h)
+  if (S.estr && (S.estr.tfs || S.estr.tfEntrada)) S.tf = (S.estr.tfs && S.estr.tfs[0]) || S.estr.tfEntrada;   // arranca en la PRIMERA temporalidad de lectura (la 1 en 1h; el Rebote en 1D/Diario, obligatorio)
   try { S.senalar = localStorage.getItem('catalyst_senalar') === '1'; } catch (_) {}   // "señalar la entrada" recordado
   pintarCoin(); pintarCripto(); pintarSelActivo(); pintarFuente(); pintarTfs(); pintarStrat(); pintarAnalista();
   D.cargarLogosCripto().then(() => pintarCripto()).catch(() => {});   // logos de cripto (CoinGecko, caché del sitio)
@@ -256,7 +258,7 @@ function pintarStrat() {
     S.estr = porId(b.getAttribute('data-id'));
     s1Reset(); rReset();                            // cada estrategia arranca limpia (ambos motores)
     S.indU = {}; cerrarSetbar();                                    // los indicadores elegidos vuelven al default de la estrategia
-    if (S.estr.tfEntrada) { S.tf = S.estr.tfEntrada; pintarTfs(); }
+    if (S.estr) { S.tf = (S.estr.tfs && S.estr.tfs[0]) || S.estr.tfEntrada; pintarTfs(); }   // al elegir estrategia salta a su temporalidad de ARRANQUE: Rebote -> 1D (Diario)
     S.feed = []; S.lastKey = ''; pintarStrat(); cargar();
   });
 }
@@ -598,18 +600,33 @@ function quitarPip() {
   try { if (_pip.chart) _pip.chart.remove(); } catch (_) {}
   _pip = { chart: null, velas: null, ma: null, linea: null, at: 0, key: '' };
 }
+/* Temporalidad que muestra el PiP "de cerca":
+   · Estrategia 1: siempre 15m (el paso 1h -> 15m).
+   · Rebote (Bounce): el DIARIO manda; antes del toque mira la 1h (la correccion hacia el punto medio),
+     y al tocar/rebotar pasa a 15m (donde se ve arrancar el rebote). */
+function pipTgt() {
+  if (esRebote()) return ['toque', 'rebote', 'confirmada'].includes(REB.fase) ? '15m' : '1h';
+  return '15m';
+}
 async function actualizarPip() {
-  // Solo estrategia 1, en 1h, con el escenario CONFIRMADO (es el momento de ir a 15m) y sin Overview abierto.
-  const activa = esS1() && S.tf === '1h' && !S.ovOpen && s1TiempoPerdido('1h') != null;
+  const tgt = pipTgt();
+  // Estrategia 1: en 1h con el escenario confirmado (momento de ir a 15m).
+  // Rebote: escenario activo (el diario manda) y aun no estamos en la temporalidad "de cerca" -> se ofrece.
+  const activa = (esS1() && S.tf === '1h' && !S.ovOpen && s1TiempoPerdido('1h') != null)
+    || (esRebote() && !S.ovOpen && REB.lado && ['vigilar', 'toque', 'rebote', 'confirmada'].includes(REB.fase) && S.tf !== tgt);
   if (!activa) { if ($('cat-pip')) quitarPip(); return; }
   const wrap = $('cat-cvwrap'); if (!wrap || !S.LC) return;
-  const es = S.lang === 'es', baja = S1.nuevo === 'bajista';
+  const es = S.lang === 'es';
+  const baja = esRebote() ? (REB.lado === 'put') : (S1.nuevo === 'bajista');
+  const ftxt = esRebote()
+    ? (es ? `El Diario manda · mira la ${tgt}` : `Daily sets it · watch the ${tgt}`)
+    : (es ? 'Cumplido en 1H · confirma en 15m' : 'Met on 1H · confirm on 15m');
   let box = $('cat-pip');
   if (!box) {
     box = document.createElement('div'); box.id = 'cat-pip'; box.className = 'cat-pip';
-    box.innerHTML = `<div class="cat-pip-h"><b>15m</b><span class="cat-pip-dir"></span><em class="cat-pip-go">${es ? 'Toca para ir →' : 'Tap to go →'}</em></div><div class="cat-pip-cv" id="cat-pip-cv"></div><div class="cat-pip-ft">${es ? 'Cumplido en 1H · confirma en 15m' : 'Met on 1H · confirm on 15m'}</div>`;
+    box.innerHTML = `<div class="cat-pip-h"><b class="cat-pip-tf">${tgt}</b><span class="cat-pip-dir"></span><em class="cat-pip-go">${es ? 'Toca para ir →' : 'Tap to go →'}</em></div><div class="cat-pip-cv" id="cat-pip-cv"></div><div class="cat-pip-ft">${ftxt}</div>`;
     wrap.appendChild(box);
-    box.onclick = () => { quitarPip(); if (S.tf !== '15m') { S.tf = '15m'; try { pintarTfs(); } catch (_) {} cargar(); } };
+    box.onclick = () => { const go = pipTgt(); quitarPip(); if (S.tf !== go) { S.tf = go; try { pintarTfs(); } catch (_) {} cargar(); } };
     try {
       const LC = S.LC;
       _pip.chart = LC.createChart($('cat-pip-cv'), { width: 238, height: 126, layout: { background: { type: 'solid', color: '#0a0e13' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 8, attributionLogo: false }, rightPriceScale: { visible: false, borderVisible: false }, leftPriceScale: { visible: false }, timeScale: { visible: false, borderVisible: false }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, crosshair: { mode: 0, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }, handleScroll: false, handleScale: false });
@@ -618,19 +635,21 @@ async function actualizarPip() {
       _pip.linea = _pip.chart.addSeries(LC.LineSeries, { color: '#f4d089', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     } catch (_) {}
   }
+  const tfEl = box.querySelector('.cat-pip-tf'); if (tfEl) tfEl.textContent = tgt;
+  const ftEl = box.querySelector('.cat-pip-ft'); if (ftEl) ftEl.textContent = ftxt;
   const dl = box.querySelector('.cat-pip-dir'); if (dl) { dl.textContent = baja ? (es ? '▼ bajista' : '▼ down') : (es ? '▲ alcista' : '▲ up'); dl.className = 'cat-pip-dir ' + (baja ? 'd-baja' : 'd-alza'); }
-  const sym = S.activo.par || S.activo.s, key = sym + '|' + S.activo.s;
-  if (_pip.key !== key) { _pip.at = 0; _pip.key = key; }              // cambio de activo: refresca ya
+  const sym = S.activo.par || S.activo.s, key = sym + '|' + S.activo.s + '|' + tgt;
+  if (_pip.key !== key) { _pip.at = 0; _pip.key = key; }              // cambio de activo o de temporalidad del PiP: refresca ya
   if (Date.now() - _pip.at < 20000) return;                           // refresco suave cada 20s (D.velas cachea)
   _pip.at = Date.now();
   try {
-    const r = await D.velas(sym, '15m', 160, S.activo.cripto); const v = r && r.velas;
+    const r = await D.velas(sym, tgt, 160, S.activo.cripto); const v = r && r.velas;
     if (!v || !v.length || !_pip.velas || !$('cat-pip')) return;
-    const vis = v.slice(-56);                                          // ~14 h de 15m: estructura reciente, acercada
+    const vis = v.slice(-56);                                          // estructura reciente, acercada
     _pip.velas.setData(vis.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     const ma = []; for (let i = 19; i < v.length; i++) { let s = 0; for (let k = i - 19; k <= i; k++) s += v[k].close; ma.push({ time: v[i].time, value: s / 20 }); }
     if (_pip.ma) _pip.ma.setData(ma.filter((p) => p.time >= vis[0].time));
-    // estructura reciente: regresion de cierres visibles (solo visual, no toca S1)
+    // estructura reciente: regresion de cierres visibles (solo visual)
     const W = Math.min(40, vis.length), s0 = vis.length - W; let sx = 0, sy = 0, sxy = 0, sxx = 0;
     for (let i = s0; i < vis.length; i++) { const x = i - s0, y = vis[i].close; sx += x; sy += y; sxy += x * y; sxx += x * x; }
     const den = W * sxx - sx * sx, m = den ? (W * sxy - sx * sy) / den : 0, b = (sy - m * sx) / W;
