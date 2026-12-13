@@ -22,7 +22,7 @@ import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=11';
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=5';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=1';   // el analista LEE los indicadores que el usuario encienda
-import { mensajeRebote } from './analista-rebote.js?v=2';                            // analista ESPECIALIZADO del Rebote
+import { mensajeRebote } from './analista-rebote.js?v=3';                            // analista ESPECIALIZADO del Rebote
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
@@ -349,11 +349,11 @@ async function montarChart() {
   window.addEventListener('mouseup', () => { if (pdrag) { pdrag = null; if (pbox) pbox.classList.remove('drag'); } });
   // clic sobre la linea de un indicador (Bollinger, MAs) -> su barra de ajustes
   wrap.addEventListener('click', (e) => {
-    if (!esS1() || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;
+    if ((!esS1() && !esRebote()) || (NIV.herr && NIV.herr !== 'cursor') || enBarra(e)) return;   // ajustes de indicador: estrategia 1 Y Rebote (misma dinamica, sin inconsistencias)
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (s1Hover(x, y)) return;                              // la zona la maneja el mouseup de arriba
+    if (esS1() && s1Hover(x, y)) return;                    // en la 1 la zona de la linea la maneja el mouseup; en el Rebote no hay linea de S1
     const h = hitIndicador(x, y); if (!h) return;
-    if (h.key === 'bbA' || h.key === 'bbB') abrirSetbar('bb');
+    if (h.key === 'bbA' || h.key === 'bbB' || h.key === 'bbM') abrirSetbar('bb');
     else if (['ma20', 'ma40', 'ma100', 'ma200'].includes(h.key)) abrirSetbar(h.key);
   });
   // (la leyenda OHLC al pasar el cursor se quito: obstruia y su sitio es para el boton de indicadores)
@@ -806,7 +806,7 @@ function recalc() {
   try { S.ind.trend.setData(cl(tr)); } catch (_) {}
   // arrays CRUDOS (alineados por indice) para la manito sobre cada linea
   S._r20 = r20;
-  S._lin = [['ma20', r20, S.ind.ma20], ['ma40', r40, S.ind.ma40], ['ma100', r100, S.ind.ma100], ['ma200', r200, S.ind.ma200], ['trend', tr, S.ind.trend], ['bbA', bb.alta, S.ind.bbA], ['bbB', bb.baja, S.ind.bbB]];
+  S._lin = [['ma20', r20, S.ind.ma20], ['ma40', r40, S.ind.ma40], ['ma100', r100, S.ind.ma100], ['ma200', r200, S.ind.ma200], ['trend', tr, S.ind.trend], ['bbA', bb.alta, S.ind.bbA], ['bbM', bb.media, S.ind.bbM], ['bbB', bb.baja, S.ind.bbB]];
   const w = worden(v, 14, 3, 3);
   S._wData = { k: cl(w.k), s: cl(w.señal) };               // se cachea; se aplica si el panel existe
   if (S.ind.wK) { try { S.ind.wK.setData(S._wData.k); S.ind.wS.setData(S._wData.s); } catch (_) {} }
