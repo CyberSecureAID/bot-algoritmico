@@ -558,33 +558,79 @@ function cierreVivo(g) {
   const up = u.close >= u.open, col = up ? '46,232,106' : '255,91,110', p = 0.5 + 0.5 * Math.sin(performance.now() / 260);
   g.save(); g.shadowColor = `rgba(${col},1)`; g.shadowBlur = 10 + 6 * p; g.fillStyle = `rgba(${col},${0.75 + 0.25 * p})`; g.beginPath(); g.arc(x, y, 2.6 + 0.8 * p, 0, 6.2832); g.fill(); g.restore();
 }
-/* Cartel de la estrategia 1 junto a las estrategias: ir a 15m, con el tiempo perdido. */
+/* Cartel del Bounce: cuando el setup del diario avanza, indica a QUE temporalidad pasar (sigue a pipTgt:
+   toque->15m para ver arrancar el rebote; rebote/confirmada->1h para la vela de confirmacion y la
+   entrada; vigilar->1h para ver la correccion). Mismo cartel que Trend Shift, reutilizado. */
+function bounceCta() {
+  if (!esRebote() || !REB.lado) return null;
+  if (!['vigilar', 'toque', 'rebote', 'confirmada'].includes(REB.fase)) return null;
+  const tgt = pipTgt();
+  if (S.tf === tgt) return null;        // ya estas en la temporalidad correcta: no hay a donde mandar
+  return { tgt, fase: REB.fase };
+}
+/* Texto del popup del Bounce segun la fase (requisitos de la estrategia, paso a paso). */
+function bouncePopTxt(fase, es) {
+  const up = REB.lado === 'call';
+  const linea = es ? 'la línea central de Bollinger (la MM20 diaria)' : 'the central Bollinger line (daily MA20)';
+  if (fase === 'toque') return {
+    title: es ? 'El precio tocó el nivel' : 'Price tagged the level',
+    body: es ? `El precio llegó a ${linea} y la está respetando. Pasa a 15m para ver ARRANCAR el rebote.` : `Price reached ${linea} and is respecting it. Switch to 15m to watch the bounce START.`
+  };
+  if (fase === 'rebote') return {
+    title: es ? 'El rebote arrancó' : 'Bounce has started',
+    body: es ? `El 15m ya rebota. Pasa a la hora y espera la vela de confirmación ${up ? 'alcista' : 'bajista'} para tomar la entrada.` : `The 15m is already bouncing. Switch to the hour and wait for the ${up ? 'bullish' : 'bearish'} confirmation candle to take the entry.`
+  };
+  if (fase === 'confirmada') return {
+    title: es ? 'Entrada lista' : 'Entry ready',
+    body: es ? 'La hora cerró su vela de confirmación. Pasa a la hora: la entrada ya está marcada en la gráfica.' : 'The hour closed its confirmation candle. Switch to the hour: the entry is already marked on the chart.'
+  };
+  return {   // vigilar
+    title: es ? 'Setup formándose' : 'Setup forming',
+    body: es ? `El diario está en tendencia y el precio se acerca a ${linea}. Pasa a la hora para ver la corrección hacia el nivel.` : `The daily is trending and price is nearing ${linea}. Switch to the hour to watch the correction into the level.`
+  };
+}
+/* Cartel junto a las estrategias: Trend Shift -> ir a 15m (con el tiempo perdido); Bounce -> ir a la
+   temporalidad del paso actual. Reutiliza el MISMO boton (cat-s1ban) y el mismo popup. */
 function pintarBanner() {
   const b = $('cat-s1ban'); if (!b) return;
-  const seg = esS1() ? s1TiempoPerdido(S.tf) : null;   // la tarjeta "ir a 15m" es del motor de acciones; la cripto no la usa
-  if (seg == null) { if (b.style.display !== 'none') b.style.display = 'none'; const p = $('cat-s1pop'); if (p) p.remove(); return; }
+  const seg = esS1() ? s1TiempoPerdido(S.tf) : null;
+  const cta = esS1() ? (seg != null ? { tgt: '15m', seg } : null) : esRebote() ? bounceCta() : null;
+  if (!cta) { if (b.style.display !== 'none') b.style.display = 'none'; const p = $('cat-s1pop'); if (p) p.remove(); return; }
   if (b.style.display === 'none') b.style.display = 'inline-flex';
-  const t = $('cat-s1pop-tv'); if (t) { const mm = ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + (seg % 60)).slice(-2); if (t.textContent !== mm) t.textContent = mm; }
+  const em = b.querySelector('em'); if (em && em.textContent !== cta.tgt) em.textContent = cta.tgt;   // "Go 15m" / "Go 1h"
+  if (cta.seg != null) { const t = $('cat-s1pop-tv'); if (t) { const mm = ('0' + Math.floor(cta.seg / 60)).slice(-2) + ':' + ('0' + (cta.seg % 60)).slice(-2); if (t.textContent !== mm) t.textContent = mm; } }
 }
 /* Ventanita emergente de la estrategia 1 (al tocar el chip "Go 15m"): explica que ya casi esta y
    lleva a 15m. Sin texto rojo de alarma: es una buena noticia (el escenario esta por cumplirse). */
 function s1Pop() {
   const anchor = $('cat-s1ban'); if (!anchor) return;
   const ex = $('cat-s1pop'); if (ex) { ex.remove(); return; }   // toggle
-  const es = S.lang === 'es', seg = esS1() ? s1TiempoPerdido(S.tf) : null;
-  const mm = seg != null ? ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + (seg % 60)).slice(-2) : '';
-  const tfD = (S.tf || '1h').toUpperCase();
+  const es = S.lang === 'es';
+  let title, body, extra = '', tgt;
+  if (esRebote()) {
+    const cta = bounceCta(); if (!cta) return;
+    tgt = cta.tgt;
+    const t = bouncePopTxt(cta.fase, es); title = t.title; body = t.body;
+  } else {
+    const seg = esS1() ? s1TiempoPerdido(S.tf) : null;
+    const mm = seg != null ? ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + (seg % 60)).slice(-2) : '';
+    const tfD = (S.tf || '1h').toUpperCase();
+    tgt = '15m';
+    title = es ? 'Ya casi' : 'Almost there';
+    body = es ? `El 90% del escenario ya está cumplido en ${tfD}. Ve a la temporalidad de 15 minutos para completar la estrategia y poder efectuar la entrada.` : `90% of the setup is already met on ${tfD}. Switch to the 15-minute timeframe to complete the strategy and take the entry.`;
+    extra = mm ? `<div class="cat-s1pop-t">${es ? 'Tiempo transcurrido' : 'Time elapsed'}: <b id="cat-s1pop-tv">${mm}</b></div>` : '';
+  }
   const pop = document.createElement('div'); pop.id = 'cat-s1pop'; pop.className = 'cat-s1pop';
   pop.innerHTML = `
-    <div class="cat-s1pop-h"><i></i><b>${es ? 'Ya casi' : 'Almost there'}</b></div>
-    <p>${es ? `El 90% del escenario ya está cumplido en ${tfD}. Ve a la temporalidad de 15 minutos para completar la estrategia y poder efectuar la entrada.` : `90% of the setup is already met on ${tfD}. Switch to the 15-minute timeframe to complete the strategy and take the entry.`}</p>
-    ${mm ? `<div class="cat-s1pop-t">${es ? 'Tiempo transcurrido' : 'Time elapsed'}: <b id="cat-s1pop-tv">${mm}</b></div>` : ''}
-    <button class="cat-s1pop-go" id="cat-s1pop-go">${es ? 'Ir a 15m' : 'Go to 15m'}</button>`;
+    <div class="cat-s1pop-h"><i></i><b>${title}</b></div>
+    <p>${body}</p>
+    ${extra}
+    <button class="cat-s1pop-go" id="cat-s1pop-go">${(es ? 'Ir a ' : 'Go to ') + tgt}</button>`;
   const host = $('cat-overlay') || document.body; host.appendChild(pop);
   const r = anchor.getBoundingClientRect();
   pop.style.top = (r.bottom + 8) + 'px';
   pop.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
-  const go = $('cat-s1pop-go'); if (go) go.onclick = () => { pop.remove(); if (S.tf !== '15m') { S.tf = '15m'; try { pintarTfs(); } catch (_) {} cargar(); } };
+  const go = $('cat-s1pop-go'); if (go) go.onclick = () => { pop.remove(); const d = esRebote() ? pipTgt() : '15m'; if (S.tf !== d) { S.tf = d; try { pintarTfs(); } catch (_) {} cargar(); } };
   setTimeout(() => document.addEventListener('click', function cl(ev) { if (!pop.contains(ev.target) && ev.target !== anchor && !anchor.contains(ev.target)) { pop.remove(); document.removeEventListener('click', cl); } }), 0);
 }
 
@@ -624,7 +670,7 @@ async function actualizarPip() {
   const es = S.lang === 'es';
   const baja = esRebote() ? (REB.lado === 'put') : (S1.nuevo === 'bajista');
   const ftxt = esRebote()
-    ? (es ? `El Diario manda · mira la ${tgt}` : `Daily sets it · watch the ${tgt}`)
+    ? (es ? `Punto de rebote · pasa a ${tgt}` : `Rebound level · go to ${tgt}`)
     : (es ? 'Cumplido en 1H · confirma en 15m' : 'Met on 1H · confirm on 15m');
   let box = $('cat-pip');
   if (!box) {
@@ -654,11 +700,19 @@ async function actualizarPip() {
     _pip.velas.setData(vis.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     const ma = []; for (let i = 19; i < v.length; i++) { let s = 0; for (let k = i - 19; k <= i; k++) s += v[k].close; ma.push({ time: v[i].time, value: s / 20 }); }
     if (_pip.ma) _pip.ma.setData(ma.filter((p) => p.time >= vis[0].time));
-    // estructura reciente: regresion de cierres visibles (solo visual)
-    const W = Math.min(40, vis.length), s0 = vis.length - W; let sx = 0, sy = 0, sxy = 0, sxx = 0;
-    for (let i = s0; i < vis.length; i++) { const x = i - s0, y = vis[i].close; sx += x; sy += y; sxy += x * y; sxx += x * x; }
-    const den = W * sxx - sx * sx, m = den ? (W * sxy - sx * sy) / den : 0, b = (sy - m * sx) / W;
-    if (_pip.linea) _pip.linea.setData(vis.slice(s0).map((c, i) => ({ time: c.time, value: m * i + b })));
+    // Rebote: la linea del PiP es el PUNTO DE REBOTE REAL (MM20 diaria), plana, para VER el rebote
+    // contra el nivel sobre velas REALES. Nada de regresiones que parezcan una simulacion. En la
+    // estrategia 1 se mantiene la estructura reciente por regresion.
+    if (_pip.linea) {
+      if (esRebote() && REB.maDia != null) {
+        _pip.linea.setData(vis.map((c) => ({ time: c.time, value: REB.maDia })));
+      } else {
+        const W = Math.min(40, vis.length), s0 = vis.length - W; let sx = 0, sy = 0, sxy = 0, sxx = 0;
+        for (let i = s0; i < vis.length; i++) { const x = i - s0, y = vis[i].close; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+        const den = W * sxx - sx * sx, m = den ? (W * sxy - sx * sy) / den : 0, b = (sy - m * sx) / W;
+        _pip.linea.setData(vis.slice(s0).map((c, i) => ({ time: c.time, value: m * i + b })));
+      }
+    }
     try { _pip.chart.timeScale().fitContent(); } catch (_) {}
   } catch (_) {}
 }
