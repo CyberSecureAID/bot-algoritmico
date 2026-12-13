@@ -27,7 +27,7 @@ s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detecci�
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-import * as D from './datos.js?v=17';
+import * as D from './datos.js?v=18';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -67,10 +67,11 @@ const GRUPO_IND = {
   'Cambio de tendencia':   { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 0, pm: 0, trend: 1 },
   // Efecto iman: distancia a la media 20, Bollinger 15m y el Worden Stochastics como CONFIRMACION.
   'Efecto imán':           { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 1, pm: 0, trend: 0 },
-  // Rebote en punto medio (Bounce): SOLO Bollinger. Su banda CENTRAL es la media de 20 = el punto medio.
-  // El punto medio del DIARIO se marca aparte con su linea de referencia (rDibujar / lineaRebote). Nada de
-  // MA 100/200 ni MA 20 suelta: los requisitos de la estrategia solo usan Bollinger y su media de 20.
-  'Rebote en punto medio': { ma20: 0, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 0, pm: 0, trend: 0 }
+  // Rebote en punto medio (Bounce): Bollinger + su media de 20 (= la LINEA CENTRAL = el punto medio).
+  // La central es la MISMA MA20 iluminada de Trend Shift (se recicla, no se reinventa): por eso ma20:1 y
+  // la banda media bbM queda oculta (se usa la MA20). Nada de MA 100/200. El punto medio del DIARIO se
+  // marca ademas con su linea de referencia (rDibujar / lineaRebote) para verlo en toda temporalidad.
+  'Rebote en punto medio': { ma20: 1, ma40: 0, ma100: 0, ma200: 0, bb: 1, worden: 0, pm: 0, trend: 0 }
 };
 /* Nombres de cada linea para el rotulo de la manito (dinamica de Multichart). */
 const NOMBRE_IND = { ma20: 'MA 20', ma40: 'MA 40', ma100: 'MA 100', ma200: 'MA 200', trend: 'Trend line', bbA: 'Bollinger', bbB: 'Bollinger' };
@@ -760,10 +761,12 @@ function ajustarPrecision(velas) {
    acciones = Twelve Data. Aquí irá el proveedor activo cuando haya respaldo con rotación. */
 function pintarFuente() {
   const el = $('cat-src'); if (!el) return;
-  const cr = S.activo && S.activo.cripto;
-  const nombre = cr ? 'Binance' : (D.proveedorActivo ? D.proveedorActivo() : 'Twelve Data');
+  const cr = S.activo && S.activo.cripto, es = S.lang === 'es';
+  let nombre = cr ? 'Binance' : (D.proveedorActivo ? D.proveedorActivo() : 'Twelve Data');
+  if (S._dataState === 'nodata') nombre = es ? 'Sin datos' : 'No data';           // la verdad: no hay dato real (no se inventan velas)
+  else if (S._dataState === 'stale') nombre += es ? ' · caché' : ' · cached';      // sirviendo caché mientras el proveedor se recupera
   el.innerHTML = `<i></i>${nombre}`;
-  el.className = 'cat-src' + (cr ? '' : ' td');
+  el.className = 'cat-src' + (cr ? '' : ' td') + (S._dataState === 'nodata' ? ' off' : '');
 }
 async function cargar(soft) {
   const sp = $('cat-spin'); if (sp && !soft) sp.style.display = 'grid';
@@ -773,8 +776,19 @@ async function cargar(soft) {
   if (!soft && S.trendPlus) { S.trendPlus = false; S._tpLinea = null; S._tpKey = null; const _tb = $('cat-tplus'); if (_tb) _tb.classList.remove('on'); }
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
-    const { velas } = await D.velas(S.activo.par || S.activo.s, S.tf, 500, S.activo.cripto);
+    const rv = await D.velas(S.activo.par || S.activo.s, S.tf, 500, S.activo.cripto);
     if (gen !== S.gen) return;
+    const velas = (rv && rv.velas) || [];
+    S._dataState = !velas.length ? 'nodata' : (rv && rv.stale ? 'stale' : 'live');
+    if (!velas.length) {
+      // SIN dato real: NO se inventan velas. Se conserva lo ultimo real (si lo hay) y se dice la verdad.
+      pintarFuente();
+      const sp2 = $('cat-spin');
+      if (!S.velas.length) { if (sp2) { sp2.textContent = S.lang === 'es' ? 'Datos de mercado no disponibles ahora mismo' : 'Market data unavailable right now'; sp2.style.display = 'grid'; } }
+      else if (sp2 && !soft) sp2.style.display = 'none';
+      return;
+    }
+    const spL = $('cat-spin'); if (spL && spL.textContent !== 'Loading…') spL.textContent = 'Loading…';
     S.velas = velas; S._pxAnim = null; S._fetchAt = Date.now();   // corta cualquier animación del activo anterior (si no, arrastra la última vela al precio viejo = mechazo falso)
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     ajustarPrecision(velas);
@@ -896,7 +910,9 @@ function aplicarVisibilidad() {
   set(S.ind.ma100, cfg.ma100); set(S.ind.ma200, cfg.ma200);
   // En la estrategia 1 la central de Bollinger ES la media de 20 (ya pintada en dorado): no se
   // duplica, y las bandas van finas y suaves para que la media mande.
-  set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb && !esS1()); set(S.ind.bbB, cfg.bb);
+  // La LINEA CENTRAL es siempre la MA20 iluminada (como en Trend Shift): la banda media bbM solo se
+  // muestra si la estrategia NO trae MA20 encendida, para no duplicar y para que la central se ilumine.
+  set(S.ind.bbA, cfg.bb); set(S.ind.bbM, cfg.bb && !cfg.ma20); set(S.ind.bbB, cfg.bb);
   try {
     const sub = esS1(), LS = { solid: 0, dotted: 1, dashed: 2 };
     const bcol = S.bbCfg.col || (sub ? 'rgba(120,150,200,.45)' : 'rgba(120,150,200,.6)');
@@ -906,10 +922,7 @@ function aplicarVisibilidad() {
     if (prec != null) comun.priceFormat = { type: 'price', precision: prec, minMove: Math.pow(10, -prec) };
     S.ind.bbA.applyOptions({ ...comun, color: S.bbCfg.colUp || bcol, lineStyle: LS[S.bbCfg.estiloUp] != null ? LS[S.bbCfg.estiloUp] : 0 });
     S.ind.bbB.applyOptions({ ...comun, color: S.bbCfg.colLo || bcol, lineStyle: LS[S.bbCfg.estiloLo] != null ? LS[S.bbCfg.estiloLo] : 0 });
-    // La linea CENTRAL de Bollinger se ve IGUAL que en Trend Shift (alli es la MM20 dorada): misma
-    // media de 20, mismo color dorado y mismo grosor. Se reutiliza, no se reinventa. El usuario puede
-    // cambiarle el color desde los ajustes (S.bbCfg.col) y eso manda.
-    S.ind.bbM.applyOptions(Object.assign({ lastValueVisible: lab, priceLineVisible: false, lineWidth: 2, color: MA_DEFCOL.ma20, lineStyle: LS[S.bbCfg.estilo] != null ? LS[S.bbCfg.estilo] : 0 }, prec != null ? { priceFormat: comun.priceFormat } : {}, S.bbCfg.col ? { color: S.bbCfg.col } : {}));
+    S.ind.bbM.applyOptions(Object.assign({ lastValueVisible: lab, priceLineVisible: false, lineStyle: LS[S.bbCfg.estilo] != null ? LS[S.bbCfg.estilo] : 0 }, prec != null ? { priceFormat: comun.priceFormat } : {}, S.bbCfg.col ? { color: S.bbCfg.col } : {}));
   } catch (_) {}
   // estilos por indicador (barra de ajustes al hacer clic en su linea)
   for (const key of ['ma20', 'ma40', 'ma100', 'ma200']) {

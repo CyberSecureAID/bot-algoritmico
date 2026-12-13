@@ -102,8 +102,8 @@ function guardarCache(key, velas, tf) {
   try { localStorage.setItem(key, JSON.stringify(o)); } catch (_) {}
 }
 
-/* fetch con TIMEOUT: si el proveedor no responde, aborta y caemos a caché o a
-   sintéticas. Asi la interfaz NUNCA se queda colgada en "Loading" esperando la red. */
+/* fetch con TIMEOUT: si el proveedor no responde, aborta y caemos a caché (NUNCA a datos
+   inventados). Asi la interfaz no se queda colgada en "Loading" esperando la red. */
 function fetchTO(url, ms = 7000) {
   const ac = new AbortController();
   const t = setTimeout(() => { try { ac.abort(); } catch (_) {} }, ms);
@@ -118,8 +118,9 @@ const _recent = [];
 function rateOk() { const t = Date.now(); while (_recent.length && t - _recent[0] > 60e3) _recent.shift(); return _recent.length < 6; }
 function marcar() { _recent.push(Date.now()); }
 
-/* Velas: primero caché fresca, luego Twelve Data. Sintéticas solo si de verdad
-   no hay forma (clave mala/red caída/timeout), para que la interfaz nunca quede vacía. */
+/* Velas: primero caché fresca, luego ROTACIÓN de proveedores reales, luego caché vieja. Si NO hay
+   dato real (claves agotadas/red caída/timeout) se devuelve { velas: [], noData: true }: se dice la
+   verdad, NUNCA se inventan velas. */
 /* Agrupa velas base en buckets de `sec` segundos (alineados por epoch): OHLC real del bucket. */
 function agregar(base, sec) {
   if (!base || !base.length) return base;
@@ -147,14 +148,14 @@ export async function velas(symbol, tf, limit = 500, esCripto) {
       if (arr.length) { guardarCache(key, arr, tf); return { velas: arr, demo: false, agg: true }; }
     }
     if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
-    return { velas: agregar(sinteticas(symbol, ag.base, want * ag.mult), TF_SEC[tf]).slice(-limit), demo: true };
+    return { velas: [], demo: false, noData: true };   // sin dato real y sin caché: NO se inventan velas
   }
   // Tope de ritmo: si hay caché (aunque vieja), se sirve en vez de pedir.
   if (!rateOk() && c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
   const res = await fetchAccion(symbol, tf, limit);   // ROTACIÓN de proveedores
   if (res && res.velas && res.velas.length) { guardarCache(key, res.velas, tf); return { velas: res.velas, demo: false, prov: res.prov }; }
   if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
-  return { velas: sinteticas(symbol, tf, limit), demo: true };
+  return { velas: [], demo: false, noData: true };   // proveedores agotados y sin caché: se dice la verdad, NO se inventan velas
 }
 
 export async function ticker(symbol, esCripto) {
@@ -311,7 +312,7 @@ async function velasCripto(symbol, tf, limit) {
       }
     }
     if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
-    return { velas: sinteticas(symbol, tf, limit), demo: true };
+    return { velas: [], demo: false, noData: true };   // NO se inventan velas
   }
   try {
     const u = `${BIN}/api/v3/klines?symbol=${parBinance(symbol)}&interval=${int}&limit=${Math.min(1000, limit)}`;
@@ -323,7 +324,7 @@ async function velasCripto(symbol, tf, limit) {
     }
     if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };
   } catch (_) { if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true }; }
-  return { velas: sinteticas(symbol, tf, limit), demo: true };
+  return { velas: [], demo: false, noData: true };   // Binance caído y sin caché: NO se inventan velas
 }
 async function tickerCripto(symbol) {
   try {
@@ -334,18 +335,7 @@ async function tickerCripto(symbol) {
   return null;
 }
 
-/* Sintéticas: solo respaldo extremo (no debería verse si la clave sirve). */
-function sinteticas(symbol, tf, n) {
-  const sec = TF_SEC[tf] || 3600;
-  let semilla = 0; for (let i = 0; i < symbol.length; i++) semilla = (semilla * 31 + symbol.charCodeAt(i)) >>> 0;
-  const rnd = () => { semilla = (semilla * 1664525 + 1013904223) >>> 0; return semilla / 4294967296; };
-  let px = 50 + rnd() * 400;
-  const ahora = Math.floor(Date.now() / 1000), t0 = ahora - n * sec, out = [];
-  for (let i = 0; i < n; i++) {
-    const drift = Math.sin(i / 40) * 0.004 + (rnd() - 0.5) * 0.012;
-    const open = px, close = Math.max(1, px * (1 + drift));
-    out.push({ time: t0 + i * sec, open, high: Math.max(open, close) * (1 + rnd() * 0.006), low: Math.min(open, close) * (1 - rnd() * 0.006), close, volume: Math.round(1e5 + rnd() * 9e5) });
-    px = close;
-  }
-  return out;
-}
+/* (ELIMINADO) Antes había aquí una función `sinteticas` que fabricaba velas con una onda seno sembrada
+   por símbolo: por eso TODA acción salía con la misma estructura cuando el proveedor se saturaba. Se
+   quitó por completo. Si los proveedores fallan y no hay caché, se devuelve { velas: [], noData: true }
+   y la interfaz lo dice con honestidad. NUNCA se inventan precios: se maneja dinero de la gente. */
