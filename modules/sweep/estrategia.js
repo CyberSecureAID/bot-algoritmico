@@ -8,7 +8,7 @@
  *   y tiempo) y puede AÑADIR sus propios niveles (máx encima del precio, mín debajo): todo eso se guarda en
  *   S.nivOver (overrides de los detectados) y S.custom (niveles propios), y el sistema reacciona a ellos.
  *   Se dibuja por TIEMPO (no por índice), así sobrevive a que la ventana de velas cambie.
- *   La etiqueta del mínimo evita la marca de agua (esquina inferior izquierda).
+ *   Las etiquetas de máx/mín van a la derecha, atadas a su línea (no esquivan el logo: es marca de agua).
  *   (Barrido + FVG + posición en las fases 2 y 3; el estado ya detecta barrido y rechazo.)
  */
 
@@ -158,12 +158,12 @@ function lectura(st, enSes, ctx) {
   } else if (ctx.offStrat) {
     // FUERA de la estrategia (cripto, otra divisa o TF que no es 1H-4H): no se fuerza la estrategia; se guía
     // a operar FVG a favor de la tendencia. Pulsa "Muéstrame" y te marco la mejor entrada al momento.
-    es = { v: trendEs === 'alcista' ? 'Sesgo alcista' : trendEs === 'bajista' ? 'Sesgo bajista' : 'Fuera de estrategia', lead: 'Esta no es la temporalidad/activo ideal de la estrategia (va mejor en EUR/USD de 1H a 4H). Pero si quieres operar aquí, hazlo A FAVOR de la tendencia, que se ve ' + trendEs + '.' + herrEs, steps: guiaEs().concat(['O pulsa "Muéstrame" y te marco la mejor entrada en la gráfica.']), risk: 'Arriesga solo lo que estés dispuesto a perder; nada de esto garantiza beneficio.' };
-    en = { v: trendEn === 'bullish' ? 'Bullish bias' : trendEn === 'bearish' ? 'Bearish bias' : 'Off-strategy', lead: 'This is not the strategy’s ideal timeframe/pair (it works best on EUR/USD, 1H to 4H). But if you want to trade here, do it WITH the trend, which looks ' + trendEn + '.' + herrEn, steps: guiaEn().concat(['Or press “Show me” and I will mark the best entry on the chart.']), risk: 'Risk only what you can afford to lose; none of this guarantees profit.' };
+    es = { v: trendEs === 'alcista' ? 'Tendencia alcista' : trendEs === 'bajista' ? 'Tendencia bajista' : 'Fuera de estrategia', lead: 'Te guío para operar aquí igual. El método rinde más en EUR/USD de 1H a 4H, pero vale en cualquier activo y temporalidad: opera SIEMPRE a favor de la tendencia, que se ve ' + trendEs + '.' + herrEs, steps: guiaEs().concat(['O pulsa "Muéstrame" y te marco la mejor entrada en la gráfica.']), risk: 'Arriesga solo lo que estés dispuesto a perder; nada de esto garantiza beneficio.' };
+    en = { v: trendEn === 'bullish' ? 'Bullish bias' : trendEn === 'bearish' ? 'Bearish bias' : 'Off-strategy', lead: 'I can still guide you to trade here. The method performs best on EUR/USD from 1H to 4H, but it works on any asset and timeframe: always trade WITH the trend, which looks ' + trendEn + '.' + herrEn, steps: guiaEn().concat(['Or press “Show me” and I will mark the best entry on the chart.']), risk: 'Risk only what you can afford to lose; none of this guarantees profit.' };
   } else {
     const leadEs = (st.hayRango ? 'Rango marcado: máximo ' + P(st.hi) + ', mínimo ' + P(st.lo) + '. ' : '') + 'La tendencia se ve ' + trendEs + '.' + herrEs;
     const leadEn = (st.hayRango ? 'Range mapped: high ' + P(st.hi) + ', low ' + P(st.lo) + '. ' : '') + 'The trend looks ' + trendEn + '.' + herrEn;
-    es = { v: trendEs === 'alcista' ? 'Sesgo alcista' : trendEs === 'bajista' ? 'Sesgo bajista' : 'Rango', lead: leadEs, steps: guiaEs(), risk: 'Opera a favor de la tendencia y dentro de la ventana de sesión; sin barrido no hay entrada.' };
+    es = { v: trendEs === 'alcista' ? 'Tendencia alcista' : trendEs === 'bajista' ? 'Tendencia bajista' : 'Rango lateral', lead: leadEs, steps: guiaEs(), risk: 'Opera a favor de la tendencia y dentro de la ventana de sesión; sin barrido no hay entrada.' };
     en = { v: trendEn === 'bullish' ? 'Bullish bias' : trendEn === 'bearish' ? 'Bearish bias' : 'Range', lead: leadEn, steps: guiaEn(), risk: 'Trade with the trend and inside the session window; no sweep, no entry.' };
   }
   if (!enSes) {
@@ -173,7 +173,7 @@ function lectura(st, enSes, ctx) {
   return { es, en };
 }
 
-/* ── nivel: la línea CLÁSICA de máx/mín (punteada + etiqueta a la izquierda + precio en el eje derecho).
+/* ── nivel: la línea CLÁSICA de máx/mín (punteada + etiqueta a la DERECHA + precio en el eje derecho).
    Mismo look de siempre. Acepta estilo por nivel (color, grosor, animación) y estado "seleccionado".
    Registra su rectángulo en S._lvlHit para arrastrar y para abrir su barra de ajustes. ── */
 function _h2r(hex) { const n = parseInt(String(hex || '#ff5b6e').replace('#', ''), 16); return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255); }
@@ -195,20 +195,13 @@ function nivel(g, W, H, S, price, t, etq, hex, kind, opts) {
   g.font = '800 10px "IBM Plex Mono",monospace';
   const txt = fmt(price), tw = Math.max(g.measureText(txt).width, g.measureText(etq).width * 0.9), pw = tw + 20, ph = 30;
   const plotBot = H - 28;   // por encima del eje de fechas
-  const fueraArriba = yP < 8, fueraAbajo = yP > plotBot - 2;   // precio fuera del rango visible
-  let lx, ly;
-  if (fueraArriba || fueraAbajo) {
-    // Nivel fuera de la ventana visible: la etiqueta va PEGADA A LA DERECHA (antes del eje), arriba o abajo,
-    // no colapsada en la esquina superior izquierda (ese era el bug). Así se sigue viendo bien.
-    lx = Math.max(3, x1 - pw - 10);
-    ly = fueraAbajo ? (plotBot - ph - 2) : 6;
-  } else {
-    lx = Math.max(3, x - pw - 4); ly = Math.max(3, Math.min(plotBot - ph - 2, yP - ph / 2));
-    // Evitar la marca de agua (logo), esquina inferior izquierda.
-    const wmL = 44, wmR = 250, wmTop = H - 80, wmBot = H - 24;
-    if (lx < wmR && lx + pw > wmL && ly < wmBot && ly + ph > wmTop) { const arriba = wmTop - ph - 8; if (arriba >= 3) ly = arriba; else lx = wmR + 8; }
-  }
-  rr(g, lx, ly, pw, ph, 7); g.fillStyle = 'rgba(13,18,25,.96)'; g.fill();
+  // La etiqueta va SIEMPRE a la DERECHA (tradicional), pegada al borde del área de velas y atada a su línea.
+  // Se recorta al rango visible (clamp): nunca salta a una esquina ni cambia de lado, así el máximo y el mínimo
+  // quedan iguales y consistentes. NO esquiva el logo: el logo es marca de agua y va por detrás; si una etiqueta
+  // pasa por encima, se mantiene en su línea igual.
+  const lx = Math.max(3, x1 - pw - 6);
+  const ly = Math.max(4, Math.min(plotBot - ph - 2, yP - ph / 2));
+  rr(g, lx, ly, pw, ph, 7); g.fillStyle = 'rgba(13,18,25,.92)'; g.fill();
   rr(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = sel ? '#ffffff' : `rgba(${rgb},.6)`; g.lineWidth = sel ? 1.8 : 1.2; g.stroke();
   g.fillStyle = `rgba(${rgb},1)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(etq, lx + 10, ly + 12);
   g.fillStyle = '#eef3f8'; g.font = '800 12px "IBM Plex Mono",monospace'; g.fillText(fmt(price), lx + 10, ly + 25);

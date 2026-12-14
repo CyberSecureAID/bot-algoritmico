@@ -188,7 +188,7 @@ function estilos() {
   .sw-tfi{height:30px;border-radius:7px;border:1px solid #232c38;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
   .sw-tfi:hover{border-color:#3a4654;color:#eaf0f6}
   .sw-tfi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
-  .sw-showme{margin:12px 14px 12px;height:36px;border-radius:9px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+  .sw-showme{margin:18px 14px 12px;height:38px;border-radius:8px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
   .sw-showme:hover{filter:brightness(1.07)}
   .sw-modal{position:fixed;inset:0;z-index:4300;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
   .sw-modal-box{width:min(560px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
@@ -320,7 +320,7 @@ export async function abrirSweep() {
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
-  try { const est = await import('./estrategia.js?v=11'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=12'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -533,6 +533,21 @@ function mostrarEntrada() {
   const v = S.velas; if (!v || v.length < 6) return;
   if (!S.anOpen) { S.anOpen = true; renderSide(); }
   S.showFvg = 1; { const fb = $('sw-fvg'); if (fb) fb.classList.add('on'); }
+  // ¿Ya marqué una entrada y el usuario la movió a mano a un sitio que SIGUE siendo válido (dentro o pegado
+  // al FVG)? -> la RESPETO donde él la dejó y solo vuelvo a lanzar la flecha. Solo recalibro si la tiró lejos.
+  const prev = (NIV.dibujos || []).find((d) => d._showMe);
+  if (prev && prev.pts && prev.pts[0] && S.showMe && S.showMe.zone) {
+    const z = S.showMe.zone, entry = prev.pts[0].p;
+    const gb0 = geoBar(), vr0 = (gb0 && gb0.pMax > gb0.pMin) ? (gb0.pMax - gb0.pMin) : Math.abs(v[v.length - 1].close) * 0.02;
+    const slack = Math.max(z.top - z.bottom, vr0 * 0.06);   // "cerca o dentro del FVG"
+    if (entry >= z.bottom - slack && entry <= z.top + slack) {
+      S._smAnim = null; refreshToolVis();   // válida: respétala; re-dispara la flecha a donde él la puso
+      const largoR = prev.tipo === 'poslarga';
+      const esR = { v: largoR ? 'Entrada larga (tu sitio)' : 'Entrada corta (tu sitio)', lead: 'Respeto donde pusiste la entrada: sigue dentro del rango válido del FVG. La flecha te la vuelve a señalar. Deja el stop al otro lado del FVG y el objetivo a 1:2.', steps: ['Entra en ' + fmtPrecio(entry) + ' (donde la dejaste).', 'Stop un poco por ' + (largoR ? 'debajo' : 'encima') + ' del FVG.', 'Take profit a 1:2 (el doble de lo que arriesgas).'], risk: 'Arriesga solo lo que estés dispuesto a perder. No te garantizo ningún beneficio.' };
+      const enR = { v: largoR ? 'Long entry (your spot)' : 'Short entry (your spot)', lead: 'I am keeping the entry where you placed it: it is still inside the valid FVG range. The arrow points to it again. Keep the stop on the other side of the FVG and target at 1:2.', steps: ['Enter at ' + fmtPrecio(entry) + ' (where you left it).', 'Stop a little ' + (largoR ? 'below' : 'above') + ' the FVG.', 'Take profit at 1:2 (twice what you risk).'], risk: 'Risk only what you can afford to lose. I do not guarantee any profit.' };
+      S._anData = { es: esR, en: enR }; S._anV = null; renderAnalista({ typ: true }); return;
+    }
+  }
   quitarAuto();
   let fvg = null; try { fvg = S._fvgFn ? S._fvgFn(v) : null; } catch (_) {}
   const last = v[v.length - 1].close, tend = S._tend || 'lateral', cand = [];
@@ -552,9 +567,10 @@ function mostrarEntrada() {
   const best = cand[0];
   const gb = geoBar(), vr = (gb && gb.pMax > gb.pMin) ? (gb.pMax - gb.pMin) : Math.abs(last) * 0.02;
   const d = Math.max(best.size, vr * 0.07), barMs = _barMs(), t0 = best.z.time * 1000;
-  NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(_mkPos(best.tipo, best.entry, d, t0, barMs, 16)); try { guardarDib(); } catch (_) {}
+  const posSM = _mkPos(best.tipo, best.entry, d, t0, barMs, 16); posSM._showMe = true;   // la flecha SIGUE a esta posición si la arrastras
+  NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(posSM); try { guardarDib(); } catch (_) {}
   S.modoPos = 'single'; refreshSD(); refreshToolVis();
-  S.showMe = { time: best.z.time, price: best.entry, long: best.tipo === 'poslarga' }; S._smAnim = null;   // dispara la flecha
+  S.showMe = { zone: { bottom: best.z.bottom, top: best.z.top, time: best.z.time }, long: best.tipo === 'poslarga' }; S._smAnim = null;   // guarda el FVG (para respetar tu arrastre) y dispara la flecha
   const largo = best.tipo === 'poslarga';
   const es = { v: largo ? 'Entrada larga marcada' : 'Entrada corta marcada', lead: 'Te marqué la mejor entrada ' + (largo ? 'LARGA' : 'CORTA') + ' a favor de la tendencia. Sigue la flecha hasta el FVG: pon tu entrada ahí, el stop al otro lado del FVG y el objetivo a 1:2.', steps: ['Entra en ' + fmtPrecio(best.entry) + ' (el borde del FVG).', 'Stop un poco por ' + (largo ? 'debajo' : 'encima') + ' del FVG.', 'Take profit a 1:2 (el doble de lo que arriesgas).'], risk: 'Arriesga solo lo que estés dispuesto a perder. No te garantizo ningún beneficio.' };
   const en = { v: largo ? 'Long entry marked' : 'Short entry marked', lead: 'I marked the best ' + (largo ? 'LONG' : 'SHORT') + ' entry with the trend. Follow the arrow to the FVG: put your entry there, the stop on the other side of the FVG and target at 1:2.', steps: ['Enter at ' + fmtPrecio(best.entry) + ' (the FVG edge).', 'Stop a little ' + (largo ? 'below' : 'above') + ' the FVG.', 'Take profit at 1:2 (twice what you risk).'], risk: 'Risk only what you can afford to lose. I do not guarantee any profit.' };
@@ -562,15 +578,19 @@ function mostrarEntrada() {
 }
 /* Flecha animada que apunta a la entrada marcada (reciclada de "Point to the entry" de Catalyst). */
 function dibujarFlechaEntrada(g, W, H) {
-  const sm = S.showMe; if (!sm) return;
-  let cx, cy; try { cx = S.chart.timeScale().timeToCoordinate(sm.time); cy = S.serie.priceToCoordinate(sm.price); } catch (_) { return; }
+  if (!S.showMe) return;
+  const pos = (NIV.dibujos || []).find((d) => d._showMe);
+  if (!pos || !pos.pts || !pos.pts[0]) { S.showMe = null; S._smAnim = null; return; }   // la borraste: la flecha deja de apuntar
+  const smLong = pos.tipo === 'poslarga';
+  const smTime = Math.floor(pos.pts[0].t / 1000), smPrice = pos.pts[0].p;   // entrada ACTUAL: la flecha SIGUE a la posición si la arrastras
+  let cx, cy; try { cx = S.chart.timeScale().timeToCoordinate(smTime); cy = S.serie.priceToCoordinate(smPrice); } catch (_) { return; }
   if (cx == null || cy == null) return;
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const DUR = { in: 560, hold: 2000, out: 460, gap: 3200 }, ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
-  let A = S._smAnim; if (!A) A = S._smAnim = { fase: 'in', t0: now, veces: 0 };
+  const DUR = { in: 560, hold: 2000, out: 460, gap: 2600 }, ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+  let A = S._smAnim; if (!A) A = S._smAnim = { fase: 'in', t0: now };
   let el = now - A.t0, guard = 0;
-  while (A.fase !== 'done' && el >= DUR[A.fase] && guard++ < 12) { el -= DUR[A.fase]; if (A.fase === 'in') A.fase = 'hold'; else if (A.fase === 'hold') A.fase = 'out'; else if (A.fase === 'out') { A.veces++; A.fase = A.veces >= 3 ? 'done' : 'gap'; } else if (A.fase === 'gap') A.fase = 'in'; A.t0 = now - el; }
-  if (A.fase === 'done') { S.showMe = null; S._smAnim = null; return; }
+  // Bucle PERSISTENTE (in -> hold -> out -> gap -> in ...): apunta una y otra vez y nunca se quita sola.
+  while (el >= DUR[A.fase] && guard++ < 12) { el -= DUR[A.fase]; if (A.fase === 'in') A.fase = 'hold'; else if (A.fase === 'hold') A.fase = 'out'; else if (A.fase === 'out') A.fase = 'gap'; else A.fase = 'in'; A.t0 = now - el; }
   if (A.fase === 'gap') return;
   const fromRight = cx < W * 0.6;
   const s0 = { x: Math.max(16, Math.min(W - 16, cx + (fromRight ? 155 : -155))), y: Math.max(14, cy - 118) };
@@ -580,7 +600,7 @@ function dibujarFlechaEntrada(g, W, H) {
   const B = (t) => ({ x: (1 - t) * (1 - t) * s0.x + 2 * (1 - t) * t * ctl.x + t * t * e.x, y: (1 - t) * (1 - t) * s0.y + 2 * (1 - t) * t * ctl.y + t * t * e.y });
   let p = 1, alpha = 1;
   if (A.fase === 'in') { p = ease(el / DUR.in); alpha = Math.min(1, el / 150); } else if (A.fase === 'out') { alpha = 1 - ease(el / DUR.out); }
-  const rgb = sm.long ? '46,232,106' : '255,91,110';
+  const rgb = smLong ? '46,232,106' : '255,91,110';
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   g.strokeStyle = `rgba(${rgb},${(0.92 * alpha).toFixed(3)})`; g.lineWidth = 2.4; g.shadowColor = `rgba(${rgb},${(0.6 * alpha).toFixed(3)})`; g.shadowBlur = 9;
   g.beginPath(); const q0 = B(0); g.moveTo(q0.x, q0.y); const NN = 26; for (let i = 1; i <= NN; i++) { const q = B((i / NN) * p); g.lineTo(q.x, q.y); } g.stroke(); g.shadowBlur = 0;
@@ -697,23 +717,35 @@ async function cargar(soft) {
     }
     clearTimeout(S._retry); S._noDataN = 0;
     const streamed = !esForex() && !!BINANCE_IV[S.tf];
-    // FORMACIÓN FLUIDA (como Footprint): si el WebSocket lleva la vela viva y SIGUE VIVO y al día, NO se
-    // repinta toda la serie cada 20s. Ese setData periódico era lo que hacía que la vela "se quitara y
-    // volviera" (parpadeo/mala formación). El stream ya actualiza la vela; aquí solo refrescamos precio.
     const wsVivo = streamed && S._ws && S._wsTickAt && (Date.now() - S._wsTickAt < 15000);
-    if (soft && wsVivo && S.velas && S.velas.length) {
-      const wsLastT = S.velas[S.velas.length - 1].time;
-      const restLastT = velas.length ? velas[velas.length - 1].time : 0;
-      if (restLastT <= wsLastT) {   // el stream está al día: no se repinta (sin salto)
-        S._fetchAt = Date.now(); pintarPrecio();
-        try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {}
-        if (sp) sp.style.display = 'none';
-        return;
+    const limpias = saneaVelas(velas);   // estrictamente ascendente y sin duplicados: nunca velas pisadas/torcidas
+    // ── REFRESCO SUAVE (cada 20s): NUNCA se repinta toda la serie. El setData periódico era lo que hacía que la
+    //    vela viva "se quitara y volviera" (mala formación); en EUR/forex (sin WebSocket) seguía saltando cada
+    //    20s. Ahora se reconcilia por update(): solo la última vela + las nuevas, sin tocar el historial, así la
+    //    vela se forma FLUIDA en todos los casos (cripto por stream y forex por este refresco).
+    if (soft && S.velas && S.velas.length && limpias.length && S.serie) {
+      if (wsVivo) {   // cripto con stream vivo: el WS ya lleva la vela; solo reconcilia si el REST va por delante
+        const wsLastT = S.velas[S.velas.length - 1].time, restLastT = limpias[limpias.length - 1].time;
+        if (restLastT <= wsLastT) {
+          S._fetchAt = Date.now(); pintarPrecio();
+          try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {}
+          if (sp) sp.style.display = 'none';
+          return;
+        }
       }
-      const wsLast = S.velas[S.velas.length - 1], rLast = velas[velas.length - 1];   // el WS se quedó corto: reconcilia conservando la vela viva
-      if (rLast.time === wsLast.time) velas[velas.length - 1] = wsLast;
+      const lastT = S.velas[S.velas.length - 1].time;
+      for (const c of limpias) {
+        if (c.time < lastT) continue;   // update() solo puede tocar la ÚLTIMA vela o añadir una nueva (no el historial)
+        try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+      }
+      S.velas = limpias; S._fetchAt = Date.now();
+      pintarPrecio();
+      try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {}
+      sincronizarStream();   // reconecta el stream si hiciera falta (cripto); lo cierra en forex
+      if (sp) sp.style.display = 'none';
+      return;
     }
-    const limpias = saneaVelas(velas);   // estrictamente ascendente y sin duplicados: evita velas pisadas/mal dibujadas
+    // ── CARGA INICIAL (o cambio de moneda/TF): setData completo, una sola vez.
     S.velas = limpias; S._fetchAt = Date.now();
     aplicarPrecision(limpias);
     S.serie.setData(limpias.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
