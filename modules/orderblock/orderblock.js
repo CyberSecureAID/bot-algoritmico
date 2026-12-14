@@ -87,6 +87,14 @@ const Z={}, mouse={x:-1,y:-1,on:false}, LOGO={}, EXVOL={}, EXIMG={}, EXMETA={};
 const SPOT='https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/';
 // logo POR DEFECTO: la MISMA imagen ejemplarizante que usa el Terminal para los tokens sin logo
 const DEF_URL=new URL('../terminal/img/token-fallback.webp', import.meta.url).href;
+// Logos CORRECTOS alojados EN EL PROPIO SITIO (same-origin, con color real) para las monedas
+// que spothq colorea mal o no tiene (SOL salia verde; CAKE/NEAR/SHIB/POL/LTC faltaban). CoinGecko
+// trae el correcto pero NO da CORS al canvas, asi que no sirve para exportar. Al ser same-origin,
+// estos SI se pueden dibujar en el canvas sin contaminarlo (export con el logo real y su color).
+const LOGO_LOCAL_MAP={
+  SOL:'sol.png', CAKE:'cake.png', NEAR:'near.png', SHIB:'shib.png', LTC:'ltc.png', POL:'pol.png', MATIC:'pol.png'
+};
+function logoLocal(sym){ const f=LOGO_LOCAL_MAP[String(sym||'').toUpperCase()]; return f?new URL('./img/coins/'+f, import.meta.url).href:''; }
 // Cadena de respaldos con CORS. im._alt = lista de URLs a probar en orden si la actual falla.
 // Siempre termina en el logo por defecto, así ninguna moneda queda sin logo.
 const _imgCache={};
@@ -94,8 +102,10 @@ function imgChain(first, alt){ if(_imgCache[first])return _imgCache[first];     
   const im=new Image(); im.referrerPolicy='no-referrer'; im.crossOrigin='anonymous'; im._alt=alt||[]; im._i=0;
   im.onerror=function(){ if(im._i>=im._alt.length){ im.onerror=null; return; } im.src=im._alt[im._i++]; };
   im.src=first; _imgCache[first]=im; return im; }
-// moneda: spothq (por ticker) -> CoinGecko (respaldo) -> logo por defecto
-function imgLogo(ticker, cgUrl){ const alt=[]; if(cgUrl)alt.push(cgUrl); alt.push(DEF_URL); return imgChain(SPOT+String(ticker||'').toLowerCase()+'.png', alt); }
+// moneda: logo local correcto (si lo hay) -> spothq (por ticker) -> CoinGecko (respaldo) -> logo por defecto
+function imgLogo(ticker, cgUrl){ const sp=SPOT+String(ticker||'').toLowerCase()+'.png', loc=logoLocal(ticker);
+  const alt=[]; if(loc)alt.push(sp); if(cgUrl)alt.push(cgUrl); alt.push(DEF_URL);
+  return imgChain(loc||sp, alt); }
 // Logo para elementos DOM (slot, ficha, popup): usa la URL de CoinGecko (oficial, la MISMA que el resto
 // de la plataforma; sin CORS porque va de background). Así SOL no sale con el verde del icono de spothq.
 function domLogo(sym){ try{ if(_symUrl[sym]) return _symUrl[sym]; const im=LOGO[sym]; if(im&&im.src) return im.src; }catch(_){} return ''; }
@@ -1254,8 +1264,13 @@ async function exportarChart(){
   if(!shot||!shot.width)return;
   const W=shot.width, H=shot.height, top=Math.max(56,Math.round(H*0.085)), sym=mCoin.sym||'';
   // logo de la moneda con CORS (asi toBlob no se contamina): spothq y, si no, CoinGecko (como Multichart)
-  let imgCoin=await cargarImgCORS(SPOT+String(sym).toLowerCase()+'.png');
+  // logo de la moneda, siempre con CORS (asi toDataURL no se contamina): primero el logo local
+  // correcto (SOL morado, CAKE/NEAR/SHIB/POL/LTC), luego spothq, luego CoinGecko y, si nada carga,
+  // el logo de respaldo del sitio (same-origin): nunca una letra pelada en la imagen exportada.
+  let imgCoin=await cargarImgCORS(logoLocal(sym));
+  if(!imgCoin) imgCoin=await cargarImgCORS(SPOT+String(sym).toLowerCase()+'.png');
   if(!imgCoin){ const cg=domLogo(sym); if(cg) imgCoin=await cargarImgCORS(cg); }
+  if(!imgCoin) imgCoin=await cargarImgCORS(DEF_URL);
   const imgWm=(BRAND_IMG&&BRAND_IMG.complete&&BRAND_IMG.naturalWidth)?BRAND_IMG:null;
   const out=document.createElement('canvas'); out.width=W; out.height=H+top; const g=out.getContext('2d');
   g.fillStyle='#05070a'; g.fillRect(0,0,W,H+top);
