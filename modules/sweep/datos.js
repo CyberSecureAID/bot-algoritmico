@@ -4,7 +4,7 @@
    sus logos, su ticker, su caché y su agregación. Aquí SOLO se añaden las temporalidades que esta sección
    usa y que no son nativas del proveedor: 3h, 45m, 10m y 2m, agregando por tiempo desde su intervalo base
    REAL. No se inventa dato: cada vela agregada se arma con velas base reales (mismo criterio que Catalyst). */
-import * as CD from '../catalyst/datos.js?v=19';
+import * as CD from '../catalyst/datos.js?v=20';
 // Re-exports EXPLÍCITOS de lo que usa la sección (evita cualquier ambigüedad de `export *` + velas propia).
 export const cargarLogosCripto = CD.cargarLogosCripto;
 export const logoCriptoUrl = CD.logoCriptoUrl;

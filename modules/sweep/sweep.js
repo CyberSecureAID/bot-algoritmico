@@ -14,7 +14,7 @@ import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v
 import { abrirSelectorPares, pintarLogoPar } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import * as D from './datos.js?v=3';
+import * as D from './datos.js?v=4';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
