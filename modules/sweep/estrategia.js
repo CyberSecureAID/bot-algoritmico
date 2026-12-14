@@ -17,6 +17,8 @@ let API = null, _at = -1, ST = null;
 export function iniciar(api) {
   API = api;
   if (API && API.registrar) API.registrar(dibujar);
+  // expone la detección de FVG al shell, para proyectar operaciones (Single/Double) sobre los desequilibrios
+  if (API && API.S) API.S._fvgFn = (v) => { try { return detectarFVG(v); } catch (_) { return { bull: [], bear: [] }; } };
 }
 
 function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }

@@ -42,7 +42,7 @@ const S = {
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
   lang: 'en', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
   nivOver: {}, addMode: 0, _lvlHit: [], _drag: null,   // niveles detectados: overrides (arrastre), modo "añadir" (crea una línea universal), rects para arrastrar
-  showFvg: 0,   // FVG (desequilibrios)
+  showFvg: 0, modoPos: null,   // FVG (desequilibrios); proyección de operaciones Single/Double sobre los FVG
   _capa: null, _capaEst: null,   // capa de indicadores compartida (montarCapaInd), como Orderblock
   _ws: null, _wsKey: ''   // stream de velas en vivo (solo cripto en TF nativa de Binance)
 };
@@ -85,6 +85,14 @@ function estilos() {
   .sw-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
   .sw-ico:hover{color:#fff;border-color:#C9A84B}
   .sw-ico.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
+  .sw-share{height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap}
+  .sw-share:hover:not(:disabled){border-color:#C9A84B;background:#1b1407}
+  .sw-share:disabled{opacity:.4;color:#8b95a1;cursor:default}
+  .sw-sd{display:inline-flex;height:34px;border-radius:9px;overflow:hidden;border:1px solid #2b3139}
+  .sw-sd button{height:100%;padding:0 10px;border:0;background:#12161c;color:#cfd8e2;font:800 12px 'Saira Condensed',sans-serif;cursor:pointer}
+  .sw-sd button+button{border-left:1px solid #2b3139}
+  .sw-sd button:hover{color:#fff}
+  .sw-sd button.on{background:#1b1407;color:#E8B84B}
   .sw-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#0d1117}
   .sw-cd b{font:800 13px 'IBM Plex Mono',monospace;color:#e8eef5;letter-spacing:.02em;min-width:46px;text-align:right}
   .sw-cd-ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn), #2b3139 0);position:relative;flex:0 0 auto}
@@ -184,7 +192,9 @@ export async function abrirSweep() {
       <div class="sw-spacer"></div>
       <div class="sw-cd" id="sw-cd" title="Next candle"><span class="sw-cd-ring" id="sw-cd-ring"></span><b id="sw-cd-v">--:--</b></div>
       <button class="sw-ico" id="sw-add" title="Add high/low level (click above = red, below = green)">${IC_ADD}</button>
+      <button class="sw-share" id="sw-share" title="Share signal" disabled>Share signal</button>
       <button class="sw-ico" id="sw-fvg" title="Mark FVG (imbalances)">${IC_FVG}</button>
+      <div class="sw-sd"><button id="sw-sd-s" title="Project 1 trade on the nearest FVG">Single</button><button id="sw-sd-d" title="Project trades on the nearest FVGs">Double</button></div>
       <button class="sw-ico" id="sw-pos" title="Long/short position (tap to cycle)">${IC_POS}</button>
       <button class="sw-ico ob-indbtn" id="sw-ind" data-ind title="Indicators">I</button>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
@@ -248,6 +258,11 @@ export async function abrirSweep() {
       if (btn) btn.click();   // poscorta activo + click poscorta = vuelve a cursor (lo apaga)
       refrescarModos(); }; }
   { const fb = $('sw-fvg'); if (fb) fb.onclick = (e) => { e.stopPropagation(); S.showFvg = S.showFvg ? 0 : 1; fb.classList.toggle('on', !!S.showFvg); }; }
+  // Single / Double: proyecta 1 o 2 operaciones 1:2 sobre los FVG más cercanos (posiciones REALES, borrables).
+  { const ss = $('sw-sd-s'); if (ss) ss.onclick = (e) => { e.stopPropagation(); toggleSD('single', 1, ss); }; }
+  { const sd = $('sw-sd-d'); if (sd) sd.onclick = (e) => { e.stopPropagation(); toggleSD('double', 2, sd); }; }
+  // Share signal: exporta la gráfica con la señal (entrada/SL/TP + 1:2), igual que Reaction Zones.
+  { const sb = $('sw-share'); if (sb) sb.onclick = (e) => { e.stopPropagation(); compartirSenal(); }; }
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
   pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide();
@@ -261,7 +276,7 @@ export async function abrirSweep() {
   try { const _tl = S.barra && S.barra._tools; if (_tl) { _tl.classList.remove('nv-oculta'); _tl.classList.add('abierta'); } const _tab = $('sw-cvwrap').querySelector('.nv-tools-tab'); if (_tab) _tab.remove(); } catch (_) {}
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
-  try { const est = await import('./estrategia.js?v=7'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=8'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -428,6 +443,8 @@ function rafLoop() {
   S._raf = requestAnimationFrame(rafLoop);
   dibujarCruz();
   if (S.barra) { const gb = geoBar(); if (gb) { try { S.barra.redibujar(gb, S.velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })), S.activo.s); } catch (_) {} } }
+  // Share signal se habilita en cuanto hay una posición (larga/corta) en la gráfica.
+  { const hay = (NIV.dibujos || []).some((d) => d.tipo === 'poslarga' || d.tipo === 'poscorta'); if (hay !== S._shareOn) { S._shareOn = hay; const sb = $('sw-share'); if (sb) sb.disabled = !hay; } }
   const fx = $('sw-fx'), wrap = $('sw-cvwrap'); if (!fx || !wrap) return;
   const W = wrap.clientWidth, H = wrap.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
   if (fx.width !== Math.round(W * d) || fx.height !== Math.round(H * d)) { fx.width = Math.round(W * d); fx.height = Math.round(H * d); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
@@ -526,6 +543,7 @@ function elegir(par) {
   if (!par) return;
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '' };
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
+  try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD();   // quita proyecciones Single/Double del símbolo anterior
   S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; cerrarStream();   // nueva moneda: recoloca vista, limpia niveles propios y corta el stream viejo
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
@@ -544,7 +562,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
@@ -624,6 +642,131 @@ function relojEsfera(id, S2) {
   g.strokeStyle = '#E8B84B'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(am) * r * 0.74, cy + Math.sin(am) * r * 0.74); g.stroke();
   g.strokeStyle = '#ff5b6e'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(as) * r * 0.86, cy + Math.sin(as) * r * 0.86); g.stroke();
   g.fillStyle = '#eaf0f6'; g.beginPath(); g.arc(cx, cy, 3, 0, 6.2832); g.fill();
+}
+
+/* ═══════════════ Single / Double: proyectar operaciones 1:2 sobre los FVG ═══════════════
+   REUTILIZA todo lo aprobado: la detección de FVG de la estrategia (S._fvgFn) y la posición REAL
+   poslarga/poscorta del sistema universal (misma que Reaction Zones). No se inventa un dibujo propio:
+   son posiciones de verdad, con su barra de ajustes, iluminación, borrar y cestico; marcadas con
+   _auto para poder quitarlas luego. Single = el FVG más cercano; Double = los dos más cercanos. */
+function _barMs() { const v = S.velas; return ((v && v.length > 1 ? (v[1].time - v[0].time) : 3600) || 3600) * 1000; }
+function quitarAuto() {
+  try {
+    const arr = NIV.dibujos || []; const keep = arr.filter((d) => !d._auto);
+    if (keep.length !== arr.length) { NIV.dibujos = keep; NIV.sel = -1; guardarDib(); }
+  } catch (_) {}
+}
+function proyectarFVG(n) {
+  quitarAuto();
+  const v = S.velas; if (!v || v.length < 6) return 0;
+  let fvg = null; try { fvg = S._fvgFn ? S._fvgFn(v) : null; } catch (_) { fvg = null; }
+  if (!fvg) return 0;
+  const last = v[v.length - 1].close, barMs = _barMs(), cand = [];
+  // FVG alcista (debajo del precio) -> LARGA: entrada en el techo del hueco, stop bajo el piso, objetivo 1:2 arriba.
+  (fvg.bull || []).forEach((z) => { const entry = z.top, stop = z.bottom, risk = entry - stop; if (risk > 0) cand.push({ tipo: 'poslarga', entry, stop, target: entry + 2 * risk, time: z.time, dist: Math.abs(last - entry) }); });
+  // FVG bajista (encima del precio) -> CORTA: entrada en el piso del hueco, stop sobre el techo, objetivo 1:2 abajo.
+  (fvg.bear || []).forEach((z) => { const entry = z.bottom, stop = z.top, risk = stop - entry; if (risk > 0) cand.push({ tipo: 'poscorta', entry, stop, target: entry - 2 * risk, time: z.time, dist: Math.abs(last - entry) }); });
+  cand.sort((a, b) => a.dist - b.dist);
+  const pick = cand.slice(0, n); if (!pick.length) return 0;
+  NIV.dibujos = NIV.dibujos || [];
+  pick.forEach((p) => { const t0 = p.time * 1000; NIV.dibujos.push({ tipo: p.tipo, pts: [{ t: t0, p: p.entry }, { t: t0 + barMs * 30, p: p.target }], pTarget: p.target, pStop: p.stop, grosor: 2, intensidad: 1, _auto: true }); });
+  try { guardarDib(); } catch (_) {}
+  return pick.length;
+}
+function flashBtn(btn, msg) { if (!btn) return; const base = btn.dataset.base || btn.textContent; btn.dataset.base = base; btn.textContent = msg; clearTimeout(btn._ft); btn._ft = setTimeout(() => { btn.textContent = btn.dataset.base || base; }, 1300); }
+function refreshSD() { const a = $('sw-sd-s'), b = $('sw-sd-d'); if (a) a.classList.toggle('on', S.modoPos === 'single'); if (b) b.classList.toggle('on', S.modoPos === 'double'); }
+function toggleSD(modo, n, btn) {
+  if (S.modoPos === modo) { S.modoPos = null; quitarAuto(); refreshSD(); return; }   // segundo toque: apaga y quita
+  const hechos = proyectarFVG(n);
+  if (!hechos) { S.modoPos = null; refreshSD(); flashBtn(btn, S.lang === 'es' ? 'Sin FVG' : 'No FVG'); return; }
+  S.modoPos = modo; refreshSD();
+}
+
+/* ═══════════════ Share signal: exporta la gráfica + dibujos + panel de la señal (como Reaction Zones) ═══════════════ */
+function posicionesActivas() { return (NIV.dibujos || []).filter((d) => d && (d.tipo === 'poslarga' || d.tipo === 'poscorta') && !d.oculto); }
+function _efSenal(d) {   // valores efectivos de una posición (usa los propios; si no, replica el default de dibujo.js)
+  const pe = d.pts[0].p, largo = d.tipo === 'poslarga';
+  const geo = NIV._geo, vr = (geo && geo.pMax > geo.pMin) ? (geo.pMax - geo.pMin) : Math.abs(pe) * 0.02;
+  const off = Math.min(Math.abs(pe) * 0.01, vr * 0.12) || Math.abs(pe) * 0.01;
+  const pT = (d.pTarget != null) ? d.pTarget : pe + (largo ? off : -off);
+  const pS = (d.pStop != null) ? d.pStop : pe - (largo ? off : -off) * 0.5;
+  return { largo, pe, pT, pS };
+}
+function _lienzoGrafica() {   // captura de la gráfica + bandas FVG (sw-fx, debajo) + dibujos (.nv-cvh, encima), mismo orden que en vivo
+  let shot = null; try { shot = S.chart.takeScreenshot(); } catch (_) { return null; }
+  if (!shot || !shot.width) return null;
+  const cw = shot.width, ch = shot.height, base = document.createElement('canvas'); base.width = cw; base.height = ch;
+  const bg = base.getContext('2d'); try { bg.drawImage(shot, 0, 0); } catch (_) {}
+  try { const fx = $('sw-fx'); if (S.showFvg && fx && fx.width) bg.drawImage(fx, 0, 0, cw, ch); } catch (_) {}
+  try { const nv = $('sw-cvwrap').querySelector('.nv-cvh'); if (nv && nv.width) bg.drawImage(nv, 0, 0, cw, ch); } catch (_) {}
+  return base;
+}
+function compartirSenal() {
+  const sh = $('sw-share'); const flash = (m) => flashBtn(sh, m);
+  const pos = posicionesActivas();
+  if (!pos.length) { flash(S.lang === 'es' ? 'Sin señal' : 'No signal'); return; }
+  const chart = _lienzoGrafica(); if (!chart) { flash(S.lang === 'es' ? 'Error' : 'Error'); return; }
+  const sym = S.activo.id || '', esDiv = esForex();
+  const hora = new Date().toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' });
+  const precio = (S.velas && S.velas.length) ? fmtPrecio(S.velas[S.velas.length - 1].close) : '—';
+  const sig = pos.map(_efSenal);
+  const ents = sig.map((s) => fmtPrecio(s.pe)), sls = sig.map((s) => fmtPrecio(s.pS)), tps = sig.map((s) => fmtPrecio(s.pT));
+  const n = ents.length, lista = (arr) => arr.map((v, i) => `${i + 1}: ${v}`).join('\n');
+  const txt = `SWEEP REVERSAL — SIGNAL\n\n${parLabel(S.activo)} · ${String(S.tf).toUpperCase()} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD — 1:2\n\ndecfreedom.com · Sweep Reversal`;
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => flash(S.lang === 'es' ? 'Copiado ✓' : 'Copied ✓')).catch(() => {}); } catch (_) {}
+  const W = 1180, BG = '#0a0d12';
+  const chartH = chart.width ? Math.round(W * (chart.height / chart.width)) : 0;
+  const padX = 54, headH = 156, rowH = 56, rrH = 92, footH = 84;
+  const H = chartH + headH + n * rowH + rrH + footH;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
+  (async () => {
+    let coin = null;
+    if (!esDiv) coin = await cargarImgCORS('https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/' + String(sym).toLowerCase() + '.png');
+    const marca = (BRAND_IMG && BRAND_IMG.complete && BRAND_IMG.naturalWidth) ? BRAND_IMG : await cargarImgCORS(BRAND);
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    try { g.drawImage(chart, 0, 0, W, chartH); } catch (_) {}
+    const y0 = chartH;
+    g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y0 + 0.5); g.lineTo(W, y0 + 0.5); g.stroke();
+    const ls = 72, lx = padX, ly = y0 + 30;
+    g.save(); g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, 6.2832); g.closePath();
+    g.fillStyle = coin ? '#ffffff' : '#141b25'; g.fill();
+    if (coin) { g.clip(); try { g.drawImage(coin, lx, ly, ls, ls); } catch (_) {} }
+    else { g.fillStyle = '#E8B84B'; g.font = '800 26px "Saira Condensed",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S.activo.ico || sym.slice(0, 3), lx + ls / 2, ly + ls / 2 + 1); }
+    g.restore();
+    g.strokeStyle = 'rgba(232,184,75,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, 6.2832); g.stroke();
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const tx = lx + ls + 24;
+    g.fillStyle = '#E8B84B'; g.font = '800 40px "Saira Condensed",system-ui,sans-serif'; g.fillText('Sweep', tx, y0 + 56);
+    const hw = g.measureText('Sweep').width;
+    g.fillStyle = '#e8ecf2'; g.font = '800 40px "Saira Condensed",system-ui,sans-serif'; g.fillText(' Reversal', tx + hw, y0 + 56);
+    g.fillStyle = '#8b95a1'; g.font = '600 18px "IBM Plex Mono",ui-monospace,monospace';
+    g.fillText(`${parLabel(S.activo)}    ·    ${String(S.tf).toUpperCase()}    ·    ${hora} UTC    ·    Price ${precio}`, tx, y0 + 88);
+    const colBlock = 250, xs = [padX, Math.round(W / 2 - colBlock / 2), W - padX - colBlock];
+    const cols = [['ENTRY', ents, '#e8ecf2'], ['STOP LOSS', sls, '#ff5b6e'], ['TAKE PROFIT', tps, '#2ee86a']];
+    const colY = y0 + headH;
+    cols.forEach((c, ci) => {
+      const cx = xs[ci]; g.textAlign = 'left';
+      g.fillStyle = c[2]; g.font = '800 20px "Saira Condensed",system-ui,sans-serif'; g.fillText(c[0], cx, colY);
+      g.strokeStyle = c[2]; g.globalAlpha = .3; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx, colY + 13); g.lineTo(cx + colBlock, colY + 13); g.stroke(); g.globalAlpha = 1;
+      c[1].forEach((v, i) => {
+        const ry = colY + 46 + i * rowH;
+        g.fillStyle = '#5a6570'; g.font = '700 17px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(String(i + 1), cx, ry);
+        g.fillStyle = '#eef2f6'; g.font = '800 27px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(v, cx + 32, ry + 2);
+      });
+    });
+    const rry = colY + 46 + n * rowH + 40; g.textAlign = 'center';
+    g.fillStyle = '#8b95a1'; g.font = '700 18px "Saira Condensed",system-ui,sans-serif'; g.fillText('RISK : REWARD', W / 2 - 60, rry);
+    g.fillStyle = '#E8B84B'; g.font = '800 26px "Saira Condensed",system-ui,sans-serif'; g.fillText('1 : 2', W / 2 + 90, rry + 1);
+    const fy = H - footH;
+    g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(0, fy, W, footH);
+    g.strokeStyle = 'rgba(232,184,75,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, fy + 0.5); g.lineTo(W, fy + 0.5); g.stroke();
+    g.textAlign = 'left'; g.textBaseline = 'middle'; let dx = padX;
+    if (marca && marca.naturalWidth) { const mh = 46, mw = marca.naturalWidth * (mh / marca.naturalHeight); try { g.drawImage(marca, padX, fy + (footH - mh) / 2, mw, mh); } catch (_) {} dx = padX + mw + 18; }
+    g.fillStyle = '#dfe5ec'; g.font = '700 19px "Saira Condensed",system-ui,sans-serif'; g.fillText('decfreedom.com', dx, fy + footH / 2 + 1);
+    g.fillStyle = '#E8B84B'; g.font = '800 19px "Saira Condensed",system-ui,sans-serif'; g.textAlign = 'right'; g.fillText('Sweep Reversal', W - padX, fy + footH / 2 + 1);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    try { cv.toBlob((b) => { if (!b) return; const url = URL.createObjectURL(b), a = document.createElement('a'); a.href = url; a.download = `DecFreedom-SweepReversal-${sym}-${S.tf}-${Date.now()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000); }, 'image/png'); } catch (_) {}
+  })();
 }
 
 /* ═══════════════ export ═══════════════ */
