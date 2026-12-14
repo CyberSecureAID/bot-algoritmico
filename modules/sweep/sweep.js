@@ -71,6 +71,7 @@ function estilos() {
   .sw-spacer{flex:1 1 auto}
   .sw-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
   .sw-ico:hover{color:#fff;border-color:#C9A84B}
+  .sw-ico.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
   .sw-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#0d1117}
   .sw-cd b{font:800 13px 'IBM Plex Mono',monospace;color:#e8eef5;letter-spacing:.02em;min-width:46px;text-align:right}
   .sw-cd-ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn), #2b3139 0);position:relative;flex:0 0 auto}
@@ -145,6 +146,7 @@ const CHEV = '<svg class="sw-chev" width="12" height="12" viewBox="0 0 24 24" fi
 const IC_BACK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
 const IC_EXP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>';
 const IC_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="#06110b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
+const IC_ADD = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M12 6v12"/></svg>';
 
 /* ═══════════════ apertura ═══════════════ */
 export async function abrirSweep() {
@@ -161,6 +163,7 @@ export async function abrirSweep() {
       <button class="sw-cripto" id="sw-cripto"><i id="sw-cripto-ic"></i><span id="sw-cripto-nm">BTC</span>${CHEV}</button>
       <div class="sw-spacer"></div>
       <div class="sw-cd" id="sw-cd" title="Próxima vela · Next candle"><span class="sw-cd-ring" id="sw-cd-ring"></span><b id="sw-cd-v">--:--</b></div>
+      <button class="sw-ico" id="sw-add" title="Añadir máximo/mínimo donde toques">${IC_ADD}</button>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="sw-ico" id="sw-exp" title="Export image">${IC_EXP}</button>
     </div>
@@ -205,6 +208,7 @@ export async function abrirSweep() {
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
   $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); };
   { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista(); }; }
+  { const ab = $('sw-add'); if (ab) ab.onclick = (e) => { e.stopPropagation(); S.addMode = S.addMode ? 0 : 1; ab.classList.toggle('on', !!S.addMode); const c = $('sw-cv'); if (c) c.style.cursor = S.addMode ? 'crosshair' : ''; }; }
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
   pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide();
@@ -245,7 +249,10 @@ async function montarChart() {
   wrap.addEventListener('mousemove', (e) => {
     // con una herramienta de dibujo activa (o sobre la barra), manda la barra: no se pinta la cruceta
     if ((NIV.herr && NIV.herr !== 'cursor') || (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-pop,.nv-topbar,.nv-tools-tab'))) { S._cursor = null; dibujarCruz(); return; }
+    if (S._drag) return;   // arrastrando una etiqueta: el movimiento lo maneja el arrastre, no la cruceta
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (S.addMode) { cvEl.style.cursor = 'crosshair'; S._cursor = { x, y }; dibujarCruz(); return; }   // modo añadir: apuntar
+    if (!S._drag && nivelEnPunto(x, y)) { cvEl.style.cursor = 'grab'; S._cursor = { x, y }; dibujarCruz(); return; }   // sobre una etiqueta: manito para arrastrar
     S._cursor = { x, y };
     let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
     let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
@@ -254,6 +261,40 @@ async function montarChart() {
     dibujarCruz();
   });
   wrap.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruz(); });
+  engancharEdicion(wrap, cvEl);
+}
+
+/* ═══════════════ edición de niveles: arrastrar etiquetas + añadir zonas ═══════════════ */
+function nivelEnPunto(x, y) {
+  const hits = S._lvlHit || [];
+  for (let i = hits.length - 1; i >= 0; i--) { const r = hits[i].rect; if (x >= r.x - 4 && x <= r.x + r.w + 4 && y >= r.y - 4 && y <= r.y + r.h + 4) return hits[i]; }
+  return null;
+}
+function precioEn(y) { try { const p = S.serie.coordinateToPrice(y); return (p == null) ? null : p; } catch (_) { return null; } }
+function tiempoEn(x) { try { const ts = S.chart.timeScale(); const lg = ts.coordinateToLogical(x); if (lg == null) return null; const v = S.velas || []; const i = Math.max(0, Math.min(v.length - 1, Math.round(lg))); return v[i] ? v[i].time : null; } catch (_) { return null; } }
+function aplicarNivel(kind, price, time) {
+  if (price == null) return;
+  if (kind === 'hi' || kind === 'lo') { const prev = S.nivOver[kind] || {}; S.nivOver[kind] = { price, time: (time != null) ? time : prev.time }; }
+  else if (kind && kind[0] === 'c') { const i = +kind.slice(1); if (S.custom[i]) { S.custom[i].price = price; if (time != null) S.custom[i].time = time; } }
+  S._lvlDirty = true;   // la estrategia recalcula sin esperar velas nuevas
+}
+function engancharEdicion(wrap, cvEl) {
+  wrap.addEventListener('mousedown', (e) => {
+    if (NIV.herr && NIV.herr !== 'cursor') return;   // con herramienta de dibujo activa, manda la barra
+    const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (S.addMode) {   // colocar un nivel donde toque: encima del precio = máximo, debajo = mínimo
+      const price = precioEn(y), time = tiempoEn(x); if (price == null) return;
+      const v = S.velas, ref = (v && v.length) ? v[v.length - 1].close : price;
+      S.custom.push({ price, time, side: price >= ref ? 'max' : 'min' }); S._lvlDirty = true;
+      e.preventDefault(); e.stopPropagation(); return;
+    }
+    const hit = nivelEnPunto(x, y); if (!hit) return;   // vacío: deja que la gráfica haga pan
+    e.preventDefault(); e.stopPropagation();
+    S._drag = { kind: hit.kind }; if (cvEl) cvEl.style.cursor = 'grabbing';
+    const mv = (ev) => { const r2 = wrap.getBoundingClientRect(); aplicarNivel(hit.kind, precioEn(ev.clientY - r2.top), tiempoEn(ev.clientX - r2.left)); };
+    const up = () => { S._drag = null; if (cvEl) cvEl.style.cursor = ''; window.removeEventListener('mousemove', mv, true); window.removeEventListener('mouseup', up, true); };
+    window.addEventListener('mousemove', mv, true); window.addEventListener('mouseup', up, true);
+  }, true);   // CAPTURA: intercepta antes de que lightweight-charts inicie el pan
 }
 
 function dibujarCruz() {
