@@ -278,9 +278,23 @@ export function detectarTendencia(v, zzC, atr, ctx) {
   //    a romper (una subida clara da SOPORTE -> PUT; una bajada clara da RESISTENCIA -> CALL).
   const otra = dir === 'alcista' ? 'bajista' : 'alcista';
   L = lineaPorPivotes(v, zzC, otra, atr) || regresionCentro(v, otra, atr);
-  if (L) return L;
+  // Un setup PENDIENTE (precio cerca de la linea, a punto de romperla) SI vale. Pero si el precio ya
+  // quedo MUY por fuera, ese setup esta CONSUMIDO: es una linea vieja (p.ej. un soporte alcista que el
+  // precio ya rompio hace rato y proyecta hacia arriba mientras el mercado cae). No se dibuja: mejor la
+  // linea FORZADA, que sigue el recorrido neto real (una bajada da linea bajista). Solo afecta a este
+  // paso 2; el camino normal (paso 1, direccion robusta con estructura) no cambia.
+  if (L && !lineaYaRota(v, L, atr)) return L;
   // 3) GARANTIA: si hay recorrido neto claro, SIEMPRE una linea (solo el lateral de verdad queda sin ella).
-  return lineaForzada(v, atr) || null;
+  return lineaForzada(v, atr) || L || null;
+}
+/* ¿La linea (un setup a romper) ya fue rota hace rato? Si el precio quedo >1.2 ATR al lado de la ruptura
+   es un setup PASADO/consumido, no uno pendiente: dibujarlo confunde (linea vieja contra el mercado). */
+function lineaYaRota(v, L, atr) {
+  if (!L || L.m == null || L.b == null || !v.length) return false;
+  const n = v.length, px = v[n - 1].c, lv = L.m * (n - 1) + L.b, tol = 1.2 * (atr || 0);
+  if (L.tipo === 'alcista') return px < lv - tol;   // soporte ascendente ya roto a la baja
+  if (L.tipo === 'bajista') return px > lv + tol;   // resistencia descendente ya rota al alza
+  return false;
 }
 
 /* lineaForzada pero en una direccion IMPUESTA (para la validacion 15m, que no debe voltear). */
