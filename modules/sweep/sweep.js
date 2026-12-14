@@ -1,46 +1,49 @@
 /* sweep.js · Sweep Reversal — sección de Análisis.
  *
- * Estrategia de barrido de liquidez + FVG para EUR/USD (y cualquier cripto).
- * REUTILIZA lo ya aprobado de la plataforma, sin inventar:
- *   - lightweight-charts con la MISMA config que Catalyst (colores, ejes, cruceta nativa apagada).
- *   - cruceta UNIFORME (assets/js/niveles/cruceta.js).
- *   - lista de pares compartida (assets/js/niveles/config.js → PARES) con el grupo Forex (EUR/USD) y Crypto.
- *   - capa de datos propia FINA sobre la de Catalyst (modules/sweep/datos.js), con las 12 temporalidades.
- *
- * Este archivo trae el SHELL (gráfica, cruceta, selectores EUR/USD↔cripto con atenuado, temporalidades,
- * relojes de sesión, panel Confirmaciones, export). La lógica de las 3 fases se dibuja desde estrategia.js
- * en el rafLoop (hook dibujarEstrategia), para no mezclar shell y estrategia.
+ * Estrategia de barrido de liquidez + FVG para EUR/USD (y cualquier cripto). REUTILIZA lo ya aprobado:
+ *   - lightweight-charts LOCAL (../trading-demo/vendor), misma config que Catalyst.
+ *   - cruceta UNIFORME (niveles/cruceta.js).
+ *   - SELECTOR de pares compartido (niveles/selector-pares.js → abrirSelectorPares): el MISMO de Liquidity
+ *     Pools, con buscador, logos de CoinGecko y filtro "solo operables". No se inventa ningún menú propio.
+ *   - logos con pintarLogoPar (CoinGecko para cripto, SVG € para EUR).
+ *   - datos propios FINOS sobre los de Catalyst (12 temporalidades).
+ *   - analista con la MISMA dinámica que Catalyst (botón redondo con el avatar de Jesús; panel que aparece
+ *     a la derecha con la lectura en vivo).
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
-import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
+import { abrirSelectorPares, pintarLogoPar } from '../../assets/js/niveles/selector-pares.js?v=2';
 import * as D from './datos.js?v=2';
 
-const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;   // MISMO archivo local que Catalyst/OrderBlock (el CDN está bloqueado en el sitio)
+const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
 const $ = (id) => document.getElementById(id);
 
-const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;      // marca de agua del chart
-const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;     // marca del export
+const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
+const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
+const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;   // el MISMO analista que Catalyst
 
-/* Las 12 temporalidades EXACTAS de esta sección (default 1h). Mismo chip/menú que el resto. */
+/* Las 12 temporalidades, en orden ASCENDENTE (1m primero → 4h), como pidió el usuario. Default 1h. */
 const TFS = [
-  { id: '4h', n: '4H' }, { id: '3h', n: '3H' }, { id: '2h', n: '2H' }, { id: '1h', n: '1H' },
-  { id: '45m', n: '45m' }, { id: '30m', n: '30m' }, { id: '15m', n: '15m' }, { id: '10m', n: '10m' },
-  { id: '5m', n: '5m' }, { id: '3m', n: '3m' }, { id: '2m', n: '2m' }, { id: '1m', n: '1m' }
+  { id: '1m', n: '1m' }, { id: '2m', n: '2m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' },
+  { id: '10m', n: '10m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '45m', n: '45m' },
+  { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '3h', n: '3H' }, { id: '4h', n: '4H' }
 ];
-const FASE1_TFS = ['4h', '3h', '2h', '1h'];        // fase 1 válida de 1h a 4h
-const ENTRY_TFS = ['15m', '10m', '5m', '3m'];      // fase 3: buscar FVG (preferente 15m/5m)
+// Forex/oro en Binance es una línea plana con ruido de 1 tick por debajo de 15m (igual que documenta
+// Catalyst): esas TF se OCULTAN para EUR. En cripto están todas (Binance cripto sí tiene 1m real).
+const FOREX_SUB = new Set(['1m', '2m', '3m', '5m', '10m']);
 
 const S = {
-  // dos slots con atenuado, como Catalyst: izquierda el forex (EUR por defecto), derecha la cripto.
-  slotDiv: { id: 'EUR', s: 'EURUSDT', n: 'Euro', grupo: 'divisa', ico: '€' },
+  slotDiv: { id: 'EUR', s: 'EURUSDT', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
   slotCri: null,
-  activo: { id: 'EUR', s: 'EURUSDT', n: 'Euro', grupo: 'divisa', ico: '€' },
+  activo: { id: 'EUR', s: 'EURUSDT', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
   tf: '1h', velas: [], chart: null, serie: null, LC: null,
-  _cursor: null, _raf: null, _timer: null, gen: 0, _fetchAt: 0
+  anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, gen: 0, _fetchAt: 0
 };
-
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
+
+function esForex() { return (S.activo.grupo || 'cripto') !== 'cripto'; }
+function tfsVisibles() { return esForex() ? TFS.filter((t) => !FOREX_SUB.has(t.id)) : TFS; }
+function parLabel(a) { return (a.grupo === 'divisa') ? (a.id + '/USD') : (a.grupo === 'materia') ? (a.id + '/USD') : (a.id + '/USDT'); }
 
 /* ═══════════════ CSS ═══════════════ */
 function estilos() {
@@ -54,7 +57,8 @@ function estilos() {
   .sw-sep{width:1px;height:22px;background:#232c38}
   .sw-coin,.sw-cripto,.sw-tfsel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'Saira Condensed',sans-serif;cursor:pointer;white-space:nowrap}
   .sw-coin:hover,.sw-cripto:hover,.sw-tfsel:hover{border-color:#C9A84B}
-  .sw-coin i,.sw-cripto i{width:19px;height:19px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:inline-block;font-size:12px;line-height:19px;text-align:center;flex:0 0 auto}
+  .sw-coin i,.sw-cripto i{width:20px;height:20px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:inline-block;font-size:12px;line-height:20px;text-align:center;flex:0 0 auto}
+  .sw-coin i svg,.sw-cripto i svg{width:100%;height:100%;border-radius:50%;display:block}
   .sw-coin b,.sw-cripto b{font-weight:800}
   .sw-coin span,.sw-cripto span{color:#8b95a1;font-weight:600;font-size:12px}
   .sw-chev{opacity:.7;display:inline-flex}
@@ -65,6 +69,9 @@ function estilos() {
   .sw-spacer{flex:1 1 auto}
   .sw-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
   .sw-ico:hover{color:#fff;border-color:#C9A84B}
+  .sw-anbtn{border-radius:50%;overflow:hidden;padding:0}
+  .sw-anbtn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+  .sw-anbtn.on{border-color:#E8B84B;box-shadow:0 0 0 2px rgba(232,184,75,.35)}
   .sw-stage{flex:1 1 auto;display:flex;min-height:0}
   .sw-cvwrap{position:relative;flex:1 1 auto;min-width:0;cursor:crosshair}
   .sw-cv{position:absolute;inset:0}
@@ -73,18 +80,19 @@ function estilos() {
   .sw-wm{position:absolute;left:16px;bottom:34px;z-index:1;opacity:.5;pointer-events:none}
   .sw-wm img{height:30px;width:auto;display:block}
   .sw-spin{position:absolute;inset:0;display:grid;place-items:center;z-index:5;color:#8b95a1;font:600 14px 'Saira Condensed',sans-serif;background:#05070a}
-  .sw-side{flex:0 0 auto;width:250px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0}
+  .sw-side{flex:0 0 auto;width:258px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0}
+  .sw-view{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+  .sw-view[hidden]{display:none}
   /* relojes de sesión */
   .sw-clocks{display:flex;gap:10px;padding:12px 12px 6px}
   .sw-clock{flex:1 1 0;border:1px solid #232c38;border-radius:12px;padding:9px 8px;text-align:center;background:#0b0f15}
   .sw-clock.sw-on{border-color:#2ee86a;box-shadow:0 0 0 1px rgba(46,232,106,.25) inset}
   .sw-clock h4{margin:0 0 6px;font:800 11px 'Saira Condensed',sans-serif;letter-spacing:.08em;color:#cdd7e2}
-  .sw-dial{width:54px;height:54px;margin:0 auto 6px;position:relative}
+  .sw-dial{width:58px;height:58px;margin:0 auto 6px}
   .sw-clock .sw-rng{font:700 12px 'IBM Plex Mono',monospace;color:#eaf0f6}
   .sw-clock .sw-loc{font:600 10px 'Saira Condensed',sans-serif;color:#7d8794;margin-top:2px}
   .sw-sess{font:700 11px 'Saira Condensed',sans-serif;text-align:center;padding:2px 12px 8px;letter-spacing:.04em}
   .sw-sess.in{color:#2ee86a}.sw-sess.out{color:#8b95a1}
-  /* panel Confirmaciones */
   .sw-conf-h{font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.06em;color:#eef4fb;padding:8px 14px 6px;border-top:1px solid #1b222c}
   .sw-conf{list-style:none;margin:0;padding:4px 10px 12px;overflow:auto;flex:1 1 auto}
   .sw-conf li{display:flex;align-items:center;gap:9px;padding:9px 10px;margin:6px 0;border:1px solid #232c38;border-radius:11px;background:#0d1219;font:700 12px 'Saira Condensed',sans-serif;color:#aeb9c6;transition:.25s}
@@ -93,15 +101,15 @@ function estilos() {
   .sw-conf li.sw-ok{color:#eaf6ee;border-color:rgba(46,232,106,.5);background:rgba(20,54,38,.5)}
   .sw-conf li.sw-ok .sw-tick{background:#2ee86a;border-color:#2ee86a}
   .sw-conf li.sw-ok .sw-tick svg{opacity:1}
-  /* menú de selección (pares / temporalidades) */
-  .sw-menu{position:fixed;z-index:4200;background:#0d1117;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px;max-height:70vh;overflow:auto}
-  .sw-menu .sw-cat{font:700 10px 'Saira Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#7d8794;padding:7px 8px 4px}
-  .sw-op{display:flex;align-items:center;gap:9px;width:100%;min-width:200px;padding:8px 9px;border:0;border-radius:8px;background:transparent;color:#eaf0f6;font:700 13px 'Saira Condensed',sans-serif;cursor:pointer;text-align:left}
-  .sw-op:hover{background:#171f2a}
-  .sw-op i{width:20px;height:20px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:inline-block;font-size:12px;line-height:20px;text-align:center;flex:0 0 auto}
-  .sw-op b{font-weight:800}.sw-op span{color:#8b95a1;font-weight:600;font-size:12px;flex:1 1 auto}
-  .sw-op.on{color:#E8B84B}
-  .sw-buscar{width:100%;box-sizing:border-box;height:34px;margin-bottom:6px;padding:0 11px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:600 13px 'Saira Condensed',sans-serif;outline:none}
+  /* analista */
+  .sw-an-top{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
+  .sw-an-top img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid #2b3139}
+  .sw-an-top b{font:800 15px 'Saira Condensed',sans-serif;color:#eef4fb;display:block}
+  .sw-an-top span{font:600 11px 'Saira Condensed',sans-serif;color:#7d8794}
+  .sw-an-verdict{font:800 24px 'Saira Condensed',sans-serif;letter-spacing:.02em;padding:2px 14px 0}
+  .sw-an-text{padding:8px 14px 14px;font:500 13px 'Saira Condensed',sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto}
+  .sw-an-dis{padding:8px 14px 14px;font:600 10px 'Saira Condensed',sans-serif;color:#6b7580;border-top:1px solid #1b222c}
+  .sw-tfmenu-wrap{position:fixed;z-index:4200;background:#0d1117;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
   .sw-tfmenu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:200px}
   .sw-tfi{height:30px;border-radius:7px;border:1px solid #232c38;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
   .sw-tfi:hover{border-color:#3a4654;color:#eaf0f6}
@@ -125,11 +133,12 @@ export async function abrirSweep() {
     <div class="sw-top">
       <button class="sw-back" id="sw-back">${IC_BACK}Back</button>
       <div class="sw-sep"></div>
-      <button class="sw-coin" id="sw-coin"><i id="sw-coin-lg">€</i><b id="sw-coin-id">EUR</b><span id="sw-coin-nm">Euro</span>${CHEV}</button>
+      <button class="sw-coin" id="sw-coin"><i id="sw-coin-lg"></i><b id="sw-coin-id">EUR/USD</b>${CHEV}</button>
       <button class="sw-cripto" id="sw-cripto"><i id="sw-cripto-ic"></i><span id="sw-cripto-nm">Crypto</span>${CHEV}</button>
       <button class="sw-tfsel" id="sw-tfsel"><b id="sw-tfsel-n">1H</b>${CHEV}</button>
       <div class="sw-pxbox"><b class="sw-px" id="sw-px">—</b><span class="sw-chg" id="sw-chg"></span></div>
       <div class="sw-spacer"></div>
+      <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="sw-ico" id="sw-exp" title="Export image">${IC_EXP}</button>
     </div>
     <div class="sw-stage">
@@ -141,36 +150,44 @@ export async function abrirSweep() {
         <div class="sw-spin" id="sw-spin">Loading market data…</div>
       </div>
       <aside class="sw-side" id="sw-side">
-        <div class="sw-clocks">
-          <div class="sw-clock" id="sw-clk-ldn"><h4>LONDON</h4><div class="sw-dial"><canvas id="sw-dial-ldn" width="108" height="108" style="width:54px;height:54px"></canvas></div><div class="sw-rng">09:00 – 11:00</div><div class="sw-loc" id="sw-loc-ldn"></div></div>
-          <div class="sw-clock" id="sw-clk-ny"><h4>NEW YORK</h4><div class="sw-dial"><canvas id="sw-dial-ny" width="108" height="108" style="width:54px;height:54px"></canvas></div><div class="sw-rng">08:00 – 10:30</div><div class="sw-loc" id="sw-loc-ny"></div></div>
+        <div class="sw-view" id="sw-strat-view">
+          <div class="sw-clocks">
+            <div class="sw-clock" id="sw-clk-ldn"><h4>LONDON</h4><div class="sw-dial"><canvas id="sw-dial-ldn" width="116" height="116" style="width:58px;height:58px"></canvas></div><div class="sw-rng">09:00 – 11:00</div><div class="sw-loc" id="sw-loc-ldn"></div></div>
+            <div class="sw-clock" id="sw-clk-ny"><h4>NEW YORK</h4><div class="sw-dial"><canvas id="sw-dial-ny" width="116" height="116" style="width:58px;height:58px"></canvas></div><div class="sw-rng">08:00 – 10:30</div><div class="sw-loc" id="sw-loc-ny"></div></div>
+          </div>
+          <div class="sw-sess out" id="sw-sess">Outside session window</div>
+          <div class="sw-conf-h">CONFIRMATIONS</div>
+          <ul class="sw-conf" id="sw-conf">
+            <li data-k="liq"><span class="sw-tick">${IC_CHK}</span>1H liquidity marked</li>
+            <li data-k="ses"><span class="sw-tick">${IC_CHK}</span>Session window</li>
+            <li data-k="sweep"><span class="sw-tick">${IC_CHK}</span>Liquidity sweep</li>
+            <li data-k="bos"><span class="sw-tick">${IC_CHK}</span>Change of structure</li>
+            <li data-k="fvg"><span class="sw-tick">${IC_CHK}</span>Imbalance (FVG)</li>
+            <li data-k="entry"><span class="sw-tick">${IC_CHK}</span>Entry 1:2</li>
+            <li data-k="tp"><span class="sw-tick">${IC_CHK}</span>Take profit</li>
+          </ul>
         </div>
-        <div class="sw-sess out" id="sw-sess">Outside session window</div>
-        <div class="sw-conf-h">CONFIRMATIONS</div>
-        <ul class="sw-conf" id="sw-conf">
-          <li data-k="liq"><span class="sw-tick">${IC_CHK}</span>1H liquidity marked</li>
-          <li data-k="ses"><span class="sw-tick">${IC_CHK}</span>Session window</li>
-          <li data-k="sweep"><span class="sw-tick">${IC_CHK}</span>Liquidity sweep</li>
-          <li data-k="bos"><span class="sw-tick">${IC_CHK}</span>Change of structure</li>
-          <li data-k="fvg"><span class="sw-tick">${IC_CHK}</span>Imbalance (FVG)</li>
-          <li data-k="entry"><span class="sw-tick">${IC_CHK}</span>Entry 1:2</li>
-          <li data-k="tp"><span class="sw-tick">${IC_CHK}</span>Take profit</li>
-        </ul>
+        <div class="sw-view" id="sw-an-view" hidden>
+          <div class="sw-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div><b>Jesús</b><span>Live strategy read</span></div></div>
+          <div class="sw-an-verdict" id="sw-an-verdict">—</div>
+          <div class="sw-an-text" id="sw-an-text">Open the chart and the analyst will walk you through the setup in real time.</div>
+          <div class="sw-an-dis">Support only, a live read so you don't mis-execute the strategy. Never a recommendation and no guaranteed result.</div>
+        </div>
       </aside>
     </div>`;
   document.body.appendChild(ov);
   $('sw-back').onclick = cerrar;
-  $('sw-coin').onclick = (e) => { e.stopPropagation(); menuPares('divisa', $('sw-coin')); };
-  $('sw-cripto').onclick = (e) => { e.stopPropagation(); menuPares('cripto', $('sw-cripto')); };
+  $('sw-coin').onclick = (e) => { e.stopPropagation(); abrirSelectorPares($('sw-coin'), { actual: S.activo.id, alSeleccionar: (id, par) => elegir(par) }); };
+  $('sw-cripto').onclick = (e) => { e.stopPropagation(); abrirSelectorPares($('sw-cripto'), { actual: (S.slotCri && S.slotCri.id) || null, soloCripto: true, alSeleccionar: (id, par) => elegir(par) }); };
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
+  $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); };
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
-  pintarCoin(); pintarSelActivo(); pintarTfs();
-  try { D.cargarLogosCripto().then(() => pintarCoin()).catch(() => {}); } catch (_) {}   // logos de cripto (CoinGecko, caché del sitio)
+  pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide();
   dibujarRelojes();
   if (!S._clk) S._clk = setInterval(dibujarRelojes, 30000);
   await montarChart();
-  try { const est = await import('./estrategia.js?v=1'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=2'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -201,7 +218,6 @@ async function montarChart() {
   wrap.addEventListener('mousemove', (e) => {
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     S._cursor = { x, y };
-    // cursor del eje (igual que el resto: flecha vertical en precios, horizontal en fechas)
     let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
     let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
     const cur = cursorDeEje(x, y, { x1, y1: wrap.clientHeight - tsH, yTime: wrap.clientHeight - tsH });
@@ -225,11 +241,14 @@ function dibujarCruz() {
   }, S._cursor);
 }
 
-function fmtPrecio(p) { const a = Math.abs(p); const d = a >= 100 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 5 : 6; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function precisionDe(p) { const a = Math.abs(p); if (a >= 1000) return { p: 2, m: 0.01 }; if (a >= 100) return { p: 2, m: 0.01 }; if (a >= 10) return { p: 3, m: 0.001 }; if (a >= 1) return { p: 5, m: 0.00001 }; if (a >= 0.1) return { p: 5, m: 0.00001 }; if (a >= 0.01) return { p: 6, m: 0.000001 }; return { p: 8, m: 0.00000001 }; }
+function fmtPrecio(p) { const d = precisionDe(p).p; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d.p, minMove: d.m } }); } catch (_) {} }
 
-/* hook de estrategia: estrategia.js lo asigna (dibujarEstrategia(g, W, H, S)); por ahora no hay nada. */
+/* hook de estrategia */
 let _dibEstrategia = null;
-export function registrarEstrategia(fn) { _dibEstrategia = fn; }
+function registrarEstrategia(fn) { _dibEstrategia = fn; }
+function analista(verdict, texto) { const v = $('sw-an-verdict'), t = $('sw-an-text'); if (v && verdict != null) v.textContent = verdict; if (t && texto != null) t.innerHTML = texto; }
 
 function rafLoop() {
   S._raf = requestAnimationFrame(rafLoop);
@@ -246,7 +265,7 @@ async function cargar(soft) {
   const sp = $('sw-spin'); if (sp && !soft) sp.style.display = 'grid';
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
-    const rv = await D.velas(S.activo.s, S.tf, 500, S.activo.cripto !== false);
+    const rv = await D.velas(S.activo.s, S.tf, 500, true);   // EUR = EURUSDT y cripto, todo por Binance (espejo)
     if (gen !== S.gen) return;
     const velas = (rv && rv.velas) || [];
     if (!velas.length) {
@@ -256,8 +275,8 @@ async function cargar(soft) {
     }
     clearTimeout(S._retry); S._noDataN = 0;
     S.velas = velas; S._fetchAt = Date.now();
+    aplicarPrecision(velas);
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
-    try { S.chart.timeScale().applyOptions({ timeVisible: true }); } catch (_) {}
     vistaDefecto();
     pintarPrecio();
     if (sp) sp.style.display = 'none';
@@ -267,9 +286,7 @@ async function cargar(soft) {
     if (!soft) { clearTimeout(S._retry); S._retry = setTimeout(() => { if (!S.velas.length) cargar(); }, 3000); }
   }
 }
-
 function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
-
 function pintarPrecio() {
   const v = S.velas; if (!v || !v.length) return;
   const last = v[v.length - 1], px = $('sw-px'), chg = $('sw-chg');
@@ -277,108 +294,87 @@ function pintarPrecio() {
   if (chg) { const p0 = v.length > 1 ? v[0].open : last.open, d = p0 ? (last.close - p0) / p0 * 100 : 0; chg.textContent = (d >= 0 ? '+' : '') + d.toFixed(2) + '%'; chg.style.color = d >= 0 ? '#2ee86a' : '#ff5b6e'; }
 }
 
-/* ═══════════════ selectores (EUR/USD ↔ cripto, con atenuado) ═══════════════ */
-function logoDe(p) { if (!p || (p.grupo || 'cripto') !== 'cripto') return ''; try { return D.logoCriptoUrl(p) || ''; } catch (_) { return ''; } }
-function ponLogo(el, p) { if (!el) return; const u = logoDe(p); if (u) { el.style.backgroundImage = `url('${u}')`; el.textContent = ''; } else { el.style.backgroundImage = ''; el.textContent = (p && p.ico) || (p && p.id ? p.id[0] : ''); } }
+/* ═══════════════ selectores (reusan el selector compartido de Liquidity Pools) ═══════════════ */
 function pintarCoin() {
-  // izquierda: slot FOREX (EUR). derecha: slot CRIPTO (o "Crypto").
   const dv = S.slotDiv, cr = S.slotCri;
-  const lg = $('sw-coin-lg'); if (lg) { lg.textContent = dv.ico || '€'; lg.style.backgroundImage = ''; }
-  $('sw-coin-id').textContent = dv.id; $('sw-coin-nm').textContent = dv.n || '';
-  const ci = $('sw-cripto-ic'), cn = $('sw-cripto-nm');
-  if (cr) { if (cn) cn.textContent = cr.id; ponLogo(ci, cr); }
-  else { if (cn) cn.textContent = 'Crypto'; if (ci) { ci.style.backgroundImage = ''; ci.textContent = ''; } }
+  const lg = $('sw-coin-lg'); if (lg) { lg.dataset.cg = dv.cg || ''; lg.dataset.ico = dv.ico || '€'; try { pintarLogoPar(lg); } catch (_) {} }
+  const ci = $('sw-coin-id'); if (ci) ci.textContent = parLabel(dv);
+  const cic = $('sw-cripto-ic'), cn = $('sw-cripto-nm');
+  if (cr) { if (cn) cn.textContent = parLabel(cr); if (cic) { cic.dataset.cg = cr.cg || ''; cic.dataset.ico = cr.ico || ''; try { pintarLogoPar(cic); } catch (_) {} } }
+  else { if (cn) cn.textContent = 'Crypto'; if (cic) { cic.style.backgroundImage = ''; cic.textContent = ''; } }
 }
-/* atenúa el selector del grupo que NO está activo (pista de en qué estás). */
 function pintarSelActivo() {
-  const esDiv = (S.activo.grupo || 'cripto') === 'divisa';
-  const coin = $('sw-coin'), crip = $('sw-cripto');
+  const esDiv = esForex(), coin = $('sw-coin'), crip = $('sw-cripto');
   if (coin) coin.classList.toggle('sw-sel-off', !esDiv);
   if (crip) crip.classList.toggle('sw-sel-off', esDiv);
 }
-
-let _menu = null;
-function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
-function menuPares(grupo, ancla) {
-  cerrarMenu();
-  const lista = PARES.filter((p) => (p.grupo || 'cripto') === grupo);
-  const m = document.createElement('div'); m.className = 'sw-menu'; _menu = m;
-  const cat = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' }[grupo] || '';
-  const filas = lista.map((p) => `<button class="sw-op ${p.id === S.activo.id ? 'on' : ''}" data-id="${p.id}" data-busca="${(p.id + ' ' + (p.n || '')).toLowerCase()}"><i data-cg="${p.cg || ''}" data-ico="${p.ico || ''}">${p.ico || ''}</i><b>${p.id}</b><span>${p.n || ''}</span></button>`).join('');
-  m.innerHTML = (grupo === 'cripto' ? `<input class="sw-buscar" id="sw-buscar" placeholder="Search…" autocomplete="off">` : '') + `<div class="sw-cat">${cat}</div>` + filas;
-  document.body.appendChild(m);
-  m.querySelectorAll('.sw-op i').forEach((el) => {
-    if (grupo === 'cripto') ponLogo(el, { grupo: 'cripto', cg: el.dataset.cg, ico: el.dataset.ico, id: (el.closest('.sw-op') || {}).dataset ? el.closest('.sw-op').dataset.id : '' });
-    else { try { pintarIcono(el); } catch (_) {} }
-  });
-  const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 230;
-  m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => { elegir(b.dataset.id, lista); cerrarMenu(); });
-  const bus = m.querySelector('#sw-buscar'); if (bus) { bus.oninput = () => { const q = bus.value.toLowerCase().trim(); m.querySelectorAll('[data-id]').forEach((x) => { x.style.display = (!q || x.dataset.busca.includes(q)) ? '' : 'none'; }); }; setTimeout(() => { try { bus.focus(); } catch (_) {} }, 50); }
-  setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
-}
-function elegir(id, lista) {
-  const p = (lista || PARES).find((x) => x.id === id) || PARES.find((x) => x.id === id); if (!p) return;
-  const obj = { id: p.id, s: p.s, n: p.n, grupo: p.grupo || 'cripto', ico: p.ico || '', cg: p.cg || '' };
-  if (obj.grupo === 'divisa') S.slotDiv = obj; else S.slotCri = obj;
+function elegir(par) {
+  if (!par) return;
+  const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '' };
+  if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
   S.activo = obj; S.velas = [];
-  pintarCoin(); pintarSelActivo();
-  if (sp()) sp().style.display = 'grid';
+  if (esForex() && FOREX_SUB.has(S.tf)) S.tf = '15m';   // en EUR no hay sub-15m (Binance es plano ahí)
+  pintarCoin(); pintarSelActivo(); pintarTfs(); if (typeof resetConfirmaciones === 'function') resetConfirmaciones();
+  const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
 }
-function sp() { return $('sw-spin'); }
 
 /* ═══════════════ temporalidades ═══════════════ */
-function pintarTfs() { const el = $('sw-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[3]).n; }
+function pintarTfs() { const el = $('sw-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[8]).n; }
+let _menu = null;
+function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
 function menuTfs(ancla) {
   cerrarMenu();
-  const m = document.createElement('div'); m.className = 'sw-menu'; _menu = m;
-  m.innerHTML = `<div class="sw-tfmenu">` + TFS.map((t) => `<button class="sw-tfi ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('') + `</div>`;
+  const m = document.createElement('div'); m.className = 'sw-tfmenu-wrap'; _menu = m;
+  m.innerHTML = `<div class="sw-tfmenu">` + tfsVisibles().map((t) => `<button class="sw-tfi ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('') + `</div>`;
   document.body.appendChild(m);
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; pintarTfs(); cerrarMenu(); if (sp()) sp().style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
-/* ═══════════════ relojes de sesión (Londres / Nueva York) ═══════════════
-   Las ventanas se definen en UTC para que valgan en CUALQUIER parte del mundo y el reloj
-   muestre, además, la hora LOCAL del usuario. Londres 09:00–11:00 y Nueva York 08:00–10:30
-   son hora de cada ciudad; aquí se convierten a UTC fijo (sin DST, aproximación estable):
-   Londres 09–11 → 09:00–11:00 UTC; Nueva York 08:00–10:30 ET → 13:00–15:30 UTC. */
-const SESIONES = { ldn: { tz: 'Europe/London', iniUTC: 9 * 60, finUTC: 11 * 60 }, ny: { tz: 'America/New_York', iniUTC: 13 * 60, finUTC: 15 * 60 + 30 } };
+/* ═══════════════ panel derecho (estrategia ↔ analista) ═══════════════ */
+function renderSide() {
+  const sv = $('sw-strat-view'), av = $('sw-an-view'), btn = $('sw-an');
+  if (sv) sv.hidden = S.anOpen; if (av) av.hidden = !S.anOpen; if (btn) btn.classList.toggle('on', S.anOpen);
+  if (!S.anOpen) dibujarRelojes();
+}
+export function marcarConfirmacion(clave, ok) { const li = document.querySelector(`#sw-conf li[data-k="${clave}"]`); if (li) li.classList.toggle('sw-ok', !!ok); }
+export function resetConfirmaciones() { document.querySelectorAll('#sw-conf li').forEach((li) => li.classList.remove('sw-ok')); }
+
+/* ═══════════════ relojes de sesión + cuña verde del rango horario ═══════════════ */
+const SESIONES = { ldn: { tz: 'Europe/London', ini: 9, fin: 11, utcIni: 9 * 60, utcFin: 11 * 60 }, ny: { tz: 'America/New_York', ini: 8, fin: 10.5, utcIni: 13 * 60, utcFin: 15 * 60 + 30 } };
 function minUTC() { const d = new Date(); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
-function enSesion() { const m = minUTC(); return (m >= SESIONES.ldn.iniUTC && m <= SESIONES.ldn.finUTC) || (m >= SESIONES.ny.iniUTC && m <= SESIONES.ny.finUTC); }
+export function enSesion() { const m = minUTC(); return (m >= SESIONES.ldn.utcIni && m <= SESIONES.ldn.utcFin) || (m >= SESIONES.ny.utcIni && m <= SESIONES.ny.utcFin); }
+function horaEn(tz) { try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()); } catch (_) { return ''; } }
 function dibujarRelojes() {
-  relojEsfera('sw-dial-ldn', 'Europe/London'); relojEsfera('sw-dial-ny', 'America/New_York');
+  relojEsfera('sw-dial-ldn', SESIONES.ldn); relojEsfera('sw-dial-ny', SESIONES.ny);
   const m = minUTC();
-  const onL = m >= SESIONES.ldn.iniUTC && m <= SESIONES.ldn.finUTC, onN = m >= SESIONES.ny.iniUTC && m <= SESIONES.ny.finUTC;
+  const onL = m >= SESIONES.ldn.utcIni && m <= SESIONES.ldn.utcFin, onN = m >= SESIONES.ny.utcIni && m <= SESIONES.ny.utcFin;
   const cl = $('sw-clk-ldn'), cn = $('sw-clk-ny'); if (cl) cl.classList.toggle('sw-on', onL); if (cn) cn.classList.toggle('sw-on', onN);
   const ses = $('sw-sess'); if (ses) { const inn = onL || onN; ses.textContent = inn ? 'In session — strategy active' : 'Outside session window'; ses.className = 'sw-sess ' + (inn ? 'in' : 'out'); }
-  const ll = $('sw-loc-ldn'), ln = $('sw-loc-ny'); try { if (ll) ll.textContent = horaEn('Europe/London'); if (ln) ln.textContent = horaEn('America/New_York'); } catch (_) {}
+  const ll = $('sw-loc-ldn'), ln = $('sw-loc-ny'); if (ll) ll.textContent = horaEn('Europe/London'); if (ln) ln.textContent = horaEn('America/New_York');
 }
-function horaEn(tz) { try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()); } catch (_) { return ''; } }
-function relojEsfera(id, tz) {
-  const cv = $(id); if (!cv) return; const g = cv.getContext('2d'); const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, r = Math.min(cx, cy) - 6;
+function relojEsfera(id, S2) {
+  const cv = $(id); if (!cv) return; const g = cv.getContext('2d'); const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, r = Math.min(cx, cy) - 7;
   g.clearRect(0, 0, W, H);
+  const ang = (h) => (h / 12) * 6.2832 - Math.PI / 2;   // h en horas (0-12) -> ángulo (12 arriba)
+  // CUÑA verde del rango horario de la sesión (tipo pastel), para saber si el reloj está en zona de operar
+  g.save(); g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, ang(S2.ini), ang(S2.fin)); g.closePath();
+  g.fillStyle = 'rgba(46,232,106,.28)'; g.fill(); g.strokeStyle = 'rgba(46,232,106,.8)'; g.lineWidth = 1.5; g.stroke(); g.restore();
+  // esfera
   g.strokeStyle = 'rgba(205,215,226,.4)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.stroke();
-  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 - Math.PI / 2; g.strokeStyle = 'rgba(205,215,226,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke(); }
-  let hh = 0, mm = 0; try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()); hh = +(p.find((x) => x.type === 'hour').value) % 12; mm = +(p.find((x) => x.type === 'minute').value); } catch (_) {}
-  const am = (mm / 60) * 6.2832 - Math.PI / 2, ah = ((hh + mm / 60) / 12) * 6.2832 - Math.PI / 2;
+  for (let i = 0; i < 12; i++) { const a = ang(i); g.strokeStyle = 'rgba(205,215,226,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke(); }
+  let hh = 0, mm = 0; try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: S2.tz, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()); hh = +(p.find((x) => x.type === 'hour').value) % 12; mm = +(p.find((x) => x.type === 'minute').value); } catch (_) {}
+  const am = ang(mm / 5), ah = ang(hh + mm / 60);
   g.strokeStyle = '#eaf0f6'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ah) * r * 0.5, cy + Math.sin(ah) * r * 0.5); g.stroke();
   g.strokeStyle = '#E8B84B'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(am) * r * 0.78, cy + Math.sin(am) * r * 0.78); g.stroke();
   g.fillStyle = '#eaf0f6'; g.beginPath(); g.arc(cx, cy, 3, 0, 6.2832); g.fill();
 }
 
-/* ═══════════════ panel Confirmaciones (API para la estrategia) ═══════════════ */
-export function marcarConfirmacion(clave, ok) {
-  const li = document.querySelector(`#sw-conf li[data-k="${clave}"]`); if (li) li.classList.toggle('sw-ok', !!ok);
-}
-export function resetConfirmaciones() { document.querySelectorAll('#sw-conf li').forEach((li) => li.classList.remove('sw-ok')); }
-
-/* ═══════════════ export (logo de la moneda + marca de agua, como las demás secciones) ═══════════════ */
+/* ═══════════════ export ═══════════════ */
 function cargarImgCORS(url) { return new Promise((res) => { if (!url) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = url; }); }
 async function exportar() {
   if (!S.chart || !S.serie) return;
@@ -395,8 +391,7 @@ async function exportar() {
   if (imgCoin && imgCoin.width) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.closePath(); g.clip(); g.fillStyle = '#0b1118'; g.fill(); try { g.drawImage(imgCoin, cx - r, cy - r, r * 2, r * 2); } catch (_) {} g.restore(); }
   else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Saira Condensed",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((sym || '?')[0], cx, cy + 1); g.textBaseline = 'alphabetic'; }
   const tx = cx + r + 12; g.textAlign = 'left';
-  g.font = '800 18px "Saira Condensed",sans-serif'; g.fillStyle = '#eaecef'; g.fillText(sym + (S.activo.grupo === 'divisa' ? 'USD' : 'USDT'), tx, cy - 3);
-  const px = (S.velas && S.velas.length) ? S.velas[S.velas.length - 1].close : 0;
+  g.font = '800 18px "Saira Condensed",sans-serif'; g.fillStyle = '#eaecef'; g.fillText(parLabel(S.activo), tx, cy - 3);
   g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText(String(S.tf).toUpperCase() + '  ·  ' + new Date().toLocaleString('en-US'), tx, cy + 15);
   g.textAlign = 'right'; g.font = '800 15px "Saira Condensed",sans-serif'; g.fillStyle = '#E8B84B'; g.fillText('Sweep Reversal', W - 18, cy - 3);
   g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText('decfreedom.com', W - 18, cy + 15);
@@ -405,7 +400,6 @@ async function exportar() {
   try { const a = document.createElement('a'); a.download = 'DecFreedom-SweepReversal-' + sym + '-' + S.tf + '.png'; a.href = out.toDataURL('image/png'); a.click(); } catch (_) {}
 }
 
-function onResize() { /* autoSize del chart se encarga; la cruceta/fx se redimensionan en el rafLoop */ }
+function onResize() {}
 
-/* exports para la estrategia (próxima fase) */
-export { S, FASE1_TFS, ENTRY_TFS, enSesion };
+export { S };

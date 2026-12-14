@@ -82,10 +82,36 @@ function nivel(g, W, H, S, price, idx, etq, color) {
   g.restore();
 }
 
+/* ── analista: lectura en vivo (verdict + texto), estilo Catalyst ── */
+function narrar(S, st) {
+  if (!API || !API.analista) return;
+  const enSes = API.enSesion ? API.enSesion() : false;
+  let verdict = 'RANGE', txt = '';
+  if (!st) { API.analista('—', 'Reading the market…'); return; }
+  if (!st.esFase1) {
+    verdict = 'LOWER TF';
+    txt = 'You are on a lower timeframe. The range liquidity is marked on the <b>1h–4h</b> chart; the idea here is to find the <b>fair value gap</b> left after a sweep, and enter with the stop beyond the swept extreme and a 1:2 target.';
+  } else if (st.lado === 'short') {
+    verdict = 'SHORT BIAS';
+    txt = 'Price <b>swept the high</b> at ' + fmt(st.hi) + ' and rejected it — liquidity taken above the range. Drop to <b>15m</b> (5m on crypto) to find the fair value gap and a <b>short</b>: stop above the swept high, target 1:2.';
+  } else if (st.lado === 'long') {
+    verdict = 'LONG BIAS';
+    txt = 'Price <b>swept the low</b> at ' + fmt(st.lo) + ' and rejected it — liquidity taken below the range. Drop to <b>15m</b> (5m on crypto) to find the fair value gap and a <b>long</b>: stop below the swept low, target 1:2.';
+  } else if (st.sweepHi || st.sweepLo) {
+    verdict = 'SWEEP';
+    txt = 'Price is reaching ' + (st.sweepHi ? 'above the high' : 'below the low') + ' of the range. Wait for the <b>rejection</b> (a close back inside) before dropping to the lower timeframe.';
+  } else {
+    verdict = 'RANGE';
+    txt = 'Range marked — high ' + fmt(st.hi) + ', low ' + fmt(st.lo) + '. Waiting for price to sweep one side and reject it.';
+  }
+  if (!enSes) txt += ' <b>Heads up:</b> we are outside the London / New York session window right now.';
+  API.analista(verdict, txt);
+}
+
 /* ── dibujar (cada frame) ── */
 function dibujar(g, W, H, S) {
   if (!S.velas || !S.velas.length || !S.chart || !S.serie) return;
-  if (S._fetchAt !== _at) { _at = S._fetchAt; ST = evaluar(S); confirmaciones(S, ST); }
+  if (S._fetchAt !== _at) { _at = S._fetchAt; ST = evaluar(S); confirmaciones(S, ST); narrar(S, ST); }
   if (!ST || !ST.esFase1) return;   // la marca del rango es para 1h–4h (fase 1)
   const ROJO = 'rgba(255,91,110,ALPHA)', VERDE = 'rgba(46,232,106,ALPHA)';
   nivel(g, W, H, S, ST.hi, ST.iHi, '1H LIQUIDITY', ROJO);
