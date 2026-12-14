@@ -38,7 +38,8 @@ const S = {
   tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
   lang: 'es', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
-  nivOver: {}, custom: [], addMode: 0, _lvlHit: [], _drag: null   // niveles editables: overrides de los detectados, zonas propias, modo "añadir", rects para arrastrar
+  nivOver: {}, custom: [], addMode: 0, _lvlHit: [], _drag: null,   // niveles editables: overrides de los detectados, zonas propias, modo "añadir", rects para arrastrar
+  showFvg: 0, posTool: [], posMode: 0   // FVG; herramientas de posición colocadas y modo "colocar"
 };
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
@@ -147,6 +148,8 @@ const IC_BACK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" str
 const IC_EXP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>';
 const IC_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="#06110b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
 const IC_ADD = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M12 6v12"/></svg>';
+const IC_FVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="15" width="8" height="5" rx="1"/><path d="M7 9v6M17 9v6" opacity=".5"/></svg>';
+const IC_POS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" stroke="#2ee86a"/><path d="M4 12h16"/><path d="M4 17h16" stroke="#ff5b6e"/></svg>';
 
 /* ═══════════════ apertura ═══════════════ */
 export async function abrirSweep() {
@@ -164,6 +167,8 @@ export async function abrirSweep() {
       <div class="sw-spacer"></div>
       <div class="sw-cd" id="sw-cd" title="Próxima vela · Next candle"><span class="sw-cd-ring" id="sw-cd-ring"></span><b id="sw-cd-v">--:--</b></div>
       <button class="sw-ico" id="sw-add" title="Añadir máximo/mínimo donde toques">${IC_ADD}</button>
+      <button class="sw-ico" id="sw-fvg" title="Marcar FVG (desequilibrios)">${IC_FVG}</button>
+      <button class="sw-ico" id="sw-pos" title="Herramienta de posición larga/corta">${IC_POS}</button>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="sw-ico" id="sw-exp" title="Export image">${IC_EXP}</button>
     </div>
@@ -208,7 +213,17 @@ export async function abrirSweep() {
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
   $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); };
   { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista(); }; }
-  { const ab = $('sw-add'); if (ab) ab.onclick = (e) => { e.stopPropagation(); S.addMode = S.addMode ? 0 : 1; ab.classList.toggle('on', !!S.addMode); const c = $('sw-cv'); if (c) c.style.cursor = S.addMode ? 'crosshair' : ''; }; }
+  function setModo(cual) {   // añadir y posición son excluyentes: activar uno apaga el otro
+    S.addMode = (cual === 'add') ? (S.addMode ? 0 : 1) : 0;
+    S.posMode = (cual === 'pos') ? (S.posMode ? 0 : 1) : 0;
+    const ab = $('sw-add'), pb = $('sw-pos'), c = $('sw-cv');
+    if (ab) ab.classList.toggle('on', !!S.addMode);
+    if (pb) pb.classList.toggle('on', !!S.posMode);
+    if (c) c.style.cursor = (S.addMode || S.posMode) ? 'crosshair' : '';
+  }
+  { const ab = $('sw-add'); if (ab) ab.onclick = (e) => { e.stopPropagation(); setModo('add'); }; }
+  { const pb = $('sw-pos'); if (pb) pb.onclick = (e) => { e.stopPropagation(); setModo('pos'); }; }
+  { const fb = $('sw-fvg'); if (fb) fb.onclick = (e) => { e.stopPropagation(); S.showFvg = S.showFvg ? 0 : 1; fb.classList.toggle('on', !!S.showFvg); }; }
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
   pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide();
@@ -273,9 +288,11 @@ function nivelEnPunto(x, y) {
 function precioEn(y) { try { const p = S.serie.coordinateToPrice(y); return (p == null) ? null : p; } catch (_) { return null; } }
 function tiempoEn(x) { try { const ts = S.chart.timeScale(); const lg = ts.coordinateToLogical(x); if (lg == null) return null; const v = S.velas || []; const i = Math.max(0, Math.min(v.length - 1, Math.round(lg))); return v[i] ? v[i].time : null; } catch (_) { return null; } }
 function aplicarNivel(kind, price, time) {
-  if (price == null) return;
+  if (price == null || !kind) return;
   if (kind === 'hi' || kind === 'lo') { const prev = S.nivOver[kind] || {}; S.nivOver[kind] = { price, time: (time != null) ? time : prev.time }; }
-  else if (kind && kind[0] === 'c') { const i = +kind.slice(1); if (S.custom[i]) { S.custom[i].price = price; if (time != null) S.custom[i].time = time; } }
+  else if (kind.slice(0, 2) === 'pe') { const i = +kind.slice(2); if (S.posTool[i]) S.posTool[i].entry = price; }   // entrada de una posición (solo precio)
+  else if (kind.slice(0, 2) === 'ps') { const i = +kind.slice(2); if (S.posTool[i]) S.posTool[i].stop = price; }    // stop de una posición (solo precio)
+  else if (kind[0] === 'c') { const i = +kind.slice(1); if (S.custom[i]) { S.custom[i].price = price; if (time != null) S.custom[i].time = time; } }
   S._lvlDirty = true;   // la estrategia recalcula sin esperar velas nuevas
 }
 function engancharEdicion(wrap, cvEl) {
@@ -286,6 +303,12 @@ function engancharEdicion(wrap, cvEl) {
       const price = precioEn(y), time = tiempoEn(x); if (price == null) return;
       const v = S.velas, ref = (v && v.length) ? v[v.length - 1].close : price;
       S.custom.push({ price, time, side: price >= ref ? 'max' : 'min' }); S._lvlDirty = true;
+      e.preventDefault(); e.stopPropagation(); return;
+    }
+    if (S.posMode) {   // colocar una posición: por debajo del precio = larga, por encima = corta; stop a un lado, objetivo 1:2
+      const price = precioEn(y), time = tiempoEn(x); if (price == null) return;
+      const v = S.velas, ref = (v && v.length) ? v[v.length - 1].close : price, largo = price < ref, risk = Math.max(Math.abs(price) * 0.0025, 1e-9);
+      S.posTool.push({ tipo: largo ? 'largo' : 'corto', entry: price, stop: largo ? price - risk : price + risk, time }); S._lvlDirty = true;
       e.preventDefault(); e.stopPropagation(); return;
     }
     const hit = nivelEnPunto(x, y); if (!hit) return;   // vacío: deja que la gráfica haga pan
@@ -420,7 +443,7 @@ function elegir(par) {
   if (!par) return;
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '' };
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
-  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.custom = [];   // nueva moneda: recoloca vista y limpia niveles editables
+  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.custom = []; S.posTool = [];   // nueva moneda: recoloca vista y limpia niveles editables y posiciones
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
@@ -438,7 +461,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; S.custom = []; pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; S.custom = []; S.posTool = []; pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
