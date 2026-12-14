@@ -35,9 +35,9 @@ const TFS = [
 ];
 const S = {
   // dos slots con atenuado (como Catalyst): izquierda forex (EUR), derecha cripto (Bitcoin por defecto).
-  slotDiv: { id: 'EUR', s: 'EURUSDT', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
+  slotDiv: { id: 'EUR', s: 'EURUSDT', td: 'EUR/USD', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
   slotCri: { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' },
-  activo: { id: 'EUR', s: 'EURUSDT', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
+  activo: { id: 'EUR', s: 'EURUSDT', td: 'EUR/USD', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
   tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
   lang: 'en', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
@@ -48,10 +48,17 @@ const S = {
 };
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
+/* Divisas disponibles (pocas majors, ruteadas por Twelve Data forex). Solo se consume la ACTIVA. */
+const DIVISAS = [
+  { id: 'EUR', td: 'EUR/USD', n: 'EUR/USD', ico: '€', grupo: 'divisa', cg: '' },
+  { id: 'GBP', td: 'GBP/USD', n: 'GBP/USD', ico: '£', grupo: 'divisa', cg: '' },
+  { id: 'JPY', td: 'USD/JPY', n: 'USD/JPY', ico: '¥', grupo: 'divisa', cg: '' },
+  { id: 'AUD', td: 'AUD/USD', n: 'AUD/USD', ico: 'A$', grupo: 'divisa', cg: '' }
+];
 function esForex() { return (S.activo.grupo || 'cripto') !== 'cripto'; }
 function tfsVisibles() { return TFS; }   // EUR usa feed forex real (Twelve Data): todas las TF sirven, 1m incluido
-function parLabel(a) { return (a.grupo === 'divisa') ? (a.id + '/USD') : (a.grupo === 'materia') ? (a.id + '/USD') : (a.id + '/USDT'); }
-function simboloDato(a) { return (a.grupo === 'divisa' || a.grupo === 'materia') ? (a.id + '/USD') : a.s; }   // EUR -> 'EUR/USD' (Twelve Data forex); cripto -> par Binance
+function parLabel(a) { return (a.grupo === 'divisa' || a.grupo === 'materia') ? (a.n || a.td || (a.id + '/USD')) : (a.id + '/USDT'); }
+function simboloDato(a) { return (a.grupo === 'divisa' || a.grupo === 'materia') ? (a.td || (a.id + '/USD')) : a.s; }   // divisa -> símbolo Twelve Data forex (EUR/USD, USD/JPY...); cripto -> par Binance
 
 /* ═══════════════ CSS ═══════════════ */
 function estilos() {
@@ -219,7 +226,7 @@ export async function abrirSweep() {
     </div>`;
   document.body.appendChild(ov);
   $('sw-back').onclick = cerrar;
-  $('sw-coin').onclick = (e) => { e.stopPropagation(); if (!esForex()) elegir(S.slotDiv); };   // el euro es un toggle: tocarlo lo marca y lo muestra, sin selector
+  $('sw-coin').onclick = (e) => { e.stopPropagation(); menuDivisas($('sw-coin')); };   // selector de divisas (EUR, GBP, JPY, AUD)
   $('sw-cripto').onclick = (e) => { e.stopPropagation(); abrirSelectorPares($('sw-cripto'), { actual: (S.slotCri && S.slotCri.id) || null, soloCripto: true, alSeleccionar: (id, par) => elegir(par) }); };
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
   $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); if (S.anOpen) renderAnalista({ typ: true }); };   // al abrir, el analista "escribe" la lectura
@@ -249,6 +256,9 @@ export async function abrirSweep() {
   await montarChart();
   NIV.seccion = 'sweep';
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida
+  // Barra SIEMPRE visible en Sweep: quita el auto-ocultado y la pestaña, para que el cestico (y todo) sea
+  // siempre alcanzable y clicable. El auto-ocultado era la variable mas probable del cestico "que no hace nada".
+  try { const _tl = S.barra && S.barra._tools; if (_tl) { _tl.classList.remove('nv-oculta'); _tl.classList.add('abierta'); } const _tab = $('sw-cvwrap').querySelector('.nv-tools-tab'); if (_tab) _tab.remove(); } catch (_) {}
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
   try { const est = await import('./estrategia.js?v=7'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
@@ -535,6 +545,18 @@ function menuTfs(ancla) {
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
   m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
+}
+
+function menuDivisas(ancla) {   // selector de divisas, mismo estilo que el menú de temporalidades
+  cerrarMenu();
+  const m = document.createElement('div'); m.className = 'sw-tfmenu-wrap'; _menu = m;
+  m.innerHTML = `<div class="sw-tfmenu" style="grid-template-columns:repeat(2,1fr)">` + DIVISAS.map((d) => `<button class="sw-tfi ${d.id === S.slotDiv.id && esForex() ? 'on' : ''}" data-div="${d.id}">${d.n}</button>`).join('') + `</div>`;
+  document.body.appendChild(m);
+  const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
+  m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.addEventListener('click', (e) => e.stopPropagation());
+  m.querySelectorAll('[data-div]').forEach((b) => b.onclick = () => { const d = DIVISAS.find((x) => x.id === b.dataset.div) || DIVISAS[0]; cerrarMenu(); elegir(Object.assign({}, d)); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
