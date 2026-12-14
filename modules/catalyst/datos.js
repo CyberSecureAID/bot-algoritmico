@@ -13,10 +13,26 @@
 
 import { PARES, ICONOS } from '../../assets/js/niveles/config.js?v=2';
 
-/* clave ofuscada (XOR 0x3c) */
-const _K = [94,88,89,94,14,15,9,8,10,5,15,94,8,9,5,10,93,15,4,95,10,89,10,90,15,9,89,9,8,8,90,5];
-const claveEmbed = () => _K.map((n) => String.fromCharCode(n ^ 0x3c)).join('');
-const clave = () => { try { return (localStorage.getItem('catalyst_td_key') || '').trim() || claveEmbed(); } catch (_) { return claveEmbed(); } };
+/* Claves de Twelve Data ofuscadas (XOR 0x3c). Son VARIAS cuentas: se ROTAN 1->2->3->4->1 con un cooldown
+   por clave, para repartir el consumo entre muchos usuarios y no saturar una sola de forma irremediable.
+   Solo se rota cuando una clave devuelve 429 (límite por minuto) o "sin créditos" (límite diario); mientras
+   responde, se sigue usando la misma. Con la caché por TF (TTL), el gasto se mantiene al mínimo. */
+const _TD = [
+  [94,88,89,94,14,15,9,8,10,5,15,94,8,9,5,10,93,15,4,95,10,89,10,90,15,9,89,9,8,8,90,5],
+  [14,95,11,88,93,12,88,11,14,93,4,90,8,15,88,14,4,15,13,4,5,5,90,88,90,13,14,88,5,4,5,12],
+  [11,9,93,93,8,94,10,13,12,88,15,10,8,94,94,89,4,14,88,9,88,88,10,88,12,11,5,95,9,12,93,12],
+  [10,90,90,8,14,90,14,8,11,90,11,14,8,89,12,14,94,11,95,14,5,90,10,90,94,13,93,13,88,9,93,15]
+];
+const _decK = (a) => a.map((n) => String.fromCharCode(n ^ 0x3c)).join('');
+const claveEmbed = () => _decK(_TD[0]);
+function tdPool() { let o = ''; try { o = (localStorage.getItem('catalyst_td_key') || '').trim(); } catch (_) {} const pool = _TD.map(_decK); return o ? [o].concat(pool) : pool; }
+const _tdCool = {};   // clave -> timestamp hasta el que está enfriada (429 o sin créditos)
+let _tdPtr = 0;
+/* Clave TD activa: la primera del pool cuyo cooldown ya pasó, empezando por donde quedamos (rota). */
+function claveTD() { const pool = tdPool(), n = pool.length, ahora = Date.now(); for (let i = 0; i < n; i++) { const idx = (_tdPtr + i) % n, k = pool[idx]; if (!(_tdCool[k] > ahora)) { _tdPtr = idx; return k; } } return null; }
+/* Enfría la clave: 90s si fue 429 (por minuto); hasta medianoche UTC si fue por créditos del día. Y avanza. */
+function enfriarTD(key, porDia) { if (!key) return; if (porDia) { const d = new Date(); d.setUTCHours(24, 0, 0, 0); _tdCool[key] = d.getTime(); } else { _tdCool[key] = Date.now() + 90000; } _tdPtr = (_tdPtr + 1) % Math.max(1, tdPool().length); }
+const clave = () => claveTD() || claveEmbed();
 export const haveKey = () => !!clave();
 export function setKey(k) { try { const v = String(k || '').trim(); if (v) localStorage.setItem('catalyst_td_key', v); else localStorage.removeItem('catalyst_td_key'); } catch (_) {} }
 
@@ -214,7 +230,7 @@ async function fetchAccion(symbol, tf, limit) {
     let res = null;
     try { res = await p.velas(symbol, tf, limit, p.getKey()); } catch (_) {}
     if (res && res.candles && res.candles.length) return { velas: res.candles, prov: p.nombre };
-    if (res && res.saturado) { marcarAgotado(p.id); est[p.id] = ahora + 864e5; }   // agotado: siguiente
+    if (res && res.saturado) { est[p.id] = ahora + 864e5; if (p.id !== 'twelvedata') marcarAgotado(p.id); }   // TD: solo se salta esta ronda (sus claves se reactivan solas); FMP/AV sí quedan agotados hasta medianoche
     // error normal: se prueba el siguiente proveedor con clave
   }
   return null;
@@ -231,20 +247,35 @@ function tsDe(s) {
 }
 
 /* ── Twelve Data ── */
-async function tdVelas(symbol, tf, limit, key) {
+/* tdVelas ROTA la clave: si una da 429/sin créditos, la enfría y prueba la siguiente del pool. Solo
+   devuelve { saturado } cuando TODAS están enfriadas (ahí fetchAccion cae a FMP/Alpha Vantage). */
+async function tdVelas(symbol, tf, limit) {
   const int = TF_MAP[tf]; if (!int) return null;
-  const r = await fetchTO(`${BASE}/time_series?symbol=${encodeURIComponent(symbol)}&interval=${int}&outputsize=${limit}&apikey=${encodeURIComponent(key)}`, 7000);
-  const j = await r.json();
-  if (j && (j.code === 429 || (j.status === 'error' && /credit|limit|run out|exceed/i.test(j.message || '')))) return { saturado: true };
-  if (j && Array.isArray(j.values) && j.values.length) {
-    const arr = j.values.map((v) => ({ time: tsDe(v.datetime), open: +v.open, high: +v.high, low: +v.low, close: +v.close, volume: +(v.volume || 0) })).filter((x) => x.close > 0).sort((a, b) => a.time - b.time);
-    if (arr.length) return { candles: arr };
+  const n = tdPool().length;
+  for (let intento = 0; intento < n; intento++) {
+    const key = claveTD(); if (!key) return { saturado: true };
+    let j = null;
+    try { const r = await fetchTO(`${BASE}/time_series?symbol=${encodeURIComponent(symbol)}&interval=${int}&outputsize=${limit}&apikey=${encodeURIComponent(key)}`, 7000); j = await r.json(); } catch (_) { return null; }
+    if (j && (j.code === 429 || (j.status === 'error' && /credit|limit|run out|exceed/i.test(j.message || '')))) { enfriarTD(key, /credit|run out|exceed/i.test(j.message || '')); continue; }
+    if (j && Array.isArray(j.values) && j.values.length) {
+      const arr = j.values.map((v) => ({ time: tsDe(v.datetime), open: +v.open, high: +v.high, low: +v.low, close: +v.close, volume: +(v.volume || 0) })).filter((x) => x.close > 0).sort((a, b) => a.time - b.time);
+      if (arr.length) return { candles: arr };
+    }
+    return null;   // error normal (no de saturación): no se insiste con otras claves
+  }
+  return { saturado: true };
+}
+async function tdTicker(symbol) {
+  const n = tdPool().length;
+  for (let intento = 0; intento < n; intento++) {
+    const key = claveTD(); if (!key) return null;
+    let j = null;
+    try { const r = await fetchTO(`${BASE}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(key)}`, 5000); j = await r.json(); } catch (_) { return null; }
+    if (j && (j.code === 429 || (j.status === 'error' && /credit|limit|run out|exceed/i.test(j.message || '')))) { enfriarTD(key, /credit|run out|exceed/i.test(j.message || '')); continue; }
+    if (j && j.close) return { last: +j.close, chgPct: +(j.percent_change || 0) };
+    return null;
   }
   return null;
-}
-async function tdTicker(symbol, key) {
-  const r = await fetchTO(`${BASE}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(key)}`, 5000);
-  const j = await r.json(); if (j && j.close) return { last: +j.close, chgPct: +(j.percent_change || 0) }; return null;
 }
 
 /* ── Financial Modeling Prep (FMP) ── registro gratis por correo */

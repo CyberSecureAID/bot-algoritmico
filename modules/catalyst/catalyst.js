@@ -30,7 +30,7 @@ const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
 const esIman = () => !!(S.estr && S.estr.id === 'iman');   // EFECTO IMÁN: UNA estrategia BIDIRECCIONAL (Overshoot -> PUT / Oversell -> CALL), el motor decide el sentido
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-import * as D from './datos.js?v=18';
+import * as D from './datos.js?v=19';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
