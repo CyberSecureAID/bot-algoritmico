@@ -12,6 +12,8 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, pintarLogoPar } from '../../assets/js/niveles/selector-pares.js?v=2';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
+import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=2';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -28,22 +30,20 @@ const TFS = [
   { id: '10m', n: '10m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '45m', n: '45m' },
   { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '3h', n: '3H' }, { id: '4h', n: '4H' }
 ];
-// Forex/oro en Binance es una línea plana con ruido de 1 tick por debajo de 15m (igual que documenta
-// Catalyst): esas TF se OCULTAN para EUR. En cripto están todas (Binance cripto sí tiene 1m real).
-const FOREX_SUB = new Set(['1m', '2m', '3m', '5m', '10m']);
-
 const S = {
+  // dos slots con atenuado (como Catalyst): izquierda forex (EUR), derecha cripto (Bitcoin por defecto).
   slotDiv: { id: 'EUR', s: 'EURUSDT', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
-  slotCri: null,
+  slotCri: { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' },
   activo: { id: 'EUR', s: 'EURUSDT', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
-  tf: '1h', velas: [], chart: null, serie: null, LC: null,
-  anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, gen: 0, _fetchAt: 0
+  tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
+  anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0
 };
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
 function esForex() { return (S.activo.grupo || 'cripto') !== 'cripto'; }
-function tfsVisibles() { return esForex() ? TFS.filter((t) => !FOREX_SUB.has(t.id)) : TFS; }
+function tfsVisibles() { return TFS; }   // EUR usa feed forex real (Twelve Data): todas las TF sirven, 1m incluido
 function parLabel(a) { return (a.grupo === 'divisa') ? (a.id + '/USD') : (a.grupo === 'materia') ? (a.id + '/USD') : (a.id + '/USDT'); }
+function simboloDato(a) { return (a.grupo === 'divisa' || a.grupo === 'materia') ? (a.id + '/USD') : a.s; }   // EUR -> 'EUR/USD' (Twelve Data forex); cripto -> par Binance
 
 /* ═══════════════ CSS ═══════════════ */
 function estilos() {
@@ -77,8 +77,8 @@ function estilos() {
   .sw-cv{position:absolute;inset:0}
   .sw-fx,.sw-cross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .sw-fx{z-index:2}.sw-cross{z-index:3}
-  .sw-wm{position:absolute;left:16px;bottom:34px;z-index:1;opacity:.5;pointer-events:none}
-  .sw-wm img{height:30px;width:auto;display:block}
+  .sw-wm{position:absolute;left:56px;bottom:30px;z-index:1;opacity:.72;pointer-events:none}
+  .sw-wm img{height:40px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
   .sw-spin{position:absolute;inset:0;display:grid;place-items:center;z-index:5;color:#8b95a1;font:600 14px 'Saira Condensed',sans-serif;background:#05070a}
   .sw-side{flex:0 0 auto;width:258px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0}
   .sw-view{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
@@ -88,9 +88,10 @@ function estilos() {
   .sw-clock{flex:1 1 0;border:1px solid #232c38;border-radius:12px;padding:9px 8px;text-align:center;background:#0b0f15}
   .sw-clock.sw-on{border-color:#2ee86a;box-shadow:0 0 0 1px rgba(46,232,106,.25) inset}
   .sw-clock h4{margin:0 0 6px;font:800 11px 'Saira Condensed',sans-serif;letter-spacing:.08em;color:#cdd7e2}
-  .sw-dial{width:58px;height:58px;margin:0 auto 6px}
-  .sw-clock .sw-rng{font:700 12px 'IBM Plex Mono',monospace;color:#eaf0f6}
-  .sw-clock .sw-loc{font:600 10px 'Saira Condensed',sans-serif;color:#7d8794;margin-top:2px}
+  .sw-dial{width:64px;height:64px;margin:0 auto 5px}
+  .sw-clock .sw-now{font:700 15px 'IBM Plex Mono',monospace;color:#eef4fb;letter-spacing:.02em}
+  .sw-clock .sw-win{font:600 10px 'Saira Condensed',sans-serif;color:#7d8794;margin-top:1px}
+  .sw-clock.sw-on .sw-now{color:#2ee86a}
   .sw-sess{font:700 11px 'Saira Condensed',sans-serif;text-align:center;padding:2px 12px 8px;letter-spacing:.04em}
   .sw-sess.in{color:#2ee86a}.sw-sess.out{color:#8b95a1}
   .sw-conf-h{font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.06em;color:#eef4fb;padding:8px 14px 6px;border-top:1px solid #1b222c}
@@ -134,9 +135,9 @@ export async function abrirSweep() {
       <button class="sw-back" id="sw-back">${IC_BACK}Back</button>
       <div class="sw-sep"></div>
       <button class="sw-coin" id="sw-coin"><i id="sw-coin-lg"></i><b id="sw-coin-id">EUR/USD</b>${CHEV}</button>
-      <button class="sw-cripto" id="sw-cripto"><i id="sw-cripto-ic"></i><span id="sw-cripto-nm">Crypto</span>${CHEV}</button>
       <button class="sw-tfsel" id="sw-tfsel"><b id="sw-tfsel-n">1H</b>${CHEV}</button>
-      <div class="sw-pxbox"><b class="sw-px" id="sw-px">—</b><span class="sw-chg" id="sw-chg"></span></div>
+      <div class="sw-pxbox"><b class="sw-px" id="sw-px"></b><span class="sw-chg" id="sw-chg"></span></div>
+      <button class="sw-cripto" id="sw-cripto"><i id="sw-cripto-ic"></i><span id="sw-cripto-nm">BTC</span>${CHEV}</button>
       <div class="sw-spacer"></div>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="sw-ico" id="sw-exp" title="Export image">${IC_EXP}</button>
@@ -152,8 +153,8 @@ export async function abrirSweep() {
       <aside class="sw-side" id="sw-side">
         <div class="sw-view" id="sw-strat-view">
           <div class="sw-clocks">
-            <div class="sw-clock" id="sw-clk-ldn"><h4>LONDON</h4><div class="sw-dial"><canvas id="sw-dial-ldn" width="116" height="116" style="width:58px;height:58px"></canvas></div><div class="sw-rng">09:00 – 11:00</div><div class="sw-loc" id="sw-loc-ldn"></div></div>
-            <div class="sw-clock" id="sw-clk-ny"><h4>NEW YORK</h4><div class="sw-dial"><canvas id="sw-dial-ny" width="116" height="116" style="width:58px;height:58px"></canvas></div><div class="sw-rng">08:00 – 10:30</div><div class="sw-loc" id="sw-loc-ny"></div></div>
+            <div class="sw-clock" id="sw-clk-ldn"><h4>LONDON</h4><div class="sw-dial"><canvas id="sw-dial-ldn" width="128" height="128" style="width:64px;height:64px"></canvas></div><div class="sw-now" id="sw-loc-ldn">--:--</div><div class="sw-win">09:00 to 11:00</div></div>
+            <div class="sw-clock" id="sw-clk-ny"><h4>NEW YORK</h4><div class="sw-dial"><canvas id="sw-dial-ny" width="128" height="128" style="width:64px;height:64px"></canvas></div><div class="sw-now" id="sw-loc-ny">--:--</div><div class="sw-win">08:00 to 10:30</div></div>
           </div>
           <div class="sw-sess out" id="sw-sess">Outside session window</div>
           <div class="sw-conf-h">CONFIRMATIONS</div>
@@ -169,9 +170,9 @@ export async function abrirSweep() {
         </div>
         <div class="sw-view" id="sw-an-view" hidden>
           <div class="sw-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div><b>Jesús</b><span>Live strategy read</span></div></div>
-          <div class="sw-an-verdict" id="sw-an-verdict">—</div>
-          <div class="sw-an-text" id="sw-an-text">Open the chart and the analyst will walk you through the setup in real time.</div>
-          <div class="sw-an-dis">Support only, a live read so you don't mis-execute the strategy. Never a recommendation and no guaranteed result.</div>
+          <div class="sw-an-verdict" id="sw-an-verdict">Reading</div>
+          <div class="sw-an-text" id="sw-an-text">Open the chart and the analyst walks you through the setup in real time.</div>
+          <div class="sw-an-dis">Support only: a live read so you execute the strategy right. Never a recommendation and no guaranteed result.</div>
         </div>
       </aside>
     </div>`;
@@ -185,9 +186,11 @@ export async function abrirSweep() {
   window.addEventListener('resize', onResize);
   pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide();
   dibujarRelojes();
-  if (!S._clk) S._clk = setInterval(dibujarRelojes, 30000);
+  if (!S._clk) S._clk = setInterval(dibujarRelojes, 1000);   // tiempo real (segundero en movimiento)
   await montarChart();
-  try { const est = await import('./estrategia.js?v=2'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  NIV.seccion = 'sweep';
+  try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida
+  try { const est = await import('./estrategia.js?v=3'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -196,6 +199,7 @@ function cerrar() {
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
+  try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
   try { S.chart && S.chart.remove(); } catch (_) {} S.chart = null;
   window.removeEventListener('resize', onResize);
   const ov = $('sw-overlay'); if (ov) ov.remove();
@@ -216,6 +220,8 @@ async function montarChart() {
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   const wrap = $('sw-cvwrap'), cvEl = $('sw-cv');
   wrap.addEventListener('mousemove', (e) => {
+    // con una herramienta de dibujo activa (o sobre la barra), manda la barra: no se pinta la cruceta
+    if ((NIV.herr && NIV.herr !== 'cursor') || (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-pop,.nv-topbar,.nv-tools-tab'))) { S._cursor = null; dibujarCruz(); return; }
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     S._cursor = { x, y };
     let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
@@ -250,9 +256,31 @@ let _dibEstrategia = null;
 function registrarEstrategia(fn) { _dibEstrategia = fn; }
 function analista(verdict, texto) { const v = $('sw-an-verdict'), t = $('sw-an-text'); if (v && verdict != null) v.textContent = verdict; if (t && texto != null) t.innerHTML = texto; }
 
+/* geometría para la barra de dibujo (igual que Catalyst / Multichart) */
+function geoBar() {
+  const chart = S.chart, serie = S.serie, body = $('sw-cvwrap');
+  if (!chart || !serie || !body || !S.velas.length) return null;
+  let ts; try { ts = chart.timeScale(); } catch (_) { return null; }
+  const W = body.clientWidth, H = body.clientHeight;
+  let x1; try { x1 = ts.width(); } catch (_) { x1 = W; } if (!(x1 > 0)) x1 = W;
+  let y1 = H; try { const pn = chart.panes(); y1 = (pn && pn[0]) ? pn[0].getHeight() : H; } catch (_) { y1 = H; } if (!(y1 > 0)) y1 = H;
+  let vr; try { vr = ts.getVisibleLogicalRange(); } catch (_) { vr = null; } if (!vr) return null;
+  const nV = S.velas.length;
+  const iA = Math.max(0, Math.min(nV - 1, Math.ceil(vr.from))), iB = Math.max(0, Math.min(nV - 1, iA + 1));
+  let paso, b; const xA = ts.logicalToCoordinate(iA), xB = ts.logicalToCoordinate(iB);
+  if (xA == null || xB == null || iB === iA) { paso = (ts.options().barSpacing) || 7; b = (xA != null) ? xA - paso * iA : 0; }
+  else { paso = (xB - xA) / (iB - iA); b = xA - paso * iA; }
+  if (!(paso > 0)) paso = 7;
+  const pri = 0.5 - b / paso, ancho = x1 / paso, fin = pri + ancho;
+  const pMax = serie.coordinateToPrice(0), pMin = serie.coordinateToPrice(y1);
+  if (pMax == null || pMin == null) return null;
+  const Y = (pp) => { const c = serie.priceToCoordinate(pp); return (c == null) ? (y1 * (pMax - pp) / ((pMax - pMin) || 1)) : c; };
+  return { W, H, x1, y1, pMin, pMax, Y, ancho, paso, fin };
+}
 function rafLoop() {
   S._raf = requestAnimationFrame(rafLoop);
   dibujarCruz();
+  if (S.barra) { const gb = geoBar(); if (gb) { try { S.barra.redibujar(gb, S.velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })), S.activo.s); } catch (_) {} } }
   const fx = $('sw-fx'), wrap = $('sw-cvwrap'); if (!fx || !wrap) return;
   const W = wrap.clientWidth, H = wrap.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
   if (fx.width !== Math.round(W * d) || fx.height !== Math.round(H * d)) { fx.width = Math.round(W * d); fx.height = Math.round(H * d); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
@@ -265,7 +293,9 @@ async function cargar(soft) {
   const sp = $('sw-spin'); if (sp && !soft) sp.style.display = 'grid';
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
-    const rv = await D.velas(S.activo.s, S.tf, 500, true);   // EUR = EURUSDT y cripto, todo por Binance (espejo)
+    const esDiv = esForex();
+    let rv = await D.velas(simboloDato(S.activo), S.tf, 500, !esDiv);   // EUR -> forex real (Twelve Data); cripto -> Binance
+    if (esDiv && !(rv && rv.velas && rv.velas.length)) rv = await D.velas(S.activo.s, S.tf, 500, true);   // respaldo: Binance EURUSDT si el feed forex no responde
     if (gen !== S.gen) return;
     const velas = (rv && rv.velas) || [];
     if (!velas.length) {
@@ -287,11 +317,16 @@ async function cargar(soft) {
   }
 }
 function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
+const HRS_TF = { '1m': 1 / 60, '2m': 1 / 30, '3m': 0.05, '5m': 1 / 12, '10m': 1 / 6, '15m': 0.25, '30m': 0.5, '45m': 0.75, '1h': 1, '2h': 2, '3h': 3, '4h': 4 };
 function pintarPrecio() {
   const v = S.velas; if (!v || !v.length) return;
   const last = v[v.length - 1], px = $('sw-px'), chg = $('sw-chg');
   if (px) px.textContent = fmtPrecio(last.close);
-  if (chg) { const p0 = v.length > 1 ? v[0].open : last.open, d = p0 ? (last.close - p0) / p0 * 100 : 0; chg.textContent = (d >= 0 ? '+' : '') + d.toFixed(2) + '%'; chg.style.color = d >= 0 ? '#2ee86a' : '#ff5b6e'; }
+  // cambio REAL de 24h (no sobre toda la ventana cargada): se busca la vela de hace ~24h.
+  const back = Math.max(1, Math.round(24 / (HRS_TF[S.tf] || 1)));
+  const ref = v[Math.max(0, v.length - 1 - back)];
+  const d = (ref && ref.open) ? (last.close / ref.open - 1) * 100 : 0;
+  if (chg) { chg.textContent = (d >= 0 ? '+' : '') + d.toFixed(2) + '%'; chg.style.color = d >= 0 ? '#2ee86a' : '#ff5b6e'; }
 }
 
 /* ═══════════════ selectores (reusan el selector compartido de Liquidity Pools) ═══════════════ */
@@ -313,8 +348,7 @@ function elegir(par) {
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '' };
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
   S.activo = obj; S.velas = [];
-  if (esForex() && FOREX_SUB.has(S.tf)) S.tf = '15m';   // en EUR no hay sub-15m (Binance es plano ahí)
-  pintarCoin(); pintarSelActivo(); pintarTfs(); if (typeof resetConfirmaciones === 'function') resetConfirmaciones();
+  pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
 }
@@ -367,10 +401,12 @@ function relojEsfera(id, S2) {
   // esfera
   g.strokeStyle = 'rgba(205,215,226,.4)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.stroke();
   for (let i = 0; i < 12; i++) { const a = ang(i); g.strokeStyle = 'rgba(205,215,226,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke(); }
-  let hh = 0, mm = 0; try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: S2.tz, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()); hh = +(p.find((x) => x.type === 'hour').value) % 12; mm = +(p.find((x) => x.type === 'minute').value); } catch (_) {}
-  const am = ang(mm / 5), ah = ang(hh + mm / 60);
-  g.strokeStyle = '#eaf0f6'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ah) * r * 0.5, cy + Math.sin(ah) * r * 0.5); g.stroke();
-  g.strokeStyle = '#E8B84B'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(am) * r * 0.78, cy + Math.sin(am) * r * 0.78); g.stroke();
+  let hh = 0, mm = 0, ss = 0; try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: S2.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date()); hh = +(p.find((x) => x.type === 'hour').value) % 12; mm = +(p.find((x) => x.type === 'minute').value); ss = +(p.find((x) => x.type === 'second').value); } catch (_) {}
+  const ah = ang(hh + mm / 60), am = ang(mm / 5 + ss / 300), as = ang(ss / 5);
+  g.lineCap = 'round';
+  g.strokeStyle = '#eaf0f6'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ah) * r * 0.5, cy + Math.sin(ah) * r * 0.5); g.stroke();
+  g.strokeStyle = '#E8B84B'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(am) * r * 0.74, cy + Math.sin(am) * r * 0.74); g.stroke();
+  g.strokeStyle = '#ff5b6e'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(as) * r * 0.86, cy + Math.sin(as) * r * 0.86); g.stroke();
   g.fillStyle = '#eaf0f6'; g.beginPath(); g.arc(cx, cy, 3, 0, 6.2832); g.fill();
 }
 
