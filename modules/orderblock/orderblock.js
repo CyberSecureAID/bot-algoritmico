@@ -1173,7 +1173,6 @@ export async function abrirOrderBlock(){
       <div class="ob-sp"></div>
       <div class="ob-pulse" id="ob-pulse"></div>
       <button class="ob-ico" id="ob-info" title="What is this">${IC.info}</button>
-      <button class="ob-ico ob-indbtn" id="ob-ind" data-ind title="Indicators">I</button>
       <button class="ob-ico" id="ob-cam" title="Export image">${IC.exp}</button>
     </div>
     <div class="ob-stage" id="ob-stage">
@@ -1349,6 +1348,7 @@ async function abrirDetalle(c){
       <div class="ob-tfwrap"><button class="ob-chip" id="ob-tfchip"></button><div class="ob-tfmenu" id="ob-tfmenu"></div></div>
       <div class="ob-mbrand" style="background-image:url('${BRAND_URL}')" title="DecFreedom"></div>
       <div class="ob-msp"></div>
+      <button class="ob-mx ob-indbtn" id="ob-mind" data-ind title="Indicators">I</button>
       <button class="ob-mx" id="ob-mvpb" title="Volume profile">${IC.vp}</button>
       <button class="ob-mx" id="ob-mexp" title="Export image">${IC.exp}</button>
       <button class="ob-mx" id="ob-mfs" title="Fullscreen">${IC.full}</button>
@@ -1409,7 +1409,7 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
   host.addEventListener('mouseleave',()=>{ mCur=null; dibujarCruzOB(); });
   mRO=new ResizeObserver(()=>{ if(mChart&&host)mChart.applyOptions({width:host.clientWidth,height:host.clientHeight}); }); mRO.observe(host);
   // Capa de indicadores (los 50 de Multichart), sobre el chart emergente.
-  try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-ind'), getVelas:()=>mKl, estado:_obCapaEst }); }catch(_){ _obCapa=null; }
+  try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-mind'), getVelas:()=>mKl, estado:_obCapaEst }); }catch(_){ _obCapa=null; }
   if(!mRAF) mRAF=requestAnimationFrame(modalLoop);
 }
 /* Clic derecho (Set Position / Alerta) en la grafica emergente, reusando el nucleo
