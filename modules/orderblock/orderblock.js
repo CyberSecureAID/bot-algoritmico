@@ -81,31 +81,24 @@ function onDepth(d){ if(!d||!d.bids.length||!d.asks.length)return; book.bids=d.b
   let bv=0,av=0; for(const b of d.bids)bv+=b[0]*b[1]; for(const a of d.asks)av+=a[0]*a[1]; book.bidVol=bv; book.askVol=av; book.mid=(d.bids[0][0]+d.asks[0][0])/2; }
 let COINS=[], green=[], red=[], strands=[], strandsFaint=[], hist=[];
 const Z={}, mouse={x:-1,y:-1,on:false}, LOGO={}, EXVOL={}, EXIMG={}, EXMETA={};
-/* Iconos de moneda: spothq en GitHub (POR TICKER, con CORS -> no ensucia el canvas y SÍ carga),
-   igual que Multichart/Heat Pool. Respaldo a la URL de CoinGecko (sin CORS: se pinta igual,
-   el export ya excluye logos). Esta es la razón por la que ahora sí aparecen. */
+/* Iconos de moneda: la URL OFICIAL de CoinGecko (la misma API pública gratuita que usa el resto de la
+   plataforma; color correcto, SOL morado, CAKE/NEAR/SHIB/POL/LTC bien). Respaldo spothq por ticker y, si
+   no, el logo por defecto. NO se alojan PNG en el repo. */
 const SPOT='https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/';
 // logo POR DEFECTO: la MISMA imagen ejemplarizante que usa el Terminal para los tokens sin logo
 const DEF_URL=new URL('../terminal/img/token-fallback.webp', import.meta.url).href;
-// Logos CORRECTOS alojados EN EL PROPIO SITIO (same-origin, con color real) para las monedas
-// que spothq colorea mal o no tiene (SOL salia verde; CAKE/NEAR/SHIB/POL/LTC faltaban). CoinGecko
-// trae el correcto pero NO da CORS al canvas, asi que no sirve para exportar. Al ser same-origin,
-// estos SI se pueden dibujar en el canvas sin contaminarlo (export con el logo real y su color).
-const LOGO_LOCAL_MAP={
-  SOL:'sol.png', CAKE:'cake.png', NEAR:'near.png', SHIB:'shib.png', LTC:'ltc.png', POL:'pol.png', MATIC:'pol.png'
-};
-function logoLocal(sym){ const f=LOGO_LOCAL_MAP[String(sym||'').toUpperCase()]; return f?new URL('./img/coins/'+f, import.meta.url).href:''; }
-// Cadena de respaldos con CORS. im._alt = lista de URLs a probar en orden si la actual falla.
-// Siempre termina en el logo por defecto, así ninguna moneda queda sin logo.
+// Cadena de respaldos. im._alt = lista de URLs a probar en orden si la actual falla. Siempre termina en el
+// logo por defecto. SIN crossOrigin: así CoinGecko (que no da CORS) SÍ carga y se pinta en el canvas con su
+// color real. El export excluye los logos (guard _exporting) y usa su propio cargador CORS, así el lienzo
+// que se exporta nunca se contamina.
 const _imgCache={};
 function imgChain(first, alt){ if(_imgCache[first])return _imgCache[first];     // misma imagen reutilizada: sin parpadeo
-  const im=new Image(); im.referrerPolicy='no-referrer'; im.crossOrigin='anonymous'; im._alt=alt||[]; im._i=0;
+  const im=new Image(); im.referrerPolicy='no-referrer'; im._alt=alt||[]; im._i=0;
   im.onerror=function(){ if(im._i>=im._alt.length){ im.onerror=null; return; } im.src=im._alt[im._i++]; };
   im.src=first; _imgCache[first]=im; return im; }
-// moneda: logo local correcto (si lo hay) -> spothq (por ticker) -> CoinGecko (respaldo) -> logo por defecto
-function imgLogo(ticker, cgUrl){ const sp=SPOT+String(ticker||'').toLowerCase()+'.png', loc=logoLocal(ticker);
-  const alt=[]; if(loc)alt.push(sp); if(cgUrl)alt.push(cgUrl); alt.push(DEF_URL);
-  return imgChain(loc||sp, alt); }
+// moneda: CoinGecko (oficial, color correcto) -> spothq (respaldo por ticker) -> logo por defecto
+function imgLogo(ticker, cgUrl){ const sp=SPOT+String(ticker||'').toLowerCase()+'.png';
+  return imgChain(cgUrl||sp, cgUrl?[sp,DEF_URL]:[DEF_URL]); }
 // Logo para elementos DOM (slot, ficha, popup): usa la URL de CoinGecko (oficial, la MISMA que el resto
 // de la plataforma; sin CORS porque va de background). Así SOL no sale con el verde del icono de spothq.
 function domLogo(sym){ try{ if(_symUrl[sym]) return _symUrl[sym]; const im=LOGO[sym]; if(im&&im.src) return im.src; }catch(_){} return ''; }
@@ -644,25 +637,6 @@ function colocarExLogos(){ const box=document.getElementById('ob-exlogos'); if(!
   box.innerHTML=order.map((ei,i)=>{ const url=domLogo(EXTOKEN[EXCH[ei][0]])||((EXIMG[ei]&&EXIMG[ei].src)||''); if(!url)return'';   // misma URL que usa el popup; sin URL dejo ver el logo del canvas
     const y=Z.y0+i*(ch+gap)+(ch-chip)/2;
     return `<span class="ob-exlogo" style="left:${Z.secX+8}px;top:${Math.round(y)}px;width:${Math.round(chip)}px;height:${Math.round(chip)}px;background-image:url('${url}')"></span>`; }).join(''); }
-// Logos de las TARJETAS de moneda como capa DOM (background-image, SIN CORS): el logo OFICIAL correcto
-// (SOL morado, no el verde de spothq; NEAR/CAKE/SHIB/POL/LTC salen bien). MISMO patrón que los logos de
-// exchange, que ya funciona. La imagen de RESERVA (token-fallback) solo para monedas sin logo. Sigue el
-// zoom y la posición de cada tarjeta por frame. (No entra en el export: el canvas se exporta aparte.)
-function colocarCardLogos(){
-  const box=document.getElementById('ob-cardlogos'); if(!box||_exporting) return;
-  const TW=Z.cardTW||220, TH=Z.cardTH||176, out=[];
-  tarjetasVisibles().forEach(c=>{
-    if(c._w==null||c._h==null) return;
-    const url=domLogo(c.sym)||DEF_URL;
-    const z=c._z||0;
-    const w=c._w+(Math.max(c._w,TW)-c._w)*z, h=c._h+(Math.max(c._h,TH)-c._h)*z;
-    const cx=c._x+c._w/2, cy=c._y+c._h/2;
-    let x=cx-w/2, y=cy-h/2; x=clamp(x,6,W-w-6); y=clamp(y,(Z.y0||8)-14,H-h-8);
-    const pad=Math.max(7,w*0.045), chip=clamp(h*0.2,14,24);
-    out.push(`<span class="ob-exlogo" style="left:${Math.round(x+pad)}px;top:${Math.round(y+pad)}px;width:${Math.round(chip)}px;height:${Math.round(chip)}px;background-image:url('${url}')"></span>`);
-  });
-  box.innerHTML=out.join('');
-}
 /* ===== loop ===== */
 function renderOnce(){
   substrate();
@@ -673,7 +647,7 @@ function renderOnce(){
   sbx.setTransform(1,0,0,1,0,0); sbx.clearRect(0,0,SBW,SBH); sbx.imageSmoothingEnabled=true; sbx.drawImage(GL,0,0,PW,PH,0,0,SBW,SBH);
   ctx.save(); ctx.filter='blur(2px)'; ctx.globalAlpha=0.6; ctx.imageSmoothingEnabled=true; ctx.drawImage(SB,0,0,SBW,SBH,0,0,PW,PH); ctx.restore();
   ctx.globalAlpha=1; ctx.drawImage(GL,0,0); ctx.setTransform(DPR,0,0,DPR,0,0);
-  thermo(ctx); exchangeCards(ctx); drawCards(ctx); header(ctx); syncExPopup(); try{colocarCardLogos();}catch(_){}
+  thermo(ctx); exchangeCards(ctx); drawCards(ctx); header(ctx); syncExPopup();
 }
 function frame(now){ const dt=Math.min(0.05,(now-last)/1000||0.016); last=now; tick(dt); hover(); sweep(); renderOnce(); RAF=requestAnimationFrame(frame); }
 
@@ -1201,7 +1175,6 @@ export async function abrirOrderBlock(){
     <div class="ob-stage" id="ob-stage">
       <canvas id="ob-cv"></canvas>
       <div class="ob-exlogos" id="ob-exlogos"></div>
-      <div class="ob-exlogos" id="ob-cardlogos"></div>
       <div class="ob-flow" id="ob-flow"><div class="ob-flowlist" id="ob-flowlist"></div></div>
       <div class="ob-slot buy empty" id="ob-slotbuy"></div>
       <div class="ob-slot sell empty" id="ob-slotsell"></div>
@@ -1273,13 +1246,9 @@ async function exportarChart(){
   let shot; try{ shot=mChart.takeScreenshot(); }catch(_){ return; }
   if(!shot||!shot.width)return;
   const W=shot.width, H=shot.height, top=Math.max(56,Math.round(H*0.085)), sym=mCoin.sym||'';
-  // logo de la moneda con CORS (asi toBlob no se contamina): spothq y, si no, CoinGecko (como Multichart)
-  // logo de la moneda, siempre con CORS (asi toDataURL no se contamina): primero el logo local
-  // correcto (SOL morado, CAKE/NEAR/SHIB/POL/LTC), luego spothq, luego CoinGecko y, si nada carga,
-  // el logo de respaldo del sitio (same-origin): nunca una letra pelada en la imagen exportada.
-  let imgCoin=await cargarImgCORS(logoLocal(sym));
-  if(!imgCoin) imgCoin=await cargarImgCORS(SPOT+String(sym).toLowerCase()+'.png');
-  if(!imgCoin){ const cg=domLogo(sym); if(cg) imgCoin=await cargarImgCORS(cg); }
+  // logo de la moneda con CORS (asi toDataURL no se contamina): spothq por ticker y, si no, el logo de
+  // respaldo del sitio. CoinGecko no da CORS al canvas, por eso en el export se usa spothq, no CoinGecko.
+  let imgCoin=await cargarImgCORS(SPOT+String(sym).toLowerCase()+'.png');
   if(!imgCoin) imgCoin=await cargarImgCORS(DEF_URL);
   const imgWm=(BRAND_IMG&&BRAND_IMG.complete&&BRAND_IMG.naturalWidth)?BRAND_IMG:null;
   const out=document.createElement('canvas'); out.width=W; out.height=H+top; const g=out.getContext('2d');
