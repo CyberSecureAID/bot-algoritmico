@@ -75,35 +75,37 @@ function narrar(st) {
   const enSes = API.enSesion ? API.enSesion() : false;
   API.analista(lectura(st, enSes));
 }
-/* Devuelve { es:{v,t}, en:{v,t} }. El shell pinta el idioma activo (S.lang) y permite cambiarlo. */
+/* Devuelve { es:{v,lead,steps[],risk}, en:{...} }. El shell pinta el idioma activo (S.lang).
+   Lectura de profesional: estado claro + pasos numerados + invalidación. */
 function lectura(st, enSes) {
   const P = (x) => fmt(x);
   let es, en;
   if (!st) {
-    es = { v: 'Analizando', t: 'Leyendo el mercado y marcando la liquidez del rango.' };
-    en = { v: 'Reading', t: 'Reading the market and mapping the range liquidity.' };
+    es = { v: 'Analizando', lead: 'Leyendo el precio y marcando la liquidez del rango.', steps: [], risk: '' };
+    en = { v: 'Reading', lead: 'Reading price and mapping the range liquidity.', steps: [], risk: '' };
   } else if (!st.esFase1) {
-    es = { v: 'Temporalidad de ejecución', t: 'Estás en una temporalidad baja. La liquidez del rango se marca en 1H a 4H. Aquí se busca el desequilibrio (FVG) que deja el barrido y se entra con el stop al otro lado del extremo barrido y objetivo 1:2.' };
-    en = { v: 'Execution timeframe', t: 'This is a lower timeframe. Range liquidity is mapped on the 1H to 4H chart. Here you look for the imbalance (FVG) left by the sweep and enter with the stop beyond the swept extreme and a 1:2 target.' };
+    es = { v: 'Temporalidad de ejecución', lead: 'Estás en una temporalidad de ejecución. El rango de liquidez se lee en 1H a 4H.', steps: ['Ve a 1H o 4H y deja que se marque el máximo y el mínimo del rango.', 'Vuelve aquí solo después de un barrido con rechazo allá arriba.', 'Entonces entra en el FVG, con el stop al otro lado del extremo barrido y objetivo 1:2.'], risk: 'Entrar aquí sin el contexto de temporalidad alta es adivinar, no operar.' };
+    en = { v: 'Execution timeframe', lead: 'You are on an execution timeframe. The liquidity range is read on 1H to 4H.', steps: ['Go to 1H or 4H and let the range high and low form.', 'Come back here only after a sweep with rejection up there.', 'Then enter on the FVG, stop beyond the swept extreme, 1:2 target.'], risk: 'Entering here without the higher-timeframe context is a guess, not a setup.' };
   } else if (st.lado === 'short') {
-    es = { v: 'Sesgo corto', t: 'El precio barrió el máximo en ' + P(st.hi) + ' y regresó dentro del rango. Se tomó liquidez por encima. Baja a 15m (5m en cripto), busca el FVG y una venta, con el stop sobre el máximo barrido y objetivo 1:2.' };
-    en = { v: 'Short bias', t: 'Price swept the high at ' + P(st.hi) + ' and closed back inside the range. Liquidity was taken above. Drop to 15m (5m on crypto), find the FVG and a short, with the stop above the swept high and a 1:2 target.' };
+    es = { v: 'Entrada corta', lead: 'El máximo en ' + P(st.hi) + ' fue barrido y el precio rechazó de vuelta al rango. Se tomó la liquidez de arriba.', steps: ['Baja a 15m (5m en cripto).', 'Marca el FVG (desequilibrio de 3 velas) que dejó la caída.', 'Vende en el retroceso hacia ese FVG.', 'Stop justo encima del máximo barrido (' + P(st.hi) + '); objetivo a 1:2.'], risk: 'Se invalida si el precio vuelve a cerrar por encima de ' + P(st.hi) + '.' };
+    en = { v: 'Short entry', lead: 'The high at ' + P(st.hi) + ' was swept and price rejected back into the range. Liquidity above was taken.', steps: ['Drop to 15m (5m on crypto).', 'Mark the FVG (3-candle imbalance) left by the drop.', 'Sell on the retrace into that FVG.', 'Stop just above the swept high (' + P(st.hi) + '); target at 1:2.'], risk: 'Invalid if price closes back above ' + P(st.hi) + '.' };
   } else if (st.lado === 'long') {
-    es = { v: 'Sesgo largo', t: 'El precio barrió el mínimo en ' + P(st.lo) + ' y regresó dentro del rango. Se tomó liquidez por debajo. Baja a 15m (5m en cripto), busca el FVG y una compra, con el stop bajo el mínimo barrido y objetivo 1:2.' };
-    en = { v: 'Long bias', t: 'Price swept the low at ' + P(st.lo) + ' and closed back inside the range. Liquidity was taken below. Drop to 15m (5m on crypto), find the FVG and a long, with the stop below the swept low and a 1:2 target.' };
+    es = { v: 'Entrada larga', lead: 'El mínimo en ' + P(st.lo) + ' fue barrido y el precio rechazó de vuelta al rango. Se tomó la liquidez de abajo.', steps: ['Baja a 15m (5m en cripto).', 'Marca el FVG (desequilibrio de 3 velas) que dejó el impulso.', 'Compra en el retroceso hacia ese FVG.', 'Stop justo debajo del mínimo barrido (' + P(st.lo) + '); objetivo a 1:2.'], risk: 'Se invalida si el precio vuelve a cerrar por debajo de ' + P(st.lo) + '.' };
+    en = { v: 'Long entry', lead: 'The low at ' + P(st.lo) + ' was swept and price rejected back into the range. Liquidity below was taken.', steps: ['Drop to 15m (5m on crypto).', 'Mark the FVG (3-candle imbalance) left by the push.', 'Buy on the retrace into that FVG.', 'Stop just below the swept low (' + P(st.lo) + '); target at 1:2.'], risk: 'Invalid if price closes back below ' + P(st.lo) + '.' };
   } else if (st.sweepHi || st.sweepLo) {
-    es = { v: 'Barrido', t: 'El precio está alcanzando ' + (st.sweepHi ? 'el máximo' : 'el mínimo') + ' del rango. Espera el rechazo, un cierre de vuelta dentro, antes de bajar de temporalidad.' };
-    en = { v: 'Sweep', t: 'Price is reaching the ' + (st.sweepHi ? 'high' : 'low') + ' of the range. Wait for the rejection, a close back inside, before dropping to the lower timeframe.' };
+    const lvl = st.sweepHi ? P(st.hi) : P(st.lo);
+    es = { v: 'Barrido en curso', lead: 'El precio está tomando ' + (st.sweepHi ? 'el máximo' : 'el mínimo') + ' del rango en ' + lvl + '. Esto es la caza de liquidez, no la entrada.', steps: ['No hagas nada todavía: una mecha más allá del nivel no basta.', 'Espera un cierre de vuelta dentro del rango que confirme el rechazo.', 'Solo entonces baja a 15m (5m en cripto) a buscar la entrada.'], risk: 'Si el precio cierra y se mantiene más allá del nivel, el rango se rompió: a un lado.' };
+    en = { v: 'Sweep in progress', lead: 'Price is taking the ' + (st.sweepHi ? 'high' : 'low') + ' of the range at ' + lvl + '. This is the liquidity grab, not the entry.', steps: ['Do nothing yet: a wick beyond the level is not enough.', 'Wait for a close back inside the range to confirm the rejection.', 'Only then drop to 15m (5m on crypto) to hunt the entry.'], risk: 'If price closes and holds beyond the level, the range broke: stand aside.' };
   } else if (st.hayRango) {
-    es = { v: 'Rango', t: 'Rango marcado. Máximo en ' + P(st.hi) + ' y mínimo en ' + P(st.lo) + '. A la espera de que el precio barra un lado y lo rechace.' };
-    en = { v: 'Range', t: 'Range marked. High at ' + P(st.hi) + ' and low at ' + P(st.lo) + '. Waiting for price to sweep one side and reject it.' };
+    es = { v: 'Rango marcado', lead: 'El rango de liquidez de 1H a 4H está fijado: máximo ' + P(st.hi) + ', mínimo ' + P(st.lo) + '. El precio está dentro.', steps: ['Vigila los dos extremos: ahí está la liquidez en reposo.', 'Espera a que el precio ATRAVIESE un extremo (el barrido), no que solo lo toque.', 'La señal válida es una vela que cierre de vuelta DENTRO del rango tras el barrido.'], risk: 'Sin operación mientras el precio esté a mitad del rango. Aquí la paciencia es la ventaja.' };
+    en = { v: 'Range mapped', lead: 'The 1H to 4H liquidity range is set: high ' + P(st.hi) + ', low ' + P(st.lo) + '. Price is inside it.', steps: ['Watch both edges: that is where resting liquidity sits.', 'Wait for price to push THROUGH an edge (the sweep), not just tag it.', 'The valid signal is a candle closing back INSIDE the range after the sweep.'], risk: 'No trade while price sits mid-range. Patience here is the edge.' };
   } else {
-    es = { v: 'Escaneo', t: 'Pásate a 1H a 4H para que la estrategia marque la liquidez del rango.' };
-    en = { v: 'Scan', t: 'Switch to 1H to 4H so the strategy can mark the range liquidity.' };
+    es = { v: 'Escaneando', lead: 'Aún no hay estructura suficiente para marcar el rango.', steps: ['Ponte en 1H o 4H para que se forme el máximo y el mínimo.', 'Dale tiempo a que construya un extremo claro arriba y abajo.'], risk: '' };
+    en = { v: 'Scanning', lead: 'Not enough structure yet to mark the range.', steps: ['Switch to 1H or 4H so the range high and low can form.', 'Give it time to build a clear high and low.'], risk: '' };
   }
   if (!enSes) {
-    es.t += ' Nota: ahora estamos fuera de la ventana de Londres y Nueva York.';
-    en.t += ' Heads up: we are outside the London and New York session window right now.';
+    es.lead += ' Ahora estamos fuera de la ventana de Londres y Nueva York: menos probabilidad de un barrido limpio.';
+    en.lead += ' We are outside the London and New York window right now: a clean sweep is less likely.';
   }
   return { es, en };
 }
@@ -183,12 +185,15 @@ function banda(g, W, H, S, z, bull) {
   const fin = x1 - 2; if (fin <= start) return;
   const y = Math.min(yT, yB), h = Math.max(2, Math.abs(yB - yT)), rgb = bull ? '46,232,106' : '255,91,110';
   g.save();
-  // relleno con iluminación (degradado vertical + resplandor), como las zonas de Reaction Zones
-  let grad; try { grad = g.createLinearGradient(0, y, 0, y + h); grad.addColorStop(0, `rgba(${rgb},.05)`); grad.addColorStop(.5, `rgba(${rgb},.24)`); grad.addColorStop(1, `rgba(${rgb},.05)`); } catch (_) { grad = `rgba(${rgb},.18)`; }
-  g.shadowColor = `rgba(${rgb},.5)`; g.shadowBlur = 12;   // iluminación suave
+  // relleno con degradado vertical
+  let grad; try { grad = g.createLinearGradient(0, y, 0, y + h); grad.addColorStop(0, `rgba(${rgb},.06)`); grad.addColorStop(.5, `rgba(${rgb},.28)`); grad.addColorStop(1, `rgba(${rgb},.06)`); } catch (_) { grad = `rgba(${rgb},.2)`; }
   g.fillStyle = grad; g.fillRect(start, y, fin - start, h);
+  // ILUMINACIÓN visible como Reaction Zones: bordes de neón (shadowBlur sobre líneas finas sí se ve; bajo el relleno no)
+  g.shadowColor = `rgba(${rgb},.95)`; g.shadowBlur = 14;
+  g.strokeStyle = `rgba(${rgb},.9)`; g.lineWidth = 1.6;
+  g.beginPath(); g.moveTo(start, y); g.lineTo(fin, y); g.moveTo(start, y + h); g.lineTo(fin, y + h); g.stroke();
+  g.stroke();   // segundo pase: intensifica el resplandor
   g.shadowBlur = 0;
-  g.strokeStyle = `rgba(${rgb},.6)`; g.lineWidth = 1; g.beginPath(); g.moveTo(start, y); g.lineTo(fin, y); g.moveTo(start, y + h); g.lineTo(fin, y + h); g.stroke();
   g.fillStyle = `rgba(${rgb},1)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText('FVG', start + 4, y + h / 2);
   g.textBaseline = 'alphabetic'; g.restore();
@@ -209,6 +214,6 @@ function dibujar(g, W, H, S) {
   if (S.showFvg) { try { dibujarFVG(g, W, H, S); } catch (_) {} }   // bandas FVG debajo de los niveles
   if (ST && ST.esFase1 && ST.hi != null) nivel(g, W, H, S, ST.hi, ST.hiTime, 'LIQUIDITY', ROJO, 'hi');
   if (ST && ST.esFase1 && ST.lo != null) nivel(g, W, H, S, ST.lo, ST.loTime, 'LIQUIDITY', VERDE, 'lo');
-  // niveles propios del usuario (máx rojo arriba / mín verde abajo): SIEMPRE se dibujan, aunque ST sea nulo.
-  (S.custom || []).forEach((c, i) => nivel(g, W, H, S, c.price, c.time, c.side === 'max' ? 'MAX' : 'MIN', c.side === 'max' ? ROJO : VERDE, 'c' + i));
+  // (Los máx/mín que añade el usuario son ahora líneas REALES del sistema universal: las dibuja y edita la
+  //  barra compartida, no este módulo. Aquí solo se pintan los niveles DETECTADOS por la estrategia.)
 }
