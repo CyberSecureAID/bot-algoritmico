@@ -13,9 +13,9 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
-import * as D from './datos.js?v=1';
+import * as D from './datos.js?v=2';
 
-const LIB = 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
+const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;   // MISMO archivo local que Catalyst/OrderBlock (el CDN está bloqueado en el sitio)
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
 const $ = (id) => document.getElementById(id);
 

@@ -946,6 +946,11 @@ function estilos(){
   .ob-mx:hover{color:#fff;border-color:#FF4D6E}
   .ob-mx.on{color:#05070a;background:#E8B84B;border-color:#E8B84B}
   .ob-mx.on:hover{color:#05070a;border-color:#f4d089}
+  /* Indicadores ACTIVO: "I" en oro sobre fondo oscuro (legible). Antes heredaba el fondo oro de .ob-mx.on
+     y el texto oro de .ob-indbtn.on -> oro sobre oro, no se veia. Mayor especificidad para ganar a ambas. */
+  .ob-mhead .ob-mx.ob-indbtn{font-family:ui-monospace,monospace;font-weight:800;font-size:14px}
+  .ob-mhead .ob-mx.ob-indbtn.on{background:#12161c;color:#E8B84B;border-color:#C9A84B}
+  .ob-mhead .ob-mx.ob-indbtn.on:hover{color:#f4d089;border-color:#f4d089}
   .ob-mwal{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:7px;border:1px solid #243a30;background:#0d1612;color:#2BF59E;font:700 13px 'IBM Plex Mono',monospace;white-space:nowrap;flex:0 0 auto}
   .ob-mwal svg{width:14px;height:14px;opacity:.85;flex:0 0 auto}
   .ob-mwal b{font-weight:700}
@@ -1448,7 +1453,8 @@ function cablearOrden(host){
 }
 async function cargarChart(){ if(!mSeries||!mCoin)return;
   const sym=mCoin.symbol, tf=mTF;   // identidad de ESTA carga: si cambian moneda/TF durante el await, se descarta (no pinta velas de una selección vieja)
-  const kl=await D.velas(sym,tf,240); if(!kl.length||!mSeries||!mCoin||mCoin.symbol!==sym||mTF!==tf)return; mKl=kl; mSeries.setData(kl);
+  const kl=await D.velas(sym,tf,500); if(!kl.length||!mSeries||!mCoin||mCoin.symbol!==sym||mTF!==tf)return; mKl=kl; mSeries.setData(kl);
+  try{ _obCapa && _obCapa.recalc && _obCapa.recalc(); }catch(_){}   // recalcula los indicadores (medias, etc.) con las velas nuevas: sin esto salían como un trozo de línea
   mEDispC=null; mETarget=null; if(mERaf){ cancelAnimationFrame(mERaf); mERaf=0; }   // reinicia el easing al cargar/cambiar
   // cambio 24h real (independiente de la temporalidad) para el header, al abrir o cambiar de moneda
   try{ const hrs={'1m':1/60,'3m':.05,'5m':1/12,'15m':.25,'30m':.5,'1h':1,'2h':2,'4h':4,'6h':6,'12h':12,'1d':24,'1w':168}[mTF]||4;
@@ -1462,7 +1468,9 @@ async function cargarChart(){ if(!mSeries||!mCoin)return;
   mVP={lo,hi,N,bins,poc,mx:Math.max.apply(null,bins)||1};
   mVP.cur=kl[kl.length-1].close;
   mSR=calcSR(kl);     // zonas de soporte/resistencia REALES (pivotes de swing agrupados por toques)
-  try{ mChart.timeScale().fitContent(); }catch(_){}
+  // ventana RECIENTE (velas de buen tamaño) en vez de comprimir las 500; el historial igual está cargado
+  // para que las medias (MA/EMA) se tracen completas y no como un pedacito.
+  try{ const n=kl.length; mChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n-150), to: n+4 }); }catch(_){ try{ mChart.timeScale().fitContent(); }catch(__){} }
   sentimiento(kl);
   // velas EN VIVO: la vela en formación se actualiza en cada tick (fluido, como Footprint Pro)
   if(mStream){ try{ mStream.cerrar(); }catch(_){} mStream=null; }

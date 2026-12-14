@@ -5,7 +5,11 @@
    usa y que no son nativas del proveedor: 3h, 45m, 10m y 2m, agregando por tiempo desde su intervalo base
    REAL. No se inventa dato: cada vela agregada se arma con velas base reales (mismo criterio que Catalyst). */
 import * as CD from '../catalyst/datos.js?v=18';
-export * from '../catalyst/datos.js?v=18';
+// Re-exports EXPLÍCITOS de lo que usa la sección (evita cualquier ambigüedad de `export *` + velas propia).
+export const cargarLogosCripto = CD.cargarLogosCripto;
+export const logoCriptoUrl = CD.logoCriptoUrl;
+export const logoCriptoFb = CD.logoCriptoFb;
+export const ticker = CD.ticker;
 
 const BASE_SEC = { '1h': 3600, '15m': 900, '5m': 300, '1m': 60 };
 // Temporalidad extra -> intervalo base nativo (que Catalyst SÍ trae) + segundos del cubo de tiempo.

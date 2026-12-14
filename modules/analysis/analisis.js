@@ -205,9 +205,9 @@ const PREFETCH = {
   cycles:   new URL('../cycles/cycles.js?v=20', import.meta.url).href,
   foot:     new URL('../footprint/footprint.js?v=24', import.meta.url).href,
   scalp:    new URL('../superscalper/superscalper.js?v=53', import.meta.url).href,
-  obliq:    new URL('../orderblock/orderblock.js?v=52', import.meta.url).href,
+  obliq:    new URL('../orderblock/orderblock.js?v=53', import.meta.url).href,
   catalyst: new URL('../catalyst/catalyst.js?v=140', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=1', import.meta.url).href
+  sweep:    new URL('../sweep/sweep.js?v=2', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -238,9 +238,9 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=20', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=24', import.meta.url).href)).abrirFootprint();
     else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=53', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=52', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=53', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=140', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=1', import.meta.url).href)).abrirSweep();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=2', import.meta.url).href)).abrirSweep();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
