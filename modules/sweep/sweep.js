@@ -170,6 +170,7 @@ export async function abrirSweep() {
   dibujarRelojes();
   if (!S._clk) S._clk = setInterval(dibujarRelojes, 30000);
   await montarChart();
+  try { const est = await import('./estrategia.js?v=1'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
