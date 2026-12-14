@@ -11,7 +11,7 @@
  *     a la derecha con la lectura en vivo).
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
-import { abrirSelectorPares, pintarLogoPar } from '../../assets/js/niveles/selector-pares.js?v=2';
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=26';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
@@ -50,10 +50,10 @@ const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
 /* Divisas disponibles (pocas majors, ruteadas por Twelve Data forex). Solo se consume la ACTIVA. */
 const DIVISAS = [
-  { id: 'EUR', td: 'EUR/USD', n: 'EUR/USD', ico: '€', grupo: 'divisa', cg: '' },
-  { id: 'GBP', td: 'GBP/USD', n: 'GBP/USD', ico: '£', grupo: 'divisa', cg: '' },
-  { id: 'JPY', td: 'USD/JPY', n: 'USD/JPY', ico: '¥', grupo: 'divisa', cg: '' },
-  { id: 'AUD', td: 'AUD/USD', n: 'AUD/USD', ico: 'A$', grupo: 'divisa', cg: '' }
+  { id: 'EUR', s: 'EURUSDT', td: 'EUR/USD', n: 'EUR/USD', ico: '€', grupo: 'divisa', cg: '' },
+  { id: 'GBP', s: 'GBPUSD', td: 'GBP/USD', n: 'GBP/USD', ico: '£', grupo: 'divisa', cg: '' },
+  { id: 'JPY', s: 'USDJPY', td: 'USD/JPY', n: 'USD/JPY', ico: '¥', grupo: 'divisa', cg: '' },
+  { id: 'AUD', s: 'AUDUSD', td: 'AUD/USD', n: 'AUD/USD', ico: 'A$', grupo: 'divisa', cg: '' }
 ];
 function esForex() { return (S.activo.grupo || 'cripto') !== 'cripto'; }
 function tfsVisibles() { return TFS; }   // EUR usa feed forex real (Twelve Data): todas las TF sirven, 1m incluido
@@ -236,8 +236,11 @@ export async function abrirSweep() {
     </div>`;
   document.body.appendChild(ov);
   $('sw-back').onclick = cerrar;
-  $('sw-coin').onclick = (e) => { e.stopPropagation(); menuDivisas($('sw-coin')); };   // selector de divisas (EUR, GBP, JPY, AUD)
-  $('sw-cripto').onclick = (e) => { e.stopPropagation(); abrirSelectorPares($('sw-cripto'), { actual: (S.slotCri && S.slotCri.id) || null, soloCripto: true, alSeleccionar: (id, par) => elegir(par) }); };
+  // Selector de DIVISAS: el MISMO desplegable compartido (abrirSelectorPares), con la lista de divisas.
+  // Re-tocar lo cierra (toggle). No se inventa ningún menú propio.
+  $('sw-coin').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('sw-coin'), { actual: (S.slotDiv && S.slotDiv.id) || null, lista: DIVISAS, alSeleccionar: (id) => { const d = DIVISAS.find((x) => x.id === id) || DIVISAS[0]; elegir(Object.assign({}, d)); } }); };
+  // Selector de CRIPTOS: el desplegable compartido (solo cripto). Re-tocar lo cierra.
+  $('sw-cripto').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('sw-cripto'), { actual: (S.slotCri && S.slotCri.id) || null, soloCripto: true, alSeleccionar: (id, par) => elegir(par) }); };
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
   $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); if (S.anOpen) renderAnalista({ typ: true }); };   // al abrir, el analista "escribe" la lectura
   { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); }; }
@@ -270,10 +273,7 @@ export async function abrirSweep() {
   if (!S._clk) S._clk = setInterval(tick1s, 1000);   // tiempo real: segundero de relojes + cuenta regresiva de la vela
   await montarChart();
   NIV.seccion = 'sweep';
-  try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida
-  // Barra SIEMPRE visible en Sweep: quita el auto-ocultado y la pestaña, para que el cestico (y todo) sea
-  // siempre alcanzable y clicable. El auto-ocultado era la variable mas probable del cestico "que no hace nada".
-  try { const _tl = S.barra && S.barra._tools; if (_tl) { _tl.classList.remove('nv-oculta'); _tl.classList.add('abierta'); } const _tab = $('sw-cvwrap').querySelector('.nv-tools-tab'); if (_tab) _tab.remove(); } catch (_) {}
+  try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
   try { const est = await import('./estrategia.js?v=8'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
@@ -566,17 +566,6 @@ function menuTfs(ancla) {
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
-function menuDivisas(ancla) {   // selector de divisas, mismo estilo que el menú de temporalidades
-  cerrarMenu();
-  const m = document.createElement('div'); m.className = 'sw-tfmenu-wrap'; _menu = m;
-  m.innerHTML = `<div class="sw-tfmenu" style="grid-template-columns:repeat(2,1fr)">` + DIVISAS.map((d) => `<button class="sw-tfi ${d.id === S.slotDiv.id && esForex() ? 'on' : ''}" data-div="${d.id}">${d.n}</button>`).join('') + `</div>`;
-  document.body.appendChild(m);
-  const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
-  m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-div]').forEach((b) => b.onclick = () => { const d = DIVISAS.find((x) => x.id === b.dataset.div) || DIVISAS[0]; cerrarMenu(); elegir(Object.assign({}, d)); });
-  setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
-}
 
 /* ═══════════════ panel derecho (estrategia ↔ analista) ═══════════════ */
 function renderSide() {
@@ -656,22 +645,40 @@ function quitarAuto() {
     if (keep.length !== arr.length) { NIV.dibujos = keep; NIV.sel = -1; guardarDib(); }
   } catch (_) {}
 }
-function proyectarFVG(n) {
+/* Construye una posición REAL (poslarga/poscorta) 1:2 bien dimensionada: riesgo = d (alto del hueco con
+   piso al rango visible, para que NUNCA salga finita), stop a 1·d, objetivo a 2·d. Anclada por tiempo. */
+function _mkPos(tipo, entry, d, t0, barMs, W) {
+  const largo = tipo === 'poslarga';
+  const stop = largo ? entry - d : entry + d;
+  const target = largo ? entry + 2 * d : entry - 2 * d;
+  return { tipo, pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, _auto: true };
+}
+/* Proyecta operaciones sobre CADA FVG detectado. perFvg=1 (Single) una por hueco; perFvg=2 (Double) añade
+   una 2ª que entra en el stop de la 1ª (misma idea que el Double de Reaction Zones). */
+function proyectarFVG(perFvg) {
   quitarAuto();
   const v = S.velas; if (!v || v.length < 6) return 0;
   let fvg = null; try { fvg = S._fvgFn ? S._fvgFn(v) : null; } catch (_) { fvg = null; }
   if (!fvg) return 0;
-  const last = v[v.length - 1].close, barMs = _barMs(), cand = [];
-  // FVG alcista (debajo del precio) -> LARGA: entrada en el techo del hueco, stop bajo el piso, objetivo 1:2 arriba.
-  (fvg.bull || []).forEach((z) => { const entry = z.top, stop = z.bottom, risk = entry - stop; if (risk > 0) cand.push({ tipo: 'poslarga', entry, stop, target: entry + 2 * risk, time: z.time, dist: Math.abs(last - entry) }); });
-  // FVG bajista (encima del precio) -> CORTA: entrada en el piso del hueco, stop sobre el techo, objetivo 1:2 abajo.
-  (fvg.bear || []).forEach((z) => { const entry = z.bottom, stop = z.top, risk = stop - entry; if (risk > 0) cand.push({ tipo: 'poscorta', entry, stop, target: entry - 2 * risk, time: z.time, dist: Math.abs(last - entry) }); });
-  cand.sort((a, b) => a.dist - b.dist);
-  const pick = cand.slice(0, n); if (!pick.length) return 0;
+  const gb = geoBar(); const vr = (gb && gb.pMax > gb.pMin) ? (gb.pMax - gb.pMin) : Math.abs(v[v.length - 1].close) * 0.02;
+  const minD = vr * 0.07;   // riesgo MÍNIMO visible (~7% del rango a la vista): evita la posición finita invisible
+  const barMs = _barMs(), W = 16;
+  const zonas = [];
+  (fvg.bull || []).forEach((z) => zonas.push({ tipo: 'poslarga', z }));   // hueco debajo -> LARGA (entrada en el techo)
+  (fvg.bear || []).forEach((z) => zonas.push({ tipo: 'poscorta', z }));   // hueco encima -> CORTA (entrada en el piso)
+  if (!zonas.length) return 0;
   NIV.dibujos = NIV.dibujos || [];
-  pick.forEach((p) => { const t0 = p.time * 1000; NIV.dibujos.push({ tipo: p.tipo, pts: [{ t: t0, p: p.entry }, { t: t0 + barMs * 30, p: p.target }], pTarget: p.target, pStop: p.stop, grosor: 2, intensidad: 1, _auto: true }); });
+  let count = 0;
+  zonas.forEach(({ tipo, z }) => {
+    const largo = tipo === 'poslarga';
+    const entry = largo ? z.top : z.bottom;              // borde del hueco más cercano al precio
+    const d = Math.max((z.top - z.bottom), minD);        // riesgo = alto del FVG, con piso visible
+    const t0 = z.time * 1000;
+    NIV.dibujos.push(_mkPos(tipo, entry, d, t0, barMs, W)); count++;
+    if (perFvg >= 2) { const e2 = largo ? entry - d : entry + d; NIV.dibujos.push(_mkPos(tipo, e2, d, t0 + barMs * (W + 2), barMs, W)); count++; }
+  });
   try { guardarDib(); } catch (_) {}
-  return pick.length;
+  return count;
 }
 function flashBtn(btn, msg) { if (!btn) return; const base = btn.dataset.base || btn.textContent; btn.dataset.base = base; btn.textContent = msg; clearTimeout(btn._ft); btn._ft = setTimeout(() => { btn.textContent = btn.dataset.base || base; }, 1300); }
 function refreshSD() { const a = $('sw-sd-s'), b = $('sw-sd-d'); if (a) a.classList.toggle('on', S.modoPos === 'single'); if (b) b.classList.toggle('on', S.modoPos === 'double'); }
@@ -720,8 +727,7 @@ function compartirSenal() {
   const H = chartH + headH + n * rowH + rrH + footH;
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
   (async () => {
-    let coin = null;
-    if (!esDiv) coin = await cargarImgCORS('https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/' + String(sym).toLowerCase() + '.png');
+    const coin = await _cargarLogoActivo();   // CoinGecko (misma caché que la barra) -> spothq -> glifo
     const marca = (BRAND_IMG && BRAND_IMG.complete && BRAND_IMG.naturalWidth) ? BRAND_IMG : await cargarImgCORS(BRAND);
     g.fillStyle = BG; g.fillRect(0, 0, W, H);
     try { g.drawImage(chart, 0, 0, W, chartH); } catch (_) {}
@@ -730,9 +736,14 @@ function compartirSenal() {
     const ls = 72, lx = padX, ly = y0 + 30;
     g.save(); g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, 6.2832); g.closePath();
     g.fillStyle = coin ? '#ffffff' : '#141b25'; g.fill();
-    if (coin) { g.clip(); try { g.drawImage(coin, lx, ly, ls, ls); } catch (_) {} }
-    else { g.fillStyle = '#E8B84B'; g.font = '800 26px "Saira Condensed",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S.activo.ico || sym.slice(0, 3), lx + ls / 2, ly + ls / 2 + 1); }
-    g.restore();
+    if (coin) { g.clip(); try { g.drawImage(coin, lx, ly, ls, ls); } catch (_) {} g.restore(); }
+    else {   // sin imagen (forex, o cripto sin logo): insignia con el glifo/símbolo, SIEMPRE visible
+      g.restore();
+      const gl = esDiv ? (S.activo.ico || sym.slice(0, 3)) : (sym || S.activo.ico || '?');
+      g.fillStyle = '#E8B84B'; g.font = '800 ' + (gl.length > 2 ? 22 : 30) + 'px "Saira Condensed",system-ui,sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(gl, lx + ls / 2, ly + ls / 2 + 1);
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    }
     g.strokeStyle = 'rgba(232,184,75,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, 6.2832); g.stroke();
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     const tx = lx + ls + 24;
@@ -771,6 +782,15 @@ function compartirSenal() {
 
 /* ═══════════════ export ═══════════════ */
 function cargarImgCORS(url) { return new Promise((res) => { if (!url) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = url; }); }
+/* Logo de la moneda activa para exportar: 1) CoinGecko (la MISMA caché 'aurex-logos' que usa la barra de
+   cabecera), 2) spothq para cripto, 3) null -> el glifo (€/£/símbolo) como respaldo visible. */
+function _logosActivoURLs() {
+  const a = S.activo, out = [];
+  try { const g = JSON.parse(localStorage.getItem('aurex-logos') || 'null'); if (g && g.datos && a.cg && g.datos[a.cg]) out.push(g.datos[a.cg]); } catch (_) {}
+  if (!esForex() && a.id) out.push('https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/' + String(a.id).toLowerCase() + '.png');
+  return out;
+}
+async function _cargarLogoActivo() { for (const u of _logosActivoURLs()) { const im = await cargarImgCORS(u); if (im && im.width) return im; } return null; }
 async function exportar() {
   if (!S.chart || !S.serie) return;
   let shot; try { shot = S.chart.takeScreenshot(); } catch (_) { return; }
