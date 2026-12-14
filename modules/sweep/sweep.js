@@ -188,7 +188,7 @@ function estilos() {
   .sw-tfi{height:30px;border-radius:7px;border:1px solid #232c38;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
   .sw-tfi:hover{border-color:#3a4654;color:#eaf0f6}
   .sw-tfi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
-  .sw-showme{margin:0 14px 12px;height:36px;border-radius:9px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+  .sw-showme{margin:12px 14px 12px;height:36px;border-radius:9px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
   .sw-showme:hover{filter:brightness(1.07)}
   .sw-modal{position:fixed;inset:0;z-index:4300;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
   .sw-modal-box{width:min(560px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
@@ -233,7 +233,7 @@ export async function abrirSweep() {
       <div class="sw-spacer"></div>
       <div class="sw-cd" id="sw-cd" title="Next candle"><span class="sw-cd-ring" id="sw-cd-ring"></span><b id="sw-cd-v">--:--</b></div>
       <button class="sw-ico" id="sw-add" title="Add high/low level (click above = red, below = green)">${IC_ADD}</button>
-      <button class="sw-share" id="sw-share" title="Share signal" disabled>Share signal</button>
+      <button class="sw-share" id="sw-share" title="Share signal" disabled>Signal</button>
       <button class="sw-ico" id="sw-fvg" title="Mark FVG (imbalances)">${IC_FVG}</button>
       <div class="sw-sd" id="sw-sd"><button id="sw-sd-s" title="Project 1 trade per FVG">Single</button><button id="sw-sd-d" title="Project 2 trades per FVG">Double</button></div>
       <button class="sw-ico" id="sw-pos" title="Long/short position (tap to cycle)">${IC_POS}</button>
@@ -696,21 +696,27 @@ async function cargar(soft) {
       return;
     }
     clearTimeout(S._retry); S._noDataN = 0;
-    // Parpadeo de la vela viva (1m): el refresco REST de 20s va ATRASADO respecto al WebSocket; si se pinta
-    // tal cual, la vela en formación "revierte" (cambia de color, se quita y vuelve). Solución: en un refresco
-    // soft con stream activo, conservar la vela viva del WebSocket (más actual) en lugar de la del REST.
     const streamed = !esForex() && !!BINANCE_IV[S.tf];
-    if (soft && streamed && S._ws && S.velas && S.velas.length) {
-      const wsLast = S.velas[S.velas.length - 1];
-      if (velas.length && wsLast) {
-        const rLast = velas[velas.length - 1];
-        if (rLast.time === wsLast.time) velas[velas.length - 1] = wsLast;          // el REST llegó atrasado: manda la vela viva
-        else if (wsLast.time > rLast.time) velas.push(wsLast);                      // el WS ya abrió una vela que el REST no trae aún
+    // FORMACIÓN FLUIDA (como Footprint): si el WebSocket lleva la vela viva y SIGUE VIVO y al día, NO se
+    // repinta toda la serie cada 20s. Ese setData periódico era lo que hacía que la vela "se quitara y
+    // volviera" (parpadeo/mala formación). El stream ya actualiza la vela; aquí solo refrescamos precio.
+    const wsVivo = streamed && S._ws && S._wsTickAt && (Date.now() - S._wsTickAt < 15000);
+    if (soft && wsVivo && S.velas && S.velas.length) {
+      const wsLastT = S.velas[S.velas.length - 1].time;
+      const restLastT = velas.length ? velas[velas.length - 1].time : 0;
+      if (restLastT <= wsLastT) {   // el stream está al día: no se repinta (sin salto)
+        S._fetchAt = Date.now(); pintarPrecio();
+        try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {}
+        if (sp) sp.style.display = 'none';
+        return;
       }
+      const wsLast = S.velas[S.velas.length - 1], rLast = velas[velas.length - 1];   // el WS se quedó corto: reconcilia conservando la vela viva
+      if (rLast.time === wsLast.time) velas[velas.length - 1] = wsLast;
     }
-    S.velas = velas; S._fetchAt = Date.now();
-    aplicarPrecision(velas);
-    S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+    const limpias = saneaVelas(velas);   // estrictamente ascendente y sin duplicados: evita velas pisadas/mal dibujadas
+    S.velas = limpias; S._fetchAt = Date.now();
+    aplicarPrecision(limpias);
+    S.serie.setData(limpias.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     if (!S._vistaSet) {   // solo la PRIMERA carga de esta moneda+TF
       vistaDefecto();
       try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {}   // reactiva la autoescala (equivale al doble clic en el eje): evita la gráfica en blanco al cambiar de moneda/TF
@@ -728,11 +734,19 @@ async function cargar(soft) {
   }
 }
 function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
+/* Deja las velas ESTRICTAMENTE ascendentes por tiempo y SIN duplicados (gana la última). lightweight-charts
+   exige esto; un tiempo repetido o desordenado pinta velas pisadas/torcidas ("mala formación"). No cambia OHLC. */
+function saneaVelas(v) {
+  if (!Array.isArray(v) || !v.length) return v || [];
+  const m = new Map();
+  for (const c of v) { if (!c || c.time == null || !(c.close > 0)) continue; m.set(c.time, c); }
+  return Array.from(m.values()).sort((a, b) => a.time - b.time);
+}
 
 /* ── Stream de velas EN VIVO (formación en tiempo real, como Footprint). Solo cripto y solo en TF nativa
    de Binance (las agregadas 2m/10m/45m/3h y el EUR forex se quedan con el refresco de 20s). ── */
 const BINANCE_IV = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h' };
-function cerrarStream() { try { if (S._ws) S._ws.cerrar(); } catch (_) {} S._ws = null; S._wsKey = ''; }
+function cerrarStream() { try { if (S._ws) S._ws.cerrar(); } catch (_) {} S._ws = null; S._wsKey = ''; S._wsTickAt = 0; }
 function sincronizarStream() {
   const iv = BINANCE_IV[S.tf], cripto = !esForex();
   const key = (cripto && iv) ? (S.activo.s + '|' + iv) : '';
@@ -742,6 +756,7 @@ function sincronizarStream() {
   try {
     S._ws = streamVelas(S.activo.s, iv, (k) => {
       if (!S.serie || S._wsKey !== key) return;  // cambió de sección/moneda/TF: ignora ticks viejos
+      S._wsTickAt = Date.now();                   // marca que el stream está VIVO (para no repintar en el refresco de 20s)
       const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
       if (!(c.close > 0)) return;
       const v = S.velas, last = v[v.length - 1];
