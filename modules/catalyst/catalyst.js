@@ -794,13 +794,20 @@ async function cargar(soft) {
     const velas = (rv && rv.velas) || [];
     S._dataState = !velas.length ? 'nodata' : (rv && rv.stale ? 'stale' : 'live');
     if (!velas.length) {
-      // SIN dato real: NO se inventan velas. Se conserva lo ultimo real (si lo hay) y se dice la verdad.
+      // SIN dato real: NO se inventan velas. PERO el analista SIEMPRE se pinta (no se queda en blanco) y,
+      // si aún no hay nada, se REINTENTA solo hasta que llegue el dato real. Antes el sintético tapaba el
+      // primer hueco; al quitarlo, sin este reintento el analista no aparecía hasta tocar una estrategia.
       pintarFuente();
       const sp2 = $('cat-spin');
-      if (!S.velas.length) { if (sp2) { sp2.textContent = S.lang === 'es' ? 'Datos de mercado no disponibles ahora mismo' : 'Market data unavailable right now'; sp2.style.display = 'grid'; } }
-      else if (sp2 && !soft) sp2.style.display = 'none';
+      if (!S.velas.length) {
+        S._noDataN = (S._noDataN || 0) + 1;
+        if (sp2) { sp2.textContent = S._noDataN >= 4 ? (S.lang === 'es' ? 'Datos de mercado no disponibles ahora mismo' : 'Market data unavailable right now') : (S.lang === 'es' ? 'Cargando datos de mercado…' : 'Loading market data…'); sp2.style.display = 'grid'; }
+        if (!soft) { clearTimeout(S._retry); S._retry = setTimeout(() => { if (!S.velas.length) cargar(); }, 2500); }
+      } else if (sp2 && !soft) sp2.style.display = 'none';
+      try { pintarAnalista(); } catch (_) {}
       return;
     }
+    clearTimeout(S._retry); S._noDataN = 0;
     const spL = $('cat-spin'); if (spL && spL.textContent !== 'Loading…') spL.textContent = 'Loading…';
     S.velas = velas; S._pxAnim = null; S._fetchAt = Date.now();   // corta cualquier animación del activo anterior (si no, arrastra la última vela al precio viejo = mechazo falso)
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
