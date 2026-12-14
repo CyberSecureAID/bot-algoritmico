@@ -15,6 +15,7 @@ import { abrirSelectorPares, pintarLogoPar } from '../../assets/js/niveles/selec
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=23';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
+import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -39,7 +40,8 @@ const S = {
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
   lang: 'es', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
   nivOver: {}, custom: [], addMode: 0, _lvlHit: [], _drag: null,   // niveles editables: overrides de los detectados, zonas propias, modo "añadir", rects para arrastrar
-  showFvg: 0, posTool: [], posMode: 0   // FVG; herramientas de posición colocadas y modo "colocar"
+  showFvg: 0, posTool: [], posMode: 0,   // FVG; herramientas de posición colocadas y modo "colocar"
+  _ws: null, _wsKey: ''   // stream de velas en vivo (solo cripto en TF nativa de Binance)
 };
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
@@ -238,6 +240,7 @@ export async function abrirSweep() {
 }
 
 function cerrar() {
+  cerrarStream();
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
@@ -405,6 +408,7 @@ async function cargar(soft) {
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     if (!S._vistaSet) { vistaDefecto(); S._vistaSet = true; }   // solo la PRIMERA carga de esta moneda+TF: el refresco no reacomoda la gráfica (el usuario la deja donde quiera)
     pintarPrecio();
+    sincronizarStream();   // conecta (o cierra) el stream en vivo según la moneda y la TF
     if (sp) sp.style.display = 'none';
     if (!S._timer) S._timer = setInterval(() => cargar(true), 20000);
   } catch (_) {
@@ -413,6 +417,30 @@ async function cargar(soft) {
   }
 }
 function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
+
+/* ── Stream de velas EN VIVO (formación en tiempo real, como Footprint). Solo cripto y solo en TF nativa
+   de Binance (las agregadas 2m/10m/45m/3h y el EUR forex se quedan con el refresco de 20s). ── */
+const BINANCE_IV = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h' };
+function cerrarStream() { try { if (S._ws) S._ws.cerrar(); } catch (_) {} S._ws = null; S._wsKey = ''; }
+function sincronizarStream() {
+  const iv = BINANCE_IV[S.tf], cripto = !esForex();
+  const key = (cripto && iv) ? (S.activo.s + '|' + iv) : '';
+  if (!key) { cerrarStream(); return; }        // forex o TF agregada: sin stream
+  if (S._wsKey === key && S._ws) return;        // ya conectado a lo mismo
+  cerrarStream(); S._wsKey = key;
+  try {
+    S._ws = streamVelas(S.activo.s, iv, (k) => {
+      if (!S.serie || S._wsKey !== key) return;  // cambió de sección/moneda/TF: ignora ticks viejos
+      const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
+      if (!(c.close > 0)) return;
+      const v = S.velas, last = v[v.length - 1];
+      if (last && c.time === last.time) v[v.length - 1] = c;              // misma vela: se forma en vivo
+      else if (!last || c.time > last.time) { v.push(c); if (v.length > 1500) v.shift(); }   // vela nueva
+      try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+      pintarPrecio();
+    });
+  } catch (_) { S._ws = null; S._wsKey = ''; }
+}
 const HRS_TF = { '1m': 1 / 60, '2m': 1 / 30, '3m': 0.05, '5m': 1 / 12, '10m': 1 / 6, '15m': 0.25, '30m': 0.5, '45m': 0.75, '1h': 1, '2h': 2, '3h': 3, '4h': 4 };
 function pintarPrecio() {
   const v = S.velas; if (!v || !v.length) return;
@@ -443,7 +471,7 @@ function elegir(par) {
   if (!par) return;
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '' };
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
-  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.custom = []; S.posTool = [];   // nueva moneda: recoloca vista y limpia niveles editables y posiciones
+  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.custom = []; S.posTool = []; cerrarStream();   // nueva moneda: recoloca vista, limpia niveles/posiciones y corta el stream viejo
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
@@ -461,7 +489,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; S.custom = []; S.posTool = []; pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; S.custom = []; S.posTool = []; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
