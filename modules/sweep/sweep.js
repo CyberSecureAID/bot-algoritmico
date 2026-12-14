@@ -12,7 +12,7 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=26';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=27';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
@@ -219,6 +219,7 @@ const IC_ADD = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stro
 const IC_FVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="15" width="8" height="5" rx="1"/><path d="M7 9v6M17 9v6" opacity=".5"/></svg>';
 const IC_POS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" stroke="#2ee86a"/><path d="M4 12h16"/><path d="M4 17h16" stroke="#ff5b6e"/></svg>';
 const IC_HELP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.2-2.6 3.9"/><path d="M12 17.3h.01"/></svg>';
+const IC_CLOCK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>';
 
 /* ═══════════════ apertura ═══════════════ */
 export async function abrirSweep() {
@@ -242,6 +243,7 @@ export async function abrirSweep() {
       <div class="sw-sd" id="sw-sd"><button id="sw-sd-s" title="Project 1 trade per FVG">Single</button><button id="sw-sd-d" title="Project 2 trades per FVG">Double</button></div>
       <button class="sw-ico" id="sw-pos" title="Long/short position (tap to cycle)">${IC_POS}</button>
       <button class="sw-ico ob-indbtn" id="sw-ind" data-ind title="Indicators">I</button>
+      <button class="sw-ico" id="sw-clkbtn" title="Sessions & confirmations">${IC_CLOCK}</button>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="sw-ico" id="sw-exp" title="Export image">${IC_EXP}</button>
     </div>
@@ -288,7 +290,8 @@ export async function abrirSweep() {
   // Selector de CRIPTOS: el desplegable compartido (solo cripto). Re-tocar lo cierra.
   $('sw-cripto').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('sw-cripto'), { actual: (S.slotCri && S.slotCri.id) || null, soloCripto: true, alSeleccionar: (id, par) => elegir(par) }); };
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
-  $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); if (S.anOpen) renderAnalista({ typ: true }); };   // al abrir, el analista "escribe" la lectura
+  $('sw-an').onclick = () => { S.anOpen = true; renderSide(); renderAnalista({ typ: true }); };   // analista: muestra SIEMPRE el analista (el relojito tiene su propio botón)
+  { const cb = $('sw-clkbtn'); if (cb) cb.onclick = () => { S.anOpen = false; renderSide(); }; }   // relojito: panel de relojes + confirmaciones, independiente del analista
   { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); }; }
   function herrBtn(h) { const tl = S.barra && S.barra._tools; return tl ? tl.querySelector('[data-h="' + h + '"]') : null; }
   function refrescarModos() {
@@ -578,7 +581,8 @@ function mostrarEntrada() {
   if (!pool.length) pool = cand.slice();   // si TODOS son finos, no dejamos al usuario sin entrada
   pool.sort((a, b) => (b.size - b.dist * 0.2) - (a.size - a.dist * 0.2));   // el grosor manda; la distancia penaliza poco
   const best = pool[0];
-  const d = Math.max(best.size, vr * 0.07), barMs = _barMs(), t0 = best.z.time * 1000;
+  const d = Math.max(best.size, vr * 0.07), barMs = _barMs();
+  const t0 = (v[v.length - 1].time * 1000) - barMs * 18;   // ancla la posición en la zona RECIENTE/visible (no pegada a la izquierda)
   const posSM = _mkPos(best.tipo, best.entry, d, t0, barMs, 16); posSM._showMe = true;   // la flecha SIGUE a esta posición si la arrastras
   NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(posSM); try { guardarDib(); } catch (_) {}
   S.modoPos = 'single'; refreshSD(); refreshToolVis();
@@ -599,10 +603,11 @@ function dibujarFlechaEntrada(g, W, H) {
   if (cx == null || cy == null) return;
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const DUR = { in: 520, hold: 2600, out: 420, gap: 1100 }, ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
-  let A = S._smAnim; if (!A) A = S._smAnim = { fase: 'in', t0: now };
+  let A = S._smAnim; if (!A) A = S._smAnim = { fase: 'in', t0: now, veces: 0 };
   let el = now - A.t0, guard = 0;
-  // Bucle PERSISTENTE (in -> hold -> out -> gap -> in ...): apunta una y otra vez y nunca se quita sola.
-  while (el >= DUR[A.fase] && guard++ < 12) { el -= DUR[A.fase]; if (A.fase === 'in') A.fase = 'hold'; else if (A.fase === 'hold') A.fase = 'out'; else if (A.fase === 'out') A.fase = 'gap'; else A.fase = 'in'; A.t0 = now - el; }
+  // Apunta 10 veces (10 "toques") al lugar de entrada y se quita. Se reactiva al volver a tocar "Muéstrame".
+  while (A.fase !== 'done' && el >= DUR[A.fase] && guard++ < 12) { el -= DUR[A.fase]; if (A.fase === 'in') A.fase = 'hold'; else if (A.fase === 'hold') A.fase = 'out'; else if (A.fase === 'out') { A.veces++; A.fase = A.veces >= 10 ? 'done' : 'gap'; } else A.fase = 'in'; A.t0 = now - el; }
+  if (A.fase === 'done') { S.showMe = null; S._smAnim = null; return; }   // 10 toques dados: la flecha descansa (el usuario la reactiva con Muéstrame)
   if (A.fase === 'gap') return;
   const fromRight = cx < W * 0.6;
   const s0 = { x: Math.max(16, Math.min(W - 16, cx + (fromRight ? 155 : -155))), y: Math.max(14, cy - 118) };
@@ -894,8 +899,10 @@ function menuTfs(ancla) {
 
 /* ═══════════════ panel derecho (estrategia ↔ analista) ═══════════════ */
 function renderSide() {
-  const sv = $('sw-strat-view'), av = $('sw-an-view'), btn = $('sw-an');
-  if (sv) sv.hidden = S.anOpen; if (av) av.hidden = !S.anOpen; if (btn) btn.classList.toggle('on', S.anOpen);
+  const sv = $('sw-strat-view'), av = $('sw-an-view'), btn = $('sw-an'), cb = $('sw-clkbtn');
+  if (sv) sv.hidden = S.anOpen; if (av) av.hidden = !S.anOpen;
+  if (btn) btn.classList.toggle('on', S.anOpen);
+  if (cb) cb.classList.toggle('on', !S.anOpen);   // relojito activo cuando se ven los relojes/confirmaciones
   if (!S.anOpen) dibujarRelojes();
 }
 export function marcarConfirmacion(clave, ok) { const li = document.querySelector(`#sw-conf li[data-k="${clave}"]`); if (li) li.classList.toggle('sw-ok', !!ok); }

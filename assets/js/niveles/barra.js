@@ -62,6 +62,13 @@ function cercaDeDibujo(x, y) {
       if (Math.hypot(pts[k].x - x, pts[k].y - y) < 14) return true;
       if (k > 0 && distSeg(x, y, pts[k - 1].x, pts[k - 1].y, pts[k].x, pts[k].y) < 9) return true;
     }
+    // Posición desplegada: TODA su caja (zona verde de TP + zona roja de SL) captura, para que el cursor se
+    // vuelva manito en cuanto entra al rango, SIN tener que clicar primero la línea central. Usa su geometría
+    // real (_pos: x, ancho, y de target/entry/stop), que incluye el stop (las pts solo llegan al target).
+    if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && !d.oculto && d._pos) {
+      const P = d._pos, yt = Math.min(P.yt, P.ye, P.ys) - 8, yb = Math.max(P.yt, P.ye, P.ys) + 8;
+      if (x >= P.x - 8 && x <= P.x + P.w + 8 && y >= yt && y <= yb) return true;
+    }
     if (d.tipo === 'rect' || d.tipo === 'poslarga' || d.tipo === 'poscorta' || d.tipo === 'fib') {
       if (pts.length >= 2) {
         const x0 = Math.min(pts[0].x, pts[1].x), x1 = Math.max(pts[0].x, pts[1].x);
