@@ -952,6 +952,9 @@ function estilos(){
   .ob-mx:hover{color:#fff;border-color:#FF4D6E}
   .ob-mx.on{color:#05070a;background:#E8B84B;border-color:#E8B84B}
   .ob-mx.on:hover{color:#05070a;border-color:#f4d089}
+  .ob-mwal{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:7px;border:1px solid #243a30;background:#0d1612;color:#2BF59E;font:700 13px 'IBM Plex Mono',monospace;white-space:nowrap;flex:0 0 auto}
+  .ob-mwal svg{width:14px;height:14px;opacity:.85;flex:0 0 auto}
+  .ob-mwal b{font-weight:700}
   .ob-mbrand{width:62px;height:17px;margin-left:10px;background:center/contain no-repeat;opacity:.92;flex:0 0 auto}
   .ob-mbody{flex:1 1 auto;display:flex;min-height:0}
   .ob-mchart{position:relative;flex:1 1 auto;min-width:0;cursor:crosshair}
@@ -974,7 +977,7 @@ function estilos(){
   .ob-sub{color:#7d8794;font-size:11px;letter-spacing:.13em;text-transform:uppercase;margin:12px 0 6px}
   .ob-sig{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #141b22;font-size:13px}
   .ob-sig b{font-family:'IBM Plex Mono',monospace;font-weight:600}
-  @media(max-width:760px){.ob-mside{display:none}}`;
+  @media(max-width:760px){.ob-mside{display:none}}@media(max-width:620px){.ob-mwal{display:none}}`;
   document.head.appendChild(s);
 }
 
@@ -1329,6 +1332,21 @@ function seleccionarMoneda(id){ const p=SP.find(x=>x.id===id); if(!p)return;
   const pr=document.getElementById('ob-mpr'); if(pr)pr.textContent='$—';
   mSR=[]; cargarChart();   // misma dinamica: velas en vivo + zonas Order Block Liquidity + lectura
 }
+/* Total de la wallet en el header del modal, junto al boton Indicators. Reusa la
+   cuenta conectada (mismo patron que orden.js) y saldoTotalUSD de Wallet Shield
+   (on-chain BSC + precios DeFiLlama, no geobloqueado). Si no hay wallet, se oculta. */
+async function obWalletTotal(){
+  const box=document.getElementById('ob-mwal'), v=document.getElementById('ob-mwalv'); if(!box||!v)return;
+  let cuenta=null;
+  try{ const w=await import(new URL('../../assets/js/wallet.js?v=125', import.meta.url).href); cuenta=(w.cuentaActual&&w.cuentaActual())||null; }catch(_){}
+  if(!cuenta&&window.ethereum){ try{ const cs=await window.ethereum.request({method:'eth_accounts'}); if(cs&&cs.length)cuenta=cs[0]; }catch(_){} }
+  if(!cuenta){ box.style.display='none'; return; }
+  box.style.display=''; v.textContent='…';
+  try{ const d=await import(new URL('../shield/shield-datos.js', import.meta.url).href);
+       const t=await d.saldoTotalUSD(cuenta);
+       if(t&&t!=='...'&&t!=='…'&&document.getElementById('ob-mwrap')) v.textContent=t; else box.style.display='none';
+  }catch(_){ box.style.display='none'; }
+}
 async function abrirDetalle(c){
   if(document.getElementById('ob-mwrap'))return;
   if(RAF){ cancelAnimationFrame(RAF); RAF=0; }   // congela el radar detrás del modal: toda la CPU va al gráfico (fluido, sin lag)
@@ -1348,6 +1366,7 @@ async function abrirDetalle(c){
       <div class="ob-tfwrap"><button class="ob-chip" id="ob-tfchip"></button><div class="ob-tfmenu" id="ob-tfmenu"></div></div>
       <div class="ob-mbrand" style="background-image:url('${BRAND_URL}')" title="DecFreedom"></div>
       <div class="ob-msp"></div>
+      <span class="ob-mwal" id="ob-mwal" title="Your wallet total" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 12h.01"/></svg><b id="ob-mwalv">…</b></span>
       <button class="ob-mx ob-indbtn" id="ob-mind" data-ind title="Indicators">I</button>
       <button class="ob-mx" id="ob-mvpb" title="Volume profile">${IC.vp}</button>
       <button class="ob-mx" id="ob-mexp" title="Export image">${IC.exp}</button>
@@ -1374,6 +1393,8 @@ async function abrirDetalle(c){
   // logo de la moneda en el header: cg/ico del catalogo y, si no, el logo de respaldo de
   // terminal (el mismo que muestran las tarjetas para monedas sin logo propio)
   { const lg=document.getElementById('ob-mlg'), pp=SP.find(p=>p.id===c.sym); if(lg){ lg.dataset.cg=(pp&&pp.cg)||''; lg.dataset.ico=(pp&&pp.ico)||''; lg.dataset.fb=domLogo(c.sym)||''; } ponerLogosOB(); }
+  // total de la wallet junto a Indicators (on-chain, se oculta si no hay wallet)
+  try{ obWalletTotal(); }catch(_){}
   // selector de moneda (estilo Liquidity Pools): abre el menu agrupado con buscador
   document.getElementById('ob-msel').onclick=(e)=>{ e.stopPropagation(); menuMonedas(); };
   document.getElementById('ob-mpc').textContent=(c.disp>=0?'+':'')+(c.disp||0).toFixed(2)+'%';
