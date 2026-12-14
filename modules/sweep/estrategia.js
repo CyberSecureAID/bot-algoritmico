@@ -12,7 +12,7 @@
  *   (Barrido + FVG + posición en las fases 2 y 3; el estado ya detecta barrido y rechazo.)
  */
 
-let API = null, _at = -1, ST = null, _rango = null;
+let API = null, _at = -1, ST = null;
 
 export function iniciar(api) {
   API = api;
@@ -23,42 +23,27 @@ function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.
 function dec(p) { const a = Math.abs(p); return a >= 100 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 5 : 6; }
 function fmt(p) { return p.toLocaleString('en-US', { minimumFractionDigits: dec(p), maximumFractionDigits: dec(p) }); }
 
-/* ── evaluar: detecta el rango (máx/mín reales) + aplica overrides + niveles propios + barrido/rechazo ── */
+/* ── evaluar: marca el máximo y el mínimo REALES del tramo visible (la etiqueta se posa en el extremo de
+   verdad, recalculado y estable) + barrido/rechazo contra el extremo PREVIO + override por arrastre. ── */
 function evaluar(S) {
   const v = S.velas; if (!v || v.length < 20) return null;
   const n = v.length, tf = S.tf;
   const esFase1 = ['4h', '3h', '2h', '1h'].indexOf(tf) >= 0;
-  const key = (S.activo.id || '') + '|' + tf;
-  // Detección del rango (la MISMA de siempre): extremos de una ventana de formación, excluyendo las últimas vivas.
-  if (!_rango || _rango.key !== key) {
-    const LIVE = 10, LB = Math.min(n - LIVE, 60);
-    _rango = null;
-    if (LB >= 8) {
-      const ini = n - LIVE - LB, fin = n - LIVE;
-      let hi = -Infinity, lo = Infinity, iHi = -1, iLo = -1;
-      for (let i = ini; i < fin; i++) { if (v[i].high > hi) { hi = v[i].high; iHi = i; } if (v[i].low < lo) { lo = v[i].low; iLo = i; } }
-      if (iHi >= 0 && iLo >= 0) _rango = { key, hi, lo, hiTime: v[iHi].time, loTime: v[iLo].time };
-    }
-  }
-  const base = (_rango && _rango.key === key) ? _rango : null;
-  // Override del usuario (arrastre): si movió la etiqueta, mandan sus valores.
-  const ov = S.nivOver || {};
-  const hi = ov.hi ? ov.hi.price : (base ? base.hi : null);
-  const lo = ov.lo ? ov.lo.price : (base ? base.lo : null);
-  const hiTime = ov.hi ? ov.hi.time : (base ? base.hiTime : null);
-  const loTime = ov.lo ? ov.lo.time : (base ? base.loTime : null);
-  // Niveles EFECTIVOS: el rango (si hay) + los que el usuario añadió. El barrido/rechazo reacciona a TODOS.
-  const maxs = [], mins = [];
-  if (hi != null) maxs.push({ kind: 'hi', price: hi, time: hiTime });
-  if (lo != null) mins.push({ kind: 'lo', price: lo, time: loTime });
-  (S.custom || []).forEach((c, i) => { (c.side === 'max' ? maxs : mins).push({ kind: 'c' + i, price: c.price, time: c.time, custom: true }); });
+  const lb = Math.min(n, 80), ini = n - lb;
+  // extremos REALES del tramo -> las etiquetas van sobre el máx/mín que de verdad se ve
+  let hiB = -Infinity, loB = Infinity, iHi = ini, iLo = ini;
+  for (let i = ini; i < n; i++) { if (v[i].high > hiB) { hiB = v[i].high; iHi = i; } if (v[i].low < loB) { loB = v[i].low; iLo = i; } }
+  // extremos PREVIOS (excluyendo las últimas 3 velas) -> referencia para detectar un barrido con rechazo
+  const finP = Math.max(ini + 1, n - 3);
+  let hiOld = -Infinity, loOld = Infinity;
+  for (let i = ini; i < finP; i++) { if (v[i].high > hiOld) hiOld = v[i].high; if (v[i].low < loOld) loOld = v[i].low; }
+  const ov = S.nivOver || {};   // override del usuario (si arrastró la etiqueta)
+  const hi = ov.hi ? ov.hi.price : hiB, lo = ov.lo ? ov.lo.price : loB;
+  const hiTime = ov.hi ? ov.hi.time : v[iHi].time, loTime = ov.lo ? ov.lo.time : v[iLo].time;
   const last = v[n - 1];
-  let sweepHi = false, sweepLo = false, rechazoHi = false, rechazoLo = false;
-  const desde = Math.max(0, n - 15);
-  for (const L of maxs) { let tocó = false; for (let i = desde; i < n; i++) if (v[i].high > L.price) tocó = true; if (tocó) { sweepHi = true; if (last.close < L.price) rechazoHi = true; } }
-  for (const L of mins) { let tocó = false; for (let i = desde; i < n; i++) if (v[i].low < L.price) tocó = true; if (tocó) { sweepLo = true; if (last.close > L.price) rechazoLo = true; } }
-  const hayRango = hi != null && lo != null;
-  return { esFase1, hayRango, hi, lo, hiTime, loTime, maxs, mins, sweepHi, sweepLo, rechazoHi, rechazoLo, lado: rechazoHi ? 'short' : rechazoLo ? 'long' : null };
+  const sweepHi = (hiB > hiOld) && (last.close < hiOld);   // una vela reciente superó el máximo previo y cerró de vuelta dentro
+  const sweepLo = (loB < loOld) && (last.close > loOld);
+  return { esFase1, hayRango: true, hi, lo, hiTime, loTime, sweepHi, sweepLo, rechazoHi: sweepHi, rechazoLo: sweepLo, lado: sweepHi ? 'short' : sweepLo ? 'long' : null };
 }
 
 function confirmaciones(st) {
@@ -188,13 +173,13 @@ function banda(g, W, H, S, z, bull) {
   // relleno con degradado vertical
   let grad; try { grad = g.createLinearGradient(0, y, 0, y + h); grad.addColorStop(0, `rgba(${rgb},.06)`); grad.addColorStop(.5, `rgba(${rgb},.28)`); grad.addColorStop(1, `rgba(${rgb},.06)`); } catch (_) { grad = `rgba(${rgb},.2)`; }
   g.fillStyle = grad; g.fillRect(start, y, fin - start, h);
-  // ILUMINACIÓN visible como Reaction Zones: bordes de neón (shadowBlur sobre líneas finas sí se ve; bajo el relleno no)
-  g.shadowColor = `rgba(${rgb},.95)`; g.shadowBlur = 14;
-  g.strokeStyle = `rgba(${rgb},.9)`; g.lineWidth = 1.6;
+  // Resplandor SUTIL y fluido reciclado de Reaction Zones (latido lento), nada de neón agresivo.
+  const pulso = 0.5 + 0.5 * Math.sin(Date.now() / 420);
+  g.shadowColor = `rgba(${rgb},${(0.28 + 0.22 * pulso).toFixed(3)})`; g.shadowBlur = 4 + 5 * pulso;
+  g.strokeStyle = `rgba(${rgb},${(0.4 + 0.22 * pulso).toFixed(3)})`; g.lineWidth = 1;
   g.beginPath(); g.moveTo(start, y); g.lineTo(fin, y); g.moveTo(start, y + h); g.lineTo(fin, y + h); g.stroke();
-  g.stroke();   // segundo pase: intensifica el resplandor
   g.shadowBlur = 0;
-  g.fillStyle = `rgba(${rgb},1)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = `rgba(${rgb},.9)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText('FVG', start + 4, y + h / 2);
   g.textBaseline = 'alphabetic'; g.restore();
 }

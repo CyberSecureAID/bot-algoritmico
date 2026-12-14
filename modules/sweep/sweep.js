@@ -222,8 +222,8 @@ export async function abrirSweep() {
   $('sw-coin').onclick = (e) => { e.stopPropagation(); if (!esForex()) elegir(S.slotDiv); };   // el euro es un toggle: tocarlo lo marca y lo muestra, sin selector
   $('sw-cripto').onclick = (e) => { e.stopPropagation(); abrirSelectorPares($('sw-cripto'), { actual: (S.slotCri && S.slotCri.id) || null, soloCripto: true, alSeleccionar: (id, par) => elegir(par) }); };
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
-  $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); };
-  { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista(); }; }
+  $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); if (S.anOpen) renderAnalista({ typ: true }); };   // al abrir, el analista "escribe" la lectura
+  { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); }; }
   function herrBtn(h) { const tl = S.barra && S.barra._tools; return tl ? tl.querySelector('[data-h="' + h + '"]') : null; }
   function refrescarModos() {
     const ab = $('sw-add'), pb = $('sw-pos'), c = $('sw-cv');
@@ -251,7 +251,7 @@ export async function abrirSweep() {
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
-  try { const est = await import('./estrategia.js?v=6'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=7'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -260,6 +260,7 @@ function cerrar() {
   cerrarStream();
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
+  try { clearInterval(S._anTyp); } catch (_) {} S._anTyp = null;
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
   try { if (S._capa) { try { S._capaEst = S._capa.estado && S._capa.estado(); } catch (_) {} S._capa.destruir && S._capa.destruir(); } } catch (_) {} S._capa = null;
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // suelta la herramienta: al reentrar no sigue colocando posiciones
@@ -366,17 +367,25 @@ let _dibEstrategia = null;
 function registrarEstrategia(fn) { _dibEstrategia = fn; }
 function analista(data) { if (data && (data.es || data.en)) S._anData = data; renderAnalista(); }
 function _esc(s) { return String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
-function renderAnalista() {
+function _pasosHtml(r) { let h = ''; if (r.steps && r.steps.length) h += '<ol class="sw-an-steps">' + r.steps.map((s) => '<li>' + _esc(s) + '</li>').join('') + '</ol>'; if (r.risk) h += '<p class="sw-an-risk">' + _esc(r.risk) + '</p>'; return h; }
+function _escribirAnalista(t, r) {   // efecto de escritura: el analista "redacta" la lectura (no un bloque fijo)
+  try { clearInterval(S._anTyp); } catch (_) {}
+  const lead = r.lead || ''; t.innerHTML = '<p class="sw-an-lead"></p>'; const p = t.querySelector('.sw-an-lead'); let i = 0;
+  S._anTyp = setInterval(() => {
+    i += 2; if (p) p.textContent = lead.slice(0, i);
+    if (i >= lead.length) { try { clearInterval(S._anTyp); } catch (_) {} if (p) p.textContent = lead; t.insertAdjacentHTML('beforeend', _pasosHtml(r)); }
+  }, 16);
+}
+function renderAnalista(opts) {
   const L = (S.lang === 'en') ? 'en' : 'es', d = S._anData;
   const v = $('sw-an-verdict'), t = $('sw-an-text');
   if (d && d[L]) {
     const r = d[L];
+    const cambio = S._anV !== (L + '|' + (r.v || '')); S._anV = L + '|' + (r.v || '');   // escribe solo al abrir o al cambiar de estado/idioma, no en cada refresco
     if (v) v.textContent = r.v || '';
     if (t) {
-      let html = r.lead ? '<p class="sw-an-lead">' + _esc(r.lead) + '</p>' : '';
-      if (r.steps && r.steps.length) html += '<ol class="sw-an-steps">' + r.steps.map((s) => '<li>' + _esc(s) + '</li>').join('') + '</ol>';
-      if (r.risk) html += '<p class="sw-an-risk">' + _esc(r.risk) + '</p>';
-      t.innerHTML = html || _esc(r.t || '');
+      if ((opts && opts.typ) || cambio) _escribirAnalista(t, r);
+      else t.innerHTML = (r.lead ? '<p class="sw-an-lead">' + _esc(r.lead) + '</p>' : '') + _pasosHtml(r);
     }
   }
   const sub = $('sw-an-sub'); if (sub) sub.textContent = (L === 'en') ? 'Support only · not financial advice' : 'Solo apoyo · no es asesoría financiera';
@@ -436,7 +445,12 @@ async function cargar(soft) {
     S.velas = velas; S._fetchAt = Date.now();
     aplicarPrecision(velas);
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
-    if (!S._vistaSet) { vistaDefecto(); S._vistaSet = true; }   // solo la PRIMERA carga de esta moneda+TF: el refresco no reacomoda la gráfica (el usuario la deja donde quiera)
+    if (!S._vistaSet) {   // solo la PRIMERA carga de esta moneda+TF
+      vistaDefecto();
+      try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {}   // reactiva la autoescala (equivale al doble clic en el eje): evita la gráfica en blanco al cambiar de moneda/TF
+      try { S.chart.timeScale().scrollToRealTime(); } catch (_) {}
+      S._vistaSet = true;
+    }
     pintarPrecio();
     try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {}   // recalcula indicadores con las velas nuevas
     sincronizarStream();   // conecta (o cierra) el stream en vivo según la moneda y la TF
