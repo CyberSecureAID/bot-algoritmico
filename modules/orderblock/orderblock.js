@@ -130,7 +130,14 @@ function buildCards(){
   const prev=new Set(tarjetasVisibles().map(c=>c.sym));   // quiénes se ven AHORA (antes de rebarajar)
   const named=COINS.filter(c=>c.sym);
   const pr=(arr,asc)=>arr.sort((a,b)=>((b.major?1:0)-(a.major?1:0))||(asc?a.disp-b.disp:b.disp-a.disp));
-  const g=pr(named.filter(c=>c.disp>0),false), r=pr(named.filter(c=>c.disp<0),true);
+  // Reparto SIMÉTRICO: el universo líquido se parte por la MITAD según fuerza del día. La mitad más
+  // fuerte va ARRIBA (verde) y la más débil ABAJO (rojo), así ambos lados tienen la misma cantidad de
+  // tarjetas (antes abajo quedaba casi vacío en un día alcista). No se inventan monedas: es el mismo
+  // universo de siempre (solo monedas con liquidez).
+  const cap=COLN.reduce((s,n)=>s+n,0);
+  const ord=named.slice().sort((a,b)=>b.disp-a.disp);
+  const mitad=Math.ceil(ord.length/2);
+  const g=pr(ord.slice(0,mitad),false).slice(0,cap), r=pr(ord.slice(mitad),true).slice(0,cap);
   const take=arr=>{ let i=0; return COLN.map(n=>{ const s=arr.slice(i,i+n); i+=n; return s; }); };
   green=take(g); red=take(r);
   // las monedas que ENTRAN nuevas (oportunidades que afloran del flujo) aparecen con fundido
@@ -629,6 +636,25 @@ function colocarExLogos(){ const box=document.getElementById('ob-exlogos'); if(!
   box.innerHTML=order.map((ei,i)=>{ const url=domLogo(EXTOKEN[EXCH[ei][0]])||((EXIMG[ei]&&EXIMG[ei].src)||''); if(!url)return'';   // misma URL que usa el popup; sin URL dejo ver el logo del canvas
     const y=Z.y0+i*(ch+gap)+(ch-chip)/2;
     return `<span class="ob-exlogo" style="left:${Z.secX+8}px;top:${Math.round(y)}px;width:${Math.round(chip)}px;height:${Math.round(chip)}px;background-image:url('${url}')"></span>`; }).join(''); }
+// Logos de las TARJETAS de moneda como capa DOM (background-image, SIN CORS): el logo OFICIAL correcto
+// (SOL morado, no el verde de spothq; NEAR/CAKE/SHIB/POL/LTC salen bien). MISMO patrón que los logos de
+// exchange, que ya funciona. La imagen de RESERVA (token-fallback) solo para monedas sin logo. Sigue el
+// zoom y la posición de cada tarjeta por frame. (No entra en el export: el canvas se exporta aparte.)
+function colocarCardLogos(){
+  const box=document.getElementById('ob-cardlogos'); if(!box||_exporting) return;
+  const TW=Z.cardTW||220, TH=Z.cardTH||176, out=[];
+  tarjetasVisibles().forEach(c=>{
+    if(c._w==null||c._h==null) return;
+    const url=domLogo(c.sym)||DEF_URL;
+    const z=c._z||0;
+    const w=c._w+(Math.max(c._w,TW)-c._w)*z, h=c._h+(Math.max(c._h,TH)-c._h)*z;
+    const cx=c._x+c._w/2, cy=c._y+c._h/2;
+    let x=cx-w/2, y=cy-h/2; x=clamp(x,6,W-w-6); y=clamp(y,(Z.y0||8)-14,H-h-8);
+    const pad=Math.max(7,w*0.045), chip=clamp(h*0.2,14,24);
+    out.push(`<span class="ob-exlogo" style="left:${Math.round(x+pad)}px;top:${Math.round(y+pad)}px;width:${Math.round(chip)}px;height:${Math.round(chip)}px;background-image:url('${url}')"></span>`);
+  });
+  box.innerHTML=out.join('');
+}
 /* ===== loop ===== */
 function renderOnce(){
   substrate();
@@ -639,7 +665,7 @@ function renderOnce(){
   sbx.setTransform(1,0,0,1,0,0); sbx.clearRect(0,0,SBW,SBH); sbx.imageSmoothingEnabled=true; sbx.drawImage(GL,0,0,PW,PH,0,0,SBW,SBH);
   ctx.save(); ctx.filter='blur(2px)'; ctx.globalAlpha=0.6; ctx.imageSmoothingEnabled=true; ctx.drawImage(SB,0,0,SBW,SBH,0,0,PW,PH); ctx.restore();
   ctx.globalAlpha=1; ctx.drawImage(GL,0,0); ctx.setTransform(DPR,0,0,DPR,0,0);
-  thermo(ctx); exchangeCards(ctx); drawCards(ctx); header(ctx); syncExPopup();
+  thermo(ctx); exchangeCards(ctx); drawCards(ctx); header(ctx); syncExPopup(); try{colocarCardLogos();}catch(_){}
 }
 function frame(now){ const dt=Math.min(0.05,(now-last)/1000||0.016); last=now; tick(dt); hover(); sweep(); renderOnce(); RAF=requestAnimationFrame(frame); }
 
@@ -1153,6 +1179,7 @@ export async function abrirOrderBlock(){
     <div class="ob-stage" id="ob-stage">
       <canvas id="ob-cv"></canvas>
       <div class="ob-exlogos" id="ob-exlogos"></div>
+      <div class="ob-exlogos" id="ob-cardlogos"></div>
       <div class="ob-flow" id="ob-flow"><div class="ob-flowlist" id="ob-flowlist"></div></div>
       <div class="ob-slot buy empty" id="ob-slotbuy"></div>
       <div class="ob-slot sell empty" id="ob-slotsell"></div>
