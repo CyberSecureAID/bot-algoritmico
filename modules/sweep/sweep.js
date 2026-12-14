@@ -12,10 +12,11 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, pintarLogoPar } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=25';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=26';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
+import { montarCapaInd } from '../indicadores/capa.js?v=7';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -38,9 +39,10 @@ const S = {
   activo: { id: 'EUR', s: 'EURUSDT', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
   tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
-  lang: 'es', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
+  lang: 'en', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
   nivOver: {}, custom: [], addMode: 0, _lvlHit: [], _drag: null,   // niveles editables: overrides de los detectados, zonas propias, modo "añadir", rects para arrastrar
-  showFvg: 0, posTool: [], posMode: 0,   // FVG; herramientas de posición colocadas y modo "colocar"
+  showFvg: 0,   // FVG (desequilibrios)
+  _capa: null, _capaEst: null,   // capa de indicadores compartida (montarCapaInd), como Orderblock
   _ws: null, _wsKey: ''   // stream de velas en vivo (solo cripto en TF nativa de Binance)
 };
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
@@ -152,6 +154,7 @@ const IC_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="#06110b" stroke-wid
 const IC_ADD = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M12 6v12"/></svg>';
 const IC_FVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="15" width="8" height="5" rx="1"/><path d="M7 9v6M17 9v6" opacity=".5"/></svg>';
 const IC_POS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" stroke="#2ee86a"/><path d="M4 12h16"/><path d="M4 17h16" stroke="#ff5b6e"/></svg>';
+const IC_IND = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg>';
 
 /* ═══════════════ apertura ═══════════════ */
 export async function abrirSweep() {
@@ -170,7 +173,8 @@ export async function abrirSweep() {
       <div class="sw-cd" id="sw-cd" title="Próxima vela · Next candle"><span class="sw-cd-ring" id="sw-cd-ring"></span><b id="sw-cd-v">--:--</b></div>
       <button class="sw-ico" id="sw-add" title="Añadir máximo/mínimo donde toques">${IC_ADD}</button>
       <button class="sw-ico" id="sw-fvg" title="Marcar FVG (desequilibrios)">${IC_FVG}</button>
-      <button class="sw-ico" id="sw-pos" title="Herramienta de posición larga/corta">${IC_POS}</button>
+      <button class="sw-ico" id="sw-pos" title="Posición larga/corta (toca para alternar)">${IC_POS}</button>
+      <button class="sw-ico" id="sw-ind" data-ind title="Indicators">${IC_IND}</button>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="sw-ico" id="sw-exp" title="Export image">${IC_EXP}</button>
     </div>
@@ -215,16 +219,22 @@ export async function abrirSweep() {
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
   $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); };
   { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista(); }; }
-  function setModo(cual) {   // añadir y posición son excluyentes: activar uno apaga el otro
-    S.addMode = (cual === 'add') ? (S.addMode ? 0 : 1) : 0;
-    S.posMode = (cual === 'pos') ? (S.posMode ? 0 : 1) : 0;
+  function herrBtn(h) { const tl = S.barra && S.barra._tools; return tl ? tl.querySelector('[data-h="' + h + '"]') : null; }
+  function refrescarModos() {
     const ab = $('sw-add'), pb = $('sw-pos'), c = $('sw-cv');
+    const pos = (NIV.herr === 'poslarga' || NIV.herr === 'poscorta');
     if (ab) ab.classList.toggle('on', !!S.addMode);
-    if (pb) pb.classList.toggle('on', !!S.posMode);
-    if (c) c.style.cursor = (S.addMode || S.posMode) ? 'crosshair' : '';
+    if (pb) { pb.classList.toggle('on', pos); pb.title = NIV.herr === 'poslarga' ? 'Posición LARGA · toca: corta' : NIV.herr === 'poscorta' ? 'Posición CORTA · toca: quitar' : 'Posición larga/corta · toca para alternar'; }
+    if (c) c.style.cursor = (S.addMode || pos) ? 'crosshair' : '';
   }
-  { const ab = $('sw-add'); if (ab) ab.onclick = (e) => { e.stopPropagation(); setModo('add'); }; }
-  { const pb = $('sw-pos'); if (pb) pb.onclick = (e) => { e.stopPropagation(); setModo('pos'); }; }
+  // Añadir máx/mín (overlay propio): al activarlo, apaga cualquier herramienta de dibujo.
+  { const ab = $('sw-add'); if (ab) ab.onclick = (e) => { e.stopPropagation(); S.addMode = S.addMode ? 0 : 1; if (S.addMode) { const cu = herrBtn('cursor'); if (cu && NIV.herr !== 'cursor') cu.click(); } refrescarModos(); }; }
+  // Posición: acciona el poslarga/poscorta REAL de la barra (ciclo apagado -> larga -> corta -> apagado).
+  // Así hereda su barra de ajustes, iluminación, borrar y cestico; no se inventa nada.
+  { const pb = $('sw-pos'); if (pb) pb.onclick = (e) => { e.stopPropagation(); S.addMode = 0;
+      const btn = (NIV.herr === 'poslarga') ? herrBtn('poscorta') : (NIV.herr === 'poscorta') ? herrBtn('poscorta') : herrBtn('poslarga');
+      if (btn) btn.click();   // poscorta activo + click poscorta = vuelve a cursor (lo apaga)
+      refrescarModos(); }; }
   { const fb = $('sw-fvg'); if (fb) fb.onclick = (e) => { e.stopPropagation(); S.showFvg = S.showFvg ? 0 : 1; fb.classList.toggle('on', !!S.showFvg); }; }
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
@@ -234,7 +244,9 @@ export async function abrirSweep() {
   await montarChart();
   NIV.seccion = 'sweep';
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida
-  try { const est = await import('./estrategia.js?v=4'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
+  try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
+  try { const est = await import('./estrategia.js?v=5'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -244,6 +256,8 @@ function cerrar() {
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
+  try { if (S._capa) { try { S._capaEst = S._capa.estado && S._capa.estado(); } catch (_) {} S._capa.destruir && S._capa.destruir(); } } catch (_) {} S._capa = null;
+  try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // suelta la herramienta: al reentrar no sigue colocando posiciones
   try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
   try { S.chart && S.chart.remove(); } catch (_) {} S.chart = null;
   window.removeEventListener('resize', onResize);
@@ -293,8 +307,6 @@ function tiempoEn(x) { try { const ts = S.chart.timeScale(); const lg = ts.coord
 function aplicarNivel(kind, price, time) {
   if (price == null || !kind) return;
   if (kind === 'hi' || kind === 'lo') { const prev = S.nivOver[kind] || {}; S.nivOver[kind] = { price, time: (time != null) ? time : prev.time }; }
-  else if (kind.slice(0, 2) === 'pe') { const i = +kind.slice(2); if (S.posTool[i]) S.posTool[i].entry = price; }   // entrada de una posición (solo precio)
-  else if (kind.slice(0, 2) === 'ps') { const i = +kind.slice(2); if (S.posTool[i]) S.posTool[i].stop = price; }    // stop de una posición (solo precio)
   else if (kind[0] === 'c') { const i = +kind.slice(1); if (S.custom[i]) { S.custom[i].price = price; if (time != null) S.custom[i].time = time; } }
   S._lvlDirty = true;   // la estrategia recalcula sin esperar velas nuevas
 }
@@ -308,14 +320,9 @@ function engancharEdicion(wrap, cvEl) {
       S.custom.push({ price, time, side: price >= ref ? 'max' : 'min' }); S._lvlDirty = true;
       e.preventDefault(); e.stopPropagation(); return;
     }
-    if (S.posMode) {   // colocar una posición: por debajo del precio = larga, por encima = corta; stop a un lado, objetivo 1:2
-      const price = precioEn(y), time = tiempoEn(x); if (price == null) return;
-      const v = S.velas, ref = (v && v.length) ? v[v.length - 1].close : price, largo = price < ref, risk = Math.max(Math.abs(price) * 0.0025, 1e-9);
-      S.posTool.push({ tipo: largo ? 'largo' : 'corto', entry: price, stop: largo ? price - risk : price + risk, time }); S._lvlDirty = true;
-      e.preventDefault(); e.stopPropagation(); return;
-    }
     const hit = nivelEnPunto(x, y); if (!hit) return;   // vacío: deja que la gráfica haga pan
     e.preventDefault(); e.stopPropagation();
+    if (hit.kind && hit.kind[0] === 'x') { const i = +hit.kind.slice(1); if (S.custom[i]) { S.custom.splice(i, 1); S._lvlDirty = true; } return; }   // × : borrar el nivel propio
     S._drag = { kind: hit.kind }; if (cvEl) cvEl.style.cursor = 'grabbing';
     const mv = (ev) => { const r2 = wrap.getBoundingClientRect(); aplicarNivel(hit.kind, precioEn(ev.clientY - r2.top), tiempoEn(ev.clientX - r2.left)); };
     const up = () => { S._drag = null; if (cvEl) cvEl.style.cursor = ''; window.removeEventListener('mousemove', mv, true); window.removeEventListener('mouseup', up, true); };
@@ -408,6 +415,7 @@ async function cargar(soft) {
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     if (!S._vistaSet) { vistaDefecto(); S._vistaSet = true; }   // solo la PRIMERA carga de esta moneda+TF: el refresco no reacomoda la gráfica (el usuario la deja donde quiera)
     pintarPrecio();
+    try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {}   // recalcula indicadores con las velas nuevas
     sincronizarStream();   // conecta (o cierra) el stream en vivo según la moneda y la TF
     if (sp) sp.style.display = 'none';
     if (!S._timer) S._timer = setInterval(() => cargar(true), 20000);
@@ -471,7 +479,7 @@ function elegir(par) {
   if (!par) return;
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '' };
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
-  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.custom = []; S.posTool = []; cerrarStream();   // nueva moneda: recoloca vista, limpia niveles/posiciones y corta el stream viejo
+  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.custom = []; cerrarStream();   // nueva moneda: recoloca vista, limpia niveles propios y corta el stream viejo
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
@@ -489,7 +497,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; S.custom = []; S.posTool = []; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; S.custom = []; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 

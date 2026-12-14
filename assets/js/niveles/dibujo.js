@@ -237,8 +237,13 @@ function dibujarUno(g, d, x1, y1, sel) {
     if (!A || !B) return;
     const largo = d.tipo === 'poslarga';
     const pe = d.pts[0].p;
-    const pT = (d.pTarget != null) ? d.pTarget : pe * (largo ? 1.01 : 0.99);
-    const pS = (d.pStop != null) ? d.pStop : pe - (pT - pe) * 0.5;
+    // Default de tamaño RELATIVO a lo visible: un 1% fijo en EUR/forex salia gigantesco (TP/SL fuera de
+    // pantalla, imposible de editar). Se limita a ~12% del rango visible; en cripto 1% < 12% de la vista,
+    // asi que queda igual que antes. Solo aplica cuando la posicion no trae pTarget/pStop propios.
+    const _vr = (N._geo && N._geo.pMax > N._geo.pMin) ? (N._geo.pMax - N._geo.pMin) : Math.abs(pe) * 0.02;
+    const _off = Math.min(Math.abs(pe) * 0.01, _vr * 0.12) || Math.abs(pe) * 0.01;
+    const pT = (d.pTarget != null) ? d.pTarget : pe + (largo ? _off : -_off);
+    const pS = (d.pStop != null) ? d.pStop : pe - (largo ? _off : -_off) * 0.5;
     const ye = A.y, yt = N._geo.Y(pT), ys = N._geo.Y(pS);
     const x = Math.min(A.x, B.x), w = Math.abs(B.x - A.x) || 130;
     /* ── Mantener la posicion VISIBLE al cambiar de temporalidad ──

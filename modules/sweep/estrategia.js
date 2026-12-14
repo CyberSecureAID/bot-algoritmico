@@ -117,9 +117,11 @@ function nivel(g, W, H, S, price, t, etq, color, kind) {
   if (yP == null) return; if (x == null) x = 2;
   let x1 = W; try { x1 = ts.width() || W; } catch (_) {}
   g.save();
-  g.strokeStyle = color.replace('A', '.55'); g.lineWidth = 1.2; g.setLineDash([3, 4]);
+  g.shadowColor = color.replace('A', '.85'); g.shadowBlur = 10;   // iluminación del nivel (como Reaction Zones)
+  g.strokeStyle = color.replace('A', '.7'); g.lineWidth = 1.4; g.setLineDash([3, 4]);
   g.beginPath(); g.moveTo(x, yP); g.lineTo(x1 - 2, yP); g.stroke(); g.setLineDash([]);
-  g.fillStyle = color.replace('A', '1'); g.beginPath(); g.arc(x, yP, 2.8, 0, 6.2832); g.fill();
+  g.fillStyle = color.replace('A', '1'); g.beginPath(); g.arc(x, yP, 3, 0, 6.2832); g.fill();
+  g.shadowBlur = 0;
   g.font = '800 10px "IBM Plex Mono",monospace';
   const txt = fmt(price), tw = Math.max(g.measureText(txt).width, g.measureText(etq).width * 0.9), pw = tw + 20, ph = 30;
   let lx = Math.max(3, x - pw - 4), ly = Math.max(3, Math.min(H - ph - 3, yP - ph / 2));
@@ -134,12 +136,19 @@ function nivel(g, W, H, S, price, t, etq, color, kind) {
   rr(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = color.replace('A', '.6'); g.lineWidth = 1.2; g.stroke();
   g.fillStyle = color.replace('A', '1'); g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(etq, lx + 10, ly + 12);
   g.fillStyle = '#eef3f8'; g.font = '800 12px "IBM Plex Mono",monospace'; g.fillText(fmt(price), lx + 10, ly + 25);
+  let _xDel = null;
+  if (kind && kind[0] === 'c') {   // niveles propios: botón × para borrarlo
+    const xs = lx + pw - 10, yx = ly + 9;
+    g.strokeStyle = '#cfd8e2'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xs - 3, yx - 3); g.lineTo(xs + 3, yx + 3); g.moveTo(xs + 3, yx - 3); g.lineTo(xs - 3, yx + 3); g.stroke();
+    _xDel = { kind: 'x' + kind.slice(1), rect: { x: xs - 8, y: yx - 8, w: 17, h: 17 } };
+  }
   const rpw = g.measureText(txt).width + 14, rph = 18, rpx = W - rpw - 3, rpy = Math.max(3, Math.min(H - rph - 3, yP - rph / 2));
   rr(g, rpx, rpy, rpw, rph, 5); g.fillStyle = color.replace('A', '1'); g.fill();
   g.fillStyle = '#0b0e12'; g.font = '800 10px "IBM Plex Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, rpx + rpw / 2, rpy + rph / 2 + .5);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
   // registro para arrastrar: la etiqueta de la izquierda es el "agarre".
   if (kind && S._lvlHit) S._lvlHit.push({ kind, rect: { x: lx, y: ly, w: pw, h: ph }, color });
+  if (_xDel && S._lvlHit) S._lvlHit.push(_xDel);   // la × se empuja al FINAL: gana sobre el "agarre" en el hit-test
 }
 
 /* ── FVG (desequilibrio de 3 velas): hueco sin rellenar. Debajo del precio = alcista (verde),
@@ -153,11 +162,11 @@ function detectarFVG(v) {
     if (a.high < c.low) {                 // hueco alcista: techo de la izquierda bajo el piso de la derecha
       const g0 = a.high, g1 = c.low; let rellenado = false;
       for (let j = i + 2; j < n; j++) if (v[j].low <= g0) { rellenado = true; break; }   // si un mínimo posterior cruzó el hueco entero, ya se rellenó
-      if (!rellenado) out.bull.push({ bottom: g0, top: g1, time: a.time });
+      if (!rellenado) out.bull.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });   // ancla a la vela CENTRAL (+ la de la derecha)
     } else if (a.low > c.high) {          // hueco bajista
       const g0 = c.high, g1 = a.low; let rellenado = false;
       for (let j = i + 2; j < n; j++) if (v[j].high >= g1) { rellenado = true; break; }
-      if (!rellenado) out.bear.push({ bottom: g0, top: g1, time: a.time });
+      if (!rellenado) out.bear.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });
     }
   }
   // clasifica por posición respecto al precio actual y limita el número para no saturar
@@ -167,60 +176,27 @@ function detectarFVG(v) {
 }
 function banda(g, W, H, S, z, bull) {
   const serie = S.serie, chart = S.chart; let ts; try { ts = chart.timeScale(); } catch (_) { return; }
-  let x, yT, yB, x1 = W; try { x = ts.timeToCoordinate(z.time); yT = serie.priceToCoordinate(z.top); yB = serie.priceToCoordinate(z.bottom); x1 = ts.width() || W; } catch (_) { return; }
-  if (yT == null || yB == null) return; if (x == null) x = 2;
+  let xc, x2, yT, yB, x1 = W; try { xc = ts.timeToCoordinate(z.time); x2 = ts.timeToCoordinate(z.t2); yT = serie.priceToCoordinate(z.top); yB = serie.priceToCoordinate(z.bottom); x1 = ts.width() || W; } catch (_) { return; }
+  if (yT == null || yB == null) return; if (xc == null) xc = 2;
+  const paso = (x2 != null && x2 > xc) ? (x2 - xc) : 6;
+  const start = Math.max(0, xc + paso * 0.6);   // arranca a la DERECHA de la vela central para que no se tape tras su cuerpo
+  const fin = x1 - 2; if (fin <= start) return;
   const y = Math.min(yT, yB), h = Math.max(2, Math.abs(yB - yT)), rgb = bull ? '46,232,106' : '255,91,110';
   g.save();
-  // relleno con iluminación suave (degradado vertical), como las zonas de Reaction Zones
-  let grad; try { grad = g.createLinearGradient(0, y, 0, y + h); grad.addColorStop(0, `rgba(${rgb},.04)`); grad.addColorStop(.5, `rgba(${rgb},.20)`); grad.addColorStop(1, `rgba(${rgb},.04)`); } catch (_) { grad = `rgba(${rgb},.16)`; }
-  g.fillStyle = grad; g.fillRect(Math.max(0, x), y, (x1 - 2) - Math.max(0, x), h);
-  g.strokeStyle = `rgba(${rgb},.55)`; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.max(0, x), y); g.lineTo(x1 - 2, y); g.moveTo(Math.max(0, x), y + h); g.lineTo(x1 - 2, y + h); g.stroke();
-  // etiqueta FVG pequeña a la izquierda de la banda
+  // relleno con iluminación (degradado vertical + resplandor), como las zonas de Reaction Zones
+  let grad; try { grad = g.createLinearGradient(0, y, 0, y + h); grad.addColorStop(0, `rgba(${rgb},.05)`); grad.addColorStop(.5, `rgba(${rgb},.24)`); grad.addColorStop(1, `rgba(${rgb},.05)`); } catch (_) { grad = `rgba(${rgb},.18)`; }
+  g.shadowColor = `rgba(${rgb},.5)`; g.shadowBlur = 12;   // iluminación suave
+  g.fillStyle = grad; g.fillRect(start, y, fin - start, h);
+  g.shadowBlur = 0;
+  g.strokeStyle = `rgba(${rgb},.6)`; g.lineWidth = 1; g.beginPath(); g.moveTo(start, y); g.lineTo(fin, y); g.moveTo(start, y + h); g.lineTo(fin, y + h); g.stroke();
   g.fillStyle = `rgba(${rgb},1)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText('FVG', Math.max(3, x + 4), y + h / 2);
+  g.fillText('FVG', start + 4, y + h / 2);
   g.textBaseline = 'alphabetic'; g.restore();
 }
 function dibujarFVG(g, W, H, S) {
   if (!_fvg) return;
   _fvg.bull.forEach((z) => banda(g, W, H, S, z, true));
   _fvg.bear.forEach((z) => banda(g, W, H, S, z, false));
-}
-
-/* ── Herramienta de posición (misma dinámica visual de Reaction Zones): zona de ganancia (verde) y de
-   riesgo (roja), líneas objetivo/entrada/stop, precios punteados al eje DERECHO y R:R 1:2. Entrada y stop
-   se arrastran (registran su franja en S._lvlHit); el objetivo se mantiene a 1:2. ── */
-function dibujarPosiciones(g, W, H, S) {
-  const serie = S.serie, chart = S.chart; let ts; try { ts = chart.timeScale(); } catch (_) { return; }
-  let x1 = W; try { x1 = ts.width() || W; } catch (_) {}
-  (S.posTool || []).forEach((P, i) => {
-    const largo = P.tipo === 'largo';
-    const risk = Math.abs(P.entry - P.stop) || (P.entry * 0.0025);
-    const tp = largo ? P.entry + 2 * risk : P.entry - 2 * risk;
-    let x, ye, ys, yt; try { x = ts.timeToCoordinate(P.time); ye = serie.priceToCoordinate(P.entry); ys = serie.priceToCoordinate(P.stop); yt = serie.priceToCoordinate(tp); } catch (_) { return; }
-    if (ye == null || ys == null || yt == null) return; if (x == null) x = 2;
-    const w = 150, xr = Math.max(x + 60, Math.min(x1 - 72, x + w));
-    const cT = '#2ee86a', cE = '#eaecef', cS = '#ff4a5a', accRGB = largo ? '46,232,106' : '255,74,90';
-    g.save();
-    g.fillStyle = 'rgba(46,232,106,.15)'; g.fillRect(x, Math.min(ye, yt), xr - x, Math.abs(yt - ye));
-    g.fillStyle = 'rgba(255,74,90,.15)'; g.fillRect(x, Math.min(ye, ys), xr - x, Math.abs(ys - ye));
-    [[cT, yt], [cE, ye], [cS, ys]].forEach((r) => { g.strokeStyle = r[0]; g.lineWidth = 2; g.beginPath(); g.moveTo(x, r[1]); g.lineTo(xr, r[1]); g.stroke(); });
-    // etiqueta LONG/SHORT 1:2 arriba de la caja
-    const tag = (largo ? 'LONG' : 'SHORT') + ' 1:2'; g.font = '800 9px "Saira Condensed",sans-serif';
-    const tgw = g.measureText(tag).width + 12, tgy = Math.min(ye, yt) - 17;
-    rr(g, x, tgy, tgw, 14, 4); g.fillStyle = 'rgba(13,18,25,.95)'; g.fill();
-    rr(g, x, tgy, tgw, 14, 4); g.strokeStyle = 'rgba(' + accRGB + ',.6)'; g.lineWidth = 1; g.stroke();
-    g.fillStyle = largo ? cT : cS; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tag, x + 6, tgy + 7);
-    // precios al eje derecho (lo que el usuario pidió de Reaction Zones)
-    g.font = '800 9px "IBM Plex Mono",monospace';
-    [['TP', tp, yt, cT], ['EN', P.entry, ye, cE], ['SL', P.stop, ys, cS]].forEach(([lab, pr, yy, col]) => {
-      g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = col; g.beginPath(); g.moveTo(xr, yy); g.lineTo(x1 - 2, yy); g.stroke(); g.setLineDash([]);
-      const t = lab + ' ' + fmt(pr), pw = Math.min(Math.max(40, W - x1 - 3), g.measureText(t).width + 10), px = x1 + 1, py = Math.max(2, Math.min(H - 16, yy - 8));
-      rr(g, px, py, pw, 16, 4); g.fillStyle = col; g.fill();
-      g.fillStyle = '#0b0e12'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, px + 5, py + 8);
-    });
-    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
-    if (S._lvlHit) { S._lvlHit.push({ kind: 'pe' + i, rect: { x, y: ye - 5, w: xr - x, h: 10 } }); S._lvlHit.push({ kind: 'ps' + i, rect: { x, y: ys - 5, w: xr - x, h: 10 } }); }
-  });
 }
 
 function dibujar(g, W, H, S) {
@@ -233,7 +209,6 @@ function dibujar(g, W, H, S) {
   if (S.showFvg) { try { dibujarFVG(g, W, H, S); } catch (_) {} }   // bandas FVG debajo de los niveles
   if (ST && ST.esFase1 && ST.hi != null) nivel(g, W, H, S, ST.hi, ST.hiTime, 'LIQUIDITY', ROJO, 'hi');
   if (ST && ST.esFase1 && ST.lo != null) nivel(g, W, H, S, ST.lo, ST.loTime, 'LIQUIDITY', VERDE, 'lo');
-  // niveles propios del usuario y posiciones: SIEMPRE se dibujan (son datos del usuario), aunque ST sea nulo.
+  // niveles propios del usuario (máx rojo arriba / mín verde abajo): SIEMPRE se dibujan, aunque ST sea nulo.
   (S.custom || []).forEach((c, i) => nivel(g, W, H, S, c.price, c.time, c.side === 'max' ? 'MAX' : 'MIN', c.side === 'max' ? ROJO : VERDE, 'c' + i));
-  if (S.posTool && S.posTool.length) { try { dibujarPosiciones(g, W, H, S); } catch (_) {} }
 }
