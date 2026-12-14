@@ -12,6 +12,8 @@
  *   (Barrido + FVG + posición en las fases 2 y 3; el estado ya detecta barrido y rechazo.)
  */
 
+import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';   // para saber si hay posición proyectada (confirmaciones)
+
 let API = null, _at = -1, ST = null;
 
 export function iniciar(api) {
@@ -25,35 +27,59 @@ function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.
 function dec(p) { const a = Math.abs(p); return a >= 100 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 5 : 6; }
 function fmt(p) { return p.toLocaleString('en-US', { minimumFractionDigits: dec(p), maximumFractionDigits: dec(p) }); }
 
-/* ── evaluar: marca el máximo y el mínimo REALES del tramo visible (la etiqueta se posa en el extremo de
-   verdad, recalculado y estable) + barrido/rechazo contra el extremo PREVIO + override por arrastre. ── */
+/* ── evaluar: el máximo y el mínimo del rango. REGLA CLAVE: en TF alta (1H-4H) se calculan y se CONGELAN
+   (S.nivFijo); en TF menor NO se recalculan, se usan los congelados, para que el mismo máx/mín marcado en
+   1H se mantenga EXACTO al bajar a 5m/15m (no cambia, no desaparece). El arrastre del usuario siempre manda.
+   El barrido/rechazo se mide SIEMPRE contra el nivel activo (congelado incluido). ── */
 function evaluar(S) {
   const v = S.velas; if (!v || v.length < 20) return null;
-  const n = v.length, tf = S.tf;
+  const n = v.length, tf = S.tf, last = v[n - 1];
   const esFase1 = ['4h', '3h', '2h', '1h'].indexOf(tf) >= 0;
-  const lb = Math.min(n, 80), ini = n - lb;
-  // extremos REALES del tramo -> las etiquetas van sobre el máx/mín que de verdad se ve
-  let hiB = -Infinity, loB = Infinity, iHi = ini, iLo = ini;
-  for (let i = ini; i < n; i++) { if (v[i].high > hiB) { hiB = v[i].high; iHi = i; } if (v[i].low < loB) { loB = v[i].low; iLo = i; } }
-  // extremos PREVIOS (excluyendo las últimas 3 velas) -> referencia para detectar un barrido con rechazo
-  const finP = Math.max(ini + 1, n - 3);
-  let hiOld = -Infinity, loOld = Infinity;
-  for (let i = ini; i < finP; i++) { if (v[i].high > hiOld) hiOld = v[i].high; if (v[i].low < loOld) loOld = v[i].low; }
-  const ov = S.nivOver || {};   // override del usuario (si arrastró la etiqueta)
-  const hi = ov.hi ? ov.hi.price : hiB, lo = ov.lo ? ov.lo.price : loB;
-  const hiTime = ov.hi ? ov.hi.time : v[iHi].time, loTime = ov.lo ? ov.lo.time : v[iLo].time;
-  const last = v[n - 1];
-  const sweepHi = (hiB > hiOld) && (last.close < hiOld);   // una vela reciente superó el máximo previo y cerró de vuelta dentro
-  const sweepLo = (loB < loOld) && (last.close > loOld);
+  let hi, lo, hiTime, loTime;
+  if (esFase1 || !S.nivFijo) {
+    // TF alta (o aún no hay nivel): extremos REALES del tramo. Se CONGELAN para las TF menores.
+    const lb = Math.min(n, 80), ini = n - lb;
+    let hiB = -Infinity, loB = Infinity, iHi = ini, iLo = ini;
+    for (let i = ini; i < n; i++) { if (v[i].high > hiB) { hiB = v[i].high; iHi = i; } if (v[i].low < loB) { loB = v[i].low; iLo = i; } }
+    hi = hiB; lo = loB; hiTime = v[iHi].time; loTime = v[iLo].time;
+    S.nivFijo = { hi, lo, hiTime, loTime };   // TF alta recalcula cada vez; TF menor se queda con esto
+  } else {
+    // TF menor: usa el nivel CONGELADO de la TF alta (no se recalcula, no desaparece)
+    const f = S.nivFijo; hi = f.hi; lo = f.lo; hiTime = f.hiTime; loTime = f.loTime;
+  }
+  // El arrastre del usuario SIEMPRE manda, en cualquier TF
+  const ov = S.nivOver || {};
+  if (ov.hi) { hi = ov.hi.price; if (ov.hi.time != null) hiTime = ov.hi.time; }
+  if (ov.lo) { lo = ov.lo.price; if (ov.lo.time != null) loTime = ov.lo.time; }
+  // Barrido + rechazo RELATIVO al nivel activo: una mecha reciente lo atraviesa y el cierre vuelve dentro.
+  const lb2 = Math.min(n, 6); let recHi = -Infinity, recLo = Infinity;
+  for (let i = Math.max(0, n - lb2); i < n; i++) { if (v[i].high > recHi) recHi = v[i].high; if (v[i].low < recLo) recLo = v[i].low; }
+  const sweepHi = (recHi > hi) && (last.close < hi);
+  const sweepLo = (recLo < lo) && (last.close > lo);
   return { esFase1, hayRango: true, hi, lo, hiTime, loTime, sweepHi, sweepLo, rechazoHi: sweepHi, rechazoLo: sweepLo, lado: sweepHi ? 'short' : sweepLo ? 'long' : null };
 }
 
 function confirmaciones(st) {
   if (!API || !API.marcar) return;
-  API.marcar('liq', !!(st && st.esFase1 && st.hi != null));
+  const S = API.S || {};
+  // 1) Liquidez marcada (el máx/mín existe; se mantiene en toda temporalidad)
+  API.marcar('liq', !!(st && st.hi != null));
+  // 2) Ventana de sesión (Londres / Nueva York)
   API.marcar('ses', !!(API.enSesion ? API.enSesion() : false));
+  // 3) Barrido de liquidez y 4) cambio de estructura (rechazo de vuelta al rango)
   API.marcar('sweep', !!(st && (st.sweepHi || st.sweepLo)));
   API.marcar('bos', !!(st && (st.rechazoHi || st.rechazoLo)));
+  // 5) Desequilibrio (FVG) en el lado del setup
+  let fvgOk = false;
+  try { const f = detectarFVG(S.velas || []); if (st && st.lado === 'short') fvgOk = f.bear.length > 0; else if (st && st.lado === 'long') fvgOk = f.bull.length > 0; else fvgOk = (f.bull.length + f.bear.length) > 0; } catch (_) {}
+  API.marcar('fvg', fvgOk);
+  // 6) Entrada 1:2 proyectada (hay una posición larga/corta en la gráfica)
+  const pos = (NIV.dibujos || []).filter((d) => d.tipo === 'poslarga' || d.tipo === 'poscorta');
+  API.marcar('entry', pos.length > 0);
+  // 7) Take profit alcanzado (el precio llegó al objetivo de alguna posición)
+  let tpOk = false; const px = (S.velas && S.velas.length) ? S.velas[S.velas.length - 1].close : null;
+  if (px != null) for (const d of pos) { if (d.pTarget == null) continue; if (d.tipo === 'poslarga' && px >= d.pTarget) tpOk = true; if (d.tipo === 'poscorta' && px <= d.pTarget) tpOk = true; }
+  API.marcar('tp', tpOk);
 }
 
 /* ── analista: lectura en vivo BILINGÜE (es/en), profesional y sin guiones largos ── */
@@ -70,9 +96,6 @@ function lectura(st, enSes) {
   if (!st) {
     es = { v: 'Analizando', lead: 'Leyendo el precio y marcando la liquidez del rango.', steps: [], risk: '' };
     en = { v: 'Reading', lead: 'Reading price and mapping the range liquidity.', steps: [], risk: '' };
-  } else if (!st.esFase1) {
-    es = { v: 'Temporalidad de ejecución', lead: 'Estás en una temporalidad de ejecución. El rango de liquidez se lee en 1H a 4H.', steps: ['Ve a 1H o 4H y deja que se marque el máximo y el mínimo del rango.', 'Vuelve aquí solo después de un barrido con rechazo allá arriba.', 'Entonces entra en el FVG, con el stop al otro lado del extremo barrido y objetivo 1:2.'], risk: 'Entrar aquí sin el contexto de temporalidad alta es adivinar, no operar.' };
-    en = { v: 'Execution timeframe', lead: 'You are on an execution timeframe. The liquidity range is read on 1H to 4H.', steps: ['Go to 1H or 4H and let the range high and low form.', 'Come back here only after a sweep with rejection up there.', 'Then enter on the FVG, stop beyond the swept extreme, 1:2 target.'], risk: 'Entering here without the higher-timeframe context is a guess, not a setup.' };
   } else if (st.lado === 'short') {
     es = { v: 'Entrada corta', lead: 'El máximo en ' + P(st.hi) + ' fue barrido y el precio rechazó de vuelta al rango. Se tomó la liquidez de arriba.', steps: ['Baja a 15m (5m en cripto).', 'Marca el FVG (desequilibrio de 3 velas) que dejó la caída.', 'Vende en el retroceso hacia ese FVG.', 'Stop justo encima del máximo barrido (' + P(st.hi) + '); objetivo a 1:2.'], risk: 'Se invalida si el precio vuelve a cerrar por encima de ' + P(st.hi) + '.' };
     en = { v: 'Short entry', lead: 'The high at ' + P(st.hi) + ' was swept and price rejected back into the range. Liquidity above was taken.', steps: ['Drop to 15m (5m on crypto).', 'Mark the FVG (3-candle imbalance) left by the drop.', 'Sell on the retrace into that FVG.', 'Stop just above the swept high (' + P(st.hi) + '); target at 1:2.'], risk: 'Invalid if price closes back above ' + P(st.hi) + '.' };
@@ -83,6 +106,10 @@ function lectura(st, enSes) {
     const lvl = st.sweepHi ? P(st.hi) : P(st.lo);
     es = { v: 'Barrido en curso', lead: 'El precio está tomando ' + (st.sweepHi ? 'el máximo' : 'el mínimo') + ' del rango en ' + lvl + '. Esto es la caza de liquidez, no la entrada.', steps: ['No hagas nada todavía: una mecha más allá del nivel no basta.', 'Espera un cierre de vuelta dentro del rango que confirme el rechazo.', 'Solo entonces baja a 15m (5m en cripto) a buscar la entrada.'], risk: 'Si el precio cierra y se mantiene más allá del nivel, el rango se rompió: a un lado.' };
     en = { v: 'Sweep in progress', lead: 'Price is taking the ' + (st.sweepHi ? 'high' : 'low') + ' of the range at ' + lvl + '. This is the liquidity grab, not the entry.', steps: ['Do nothing yet: a wick beyond the level is not enough.', 'Wait for a close back inside the range to confirm the rejection.', 'Only then drop to 15m (5m on crypto) to hunt the entry.'], risk: 'If price closes and holds beyond the level, the range broke: stand aside.' };
+  } else if (!st.esFase1) {
+    // TF de ejecución SIN setup todavía: los niveles de la TF alta SIGUEN marcados aquí (congelados).
+    es = { v: 'Temporalidad de ejecución', lead: 'Estás en la temporalidad de ejecución. El máximo (' + P(st.hi) + ') y el mínimo (' + P(st.lo) + ') de 1H a 4H se mantienen marcados aquí: esa es tu liquidez de referencia.', steps: ['Espera a que el precio barra uno de esos niveles y cierre de vuelta dentro.', 'Marca el FVG que deje ese movimiento.', 'Entra en el retroceso al FVG, con stop al otro lado del nivel barrido y objetivo 1:2.'], risk: 'Sin barrido de la liquidez marcada no hay entrada: es solo ruido.' };
+    en = { v: 'Execution timeframe', lead: 'You are on the execution timeframe. The 1H to 4H high (' + P(st.hi) + ') and low (' + P(st.lo) + ') stay marked here: that is your reference liquidity.', steps: ['Wait for price to sweep one of those levels and close back inside.', 'Mark the FVG that move leaves behind.', 'Enter on the retrace into the FVG, stop beyond the swept level, 1:2 target.'], risk: 'Without a sweep of the marked liquidity there is no entry: it is just noise.' };
   } else if (st.hayRango) {
     es = { v: 'Rango marcado', lead: 'El rango de liquidez de 1H a 4H está fijado: máximo ' + P(st.hi) + ', mínimo ' + P(st.lo) + '. El precio está dentro.', steps: ['Vigila los dos extremos: ahí está la liquidez en reposo.', 'Espera a que el precio ATRAVIESE un extremo (el barrido), no que solo lo toque.', 'La señal válida es una vela que cierre de vuelta DENTRO del rango tras el barrido.'], risk: 'Sin operación mientras el precio esté a mitad del rango. Aquí la paciencia es la ventaja.' };
     en = { v: 'Range mapped', lead: 'The 1H to 4H liquidity range is set: high ' + P(st.hi) + ', low ' + P(st.lo) + '. Price is inside it.', steps: ['Watch both edges: that is where resting liquidity sits.', 'Wait for price to push THROUGH an edge (the sweep), not just tag it.', 'The valid signal is a candle closing back INSIDE the range after the sweep.'], risk: 'No trade while price sits mid-range. Patience here is the edge.' };
@@ -193,14 +220,15 @@ function dibujarFVG(g, W, H, S) {
 
 function dibujar(g, W, H, S) {
   if (!S.velas || !S.velas.length || !S.chart || !S.serie) return;
-  if (S._fetchAt !== _at) { _at = S._fetchAt; ST = evaluar(S); confirmaciones(ST); narrar(ST); }
-  else if (S._lvlDirty) { ST = evaluar(S); confirmaciones(ST); narrar(ST); S._lvlDirty = false; }   // el usuario movió/añadió un nivel: recalcula sin esperar velas
+  if (S._fetchAt !== _at) { _at = S._fetchAt; ST = evaluar(S); confirmaciones(ST); narrar(ST); S._ST = ST; }
+  else if (S._lvlDirty) { ST = evaluar(S); confirmaciones(ST); narrar(ST); S._lvlDirty = false; S._ST = ST; }   // el usuario movió/añadió un nivel: recalcula sin esperar velas
   if (S.showFvg && (_fvg == null || S._fetchAt !== _fvgAt)) { _fvgAt = S._fetchAt; try { _fvg = detectarFVG(S.velas); } catch (_) { _fvg = null; } }
   S._lvlHit = [];
   const ROJO = 'rgba(255,91,110,A)', VERDE = 'rgba(46,232,106,A)';
   if (S.showFvg) { try { dibujarFVG(g, W, H, S); } catch (_) {} }   // bandas FVG debajo de los niveles
-  if (ST && ST.esFase1 && ST.hi != null) nivel(g, W, H, S, ST.hi, ST.hiTime, 'LIQUIDITY', ROJO, 'hi');
-  if (ST && ST.esFase1 && ST.lo != null) nivel(g, W, H, S, ST.lo, ST.loTime, 'LIQUIDITY', VERDE, 'lo');
+  // Los niveles de liquidez se dibujan en TODA temporalidad (en TF menor son los CONGELADOS de la TF alta).
+  if (ST && ST.hi != null) nivel(g, W, H, S, ST.hi, ST.hiTime, 'LIQUIDITY', ROJO, 'hi');
+  if (ST && ST.lo != null) nivel(g, W, H, S, ST.lo, ST.loTime, 'LIQUIDITY', VERDE, 'lo');
   // (Los máx/mín que añade el usuario son ahora líneas REALES del sistema universal: las dibuja y edita la
   //  barra compartida, no este módulo. Aquí solo se pintan los niveles DETECTADOS por la estrategia.)
 }

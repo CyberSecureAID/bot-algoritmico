@@ -18,6 +18,18 @@ import * as D from './datos.js?v=4';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
+import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
+
+/* Logos de divisa que faltaban en el catálogo (¥ JPY, A$ AUD): se añaden al MISMO objeto ICONOS que lee el
+   selector compartido y la cabecera, con el mismo estilo de moneda que € y £. Así cada divisa tiene su logo,
+   sin tocar config.js ni su versión (es el objeto en memoria, compartido por todas las secciones). */
+(function anadirLogosDivisa() {
+  const coin = (fill, hi, txt, fg, fs) => `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="19.3" fill="${fill}"/><ellipse cx="20" cy="12.5" rx="14" ry="7.5" fill="${hi}" opacity=".5"/><circle cx="20" cy="20" r="19.3" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.1"/><text x="20.2" y="21.6" text-anchor="middle" dominant-baseline="central" font-family="'Chakra Petch','Plus Jakarta Sans',system-ui,sans-serif" font-size="${fs}" font-weight="800" fill="${fg}">${txt}</text></svg>`;
+  try {
+    if (ICONOS && !ICONOS['¥']) ICONOS['¥'] = coin('#bc002d', '#e65a77', '¥', '#fff', 22);   // JPY (rojo Japón)
+    if (ICONOS && !ICONOS['A$']) ICONOS['A$'] = coin('#00843d', '#4fae7e', 'A$', '#fff', 15); // AUD (verde)
+  } catch (_) {}
+})();
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -41,7 +53,7 @@ const S = {
   tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
   lang: 'en', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
-  nivOver: {}, addMode: 0, _lvlHit: [], _drag: null,   // niveles detectados: overrides (arrastre), modo "añadir" (crea una línea universal), rects para arrastrar
+  nivOver: {}, nivFijo: null, addMode: 0, _lvlHit: [], _drag: null,   // overrides de arrastre; nivFijo = máx/mín CONGELADO de la TF alta (persiste al bajar de TF); modo "añadir"; rects para arrastrar
   showFvg: 0, modoPos: null,   // FVG (desequilibrios); proyección de operaciones Single/Double sobre los FVG
   _capa: null, _capaEst: null,   // capa de indicadores compartida (montarCapaInd), como Orderblock
   _ws: null, _wsKey: ''   // stream de velas en vivo (solo cripto en TF nativa de Binance)
@@ -276,7 +288,7 @@ export async function abrirSweep() {
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
-  try { const est = await import('./estrategia.js?v=8'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=9'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -541,10 +553,10 @@ function pintarSelActivo() {
 }
 function elegir(par) {
   if (!par) return;
-  const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '' };
+  const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '', td: par.td, logo: par.logo };   // conserva td (símbolo Twelve Data, p.ej. USD/JPY) para pedir bien el dato
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
   try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD();   // quita proyecciones Single/Double del símbolo anterior
-  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; cerrarStream();   // nueva moneda: recoloca vista, limpia niveles propios y corta el stream viejo
+  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.nivFijo = null; cerrarStream();   // nueva moneda: recoloca vista, limpia niveles propios, resetea el máx/mín congelado y corta el stream viejo
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
@@ -562,7 +574,10 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  // Al cambiar de TEMPORALIDAD NO se tocan nivOver (arrastre del usuario) ni nivFijo (máx/mín congelado):
+  // el mismo máximo y mínimo marcados en la TF alta se MANTIENEN al bajar a 5m/15m. Solo se quitan las
+  // proyecciones Single/Double (dependen de los FVG de la TF).
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); S.tf = b.dataset.tf; S._vistaSet = false; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
@@ -683,10 +698,10 @@ function proyectarFVG(perFvg) {
 function flashBtn(btn, msg) { if (!btn) return; const base = btn.dataset.base || btn.textContent; btn.dataset.base = base; btn.textContent = msg; clearTimeout(btn._ft); btn._ft = setTimeout(() => { btn.textContent = btn.dataset.base || base; }, 1300); }
 function refreshSD() { const a = $('sw-sd-s'), b = $('sw-sd-d'); if (a) a.classList.toggle('on', S.modoPos === 'single'); if (b) b.classList.toggle('on', S.modoPos === 'double'); }
 function toggleSD(modo, n, btn) {
-  if (S.modoPos === modo) { S.modoPos = null; quitarAuto(); refreshSD(); return; }   // segundo toque: apaga y quita
+  if (S.modoPos === modo) { S.modoPos = null; quitarAuto(); refreshSD(); S._lvlDirty = true; return; }   // segundo toque: apaga y quita
   const hechos = proyectarFVG(n);
   if (!hechos) { S.modoPos = null; refreshSD(); flashBtn(btn, S.lang === 'es' ? 'Sin FVG' : 'No FVG'); return; }
-  S.modoPos = modo; refreshSD();
+  S.modoPos = modo; refreshSD(); S._lvlDirty = true;   // recalcula confirmaciones (Entry 1:2, Take profit) al proyectar
 }
 
 /* ═══════════════ Share signal: exporta la gráfica + dibujos + panel de la señal (como Reaction Zones) ═══════════════ */
