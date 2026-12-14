@@ -388,7 +388,9 @@ function dibujarRelojes() {
   const m = minUTC();
   const onL = m >= SESIONES.ldn.utcIni && m <= SESIONES.ldn.utcFin, onN = m >= SESIONES.ny.utcIni && m <= SESIONES.ny.utcFin;
   const cl = $('sw-clk-ldn'), cn = $('sw-clk-ny'); if (cl) cl.classList.toggle('sw-on', onL); if (cn) cn.classList.toggle('sw-on', onN);
-  const ses = $('sw-sess'); if (ses) { const inn = onL || onN; ses.textContent = inn ? 'In session — strategy active' : 'Outside session window'; ses.className = 'sw-sess ' + (inn ? 'in' : 'out'); }
+  const inn = onL || onN;
+  const ses = $('sw-sess'); if (ses) { ses.textContent = inn ? 'In session · strategy active' : 'Outside session window'; ses.className = 'sw-sess ' + (inn ? 'in' : 'out'); }
+  try { marcarConfirmacion('ses', inn); } catch (_) {}   // la confirmación de sesión en vivo con el reloj
   const ll = $('sw-loc-ldn'), ln = $('sw-loc-ny'); if (ll) ll.textContent = horaEn('Europe/London'); if (ln) ln.textContent = horaEn('America/New_York');
 }
 function relojEsfera(id, S2) {
