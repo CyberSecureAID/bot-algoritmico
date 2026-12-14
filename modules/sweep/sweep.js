@@ -98,14 +98,15 @@ function estilos() {
   .sw-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
   .sw-ico:hover{color:#fff;border-color:#C9A84B}
   .sw-ico.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
-  .sw-share{height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap}
-  .sw-share:hover:not(:disabled){border-color:#C9A84B;background:#1b1407}
-  .sw-share:disabled{opacity:.4;color:#8b95a1;cursor:default}
-  .sw-sd{display:inline-flex;height:34px;border-radius:9px;overflow:hidden;border:1px solid #2b3139}
-  .sw-sd button{height:100%;padding:0 10px;border:0;background:#12161c;color:#cfd8e2;font:800 12px 'Saira Condensed',sans-serif;cursor:pointer}
-  .sw-sd button+button{border-left:1px solid #2b3139}
-  .sw-sd button:hover{color:#fff}
-  .sw-sd button.on{background:#1b1407;color:#E8B84B}
+  .sw-share{height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(46,232,106,.55);background:rgba(46,232,106,.08);color:#39e07a;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap;transition:filter .15s,opacity .15s}
+  .sw-share:hover:not(:disabled){filter:brightness(1.18)}
+  .sw-share:disabled{opacity:.4;color:#5e6b63;cursor:not-allowed;filter:none}
+  .sw-sd{display:inline-flex;height:34px;border-radius:9px;overflow:hidden;border:1px solid rgba(232,184,75,.55);background:rgba(232,184,75,.06);transition:opacity .15s,filter .15s}
+  .sw-sd button{height:100%;padding:0 13px;border:0;background:transparent;color:#d8b24a;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.2px;cursor:pointer;transition:background .15s,color .15s}
+  .sw-sd button+button{border-left:1px solid rgba(232,184,75,.35)}
+  .sw-sd button:hover{background:rgba(232,184,75,.14);color:#fff}
+  .sw-sd button.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800}
+  .sw-sd.sw-dim{opacity:.4;filter:saturate(.3)}
   .sw-lvlbar{position:absolute;z-index:60;display:flex;align-items:center;gap:3px;padding:4px;border-radius:10px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 12px 30px rgba(0,0,0,.6)}
   .sw-lb-b{height:26px;min-width:26px;padding:0 6px;border-radius:7px;border:1px solid #2b3139;background:#12161c;color:#cfd8e2;cursor:pointer;display:grid;place-items:center;font:800 14px 'Saira Condensed',sans-serif}
   .sw-lb-b:hover{border-color:#C9A84B;color:#fff}
@@ -187,6 +188,20 @@ function estilos() {
   .sw-tfi{height:30px;border-radius:7px;border:1px solid #232c38;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
   .sw-tfi:hover{border-color:#3a4654;color:#eaf0f6}
   .sw-tfi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
+  .sw-showme{margin:0 14px 12px;height:36px;border-radius:9px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+  .sw-showme:hover{filter:brightness(1.07)}
+  .sw-modal{position:fixed;inset:0;z-index:4300;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+  .sw-modal-box{width:min(560px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+  .sw-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #1b222c;position:sticky;top:0;background:#0b0f15}
+  .sw-modal-h b{font:800 17px 'Saira Condensed',sans-serif;color:#E8B84B;letter-spacing:.02em;flex:1}
+  .sw-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;cursor:pointer;font-size:16px}
+  .sw-modal-b{padding:16px 18px;color:#c4ccd4;font:500 13.5px 'Saira Condensed',sans-serif;line-height:1.55}
+  .sw-modal-b p{margin:0 0 10px}
+  .sw-modal-b h4{margin:14px 0 7px;font:800 12px 'Saira Condensed',sans-serif;color:#eef4fb;letter-spacing:.06em;text-transform:uppercase}
+  .sw-modal-b ol{margin:0;padding:0;list-style:none;counter-reset:sm}
+  .sw-modal-b ol li{counter-increment:sm;position:relative;padding:0 0 9px 30px;line-height:1.5}
+  .sw-modal-b ol li::before{content:counter(sm);position:absolute;left:0;top:0;width:20px;height:20px;border-radius:6px;background:#12161c;border:1px solid #2b3139;color:#E8B84B;font:800 11px 'IBM Plex Mono',monospace;display:grid;place-items:center}
+  .sw-modal-dis{margin-top:14px;padding:10px 12px;border-radius:9px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.3);color:#ffd79a;font:600 12px 'Saira Condensed',sans-serif;line-height:1.5}
   @media(max-width:820px){.sw-side{display:none}}
   `;
   document.head.appendChild(s);
@@ -199,6 +214,7 @@ const IC_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="#06110b" stroke-wid
 const IC_ADD = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M12 6v12"/></svg>';
 const IC_FVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="15" width="8" height="5" rx="1"/><path d="M7 9v6M17 9v6" opacity=".5"/></svg>';
 const IC_POS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" stroke="#2ee86a"/><path d="M4 12h16"/><path d="M4 17h16" stroke="#ff5b6e"/></svg>';
+const IC_HELP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.2-2.6 3.9"/><path d="M12 17.3h.01"/></svg>';
 
 /* ═══════════════ apertura ═══════════════ */
 export async function abrirSweep() {
@@ -208,6 +224,7 @@ export async function abrirSweep() {
   ov.innerHTML = `
     <div class="sw-top">
       <button class="sw-back" id="sw-back">${IC_BACK}Back</button>
+      <button class="sw-ico" id="sw-help" title="How it works">${IC_HELP}</button>
       <div class="sw-sep"></div>
       <button class="sw-coin" id="sw-coin"><i id="sw-coin-lg"></i><b id="sw-coin-id">EUR/USD</b>${CHEV}</button>
       <button class="sw-tfsel" id="sw-tfsel"><b id="sw-tfsel-n">1H</b>${CHEV}</button>
@@ -253,6 +270,7 @@ export async function abrirSweep() {
         <div class="sw-view" id="sw-an-view" hidden>
           <div class="sw-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="sw-an-id"><b>Jesús</b><span id="sw-an-sub">Solo apoyo · no es asesoría financiera</span></div><button class="sw-lang" id="sw-an-lang" title="Idioma / Language">EN</button></div>
           <div class="sw-an-verdict" id="sw-an-verdict">Analizando</div>
+          <button class="sw-showme" id="sw-showme">Muéstrame la entrada</button>
           <div class="sw-an-text" id="sw-an-text">Abre la gráfica y el analista te acompaña en tiempo real.</div>
           <div class="sw-an-dis" id="sw-an-dis">Esto no es asesoría financiera. El analista solo te acompaña para ejecutar bien la estrategia; no garantiza ningún resultado.</div>
         </div>
@@ -290,6 +308,8 @@ export async function abrirSweep() {
   { const sd = $('sw-sd-d'); if (sd) sd.onclick = (e) => { e.stopPropagation(); if (!S.showFvg) { flashBtn(sd, S.lang === 'es' ? 'Activa FVG' : 'Enable FVG'); return; } toggleSD('double', 2, sd); }; }
   // Share signal: exporta la gráfica con la señal (entrada/SL/TP + 1:2), igual que Reaction Zones.
   { const sb = $('sw-share'); if (sb) sb.onclick = (e) => { e.stopPropagation(); compartirSenal(); }; }
+  { const hb = $('sw-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }   // Cómo funciona la estrategia
+  { const mb = $('sw-showme'); if (mb) mb.onclick = (e) => { e.stopPropagation(); mostrarEntrada(); }; }     // el analista marca la mejor entrada
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
   pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide(); refreshToolVis();   // oculta Single/Double/Share hasta que toque mostrarlos
@@ -300,14 +320,14 @@ export async function abrirSweep() {
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
-  try { const est = await import('./estrategia.js?v=10'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=11'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
 
 function cerrar() {
   cerrarStream();
-  try { cerrarBarraNivel(); } catch (_) {} S.nivSel = null;
+  try { cerrarBarraNivel(); } catch (_) {} try { cerrarComoFunciona(); } catch (_) {} S.nivSel = null; S.showMe = null; S._smAnim = null;
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
   try { clearInterval(S._anTyp); } catch (_) {} S._anTyp = null;
@@ -335,6 +355,17 @@ async function montarChart() {
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   const wrap = $('sw-cvwrap'), cvEl = $('sw-cv');
   wrap.addEventListener('mousemove', (e) => {
+    // Reveal de la barra de herramientas: al acercar el cursor al borde IZQUIERDO se despliega; al alejarse,
+    // se vuelve a ocultar (igual dinámica que el resto de secciones). El canvas de la barra no recibe el ratón
+    // en modo cursor, así que el despliegue lo dispara ESTE handler del contenedor.
+    try {
+      const tl = S.barra && S.barra._tools;
+      if (tl) {
+        const rr0 = wrap.getBoundingClientRect(), lx0 = e.clientX - rr0.left;
+        if (lx0 < 26) { clearTimeout(S._barHide); S._barHide = null; tl.classList.add('abierta'); }
+        else if (lx0 > 112 && !S._barHide) { S._barHide = setTimeout(() => { S._barHide = null; if (NIV.herr === 'cursor' && !(tl.dataset && tl.dataset.pop)) tl.classList.remove('abierta'); }, 450); }
+      }
+    } catch (_) {}
     // con una herramienta de dibujo activa (o sobre la barra), manda la barra: no se pinta la cruceta
     if ((NIV.herr && NIV.herr !== 'cursor') || (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-pop,.nv-topbar,.nv-tools-tab'))) { S._cursor = null; dibujarCruz(); return; }
     if (S._drag) return;   // arrastrando una etiqueta: el movimiento lo maneja el arrastre, no la cruceta
@@ -363,7 +394,7 @@ function tiempoEn(x) { try { const ts = S.chart.timeScale(); const lg = ts.coord
 function aplicarNivel(kind, price, time) {
   if (price == null || !kind) return;
   if (kind === 'hi' || kind === 'lo') { const prev = S.nivOver[kind] || {}; S.nivOver[kind] = { price, time: (time != null) ? time : prev.time }; }
-  else { const c = (S.nivCustom || []).find((x) => x.id === kind); if (c) { c.price = price; if (time != null) c.time = time; } }
+  else { const c = (S.nivCustom || []).find((x) => x.id === kind); if (c) { c.price = price; if (time != null) c.time = time; const last = (S.velas && S.velas.length) ? S.velas[S.velas.length - 1].close : price; c.color = (price < last) ? '#2ee86a' : '#ff5b6e'; } }   // color automático: debajo del precio verde, encima rojo (se actualiza al arrastrar)
   S._lvlDirty = true;   // la estrategia recalcula sin esperar velas nuevas
 }
 function engancharEdicion(wrap, cvEl) {
@@ -456,6 +487,112 @@ function colorPopNivel(anchor, obj) {
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; e.stopPropagation(); obj.color = b.dataset.c; S._lvlDirty = true; pop.remove(); mostrarBarraNivel(); });
 }
 
+/* ═══════════════ Cómo funciona (explicación de la estrategia, estilo Liquidity Pools) ═══════════════ */
+function cerrarComoFunciona() { const m = $('sw-modal'); if (m) m.remove(); }
+function abrirComoFunciona() {
+  cerrarComoFunciona();
+  const es = S.lang !== 'en';
+  const cuerpo = es ? `
+    <p><b style="color:#eef4fb">Sweep Reversal</b> es una estrategia de reversión que aprovecha la <b>caza de liquidez</b>: el precio barre un máximo o mínimo importante, atrapa a los que entraron tarde y revierte. La entrada se afina con un <b>FVG</b> (desequilibrio de 3 velas) y un objetivo <b>1:2</b>.</p>
+    <h4>Cuándo usarla</h4>
+    <p>Funciona mejor en la sesión de <b>Londres (09:00 a 11:00)</b> o <b>Nueva York (08:00 a 10:30)</b>, cuando hay liquidez real. Los relojes del panel te avisan cuando estás en ventana.</p>
+    <h4>Con qué</h4>
+    <p>Está calibrada para <b>EUR/USD</b>. Puedes aplicarla en criptomonedas u otras divisas, pero se <b>recomienda EUR/USD</b>; fuera de ahí la probabilidad baja.</p>
+    <h4>Pasos</h4>
+    <ol>
+      <li>En <b>1H a 4H</b> deja que se marquen el máximo y el mínimo del rango (tu liquidez). Se mantienen al bajar de temporalidad.</li>
+      <li>Espera a que el precio <b>barra</b> uno de esos niveles (lo atraviese) y <b>cierre de vuelta dentro</b> del rango: ese es el rechazo.</li>
+      <li>Baja a <b>15m (5m en cripto)</b>, activa <b>FVG</b> y mira el desequilibrio que dejó el movimiento.</li>
+      <li>Entra en el retroceso al FVG. <b>Stop</b> al otro lado del nivel barrido; <b>objetivo 1:2</b> (ganas el doble de lo que arriesgas).</li>
+    </ol>
+    <div class="sw-modal-dis">Esto no es asesoría financiera y no garantiza ningún beneficio. Si te sales de la estrategia (otra temporalidad, otro activo o forzar entradas) es bajo tu responsabilidad. Arriesga solo lo que estés dispuesto a perder.</div>`
+  : `
+    <p><b style="color:#eef4fb">Sweep Reversal</b> is a reversal strategy that exploits the <b>liquidity grab</b>: price sweeps a key high or low, traps late entries and reverses. The entry is refined with an <b>FVG</b> (3-candle imbalance) and a <b>1:2</b> target.</p>
+    <h4>When to use it</h4>
+    <p>It works best during the <b>London (09:00 to 11:00)</b> or <b>New York (08:00 to 10:30)</b> session, when there is real liquidity. The panel clocks tell you when you are in window.</p>
+    <h4>What to use it on</h4>
+    <p>It is tuned for <b>EUR/USD</b>. You can apply it to crypto or other currencies, but <b>EUR/USD is recommended</b>; elsewhere the odds drop.</p>
+    <h4>Steps</h4>
+    <ol>
+      <li>On <b>1H to 4H</b> let the range high and low get marked (your liquidity). They stay when you drop timeframe.</li>
+      <li>Wait for price to <b>sweep</b> one of those levels and <b>close back inside</b> the range: that is the rejection.</li>
+      <li>Drop to <b>15m (5m on crypto)</b>, turn on <b>FVG</b> and read the imbalance the move left.</li>
+      <li>Enter on the retrace into the FVG. <b>Stop</b> beyond the swept level; <b>1:2 target</b> (twice what you risk).</li>
+    </ol>
+    <div class="sw-modal-dis">This is not financial advice and guarantees no profit. Going off-strategy (another timeframe, another asset, forcing entries) is your responsibility. Risk only what you can afford to lose.</div>`;
+  const ov = document.createElement('div'); ov.className = 'sw-modal'; ov.id = 'sw-modal';
+  ov.innerHTML = `<div class="sw-modal-box"><div class="sw-modal-h"><b>Sweep Reversal · ${es ? 'cómo funciona' : 'how it works'}</b><button class="sw-modal-x" id="sw-modal-x">✕</button></div><div class="sw-modal-b">${cuerpo}</div></div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e) => { if (e.target === ov) cerrarComoFunciona(); });
+  const x = $('sw-modal-x'); if (x) x.onclick = cerrarComoFunciona;
+}
+
+/* ═══════════════ "Muéstrame": el analista marca la MEJOR entrada (1 sola) y la señala con una flecha
+   animada reciclada de Catalyst (pasoSenal). Activa FVG + Single con una entrada a favor de la tendencia. ═══ */
+function mostrarEntrada() {
+  const v = S.velas; if (!v || v.length < 6) return;
+  if (!S.anOpen) { S.anOpen = true; renderSide(); }
+  S.showFvg = 1; { const fb = $('sw-fvg'); if (fb) fb.classList.add('on'); }
+  quitarAuto();
+  let fvg = null; try { fvg = S._fvgFn ? S._fvgFn(v) : null; } catch (_) {}
+  const last = v[v.length - 1].close, tend = S._tend || 'lateral', cand = [];
+  const add = (z, tipo) => { const entry = tipo === 'poslarga' ? z.top : z.bottom; cand.push({ z, tipo, entry, size: Math.abs(z.top - z.bottom), dist: Math.abs(last - entry) }); };
+  if (fvg) {
+    if (tend !== 'bajista') (fvg.bull || []).forEach((z) => add(z, 'poslarga'));   // a favor de la tendencia
+    if (tend !== 'alcista') (fvg.bear || []).forEach((z) => add(z, 'poscorta'));
+    if (!cand.length) { (fvg.bull || []).forEach((z) => add(z, 'poslarga')); (fvg.bear || []).forEach((z) => add(z, 'poscorta')); }
+  }
+  refreshToolVis();
+  if (!cand.length) {   // no hay FVG operable ahora
+    const es = { v: 'Sin entrada clara', lead: 'Ahora mismo no hay un FVG claro para entrar. Espera a que se forme un desequilibrio a favor de la tendencia y te lo marco.', steps: [], risk: 'No fuerces entradas: sin desequilibrio no hay ventaja.' };
+    const en = { v: 'No clear entry', lead: 'There is no clear FVG to enter right now. Wait for an imbalance with the trend and I will mark it.', steps: [], risk: 'Do not force entries: no imbalance, no edge.' };
+    S._anData = { es, en }; S._anV = null; renderAnalista({ typ: true }); return;
+  }
+  cand.sort((a, b) => a.dist - b.dist || b.size - a.size);   // la más cercana; a igualdad, la más grande
+  const best = cand[0];
+  const gb = geoBar(), vr = (gb && gb.pMax > gb.pMin) ? (gb.pMax - gb.pMin) : Math.abs(last) * 0.02;
+  const d = Math.max(best.size, vr * 0.07), barMs = _barMs(), t0 = best.z.time * 1000;
+  NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(_mkPos(best.tipo, best.entry, d, t0, barMs, 16)); try { guardarDib(); } catch (_) {}
+  S.modoPos = 'single'; refreshSD(); refreshToolVis();
+  S.showMe = { time: best.z.time, price: best.entry, long: best.tipo === 'poslarga' }; S._smAnim = null;   // dispara la flecha
+  const largo = best.tipo === 'poslarga';
+  const es = { v: largo ? 'Entrada larga marcada' : 'Entrada corta marcada', lead: 'Te marqué la mejor entrada ' + (largo ? 'LARGA' : 'CORTA') + ' a favor de la tendencia. Sigue la flecha hasta el FVG: pon tu entrada ahí, el stop al otro lado del FVG y el objetivo a 1:2.', steps: ['Entra en ' + fmtPrecio(best.entry) + ' (el borde del FVG).', 'Stop un poco por ' + (largo ? 'debajo' : 'encima') + ' del FVG.', 'Take profit a 1:2 (el doble de lo que arriesgas).'], risk: 'Arriesga solo lo que estés dispuesto a perder. No te garantizo ningún beneficio.' };
+  const en = { v: largo ? 'Long entry marked' : 'Short entry marked', lead: 'I marked the best ' + (largo ? 'LONG' : 'SHORT') + ' entry with the trend. Follow the arrow to the FVG: put your entry there, the stop on the other side of the FVG and target at 1:2.', steps: ['Enter at ' + fmtPrecio(best.entry) + ' (the FVG edge).', 'Stop a little ' + (largo ? 'below' : 'above') + ' the FVG.', 'Take profit at 1:2 (twice what you risk).'], risk: 'Risk only what you can afford to lose. I do not guarantee any profit.' };
+  S._anData = { es, en }; S._anV = null; renderAnalista({ typ: true });
+}
+/* Flecha animada que apunta a la entrada marcada (reciclada de "Point to the entry" de Catalyst). */
+function dibujarFlechaEntrada(g, W, H) {
+  const sm = S.showMe; if (!sm) return;
+  let cx, cy; try { cx = S.chart.timeScale().timeToCoordinate(sm.time); cy = S.serie.priceToCoordinate(sm.price); } catch (_) { return; }
+  if (cx == null || cy == null) return;
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const DUR = { in: 560, hold: 2000, out: 460, gap: 3200 }, ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+  let A = S._smAnim; if (!A) A = S._smAnim = { fase: 'in', t0: now, veces: 0 };
+  let el = now - A.t0, guard = 0;
+  while (A.fase !== 'done' && el >= DUR[A.fase] && guard++ < 12) { el -= DUR[A.fase]; if (A.fase === 'in') A.fase = 'hold'; else if (A.fase === 'hold') A.fase = 'out'; else if (A.fase === 'out') { A.veces++; A.fase = A.veces >= 3 ? 'done' : 'gap'; } else if (A.fase === 'gap') A.fase = 'in'; A.t0 = now - el; }
+  if (A.fase === 'done') { S.showMe = null; S._smAnim = null; return; }
+  if (A.fase === 'gap') return;
+  const fromRight = cx < W * 0.6;
+  const s0 = { x: Math.max(16, Math.min(W - 16, cx + (fromRight ? 155 : -155))), y: Math.max(14, cy - 118) };
+  const ang = Math.atan2(s0.y - cy, s0.x - cx);
+  const e = { x: cx + Math.cos(ang) * 26, y: cy + Math.sin(ang) * 26 };
+  const ctl = { x: (s0.x + e.x) / 2 + (fromRight ? 38 : -38), y: Math.min(s0.y, e.y) - 34 };
+  const B = (t) => ({ x: (1 - t) * (1 - t) * s0.x + 2 * (1 - t) * t * ctl.x + t * t * e.x, y: (1 - t) * (1 - t) * s0.y + 2 * (1 - t) * t * ctl.y + t * t * e.y });
+  let p = 1, alpha = 1;
+  if (A.fase === 'in') { p = ease(el / DUR.in); alpha = Math.min(1, el / 150); } else if (A.fase === 'out') { alpha = 1 - ease(el / DUR.out); }
+  const rgb = sm.long ? '46,232,106' : '255,91,110';
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = `rgba(${rgb},${(0.92 * alpha).toFixed(3)})`; g.lineWidth = 2.4; g.shadowColor = `rgba(${rgb},${(0.6 * alpha).toFixed(3)})`; g.shadowBlur = 9;
+  g.beginPath(); const q0 = B(0); g.moveTo(q0.x, q0.y); const NN = 26; for (let i = 1; i <= NN; i++) { const q = B((i / NN) * p); g.lineTo(q.x, q.y); } g.stroke(); g.shadowBlur = 0;
+  const head = B(p);
+  if (p > 0.82) {
+    const dd = Math.atan2(cy - head.y, cx - head.x);
+    g.save(); g.translate(head.x, head.y); g.rotate(dd); g.fillStyle = `rgba(${rgb},${alpha.toFixed(3)})`; g.beginPath(); g.moveTo(7, 0); g.lineTo(-6, -5); g.lineTo(-6, 5); g.closePath(); g.fill(); g.restore();
+    if (A.fase === 'hold') { const ph = (el % 660) / 660, r = 5 + ph * 17; g.strokeStyle = `rgba(${rgb},${((1 - ph) * alpha).toFixed(3)})`; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); }
+  }
+  g.restore();
+}
+
 function dibujarCruz() {
   const cross = $('sw-cross'), wrap = $('sw-cvwrap'); if (!cross || !wrap || !S.chart || !S.serie) return;
   let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
@@ -503,6 +640,7 @@ function renderAnalista(opts) {
   const sub = $('sw-an-sub'); if (sub) sub.textContent = (L === 'en') ? 'Support only · not financial advice' : 'Solo apoyo · no es asesoría financiera';
   const dis = $('sw-an-dis'); if (dis) dis.textContent = (L === 'en') ? 'This is not financial advice. The analyst only helps you execute the strategy correctly and guarantees no result.' : 'Esto no es asesoría financiera. El analista solo te acompaña para ejecutar bien la estrategia; no garantiza ningún resultado.';
   const lb = $('sw-an-lang'); if (lb) lb.textContent = (L === 'en') ? 'ES' : 'EN';   // el botón muestra el idioma AL QUE cambiarías
+  const mb = $('sw-showme'); if (mb) mb.textContent = (L === 'en') ? 'Show me the entry' : 'Muéstrame la entrada';
 }
 
 /* geometría para la barra de dibujo (igual que Catalyst / Multichart) */
@@ -537,6 +675,7 @@ function rafLoop() {
   if (fx.width !== Math.round(W * d) || fx.height !== Math.round(H * d)) { fx.width = Math.round(W * d); fx.height = Math.round(H * d); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
   const g = fx.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   if (_dibEstrategia) { try { _dibEstrategia(g, W, H, S); } catch (_) {} }
+  if (S.showMe) { try { dibujarFlechaEntrada(g, W, H); } catch (_) {} }   // flecha "Muéstrame" apuntando a la entrada
   if (S.nivSel && $('sw-lvlbar')) { try { posBarraNivel(); } catch (_) {} }   // la barra de ajustes sigue a su nivel al mover la gráfica
 }
 
@@ -644,7 +783,7 @@ function elegir(par) {
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '', td: par.td, logo: par.logo };   // conserva td (símbolo Twelve Data, p.ej. USD/JPY) para pedir bien el dato
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
   try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD();   // quita proyecciones Single/Double del símbolo anterior
-  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.nivFijo = null; S.nivCustom = []; S.nivHide = {}; S.nivSel = null; try { cerrarBarraNivel(); } catch (_) {} cerrarStream();   // nueva moneda: limpia niveles propios/detectados, resetea el máx/mín congelado y corta el stream viejo
+  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.nivFijo = null; S.nivCustom = []; S.nivHide = {}; S.nivSel = null; S.showMe = null; S._smAnim = null; try { cerrarBarraNivel(); } catch (_) {} cerrarStream();   // nueva moneda: limpia niveles propios/detectados, el máx/mín congelado, la flecha y corta el stream viejo
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
@@ -665,7 +804,7 @@ function menuTfs(ancla) {
   // Al cambiar de TEMPORALIDAD NO se tocan nivOver (arrastre del usuario) ni nivFijo (máx/mín congelado):
   // el mismo máximo y mínimo marcados en la TF alta se MANTIENEN al bajar a 5m/15m. Solo se quitan las
   // proyecciones Single/Double (dependen de los FVG de la TF).
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); refreshToolVis(); S.nivSel = null; try { cerrarBarraNivel(); } catch (_) {} S.tf = b.dataset.tf; S._vistaSet = false; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); refreshToolVis(); S.nivSel = null; S.showMe = null; S._smAnim = null; try { cerrarBarraNivel(); } catch (_) {} S.tf = b.dataset.tf; S._vistaSet = false; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
@@ -790,10 +929,10 @@ function refreshSD() { const a = $('sw-sd-s'), b = $('sw-sd-d'); if (a) a.classL
 // Visibilidad: Single/Double solo con FVG activo; Share solo si hay Single/Double o una posición en la gráfica.
 function hayPosicion() { return (NIV.dibujos || []).some((d) => d.tipo === 'poslarga' || d.tipo === 'poscorta'); }
 function refreshToolVis() {
+  // Single/Double y Share SIEMPRE visibles. Atenuados cuando no aplican (como el euro al ver una cripto).
   const sd = $('sw-sd'), sb = $('sw-share');
-  if (sd) sd.style.display = S.showFvg ? '' : 'none';
-  const hp = hayPosicion();
-  if (sb) { sb.style.display = (S.modoPos || hp) ? '' : 'none'; sb.disabled = !hp; }
+  if (sd) sd.classList.toggle('sw-dim', !S.showFvg);                    // apagados hasta activar FVG
+  if (sb) sb.disabled = !(S.modoPos || hayPosicion());                 // deshabilitado hasta Single/Double o una posición
 }
 function toggleSD(modo, n, btn) {
   if (S.modoPos === modo) { S.modoPos = null; quitarAuto(); refreshSD(); refreshToolVis(); S._lvlDirty = true; if (S.anOpen) renderAnalista({ typ: true }); return; }   // segundo toque: apaga y quita

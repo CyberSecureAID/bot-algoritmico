@@ -101,11 +101,14 @@ function narrar(st) {
   const S = API.S || {};
   const enSes = API.enSesion ? API.enSesion() : false;
   let fvg = { bull: [], bear: [] }; try { fvg = detectarFVG(S.velas || []); } catch (_) {}
+  const tend = tendencia(S.velas || []); S._tend = tend;   // expone la tendencia para el botón "Muéstrame"
+  const esEUR = !!(S.activo && S.activo.id === 'EUR'), esFase1 = ['1h', '2h', '3h', '4h'].indexOf(S.tf) >= 0;
   const ctx = {
-    showFvg: !!S.showFvg, tend: tendencia(S.velas || []),
+    showFvg: !!S.showFvg, tend: tend,
     nBull: fvg.bull.length, nBear: fvg.bear.length,
     indic: !!(S._capa && S._capa.hayActivos && S._capa.hayActivos()),
-    lineaTend: (NIV.dibujos || []).some((d) => d.tipo === 'linea' || d.tipo === 'canal')
+    lineaTend: (NIV.dibujos || []).some((d) => d.tipo === 'linea' || d.tipo === 'canal'),
+    offStrat: !(esEUR && esFase1)   // fuera de la estrategia: cripto, otra divisa o TF que no es 1H-4H
   };
   API.analista(lectura(st, enSes, ctx));
 }
@@ -152,6 +155,11 @@ function lectura(st, enSes, ctx) {
     const lvl = st.sweepHi ? P(st.hi) : P(st.lo);
     es = { v: 'Barrido en curso', lead: 'El precio está tomando ' + (st.sweepHi ? 'el máximo' : 'el mínimo') + ' en ' + lvl + '. Esto es caza de liquidez, aún no es la entrada.' + herrEs, steps: ['Espera el cierre de vuelta dentro del rango que confirme el rechazo.'].concat(guiaEs()), risk: 'Si el precio cierra y se mantiene más allá del nivel, el rango se rompió: a un lado.' };
     en = { v: 'Sweep in progress', lead: 'Price is taking the ' + (st.sweepHi ? 'high' : 'low') + ' at ' + lvl + '. This is the liquidity grab, not the entry yet.' + herrEn, steps: ['Wait for the close back inside the range that confirms the rejection.'].concat(guiaEn()), risk: 'If price closes and holds beyond the level, the range broke: stand aside.' };
+  } else if (ctx.offStrat) {
+    // FUERA de la estrategia (cripto, otra divisa o TF que no es 1H-4H): no se fuerza la estrategia; se guía
+    // a operar FVG a favor de la tendencia. Pulsa "Muéstrame" y te marco la mejor entrada al momento.
+    es = { v: trendEs === 'alcista' ? 'Sesgo alcista' : trendEs === 'bajista' ? 'Sesgo bajista' : 'Fuera de estrategia', lead: 'Esta no es la temporalidad/activo ideal de la estrategia (va mejor en EUR/USD de 1H a 4H). Pero si quieres operar aquí, hazlo A FAVOR de la tendencia, que se ve ' + trendEs + '.' + herrEs, steps: guiaEs().concat(['O pulsa "Muéstrame" y te marco la mejor entrada en la gráfica.']), risk: 'Arriesga solo lo que estés dispuesto a perder; nada de esto garantiza beneficio.' };
+    en = { v: trendEn === 'bullish' ? 'Bullish bias' : trendEn === 'bearish' ? 'Bearish bias' : 'Off-strategy', lead: 'This is not the strategy’s ideal timeframe/pair (it works best on EUR/USD, 1H to 4H). But if you want to trade here, do it WITH the trend, which looks ' + trendEn + '.' + herrEn, steps: guiaEn().concat(['Or press “Show me” and I will mark the best entry on the chart.']), risk: 'Risk only what you can afford to lose; none of this guarantees profit.' };
   } else {
     const leadEs = (st.hayRango ? 'Rango marcado: máximo ' + P(st.hi) + ', mínimo ' + P(st.lo) + '. ' : '') + 'La tendencia se ve ' + trendEs + '.' + herrEs;
     const leadEn = (st.hayRango ? 'Range mapped: high ' + P(st.hi) + ', low ' + P(st.lo) + '. ' : '') + 'The trend looks ' + trendEn + '.' + herrEn;
@@ -186,13 +194,19 @@ function nivel(g, W, H, S, price, t, etq, hex, kind, opts) {
   g.shadowBlur = 0;
   g.font = '800 10px "IBM Plex Mono",monospace';
   const txt = fmt(price), tw = Math.max(g.measureText(txt).width, g.measureText(etq).width * 0.9), pw = tw + 20, ph = 30;
-  let lx = Math.max(3, x - pw - 4), ly = Math.max(3, Math.min(H - ph - 3, yP - ph / 2));
-  // Evitar la marca de agua (logo), esquina inferior izquierda: left:56 bottom:30 alto~40.
-  const wmL = 44, wmR = 250, wmTop = H - 80, wmBot = H - 24;
-  if (lx < wmR && lx + pw > wmL && ly < wmBot && ly + ph > wmTop) {
-    const arriba = wmTop - ph - 8;
-    if (arriba >= 3) ly = arriba;                    // sube la etiqueta por encima del logo
-    else lx = wmR + 8;                               // si no cabe arriba, la corre a la derecha del logo
+  const plotBot = H - 28;   // por encima del eje de fechas
+  const fueraArriba = yP < 8, fueraAbajo = yP > plotBot - 2;   // precio fuera del rango visible
+  let lx, ly;
+  if (fueraArriba || fueraAbajo) {
+    // Nivel fuera de la ventana visible: la etiqueta va PEGADA A LA DERECHA (antes del eje), arriba o abajo,
+    // no colapsada en la esquina superior izquierda (ese era el bug). Así se sigue viendo bien.
+    lx = Math.max(3, x1 - pw - 10);
+    ly = fueraAbajo ? (plotBot - ph - 2) : 6;
+  } else {
+    lx = Math.max(3, x - pw - 4); ly = Math.max(3, Math.min(plotBot - ph - 2, yP - ph / 2));
+    // Evitar la marca de agua (logo), esquina inferior izquierda.
+    const wmL = 44, wmR = 250, wmTop = H - 80, wmBot = H - 24;
+    if (lx < wmR && lx + pw > wmL && ly < wmBot && ly + ph > wmTop) { const arriba = wmTop - ph - 8; if (arriba >= 3) ly = arriba; else lx = wmR + 8; }
   }
   rr(g, lx, ly, pw, ph, 7); g.fillStyle = 'rgba(13,18,25,.96)'; g.fill();
   rr(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = sel ? '#ffffff' : `rgba(${rgb},.6)`; g.lineWidth = sel ? 1.8 : 1.2; g.stroke();
@@ -208,26 +222,26 @@ function nivel(g, W, H, S, price, t, etq, hex, kind, opts) {
 
 /* ── FVG (desequilibrio de 3 velas): hueco sin rellenar. Debajo del precio = alcista (verde),
    encima = bajista (rojo). Se detecta sobre la dinámica real del precio, no se inventa. ── */
-let _fvg = null, _fvgAt = -1;
+let _fvg = null, _fvgAt = -1, _fvgLast = null;
+/* MITIGACIÓN: un FVG se QUITA cuando el precio lo ATRAVIESA y SIGUE DE LARGO (una vela CIERRA más allá del
+   borde lejano), no cuando solo lo toca. Alcista roto si cierra por debajo del fondo; bajista roto si cierra
+   por encima del techo. Así deja de hacer ruido en cuanto el precio ya no lo va a respetar. */
 function detectarFVG(v) {
-  const n = v.length, last = v[n - 1].close, out = { bull: [], bear: [] };
+  const n = v.length, out = { bull: [], bear: [] };
   const desde = Math.max(1, n - 90);   // solo los recientes
   for (let i = desde; i < n - 1; i++) {
     const a = v[i - 1], c = v[i + 1];
-    if (a.high < c.low) {                 // hueco alcista: techo de la izquierda bajo el piso de la derecha
-      const g0 = a.high, g1 = c.low; let rellenado = false;
-      for (let j = i + 2; j < n; j++) if (v[j].low <= g0) { rellenado = true; break; }   // si un mínimo posterior cruzó el hueco entero, ya se rellenó
-      if (!rellenado) out.bull.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });   // ancla a la vela CENTRAL (+ la de la derecha)
-    } else if (a.low > c.high) {          // hueco bajista
-      const g0 = c.high, g1 = a.low; let rellenado = false;
-      for (let j = i + 2; j < n; j++) if (v[j].high >= g1) { rellenado = true; break; }
-      if (!rellenado) out.bear.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });
+    if (a.high < c.low) {                 // hueco alcista (gap up): [fondo=a.high, techo=c.low]
+      const g0 = a.high, g1 = c.low; let roto = false;
+      for (let j = i + 2; j < n; j++) if (v[j].close < g0) { roto = true; break; }   // cerró por DEBAJO del fondo = atravesado
+      if (!roto) out.bull.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });
+    } else if (a.low > c.high) {          // hueco bajista (gap down): [fondo=c.high, techo=a.low]
+      const g0 = c.high, g1 = a.low; let roto = false;
+      for (let j = i + 2; j < n; j++) if (v[j].close > g1) { roto = true; break; }   // cerró por ENCIMA del techo = atravesado
+      if (!roto) out.bear.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });
     }
   }
-  // clasifica por posición respecto al precio actual y limita el número para no saturar
-  out.bull = out.bull.filter((z) => z.top <= last).slice(-6);
-  out.bear = out.bear.filter((z) => z.bottom >= last).slice(-6);
-  return out;
+  return { bull: out.bull.slice(-6), bear: out.bear.slice(-6) };   // los más recientes, sin saturar
 }
 function banda(g, W, H, S, z, bull) {
   const serie = S.serie, chart = S.chart; let ts; try { ts = chart.timeScale(); } catch (_) { return; }
@@ -261,7 +275,13 @@ function dibujar(g, W, H, S) {
   if (!S.velas || !S.velas.length || !S.chart || !S.serie) return;
   if (S._fetchAt !== _at) { _at = S._fetchAt; ST = evaluar(S); confirmaciones(ST); narrar(ST); S._ST = ST; }
   else if (S._lvlDirty) { ST = evaluar(S); confirmaciones(ST); narrar(ST); S._lvlDirty = false; S._ST = ST; }   // el usuario movió/añadió un nivel: recalcula sin esperar velas
-  if (S.showFvg && (_fvg == null || S._fetchAt !== _fvgAt)) { _fvgAt = S._fetchAt; try { _fvg = detectarFVG(S.velas); } catch (_) { _fvg = null; } }
+  if (S.showFvg) {   // recalcula en VIVO: al cerrar/actualizar la vela, los FVG atravesados se quitan al momento
+    const vv = S.velas, lst = vv[vv.length - 1];
+    if (_fvg == null || S._fetchAt !== _fvgAt || !_fvgLast || _fvgLast.t !== lst.time || _fvgLast.c !== lst.close) {
+      _fvgAt = S._fetchAt; _fvgLast = { t: lst.time, c: lst.close };
+      try { _fvg = detectarFVG(vv); } catch (_) { _fvg = null; }
+    }
+  } else { _fvg = null; _fvgLast = null; }
   S._lvlHit = [];
   if (S.showFvg) { try { dibujarFVG(g, W, H, S); } catch (_) {} }   // bandas FVG debajo de los niveles
   // Niveles de liquidez (clásicos), en TODA temporalidad. Estilo por nivel + estado seleccionado + ocultar.
