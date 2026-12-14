@@ -194,14 +194,12 @@ function nivel(g, W, H, S, price, t, etq, hex, kind, opts) {
   g.shadowBlur = 0;
   g.font = '800 10px "IBM Plex Mono",monospace';
   const txt = fmt(price), tw = Math.max(g.measureText(txt).width, g.measureText(etq).width * 0.9), pw = tw + 20, ph = 30;
-  const plotBot = H - 28;   // por encima del eje de fechas
-  // La etiqueta va SIEMPRE a la DERECHA (tradicional), pegada al borde del área de velas y atada a su línea.
-  // Se recorta al rango visible (clamp): nunca salta a una esquina ni cambia de lado, así el máximo y el mínimo
-  // quedan iguales y consistentes. NO esquiva el logo: el logo es marca de agua y va por detrás; si una etiqueta
-  // pasa por encima, se mantiene en su línea igual.
-  const lx = Math.max(3, x1 - pw - 6);
-  const ly = Math.max(4, Math.min(plotBot - ph - 2, yP - ph / 2));
-  rr(g, lx, ly, pw, ph, 7); g.fillStyle = 'rgba(13,18,25,.92)'; g.fill();
+  // CLÁSICO (como estaba al inicio): la etiqueta va a la IZQUIERDA, junto a la vela que hizo el máx/mín (el punto),
+  // a la altura de su línea. Solo se recorta en Y para que no se salga arriba/abajo; NO salta de lado ni esquiva
+  // el logo (el logo es marca de agua y va por detrás; si la etiqueta pasa por encima, se queda igual).
+  const lx = Math.max(3, x - pw - 4);
+  const ly = Math.max(3, Math.min(H - ph - 3, yP - ph / 2));
+  rr(g, lx, ly, pw, ph, 7); g.fillStyle = 'rgba(13,18,25,.96)'; g.fill();
   rr(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = sel ? '#ffffff' : `rgba(${rgb},.6)`; g.lineWidth = sel ? 1.8 : 1.2; g.stroke();
   g.fillStyle = `rgba(${rgb},1)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(etq, lx + 10, ly + 12);
   g.fillStyle = '#eef3f8'; g.font = '800 12px "IBM Plex Mono",monospace'; g.fillText(fmt(price), lx + 10, ly + 25);

@@ -69,9 +69,13 @@ const DIVISAS = [
   { id: 'AUD', s: 'AUDUSD', td: 'AUD/USD', n: 'AUD/USD', ico: 'A$', grupo: 'divisa', cg: '' }
 ];
 function esForex() { return (S.activo.grupo || 'cripto') !== 'cripto'; }
+// Usa el feed de Binance (REST + WebSocket EN VIVO) para cripto Y para las divisas con par Binance
+// (EUR -> EURUSDT). Así el EUR forma velas en TIEMPO REAL como las cripto; el feed forex gratis (Twelve Data)
+// no entrega 1m/3m/5m decentes. GBP/JPY/AUD (sin par Binance) siguen por forex.
+function esBinance(a) { a = a || S.activo; return (a.grupo || 'cripto') === 'cripto' || /USDT$/i.test(a.s || ''); }
 function tfsVisibles() { return TFS; }   // EUR usa feed forex real (Twelve Data): todas las TF sirven, 1m incluido
 function parLabel(a) { return (a.grupo === 'divisa' || a.grupo === 'materia') ? (a.n || a.td || (a.id + '/USD')) : (a.id + '/USDT'); }
-function simboloDato(a) { return (a.grupo === 'divisa' || a.grupo === 'materia') ? (a.td || (a.id + '/USD')) : a.s; }   // divisa -> símbolo Twelve Data forex (EUR/USD, USD/JPY...); cripto -> par Binance
+function simboloDato(a) { return esBinance(a) ? a.s : (a.td || (a.id + '/USD')); }   // EUR/cripto -> par Binance (EURUSDT, BTCUSDT); GBP/JPY/AUD -> símbolo Twelve Data forex
 
 /* ═══════════════ CSS ═══════════════ */
 function estilos() {
@@ -320,7 +324,7 @@ export async function abrirSweep() {
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
-  try { const est = await import('./estrategia.js?v=12'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=13'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -533,18 +537,21 @@ function mostrarEntrada() {
   const v = S.velas; if (!v || v.length < 6) return;
   if (!S.anOpen) { S.anOpen = true; renderSide(); }
   S.showFvg = 1; { const fb = $('sw-fvg'); if (fb) fb.classList.add('on'); }
-  // ¿Ya marqué una entrada y el usuario la movió a mano a un sitio que SIGUE siendo válido (dentro o pegado
-  // al FVG)? -> la RESPETO donde él la dejó y solo vuelvo a lanzar la flecha. Solo recalibro si la tiró lejos.
+  // ¿Ya marqué una entrada y el usuario la movió a mano? Si la entrada que dejó sigue dentro o pegada a ALGÚN
+  // FVG (aunque sea otro más grueso al que la llevó), la RESPETO ahí y le apunto AHÍ. Solo recalibro si la
+  // tiró lejos de todos los FVG. Así, si él prefiere un FVG más grueso, se lo respeto.
   const prev = (NIV.dibujos || []).find((d) => d._showMe);
-  if (prev && prev.pts && prev.pts[0] && S.showMe && S.showMe.zone) {
-    const z = S.showMe.zone, entry = prev.pts[0].p;
+  if (prev && prev.pts && prev.pts[0]) {
+    const entry = prev.pts[0].p;
+    let fvgNow = null; try { fvgNow = S._fvgFn ? S._fvgFn(v) : null; } catch (_) {}
+    const zonas = fvgNow ? [].concat(fvgNow.bull || [], fvgNow.bear || []) : [];
     const gb0 = geoBar(), vr0 = (gb0 && gb0.pMax > gb0.pMin) ? (gb0.pMax - gb0.pMin) : Math.abs(v[v.length - 1].close) * 0.02;
-    const slack = Math.max(z.top - z.bottom, vr0 * 0.06);   // "cerca o dentro del FVG"
-    if (entry >= z.bottom - slack && entry <= z.top + slack) {
-      S._smAnim = null; refreshToolVis();   // válida: respétala; re-dispara la flecha a donde él la puso
+    const zOk = zonas.find((z) => { const slack = Math.max(z.top - z.bottom, vr0 * 0.06); return entry >= z.bottom - slack && entry <= z.top + slack; });
+    if (zOk) {
+      S.showMe = { zone: { bottom: zOk.bottom, top: zOk.top, time: zOk.time }, long: prev.tipo === 'poslarga' }; S._smAnim = null; refreshToolVis();
       const largoR = prev.tipo === 'poslarga';
-      const esR = { v: largoR ? 'Entrada larga (tu sitio)' : 'Entrada corta (tu sitio)', lead: 'Respeto donde pusiste la entrada: sigue dentro del rango válido del FVG. La flecha te la vuelve a señalar. Deja el stop al otro lado del FVG y el objetivo a 1:2.', steps: ['Entra en ' + fmtPrecio(entry) + ' (donde la dejaste).', 'Stop un poco por ' + (largoR ? 'debajo' : 'encima') + ' del FVG.', 'Take profit a 1:2 (el doble de lo que arriesgas).'], risk: 'Arriesga solo lo que estés dispuesto a perder. No te garantizo ningún beneficio.' };
-      const enR = { v: largoR ? 'Long entry (your spot)' : 'Short entry (your spot)', lead: 'I am keeping the entry where you placed it: it is still inside the valid FVG range. The arrow points to it again. Keep the stop on the other side of the FVG and target at 1:2.', steps: ['Enter at ' + fmtPrecio(entry) + ' (where you left it).', 'Stop a little ' + (largoR ? 'below' : 'above') + ' the FVG.', 'Take profit at 1:2 (twice what you risk).'], risk: 'Risk only what you can afford to lose. I do not guarantee any profit.' };
+      const esR = { v: largoR ? 'Entrada larga (tu sitio)' : 'Entrada corta (tu sitio)', lead: 'Respeto donde pusiste la entrada: sigue dentro de un FVG válido. La flecha te la vuelve a señalar AHÍ. Deja el stop al otro lado del FVG y el objetivo a 1:2.', steps: ['Entra en ' + fmtPrecio(entry) + ' (donde la dejaste).', 'Stop un poco por ' + (largoR ? 'debajo' : 'encima') + ' del FVG.', 'Take profit a 1:2 (el doble de lo que arriesgas).'], risk: 'Arriesga solo lo que estés dispuesto a perder. No te garantizo ningún beneficio.' };
+      const enR = { v: largoR ? 'Long entry (your spot)' : 'Short entry (your spot)', lead: 'I am keeping the entry where you placed it: it is still inside a valid FVG. The arrow points there again. Keep the stop on the other side of the FVG and target at 1:2.', steps: ['Enter at ' + fmtPrecio(entry) + ' (where you left it).', 'Stop a little ' + (largoR ? 'below' : 'above') + ' the FVG.', 'Take profit at 1:2 (twice what you risk).'], risk: 'Risk only what you can afford to lose. I do not guarantee any profit.' };
       S._anData = { es: esR, en: enR }; S._anV = null; renderAnalista({ typ: true }); return;
     }
   }
@@ -563,9 +570,14 @@ function mostrarEntrada() {
     const en = { v: 'No clear entry', lead: 'There is no clear FVG to enter right now. Wait for an imbalance with the trend and I will mark it.', steps: [], risk: 'Do not force entries: no imbalance, no edge.' };
     S._anData = { es, en }; S._anV = null; renderAnalista({ typ: true }); return;
   }
-  cand.sort((a, b) => a.dist - b.dist || b.size - a.size);   // la más cercana; a igualdad, la más grande
-  const best = cand[0];
   const gb = geoBar(), vr = (gb && gb.pMax > gb.pMin) ? (gb.pMax - gb.pMin) : Math.abs(last) * 0.02;
+  // Preferir FVG GRUESOS (mejor oportunidad), NO el más finito por estar cerca. Fuera los muy finos (ruido);
+  // entre el resto gana el más grueso, penalizando solo un poco la distancia al precio.
+  const minTh = vr * 0.012;
+  let pool = cand.filter((c) => c.size >= minTh);
+  if (!pool.length) pool = cand.slice();   // si TODOS son finos, no dejamos al usuario sin entrada
+  pool.sort((a, b) => (b.size - b.dist * 0.2) - (a.size - a.dist * 0.2));   // el grosor manda; la distancia penaliza poco
+  const best = pool[0];
   const d = Math.max(best.size, vr * 0.07), barMs = _barMs(), t0 = best.z.time * 1000;
   const posSM = _mkPos(best.tipo, best.entry, d, t0, barMs, 16); posSM._showMe = true;   // la flecha SIGUE a esta posición si la arrastras
   NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(posSM); try { guardarDib(); } catch (_) {}
@@ -586,7 +598,7 @@ function dibujarFlechaEntrada(g, W, H) {
   let cx, cy; try { cx = S.chart.timeScale().timeToCoordinate(smTime); cy = S.serie.priceToCoordinate(smPrice); } catch (_) { return; }
   if (cx == null || cy == null) return;
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const DUR = { in: 560, hold: 2000, out: 460, gap: 2600 }, ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+  const DUR = { in: 520, hold: 2600, out: 420, gap: 1100 }, ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
   let A = S._smAnim; if (!A) A = S._smAnim = { fase: 'in', t0: now };
   let el = now - A.t0, guard = 0;
   // Bucle PERSISTENTE (in -> hold -> out -> gap -> in ...): apunta una y otra vez y nunca se quita sola.
@@ -700,14 +712,37 @@ function rafLoop() {
 }
 
 /* ═══════════════ datos ═══════════════ */
+/* Vela en formación FLUIDA (mismo easing que Orderblock/Footprint): el valor mostrado persigue al real con
+   easing cada frame en vez de SALTAR. Esto arregla la "mala formación" en TF pequeñas (1m-15m), donde el
+   salto por tick se notaba mucho; en 30m+ no se veía porque la vela cambia despacio. No toca los datos reales. */
+function resetEase() { try { if (S._eRaf) cancelAnimationFrame(S._eRaf); } catch (_) {} S._eRaf = 0; S._eTarget = null; S._eC = S._eH = S._eL = null; }
+function easeVela() {
+  if (S._eRaf) return;
+  const paso = () => {
+    S._eRaf = 0; const c = S._eTarget; if (!c || !S.serie) return;
+    const k = 0.25;
+    S._eC += (c.close - S._eC) * k; S._eH += (c.high - S._eH) * k; S._eL += (c.low - S._eL) * k;
+    const h = Math.max(S._eH, c.open, S._eC), l = Math.min(S._eL, c.open, S._eC);
+    try { S.serie.update({ time: c.time, open: c.open, high: h, low: l, close: S._eC }); } catch (_) {}
+    const rng = Math.abs(c.high - c.low) || Math.abs(c.close) * 1e-4 || 1;
+    if ((Math.abs(c.close - S._eC) + Math.abs(c.high - S._eH) + Math.abs(c.low - S._eL)) / rng > 1.5e-3) S._eRaf = requestAnimationFrame(paso);
+    else { S._eC = c.close; S._eH = c.high; S._eL = c.low; try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} }
+  };
+  S._eRaf = requestAnimationFrame(paso);
+}
+function fijarVelaViva(c) {   // alimenta el easing con la vela en formación (WebSocket en cripto/EUR, refresco en forex)
+  if (!(c && c.close > 0) || !S.serie) return;
+  const nueva = !S._eTarget || c.time > S._eTarget.time;
+  if (nueva) { S._eC = c.open; S._eH = c.open; S._eL = c.open; }
+  else if (S._eC == null) { S._eC = c.close; S._eH = c.high; S._eL = c.low; }
+  S._eTarget = c; easeVela();
+}
 async function cargar(soft) {
   const sp = $('sw-spin'); if (sp && !soft) sp.style.display = 'grid';
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
-    const esDiv = esForex();
-    const rv = await D.velas(simboloDato(S.activo), S.tf, 500, !esDiv);   // EUR -> forex real (Twelve Data); cripto -> Binance
-    // Sin respaldo a Binance para el EUR: Binance EURUSDT es plano por tick (basura visual sub-15m). Si el feed
-    // forex (Twelve Data / FMP / Alpha Vantage) no da dato real, se dice la verdad abajo, NO se muestra una línea plana.
+    const esDiv = esForex(), bin = esBinance(S.activo);
+    const rv = await D.velas(simboloDato(S.activo), S.tf, 500, bin);   // EUR y cripto -> Binance en vivo; GBP/JPY/AUD -> forex (Twelve Data)
     if (gen !== S.gen) return;
     const velas = (rv && rv.velas) || [];
     if (!velas.length) {
@@ -716,7 +751,7 @@ async function cargar(soft) {
       return;
     }
     clearTimeout(S._retry); S._noDataN = 0;
-    const streamed = !esForex() && !!BINANCE_IV[S.tf];
+    const streamed = esBinance(S.activo) && !!BINANCE_IV[S.tf];
     const wsVivo = streamed && S._ws && S._wsTickAt && (Date.now() - S._wsTickAt < 15000);
     const limpias = saneaVelas(velas);   // estrictamente ascendente y sin duplicados: nunca velas pisadas/torcidas
     // ── REFRESCO SUAVE (cada 20s): NUNCA se repinta toda la serie. El setData periódico era lo que hacía que la
@@ -733,10 +768,11 @@ async function cargar(soft) {
           return;
         }
       }
-      const lastT = S.velas[S.velas.length - 1].time;
+      const lastT = S.velas[S.velas.length - 1].time, finalT = limpias[limpias.length - 1].time;
       for (const c of limpias) {
         if (c.time < lastT) continue;   // update() solo puede tocar la ÚLTIMA vela o añadir una nueva (no el historial)
-        try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+        if (!wsVivo && c.time === finalT) fijarVelaViva(c);   // forex/sin stream: la vela en formación GLIDEA (no salta cada refresco)
+        else { try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} }
       }
       S.velas = limpias; S._fetchAt = Date.now();
       pintarPrecio();
@@ -746,7 +782,7 @@ async function cargar(soft) {
       return;
     }
     // ── CARGA INICIAL (o cambio de moneda/TF): setData completo, una sola vez.
-    S.velas = limpias; S._fetchAt = Date.now();
+    S.velas = limpias; S._fetchAt = Date.now(); resetEase();   // reinicia el easing de la vela en formación
     aplicarPrecision(limpias);
     S.serie.setData(limpias.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     if (!S._vistaSet) {   // solo la PRIMERA carga de esta moneda+TF
@@ -775,14 +811,14 @@ function saneaVelas(v) {
   return Array.from(m.values()).sort((a, b) => a.time - b.time);
 }
 
-/* ── Stream de velas EN VIVO (formación en tiempo real, como Footprint). Solo cripto y solo en TF nativa
-   de Binance (las agregadas 2m/10m/45m/3h y el EUR forex se quedan con el refresco de 20s). ── */
+/* ── Stream de velas EN VIVO (formación en tiempo real, como Footprint/Orderblock). Cripto Y EUR (par Binance)
+   en TF nativa de Binance. Las agregadas 2m/10m/45m/3h y las otras divisas se quedan con el refresco de 20s. ── */
 const BINANCE_IV = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h' };
-function cerrarStream() { try { if (S._ws) S._ws.cerrar(); } catch (_) {} S._ws = null; S._wsKey = ''; S._wsTickAt = 0; }
+function cerrarStream() { try { if (S._ws) S._ws.cerrar(); } catch (_) {} S._ws = null; S._wsKey = ''; S._wsTickAt = 0; resetEase(); }
 function sincronizarStream() {
-  const iv = BINANCE_IV[S.tf], cripto = !esForex();
+  const iv = BINANCE_IV[S.tf], cripto = esBinance(S.activo);
   const key = (cripto && iv) ? (S.activo.s + '|' + iv) : '';
-  if (!key) { cerrarStream(); return; }        // forex o TF agregada: sin stream
+  if (!key) { cerrarStream(); return; }        // otra divisa o TF agregada: sin stream
   if (S._wsKey === key && S._ws) return;        // ya conectado a lo mismo
   cerrarStream(); S._wsKey = key;
   try {
@@ -794,7 +830,7 @@ function sincronizarStream() {
       const v = S.velas, last = v[v.length - 1];
       if (last && c.time === last.time) v[v.length - 1] = c;              // misma vela: se forma en vivo
       else if (!last || c.time > last.time) { v.push(c); if (v.length > 1500) v.shift(); }   // vela nueva
-      try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+      fijarVelaViva(c);   // glide suave (easing), no salta: formación fluida en 1m-15m
       pintarPrecio();
     });
   } catch (_) { S._ws = null; S._wsKey = ''; }
