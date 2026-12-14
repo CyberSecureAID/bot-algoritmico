@@ -249,7 +249,13 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     abrirBarra = () => { clearTimeout(tHide); tools.classList.add('abierta'); };
     cerrarBarra = () => { if (tools.dataset.pop) return; clearTimeout(tHide); tHide = setTimeout(() => tools.classList.remove('abierta'), 300); };
     tools.addEventListener('mouseenter', abrirBarra);
-    tools.addEventListener('mouseleave', cerrarBarra);
+    tools.addEventListener('mouseleave', (e) => {
+      // Si el cursor sigue en la COLUMNA de la barra (mismo carril x), NO ocultar: es el cestico, que al
+      // haber muchos botones desborda por debajo de la caja y disparaba un mouseleave falso que la escondia.
+      const r = tools.getBoundingClientRect();
+      if (e && e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6) return;
+      cerrarBarra();
+    });
   }
   if (topbar) {
     topbar.addEventListener('mousedown', (e) => e.stopPropagation());

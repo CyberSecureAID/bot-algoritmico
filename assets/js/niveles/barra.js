@@ -20,7 +20,7 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=20';
+import { gestos } from './interaccion.js?v=21';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=11';
 import { estilos } from './estilos.js?v=3';
 
@@ -211,7 +211,14 @@ export function montarBarra(host, opciones = {}) {
      disparan entre botones hijos, así que moverse dentro de la barra no la cierra.
      Arregla el cestico en TODAS las secciones. */
   tools.addEventListener('mouseenter', () => { clearTimeout(tHide); tools.classList.add('abierta'); });
-  tools.addEventListener('mouseleave', () => { if (!tools.dataset.pop) { clearTimeout(tHide); tHide = setTimeout(() => tools.classList.remove('abierta'), 300); } });
+  tools.addEventListener('mouseleave', (e) => {
+    if (tools.dataset.pop) return;
+    // Si el cursor sigue en la COLUMNA de la barra (mismo carril x), NO ocultar: es el caso del cestico,
+    // que cuando hay muchos botones desborda por debajo de la caja y disparaba un mouseleave falso.
+    const r = tools.getBoundingClientRect();
+    if (e && e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6) return;
+    clearTimeout(tHide); tHide = setTimeout(() => tools.classList.remove('abierta'), 300);
+  });
   host.addEventListener('click', () => setTimeout(() => aplicarCaptura(), 0), true);
   /* Repinta tras tocar un botón: al volver a 'cursor' borra la cruz que quedó
      de la herramienta anterior (seleccionar() no repinta por sí solo). */

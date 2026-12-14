@@ -199,15 +199,15 @@ const PREFETCH = {
   heat:     new URL('../../assets/js/muros.js?v=170', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=154', import.meta.url).href,
   inst:     new URL('../institutional/institutional.js?v=72', import.meta.url).href,
-  react:    new URL('../reaction/reaction.js?v=53', import.meta.url).href,
+  react:    new URL('../reaction/reaction.js?v=54', import.meta.url).href,
   demo:     new URL('../trading-demo/trading-demo.js?v=42', import.meta.url).href,
-  multi:    new URL('../multichart/multichart.js?v=60', import.meta.url).href,
+  multi:    new URL('../multichart/multichart.js?v=61', import.meta.url).href,
   cycles:   new URL('../cycles/cycles.js?v=20', import.meta.url).href,
   foot:     new URL('../footprint/footprint.js?v=24', import.meta.url).href,
-  scalp:    new URL('../superscalper/superscalper.js?v=53', import.meta.url).href,
+  scalp:    new URL('../superscalper/superscalper.js?v=54', import.meta.url).href,
   obliq:    new URL('../orderblock/orderblock.js?v=53', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=142', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=12', import.meta.url).href
+  catalyst: new URL('../catalyst/catalyst.js?v=143', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=13', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -232,15 +232,15 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'heat')   await (await import(base + 'muros.js?v=170')).abrirMuros();
     else if (abre === 'levels') await (await import(base + 'niveles.js?v=154')).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=72', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=53', import.meta.url).href)).abrirReaction();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=54', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=42', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=60', import.meta.url).href)).abrirMulti();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=61', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=20', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=24', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=53', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=54', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=53', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=142', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=12', import.meta.url).href)).abrirSweep();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=143', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=13', import.meta.url).href)).abrirSweep();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
