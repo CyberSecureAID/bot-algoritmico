@@ -54,6 +54,7 @@ const S = {
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
   lang: 'en', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
   nivOver: {}, nivFijo: null, addMode: 0, _lvlHit: [], _drag: null,   // overrides de arrastre; nivFijo = máx/mín CONGELADO de la TF alta (persiste al bajar de TF); modo "añadir"; rects para arrastrar
+  nivCustom: [], nivEstilo: { hi: { color: '#ff5b6e', grosor: 1.4, anim: 1 }, lo: { color: '#2ee86a', grosor: 1.4, anim: 1 } }, nivHide: {}, nivSel: null, _nivId: 0,   // niveles del usuario + estilo/ocultar de los detectados + nivel seleccionado
   showFvg: 0, modoPos: null,   // FVG (desequilibrios); proyección de operaciones Single/Double sobre los FVG
   _capa: null, _capaEst: null,   // capa de indicadores compartida (montarCapaInd), como Orderblock
   _ws: null, _wsKey: ''   // stream de velas en vivo (solo cripto en TF nativa de Binance)
@@ -105,6 +106,17 @@ function estilos() {
   .sw-sd button+button{border-left:1px solid #2b3139}
   .sw-sd button:hover{color:#fff}
   .sw-sd button.on{background:#1b1407;color:#E8B84B}
+  .sw-lvlbar{position:absolute;z-index:60;display:flex;align-items:center;gap:3px;padding:4px;border-radius:10px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+  .sw-lb-b{height:26px;min-width:26px;padding:0 6px;border-radius:7px;border:1px solid #2b3139;background:#12161c;color:#cfd8e2;cursor:pointer;display:grid;place-items:center;font:800 14px 'Saira Condensed',sans-serif}
+  .sw-lb-b:hover{border-color:#C9A84B;color:#fff}
+  .sw-lb-b.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
+  .sw-lb-sw{width:14px;height:14px;border-radius:50%;display:block;border:1px solid rgba(255,255,255,.35)}
+  .sw-lb-gr i{display:block;width:14px;background:currentColor;border-radius:2px}
+  .sw-lb-sep{width:1px;height:18px;background:#232c38;margin:0 1px}
+  .sw-lb-del:hover{color:#ff5b6e;border-color:#ff5b6e}
+  .sw-lvlpop{position:absolute;z-index:61;display:flex;gap:6px;padding:7px;border-radius:10px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+  .sw-lvlpop button{width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.28);cursor:pointer}
+  .sw-lvlpop button:hover{transform:scale(1.12)}
   .sw-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#0d1117}
   .sw-cd b{font:800 13px 'IBM Plex Mono',monospace;color:#e8eef5;letter-spacing:.02em;min-width:46px;text-align:right}
   .sw-cd-ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn), #2b3139 0);position:relative;flex:0 0 auto}
@@ -206,7 +218,7 @@ export async function abrirSweep() {
       <button class="sw-ico" id="sw-add" title="Add high/low level (click above = red, below = green)">${IC_ADD}</button>
       <button class="sw-share" id="sw-share" title="Share signal" disabled>Share signal</button>
       <button class="sw-ico" id="sw-fvg" title="Mark FVG (imbalances)">${IC_FVG}</button>
-      <div class="sw-sd"><button id="sw-sd-s" title="Project 1 trade on the nearest FVG">Single</button><button id="sw-sd-d" title="Project trades on the nearest FVGs">Double</button></div>
+      <div class="sw-sd" id="sw-sd"><button id="sw-sd-s" title="Project 1 trade per FVG">Single</button><button id="sw-sd-d" title="Project 2 trades per FVG">Double</button></div>
       <button class="sw-ico" id="sw-pos" title="Long/short position (tap to cycle)">${IC_POS}</button>
       <button class="sw-ico ob-indbtn" id="sw-ind" data-ind title="Indicators">I</button>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
@@ -250,7 +262,7 @@ export async function abrirSweep() {
   $('sw-back').onclick = cerrar;
   // Selector de DIVISAS: el MISMO desplegable compartido (abrirSelectorPares), con la lista de divisas.
   // Re-tocar lo cierra (toggle). No se inventa ningún menú propio.
-  $('sw-coin').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('sw-coin'), { actual: (S.slotDiv && S.slotDiv.id) || null, lista: DIVISAS, alSeleccionar: (id) => { const d = DIVISAS.find((x) => x.id === id) || DIVISAS[0]; elegir(Object.assign({}, d)); } }); };
+  $('sw-coin').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } const m = abrirSelectorPares($('sw-coin'), { actual: (S.slotDiv && S.slotDiv.id) || null, lista: DIVISAS, alSeleccionar: (id) => { const d = DIVISAS.find((x) => x.id === id) || DIVISAS[0]; elegir(Object.assign({}, d)); } }); try { m.querySelector('.psel-buscar') && m.querySelector('.psel-buscar').remove(); m.querySelector('.psel-filtro') && m.querySelector('.psel-filtro').remove(); } catch (_) {} };   // en divisas no hace falta buscador ni filtro "only tradeable"
   // Selector de CRIPTOS: el desplegable compartido (solo cripto). Re-tocar lo cierra.
   $('sw-cripto').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('sw-cripto'), { actual: (S.slotCri && S.slotCri.id) || null, soloCripto: true, alSeleccionar: (id, par) => elegir(par) }); };
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
@@ -272,15 +284,15 @@ export async function abrirSweep() {
       const btn = (NIV.herr === 'poslarga') ? herrBtn('poscorta') : (NIV.herr === 'poscorta') ? herrBtn('poscorta') : herrBtn('poslarga');
       if (btn) btn.click();   // poscorta activo + click poscorta = vuelve a cursor (lo apaga)
       refrescarModos(); }; }
-  { const fb = $('sw-fvg'); if (fb) fb.onclick = (e) => { e.stopPropagation(); S.showFvg = S.showFvg ? 0 : 1; fb.classList.toggle('on', !!S.showFvg); }; }
-  // Single / Double: proyecta 1 o 2 operaciones 1:2 sobre los FVG más cercanos (posiciones REALES, borrables).
-  { const ss = $('sw-sd-s'); if (ss) ss.onclick = (e) => { e.stopPropagation(); toggleSD('single', 1, ss); }; }
-  { const sd = $('sw-sd-d'); if (sd) sd.onclick = (e) => { e.stopPropagation(); toggleSD('double', 2, sd); }; }
+  { const fb = $('sw-fvg'); if (fb) fb.onclick = (e) => { e.stopPropagation(); S.showFvg = S.showFvg ? 0 : 1; fb.classList.toggle('on', !!S.showFvg); if (!S.showFvg) { S.modoPos = null; try { quitarAuto(); } catch (_) {} refreshSD(); } refreshToolVis(); S._lvlDirty = true; }; }   // _lvlDirty: el analista reacciona al activar/desactivar FVG
+  // Single / Double: proyecta operaciones 1:2 en los FVG. Solo funcionan con FVG activo (lo exige el toggle).
+  { const ss = $('sw-sd-s'); if (ss) ss.onclick = (e) => { e.stopPropagation(); if (!S.showFvg) { flashBtn(ss, S.lang === 'es' ? 'Activa FVG' : 'Enable FVG'); return; } toggleSD('single', 1, ss); }; }
+  { const sd = $('sw-sd-d'); if (sd) sd.onclick = (e) => { e.stopPropagation(); if (!S.showFvg) { flashBtn(sd, S.lang === 'es' ? 'Activa FVG' : 'Enable FVG'); return; } toggleSD('double', 2, sd); }; }
   // Share signal: exporta la gráfica con la señal (entrada/SL/TP + 1:2), igual que Reaction Zones.
   { const sb = $('sw-share'); if (sb) sb.onclick = (e) => { e.stopPropagation(); compartirSenal(); }; }
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
-  pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide();
+  pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide(); refreshToolVis();   // oculta Single/Double/Share hasta que toque mostrarlos
   tick1s();
   if (!S._clk) S._clk = setInterval(tick1s, 1000);   // tiempo real: segundero de relojes + cuenta regresiva de la vela
   await montarChart();
@@ -288,13 +300,14 @@ export async function abrirSweep() {
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
-  try { const est = await import('./estrategia.js?v=9'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=10'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
 
 function cerrar() {
   cerrarStream();
+  try { cerrarBarraNivel(); } catch (_) {} S.nivSel = null;
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
   try { clearInterval(S._anTyp); } catch (_) {} S._anTyp = null;
@@ -350,35 +363,97 @@ function tiempoEn(x) { try { const ts = S.chart.timeScale(); const lg = ts.coord
 function aplicarNivel(kind, price, time) {
   if (price == null || !kind) return;
   if (kind === 'hi' || kind === 'lo') { const prev = S.nivOver[kind] || {}; S.nivOver[kind] = { price, time: (time != null) ? time : prev.time }; }
+  else { const c = (S.nivCustom || []).find((x) => x.id === kind); if (c) { c.price = price; if (time != null) c.time = time; } }
   S._lvlDirty = true;   // la estrategia recalcula sin esperar velas nuevas
 }
 function engancharEdicion(wrap, cvEl) {
   wrap.addEventListener('mousedown', (e) => {
-    // NO estorbar a la barra de dibujo, sus menús/ajustes ni a los indicadores: así el cestico, la barra
-    // de ajustes universal y los popups funcionan con normalidad (antes este handler se comía esos clics).
-    if (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-pop-menu,.nv-tools-tab,.mc-modal,.mc-leg,.mc-legpop,.mc-oscleg,.mc-chip')) return;
+    // NO estorbar a la barra de dibujo, sus menús/ajustes, los indicadores ni la barra de ajustes del nivel.
+    if (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-pop-menu,.nv-tools-tab,.mc-modal,.mc-leg,.mc-legpop,.mc-oscleg,.mc-chip,.sw-lvlbar,.sw-lvlpop')) return;
     if (NIV.herr && NIV.herr !== 'cursor') return;   // con herramienta de dibujo activa, manda la barra
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (S.addMode) {   // añadir máx/mín = una LINEA REAL del sistema: debajo del precio verde, encima rojo.
+    if (S.addMode) {   // añadir un nivel de liquidez CLÁSICO (misma línea + etiqueta de los detectados), NO una línea de dos puntas
       const price = precioEn(y), v = S.velas; if (price == null || !v || !v.length) return;
       const below = price < v[v.length - 1].close;
-      const barMs = ((v.length > 1 ? (v[1].time - v[0].time) : 3600) || 3600) * 1000;
-      const tMs = ((tiempoEn(x) || v[v.length - 1].time)) * 1000;
-      const col = below ? '#2ee86a' : '#ff5b6e', rgb = below ? '46,232,106' : '255,91,110';
-      try {
-        NIV.dibujos = NIV.dibujos || [];
-        NIV.dibujos.push({ tipo: 'linea', pts: [{ t: tMs - barMs * 6, p: price }, { t: tMs + barMs * 40, p: price }], color: col, rgb, grosor: 2, punteado: false });
-        NIV.sel = NIV.dibujos.length - 1; guardarDib();   // dibujo universal: hereda manito, barra de ajustes, borrar y cestico
-      } catch (_) {}
+      const tSec = tiempoEn(x) || v[v.length - 1].time;
+      const id = 'c' + (++S._nivId);
+      S.nivCustom = S.nivCustom || [];
+      S.nivCustom.push({ id, price, time: tSec, color: below ? '#2ee86a' : '#ff5b6e', grosor: 1.4, anim: 1 });   // debajo verde, encima rojo
+      S.nivSel = id; S.addMode = 0; S._lvlDirty = true;
+      const ab = $('sw-add'); if (ab) ab.classList.remove('on'); if (cvEl) cvEl.style.cursor = '';   // añade UNO y apaga el modo (no spamea)
+      mostrarBarraNivel();   // al crearlo, sale su barra de ajustes
       e.preventDefault(); e.stopPropagation(); return;
     }
-    const hit = nivelEnPunto(x, y); if (!hit) return;   // niveles detectados (hi/lo): arrastrables. Vacío: deja el pan.
+    const hit = nivelEnPunto(x, y);
+    if (!hit) { if (S.nivSel) { S.nivSel = null; cerrarBarraNivel(); S._lvlDirty = true; } return; }   // clic en vacío: deselecciona y cierra la barra
     e.preventDefault(); e.stopPropagation();
+    const sx = e.clientX, sy = e.clientY; let moved = false;
     S._drag = { kind: hit.kind }; if (cvEl) cvEl.style.cursor = 'grabbing';
-    const mv = (ev) => { const r2 = wrap.getBoundingClientRect(); aplicarNivel(hit.kind, precioEn(ev.clientY - r2.top), tiempoEn(ev.clientX - r2.left)); };
-    const up = () => { S._drag = null; if (cvEl) cvEl.style.cursor = ''; window.removeEventListener('mousemove', mv, true); window.removeEventListener('mouseup', up, true); };
+    const mv = (ev) => { if (!moved && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 3) moved = true; if (!moved) return; const r2 = wrap.getBoundingClientRect(); aplicarNivel(hit.kind, precioEn(ev.clientY - r2.top), tiempoEn(ev.clientX - r2.left)); };
+    const up = () => {
+      S._drag = null; if (cvEl) cvEl.style.cursor = '';
+      window.removeEventListener('mousemove', mv, true); window.removeEventListener('mouseup', up, true);
+      if (!moved) { S.nivSel = hit.kind; S._lvlDirty = true; mostrarBarraNivel(); }   // fue un CLIC: selecciona y abre su barra de ajustes
+      else if (S.nivSel) mostrarBarraNivel();                                           // tras arrastrar, reubica la barra
+    };
     window.addEventListener('mousemove', mv, true); window.addEventListener('mouseup', up, true);
   }, true);   // CAPTURA: intercepta antes de que lightweight-charts inicie el pan
+}
+
+/* ── Barra de ajustes del nivel (color, grosor, animación, borrar): aparece al tocar un máx/mín. ── */
+function _nivObj(kind) {
+  if (kind === 'hi' || kind === 'lo') { S.nivEstilo = S.nivEstilo || {}; return S.nivEstilo[kind] || (S.nivEstilo[kind] = { color: kind === 'hi' ? '#ff5b6e' : '#2ee86a', grosor: 1.4, anim: 1 }); }
+  return (S.nivCustom || []).find((x) => x.id === kind) || null;
+}
+function cerrarBarraNivel() { const b = $('sw-lvlbar'); if (b) b.remove(); const p = $('sw-lvlpop'); if (p) p.remove(); }
+function posBarraNivel() {
+  const bar = $('sw-lvlbar'), wrap = $('sw-cvwrap'); if (!bar || !wrap || !S.nivSel) return;
+  const hit = (S._lvlHit || []).find((h) => h.kind === S.nivSel); if (!hit) return;
+  const bw = bar.offsetWidth || 190, bh = bar.offsetHeight || 34;
+  let bx = Math.max(6, Math.min(wrap.clientWidth - bw - 6, hit.rect.x));
+  let by = hit.rect.y - bh - 8; if (by < 6) by = hit.rect.y + hit.rect.h + 8;
+  bar.style.left = bx + 'px'; bar.style.top = by + 'px';
+}
+function mostrarBarraNivel() {
+  cerrarBarraNivel();
+  const kind = S.nivSel; if (!kind) return;
+  const obj = _nivObj(kind); if (!obj) return;
+  const wrap = $('sw-cvwrap'); if (!wrap) return;
+  const esAuto = (kind === 'hi' || kind === 'lo');
+  const bar = document.createElement('div'); bar.className = 'sw-lvlbar'; bar.id = 'sw-lvlbar';
+  bar.innerHTML =
+    `<button class="sw-lb-b sw-lb-color" data-a="color" title="Color"><span class="sw-lb-sw" style="background:${obj.color}"></span></button>` +
+    `<span class="sw-lb-sep"></span>` +
+    [1, 2, 3, 4].map((w) => `<button class="sw-lb-b sw-lb-gr${(Math.round(obj.grosor) === w) ? ' on' : ''}" data-gr="${w}"><i style="height:${w + 1}px"></i></button>`).join('') +
+    `<span class="sw-lb-sep"></span>` +
+    `<button class="sw-lb-b${obj.anim ? ' on' : ''}" data-a="anim" title="Animation">~</button>` +
+    `<span class="sw-lb-sep"></span>` +
+    `<button class="sw-lb-b sw-lb-del" data-a="del" title="${esAuto ? 'Hide level' : 'Delete level'}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
+  wrap.appendChild(bar);
+  posBarraNivel();
+  bar.addEventListener('mousedown', (e) => e.stopPropagation());
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.dataset.gr) { obj.grosor = +b.dataset.gr; S._lvlDirty = true; mostrarBarraNivel(); return; }
+    const a = b.dataset.a;
+    if (a === 'anim') { obj.anim = obj.anim ? 0 : 1; S._lvlDirty = true; mostrarBarraNivel(); return; }
+    if (a === 'del') {
+      if (esAuto) { S.nivHide = S.nivHide || {}; S.nivHide[kind] = true; } else { S.nivCustom = (S.nivCustom || []).filter((x) => x.id !== kind); }
+      S.nivSel = null; S._lvlDirty = true; cerrarBarraNivel(); return;
+    }
+    if (a === 'color') { colorPopNivel(b, obj); return; }
+  });
+}
+function colorPopNivel(anchor, obj) {
+  const old = $('sw-lvlpop'); if (old) { old.remove(); return; }
+  const cols = ['#ff5b6e', '#2ee86a', '#E8B84B', '#22d3ee', '#a78bfa', '#ffffff'];
+  const wrap = $('sw-cvwrap'); const pop = document.createElement('div'); pop.className = 'sw-lvlpop'; pop.id = 'sw-lvlpop';
+  pop.innerHTML = cols.map((c) => `<button data-c="${c}" style="background:${c}"></button>`).join('');
+  wrap.appendChild(pop);
+  const ar = anchor.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+  pop.style.left = Math.max(6, ar.left - wr.left) + 'px'; pop.style.top = (ar.bottom - wr.top + 5) + 'px';
+  pop.addEventListener('mousedown', (e) => e.stopPropagation());
+  pop.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; e.stopPropagation(); obj.color = b.dataset.c; S._lvlDirty = true; pop.remove(); mostrarBarraNivel(); });
 }
 
 function dibujarCruz() {
@@ -456,12 +531,13 @@ function rafLoop() {
   dibujarCruz();
   if (S.barra) { const gb = geoBar(); if (gb) { try { S.barra.redibujar(gb, S.velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })), S.activo.s); } catch (_) {} } }
   // Share signal se habilita en cuanto hay una posición (larga/corta) en la gráfica.
-  { const hay = (NIV.dibujos || []).some((d) => d.tipo === 'poslarga' || d.tipo === 'poscorta'); if (hay !== S._shareOn) { S._shareOn = hay; const sb = $('sw-share'); if (sb) sb.disabled = !hay; } }
+  { const key = (S.showFvg ? 1 : 0) + '|' + (S.modoPos || '') + '|' + (hayPosicion() ? 1 : 0); if (key !== S._toolKey) { S._toolKey = key; refreshToolVis(); } }   // visibilidad Single/Double/Share según FVG y posiciones
   const fx = $('sw-fx'), wrap = $('sw-cvwrap'); if (!fx || !wrap) return;
   const W = wrap.clientWidth, H = wrap.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
   if (fx.width !== Math.round(W * d) || fx.height !== Math.round(H * d)) { fx.width = Math.round(W * d); fx.height = Math.round(H * d); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
   const g = fx.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   if (_dibEstrategia) { try { _dibEstrategia(g, W, H, S); } catch (_) {} }
+  if (S.nivSel && $('sw-lvlbar')) { try { posBarraNivel(); } catch (_) {} }   // la barra de ajustes sigue a su nivel al mover la gráfica
 }
 
 /* ═══════════════ datos ═══════════════ */
@@ -481,6 +557,18 @@ async function cargar(soft) {
       return;
     }
     clearTimeout(S._retry); S._noDataN = 0;
+    // Parpadeo de la vela viva (1m): el refresco REST de 20s va ATRASADO respecto al WebSocket; si se pinta
+    // tal cual, la vela en formación "revierte" (cambia de color, se quita y vuelve). Solución: en un refresco
+    // soft con stream activo, conservar la vela viva del WebSocket (más actual) en lugar de la del REST.
+    const streamed = !esForex() && !!BINANCE_IV[S.tf];
+    if (soft && streamed && S._ws && S.velas && S.velas.length) {
+      const wsLast = S.velas[S.velas.length - 1];
+      if (velas.length && wsLast) {
+        const rLast = velas[velas.length - 1];
+        if (rLast.time === wsLast.time) velas[velas.length - 1] = wsLast;          // el REST llegó atrasado: manda la vela viva
+        else if (wsLast.time > rLast.time) velas.push(wsLast);                      // el WS ya abrió una vela que el REST no trae aún
+      }
+    }
     S.velas = velas; S._fetchAt = Date.now();
     aplicarPrecision(velas);
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
@@ -556,7 +644,7 @@ function elegir(par) {
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '', td: par.td, logo: par.logo };   // conserva td (símbolo Twelve Data, p.ej. USD/JPY) para pedir bien el dato
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
   try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD();   // quita proyecciones Single/Double del símbolo anterior
-  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.nivFijo = null; cerrarStream();   // nueva moneda: recoloca vista, limpia niveles propios, resetea el máx/mín congelado y corta el stream viejo
+  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.nivFijo = null; S.nivCustom = []; S.nivHide = {}; S.nivSel = null; try { cerrarBarraNivel(); } catch (_) {} cerrarStream();   // nueva moneda: limpia niveles propios/detectados, resetea el máx/mín congelado y corta el stream viejo
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
@@ -577,7 +665,7 @@ function menuTfs(ancla) {
   // Al cambiar de TEMPORALIDAD NO se tocan nivOver (arrastre del usuario) ni nivFijo (máx/mín congelado):
   // el mismo máximo y mínimo marcados en la TF alta se MANTIENEN al bajar a 5m/15m. Solo se quitan las
   // proyecciones Single/Double (dependen de los FVG de la TF).
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); S.tf = b.dataset.tf; S._vistaSet = false; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); refreshToolVis(); S.nivSel = null; try { cerrarBarraNivel(); } catch (_) {} S.tf = b.dataset.tf; S._vistaSet = false; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
@@ -666,7 +754,9 @@ function _mkPos(tipo, entry, d, t0, barMs, W) {
   const largo = tipo === 'poslarga';
   const stop = largo ? entry - d : entry + d;
   const target = largo ? entry + 2 * d : entry - 2 * d;
-  return { tipo, pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, _auto: true };
+  // oculto: true -> la tarjeta grande (LONG/SHORT POSITION) arranca COLAPSADA (mini insignia L/S), para no
+  // llenar la gráfica de ruido. El usuario la despliega tocando la insignia.
+  return { tipo, pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true };
 }
 /* Proyecta operaciones sobre CADA FVG detectado. perFvg=1 (Single) una por hueco; perFvg=2 (Double) añade
    una 2ª que entra en el stop de la 1ª (misma idea que el Double de Reaction Zones). */
@@ -697,15 +787,23 @@ function proyectarFVG(perFvg) {
 }
 function flashBtn(btn, msg) { if (!btn) return; const base = btn.dataset.base || btn.textContent; btn.dataset.base = base; btn.textContent = msg; clearTimeout(btn._ft); btn._ft = setTimeout(() => { btn.textContent = btn.dataset.base || base; }, 1300); }
 function refreshSD() { const a = $('sw-sd-s'), b = $('sw-sd-d'); if (a) a.classList.toggle('on', S.modoPos === 'single'); if (b) b.classList.toggle('on', S.modoPos === 'double'); }
+// Visibilidad: Single/Double solo con FVG activo; Share solo si hay Single/Double o una posición en la gráfica.
+function hayPosicion() { return (NIV.dibujos || []).some((d) => d.tipo === 'poslarga' || d.tipo === 'poscorta'); }
+function refreshToolVis() {
+  const sd = $('sw-sd'), sb = $('sw-share');
+  if (sd) sd.style.display = S.showFvg ? '' : 'none';
+  const hp = hayPosicion();
+  if (sb) { sb.style.display = (S.modoPos || hp) ? '' : 'none'; sb.disabled = !hp; }
+}
 function toggleSD(modo, n, btn) {
-  if (S.modoPos === modo) { S.modoPos = null; quitarAuto(); refreshSD(); S._lvlDirty = true; return; }   // segundo toque: apaga y quita
+  if (S.modoPos === modo) { S.modoPos = null; quitarAuto(); refreshSD(); refreshToolVis(); S._lvlDirty = true; if (S.anOpen) renderAnalista({ typ: true }); return; }   // segundo toque: apaga y quita
   const hechos = proyectarFVG(n);
-  if (!hechos) { S.modoPos = null; refreshSD(); flashBtn(btn, S.lang === 'es' ? 'Sin FVG' : 'No FVG'); return; }
-  S.modoPos = modo; refreshSD(); S._lvlDirty = true;   // recalcula confirmaciones (Entry 1:2, Take profit) al proyectar
+  if (!hechos) { S.modoPos = null; refreshSD(); refreshToolVis(); flashBtn(btn, S.lang === 'es' ? 'Sin FVG' : 'No FVG'); return; }
+  S.modoPos = modo; refreshSD(); refreshToolVis(); S._lvlDirty = true;   // recalcula confirmaciones (Entry 1:2, Take profit)
 }
 
 /* ═══════════════ Share signal: exporta la gráfica + dibujos + panel de la señal (como Reaction Zones) ═══════════════ */
-function posicionesActivas() { return (NIV.dibujos || []).filter((d) => d && (d.tipo === 'poslarga' || d.tipo === 'poscorta') && !d.oculto); }
+function posicionesActivas() { return (NIV.dibujos || []).filter((d) => d && (d.tipo === 'poslarga' || d.tipo === 'poscorta')); }   // incluye las colapsadas: la señal vale aunque la tarjeta esté oculta
 function _efSenal(d) {   // valores efectivos de una posición (usa los propios; si no, replica el default de dibujo.js)
   const pe = d.pts[0].p, largo = d.tipo === 'poslarga';
   const geo = NIV._geo, vr = (geo && geo.pMax > geo.pMin) ? (geo.pMax - geo.pMin) : Math.abs(pe) * 0.02;

@@ -82,40 +82,81 @@ function confirmaciones(st) {
   API.marcar('tp', tpOk);
 }
 
-/* ── analista: lectura en vivo BILINGÜE (es/en), profesional y sin guiones largos ── */
+/* ── Tendencia simple (EMA20 + pendiente de la media) para que el analista hable con criterio. ── */
+function tendencia(v) {
+  const n = (v || []).length; if (n < 25) return 'lateral';
+  let k = 2 / 21, e = v[n - 20].close; for (let i = n - 19; i < n; i++) e = v[i].close * k + e * (1 - k);
+  const sma = (off) => { let s = 0; for (let i = n - 20 - off; i < n - off; i++) s += v[i].close; return s / 20; };
+  const now = sma(0), prev = sma(10), last = v[n - 1].close;
+  if (last > e && now > prev) return 'alcista';
+  if (last < e && now < prev) return 'bajista';
+  return 'lateral';
+}
+
+/* ── analista: COACH de trading en vivo, bilingüe. Reacciona a FVG, tendencia y a las herramientas que usa
+   el usuario (indicador / línea de tendencia). Da indicaciones claras: activar FVG, lado por tendencia,
+   FVG grandes, stop un poco por fuera del borde, take profit 1:2. ── */
 function narrar(st) {
   if (!API || !API.analista) return;
+  const S = API.S || {};
   const enSes = API.enSesion ? API.enSesion() : false;
-  API.analista(lectura(st, enSes));
+  let fvg = { bull: [], bear: [] }; try { fvg = detectarFVG(S.velas || []); } catch (_) {}
+  const ctx = {
+    showFvg: !!S.showFvg, tend: tendencia(S.velas || []),
+    nBull: fvg.bull.length, nBear: fvg.bear.length,
+    indic: !!(S._capa && S._capa.hayActivos && S._capa.hayActivos()),
+    lineaTend: (NIV.dibujos || []).some((d) => d.tipo === 'linea' || d.tipo === 'canal')
+  };
+  API.analista(lectura(st, enSes, ctx));
 }
-/* Devuelve { es:{v,lead,steps[],risk}, en:{...} }. El shell pinta el idioma activo (S.lang).
-   Lectura de profesional: estado claro + pasos numerados + invalidación. */
-function lectura(st, enSes) {
+
+function lectura(st, enSes, ctx) {
+  ctx = ctx || {};
   const P = (x) => fmt(x);
+  const T = ctx.tend || 'lateral';
+  const trendEs = T === 'alcista' ? 'alcista' : T === 'bajista' ? 'bajista' : 'lateral';
+  const trendEn = T === 'alcista' ? 'bullish' : T === 'bajista' ? 'bearish' : 'ranging';
+  // Nota reactiva a las herramientas que el usuario tiene puestas.
+  const herrEs = ctx.indic ? ' Veo que tienes un indicador activo: úsalo para confirmar la dirección.' : ctx.lineaTend ? ' Veo tu línea de tendencia: deja que su inclinación confirme el sesgo.' : '';
+  const herrEn = ctx.indic ? ' I can see you have an indicator on: use it to confirm the direction.' : ctx.lineaTend ? ' I can see your trend line: let its slope confirm the bias.' : '';
+  // Guía de FVG según la tendencia (indicaciones claras, como pidió el usuario).
+  const guiaEs = () => {
+    if (!ctx.showFvg) return ['Activa el botón de FVG: te marca los desequilibrios, que son tus zonas de entrada.', 'Determina la tendencia con la línea de tendencia o una media móvil.'];
+    const s = ['Fíjate en los FVG más GRANDES: son los que dan mejor oportunidad.'];
+    if (T === 'bajista') s.push('La tendencia es bajista: busca FVG ROJOS (encima del precio) para entrar en SHORT.');
+    else if (T === 'alcista') s.push('La tendencia es alcista: busca FVG VERDES (debajo del precio) para entrar en LONG.');
+    else s.push('La tendencia está lateral: espera a que se defina, o confírmala con la línea de tendencia o una media móvil.');
+    s.push('Coloca el stop un poco por FUERA del borde del FVG (no justo en la línea) y el take profit a 1:2.');
+    return s;
+  };
+  const guiaEn = () => {
+    if (!ctx.showFvg) return ['Turn on the FVG button: it marks the imbalances, which are your entry zones.', 'Read the trend with the trend-line tool or a moving average.'];
+    const s = ['Look at the BIGGER FVGs: those give the better opportunity.'];
+    if (T === 'bajista') s.push('Trend is bearish: hunt RED FVGs (above price) to go SHORT.');
+    else if (T === 'alcista') s.push('Trend is bullish: hunt GREEN FVGs (below price) to go LONG.');
+    else s.push('Trend is ranging: wait for it to pick a side, or confirm with the trend-line tool or a moving average.');
+    s.push('Put the stop a little OUTSIDE the FVG edge (not right on the line) and take profit at 1:2.');
+    return s;
+  };
   let es, en;
   if (!st) {
-    es = { v: 'Analizando', lead: 'Leyendo el precio y marcando la liquidez del rango.', steps: [], risk: '' };
-    en = { v: 'Reading', lead: 'Reading price and mapping the range liquidity.', steps: [], risk: '' };
+    es = { v: 'Analizando', lead: 'Leyendo el precio y marcando la liquidez del rango.' + herrEs, steps: guiaEs(), risk: '' };
+    en = { v: 'Reading', lead: 'Reading price and mapping the range liquidity.' + herrEn, steps: guiaEn(), risk: '' };
   } else if (st.lado === 'short') {
-    es = { v: 'Entrada corta', lead: 'El máximo en ' + P(st.hi) + ' fue barrido y el precio rechazó de vuelta al rango. Se tomó la liquidez de arriba.', steps: ['Baja a 15m (5m en cripto).', 'Marca el FVG (desequilibrio de 3 velas) que dejó la caída.', 'Vende en el retroceso hacia ese FVG.', 'Stop justo encima del máximo barrido (' + P(st.hi) + '); objetivo a 1:2.'], risk: 'Se invalida si el precio vuelve a cerrar por encima de ' + P(st.hi) + '.' };
-    en = { v: 'Short entry', lead: 'The high at ' + P(st.hi) + ' was swept and price rejected back into the range. Liquidity above was taken.', steps: ['Drop to 15m (5m on crypto).', 'Mark the FVG (3-candle imbalance) left by the drop.', 'Sell on the retrace into that FVG.', 'Stop just above the swept high (' + P(st.hi) + '); target at 1:2.'], risk: 'Invalid if price closes back above ' + P(st.hi) + '.' };
+    es = { v: 'Entrada corta', lead: 'El máximo en ' + P(st.hi) + ' fue barrido y el precio rechazó al rango: se tomó la liquidez de arriba. Tendencia ' + trendEs + '.' + herrEs, steps: ['Baja a 15m (5m en cripto) y activa FVG si no lo tienes.', 'Busca el FVG ROJO más grande que dejó la caída.', 'Vende en el retroceso a ese FVG; stop un poco por encima de ' + P(st.hi) + ', objetivo 1:2.'], risk: 'Se invalida si el precio cierra de nuevo por encima de ' + P(st.hi) + '.' };
+    en = { v: 'Short entry', lead: 'The high at ' + P(st.hi) + ' was swept and price rejected back in: liquidity above was taken. Trend ' + trendEn + '.' + herrEn, steps: ['Drop to 15m (5m on crypto) and turn on FVG if it is off.', 'Find the biggest RED FVG the drop left behind.', 'Sell on the retrace into it; stop a touch above ' + P(st.hi) + ', target 1:2.'], risk: 'Invalid if price closes back above ' + P(st.hi) + '.' };
   } else if (st.lado === 'long') {
-    es = { v: 'Entrada larga', lead: 'El mínimo en ' + P(st.lo) + ' fue barrido y el precio rechazó de vuelta al rango. Se tomó la liquidez de abajo.', steps: ['Baja a 15m (5m en cripto).', 'Marca el FVG (desequilibrio de 3 velas) que dejó el impulso.', 'Compra en el retroceso hacia ese FVG.', 'Stop justo debajo del mínimo barrido (' + P(st.lo) + '); objetivo a 1:2.'], risk: 'Se invalida si el precio vuelve a cerrar por debajo de ' + P(st.lo) + '.' };
-    en = { v: 'Long entry', lead: 'The low at ' + P(st.lo) + ' was swept and price rejected back into the range. Liquidity below was taken.', steps: ['Drop to 15m (5m on crypto).', 'Mark the FVG (3-candle imbalance) left by the push.', 'Buy on the retrace into that FVG.', 'Stop just below the swept low (' + P(st.lo) + '); target at 1:2.'], risk: 'Invalid if price closes back below ' + P(st.lo) + '.' };
+    es = { v: 'Entrada larga', lead: 'El mínimo en ' + P(st.lo) + ' fue barrido y el precio rechazó al rango: se tomó la liquidez de abajo. Tendencia ' + trendEs + '.' + herrEs, steps: ['Baja a 15m (5m en cripto) y activa FVG si no lo tienes.', 'Busca el FVG VERDE más grande que dejó el impulso.', 'Compra en el retroceso a ese FVG; stop un poco por debajo de ' + P(st.lo) + ', objetivo 1:2.'], risk: 'Se invalida si el precio cierra de nuevo por debajo de ' + P(st.lo) + '.' };
+    en = { v: 'Long entry', lead: 'The low at ' + P(st.lo) + ' was swept and price rejected back in: liquidity below was taken. Trend ' + trendEn + '.' + herrEn, steps: ['Drop to 15m (5m on crypto) and turn on FVG if it is off.', 'Find the biggest GREEN FVG the push left behind.', 'Buy on the retrace into it; stop a touch below ' + P(st.lo) + ', target 1:2.'], risk: 'Invalid if price closes back below ' + P(st.lo) + '.' };
   } else if (st.sweepHi || st.sweepLo) {
     const lvl = st.sweepHi ? P(st.hi) : P(st.lo);
-    es = { v: 'Barrido en curso', lead: 'El precio está tomando ' + (st.sweepHi ? 'el máximo' : 'el mínimo') + ' del rango en ' + lvl + '. Esto es la caza de liquidez, no la entrada.', steps: ['No hagas nada todavía: una mecha más allá del nivel no basta.', 'Espera un cierre de vuelta dentro del rango que confirme el rechazo.', 'Solo entonces baja a 15m (5m en cripto) a buscar la entrada.'], risk: 'Si el precio cierra y se mantiene más allá del nivel, el rango se rompió: a un lado.' };
-    en = { v: 'Sweep in progress', lead: 'Price is taking the ' + (st.sweepHi ? 'high' : 'low') + ' of the range at ' + lvl + '. This is the liquidity grab, not the entry.', steps: ['Do nothing yet: a wick beyond the level is not enough.', 'Wait for a close back inside the range to confirm the rejection.', 'Only then drop to 15m (5m on crypto) to hunt the entry.'], risk: 'If price closes and holds beyond the level, the range broke: stand aside.' };
-  } else if (!st.esFase1) {
-    // TF de ejecución SIN setup todavía: los niveles de la TF alta SIGUEN marcados aquí (congelados).
-    es = { v: 'Temporalidad de ejecución', lead: 'Estás en la temporalidad de ejecución. El máximo (' + P(st.hi) + ') y el mínimo (' + P(st.lo) + ') de 1H a 4H se mantienen marcados aquí: esa es tu liquidez de referencia.', steps: ['Espera a que el precio barra uno de esos niveles y cierre de vuelta dentro.', 'Marca el FVG que deje ese movimiento.', 'Entra en el retroceso al FVG, con stop al otro lado del nivel barrido y objetivo 1:2.'], risk: 'Sin barrido de la liquidez marcada no hay entrada: es solo ruido.' };
-    en = { v: 'Execution timeframe', lead: 'You are on the execution timeframe. The 1H to 4H high (' + P(st.hi) + ') and low (' + P(st.lo) + ') stay marked here: that is your reference liquidity.', steps: ['Wait for price to sweep one of those levels and close back inside.', 'Mark the FVG that move leaves behind.', 'Enter on the retrace into the FVG, stop beyond the swept level, 1:2 target.'], risk: 'Without a sweep of the marked liquidity there is no entry: it is just noise.' };
-  } else if (st.hayRango) {
-    es = { v: 'Rango marcado', lead: 'El rango de liquidez de 1H a 4H está fijado: máximo ' + P(st.hi) + ', mínimo ' + P(st.lo) + '. El precio está dentro.', steps: ['Vigila los dos extremos: ahí está la liquidez en reposo.', 'Espera a que el precio ATRAVIESE un extremo (el barrido), no que solo lo toque.', 'La señal válida es una vela que cierre de vuelta DENTRO del rango tras el barrido.'], risk: 'Sin operación mientras el precio esté a mitad del rango. Aquí la paciencia es la ventaja.' };
-    en = { v: 'Range mapped', lead: 'The 1H to 4H liquidity range is set: high ' + P(st.hi) + ', low ' + P(st.lo) + '. Price is inside it.', steps: ['Watch both edges: that is where resting liquidity sits.', 'Wait for price to push THROUGH an edge (the sweep), not just tag it.', 'The valid signal is a candle closing back INSIDE the range after the sweep.'], risk: 'No trade while price sits mid-range. Patience here is the edge.' };
+    es = { v: 'Barrido en curso', lead: 'El precio está tomando ' + (st.sweepHi ? 'el máximo' : 'el mínimo') + ' en ' + lvl + '. Esto es caza de liquidez, aún no es la entrada.' + herrEs, steps: ['Espera el cierre de vuelta dentro del rango que confirme el rechazo.'].concat(guiaEs()), risk: 'Si el precio cierra y se mantiene más allá del nivel, el rango se rompió: a un lado.' };
+    en = { v: 'Sweep in progress', lead: 'Price is taking the ' + (st.sweepHi ? 'high' : 'low') + ' at ' + lvl + '. This is the liquidity grab, not the entry yet.' + herrEn, steps: ['Wait for the close back inside the range that confirms the rejection.'].concat(guiaEn()), risk: 'If price closes and holds beyond the level, the range broke: stand aside.' };
   } else {
-    es = { v: 'Escaneando', lead: 'Aún no hay estructura suficiente para marcar el rango.', steps: ['Ponte en 1H o 4H para que se forme el máximo y el mínimo.', 'Dale tiempo a que construya un extremo claro arriba y abajo.'], risk: '' };
-    en = { v: 'Scanning', lead: 'Not enough structure yet to mark the range.', steps: ['Switch to 1H or 4H so the range high and low can form.', 'Give it time to build a clear high and low.'], risk: '' };
+    const leadEs = (st.hayRango ? 'Rango marcado: máximo ' + P(st.hi) + ', mínimo ' + P(st.lo) + '. ' : '') + 'La tendencia se ve ' + trendEs + '.' + herrEs;
+    const leadEn = (st.hayRango ? 'Range mapped: high ' + P(st.hi) + ', low ' + P(st.lo) + '. ' : '') + 'The trend looks ' + trendEn + '.' + herrEn;
+    es = { v: trendEs === 'alcista' ? 'Sesgo alcista' : trendEs === 'bajista' ? 'Sesgo bajista' : 'Rango', lead: leadEs, steps: guiaEs(), risk: 'Opera a favor de la tendencia y dentro de la ventana de sesión; sin barrido no hay entrada.' };
+    en = { v: trendEn === 'bullish' ? 'Bullish bias' : trendEn === 'bearish' ? 'Bearish bias' : 'Range', lead: leadEn, steps: guiaEn(), risk: 'Trade with the trend and inside the session window; no sweep, no entry.' };
   }
   if (!enSes) {
     es.lead += ' Ahora estamos fuera de la ventana de Londres y Nueva York: menos probabilidad de un barrido limpio.';
@@ -124,19 +165,24 @@ function lectura(st, enSes) {
   return { es, en };
 }
 
-/* ── nivel: punto en la vela del extremo (por TIEMPO) + línea punteada a la derecha + etiqueta.
-   Evita la marca de agua y REGISTRA su rectángulo en S._lvlHit para poder arrastrarla. ── */
-function nivel(g, W, H, S, price, t, etq, color, kind) {
+/* ── nivel: la línea CLÁSICA de máx/mín (punteada + etiqueta a la izquierda + precio en el eje derecho).
+   Mismo look de siempre. Acepta estilo por nivel (color, grosor, animación) y estado "seleccionado".
+   Registra su rectángulo en S._lvlHit para arrastrar y para abrir su barra de ajustes. ── */
+function _h2r(hex) { const n = parseInt(String(hex || '#ff5b6e').replace('#', ''), 16); return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255); }
+function nivel(g, W, H, S, price, t, etq, hex, kind, opts) {
   const serie = S.serie, chart = S.chart; if (!serie || !chart) return;
   let ts; try { ts = chart.timeScale(); } catch (_) { return; }
   let x, yP; try { x = ts.timeToCoordinate(t); yP = serie.priceToCoordinate(price); } catch (_) { return; }
   if (yP == null) return; if (x == null) x = 2;
   let x1 = W; try { x1 = ts.width() || W; } catch (_) {}
+  opts = opts || {};
+  const rgb = _h2r(hex), grosor = opts.grosor || 1.4, anim = opts.anim !== false, sel = !!opts.sel;
   g.save();
-  g.shadowColor = color.replace('A', '.85'); g.shadowBlur = 10;   // iluminación del nivel (como Reaction Zones)
-  g.strokeStyle = color.replace('A', '.7'); g.lineWidth = 1.4; g.setLineDash([3, 4]);
+  if (anim) { const pulso = 0.5 + 0.5 * Math.sin(Date.now() / 520); g.shadowColor = `rgba(${rgb},${(0.5 + 0.35 * pulso).toFixed(3)})`; g.shadowBlur = 6 + 7 * pulso; }
+  else { g.shadowColor = `rgba(${rgb},.5)`; g.shadowBlur = 6; }
+  g.strokeStyle = `rgba(${rgb},.75)`; g.lineWidth = grosor; g.setLineDash([3, 4]);
   g.beginPath(); g.moveTo(x, yP); g.lineTo(x1 - 2, yP); g.stroke(); g.setLineDash([]);
-  g.fillStyle = color.replace('A', '1'); g.beginPath(); g.arc(x, yP, 3, 0, 6.2832); g.fill();
+  g.fillStyle = `rgba(${rgb},1)`; g.beginPath(); g.arc(x, yP, 3, 0, 6.2832); g.fill();
   g.shadowBlur = 0;
   g.font = '800 10px "IBM Plex Mono",monospace';
   const txt = fmt(price), tw = Math.max(g.measureText(txt).width, g.measureText(etq).width * 0.9), pw = tw + 20, ph = 30;
@@ -149,22 +195,15 @@ function nivel(g, W, H, S, price, t, etq, color, kind) {
     else lx = wmR + 8;                               // si no cabe arriba, la corre a la derecha del logo
   }
   rr(g, lx, ly, pw, ph, 7); g.fillStyle = 'rgba(13,18,25,.96)'; g.fill();
-  rr(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = color.replace('A', '.6'); g.lineWidth = 1.2; g.stroke();
-  g.fillStyle = color.replace('A', '1'); g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(etq, lx + 10, ly + 12);
+  rr(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = sel ? '#ffffff' : `rgba(${rgb},.6)`; g.lineWidth = sel ? 1.8 : 1.2; g.stroke();
+  g.fillStyle = `rgba(${rgb},1)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(etq, lx + 10, ly + 12);
   g.fillStyle = '#eef3f8'; g.font = '800 12px "IBM Plex Mono",monospace'; g.fillText(fmt(price), lx + 10, ly + 25);
-  let _xDel = null;
-  if (kind && kind[0] === 'c') {   // niveles propios: botón × para borrarlo
-    const xs = lx + pw - 10, yx = ly + 9;
-    g.strokeStyle = '#cfd8e2'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xs - 3, yx - 3); g.lineTo(xs + 3, yx + 3); g.moveTo(xs + 3, yx - 3); g.lineTo(xs - 3, yx + 3); g.stroke();
-    _xDel = { kind: 'x' + kind.slice(1), rect: { x: xs - 8, y: yx - 8, w: 17, h: 17 } };
-  }
   const rpw = g.measureText(txt).width + 14, rph = 18, rpx = W - rpw - 3, rpy = Math.max(3, Math.min(H - rph - 3, yP - rph / 2));
-  rr(g, rpx, rpy, rpw, rph, 5); g.fillStyle = color.replace('A', '1'); g.fill();
+  rr(g, rpx, rpy, rpw, rph, 5); g.fillStyle = `rgba(${rgb},1)`; g.fill();
   g.fillStyle = '#0b0e12'; g.font = '800 10px "IBM Plex Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, rpx + rpw / 2, rpy + rph / 2 + .5);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
-  // registro para arrastrar: la etiqueta de la izquierda es el "agarre".
-  if (kind && S._lvlHit) S._lvlHit.push({ kind, rect: { x: lx, y: ly, w: pw, h: ph }, color });
-  if (_xDel && S._lvlHit) S._lvlHit.push(_xDel);   // la × se empuja al FINAL: gana sobre el "agarre" en el hit-test
+  // Registro para arrastrar / seleccionar: la etiqueta de la izquierda es el "agarre".
+  if (kind && S._lvlHit) S._lvlHit.push({ kind, rect: { x: lx, y: ly, w: pw, h: ph }, color: hex, price, time: t });
 }
 
 /* ── FVG (desequilibrio de 3 velas): hueco sin rellenar. Debajo del precio = alcista (verde),
@@ -224,11 +263,11 @@ function dibujar(g, W, H, S) {
   else if (S._lvlDirty) { ST = evaluar(S); confirmaciones(ST); narrar(ST); S._lvlDirty = false; S._ST = ST; }   // el usuario movió/añadió un nivel: recalcula sin esperar velas
   if (S.showFvg && (_fvg == null || S._fetchAt !== _fvgAt)) { _fvgAt = S._fetchAt; try { _fvg = detectarFVG(S.velas); } catch (_) { _fvg = null; } }
   S._lvlHit = [];
-  const ROJO = 'rgba(255,91,110,A)', VERDE = 'rgba(46,232,106,A)';
   if (S.showFvg) { try { dibujarFVG(g, W, H, S); } catch (_) {} }   // bandas FVG debajo de los niveles
-  // Los niveles de liquidez se dibujan en TODA temporalidad (en TF menor son los CONGELADOS de la TF alta).
-  if (ST && ST.hi != null) nivel(g, W, H, S, ST.hi, ST.hiTime, 'LIQUIDITY', ROJO, 'hi');
-  if (ST && ST.lo != null) nivel(g, W, H, S, ST.lo, ST.loTime, 'LIQUIDITY', VERDE, 'lo');
-  // (Los máx/mín que añade el usuario son ahora líneas REALES del sistema universal: las dibuja y edita la
-  //  barra compartida, no este módulo. Aquí solo se pintan los niveles DETECTADOS por la estrategia.)
+  // Niveles de liquidez (clásicos), en TODA temporalidad. Estilo por nivel + estado seleccionado + ocultar.
+  const est = S.nivEstilo || {}, estH = est.hi || {}, estL = est.lo || {}, hide = S.nivHide || {};
+  if (ST && ST.hi != null && !hide.hi) nivel(g, W, H, S, ST.hi, ST.hiTime, 'LIQUIDITY', estH.color || '#ff5b6e', 'hi', { grosor: estH.grosor, anim: estH.anim, sel: S.nivSel === 'hi' });
+  if (ST && ST.lo != null && !hide.lo) nivel(g, W, H, S, ST.lo, ST.loTime, 'LIQUIDITY', estL.color || '#2ee86a', 'lo', { grosor: estL.grosor, anim: estL.anim, sel: S.nivSel === 'lo' });
+  // Niveles que AÑADE el usuario: misma línea clásica, cada uno con su color/grosor/animación.
+  (S.nivCustom || []).forEach((c) => nivel(g, W, H, S, c.price, c.time, 'LEVEL', c.color, c.id, { grosor: c.grosor, anim: c.anim, sel: S.nivSel === c.id }));
 }
