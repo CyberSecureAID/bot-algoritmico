@@ -140,14 +140,12 @@ function buildCards(){
   const prev=new Set(tarjetasVisibles().map(c=>c.sym));   // quiénes se ven AHORA (antes de rebarajar)
   const named=COINS.filter(c=>c.sym);
   const pr=(arr,asc)=>arr.sort((a,b)=>((b.major?1:0)-(a.major?1:0))||(asc?a.disp-b.disp:b.disp-a.disp));
-  // Reparto SIMÉTRICO: el universo líquido se parte por la MITAD según fuerza del día. La mitad más
-  // fuerte va ARRIBA (verde) y la más débil ABAJO (rojo), así ambos lados tienen la misma cantidad de
-  // tarjetas (antes abajo quedaba casi vacío en un día alcista). No se inventan monedas: es el mismo
-  // universo de siempre (solo monedas con liquidez).
+  // Reparto SIMÉTRICO y LLENO: de todo el universo líquido, las 18 MÁS FUERTES del día van ARRIBA (verde)
+  // y las 18 MÁS DÉBILES ABAJO (rojo). Siempre 18 por color (COLN = 6+5+4+3 = 18) y los dos lados con la
+  // MISMA cantidad; nunca medio lado vacío. No se inventan monedas: es el mismo universo de siempre.
   const cap=COLN.reduce((s,n)=>s+n,0);
   const ord=named.slice().sort((a,b)=>b.disp-a.disp);
-  const mitad=Math.ceil(ord.length/2);
-  const g=pr(ord.slice(0,mitad),false).slice(0,cap), r=pr(ord.slice(mitad),true).slice(0,cap);
+  const g=pr(ord.slice(0,cap),false), r=pr(ord.slice(Math.max(cap,ord.length-cap)),true);
   const take=arr=>{ let i=0; return COLN.map(n=>{ const s=arr.slice(i,i+n); i+=n; return s; }); };
   green=take(g); red=take(r);
   // las monedas que ENTRAN nuevas (oportunidades que afloran del flujo) aparecen con fundido
@@ -688,7 +686,19 @@ function synthVP(pct){ const M=24, v=[], cen=M*(0.5-clamp(pct,-8,8)/26);
    impacto brutal de liquidez. */
 async function cargarUniverso(){
   let u=[]; try{ u=await D.universo(400); }catch(_){ u=[]; }
-  try{ const op=await operables(); const okSym=new Set(SP.filter(p=>(p.grupo||'cripto')==='cripto'&&op.has(p.id)).map(p=>p.s)); const f=u.filter(x=>okSym.has(x.symbol)); if(f.length>=8) u=f; }catch(_){}
+  // Conexión lenta: el ticker de TODO el mercado (~1.5MB) a veces no llega y dejaba PANTALLA NEGRA. Si
+  // llega, se guarda; si no, se usa el ÚLTIMO universo bueno (los precios igual se refrescan por el stream).
+  if(u.length){ try{ localStorage.setItem('ob-universo-v1', JSON.stringify({ t:Date.now(), u })); }catch(_){} }
+  else { try{ const c=JSON.parse(localStorage.getItem('ob-universo-v1')||'null'); if(c&&Array.isArray(c.u)&&c.u.length) u=c.u; }catch(_){} }
+  // Monedas operables on-chain PRIMERO (las que ofrece Spot), pero completando hasta LLENAR la cascada
+  // (18 verdes + 18 rojas = 36) con las de mayor volumen: así nunca queda medio lado vacío.
+  try{
+    const op=await operables();
+    const okSym=new Set(SP.filter(p=>(p.grupo||'cripto')==='cripto'&&op.has(p.id)).map(p=>p.s));
+    const prefer=u.filter(x=>okSym.has(x.symbol)), rest=u.filter(x=>!okSym.has(x.symbol));
+    const need=2*COLN.reduce((s,n)=>s+n,0);
+    if(prefer.length>=need) u=prefer; else u=prefer.concat(rest).slice(0,Math.max(need,prefer.length));
+  }catch(_){}
   COINS=u.map((x,idx)=>({ id:idx, symbol:x.symbol, sym:x.sym, sec:x.sector, exch:idx%EXCH.length, major:x.major,
     pct:x.chgPct, disp:x.chgPct, vel:0, rank:0, vol:x.volQuote, price:x.price, cur:x.price,
     res:x.price*1.05, sup:x.price*0.95, vp:synthVP(x.chgPct), vpHi:0, vpLo:0, ini:Math.random()*6.28 }));
