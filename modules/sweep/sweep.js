@@ -36,7 +36,9 @@ const S = {
   slotCri: { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' },
   activo: { id: 'EUR', s: 'EURUSDT', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
   tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
-  anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0
+  anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
+  lang: 'es', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
+  nivOver: {}, custom: [], addMode: 0, _lvlHit: [], _drag: null   // niveles editables: overrides de los detectados, zonas propias, modo "añadir", rects para arrastrar
 };
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
@@ -69,6 +71,12 @@ function estilos() {
   .sw-spacer{flex:1 1 auto}
   .sw-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
   .sw-ico:hover{color:#fff;border-color:#C9A84B}
+  .sw-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#0d1117}
+  .sw-cd b{font:800 13px 'IBM Plex Mono',monospace;color:#e8eef5;letter-spacing:.02em;min-width:46px;text-align:right}
+  .sw-cd-ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn), #2b3139 0);position:relative;flex:0 0 auto}
+  .sw-cd-ring::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#0d1117}
+  .sw-cd.soon{border-color:rgba(232,184,75,.55)}
+  .sw-cd.soon b{color:#E8B84B}
   .sw-anbtn{border-radius:50%;overflow:hidden;padding:0}
   .sw-anbtn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
   .sw-anbtn.on{border-color:#E8B84B;box-shadow:0 0 0 2px rgba(232,184,75,.35)}
@@ -86,7 +94,17 @@ function estilos() {
   /* relojes de sesión */
   .sw-clocks{display:flex;gap:10px;padding:12px 12px 6px}
   .sw-clock{flex:1 1 0;border:1px solid #232c38;border-radius:12px;padding:9px 8px;text-align:center;background:#0b0f15}
+  .sw-clock{transition:border-color .4s ease}
   .sw-clock.sw-on{border-color:#2ee86a;box-shadow:0 0 0 1px rgba(46,232,106,.25) inset}
+  @keyframes sw-pg{0%,100%{box-shadow:0 0 0 0 rgba(46,232,106,0),0 0 9px rgba(46,232,106,.3)}50%{box-shadow:0 0 0 2px rgba(46,232,106,.6),0 0 24px rgba(46,232,106,.85)}}
+  @keyframes sw-po{0%,100%{box-shadow:0 0 0 0 rgba(255,176,32,0),0 0 9px rgba(255,176,32,.3)}50%{box-shadow:0 0 0 2px rgba(255,176,32,.6),0 0 22px rgba(255,176,32,.85)}}
+  @keyframes sw-pr{0%,100%{box-shadow:0 0 0 0 rgba(255,80,96,0),0 0 10px rgba(255,80,96,.35)}50%{box-shadow:0 0 0 2px rgba(255,80,96,.7),0 0 26px rgba(255,80,96,.95)}}
+  .sw-clock.sw-ph-green{border-color:#2ee86a;animation:sw-pg 1.6s ease-in-out infinite}
+  .sw-clock.sw-ph-orange{border-color:#ffb020;animation:sw-po 1.2s ease-in-out infinite}
+  .sw-clock.sw-ph-red{border-color:#ff5060;animation:sw-pr .8s ease-in-out infinite}
+  .sw-clock.sw-ph-orange .sw-now{color:#ffb020}
+  .sw-clock.sw-ph-red .sw-now{color:#ff6070}
+  @media (prefers-reduced-motion:reduce){.sw-clock.sw-ph-green,.sw-clock.sw-ph-orange,.sw-clock.sw-ph-red{animation:none}}
   .sw-clock h4{margin:0 0 6px;font:800 11px 'Saira Condensed',sans-serif;letter-spacing:.08em;color:#cdd7e2}
   .sw-dial{width:64px;height:64px;margin:0 auto 5px}
   .sw-clock .sw-now{font:700 15px 'IBM Plex Mono',monospace;color:#eef4fb;letter-spacing:.02em}
@@ -107,6 +125,9 @@ function estilos() {
   .sw-an-top img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid #2b3139}
   .sw-an-top b{font:800 15px 'Saira Condensed',sans-serif;color:#eef4fb;display:block}
   .sw-an-top span{font:600 11px 'Saira Condensed',sans-serif;color:#7d8794}
+  .sw-an-id{flex:1 1 auto;min-width:0}
+  .sw-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.04em;cursor:pointer}
+  .sw-lang:hover{border-color:#E8B84B}
   .sw-an-verdict{font:800 24px 'Saira Condensed',sans-serif;letter-spacing:.02em;padding:2px 14px 0}
   .sw-an-text{padding:8px 14px 14px;font:500 13px 'Saira Condensed',sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto}
   .sw-an-dis{padding:8px 14px 14px;font:600 10px 'Saira Condensed',sans-serif;color:#6b7580;border-top:1px solid #1b222c}
@@ -139,6 +160,7 @@ export async function abrirSweep() {
       <div class="sw-pxbox"><b class="sw-px" id="sw-px"></b><span class="sw-chg" id="sw-chg"></span></div>
       <button class="sw-cripto" id="sw-cripto"><i id="sw-cripto-ic"></i><span id="sw-cripto-nm">BTC</span>${CHEV}</button>
       <div class="sw-spacer"></div>
+      <div class="sw-cd" id="sw-cd" title="Próxima vela · Next candle"><span class="sw-cd-ring" id="sw-cd-ring"></span><b id="sw-cd-v">--:--</b></div>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="sw-ico" id="sw-exp" title="Export image">${IC_EXP}</button>
     </div>
@@ -169,28 +191,29 @@ export async function abrirSweep() {
           </ul>
         </div>
         <div class="sw-view" id="sw-an-view" hidden>
-          <div class="sw-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div><b>Jesús</b><span>Live strategy read</span></div></div>
-          <div class="sw-an-verdict" id="sw-an-verdict">Reading</div>
-          <div class="sw-an-text" id="sw-an-text">Open the chart and the analyst walks you through the setup in real time.</div>
-          <div class="sw-an-dis">Support only: a live read so you execute the strategy right. Never a recommendation and no guaranteed result.</div>
+          <div class="sw-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="sw-an-id"><b>Jesús</b><span id="sw-an-sub">Solo apoyo · no es asesoría financiera</span></div><button class="sw-lang" id="sw-an-lang" title="Idioma / Language">EN</button></div>
+          <div class="sw-an-verdict" id="sw-an-verdict">Analizando</div>
+          <div class="sw-an-text" id="sw-an-text">Abre la gráfica y el analista te acompaña en tiempo real.</div>
+          <div class="sw-an-dis" id="sw-an-dis">Esto no es asesoría financiera. El analista solo te acompaña para ejecutar bien la estrategia; no garantiza ningún resultado.</div>
         </div>
       </aside>
     </div>`;
   document.body.appendChild(ov);
   $('sw-back').onclick = cerrar;
-  $('sw-coin').onclick = (e) => { e.stopPropagation(); abrirSelectorPares($('sw-coin'), { actual: S.activo.id, alSeleccionar: (id, par) => elegir(par) }); };
+  $('sw-coin').onclick = (e) => { e.stopPropagation(); if (!esForex()) elegir(S.slotDiv); };   // el euro es un toggle: tocarlo lo marca y lo muestra, sin selector
   $('sw-cripto').onclick = (e) => { e.stopPropagation(); abrirSelectorPares($('sw-cripto'), { actual: (S.slotCri && S.slotCri.id) || null, soloCripto: true, alSeleccionar: (id, par) => elegir(par) }); };
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
   $('sw-an').onclick = () => { S.anOpen = !S.anOpen; renderSide(); };
+  { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista(); }; }
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
   pintarCoin(); pintarSelActivo(); pintarTfs(); renderSide();
-  dibujarRelojes();
-  if (!S._clk) S._clk = setInterval(dibujarRelojes, 1000);   // tiempo real (segundero en movimiento)
+  tick1s();
+  if (!S._clk) S._clk = setInterval(tick1s, 1000);   // tiempo real: segundero de relojes + cuenta regresiva de la vela
   await montarChart();
   NIV.seccion = 'sweep';
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida
-  try { const est = await import('./estrategia.js?v=3'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=4'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
 }
@@ -254,7 +277,15 @@ function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d 
 /* hook de estrategia */
 let _dibEstrategia = null;
 function registrarEstrategia(fn) { _dibEstrategia = fn; }
-function analista(verdict, texto) { const v = $('sw-an-verdict'), t = $('sw-an-text'); if (v && verdict != null) v.textContent = verdict; if (t && texto != null) t.innerHTML = texto; }
+function analista(data) { if (data && (data.es || data.en)) S._anData = data; renderAnalista(); }
+function renderAnalista() {
+  const L = (S.lang === 'en') ? 'en' : 'es', d = S._anData;
+  const v = $('sw-an-verdict'), t = $('sw-an-text');
+  if (d && d[L]) { if (v) v.textContent = d[L].v; if (t) t.textContent = d[L].t; }
+  const sub = $('sw-an-sub'); if (sub) sub.textContent = (L === 'en') ? 'Support only · not financial advice' : 'Solo apoyo · no es asesoría financiera';
+  const dis = $('sw-an-dis'); if (dis) dis.textContent = (L === 'en') ? 'This is not financial advice. The analyst only helps you execute the strategy correctly and guarantees no result.' : 'Esto no es asesoría financiera. El analista solo te acompaña para ejecutar bien la estrategia; no garantiza ningún resultado.';
+  const lb = $('sw-an-lang'); if (lb) lb.textContent = (L === 'en') ? 'ES' : 'EN';   // el botón muestra el idioma AL QUE cambiarías
+}
 
 /* geometría para la barra de dibujo (igual que Catalyst / Multichart) */
 function geoBar() {
@@ -294,12 +325,13 @@ async function cargar(soft) {
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
     const esDiv = esForex();
-    let rv = await D.velas(simboloDato(S.activo), S.tf, 500, !esDiv);   // EUR -> forex real (Twelve Data); cripto -> Binance
-    if (esDiv && !(rv && rv.velas && rv.velas.length)) rv = await D.velas(S.activo.s, S.tf, 500, true);   // respaldo: Binance EURUSDT si el feed forex no responde
+    const rv = await D.velas(simboloDato(S.activo), S.tf, 500, !esDiv);   // EUR -> forex real (Twelve Data); cripto -> Binance
+    // Sin respaldo a Binance para el EUR: Binance EURUSDT es plano por tick (basura visual sub-15m). Si el feed
+    // forex (Twelve Data / FMP / Alpha Vantage) no da dato real, se dice la verdad abajo, NO se muestra una línea plana.
     if (gen !== S.gen) return;
     const velas = (rv && rv.velas) || [];
     if (!velas.length) {
-      if (sp) { sp.textContent = (S._noDataN = (S._noDataN || 0) + 1) >= 4 ? 'Market data unavailable right now' : 'Loading market data…'; sp.style.display = 'grid'; }
+      if (sp) { const fail = (S._noDataN = (S._noDataN || 0) + 1) >= 4; sp.textContent = fail ? (esDiv ? 'Forex feed unavailable right now' : 'Market data unavailable right now') : 'Loading market data…'; sp.style.display = 'grid'; }
       if (!soft) { clearTimeout(S._retry); S._retry = setTimeout(() => { if (!S.velas.length) cargar(); }, 2500); }
       return;
     }
@@ -307,7 +339,7 @@ async function cargar(soft) {
     S.velas = velas; S._fetchAt = Date.now();
     aplicarPrecision(velas);
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
-    vistaDefecto();
+    if (!S._vistaSet) { vistaDefecto(); S._vistaSet = true; }   // solo la PRIMERA carga de esta moneda+TF: el refresco no reacomoda la gráfica (el usuario la deja donde quiera)
     pintarPrecio();
     if (sp) sp.style.display = 'none';
     if (!S._timer) S._timer = setInterval(() => cargar(true), 20000);
@@ -347,7 +379,7 @@ function elegir(par) {
   if (!par) return;
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '' };
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
-  S.activo = obj; S.velas = [];
+  S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.custom = [];   // nueva moneda: recoloca vista y limpia niveles editables
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
@@ -365,7 +397,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._vistaSet = false; S.nivOver = {}; S.custom = []; pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
@@ -378,16 +410,39 @@ function renderSide() {
 export function marcarConfirmacion(clave, ok) { const li = document.querySelector(`#sw-conf li[data-k="${clave}"]`); if (li) li.classList.toggle('sw-ok', !!ok); }
 export function resetConfirmaciones() { document.querySelectorAll('#sw-conf li').forEach((li) => li.classList.remove('sw-ok')); }
 
+/* ═══════════════ tic de 1 s: relojes + cuenta regresiva de la próxima vela ═══════════════ */
+function tick1s() { dibujarRelojes(); tickCountdown(); }
+function tickCountdown() {
+  const el = $('sw-cd-v'), ring = $('sw-cd-ring'), box = $('sw-cd'); if (!el) return;
+  const secs = Math.round((HRS_TF[S.tf] || 1) * 3600);
+  const now = Date.now() / 1000;
+  const rem = Math.max(0, Math.ceil(now / secs) * secs - now);   // cierre de la vela alineado al epoch (como agrega Binance/TD)
+  const h = Math.floor(rem / 3600), m = Math.floor((rem % 3600) / 60), s = Math.floor(rem % 60), z = (x) => (x < 10 ? '0' + x : '' + x);
+  el.textContent = h > 0 ? (h + ':' + z(m) + ':' + z(s)) : (z(m) + ':' + z(s));
+  if (ring) ring.style.setProperty('--p', (1 - rem / secs).toFixed(3));   // el anillo se llena conforme se forma la vela
+  if (box) box.classList.toggle('soon', rem <= Math.min(60, secs * 0.1));  // resalta cuando falta poco para el cierre
+}
+
 /* ═══════════════ relojes de sesión + cuña verde del rango horario ═══════════════ */
 const SESIONES = { ldn: { tz: 'Europe/London', ini: 9, fin: 11, utcIni: 9 * 60, utcFin: 11 * 60 }, ny: { tz: 'America/New_York', ini: 8, fin: 10.5, utcIni: 13 * 60, utcFin: 15 * 60 + 30 } };
 function minUTC() { const d = new Date(); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
 export function enSesion() { const m = minUTC(); return (m >= SESIONES.ldn.utcIni && m <= SESIONES.ldn.utcFin) || (m >= SESIONES.ny.utcIni && m <= SESIONES.ny.utcFin); }
 function horaEn(tz) { try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()); } catch (_) { return ''; } }
+/* Fase del reloj por tiempo restante en su ventana: recién entrado -> verde; avanzando -> naranja; por terminar -> rojo; fuera -> normal. */
+function aplicarFase(el, on, ini, fin, m) {
+  if (!el) return;
+  el.classList.remove('sw-ph-green', 'sw-ph-orange', 'sw-ph-red');
+  el.classList.toggle('sw-on', on);
+  if (!on) return;
+  const fr = (fin - m) / Math.max(1, fin - ini);   // fracción de sesión que queda
+  el.classList.add(fr > 0.5 ? 'sw-ph-green' : fr > 0.2 ? 'sw-ph-orange' : 'sw-ph-red');
+}
 function dibujarRelojes() {
   relojEsfera('sw-dial-ldn', SESIONES.ldn); relojEsfera('sw-dial-ny', SESIONES.ny);
   const m = minUTC();
   const onL = m >= SESIONES.ldn.utcIni && m <= SESIONES.ldn.utcFin, onN = m >= SESIONES.ny.utcIni && m <= SESIONES.ny.utcFin;
-  const cl = $('sw-clk-ldn'), cn = $('sw-clk-ny'); if (cl) cl.classList.toggle('sw-on', onL); if (cn) cn.classList.toggle('sw-on', onN);
+  aplicarFase($('sw-clk-ldn'), onL, SESIONES.ldn.utcIni, SESIONES.ldn.utcFin, m);
+  aplicarFase($('sw-clk-ny'), onN, SESIONES.ny.utcIni, SESIONES.ny.utcFin, m);
   const inn = onL || onN;
   const ses = $('sw-sess'); if (ses) { ses.textContent = inn ? 'In session · strategy active' : 'Outside session window'; ses.className = 'sw-sess ' + (inn ? 'in' : 'out'); }
   try { marcarConfirmacion('ses', inn); } catch (_) {}   // la confirmación de sesión en vivo con el reloj

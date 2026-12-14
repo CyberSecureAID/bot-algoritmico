@@ -3,11 +3,13 @@
  * Se engancha al shell (sweep.js) por registrarEstrategia: el shell llama dibujar(g,W,H,S) cada frame
  * sobre el canvas fx. El estado de la estrategia se recalcula SOLO cuando llegan velas nuevas.
  *
- * FASE 1 (TF 1h–4h): marca el máximo y el mínimo del rango como niveles FIJOS (liquidez). El rango se
- *   calcula UNA vez por (moneda + temporalidad) y se queda fijo: no se reorganiza en cada refresco. Se
- *   dibuja por TIEMPO (no por índice), así sobrevive a que la ventana de velas cambie. Línea punteada a
- *   la derecha hasta el eje + etiqueta de precio, sin animación.
- *   (Barrido + FVG en las fases 2 y 3, próxima entrega; el estado ya detecta barrido y rechazo.)
+ * FASE 1 (TF 1h–4h): detecta el máximo y el mínimo del rango (NO del día anterior: el extremo real que
+ *   deja el precio) y los marca como niveles de liquidez. El usuario puede ARRASTRAR cada etiqueta (precio
+ *   y tiempo) y puede AÑADIR sus propios niveles (máx encima del precio, mín debajo): todo eso se guarda en
+ *   S.nivOver (overrides de los detectados) y S.custom (niveles propios), y el sistema reacciona a ellos.
+ *   Se dibuja por TIEMPO (no por índice), así sobrevive a que la ventana de velas cambie.
+ *   La etiqueta del mínimo evita la marca de agua (esquina inferior izquierda).
+ *   (Barrido + FVG + posición en las fases 2 y 3; el estado ya detecta barrido y rechazo.)
  */
 
 let API = null, _at = -1, ST = null, _rango = null;
@@ -21,12 +23,13 @@ function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.
 function dec(p) { const a = Math.abs(p); return a >= 100 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 5 : 6; }
 function fmt(p) { return p.toLocaleString('en-US', { minimumFractionDigits: dec(p), maximumFractionDigits: dec(p) }); }
 
-/* ── evaluar: rango FIJO por (moneda+TF) + barrido/rechazo sobre las velas vivas ── */
+/* ── evaluar: detecta el rango (máx/mín reales) + aplica overrides + niveles propios + barrido/rechazo ── */
 function evaluar(S) {
   const v = S.velas; if (!v || v.length < 20) return null;
   const n = v.length, tf = S.tf;
   const esFase1 = ['4h', '3h', '2h', '1h'].indexOf(tf) >= 0;
   const key = (S.activo.id || '') + '|' + tf;
+  // Detección del rango (la MISMA de siempre): extremos de una ventana de formación, excluyendo las últimas vivas.
   if (!_rango || _rango.key !== key) {
     const LIVE = 10, LB = Math.min(n - LIVE, 60);
     _rango = null;
@@ -37,13 +40,25 @@ function evaluar(S) {
       if (iHi >= 0 && iLo >= 0) _rango = { key, hi, lo, hiTime: v[iHi].time, loTime: v[iLo].time };
     }
   }
-  if (!_rango || _rango.key !== key) return { esFase1, lado: null };
-  const { hi, lo, hiTime, loTime } = _rango;
-  const last = v[n - 1]; let sweepHi = false, sweepLo = false;
-  for (let i = Math.max(0, n - 15); i < n; i++) { if (v[i].high > hi) sweepHi = true; if (v[i].low < lo) sweepLo = true; }
-  const rechazoHi = sweepHi && last.close < hi;   // barrió el máximo y volvió dentro → sesgo corto
-  const rechazoLo = sweepLo && last.close > lo;   // barrió el mínimo y volvió dentro → sesgo largo
-  return { esFase1, hi, lo, hiTime, loTime, sweepHi, sweepLo, rechazoHi, rechazoLo, lado: rechazoHi ? 'short' : rechazoLo ? 'long' : null };
+  const base = (_rango && _rango.key === key) ? _rango : null;
+  // Override del usuario (arrastre): si movió la etiqueta, mandan sus valores.
+  const ov = S.nivOver || {};
+  const hi = ov.hi ? ov.hi.price : (base ? base.hi : null);
+  const lo = ov.lo ? ov.lo.price : (base ? base.lo : null);
+  const hiTime = ov.hi ? ov.hi.time : (base ? base.hiTime : null);
+  const loTime = ov.lo ? ov.lo.time : (base ? base.loTime : null);
+  // Niveles EFECTIVOS: el rango (si hay) + los que el usuario añadió. El barrido/rechazo reacciona a TODOS.
+  const maxs = [], mins = [];
+  if (hi != null) maxs.push({ kind: 'hi', price: hi, time: hiTime });
+  if (lo != null) mins.push({ kind: 'lo', price: lo, time: loTime });
+  (S.custom || []).forEach((c, i) => { (c.side === 'max' ? maxs : mins).push({ kind: 'c' + i, price: c.price, time: c.time, custom: true }); });
+  const last = v[n - 1];
+  let sweepHi = false, sweepLo = false, rechazoHi = false, rechazoLo = false;
+  const desde = Math.max(0, n - 15);
+  for (const L of maxs) { let tocó = false; for (let i = desde; i < n; i++) if (v[i].high > L.price) tocó = true; if (tocó) { sweepHi = true; if (last.close < L.price) rechazoHi = true; } }
+  for (const L of mins) { let tocó = false; for (let i = desde; i < n; i++) if (v[i].low < L.price) tocó = true; if (tocó) { sweepLo = true; if (last.close > L.price) rechazoLo = true; } }
+  const hayRango = hi != null && lo != null;
+  return { esFase1, hayRango, hi, lo, hiTime, loTime, maxs, mins, sweepHi, sweepLo, rechazoHi, rechazoLo, lado: rechazoHi ? 'short' : rechazoLo ? 'long' : null };
 }
 
 function confirmaciones(st) {
@@ -54,37 +69,48 @@ function confirmaciones(st) {
   API.marcar('bos', !!(st && (st.rechazoHi || st.rechazoLo)));
 }
 
-/* ── analista: lectura en vivo (verdict + texto), sin guiones ── */
+/* ── analista: lectura en vivo BILINGÜE (es/en), profesional y sin guiones largos ── */
 function narrar(st) {
   if (!API || !API.analista) return;
   const enSes = API.enSesion ? API.enSesion() : false;
-  let verdict = 'Range', txt = '';
-  if (!st) { API.analista('Reading', 'Reading the market.'); return; }
-  if (!st.esFase1) {
-    verdict = 'Lower TF';
-    txt = 'You are on a lower timeframe. The range liquidity is marked on the 1h to 4h chart. Here you look for the fair value gap left after a sweep, and you enter with the stop beyond the swept extreme and a 1:2 target.';
+  API.analista(lectura(st, enSes));
+}
+/* Devuelve { es:{v,t}, en:{v,t} }. El shell pinta el idioma activo (S.lang) y permite cambiarlo. */
+function lectura(st, enSes) {
+  const P = (x) => fmt(x);
+  let es, en;
+  if (!st) {
+    es = { v: 'Analizando', t: 'Leyendo el mercado y marcando la liquidez del rango.' };
+    en = { v: 'Reading', t: 'Reading the market and mapping the range liquidity.' };
+  } else if (!st.esFase1) {
+    es = { v: 'Temporalidad de ejecución', t: 'Estás en una temporalidad baja. La liquidez del rango se marca en 1H a 4H. Aquí se busca el desequilibrio (FVG) que deja el barrido y se entra con el stop al otro lado del extremo barrido y objetivo 1:2.' };
+    en = { v: 'Execution timeframe', t: 'This is a lower timeframe. Range liquidity is mapped on the 1H to 4H chart. Here you look for the imbalance (FVG) left by the sweep and enter with the stop beyond the swept extreme and a 1:2 target.' };
   } else if (st.lado === 'short') {
-    verdict = 'Short bias';
-    txt = 'Price swept the high at ' + fmt(st.hi) + ' and came back inside. Liquidity was taken above the range. Drop to 15m (5m on crypto) to find the fair value gap and a short, with the stop above the swept high and a 1:2 target.';
+    es = { v: 'Sesgo corto', t: 'El precio barrió el máximo en ' + P(st.hi) + ' y regresó dentro del rango. Se tomó liquidez por encima. Baja a 15m (5m en cripto), busca el FVG y una venta, con el stop sobre el máximo barrido y objetivo 1:2.' };
+    en = { v: 'Short bias', t: 'Price swept the high at ' + P(st.hi) + ' and closed back inside the range. Liquidity was taken above. Drop to 15m (5m on crypto), find the FVG and a short, with the stop above the swept high and a 1:2 target.' };
   } else if (st.lado === 'long') {
-    verdict = 'Long bias';
-    txt = 'Price swept the low at ' + fmt(st.lo) + ' and came back inside. Liquidity was taken below the range. Drop to 15m (5m on crypto) to find the fair value gap and a long, with the stop below the swept low and a 1:2 target.';
+    es = { v: 'Sesgo largo', t: 'El precio barrió el mínimo en ' + P(st.lo) + ' y regresó dentro del rango. Se tomó liquidez por debajo. Baja a 15m (5m en cripto), busca el FVG y una compra, con el stop bajo el mínimo barrido y objetivo 1:2.' };
+    en = { v: 'Long bias', t: 'Price swept the low at ' + P(st.lo) + ' and closed back inside the range. Liquidity was taken below. Drop to 15m (5m on crypto), find the FVG and a long, with the stop below the swept low and a 1:2 target.' };
   } else if (st.sweepHi || st.sweepLo) {
-    verdict = 'Sweep';
-    txt = 'Price is reaching ' + (st.sweepHi ? 'above the high' : 'below the low') + ' of the range. Wait for the rejection, a close back inside, before you drop to the lower timeframe.';
-  } else if (st.hi != null) {
-    verdict = 'Range';
-    txt = 'Range marked. High at ' + fmt(st.hi) + ' and low at ' + fmt(st.lo) + '. Waiting for price to sweep one side and reject it.';
+    es = { v: 'Barrido', t: 'El precio está alcanzando ' + (st.sweepHi ? 'el máximo' : 'el mínimo') + ' del rango. Espera el rechazo, un cierre de vuelta dentro, antes de bajar de temporalidad.' };
+    en = { v: 'Sweep', t: 'Price is reaching the ' + (st.sweepHi ? 'high' : 'low') + ' of the range. Wait for the rejection, a close back inside, before dropping to the lower timeframe.' };
+  } else if (st.hayRango) {
+    es = { v: 'Rango', t: 'Rango marcado. Máximo en ' + P(st.hi) + ' y mínimo en ' + P(st.lo) + '. A la espera de que el precio barra un lado y lo rechace.' };
+    en = { v: 'Range', t: 'Range marked. High at ' + P(st.hi) + ' and low at ' + P(st.lo) + '. Waiting for price to sweep one side and reject it.' };
   } else {
-    verdict = 'Scan';
-    txt = 'Move to the 1h to 4h chart so the strategy can mark the range liquidity.';
+    es = { v: 'Escaneo', t: 'Pásate a 1H a 4H para que la estrategia marque la liquidez del rango.' };
+    en = { v: 'Scan', t: 'Switch to 1H to 4H so the strategy can mark the range liquidity.' };
   }
-  if (!enSes) txt += ' Heads up: we are outside the London and New York session window right now.';
-  API.analista(verdict, txt);
+  if (!enSes) {
+    es.t += ' Nota: ahora estamos fuera de la ventana de Londres y Nueva York.';
+    en.t += ' Heads up: we are outside the London and New York session window right now.';
+  }
+  return { es, en };
 }
 
-/* ── nivel: punto en la vela del extremo (por TIEMPO) + línea punteada a la derecha + etiqueta ── */
-function nivel(g, W, H, S, price, t, etq, color) {
+/* ── nivel: punto en la vela del extremo (por TIEMPO) + línea punteada a la derecha + etiqueta.
+   Evita la marca de agua y REGISTRA su rectángulo en S._lvlHit para poder arrastrarla. ── */
+function nivel(g, W, H, S, price, t, etq, color, kind) {
   const serie = S.serie, chart = S.chart; if (!serie || !chart) return;
   let ts; try { ts = chart.timeScale(); } catch (_) { return; }
   let x, yP; try { x = ts.timeToCoordinate(t); yP = serie.priceToCoordinate(price); } catch (_) { return; }
@@ -97,6 +123,13 @@ function nivel(g, W, H, S, price, t, etq, color) {
   g.font = '800 10px "IBM Plex Mono",monospace';
   const txt = fmt(price), tw = Math.max(g.measureText(txt).width, g.measureText(etq).width * 0.9), pw = tw + 20, ph = 30;
   let lx = Math.max(3, x - pw - 4), ly = Math.max(3, Math.min(H - ph - 3, yP - ph / 2));
+  // Evitar la marca de agua (logo), esquina inferior izquierda: left:56 bottom:30 alto~40.
+  const wmL = 44, wmR = 250, wmTop = H - 80, wmBot = H - 24;
+  if (lx < wmR && lx + pw > wmL && ly < wmBot && ly + ph > wmTop) {
+    const arriba = wmTop - ph - 8;
+    if (arriba >= 3) ly = arriba;                    // sube la etiqueta por encima del logo
+    else lx = wmR + 8;                               // si no cabe arriba, la corre a la derecha del logo
+  }
   rr(g, lx, ly, pw, ph, 7); g.fillStyle = 'rgba(13,18,25,.96)'; g.fill();
   rr(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = color.replace('A', '.6'); g.lineWidth = 1.2; g.stroke();
   g.fillStyle = color.replace('A', '1'); g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(etq, lx + 10, ly + 12);
@@ -105,13 +138,19 @@ function nivel(g, W, H, S, price, t, etq, color) {
   rr(g, rpx, rpy, rpw, rph, 5); g.fillStyle = color.replace('A', '1'); g.fill();
   g.fillStyle = '#0b0e12'; g.font = '800 10px "IBM Plex Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, rpx + rpw / 2, rpy + rph / 2 + .5);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
+  // registro para arrastrar: la etiqueta de la izquierda es el "agarre".
+  if (kind && S._lvlHit) S._lvlHit.push({ kind, rect: { x: lx, y: ly, w: pw, h: ph }, color });
 }
 
 function dibujar(g, W, H, S) {
   if (!S.velas || !S.velas.length || !S.chart || !S.serie) return;
   if (S._fetchAt !== _at) { _at = S._fetchAt; ST = evaluar(S); confirmaciones(ST); narrar(ST); }
-  if (!ST || !ST.esFase1 || ST.hi == null) return;
+  else if (S._lvlDirty) { ST = evaluar(S); confirmaciones(ST); narrar(ST); S._lvlDirty = false; }   // el usuario movió/añadió un nivel: recalcula sin esperar velas
+  S._lvlHit = [];
+  if (!ST) return;
   const ROJO = 'rgba(255,91,110,A)', VERDE = 'rgba(46,232,106,A)';
-  nivel(g, W, H, S, ST.hi, ST.hiTime, '1H LIQUIDITY', ROJO);
-  nivel(g, W, H, S, ST.lo, ST.loTime, '1H LIQUIDITY', VERDE);
+  if (ST.esFase1 && ST.hi != null) nivel(g, W, H, S, ST.hi, ST.hiTime, 'LIQUIDITY', ROJO, 'hi');
+  if (ST.esFase1 && ST.lo != null) nivel(g, W, H, S, ST.lo, ST.loTime, 'LIQUIDITY', VERDE, 'lo');
+  // niveles propios del usuario (máx rojo, mín verde), siempre visibles aunque no sea fase 1.
+  (S.custom || []).forEach((c, i) => nivel(g, W, H, S, c.price, c.time, c.side === 'max' ? 'MAX' : 'MIN', c.side === 'max' ? ROJO : VERDE, 'c' + i));
 }
