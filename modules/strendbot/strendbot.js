@@ -14,11 +14,10 @@ import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=27';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import * as D from '../sweep/datos.js?v=4';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=2';
+import * as EST from './estrategia.js?v=3';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -42,7 +41,7 @@ const S = {
   _cursor: null, _raf: null, _timer: null, _clk: null, _fetchAt: 0, _vistaSet: false, _gen: 0,
   lang: 'en', _anData: null, _anTyp: null,
   alertOn: 0, _audioCtx: null,
-  bot: { in: clon(EST.DEFAULTS.in), st: clon(EST.DEFAULTS.st), gr: 2, dash: false },
+  bot: { in: clon(EST.DEFAULTS.in), st: clon(EST.DEFAULTS.st), vis: { min: true, hr: true }, oculto: false },
   _ST: null, _stHit: [], showMe: null, _smAnim: null, _tick: 0.00001,
   _capa: null, _capaEst: null,
   _ws: null, _wsKey: '', _wsTickAt: 0
@@ -53,9 +52,8 @@ function simboloDato(a) { return a.s; }
 
 /* ── persistencia de la configuración del indicador (como TradingView recuerda tus ajustes) ── */
 const CFG_KEY = 'strendbot_cfg';
-function cargarCfg() { try { const c = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); if (!c) return; if (c.in) S.bot.in = Object.assign(clon(EST.DEFAULTS.in), c.in, { ema: (c.in.ema && c.in.ema.length === 6) ? c.in.ema : EST.DEFAULTS.in.ema.slice() }); if (c.st) { const base = clon(EST.DEFAULTS.st); Object.keys(base).forEach((k) => { if (c.st[k] == null) return; if (k === 'ema' && Array.isArray(c.st.ema)) base.ema = base.ema.map((d, i) => Object.assign(d, c.st.ema[i] || {})); else if (typeof base[k] === 'object') Object.assign(base[k], c.st[k]); else base[k] = c.st[k]; }); S.bot.st = base; } if (c.gr) S.bot.gr = c.gr; if (c.dash != null) S.bot.dash = !!c.dash; } catch (_) {} }
-function guardarCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify({ in: S.bot.in, st: S.bot.st, gr: S.bot.gr, dash: S.bot.dash })); } catch (_) {} }
-function resetCfg() { S.bot = { in: clon(EST.DEFAULTS.in), st: clon(EST.DEFAULTS.st), gr: 2, dash: false }; guardarCfg(); aplicarCambioBot(true); }
+function cargarCfg() { try { const c = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); if (!c) return; if (c.in) S.bot.in = Object.assign(clon(EST.DEFAULTS.in), c.in, { ema: (c.in.ema && c.in.ema.length === 6) ? c.in.ema : EST.DEFAULTS.in.ema.slice() }); if (c.st) { const base = clon(EST.DEFAULTS.st); Object.keys(base).forEach((k) => { if (c.st[k] == null) return; if (k === 'ema' && Array.isArray(c.st.ema)) base.ema = base.ema.map((d, i) => Object.assign(d, c.st.ema[i] || {})); else if (typeof base[k] === 'object') Object.assign(base[k], c.st[k]); else base[k] = c.st[k]; }); S.bot.st = base; } if (c.vis) S.bot.vis = Object.assign({ min: true, hr: true }, c.vis); } catch (_) {} }
+function guardarCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify({ in: S.bot.in, st: S.bot.st, vis: S.bot.vis })); } catch (_) {} }
 
 /* ═══════════════ CSS (clon del de Sweep, prefijo stb-) ═══════════════ */
 function estilos() {
@@ -161,36 +159,65 @@ function estilos() {
   .stb-modal-b ol li{counter-increment:sm;position:relative;padding:0 0 9px 30px;line-height:1.5}
   .stb-modal-b ol li::before{content:counter(sm);position:absolute;left:0;top:0;width:20px;height:20px;border-radius:6px;background:#12161c;border:1px solid #2b3139;color:#E8B84B;font:800 11px 'IBM Plex Mono',monospace;display:grid;place-items:center}
   .stb-modal-dis{margin-top:14px;padding:10px 12px;border-radius:9px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.3);color:#ffd79a;font:600 12px 'Saira Condensed',sans-serif;line-height:1.5}
-  /* diálogo de configuración del indicador (Inputs / Style), estilo TradingView con los componentes de indtb */
-  .stb-cfg-box{width:min(540px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
-  .stb-tabs{display:flex;gap:4px;margin-right:6px}
-  .stb-tabs button{height:30px;padding:0 13px;border-radius:8px;border:1px solid transparent;background:transparent;color:#8b95a1;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.04em;cursor:pointer}
-  .stb-tabs button:hover{color:#eaf0f6}
-  .stb-tabs button.on{color:#E8B84B;border-color:#2b3139;background:#12161c}
-  .stb-cfg-b{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 18px 14px;font-family:'IBM Plex Mono',ui-monospace,monospace;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
-  .stb-cfg-b::-webkit-scrollbar{width:8px}.stb-cfg-b::-webkit-scrollbar-track{background:transparent}.stb-cfg-b::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}.stb-cfg-b::-webkit-scrollbar-thumb:hover{background:rgba(232,184,75,.72);background-clip:padding-box}
-  .stb-sec{font:800 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#7d8794;margin:16px 2px 6px;padding-top:12px;border-top:1px solid #1b222c}
-  .stb-sec:first-child{border-top:0;padding-top:4px;margin-top:6px}
-  .stb-sec.ok{color:#2ee86a}
-  .stb-cfg-b .indtb-row>span{color:#c4ccd4;font-size:11.5px}
-  .stb-cfg-b .indtb-val{width:62px}
-  .stb-cfg-b .indtb-sel{max-width:150px}
-  .stb-srow{display:flex;align-items:center;gap:10px;margin:7px 2px;font-size:11.5px;color:#c4ccd4}
-  .stb-srow.sub{padding-left:22px;color:#8b95a1}
-  .stb-chk{width:17px;height:17px;border-radius:5px;border:1.5px solid #39434f;background:#0d1117;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;padding:0}
-  .stb-chk svg{width:11px;height:11px;opacity:0}
-  .stb-chk.on{background:#E8B84B;border-color:#E8B84B}
-  .stb-chk.on svg{opacity:1}
-  .stb-sw{position:relative;width:34px;height:22px;border-radius:6px;overflow:hidden;flex:0 0 auto;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3),0 1px 3px rgba(0,0,0,.5);cursor:pointer}
-  .stb-sw input{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);opacity:0;cursor:pointer;border:0;padding:0}
-  .stb-sw i{position:absolute;inset:0;pointer-events:none}
-  .stb-sw.alpha0 i{background:repeating-conic-gradient(#3a4150 0 25%,#1b2029 0 50%) 0 0/8px 8px}
-  .stb-sw.alpha0 i::after{content:'';position:absolute;inset:0;background:var(--c,transparent);opacity:.35}
-  .stb-sw.line i::after{content:'';position:absolute;left:5px;right:5px;top:50%;height:2px;margin-top:-1px;background:rgba(0,0,0,.55)}
-  .stb-cfg-f{display:flex;gap:9px;padding:12px 18px;border-top:1px solid #1b222c;background:#0b0f15}
-  .stb-cfg-f button{height:36px;padding:0 16px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer}
-  .stb-cfg-f button:hover{border-color:#C9A84B;color:#fff}
-  .stb-cfg-f .ok{margin-left:auto;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#C9A84B}
+  /* diálogo de ajustes del indicador: réplica del de TradingView (tema oscuro): pestañas Inputs / Style / Visibility,
+     filas etiqueta-izquierda / control-derecha, casillas, muestras de color con tramo de línea, Defaults / Cancel / Ok */
+  .tv-ov{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+  .tv-dlg{width:520px;max-width:100%;max-height:min(640px,92vh);display:flex;flex-direction:column;background:#1e222d;color:#d1d4dc;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,.2),0 24px 60px rgba(0,0,0,.55);font:14px -apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,Ubuntu,sans-serif;overflow:hidden}
+  .tv-h{display:flex;align-items:center;height:56px;padding:0 10px 0 20px;flex:0 0 auto}
+  .tv-h b{font-size:20px;font-weight:600;color:#d1d4dc;flex:1 1 auto;letter-spacing:0}
+  .tv-x{width:36px;height:36px;border:0;background:transparent;color:#787b86;cursor:pointer;border-radius:6px;display:grid;place-items:center}
+  .tv-x:hover{background:#2a2e39;color:#d1d4dc}
+  .tv-tabs{display:flex;gap:0;padding:0 20px;border-bottom:1px solid #2a2e39;flex:0 0 auto}
+  .tv-tabs button{height:38px;padding:0 0 0 0;margin-right:24px;border:0;background:transparent;color:#787b86;font:600 14px -apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,sans-serif;cursor:pointer;position:relative}
+  .tv-tabs button:hover{color:#d1d4dc}
+  .tv-tabs button.on{color:#d1d4dc}
+  .tv-tabs button.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:#2962ff}
+  .tv-b{flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 20px 16px;scrollbar-width:thin;scrollbar-color:#434651 transparent}
+  .tv-b::-webkit-scrollbar{width:8px}.tv-b::-webkit-scrollbar-track{background:transparent}.tv-b::-webkit-scrollbar-thumb{background:#434651;border-radius:5px;border:2px solid transparent;background-clip:padding-box}.tv-b::-webkit-scrollbar-thumb:hover{background:#50535e;background-clip:padding-box}
+  .tv-sec{font:600 10px -apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#787b86;margin:22px 0 6px;display:flex;align-items:center;gap:6px}
+  .tv-sec:first-child{margin-top:10px}
+  .tv-sec .ok{color:#26a69a}
+  .tv-r{display:flex;align-items:center;min-height:38px;gap:10px}
+  .tv-r>label.tv-l{flex:1 1 auto;min-width:0;color:#d1d4dc;font-size:14px;cursor:default}
+  .tv-r.sub{padding-left:28px;min-height:34px}
+  .tv-r.sub>label.tv-l{color:#b2b5be}
+  .tv-in{width:90px;height:34px;box-sizing:border-box;padding:0 10px;border-radius:4px;border:1px solid #434651;background:#1e222d;color:#d1d4dc;font:14px -apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,sans-serif;outline:0;text-align:left}
+  .tv-in:hover{border-color:#50535e}.tv-in:focus{border-color:#2962ff}
+  select.tv-in{width:auto;min-width:96px;max-width:170px;appearance:none;-webkit-appearance:none;padding-right:26px;background:#1e222d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23787b86' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center;cursor:pointer}
+  select.tv-in.sm{min-width:86px;max-width:110px}
+  .tv-ck{width:18px;height:18px;flex:0 0 auto;border-radius:3px;border:1.5px solid #787b86;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0;box-sizing:border-box}
+  .tv-ck svg{width:12px;height:12px;opacity:0}
+  .tv-ck.on{background:#2962ff;border-color:#2962ff}
+  .tv-ck.on svg{opacity:1}
+  .tv-ck:hover:not(.on){border-color:#d1d4dc}
+  .tv-ctl{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+  .tv-sw{position:relative;height:34px;min-width:34px;padding:0 7px;box-sizing:border-box;display:flex;align-items:center;gap:8px;border-radius:4px;border:1px solid #434651;background:#1e222d;cursor:pointer}
+  .tv-sw:hover{border-color:#50535e}
+  .tv-sw.wide{width:68px}
+  .tv-sw i{width:18px;height:18px;border-radius:3px;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+  .tv-sw i.alpha{background:repeating-conic-gradient(#434651 0 25%,#1e222d 0 50%) 0 0/8px 8px;position:relative;overflow:hidden}
+  .tv-sw i.alpha::after{content:'';position:absolute;inset:0;background:var(--c);opacity:var(--a,0)}
+  .tv-sw u{display:block;width:22px;height:0;border-top:var(--w,2px) var(--ls,solid) var(--c)}
+  .tv-ib{width:34px;height:34px;box-sizing:border-box;border-radius:4px;border:1px solid #434651;background:#1e222d;color:#b2b5be;cursor:pointer;display:grid;place-items:center}
+  .tv-ib:hover{border-color:#50535e;color:#d1d4dc}
+  .tv-ib svg{width:18px;height:18px}
+  .tv-f{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid #2a2e39;flex:0 0 auto}
+  .tv-f .sp{flex:1 1 auto}
+  .tv-btn{height:34px;padding:0 16px;border-radius:4px;border:1px solid #434651;background:transparent;color:#d1d4dc;font:600 14px -apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .tv-btn:hover{background:#2a2e39}
+  .tv-btn.pri{background:#2962ff;border-color:#2962ff;color:#fff}
+  .tv-btn.pri:hover{background:#1e53e5}
+  .tv-pop{position:fixed;z-index:10060;background:#1e222d;border:1px solid #434651;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:10px;min-width:150px;font:13px -apple-system,BlinkMacSystemFont,'Trebuchet MS',Roboto,sans-serif;color:#d1d4dc}
+  .tv-pop .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .tv-pop input[type=color]{width:34px;height:28px;border:1px solid #434651;border-radius:4px;background:#1e222d;padding:1px;cursor:pointer}
+  .tv-pop input[type=range]{flex:1 1 auto;accent-color:#2962ff}
+  .tv-pop .opt{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:4px;cursor:pointer}
+  .tv-pop .opt:hover{background:#2a2e39}.tv-pop .opt.on{background:#2a2e39}
+  .tv-pop .opt u{display:block;width:60px;height:0;border-top:var(--w,1px) var(--ls,solid) #d1d4dc}
+  .tv-pop .grid{display:grid;grid-template-columns:repeat(9,22px);gap:4px;margin:4px 0 8px}
+  .tv-pop .grid b{width:22px;height:22px;border-radius:3px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+  .tv-pop .grid b:hover{transform:scale(1.12)}
+  .tv-note{font-size:12px;color:#787b86;line-height:1.45;margin:4px 0 10px}
   @media(max-width:820px){.stb-side{display:none}}
   `;
   document.head.appendChild(s);
@@ -357,25 +384,29 @@ async function montarChart() {
 
 /* ═══════════════ umbral (series LC): datos desde la estrategia + estilo/visibilidad ═══════════════ */
 function lineaST(upD, dnD) { try { if (S._stUp) S._stUp.setData(upD || []); if (S._stDn) S._stDn.setData(dnD || []); } catch (_) {} aplicarEstiloST(); }
+const LS_LC = { solid: 0, dotted: 1, dashed: 2 };
 function aplicarEstiloST() {
-  const st = S.bot.st, w = Math.max(1, Math.min(4, Math.round(S.bot.gr || 2))), ls = S.bot.dash ? 2 : 0;
-  try { if (S._stUp) S._stUp.applyOptions({ visible: !!st.bullTrend.on, color: st.bullTrend.col, lineWidth: w, lineStyle: ls }); if (S._stDn) S._stDn.applyOptions({ visible: !!st.bearTrend.on, color: st.bearTrend.col, lineWidth: w, lineStyle: ls }); } catch (_) {}
+  const st = S.bot.st, oc = !!S.bot.oculto, lbl = st.lblScale !== false;
+  const op = (o) => ({ visible: !oc && !!o.on, color: o.col, lineWidth: Math.max(1, Math.min(4, Math.round(o.w || 2))), lineStyle: LS_LC[o.ls] || 0, lastValueVisible: lbl });
+  try { if (S._stUp) S._stUp.applyOptions(op(st.bullTrend)); if (S._stDn) S._stDn.applyOptions(op(st.bearTrend)); } catch (_) {}
 }
 function limpiarST() { try { if (S._stUp) S._stUp.setData([]); if (S._stDn) S._stDn.setData([]); } catch (_) {} }
 /* Chromatic Trend Segment (barcolor del Pine): velas coloreadas por tendencia. */
 function colorVelas(tr) {
   S._tr = tr || S._tr; if (!S.serie || !S.velas.length) return;
-  const on = !!S.bot.in.chromatic, v = S.velas, t = S._tr || [];
+  const on = !!S.bot.in.chromatic && S.bot.st.barOn !== false && !S.bot.oculto, v = S.velas, t = S._tr || [];
   try {
     if (on) { const up = S.bot.st.barUp, dn = S.bot.st.barDn; S.serie.setData(v.map((c, i) => { const col = t[i] === -1 ? dn : up; return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, color: col, wickColor: col, borderColor: col }; })); }
     else S.serie.setData(v.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
   } catch (_) {}
 }
-function aplicarCambioBot(todo) {   // cualquier cambio de ajustes: estilo del umbral, velas, panel y guardado
-  aplicarEstiloST();
-  if (todo || S._chromPrev !== !!S.bot.in.chromatic) { S._chromPrev = !!S.bot.in.chromatic; colorVelas(); }
-  else if (S.bot.in.chromatic) colorVelas();
-  renderPanel(true); guardarCfg();
+const TF_MIN = { '1m': 1, '2m': 1, '3m': 1, '5m': 1, '10m': 1, '15m': 1, '30m': 1, '45m': 1 };
+function calcOculto() { const v = S.bot.vis || { min: true, hr: true }; S.bot.oculto = !(TF_MIN[S.tf] ? v.min : v.hr); }
+function aplicarCambioBot(todo) {   // cualquier cambio de ajustes: visibilidad, estilo del umbral, velas, precisión, panel
+  calcOculto(); aplicarEstiloST(); aplicarPrecision(S.velas);
+  const chrom = !!S.bot.in.chromatic && S.bot.st.barOn !== false && !S.bot.oculto;
+  if (todo || S._chromPrev !== chrom || chrom) { S._chromPrev = chrom; colorVelas(); }
+  renderPanel(true);
 }
 
 /* ═══════════════ hover / clic sobre CUALQUIER parte del indicador ═══════════════ */
@@ -392,67 +423,120 @@ function lineaBotEn(x, y) {
 function abrirBarraBot() {
   const wrap = $('stb-cvwrap'); if (!wrap) return;
   const r = wrap.getBoundingClientRect(), st = S.bot.st;
-  const cfg = { col: st.bullTrend.col, gr: S.bot.gr, dash: S.bot.dash, ls: S.bot.dash ? 'dashed' : 'solid' };
+  const cfg = { col: st.bullTrend.col, gr: st.bullTrend.w || 2, dash: st.bullTrend.ls === 'dashed', ls: st.bullTrend.ls || 'solid' };
   const bar = abrirBarraInd({ cfg, params: [], opc: [], nombre: 'S Trend Bot', cx: r.left + r.width / 2, cy: r.top + 10, tipo: 'ovl',
-    onCambio: () => { st.bullTrend.col = cfg.col; st.bearTrend.col = cfg.col; S.bot.gr = cfg.gr; S.bot.dash = !!cfg.dash; aplicarCambioBot(); } });
+    onCambio: () => { [st.bullTrend, st.bearTrend].forEach((o) => { o.col = cfg.col; o.w = cfg.gr; o.ls = cfg.dash ? 'dashed' : 'solid'; }); aplicarCambioBot(); guardarCfg(); } });
   if (!bar) return;
   try { const del = bar.querySelector('[data-del]'); if (del) { const sep = del.previousElementSibling; if (sep && sep.classList.contains('indtb-sep')) sep.remove(); del.remove(); } } catch (_) {}   // el bot no se "borra": es la sección
   try { const gear = bar.querySelector('[data-gear]'); if (gear) { gear.title = 'Settings'; gear.onclick = (e) => { e.stopPropagation(); abrirCfg(); }; } } catch (_) {}
 }
 
 /* ═══════════════ diálogo de configuración: Inputs / Style (en inglés, real, con los componentes de indtb) ═══════════════ */
-let _cfgTab = 'in';
-function cerrarCfg() { const m = $('stb-cfg'); if (m) m.remove(); }
+let _cfgTab = 'in', _cfgSnap = null;
+const IC_TVCK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const IC_TVLINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 16c3-6 5 6 8 0s5 6 8 0"/></svg>';
+const IC_TVW = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="6" width="16" height="1.2"/><rect x="4" y="11" width="16" height="2"/><rect x="4" y="16.5" width="16" height="3"/></svg>';
+const TV_PAL = ['#ffffff', '#d1d4dc', '#9598a1', '#787b86', '#434651', '#2a2e39', '#131722', '#000000', '#f23645', '#ff9800', '#ffeb3b', '#4caf50', '#089981', '#00bcd4', '#2962ff', '#673ab7', '#e91e63', '#fbff00', '#01fe0a', '#ff0202', '#75036c', '#a35a12', '#8b1016', '#1a8f3a', '#fdf900', '#089b0d', '#00ccff'];
+function cerrarCfg() { const m = $('stb-cfg'); if (m) m.remove(); cerrarPopTv(); }
+function cerrarPopTv() { const q = $('stb-tvpop'); if (q) q.remove(); document.removeEventListener('mousedown', _popOut, true); }
+function _popOut(e) { const q = $('stb-tvpop'); if (q && !q.contains(e.target)) cerrarPopTv(); }
 function abrirCfg() {
-  cerrarCfg();
-  const ov = document.createElement('div'); ov.className = 'stb-modal'; ov.id = 'stb-cfg';
-  ov.innerHTML = `<div class="stb-modal-box stb-cfg-box"><div class="stb-modal-h"><b>S Trend Bot</b><div class="stb-tabs"><button data-tab="in" class="${_cfgTab === 'in' ? 'on' : ''}">Inputs</button><button data-tab="st" class="${_cfgTab === 'st' ? 'on' : ''}">Style</button></div><button class="stb-modal-x" id="stb-cfg-x">✕</button></div><div class="stb-cfg-b" id="stb-cfg-b"></div><div class="stb-cfg-f"><button id="stb-cfg-reset">Defaults</button><button class="ok" id="stb-cfg-ok">Ok</button></div></div>`;
+  cerrarCfg(); _cfgSnap = clon(S.bot);   // Cancel devuelve EXACTAMENTE lo que había al abrir (como TradingView)
+  const ov = document.createElement('div'); ov.className = 'tv-ov'; ov.id = 'stb-cfg';
+  ov.innerHTML = `<div class="tv-dlg"><div class="tv-h"><b>S Trend Bot</b><button class="tv-x" id="stb-cfg-x" title="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="tv-tabs"><button data-tab="in" class="${_cfgTab === 'in' ? 'on' : ''}">Inputs</button><button data-tab="st" class="${_cfgTab === 'st' ? 'on' : ''}">Style</button><button data-tab="vis" class="${_cfgTab === 'vis' ? 'on' : ''}">Visibility</button></div>
+    <div class="tv-b" id="stb-cfg-b"></div>
+    <div class="tv-f"><button class="tv-btn" id="stb-cfg-reset">Defaults</button><span class="sp"></span><button class="tv-btn" id="stb-cfg-cancel">Cancel</button><button class="tv-btn pri" id="stb-cfg-ok">Ok</button></div></div>`;
   document.body.appendChild(ov);
-  ov.addEventListener('mousedown', (e) => e.stopPropagation(), true);
-  ov.addEventListener('click', (e) => { if (e.target === ov) cerrarCfg(); });
-  $('stb-cfg-x').onclick = cerrarCfg; $('stb-cfg-ok').onclick = cerrarCfg;
-  $('stb-cfg-reset').onclick = () => { resetCfg(); pintarCfg(); };
+  ov.addEventListener('mousedown', (e) => { e.stopPropagation(); }, true);
+  $('stb-cfg-x').onclick = cancelarCfg;   // como TradingView: el diálogo solo se cierra con ✕, Cancel u Ok
+ $('stb-cfg-cancel').onclick = cancelarCfg;
+  $('stb-cfg-ok').onclick = () => { guardarCfg(); cerrarCfg(); };
+  $('stb-cfg-reset').onclick = () => { S.bot = { in: clon(EST.DEFAULTS.in), st: clon(EST.DEFAULTS.st), vis: { min: true, hr: true } }; aplicarCambioBot(true); pintarCfg(); };
   ov.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { _cfgTab = b.dataset.tab; ov.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); pintarCfg(); });
   pintarCfg();
 }
+function cancelarCfg() { if (_cfgSnap) { S.bot = _cfgSnap; _cfgSnap = null; aplicarCambioBot(true); } cerrarCfg(); }
 function pintarCfg() {
-  const body = $('stb-cfg-b'); if (!body) return;
-  const inp = S.bot.in, st = S.bot.st;
-  const tgl = (k, lbl, on) => `<div class="indtb-row indtb-rowt"><span>${lbl}</span><button type="button" class="indtb-tgl ${on ? 'on' : ''}" data-tgl="${k}"><i></i></button></div>`;
-  const sel = (k, lbl, val, opts) => `<div class="indtb-row"><span>${lbl}</span><select class="indtb-sel" data-sel="${k}">${opts.map(([v, l]) => `<option value="${v}" ${val === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
-  const sw = (k, o, line) => `<label class="stb-sw ${o.a === 0 ? 'alpha0' : ''} ${line ? 'line' : ''}" style="--c:${o.col}" title="Color"><input type="color" data-col="${k}" value="${o.col}"><i style="${o.a === 0 ? '' : 'background:' + o.col}"></i></label>`;
-  const srow = (k, lbl, o, line, sub) => `<div class="stb-srow ${sub ? 'sub' : ''}">${o.on != null ? `<button type="button" class="stb-chk ${o.on ? 'on' : ''}" data-chk="${k}">${IC_CHK}</button>` : '<span style="width:17px"></span>'}${sw(k, o, line)}<span>${lbl}</span></div>`;
-  const NUM = {   // k: [get, set, step, min, max]
-    atrLen: [() => inp.atrLen, (v) => inp.atrLen = v, 1, 1, 100], mult: [() => inp.mult, (v) => inp.mult = v, 0.1, 0.1, 100], skew: [() => inp.skew, (v) => inp.skew = v, 1, -200, 200], lev: [() => inp.lev, (v) => inp.lev = v, 0.5, 1, 125],
-    ema0: [() => inp.ema[0], (v) => inp.ema[0] = v, 1, 1, 5000], ema1: [() => inp.ema[1], (v) => inp.ema[1] = v, 1, 1, 5000], ema2: [() => inp.ema[2], (v) => inp.ema[2] = v, 1, 1, 5000], ema3: [() => inp.ema[3], (v) => inp.ema[3] = v, 1, 1, 5000], ema4: [() => inp.ema[4], (v) => inp.ema[4] = v, 1, 1, 5000], ema5: [() => inp.ema[5], (v) => inp.ema[5] = v, 1, 1, 5000]
+  const body = $('stb-cfg-b'); if (!body) return; cerrarPopTv();
+  const inp = S.bot.in, st = S.bot.st; if (!S.bot.vis) S.bot.vis = { min: true, hr: true };
+  const esc = (x) => String(x).replace(/"/g, '&quot;');
+  const sec = (t, ok) => `<div class="tv-sec">${ok ? '<span class="ok">✔</span>' : ''}${t}</div>`;
+  const rowIn = (k, lbl) => `<div class="tv-r"><label class="tv-l">${lbl}</label><input class="tv-in" data-num="${k}" value="${esc(NUM[k][0]())}" inputmode="decimal"></div>`;
+  const rowSel = (k, lbl, val, opts) => `<div class="tv-r"><label class="tv-l">${lbl}</label><select class="tv-in" data-sel="${k}">${opts.map(([v, l]) => `<option value="${v}" ${val === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  const ck = (k, on) => `<button type="button" class="tv-ck ${on ? 'on' : ''}" data-ck="${k}">${IC_TVCK}</button>`;
+  const rowCk = (k, lbl, on) => `<div class="tv-r">${ck(k, on)}<label class="tv-l">${lbl}</label></div>`;
+  const sw = (k, o, kind) => {   // muestra de color: con tramo de línea (kind=line), sola (mark) o a cuadros con opacidad (fill)
+    const a = (o.a == null) ? 1 : o.a;
+    if (kind === 'fill') return `<button type="button" class="tv-sw" data-sw="${k}" data-kind="fill" title="Color"><i class="alpha" style="--c:${o.col};--a:${a}"></i></button>`;
+    if (kind === 'line') return `<button type="button" class="tv-sw wide" data-sw="${k}" data-kind="line" title="Color"><i style="background:${o.col}"></i><u style="--c:${o.col};--w:${Math.max(1, o.w || 1)}px;--ls:${o.ls === 'dashed' ? 'dashed' : o.ls === 'dotted' ? 'dotted' : 'solid'}"></u></button>`;
+    return `<button type="button" class="tv-sw" data-sw="${k}" data-kind="mark" title="Color"><i style="background:${o.col}"></i></button>`;
   };
-  const num = (k, lbl) => `<div class="indtb-row"><span>${lbl}</span><div class="indtb-step"><button type="button" data-dec="${k}">−</button><input class="indtb-val" data-num="${k}" value="${NUM[k][0]()}" inputmode="decimal"><button type="button" data-inc="${k}">+</button></div></div>`;
+  const rowLine = (k, lbl, o) => `<div class="tv-r">${ck(k, o.on)}<label class="tv-l">${lbl}</label><div class="tv-ctl">${sw(k, o, 'line')}<button type="button" class="tv-ib" data-lw="${k}" title="Line width and style">${IC_TVLINE}</button></div></div>`;
+  const rowMark = (k, lbl, o, shape, loc) => `<div class="tv-r">${ck(k, o.on)}<label class="tv-l">${lbl}</label><div class="tv-ctl">${sw(k, o, 'mark')}<span class="tv-ib" style="cursor:default" title="Shape">${shape}</span>${loc ? `<select class="tv-in sm" data-loc="${k}">${loc.map((l) => `<option ${(o.loc || loc[0]) === l ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}</div></div>`;
+  const rowFill = (k, lbl, o) => `<div class="tv-r">${ck(k, o.on)}<label class="tv-l">${lbl}</label></div><div class="tv-r sub"><label class="tv-l">Color 0</label><div class="tv-ctl">${sw(k, o, 'fill')}</div></div>`;
   const SRC = [['open', 'open'], ['high', 'high'], ['low', 'low'], ['close', 'close'], ['hl2', '(H + L)/2'], ['hlc3', '(H + L + C)/3'], ['ohlc4', '(O + H + L + C)/4']];
   const EMA_LBL = ['EMA 1 Period: High-Frequency Component', 'EMA 2 Period: Mid-Frequency Component', 'EMA 3 Period: Low-Frequency Component', 'EMA 4 Period: Primary Convergence', 'EMA 5 Period: Global Harmonization', 'EMA 6 Period: Macro Temporal Perspective'];
+  const SH_O = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/></svg>', SH_LBL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 5h8v9l-4 5-4-5z"/></svg>', SH_SIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="4"/></svg>';
   if (_cfgTab === 'in') {
     body.innerHTML =
-      `<div class="stb-sec ok">✔ Dynamic Trend Module</div>` + num('atrLen', 'High-Frequency Volatile ATR Sensitivity Parameter') + sel('src', 'Weighted Input Vector', inp.src, SRC) + num('mult', 'Calibrated Standard Deviation Factor') + tgl('adaptive', 'Adaptive Algorithm Activation', inp.adaptive) + tgl('triggers', 'Execution Trigger Visualization (Long/Short)', inp.triggers) + tgl('impulse', 'Impulse Zone Visual Delimitation', inp.impulse) + tgl('sight', 'Strategic Sight Module ⌖', inp.sight) +
-      `<div class="stb-sec">Exponential Moving Average Convergence System</div>` + EMA_LBL.map((l, i) => num('ema' + i, l)).join('') +
-      `<div class="stb-sec">Predictive Trajectory Algorithm</div>` + num('skew', 'Dynamic Skewness Coefficient') +
-      `<div class="stb-sec">Advanced Visualization Interface</div>` + tgl('chromatic', 'Chromatic Trend Segment', inp.chromatic) + tgl('emaBand', 'Inter-EMA Fluidity Band', inp.emaBand) + tgl('console', 'Status Console', inp.console) +
-      `<div class="stb-sec">⚙ Position and Risk Management</div>` + tgl('tpsl', 'Display TP/SL Lines on Chart', inp.tpsl) + num('lev', 'Leverage Level');
-  } else {
+      sec('Dynamic Trend Module', true) + rowIn('atrLen', 'High-Frequency Volatile ATR Sensitivity Parameter') + rowSel('src', 'Weighted Input Vector', inp.src, SRC) + rowIn('mult', 'Calibrated Standard Deviation Factor') + rowCk('in:adaptive', 'Adaptive Algorithm Activation', inp.adaptive) + rowCk('in:triggers', 'Execution Trigger Visualization (Long/Short)', inp.triggers) + rowCk('in:impulse', 'Impulse Zone Visual Delimitation', inp.impulse) + rowCk('in:sight', 'Strategic Sight Module ⌖', inp.sight) +
+      sec('Exponential Moving Average Convergence System') + EMA_LBL.map((l, i) => rowIn('ema' + i, l)).join('') +
+      sec('Predictive Trajectory Algorithm') + rowIn('skew', 'Dynamic Skewness Coefficient') +
+      sec('Advanced Visualization Interface') + rowCk('in:chromatic', 'Chromatic Trend Segment', inp.chromatic) + rowCk('in:emaBand', 'Inter-EMA Fluidity Band', inp.emaBand) + rowCk('in:console', 'Status Console', inp.console) +
+      sec('⚙ Position and Risk Management') + rowCk('in:tpsl', 'Display TP/SL Lines on Chart', inp.tpsl) + rowIn('lev', 'Leverage Level');
+  } else if (_cfgTab === 'st') {
+    const LOC_B = ['Below bar', 'Above bar', 'Absolute'], LOC_A = ['Above bar', 'Below bar', 'Absolute'], LOC_ABS = ['Absolute', 'Above bar', 'Below bar'];
     body.innerHTML =
-      `<div class="stb-sec">Trend</div>` + srow('bullTrend', 'Bullish Trend', st.bullTrend, true) + srow('bullStart', 'Bullish Trend Starts', st.bullStart) + srow('buy', 'BUY', st.buy) + srow('sightBuy', 'Sight BUY', st.sightBuy) + srow('bearTrend', 'Bearish Trend', st.bearTrend, true) + srow('bearStart', 'Bearish Trend Starts', st.bearStart) + srow('sell', 'SELL', st.sell) + srow('sightSell', 'Sight SELL', st.sightSell) +
-      `<div class="stb-sec">Moving averages</div>` + st.ema.map((o, i) => srow('ema' + i, 'EMA ' + (i + 1), o, true)).join('') +
-      `<div class="stb-sec">Bar Color</div>` + srow('barUp', 'Color 0', { col: st.barUp }, false, true) + srow('barDn', 'Color 1', { col: st.barDn }, false, true) +
-      `<div class="stb-sec">Position management</div>` + ['lo1L:Limit Order 1 Long', 'lo2L:Limit Order 2 Long', 'lo3L:Limit Order 3 Long', 'tp1L:TP1 Long', 'tp2L:TP2 Long', 'lo1S:Limit Order 1 Short', 'lo2S:Limit Order 2 Short', 'lo3S:Limit Order 3 Short', 'tp1S:TP1 Short', 'tp2S:TP2 Short'].map((s) => { const [k, l] = s.split(':'); return srow(k, l, st[k], true); }).join('') +
-      `<div class="stb-sec">Fills</div>` + srow('hlBull', 'Bullish Trend Highlight', st.hlBull) + srow('hlBear', 'Bearish Trend Highlight', st.hlBear) + srow('bandA', 'EMA Band 1-3', st.bandA) + srow('bandB', 'EMA Band 4-6', st.bandB);
+      rowLine('bullTrend', 'Bullish Trend', st.bullTrend) + rowMark('bullStart', 'Bullish Trend Starts', st.bullStart, SH_O, LOC_B) + rowMark('buy', 'BUY', st.buy, SH_LBL, LOC_B) + rowMark('sightBuy', 'Sight BUY', st.sightBuy, SH_SIGHT, LOC_ABS) +
+      rowLine('bearTrend', 'Bearish Trend', st.bearTrend) + rowMark('bearStart', 'Bearish Trend Starts', st.bearStart, SH_O, LOC_A) + rowMark('sell', 'SELL', st.sell, SH_LBL, LOC_A) + rowMark('sightSell', 'Sight SELL', st.sightSell, SH_SIGHT, LOC_ABS) +
+      st.ema.map((o, i) => rowLine('ema' + i, 'EMA ' + (i + 1), o)).join('') +
+      `<div class="tv-r">${ck('barOn', st.barOn !== false)}<label class="tv-l">Bar Color</label></div><div class="tv-r sub"><label class="tv-l">Color 0</label><div class="tv-ctl">${sw('barUp', { col: st.barUp }, 'mark')}</div></div><div class="tv-r sub"><label class="tv-l">Color 1</label><div class="tv-ctl">${sw('barDn', { col: st.barDn }, 'mark')}</div></div>` +
+      ['lo1L:Limit Order 1 Long', 'lo2L:Limit Order 2 Long', 'lo3L:Limit Order 3 Long', 'tp1L:TP1 Long', 'tp2L:TP2 Long', 'lo1S:Limit Order 1 Short', 'lo2S:Limit Order 2 Short', 'lo3S:Limit Order 3 Short', 'tp1S:TP1 Short', 'tp2S:TP2 Short'].map((x) => { const [k, l] = x.split(':'); return rowLine(k, l, st[k]); }).join('') +
+      rowFill('hlBull', 'Bullish Trend Highlight', st.hlBull) + rowFill('hlBear', 'Bearish Trend Highlight', st.hlBear) + rowFill('bandA', 'EMA Band 1-3', st.bandA) + rowFill('bandB', 'EMA Band 4-6', st.bandB) +
+      sec('Output values') + `<div class="tv-r"><label class="tv-l">Precision</label><select class="tv-in" data-sel="prec"><option value="def" ${!st.prec ? 'selected' : ''}>Default</option>${[2, 3, 4, 5, 6, 7, 8].map((d) => `<option value="${d}" ${st.prec === d ? 'selected' : ''}>${d}</option>`).join('')}</select></div>` + rowCk('st:lblScale', 'Labels on price scale', st.lblScale !== false);
+  } else {
+    const v = S.bot.vis;
+    body.innerHTML = `<div class="tv-note">Choose the chart intervals where S Trend Bot is shown. The current chart is on ${(TFS.find((t) => t.id === S.tf) || {}).n || S.tf}.</div>` + rowCk('vis:min', 'Minutes (1m to 45m)', v.min) + rowCk('vis:hr', 'Hours (1H to 4H)', v.hr);
   }
-  const setNum = (k, v) => { const d = NUM[k]; if (!d) return; const [get, set, step, min, max] = d; let nv = Math.max(min, Math.min(max, v)); nv = Math.round(nv / step) * step; nv = Math.round(nv * 1000) / 1000; set(nv); const i = body.querySelector('[data-num="' + k + '"]'); if (i) i.value = nv; aplicarCambioBot(); };
-  body.querySelectorAll('[data-dec]').forEach((b) => b.onclick = () => { const k = b.dataset.dec; setNum(k, NUM[k][0]() - NUM[k][2]); });
-  body.querySelectorAll('[data-inc]').forEach((b) => b.onclick = () => { const k = b.dataset.inc; setNum(k, NUM[k][0]() + NUM[k][2]); });
-  body.querySelectorAll('[data-num]').forEach((i) => i.onchange = () => { const nv = parseFloat(i.value); if (isFinite(nv)) setNum(i.dataset.num, nv); else i.value = NUM[i.dataset.num][0](); });
-  body.querySelectorAll('[data-tgl]').forEach((b) => b.onclick = () => { const k = b.dataset.tgl; inp[k] = !inp[k]; b.classList.toggle('on', !!inp[k]); aplicarCambioBot(); });
-  body.querySelectorAll('[data-sel]').forEach((s) => s.onchange = () => { inp[s.dataset.sel] = s.value; aplicarCambioBot(); });
-  const objDe = (k) => k.startsWith('ema') && /^ema\d$/.test(k) ? st.ema[+k.slice(3)] : st[k];
-  body.querySelectorAll('[data-chk]').forEach((b) => b.onclick = () => { const o = objDe(b.dataset.chk); if (!o) return; o.on = !o.on; b.classList.toggle('on', !!o.on); aplicarCambioBot(); });
-  body.querySelectorAll('[data-col]').forEach((c) => c.oninput = () => { const k = c.dataset.col; if (k === 'barUp' || k === 'barDn') st[k] = c.value; else { const o = objDe(k); if (!o) return; o.col = c.value; if (o.a === 0) o.a = 0.15; } const lab = c.closest('.stb-sw'); if (lab) { lab.classList.remove('alpha0'); lab.style.setProperty('--c', c.value); const i = lab.querySelector('i'); if (i) i.style.background = c.value; } aplicarCambioBot(); });
+  // ── enlaces: todo cambia EN VIVO en el gráfico; Ok guarda, Cancel devuelve lo de antes ──
+  const objDe = (k) => /^ema\d$/.test(k) ? st.ema[+k.slice(3)] : st[k];
+  body.querySelectorAll('[data-num]').forEach((i) => { const fin = () => { const k = i.dataset.num, d = NUM[k], nv = parseFloat(i.value); if (!d) return; if (!isFinite(nv)) { i.value = d[0](); return; } let x = Math.max(d[3], Math.min(d[4], nv)); x = Math.round(x / d[2]) * d[2]; x = Math.round(x * 1000) / 1000; d[1](x); i.value = x; aplicarCambioBot(); }; i.onchange = fin; i.onkeydown = (e) => { if (e.key === 'Enter') { fin(); i.blur(); } }; });
+  body.querySelectorAll('[data-sel]').forEach((s) => s.onchange = () => { const k = s.dataset.sel; if (k === 'prec') st.prec = s.value === 'def' ? 0 : +s.value; else inp[k] = s.value; aplicarCambioBot(); });
+  body.querySelectorAll('[data-loc]').forEach((s) => s.onchange = () => { const o = objDe(s.dataset.loc); if (o) { o.loc = s.value; aplicarCambioBot(); } });
+  body.querySelectorAll('[data-ck]').forEach((b) => b.onclick = () => { const k = b.dataset.ck; let on;
+    if (k.startsWith('in:')) { const f = k.slice(3); inp[f] = !inp[f]; on = inp[f]; }
+    else if (k.startsWith('vis:')) { const f = k.slice(4); S.bot.vis[f] = !S.bot.vis[f]; on = S.bot.vis[f]; }
+    else if (k === 'barOn') { st.barOn = st.barOn === false; on = st.barOn; }
+    else if (k === 'st:lblScale') { st.lblScale = st.lblScale === false; on = st.lblScale; }
+    else { const o = objDe(k); if (!o) return; o.on = !o.on; on = o.on; }
+    b.classList.toggle('on', !!on); aplicarCambioBot(); });
+  body.querySelectorAll('[data-sw]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); popColor(b, b.dataset.sw, b.dataset.kind, objDe); });
+  body.querySelectorAll('[data-lw]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); popLinea(b, b.dataset.lw, objDe); });
+}
+const NUM = (() => { const g = () => S.bot.in; return {   // k: [get, set, step, min, max]
+  atrLen: [() => g().atrLen, (v) => g().atrLen = v, 1, 1, 100], mult: [() => g().mult, (v) => g().mult = v, 0.1, 0.1, 100], skew: [() => g().skew, (v) => g().skew = v, 1, -200, 200], lev: [() => g().lev, (v) => g().lev = v, 0.5, 1, 125],
+  ema0: [() => g().ema[0], (v) => g().ema[0] = v, 1, 1, 5000], ema1: [() => g().ema[1], (v) => g().ema[1] = v, 1, 1, 5000], ema2: [() => g().ema[2], (v) => g().ema[2] = v, 1, 1, 5000], ema3: [() => g().ema[3], (v) => g().ema[3] = v, 1, 1, 5000], ema4: [() => g().ema[4], (v) => g().ema[4] = v, 1, 1, 5000], ema5: [() => g().ema[5], (v) => g().ema[5] = v, 1, 1, 5000] }; })();
+function colocarPop(q, ancla) { const r = ancla.getBoundingClientRect(); document.body.appendChild(q); const w = q.offsetWidth, h = q.offsetHeight; let x = r.right - w, y = r.bottom + 6; if (x < 8) x = 8; if (y + h > window.innerHeight - 8) y = r.top - h - 6; q.style.left = x + 'px'; q.style.top = y + 'px'; setTimeout(() => document.addEventListener('mousedown', _popOut, true), 0); }
+function popColor(ancla, k, kind, objDe) {
+  cerrarPopTv(); const st = S.bot.st, esBar = (k === 'barUp' || k === 'barDn'), o = esBar ? { col: st[k] } : objDe(k); if (!o) return;
+  const q = document.createElement('div'); q.className = 'tv-pop'; q.id = 'stb-tvpop';
+  q.innerHTML = `<div class="grid">${TV_PAL.map((c) => `<b data-c="${c}" style="background:${c}" title="${c}"></b>`).join('')}</div><div class="row"><input type="color" id="stb-tvc" value="${o.col}"><span style="flex:1;font-size:12px;color:#787b86">Custom</span></div>` + (kind === 'fill' ? `<div class="row"><span style="font-size:12px;color:#787b86;width:52px">Opacity</span><input type="range" id="stb-tva" min="0" max="100" value="${Math.round(((o.a == null ? 1 : o.a) * 100))}"><b id="stb-tvav" style="width:34px;text-align:right;font-weight:600">${Math.round(((o.a == null ? 1 : o.a) * 100))}%</b></div>` : '');
+  const aplicar = () => { if (esBar) st[k] = o.col; const i = ancla.querySelector('i'); if (i) { if (kind === 'fill') { i.style.setProperty('--c', o.col); i.style.setProperty('--a', o.a == null ? 1 : o.a); } else i.style.background = o.col; } const u = ancla.querySelector('u'); if (u) u.style.setProperty('--c', o.col); aplicarCambioBot(); };
+  colocarPop(q, ancla);
+  q.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { o.col = b.dataset.c; q.querySelector('#stb-tvc').value = o.col; aplicar(); });
+  q.querySelector('#stb-tvc').oninput = (e) => { o.col = e.target.value; aplicar(); };
+  const ra = q.querySelector('#stb-tva'); if (ra) ra.oninput = () => { o.a = +ra.value / 100; q.querySelector('#stb-tvav').textContent = ra.value + '%'; aplicar(); };
+}
+function popLinea(ancla, k, objDe) {
+  cerrarPopTv(); const o = objDe(k); if (!o) return;
+  const q = document.createElement('div'); q.className = 'tv-pop'; q.id = 'stb-tvpop';
+  const w = Math.max(1, o.w || 1), ls = o.ls || 'solid';
+  q.innerHTML = [1, 2, 3, 4].map((n) => `<div class="opt ${w === n ? 'on' : ''}" data-w="${n}"><u style="--w:${n}px"></u><span>${n}px</span></div>`).join('') + '<div style="height:1px;background:#2a2e39;margin:6px 0"></div>' + ['solid', 'dashed', 'dotted'].map((t) => `<div class="opt ${ls === t ? 'on' : ''}" data-ls="${t}"><u style="--ls:${t}"></u><span>${t[0].toUpperCase() + t.slice(1)}</span></div>`).join('');
+  colocarPop(q, ancla);
+  const refresh = () => { const sw = ancla.parentElement.querySelector('.tv-sw u'); if (sw) { sw.style.setProperty('--w', Math.max(1, o.w || 1) + 'px'); sw.style.setProperty('--ls', o.ls || 'solid'); } q.querySelectorAll('[data-w]').forEach((x) => x.classList.toggle('on', +x.dataset.w === (o.w || 1))); q.querySelectorAll('[data-ls]').forEach((x) => x.classList.toggle('on', x.dataset.ls === (o.ls || 'solid'))); aplicarCambioBot(); };
+  q.querySelectorAll('[data-w]').forEach((x) => x.onclick = () => { o.w = +x.dataset.w; refresh(); });
+  q.querySelectorAll('[data-ls]').forEach((x) => x.onclick = () => { o.ls = x.dataset.ls; refresh(); });
 }
 
 /* ═══════════════ panel (dashboard) inferior DERECHO: solo si Status Console está activo ═══════════════ */
@@ -460,7 +544,7 @@ let _panelKey = '';
 function renderPanel(force) {
   const el = $('stb-panel'); if (!el) return;
   const st = S._ST, es = S.lang === 'es', fmt = EST.fmt;
-  if (!S.bot.in.console) { el.hidden = true; _panelKey = ''; return; } el.hidden = false;
+  if (!S.bot.in.console || S.bot.oculto) { el.hidden = true; _panelKey = ''; return; } el.hidden = false;
   try { const w = ($('stb-cvwrap') || {}).clientWidth || 0, x1 = S.chart ? S.chart.timeScale().width() : w; el.style.right = Math.max(12, (w - x1) + 10) + 'px'; } catch (_) {}   // a la izquierda del eje de precios
   const tfTxt = (TFS.find((t) => t.id === S.tf) || {}).n || S.tf, trTxt = st ? ((st.trend === 1 ? (es ? 'ALCISTA' : 'BULLISH') : (es ? 'BAJISTA' : 'BEARISH')) + ' | ' + tfTxt) : '--';
   let rows;
@@ -549,7 +633,7 @@ function dibujarCruz() {
 }
 function precisionDe(p) { const a = Math.abs(p); if (a >= 1000) return { p: 2, m: 0.01 }; if (a >= 100) return { p: 2, m: 0.01 }; if (a >= 10) return { p: 3, m: 0.001 }; if (a >= 1) return { p: 5, m: 0.00001 }; if (a >= 0.1) return { p: 5, m: 0.00001 }; if (a >= 0.01) return { p: 6, m: 0.000001 }; return { p: 8, m: 0.00000001 }; }
 function fmtPrecio(p) { const d = precisionDe(p).p; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); S._tick = d.m; try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d.p, minMove: d.m } }); } catch (_) {} }
+function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); S._tick = d.m; const pr = S.bot.st && S.bot.st.prec; if (pr) { d.p = pr; d.m = Math.pow(10, -pr); } try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d.p, minMove: d.m } }); } catch (_) {} }
 
 /* ═══════════════ hook de estrategia + analista ═══════════════ */
 let _dibEstrategia = null;
@@ -609,26 +693,49 @@ function rafLoop() {
 function fijarVelaViva(c) {
   if (!(c && c.close > 0) || !S.serie) return;
   const d = { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close };
-  if (S.bot.in.chromatic && S._ST) { const t = S._ST.trend === -1 ? S.bot.st.barDn : S.bot.st.barUp; d.color = t; d.wickColor = t; d.borderColor = t; }
+  if (S.bot.in.chromatic && S.bot.st.barOn !== false && !S.bot.oculto && S._ST) { const t = S._ST.trend === -1 ? S.bot.st.barDn : S.bot.st.barUp; d.color = t; d.wickColor = t; d.borderColor = t; }
   try { S.serie.update(d); } catch (_) {}
+}
+/* Historial PROFUNDO solo de Binance SPOT (klines, endpoint del espejo data-api.binance.vision; el feed-shim reescribe
+   el host). NO se usan los proveedores de divisas/acciones (Twelve Data, FMP, Alpha Vantage): esos son para Sweep y
+   Catalyst. Se paginan hasta 4 páginas de 1000 velas (4000 velas: días de 5m/15m para analizar y EMA 700 con base). */
+const BIN_NATIVO = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h' };
+const BIN_EXTRA = { '2m': { base: '1m', sec: 120 }, '10m': { base: '5m', sec: 600 }, '45m': { base: '15m', sec: 2700 }, '3h': { base: '1h', sec: 10800 } };
+function agregarVelas(base, sec) { const out = [], m = new Map(); for (const c of base) { const b = Math.floor(c.time / sec) * sec; let g = m.get(b); if (!g) { g = { time: b, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 }; m.set(b, g); out.push(g); } else { g.high = Math.max(g.high, c.high); g.low = Math.min(g.low, c.low); g.close = c.close; g.volume += c.volume || 0; } } return out.sort((x, y) => x.time - y.time); }
+async function velasBinance(sym, tf, paginas) {
+  const ex = BIN_EXTRA[tf], iv = ex ? ex.base : (BIN_NATIVO[tf] || '5m'), mult = ex ? Math.round(ex.sec / { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 }[ex.base]) : 1;
+  const total = Math.min(8, Math.max(1, paginas * mult)); let todas = [], endTime = null;
+  for (let k = 0; k < total; k++) {
+    const u = 'https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + iv + '&limit=1000' + (endTime ? '&endTime=' + endTime : '');
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+    let j; try { const r = await fetch(u, { signal: ctl.signal }); j = await r.json(); } catch (_) { j = null; } finally { clearTimeout(to); }
+    if (!Array.isArray(j) || !j.length) break;
+    const arr = j.map((c) => ({ time: Math.floor(c[0] / 1000), open: +c[1], high: +c[2], low: +c[3], close: +c[4], volume: +(c[5] || 0) })).filter((x) => x.close > 0);
+    todas = arr.concat(todas); endTime = j[0][0] - 1;
+    if (j.length < 1000) break;
+  }
+  return ex ? agregarVelas(todas, ex.sec) : todas;
+}
+function fusionar(prev, nuevas) {   // mezcla por tiempo: reemplaza las que coinciden, agrega las nuevas al final; conserva el historial profundo
+  if (!prev.length) return nuevas; const m = new Map(prev.map((c) => [c.time, c])); for (const c of nuevas) m.set(c.time, c); return Array.from(m.values()).sort((a, b) => a.time - b.time);
 }
 async function cargar(soft) {
   const gen = ++S._gen;
   try {
-    const rv = await D.velas(simboloDato(S.activo), S.tf, 1000, true);   // 1000 velas: así la EMA 700 tiene datos
+    const velas = await velasBinance(simboloDato(S.activo), S.tf, soft ? 1 : 4);
     if (gen !== S._gen || !S.serie) return;
-    const velas = (rv && rv.velas) || [];
     if (!velas.length) { const sp = $('stb-spin'); if (sp) { sp.textContent = S.lang === 'es' ? 'Datos no disponibles ahora mismo. Reintentando…' : 'Market data unavailable right now. Retrying…'; sp.style.display = 'grid'; } if (!S._timer) S._timer = setInterval(() => cargar(true), 20000); return; }
-    const limpias = conectarVelas(saneaVelas(velas));
     const wsVivo = !!S._ws && (Date.now() - (S._wsTickAt || 0)) < 60000;
-    if (soft && S.velas.length && wsVivo) { const prev = S.velas, restLastT = limpias[limpias.length - 1].time, wsLastT = prev[prev.length - 1].time; if (restLastT <= wsLastT) { S._fetchAt = Date.now(); try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} pintarPrecio(); return; } }
     if (soft && S.velas.length) {
-      const prev = S.velas, lastT = prev[prev.length - 1].time, finalT = limpias[limpias.length - 1].time;
-      for (const c of limpias) { if (c.time < lastT) continue; if (!wsVivo && c.time === finalT) fijarVelaViva(c); else { try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} } }
-      S.velas = limpias;
+      const restLastT = velas[velas.length - 1].time, wsLastT = S.velas[S.velas.length - 1].time;
+      if (wsVivo && restLastT <= wsLastT) { S._fetchAt = Date.now(); try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} pintarPrecio(); return; }
+      const antes = S.velas.length, lastT = wsLastT;
+      S.velas = conectarVelas(saneaVelas(fusionar(S.velas, velas)));
+      const nuevas = S.velas.filter((c) => c.time >= lastT);
+      if (S.velas.length - antes > 2 || nuevas.length > 50) colorVelas(); else nuevas.forEach((c, k) => { if (!wsVivo && k === nuevas.length - 1) fijarVelaViva(c); else { try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} } });
     } else {
-      S.velas = limpias; aplicarPrecision(limpias);
-      S.serie.setData(limpias.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+      S.velas = conectarVelas(saneaVelas(velas)); aplicarPrecision(S.velas);
+      S.serie.setData(S.velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
       if (!S._vistaSet) { vistaDefecto(); S._vistaSet = true; }
     }
     S._fetchAt = Date.now();
@@ -642,7 +749,7 @@ async function cargar(soft) {
     if (!S._timer) S._timer = setInterval(() => cargar(true), 20000);
   }
 }
-function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 160), to: n + 3 }); } catch (_) {} }
+function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 260), to: n + 6 }); } catch (_) {} }
 function saneaVelas(v) { if (!Array.isArray(v) || !v.length) return v || []; const m = new Map(); for (const c of v) { if (!c || c.time == null || !(c.close > 0)) continue; m.set(c.time, c); } return Array.from(m.values()).sort((a, b) => a.time - b.time); }
 /* GRÁFICA SIN HUECOS (igual que Sweep): la vela N abre EXACTAMENTE donde cerró la N-1. Solo la apertura; high/low/close reales. */
 function conectarVelas(v) { if (!Array.isArray(v) || v.length < 2) return v || []; for (let i = 1; i < v.length; i++) { const o = v[i - 1].close, c = v[i]; if (!(o > 0) || !c) continue; v[i] = { ...c, open: o, high: Math.max(c.high, o), low: Math.min(c.low, o) }; } return v; }
@@ -661,7 +768,7 @@ function sincronizarStream() {
       if (!(c.close > 0)) return;
       const v = S.velas, last = v[v.length - 1];
       if (last && c.time === last.time) { c.open = last.open; c.high = Math.max(c.high, c.open); c.low = Math.min(c.low, c.open); v[v.length - 1] = c; }
-      else if (!last || c.time > last.time) { if (last) { c.open = last.close; c.high = Math.max(c.high, c.open); c.low = Math.min(c.low, c.open); } v.push(c); if (v.length > 1500) v.shift(); S._fetchAt = Date.now(); }
+      else if (!last || c.time > last.time) { if (last) { c.open = last.close; c.high = Math.max(c.high, c.open); c.low = Math.min(c.low, c.open); } v.push(c); if (v.length > 6000) v.shift(); S._fetchAt = Date.now(); }
       fijarVelaViva(c); pintarPrecio();
     });
   } catch (_) { S._ws = null; S._wsKey = ''; }
@@ -677,7 +784,7 @@ function pintarPrecio() {
 
 /* ═══════════════ selector (el compartido) + temporalidades ═══════════════ */
 function pintarCoin() { const cr = S.activo, cic = $('stb-cripto-ic'), cn = $('stb-cripto-nm'); if (cn) cn.textContent = parLabel(cr); if (cic) { cic.dataset.cg = cr.cg || ''; cic.dataset.ico = cr.ico || ''; try { pintarLogoPar(cic); } catch (_) {} } }
-function reiniciarSimbolo() { S.velas = []; S._vistaSet = false; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
+function reiniciarSimbolo() { calcOculto(); aplicarEstiloST(); S.velas = []; S._vistaSet = false; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
 function elegir(par) { if (!par) return; const obj = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '', logo: par.logo }; S.slotCri = obj; S.activo = obj; reiniciarSimbolo(); }
 function pintarTfs() { const el = $('stb-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[3]).n; }
 let _menu = null;
