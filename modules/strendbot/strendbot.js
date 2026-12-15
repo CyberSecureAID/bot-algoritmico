@@ -18,7 +18,7 @@ import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=4';
+import * as EST from './estrategia.js?v=5';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -302,12 +302,12 @@ function mostrarDisc() {
   if (host.querySelector('#stb-disc')) return;
   const es = S.lang === 'es';
   const T = es ? {
-    p1: 'S Trend Bot es una herramienta de análisis y señales con fines exclusivamente informativos y educativos. Sus señales BUY y SELL, niveles, órdenes límite y objetivos son cálculos automáticos sobre el precio: no son recomendaciones ni asesoría financiera, de inversión, legal ni fiscal. DecFreedom no garantiza ningún resultado, beneficio ni rendimiento.',
+    p1: 'S Trend Bot 2.0 es una herramienta de análisis y señales con fines exclusivamente informativos y educativos. Sus señales BUY y SELL, niveles, órdenes límite y objetivos son cálculos automáticos sobre el precio: no son recomendaciones ni asesoría financiera, de inversión, legal ni fiscal. DecFreedom no garantiza ningún resultado, beneficio ni rendimiento.',
     p2: 'El analista solo es apoyo para seguir el sistema; no garantiza beneficios de ningún tipo ni te dice qué comprar o vender. Operar con apalancamiento conlleva un riesgo muy alto y puedes perder la totalidad de tu capital. Cada análisis, interpretación y decisión es TUYA y solo tú respondes por ella.',
     p3: 'En la máxima medida que permita la ley, DecFreedom, sus dueños, colaboradores y afiliados quedan exonerados de toda responsabilidad por cualquier pérdida, daño, reclamación o demanda derivada del uso de esta herramienta. Al continuar aceptas este aviso y los Términos y Condiciones.',
     chk: 'He leído y acepto este aviso y los Términos y Condiciones. Entiendo que las señales no garantizan ningún resultado y que uso la herramienta bajo mi entera responsabilidad.', ok: 'Aceptar'
   } : {
-    p1: 'S Trend Bot is an analysis and signal tool for informational and educational purposes only. Its BUY and SELL signals, levels, limit orders and targets are automatic calculations on price: they are not recommendations nor financial, investment, legal or tax advice. DecFreedom does not guarantee any result, profit or performance.',
+    p1: 'S Trend Bot 2.0 is an analysis and signal tool for informational and educational purposes only. Its BUY and SELL signals, levels, limit orders and targets are automatic calculations on price: they are not recommendations nor financial, investment, legal or tax advice. DecFreedom does not guarantee any result, profit or performance.',
     p2: 'The analyst is support only to help you follow the system; it guarantees no profit of any kind and never tells you what to buy or sell. Trading with leverage carries a very high risk and you may lose all of your capital. Every analysis, interpretation and decision is YOURS and you alone are responsible for it.',
     p3: 'To the maximum extent permitted by law, DecFreedom, its owners, contributors and affiliates are released from any liability for any loss, damage, claim or lawsuit arising from the use of this tool. By continuing you accept this notice and the Terms and Conditions.',
     chk: 'I have read and I accept this notice and the Terms and Conditions. I understand the signals do not guarantee any result and that I use the tool entirely at my own risk.', ok: 'Accept'
@@ -429,7 +429,7 @@ function abrirBarraBot() {
   const wrap = $('stb-cvwrap'); if (!wrap) return;
   const r = wrap.getBoundingClientRect(), st = S.bot.st;
   const cfg = { col: st.bullTrend.col, gr: st.bullTrend.w || 2, dash: st.bullTrend.ls === 'dashed', ls: st.bullTrend.ls || 'solid' };
-  const bar = abrirBarraInd({ cfg, params: [], opc: [], nombre: 'S Trend Bot', cx: r.left + r.width / 2, cy: r.top + 10, tipo: 'ovl',
+  const bar = abrirBarraInd({ cfg, params: [], opc: [], nombre: 'S Trend Bot 2.0', cx: r.left + r.width / 2, cy: r.top + 10, tipo: 'ovl',
     onCambio: () => { [st.bullTrend, st.bearTrend].forEach((o) => { o.col = cfg.col; o.w = cfg.gr; o.ls = cfg.dash ? 'dashed' : 'solid'; }); aplicarCambioBot(); guardarCfg(); } });
   if (!bar) return;
   try { const del = bar.querySelector('[data-del]'); if (del) { const sep = del.previousElementSibling; if (sep && sep.classList.contains('indtb-sep')) sep.remove(); del.remove(); } } catch (_) {}   // el bot no se "borra": es la sección
@@ -448,7 +448,7 @@ function _popOut(e) { const q = $('stb-tvpop'); if (q && !q.contains(e.target)) 
 function abrirCfg() {
   cerrarCfg(); _cfgSnap = clon(S.bot);   // Cancel devuelve EXACTAMENTE lo que había al abrir (como TradingView)
   const ov = document.createElement('div'); ov.className = 'tv-ov'; ov.id = 'stb-cfg';
-  ov.innerHTML = `<div class="tv-dlg"><div class="tv-h"><b>S Trend Bot</b><button class="tv-x" id="stb-cfg-x" title="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  ov.innerHTML = `<div class="tv-dlg"><div class="tv-h"><b>S Trend Bot 2.0</b><button class="tv-x" id="stb-cfg-x" title="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="tv-tabs"><button data-tab="in" class="${_cfgTab === 'in' ? 'on' : ''}">Inputs</button><button data-tab="st" class="${_cfgTab === 'st' ? 'on' : ''}">Style</button><button data-tab="vis" class="${_cfgTab === 'vis' ? 'on' : ''}">Visibility</button></div>
     <div class="tv-b" id="stb-cfg-b"></div>
     <div class="tv-f"><button class="tv-btn" id="stb-cfg-reset">Defaults</button><span class="sp"></span><button class="tv-btn" id="stb-cfg-cancel">Cancel</button><button class="tv-btn pri" id="stb-cfg-ok">Ok</button></div></div>`;
@@ -570,8 +570,11 @@ function mostrarEntrada() {
   const st = S._ST, v = S.velas, n = v.length, f = EST.fmt;
   const rx = st && n ? st.rx[n - 1] : null, yl = st && n ? (st.trend === -1 ? st.dn[n - 1] : st.up[n - 1]) : null;
   if (rx == null || yl == null) { S._anData = { es: { v: 'Sin datos', lead: 'Aún no tengo el umbral de reacción calculado. Espera a que cargue la gráfica.', steps: [], risk: '' }, en: { v: 'No data', lead: 'The reaction threshold is not computed yet. Wait for the chart to load.', steps: [], risk: '' } }; S._anV = null; renderAnalista({ typ: true }); return; }
-  const bear = st.trend === -1, tipo = bear ? 'poscorta' : 'poslarga', d = Math.abs(yl - rx), entry = rx, stop = yl, target = bear ? rx - 2 * d : rx + 2 * d;
-  const barMs = _barMs(), t0 = v[n - 1].time * 1000, W = 16;
+  const gb = geoBar(), vr = (gb && gb.pMax > gb.pMin) ? (gb.pMax - gb.pMin) : Math.abs(rx) * 0.02;
+  // riesgo = distancia al umbral amarillo, con PISO del 5% del rango visible (como Sweep): el stop queda por encima/debajo del
+  // amarillo y la posición sale de tamaño normal también en 1m-5m, nunca como una lámina
+  const bear = st.trend === -1, tipo = bear ? 'poscorta' : 'poslarga', d = Math.max(Math.abs(yl - rx), vr * 0.05), entry = rx, stop = bear ? rx + d : rx - d, target = bear ? rx - 2 * d : rx + 2 * d;
+  const barMs = _barMs(), t0 = v[n - 1].time * 1000, W = 22;
   try { S.chart.timeScale().scrollToPosition(W + 4, true); } catch (_) {}   // deja sitio a la derecha: la operación se monta DELANTE del precio
   quitarAuto(); NIV.dibujos = NIV.dibujos || [];
   // misma estructura que las posiciones de Sweep/Reaction: tarjeta grande COLAPSADA (oculto:true) para no tapar la gráfica
@@ -614,7 +617,7 @@ function abrirComoFunciona() {
   cerrarComoFunciona();
   const es = S.lang !== 'en', lev = S.bot.in.lev || 10;
   const cuerpo = es ? `
-    <p><b style="color:#eef4fb">S Trend Bot</b> es un sistema de seguimiento de tendencia: una línea amarilla, el <b>umbral de la tendencia</b> (SuperTrend con ATR 2 y multiplicador 19), acompaña al precio. Pincharlo con una mecha no vale nada. Cuando una vela <b>cierra al otro lado</b> el ciclo cambia y aparece <b>BUY</b> o <b>SELL</b> en la gráfica; la <b>alerta</b> salta cuando la <b>siguiente</b> vela nace y cierra también al otro lado.</p>
+    <p><b style="color:#eef4fb">S Trend Bot 2.0</b> es un sistema de seguimiento de tendencia: una línea amarilla, el <b>umbral de la tendencia</b> (SuperTrend con ATR 2 y multiplicador 19), acompaña al precio. Pincharlo con una mecha no vale nada. Cuando una vela <b>cierra al otro lado</b> el ciclo cambia y aparece <b>BUY</b> o <b>SELL</b> en la gráfica; la <b>alerta</b> salta cuando la <b>siguiente</b> vela nace y cierra también al otro lado.</p>
     <h4>Cuándo usarlo</h4><p>Calibrado para operar en <b>5m a 15m</b>. En otras temporalidades las señales pierden fiabilidad; el analista te lo recuerda.</p>
     <h4>Tres entradas, dos objetivos (${lev}x aislado)</h4>
     <ol><li><b>Orden Límite 1</b> a mercado en la señal, objetivo <b>TP2</b> (5%, +50%). Stop a 2.5% en contra (nivel del Límite 2).</li><li><b>Orden Límite 2</b> a 2.5% en contra, objetivo <b>TP1</b> (2.5%, +25%). Stop en el nivel del Límite 3.</li><li><b>Orden Límite 3</b> a 5% en contra, objetivo el <b>Límite 1</b>. Stop a 2.5% más allá.</li><li>A mitad de camino de cada objetivo: parcial y stop a precio de entrada. Una señal contraria lo cancela todo y abre el otro lado.</li></ol>
@@ -622,7 +625,7 @@ function abrirComoFunciona() {
     <h4>Ajustes</h4><p>Pasa el cursor por cualquier parte del indicador (la línea amarilla, una EMA, una línea de gestión o una etiqueta), haz clic y arriba sale su barra; el <b>engranaje</b> abre <b>Inputs</b> y <b>Style</b> con todos los parámetros. La <b>campana</b> te avisa con sonido y notificación del navegador en cada señal confirmada.</p>
     <div class="stb-modal-dis">Esto no es asesoría financiera y no garantiza ningún beneficio. Operar con apalancamiento puede hacerte perder todo tu capital. Cada decisión es tuya.</div>`
   : `
-    <p><b style="color:#eef4fb">S Trend Bot</b> is a trend-following system: a yellow line, the <b>trend threshold</b> (SuperTrend with ATR 2 and multiplier 19), tracks price. A wick through it means nothing. When a candle <b>closes on the other side</b> the cycle flips and <b>BUY</b> or <b>SELL</b> appears on the chart; the <b>alert</b> fires when the <b>next</b> candle opens and closes on the other side too.</p>
+    <p><b style="color:#eef4fb">S Trend Bot 2.0</b> is a trend-following system: a yellow line, the <b>trend threshold</b> (SuperTrend with ATR 2 and multiplier 19), tracks price. A wick through it means nothing. When a candle <b>closes on the other side</b> the cycle flips and <b>BUY</b> or <b>SELL</b> appears on the chart; the <b>alert</b> fires when the <b>next</b> candle opens and closes on the other side too.</p>
     <h4>When to use it</h4><p>Tuned to trade on <b>5m to 15m</b>. On other timeframes the signals lose reliability; the analyst reminds you.</p>
     <h4>Three entries, two targets (${lev}x isolated)</h4>
     <ol><li><b>Limit Order 1</b> at market on the signal, target <b>TP2</b> (5%, +50%). Stop 2.5% against (the Limit 2 level).</li><li><b>Limit Order 2</b> 2.5% against, target <b>TP1</b> (2.5%, +25%). Stop at the Limit 3 level.</li><li><b>Limit Order 3</b> 5% against, target <b>Limit 1</b>. Stop 2.5% beyond.</li><li>Halfway to each target: partial and stop to breakeven. An opposite signal cancels everything and opens the other side.</li></ol>
@@ -630,7 +633,7 @@ function abrirComoFunciona() {
     <h4>Settings</h4><p>Hover any part of the indicator (the yellow line, an EMA, a management line or a label), click and its bar appears on top; the <b>gear</b> opens <b>Inputs</b> and <b>Style</b> with every parameter. The <b>bell</b> notifies you with sound and a browser notification on each confirmed signal.</p>
     <div class="stb-modal-dis">This is not financial advice and guarantees no profit. Trading with leverage can cost you all of your capital. Every decision is yours.</div>`;
   const ov = document.createElement('div'); ov.className = 'stb-modal'; ov.id = 'stb-modal';
-  ov.innerHTML = `<div class="stb-modal-box"><div class="stb-modal-h"><b>S Trend Bot · ${es ? 'cómo funciona' : 'how it works'}</b><button class="stb-modal-x" id="stb-modal-x">✕</button></div><div class="stb-modal-b">${cuerpo}</div></div>`;
+  ov.innerHTML = `<div class="stb-modal-box"><div class="stb-modal-h"><b>S Trend Bot 2.0 · ${es ? 'cómo funciona' : 'how it works'}</b><button class="stb-modal-x" id="stb-modal-x">✕</button></div><div class="stb-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov);
   ov.addEventListener('click', (e) => { if (e.target === ov) cerrarComoFunciona(); });
   const x = $('stb-modal-x'); if (x) x.onclick = cerrarComoFunciona;
@@ -972,7 +975,7 @@ async function compartirSenal(pos) {
   const precio = (S.velas && S.velas.length) ? fmtPrecio(S.velas[S.velas.length - 1].close) : '—';
   const sig = pos.map(_efSenal), ents = sig.map((x) => fmtPrecio(x.pe)), sls = sig.map((x) => fmtPrecio(x.pS)), tps = sig.map((x) => fmtPrecio(x.pT));
   const n = ents.length, lista = (arr) => arr.map((v, i) => `${i + 1}: ${v}`).join('\n');
-  const txt = `S TREND BOT — SIGNAL\n\n${parLabel(S.activo)} · ${String(S.tf).toUpperCase()} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD — 1:2\n\ndecfreedom.com`;
+  const txt = `S TREND BOT 2.0 — SIGNAL\n\n${parLabel(S.activo)} · ${String(S.tf).toUpperCase()} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD — 1:2\n\ndecfreedom.com`;
   try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {}); } catch (_) {}
   const W = 1180, BG = '#0a0d12', chartH = chart.width ? Math.round(W * (chart.height / chart.width)) : 0, padX = 54, headH = 156, rowH = 56, rrH = 92, footH = 84, H = chartH + headH + n * rowH + rrH + footH;
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
@@ -988,7 +991,7 @@ async function compartirSenal(pos) {
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const tx = lx + ls + 24;
   g.fillStyle = '#E8B84B'; g.font = '800 40px "Saira Condensed",system-ui,sans-serif'; g.fillText('S Trend', tx, y0 + 56);
-  const hw = g.measureText('S Trend').width; g.fillStyle = '#e8ecf2'; g.fillText(' Bot', tx + hw, y0 + 56);
+  const hw = g.measureText('S Trend').width; g.fillStyle = '#e8ecf2'; g.fillText(' Bot 2.0', tx + hw, y0 + 56);
   g.fillStyle = '#8b95a1'; g.font = '600 18px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(`${parLabel(S.activo)}    ·    ${String(S.tf).toUpperCase()}    ·    ${hora} UTC    ·    Price ${precio}`, tx, y0 + 88);
   const colBlock = 250, xs = [padX, Math.round(W / 2 - colBlock / 2), W - padX - colBlock], cols = [['ENTRY', ents, '#e8ecf2'], ['STOP LOSS', sls, '#ff5b6e'], ['TAKE PROFIT', tps, '#2ee86a']], colY = y0 + headH;
   cols.forEach((c, ci) => { const cx = xs[ci]; g.textAlign = 'left'; g.fillStyle = c[2]; g.font = '800 20px "Saira Condensed",system-ui,sans-serif'; g.fillText(c[0], cx, colY);
@@ -1001,7 +1004,7 @@ async function compartirSenal(pos) {
   g.textAlign = 'left'; g.textBaseline = 'middle'; let dx = padX;
   if (marca && marca.naturalWidth) { const mh = 46, mw = marca.naturalWidth * (mh / marca.naturalHeight); try { g.drawImage(marca, padX, fy + (footH - mh) / 2, mw, mh); } catch (_) {} dx = padX + mw + 18; }
   g.fillStyle = '#dfe5ec'; g.font = '700 19px "Saira Condensed",system-ui,sans-serif'; g.fillText('decfreedom.com', dx, fy + footH / 2 + 1);
-  g.fillStyle = '#E8B84B'; g.font = '800 19px "Saira Condensed",system-ui,sans-serif'; g.textAlign = 'right'; g.fillText('S Trend Bot', W - padX, fy + footH / 2 + 1);
+  g.fillStyle = '#E8B84B'; g.font = '800 19px "Saira Condensed",system-ui,sans-serif'; g.textAlign = 'right'; g.fillText('S Trend Bot 2.0', W - padX, fy + footH / 2 + 1);
   try { const a = document.createElement('a'); a.download = `DecFreedom-STrendBot-${sym}-${S.tf}-signal.png`; a.href = cv.toDataURL('image/png'); a.click(); } catch (_) {}
 }
 async function exportar() {
@@ -1018,7 +1021,7 @@ async function exportar() {
   const tx = cx + r + 12; g.textAlign = 'left';
   g.font = '800 18px "Saira Condensed",sans-serif'; g.fillStyle = '#eaecef'; g.fillText(parLabel(S.activo), tx, cy - 3);
   g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText(String((TFS.find((t) => t.id === S.tf) || {}).n || S.tf).toUpperCase() + '  ·  ' + new Date().toLocaleString('en-US'), tx, cy + 15);
-  g.textAlign = 'right'; g.font = '800 15px "Saira Condensed",sans-serif'; g.fillStyle = '#E8B84B'; g.fillText('S Trend Bot', W - 18, cy - 3);
+  g.textAlign = 'right'; g.font = '800 15px "Saira Condensed",sans-serif'; g.fillStyle = '#E8B84B'; g.fillText('S Trend Bot 2.0', W - 18, cy - 3);
   g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText('decfreedom.com', W - 18, cy + 15);
   try { g.drawImage(base, 0, top); } catch (_) {}
   try { g.save(); g.translate(0, top); _pintarPanelEn(g, W, H, esc); g.restore(); } catch (_) {}

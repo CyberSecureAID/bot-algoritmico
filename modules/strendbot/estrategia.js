@@ -139,7 +139,7 @@ const TF_OK = { '5m': 1, '10m': 1, '15m': 1 };
 function narrar(S, st) {
   if (!API || !API.analista) return;
   const inp = S.bot.in, tf = S.tf, tfOK = !!TF_OK[tf], bear = st.trend === -1, p = st.pos, par = (S.activo && (S.activo.id + '/USDT')) || 'the pair', lev = +inp.lev || 10, tfTxt = String(tf).toUpperCase();
-  const v = S.velas, n = v.length, px = v[n - 1].close, f = fmt, pc = (x) => (x >= 0 ? '+' : '') + x.toFixed(2) + '%';
+  const v = S.velas, n = v.length, px = v[n - 1].close, f = fmt, pc = (x) => (x >= 0 ? '+' : '') + x.toFixed(2) + '%', pd = (x) => (x == null ? '--' : x.toFixed(2) + '%');
   const yl = bear ? st.dn[n - 1] : st.up[n - 1], rx = st.rx[n - 1], est = S._rxEst || 0, toques = (st.toques || []).length;
   const barSec = n > 1 ? (v[n - 1].time - v[n - 2].time) : 300, secs = p ? (v[n - 1].time - v[p.i].time) : 0, dias = secs / 86400, hrs = secs / 3600;
   const hace = (es) => dias >= 1.5 ? (Math.round(dias) + (es ? ' días' : ' days')) : hrs >= 1.5 ? (Math.round(hrs) + (es ? ' horas' : ' hours')) : (Math.round(secs / 60) + ' min');
@@ -229,7 +229,7 @@ function dibujar(g, W, H, S) {
     ST = evaluar(S); S._ST = ST;
     if (ST) {
       if (nuevo) detectarSenalCerrada(S, ST);
-      narrar(S, ST);
+      try { narrar(S, ST); } catch (e) { try { console.error('[strendbot] analista', e); } catch (_) {} }
       if (API && API.lineaST) {   // umbral como dos series nativas (alcista/bajista): entra en el autoescalado como en TradingView
         const upD = [], dnD = [];
         for (let i = 0; i < v.length; i++) { const t = v[i].time; if (ST.tr[i] === 1 && ST.up[i] != null) { upD.push({ time: t, value: ST.up[i] }); dnD.push({ time: t }); } else if (ST.tr[i] === -1 && ST.dn[i] != null) { dnD.push({ time: t, value: ST.dn[i] }); upD.push({ time: t }); } else { upD.push({ time: t }); dnD.push({ time: t }); } }
