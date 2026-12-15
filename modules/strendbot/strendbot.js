@@ -12,13 +12,14 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=27';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=28';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=11';
+import * as EST from './estrategia.js?v=12';
+import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -29,16 +30,17 @@ const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;
 
+// Solo temporalidades donde el sistema funciona: de 45m en adelante (45m y 1H son las ideales). Las menores se quitaron.
 const TFS = [
-  { id: '1m', n: '1m' }, { id: '2m', n: '2m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' },
-  { id: '10m', n: '10m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '45m', n: '45m' },
-  { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '3h', n: '3H' }, { id: '4h', n: '4H' }
+  { id: '45m', n: '45m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '3h', n: '3H' }, { id: '4h', n: '4H' },
+  { id: '6h', n: '6H' }, { id: '8h', n: '8H' }, { id: '12h', n: '12H' }, { id: '1d', n: '1D' }
 ];
-const DOGE = { id: 'DOGE', s: 'DOGEUSDT', n: 'Dogecoin', grupo: 'cripto', ico: '', cg: 'dogecoin' };
+const TF_IDEAL = { '45m': 1, '1h': 1 };
+const DOGE = { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' };   // activo por default: BTC
 const clon = (o) => JSON.parse(JSON.stringify(o));
 const S = {
   activo: Object.assign({}, DOGE), slotCri: Object.assign({}, DOGE),
-  tf: '5m', velas: [], chart: null, serie: null, LC: null, barra: null,
+  tf: '45m', velas: [], chart: null, serie: null, LC: null, barra: null,
   _cursor: null, _raf: null, _timer: null, _clk: null, _fetchAt: 0, _vistaSet: false, _gen: 0,
   lang: 'en', _anData: null, _anTyp: null,
   alertOn: 0, _audioCtx: null,
@@ -247,7 +249,7 @@ export async function abrirSTrendBot() {
       <button class="stb-ico" id="stb-help" title="How it works">${IC_HELP}</button>
       <div class="stb-sep"></div>
       <button class="stb-cripto" id="stb-cripto"><i id="stb-cripto-ic"></i><b id="stb-cripto-nm">DOGE/USDT</b>${CHEV}</button>
-      <button class="stb-tfsel" id="stb-tfsel"><b id="stb-tfsel-n">5m</b>${CHEV}</button>
+      <button class="stb-tfsel" id="stb-tfsel"><b id="stb-tfsel-n">45m</b>${CHEV}</button>
       <div class="stb-pxbox"><b class="stb-px" id="stb-px"></b><span class="stb-chg" id="stb-chg"></span></div>
       <div class="stb-spacer"></div>
       <button class="stb-ico" id="stb-bell" title="Signal alerts (BUY / SELL)">${IC_BELL}</button>
@@ -294,8 +296,9 @@ export async function abrirSTrendBot() {
   try { S.barra = montarBarra($('stb-cvwrap')); } catch (_) { S.barra = null; }
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('stb-cvwrap'), el: $('stb-ind'), lang: () => S.lang, maxOsc: 2, hoverClic: true, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }
-  try { EST.resetSenal(); EST.iniciar({ S, registrar: registrarEstrategia, analista, senal: onSenal, lineaST, lineaRX, colorVelas }); } catch (_) {}
+  try { EST.resetSenal(); EST.iniciar({ S, registrar: registrarEstrategia, analista, senal: onSenal, lineaST, lineaRX, colorVelas, indicadores: leerInds }); } catch (_) {}
   aplicarEstiloST();
+  conectarOrdenes();
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
   if (!discOK()) mostrarDisc();
@@ -510,7 +513,7 @@ function pintarCfg() {
       sec('Output values') + `<div class="tv-r"><label class="tv-l">Precision</label><select class="tv-in" data-sel="prec"><option value="def" ${!st.prec ? 'selected' : ''}>Default</option>${[2, 3, 4, 5, 6, 7, 8].map((d) => `<option value="${d}" ${st.prec === d ? 'selected' : ''}>${d}</option>`).join('')}</select></div>` + rowCk('st:lblScale', 'Labels on price scale', st.lblScale !== false);
   } else {
     const v = S.bot.vis;
-    body.innerHTML = `<div class="tv-note">Choose the chart intervals where S Trend Bot is shown. The current chart is on ${(TFS.find((t) => t.id === S.tf) || {}).n || S.tf}.</div>` + rowCk('vis:min', 'Minutes (1m to 45m)', v.min) + rowCk('vis:hr', 'Hours (1H to 4H)', v.hr);
+    body.innerHTML = `<div class="tv-note">Choose the chart intervals where S Trend Bot is shown. The current chart is on ${(TFS.find((t) => t.id === S.tf) || {}).n || S.tf}.</div>` + rowCk('vis:min', 'Minutes (45m)', v.min) + rowCk('vis:hr', 'Hours and days (1H to 1D)', v.hr);
   }
   // ── enlaces: todo cambia EN VIVO en el gráfico; Ok guarda, Cancel devuelve lo de antes ──
   const objDe = (k) => /^ema\d$/.test(k) ? st.ema[+k.slice(3)] : st[k];
@@ -564,7 +567,7 @@ function renderPanel(force) {
   const n = S.velas.length, REF = st && n ? EST.referencia(S, st) : null;
   if (REF && REF.entry != null) {
     const bear = REF.bear;
-    rows = [['🎯 ' + (es ? 'Entrada' : 'Entry') + ' ' + (bear ? 'short' : 'long') + (REF.mercado ? (es ? ' (mercado)' : ' (market)') : (es ? ' (límite)' : ' (limit)')), fmt(REF.entry), bear ? 'rx bear' : 'rx bull'], ['🛑 Stop', fmt(REF.stop), 'sl'], ['✅ Target 1:2', fmt(REF.tgt), 'tp'], ['🔁 ' + (es ? 'Rechazos' : 'Rejections'), String((st.toques || []).length), ''], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (bear ? 'bear' : 'bull')]];
+    rows = [['🎯 ' + (es ? 'Entrada' : 'Entry') + ' ' + (bear ? 'short' : 'long') + (REF.mercado ? (es ? ' (mercado)' : ' (market)') : (es ? ' (límite)' : ' (limit)')), fmt(REF.entry), bear ? 'rx bear' : 'rx bull'], ['🛑 Stop', fmt(REF.stop), 'sl'], ['✅ Target 1:' + (REF.rr || 2), fmt(REF.tgt), 'tp'], ['🔁 ' + (es ? 'Rechazos' : 'Rejections'), String((st.toques || []).length), ''], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (bear ? 'bear' : 'bull')]];
   } else rows = [['⚠️ ' + (es ? 'SIN' : 'NO'), es ? 'DATOS' : 'DATA', 'none'], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (st && st.trend === 1 ? 'bull' : 'bear')]];
   const key = JSON.stringify(rows); if (!force && key === _panelKey) return; _panelKey = key;
   el.innerHTML = '<table>' + rows.map((r) => `<tr class="${r[2]}"><td>${r[0]}</td><td class="${r[2].indexOf('tr') === 0 ? (r[2].indexOf('bull') >= 0 ? 'bull' : 'bear') : ''}">${r[1]}</td></tr>`).join('') + '</table>';
@@ -579,7 +582,7 @@ function mostrarEntrada() {
   if (!REF || REF.entry == null) { S._anData = { es: { v: 'Sin datos', lead: 'Aún no tengo el umbral de reacción calculado. Espera a que cargue la gráfica.', steps: [], risk: '' }, en: { v: 'No data', lead: 'The reaction threshold is not computed yet. Wait for the chart to load.', steps: [], risk: '' } }; S._anV = null; renderAnalista({ typ: true }); return; }
   const gb = geoBar(), vr = (gb && gb.pMax > gb.pMin) ? (gb.pMax - gb.pMin) : Math.abs(REF.entry) * 0.02;
   const bear = REF.bear, tipo = bear ? 'poscorta' : 'poslarga', px = REF.px, dentro = REF.mercado, entry = REF.entry, rx = REF.rx, yl = REF.yl;
-  const d = Math.max(REF.riesgo, vr * 0.04), stop = bear ? entry + d : entry - d, target = bear ? entry - 2 * d : entry + 2 * d;   // piso visual mínimo para que la caja no salga como una lámina
+  const rr = REF.rr || 2, d = Math.max(REF.riesgo, vr * 0.04), stop = bear ? entry + d : entry - d, target = bear ? entry - rr * d : entry + rr * d;   // piso visual mínimo para que la caja no salga como una lámina
   const barMs = _barMs(), t0 = v[n - 1].time * 1000, W = 22;
   try { S.chart.timeScale().scrollToPosition(W + 4, true); } catch (_) {}   // deja sitio a la derecha: la operación se monta DELANTE del precio
   quitarAuto(); NIV.dibujos = NIV.dibujos || [];
@@ -588,8 +591,8 @@ function mostrarEntrada() {
   try { guardarDib(); } catch (_) {}
   S.showMe = { time: v[n - 1].time, price: entry, long: !bear, delante: 1 }; S._smAnim = null;
   const pc = (Math.abs(entry - px) / px * 100).toFixed(2) + '%';
-  const es = { v: bear ? 'Entrada SHORT montada' : 'Entrada LONG montada', lead: (dentro ? 'El precio está dentro del rango: la entrada va a MERCADO, aquí en ' + f(entry) + '. ' : 'Aquí tienes que ubicar tu entrada: ' + f(entry) + ', en el umbral ' + (bear ? 'rojo' : 'verde') + ' de reacción (a ' + pc + ' del precio). ') + 'Tu stop loss va en ' + f(stop) + ', un poco más allá de la mecha del retroceso, y tu take profit a una relación riesgo-beneficio de 1 a 2, en ' + f(target) + '. El umbral amarillo (' + f(yl) + ') es la invalidación de todo el sesgo.', steps: [dentro ? 'Entrada a mercado: el precio ya está en la zona; no esperes a la línea ' + (bear ? 'roja' : 'verde') + '.' : 'Es una orden límite: espera a que el precio llegue al umbral de reacción; no persigas la entrada.', 'Si el umbral se mueve antes de que llegue el precio, vuelve a tocar "Señálame la entrada" y la actualizo.', 'Toca la insignia ' + (bear ? 'S' : 'L') + ' de la posición para desplegar la tarjeta con el detalle; el botón de exportar comparte la señal completa.'], risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
-  const en = { v: bear ? 'SHORT entry placed' : 'LONG entry placed', lead: (dentro ? 'Price is inside the range: the entry goes at MARKET, here at ' + f(entry) + '. ' : 'This is where your entry goes: ' + f(entry) + ', on the ' + (bear ? 'red' : 'green') + ' reaction threshold (' + pc + ' from price). ') + 'Your stop loss goes at ' + f(stop) + ', a bit beyond the pullback wick, and your take profit at a 1:2 risk-reward, ' + f(target) + '. The yellow threshold (' + f(yl) + ') is the invalidation of the whole bias.', steps: [dentro ? 'Market entry: price is already in the zone; do not wait for the ' + (bear ? 'red' : 'green') + ' line.' : 'It is a limit order: wait for price to reach the reaction threshold; do not chase the entry.', 'If the threshold moves before price gets there, tap "Show me the entry" again and I refresh it.', 'Tap the ' + (bear ? 'S' : 'L') + ' badge on the position to expand its card; the export button shares the full signal.'], risk: 'Support only, not financial advice. I guarantee no result.' };
+  const es = { v: bear ? 'Entrada SHORT montada' : 'Entrada LONG montada', lead: (dentro ? 'El precio está dentro del rango: la entrada va a MERCADO, aquí en ' + f(entry) + '. ' : 'Aquí tienes que ubicar tu entrada: ' + f(entry) + ', en el umbral ' + (bear ? 'rojo' : 'verde') + ' de reacción (a ' + pc + ' del precio). ') + 'Tu stop loss va en ' + f(stop) + ', un poco más allá de la mecha del retroceso, y tu take profit a una relación riesgo-beneficio de 1 a ' + rr + ' (el rango mide ' + REF.distPct.toFixed(1) + '%), en ' + f(target) + '. Toma parciales por el camino. El umbral amarillo (' + f(yl) + ') es la invalidación de todo el sesgo.', steps: [dentro ? 'Entrada a mercado: el precio ya está en la zona; no esperes a la línea ' + (bear ? 'roja' : 'verde') + '.' : 'Es una orden límite: espera a que el precio llegue al umbral de reacción; no persigas la entrada.', 'Si el umbral se mueve antes de que llegue el precio, vuelve a tocar "Señálame la entrada" y la actualizo.', 'Toca la insignia ' + (bear ? 'S' : 'L') + ' de la posición para desplegar la tarjeta con el detalle; el botón de exportar comparte la señal completa.'], risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
+  const en = { v: bear ? 'SHORT entry placed' : 'LONG entry placed', lead: (dentro ? 'Price is inside the range: the entry goes at MARKET, here at ' + f(entry) + '. ' : 'This is where your entry goes: ' + f(entry) + ', on the ' + (bear ? 'red' : 'green') + ' reaction threshold (' + pc + ' from price). ') + 'Your stop loss goes at ' + f(stop) + ', a bit beyond the pullback wick, and your take profit at a 1:' + rr + ' risk-reward (the range is ' + REF.distPct.toFixed(1) + '% wide), ' + f(target) + '. Take partials on the way. The yellow threshold (' + f(yl) + ') is the invalidation of the whole bias.', steps: [dentro ? 'Market entry: price is already in the zone; do not wait for the ' + (bear ? 'red' : 'green') + ' line.' : 'It is a limit order: wait for price to reach the reaction threshold; do not chase the entry.', 'If the threshold moves before price gets there, tap "Show me the entry" again and I refresh it.', 'Tap the ' + (bear ? 'S' : 'L') + ' badge on the position to expand its card; the export button shares the full signal.'], risk: 'Support only, not financial advice. I guarantee no result.' };
   S._anData = { es, en }; S._anV = null; renderAnalista({ typ: true });
 }
 function dibujarFlechaEntrada(g, W, H) {
@@ -624,19 +627,21 @@ function abrirComoFunciona() {
   const es = S.lang !== 'en', lev = S.bot.in.lev || 10;
   const cuerpo = es ? `
     <p><b style="color:#eef4fb">S Trend Bot 2.0</b> es un sistema de seguimiento de tendencia: una línea amarilla, el <b>umbral de la tendencia</b> (SuperTrend con ATR 2 y multiplicador 19), acompaña al precio. Pincharlo con una mecha no vale nada. Cuando una vela <b>cierra al otro lado</b> el ciclo cambia y aparece <b>BUY</b> o <b>SELL</b> en la gráfica; la <b>alerta</b> salta cuando la <b>siguiente</b> vela nace y cierra también al otro lado.</p>
-    <h4>Cuándo usarlo</h4><p>Calibrado para operar en <b>5m a 15m</b>. En otras temporalidades las señales pierden fiabilidad; el analista te lo recuerda.</p>
-    <h4>Tres entradas, dos objetivos (${lev}x aislado)</h4>
-    <ol><li><b>Orden Límite 1</b> a mercado en la señal, objetivo <b>TP2</b> (5%, +50%). Stop a 2.5% en contra (nivel del Límite 2).</li><li><b>Orden Límite 2</b> a 2.5% en contra, objetivo <b>TP1</b> (2.5%, +25%). Stop en el nivel del Límite 3.</li><li><b>Orden Límite 3</b> a 5% en contra, objetivo el <b>Límite 1</b>. Stop a 2.5% más allá.</li><li>A mitad de camino de cada objetivo: parcial y stop a precio de entrada. Una señal contraria lo cancela todo y abre el otro lado.</li></ol>
+    <h4>Cuándo usarlo</h4><p>Temporalidades de <b>45m en adelante</b>; <b>45m y 1H</b> son las ideales (es donde el sistema reacciona mejor). Las menores no están disponibles porque ahí el sistema no es consistente.</p>
+    <h4>Plan base de la alerta (${lev}x aislado)</h4>
+    <ol><li><b>Entrada 1</b> a mercado en la señal, objetivo <b>TP2</b> (5%, +50%). Stop a 2.5% en contra (nivel de la Entrada 2).</li><li><b>Entrada 2</b> a 2.5% en contra, objetivo <b>TP1</b> (2.5%, +25%). Stop en el nivel de la Entrada 3.</li><li><b>Entrada 3</b> a 5% en contra, objetivo la <b>Entrada 1</b>. Stop a 2.5% más allá.</li><li>A mitad de camino de cada objetivo: parcial y stop a precio de entrada. Una alerta contraria lo cancela todo y abre el otro lado.</li></ol>
+    <h4>Zona premium (entre alertas)</h4><p>Entre una alerta y la contraria pueden pasar semanas. Mientras tanto, todo el rango entre el umbral <b>rojo</b> (o <b>verde</b>) y el <b>amarillo</b> es zona premium para entrar <b>a favor del sesgo</b> de la última alerta: cada vez que el precio entra en ese rango es zona de short (sesgo bajista) o de long (sesgo alcista). La entrada se confirma con el rechazo: la vela toca el umbral rojo/verde y cierra de vuelta; stop un poco más allá de esa mecha. <b>Objetivo según la distancia</b> entre el umbral de reacción y el amarillo: menos de 4% → 1:2; de 4% a 8% → 1:1.5; más de 8% (temporalidades grandes) → 1:1. Siempre parciales; en spot, paciencia; en futuros, gestiona el stop.</p>
     <h4>Umbral de reacción</h4><p>La línea <b>roja</b> (ciclo bajista, encima del precio) o <b>verde</b> (ciclo alcista, debajo) es la misma estructura del umbral con un factor menor. No da alertas: marca la zona donde puedes entrar a favor del ciclo sin esperar la próxima señal. Cada toque deja un punto que titila; el analista te avisa cuando el precio se acerca y, con <b>Señálame la entrada</b>, monta la operación: entrada en el umbral de reacción (o a mercado si el precio ya está dentro del rango), stop un poco más allá del amarillo y objetivo 1:2. Además, si una vela perfora el amarillo con la mecha y cierra de vuelta del lado del ciclo, en la vela siguiente sale una <b>BUY/SELL de continuación</b> (rechazo del umbral) con su alerta.</p>
-    <h4>Ajustes</h4><p>Pasa el cursor por cualquier parte del indicador (la línea amarilla, una EMA, una línea de gestión o una etiqueta), haz clic y arriba sale su barra; el <b>engranaje</b> abre <b>Inputs</b> y <b>Style</b> con todos los parámetros. La <b>campana</b> te avisa con sonido y notificación del navegador en cada señal confirmada.</p>
+    <h4>Ajustes</h4><p>Pasa el cursor por cualquier parte del indicador (la línea amarilla, una EMA, una línea de gestión o una etiqueta), haz clic y arriba sale su barra; el <b>engranaje</b> abre <b>Inputs</b> y <b>Style</b> con todos los parámetros. La <b>campana</b> te avisa con sonido y notificación del navegador en cada señal confirmada. <b>Clic derecho</b> sobre la gráfica: operar en Spot, poner una alerta o fijar una posición, igual que en las demás secciones.</p>
     <div class="stb-modal-dis">Esto no es asesoría financiera y no garantiza ningún beneficio. Operar con apalancamiento puede hacerte perder todo tu capital. Cada decisión es tuya.</div>`
   : `
     <p><b style="color:#eef4fb">S Trend Bot 2.0</b> is a trend-following system: a yellow line, the <b>trend threshold</b> (SuperTrend with ATR 2 and multiplier 19), tracks price. A wick through it means nothing. When a candle <b>closes on the other side</b> the cycle flips and <b>BUY</b> or <b>SELL</b> appears on the chart; the <b>alert</b> fires when the <b>next</b> candle opens and closes on the other side too.</p>
-    <h4>When to use it</h4><p>Tuned to trade on <b>5m to 15m</b>. On other timeframes the signals lose reliability; the analyst reminds you.</p>
-    <h4>Three entries, two targets (${lev}x isolated)</h4>
-    <ol><li><b>Limit Order 1</b> at market on the signal, target <b>TP2</b> (5%, +50%). Stop 2.5% against (the Limit 2 level).</li><li><b>Limit Order 2</b> 2.5% against, target <b>TP1</b> (2.5%, +25%). Stop at the Limit 3 level.</li><li><b>Limit Order 3</b> 5% against, target <b>Limit 1</b>. Stop 2.5% beyond.</li><li>Halfway to each target: partial and stop to breakeven. An opposite signal cancels everything and opens the other side.</li></ol>
+    <h4>When to use it</h4><p>Timeframes from <b>45m up</b>; <b>45m and 1H</b> are the ideal ones (where the system reacts best). Lower timeframes are not offered because the system is not consistent there.</p>
+    <h4>Base plan of the alert (${lev}x isolated)</h4>
+    <ol><li><b>Entry 1</b> at market on the signal, target <b>TP2</b> (5%, +50%). Stop 2.5% against (the Entry 2 level).</li><li><b>Entry 2</b> 2.5% against, target <b>TP1</b> (2.5%, +25%). Stop at the Entry 3 level.</li><li><b>Entry 3</b> 5% against, target <b>Entry 1</b>. Stop 2.5% beyond.</li><li>Halfway to each target: partial and stop to breakeven. An opposite alert cancels everything and opens the other side.</li></ol>
+    <h4>Premium zone (between alerts)</h4><p>Weeks can pass between an alert and the opposite one. Meanwhile the whole range between the <b>red</b> (or <b>green</b>) threshold and the <b>yellow</b> one is the premium zone to enter <b>in favour of the bias</b> of the last alert: every time price enters that range it is a short zone (bearish bias) or a long zone (bullish bias). The entry is confirmed by the rejection: the candle touches the red/green threshold and closes back; stop a bit beyond that wick. <b>Target by distance</b> between the reaction threshold and the yellow one: under 4% → 1:2; 4% to 8% → 1:1.5; over 8% (big timeframes) → 1:1. Always take partials; in spot, patience; in futures, manage the stop.</p>
     <h4>Reaction threshold</h4><p>The <b>red</b> line (bearish cycle, above price) or <b>green</b> line (bullish cycle, below) is the same threshold structure with a smaller factor. It fires no alerts: it marks the zone where you can enter in favour of the cycle without waiting for the next signal. Every touch leaves a pulsing dot; the analyst warns you when price approaches and, with <b>Show me the entry</b>, places the trade: entry on the reaction threshold (or at market if price is already inside the range), stop a bit beyond the yellow one, 1:2 target. Also, when a candle pierces the yellow threshold with its wick and closes back on the cycle's side, the next candle gets a continuation <b>BUY/SELL</b> (threshold rejection) with its alert.</p>
-    <h4>Settings</h4><p>Hover any part of the indicator (the yellow line, an EMA, a management line or a label), click and its bar appears on top; the <b>gear</b> opens <b>Inputs</b> and <b>Style</b> with every parameter. The <b>bell</b> notifies you with sound and a browser notification on each confirmed signal.</p>
+    <h4>Settings</h4><p>Hover any part of the indicator (the yellow line, an EMA, a management line or a label), click and its bar appears on top; the <b>gear</b> opens <b>Inputs</b> and <b>Style</b> with every parameter. The <b>bell</b> notifies you with sound and a browser notification on each confirmed signal. <b>Right click</b> on the chart: trade in Spot, set an alert or set a position, like in every other section.</p>
     <div class="stb-modal-dis">This is not financial advice and guarantees no profit. Trading with leverage can cost you all of your capital. Every decision is yours.</div>`;
   const ov = document.createElement('div'); ov.className = 'stb-modal'; ov.id = 'stb-modal';
   ov.innerHTML = `<div class="stb-modal-box"><div class="stb-modal-h"><b>S Trend Bot 2.0 · ${es ? 'cómo funciona' : 'how it works'}</b><button class="stb-modal-x" id="stb-modal-x">✕</button></div><div class="stb-modal-b">${cuerpo}</div></div>`;
@@ -660,6 +665,47 @@ function precisionDe(p) { const a = Math.abs(p); if (a >= 1000) return { p: 2, m
 function fmtPrecio(p) { const d = precisionDe(p).p; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); S._tick = d.m; const pr = S.bot.st && S.bot.st.prec; if (pr) { d.p = pr; d.m = Math.pow(10, -pr); } try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d.p, minMove: d.m } }); } catch (_) {} }
 
+/* ═══════════════ Spot desde la gráfica (orden.js, el MISMO menú de clic derecho de Confluence / Pools / Reaction) ═══════════════ */
+let _od = null, _zonasOd = [];
+function conectarOrdenes() {
+  const cv = $('stb-cvwrap'); if (!cv || cv.dataset.ordLoading || cv.dataset.ordChart) return;
+  cv.dataset.ordLoading = '1';
+  import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then((od) => {
+    _od = od;
+    od.conectar({
+      canvas: cv, capturaDoc: true,
+      precioEn: (yy) => { try { const p = S.serie && S.serie.coordinateToPrice(yy); return (p != null && isFinite(p) && p > 0) ? p : 0; } catch (_) { return 0; } },
+      precioActual: () => { const v = S.velas; return (v && v.length) ? v[v.length - 1].close : 0; },
+      par: () => (S.activo && S.activo.id) || '',
+      simbolo: () => (S.activo && S.activo.s) || '',
+      repintar: () => {}
+    });
+    od.clicCancelar(cv, () => _zonasOd, () => {});
+    cv.dataset.ordChart = '1'; delete cv.dataset.ordLoading;
+  }).catch(() => { delete cv.dataset.ordLoading; });
+}
+function pintarOrdenes(g, W, H) {
+  if (!_od || !S.serie || !S.velas.length) { _zonasOd = []; return; }
+  try {
+    let x1 = W; try { x1 = S.chart.timeScale().width() || W; } catch (_) {}
+    let y1 = H; try { const pn = S.chart.panes(); y1 = (pn && pn[0]) ? pn[0].getHeight() : H; } catch (_) {}
+    const pMax = S.serie.coordinateToPrice(0), pMin = S.serie.coordinateToPrice(y1);
+    if (!(isFinite(pMax) && isFinite(pMin) && pMax > pMin)) { _zonasOd = []; return; }
+    const Y = (p) => { try { const y = S.serie.priceToCoordinate(p); if (y != null && isFinite(y)) return y; } catch (_) {} return y1 * (pMax - p) / (pMax - pMin); };
+    _zonasOd = _od.pintar(g, { x1, y1, Y, pMin, pMax, simbolo: (S.activo && S.activo.s) || '' }) || [];
+  } catch (_) { _zonasOd = []; }
+}
+/* ═══════════════ indicadores del usuario (capa compartida) -> valores para el analista ═══════════════ */
+function leerInds() {
+  try {
+    const act = (S._capa && S._capa.activos) ? S._capa.activos() : []; if (!act.length || !S.velas.length) return [];
+    const velas = S.velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), n = velas.length;
+    const ult = (arr) => { if (!Array.isArray(arr)) return null; for (let i = arr.length - 1; i >= Math.max(0, arr.length - 3); i--) { const x = arr[i]; if (x != null && isFinite(x)) return x; } return null; };
+    return act.map((a) => { const def = buscarInd(a.id); if (!def) return null; const cfg = Object.assign(cfgInicial(def), a.params || {}); const r = calcular(def, velas, cfg) || {};
+      const lineas = (r.lineas || []).map((l) => ult(l.data || l.serie)); const dir = (r.lineas && r.lineas[0] && r.lineas[0].dir) ? ult(r.lineas[0].dir) : null;
+      return { id: a.id, nom: a.nom || def.nom, tipo: def.tipo, params: a.params || {}, val: ult(r.serie), val2: ult(r.serie2), hist: ult(r.hist), lineas, dir }; }).filter(Boolean);
+  } catch (_) { return []; }
+}
 /* ═══════════════ hook de estrategia + analista ═══════════════ */
 let _dibEstrategia = null;
 function registrarEstrategia(fn) { _dibEstrategia = fn; }
@@ -701,6 +747,7 @@ function geoBar() {
   const Y = (pp) => { const c = serie.priceToCoordinate(pp); return (c == null) ? (y1 * (pMax - pp) / ((pMax - pMin) || 1)) : c; };
   return { W, H, x1, y1, pMin, pMax, Y, ancho, paso, fin };
 }
+function now2() { return Date.now(); }
 function rafLoop() {
   S._raf = requestAnimationFrame(rafLoop);
   dibujarCruz();
@@ -709,14 +756,19 @@ function rafLoop() {
   const W = wrap.clientWidth, H = wrap.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
   if (fx.width !== Math.round(W * d) || fx.height !== Math.round(H * d)) { fx.width = Math.round(W * d); fx.height = Math.round(H * d); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
   const g = fx.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  // Autocuración: si por lo que sea la serie de velas quedó vacía o desfasada respecto a S.velas (se vio al cambiar de
+  // cripto/TF), se vuelve a cargar entera. Se revisa cada ~1.5 s, no cada frame.
+  if (S.velas.length && (now2() - (S._chkAt || 0)) > 1500) { S._chkAt = now2(); try { const dl = S.serie.data().length; if (dl === 0 || Math.abs(dl - S.velas.length) > 2) { try { console.warn('[strendbot] serie de velas desfasada (' + dl + ' vs ' + S.velas.length + '): se recarga'); } catch (_) {} colorVelas(); S.chart.priceScale('right').applyOptions({ autoScale: true }); } } catch (_) {} }
   if (_dibEstrategia) { try { _dibEstrategia(g, W, H, S); } catch (_) {} }
   if (S.showMe) { try { dibujarFlechaEntrada(g, W, H); } catch (_) {} }
+  pintarOrdenes(g, W, H);
   renderPanel();
 }
 
 /* ═══════════════ datos (clon de Sweep: velas reales SIN HUECOS, stream en vivo) ═══════════════ */
 function fijarVelaViva(c) {
   if (!(c && c.close > 0) || !S.serie) return;
+  try { const dd = S.serie.data(); const ult = dd.length ? dd[dd.length - 1].time : null; if (ult != null && c.time < ult) return; } catch (_) {}   // nunca 'update' hacia atrás
   const d = { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close };
   if (S.bot.in.chromatic && S.bot.st.barOn !== false && !S.bot.oculto && S._ST) { const t = S._ST.trend === -1 ? S.bot.st.barDn : S.bot.st.barUp; d.color = t; d.wickColor = t; d.borderColor = t; }
   try { S.serie.update(d); } catch (_) {}
@@ -724,8 +776,8 @@ function fijarVelaViva(c) {
 /* Historial PROFUNDO solo de Binance SPOT (klines, endpoint del espejo data-api.binance.vision; el feed-shim reescribe
    el host). NO se usan los proveedores de divisas/acciones (Twelve Data, FMP, Alpha Vantage): esos son para Sweep y
    Catalyst. Se paginan hasta 4 páginas de 1000 velas (4000 velas: días de 5m/15m para analizar y EMA 700 con base). */
-const BIN_NATIVO = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h' };
-const BIN_EXTRA = { '2m': { base: '1m', sec: 120 }, '10m': { base: '5m', sec: 600 }, '45m': { base: '15m', sec: 2700 }, '3h': { base: '1h', sec: 10800 } };
+const BIN_NATIVO = { '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '8h': '8h', '12h': '12h', '1d': '1d' };
+const BIN_EXTRA = { '45m': { base: '15m', sec: 2700 }, '3h': { base: '1h', sec: 10800 } };
 function agregarVelas(base, sec) { const out = [], m = new Map(); for (const c of base) { const b = Math.floor(c.time / sec) * sec; let g = m.get(b); if (!g) { g = { time: b, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 }; m.set(b, g); out.push(g); } else { g.high = Math.max(g.high, c.high); g.low = Math.min(g.low, c.low); g.close = c.close; g.volume += c.volume || 0; } } return out.sort((x, y) => x.time - y.time); }
 async function velasBinance(sym, tf, paginas) {
   const ex = BIN_EXTRA[tf], iv = ex ? ex.base : (BIN_NATIVO[tf] || '5m'), mult = ex ? Math.round(ex.sec / { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 }[ex.base]) : 1;
@@ -782,7 +834,7 @@ function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) 
 function saneaVelas(v) { if (!Array.isArray(v) || !v.length) return v || []; const m = new Map(); for (const c of v) { if (!c || c.time == null || !(c.close > 0)) continue; m.set(c.time, c); } return Array.from(m.values()).sort((a, b) => a.time - b.time); }
 /* GRÁFICA SIN HUECOS (igual que Sweep): la vela N abre EXACTAMENTE donde cerró la N-1. Solo la apertura; high/low/close reales. */
 function conectarVelas(v) { if (!Array.isArray(v) || v.length < 2) return v || []; for (let i = 1; i < v.length; i++) { const o = v[i - 1].close, c = v[i]; if (!(o > 0) || !c) continue; v[i] = { ...c, open: o, high: Math.max(c.high, o), low: Math.min(c.low, o) }; } return v; }
-const BINANCE_IV = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h' };
+const BINANCE_IV = { '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '8h': '8h', '12h': '12h', '1d': '1d' };   // 45m y 3H no tienen stream: se refrescan por REST
 function cerrarStream() { try { if (S._ws) S._ws.cerrar(); } catch (_) {} S._ws = null; S._wsKey = ''; S._wsTickAt = 0; }
 function sincronizarStream() {
   const iv = BINANCE_IV[S.tf], key = iv ? (S.activo.s + '|' + iv) : '';
@@ -802,7 +854,7 @@ function sincronizarStream() {
     });
   } catch (_) { S._ws = null; S._wsKey = ''; }
 }
-const HRS_TF = { '1m': 1 / 60, '2m': 1 / 30, '3m': 0.05, '5m': 1 / 12, '10m': 1 / 6, '15m': 0.25, '30m': 0.5, '45m': 0.75, '1h': 1, '2h': 2, '3h': 3, '4h': 4 };
+const HRS_TF = { '45m': 0.75, '1h': 1, '2h': 2, '3h': 3, '4h': 4, '6h': 6, '8h': 8, '12h': 12, '1d': 24 };
 function pintarPrecio() {
   const v = S.velas; if (!v || !v.length) return;
   const last = v[v.length - 1], px = $('stb-px'), chg = $('stb-chg');
@@ -815,13 +867,13 @@ function pintarPrecio() {
 function pintarCoin() { const cr = S.activo, cic = $('stb-cripto-ic'), cn = $('stb-cripto-nm'); if (cn) cn.textContent = parLabel(cr); if (cic) { cic.dataset.cg = cr.cg || ''; cic.dataset.ico = cr.ico || ''; try { pintarLogoPar(cic); } catch (_) {} } }
 function reiniciarSimbolo() { quitarAuto(); calcOculto(); aplicarEstiloST(); S.velas = []; S._vistaSet = false; S._cargando = false; S._rxEst = null; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
 function elegir(par) { if (!par) return; const obj = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '', logo: par.logo }; S.slotCri = obj; S.activo = obj; reiniciarSimbolo(); }
-function pintarTfs() { const el = $('stb-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[3]).n; }
+function pintarTfs() { const el = $('stb-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[0]).n; }
 let _menu = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
 function menuTfs(ancla) {
   cerrarMenu();
   const m = document.createElement('div'); m.className = 'stb-tfmenu-wrap'; _menu = m;
-  m.innerHTML = `<div class="stb-tfmenu">` + TFS.map((t) => `<button class="stb-tfi ${t.id === S.tf ? 'on' : ''} ${(t.id === '5m' || t.id === '10m' || t.id === '15m') ? 'best' : ''}" data-tf="${t.id}" title="${(t.id === '5m' || t.id === '10m' || t.id === '15m') ? 'Recommended' : ''}">${t.n}</button>`).join('') + `</div>`;
+  m.innerHTML = `<div class="stb-tfmenu">` + TFS.map((t) => `<button class="stb-tfi ${t.id === S.tf ? 'on' : ''} ${TF_IDEAL[t.id] ? 'best' : ''}" data-tf="${t.id}" title="${TF_IDEAL[t.id] ? 'Recommended' : ''}">${t.n}</button>`).join('') + `</div>`;
   document.body.appendChild(m);
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
@@ -882,8 +934,8 @@ function textoSenal(sg) {
     const lead = es ? ((L ? 'BUY' : 'SELL') + ' · rechazo del umbral') : ((L ? 'BUY' : 'SELL') + ' · threshold rejection');
     const body = es ? ('La vela perforó el umbral amarillo (' + f(sg.yl) + ') con la mecha y cerró de vuelta ' + (L ? 'por encima' : 'por debajo') + ': el ciclo ' + (L ? 'alcista' : 'bajista') + ' sigue. Entrada a mercado en ' + f(sg.entry) + ', stop ' + f(sg.stop) + ' (' + (L ? 'bajo' : 'sobre') + ' la mecha), objetivo ' + f(sg.tgt) + ' a 1:2.')
       : ('The candle pierced the yellow threshold (' + f(sg.yl) + ') with its wick and closed back ' + (L ? 'above' : 'below') + ': the ' + (L ? 'bullish' : 'bearish') + ' cycle continues. Market entry at ' + f(sg.entry) + ', stop ' + f(sg.stop) + ' (' + (L ? 'below' : 'above') + ' the wick), target ' + f(sg.tgt) + ' at 1:2.');
-    const ok = (S.tf === '5m' || S.tf === '10m' || S.tf === '15m');
-    const sess = ok ? (es ? 'Estás en la temporalidad ideal del sistema (5m a 15m).' : 'You are on the system\'s ideal timeframe (5m to 15m).') : (es ? 'Ojo: estás fuera de 5m a 15m; fuera de ese rango la señal pierde fiabilidad.' : 'Heads up: you are outside 5m to 15m; beyond that range the signal loses reliability.');
+    const ok = !!TF_IDEAL[S.tf];
+    const sess = ok ? (es ? 'Estás en la temporalidad ideal del sistema (45m a 1H).' : 'You are on the system\'s ideal timeframe (45m to 1H).') : (es ? 'Estás en una temporalidad mayor: menos señales, más lentas; ajusta el objetivo a la distancia del rango.' : 'You are on a higher timeframe: fewer, slower signals; size the target to the range distance.');
     return { title, lead, body, sess, plain: lead + '. ' + body + ' ' + sess };
   }
   const es = (S.lang === 'es'), par = parLabel(S.activo), tf = (TFS.find((t) => t.id === S.tf) || {}).n || S.tf, L = sg.side === 'long', f = EST.fmt, lev = S.bot.in.lev || 10;
@@ -892,8 +944,8 @@ function textoSenal(sg) {
   const body = es
     ? ('La segunda vela cerró entera ' + (L ? 'por encima' : 'por debajo') + ' del umbral. Límite 1 a mercado en ' + f(sg.entry) + ' (→ TP2 ' + f(sg.tp2) + '). Límite 2 en ' + f(sg.lo2) + ' (→ TP1 ' + f(sg.tp1) + '). Límite 3 en ' + f(sg.lo3) + ' (→ Límite 1; stop ' + f(sg.sl3) + '). Cada entrada con stop a 2.5%; parciales a mitad de camino y stop a la entrada. ' + lev + 'x aislado.')
     : ('The second candle closed fully ' + (L ? 'above' : 'below') + ' the threshold. Limit 1 at market at ' + f(sg.entry) + ' (→ TP2 ' + f(sg.tp2) + '). Limit 2 at ' + f(sg.lo2) + ' (→ TP1 ' + f(sg.tp1) + '). Limit 3 at ' + f(sg.lo3) + ' (→ Limit 1; stop ' + f(sg.sl3) + '). Each entry with a 2.5% stop; partials halfway and stop to entry. ' + lev + 'x isolated.');
-  const ok = (S.tf === '5m' || S.tf === '10m' || S.tf === '15m');
-  const sess = ok ? (es ? 'Estás en la temporalidad ideal del sistema (5m a 15m).' : 'You are on the system\'s ideal timeframe (5m to 15m).') : (es ? 'Ojo: estás fuera de 5m a 15m; fuera de ese rango la señal pierde fiabilidad.' : 'Heads up: you are outside 5m to 15m; beyond that range the signal loses reliability.');
+  const ok = !!TF_IDEAL[S.tf];
+  const sess = ok ? (es ? 'Estás en la temporalidad ideal del sistema (45m a 1H).' : 'You are on the system\'s ideal timeframe (45m to 1H).') : (es ? 'Estás en una temporalidad mayor: menos señales, más lentas; ajusta el objetivo a la distancia del rango.' : 'You are on a higher timeframe: fewer, slower signals; size the target to the range distance.');
   return { title, lead, body, sess, plain: lead + '. ' + body + ' ' + sess };
 }
 function sonarAlerta() {
@@ -992,7 +1044,8 @@ async function compartirSenal(pos) {
   const precio = (S.velas && S.velas.length) ? fmtPrecio(S.velas[S.velas.length - 1].close) : '—';
   const sig = pos.map(_efSenal), ents = sig.map((x) => fmtPrecio(x.pe)), sls = sig.map((x) => fmtPrecio(x.pS)), tps = sig.map((x) => fmtPrecio(x.pT));
   const n = ents.length, lista = (arr) => arr.map((v, i) => `${i + 1}: ${v}`).join('\n');
-  const txt = `S TREND BOT 2.0 — SIGNAL\n\n${parLabel(S.activo)} · ${String(S.tf).toUpperCase()} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD — 1:2\n\ndecfreedom.com`;
+  const rr0 = sig.length ? Math.abs(sig[0].pT - sig[0].pe) / (Math.abs(sig[0].pe - sig[0].pS) || 1) : 2, rrTxt = '1 : ' + (Math.round(rr0 * 2) / 2).toString().replace(/\.0$/, '');
+  const txt = `S TREND BOT 2.0 — SIGNAL\n\n${parLabel(S.activo)} · ${String(S.tf).toUpperCase()} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD — ${rrTxt.replace(/ /g, '')}\n\ndecfreedom.com`;
   try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {}); } catch (_) {}
   const W = 1180, BG = '#0a0d12', chartH = chart.width ? Math.round(W * (chart.height / chart.width)) : 0, padX = 54, headH = 156, rowH = 56, rrH = 92, footH = 84, H = chartH + headH + n * rowH + rrH + footH;
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
@@ -1016,7 +1069,7 @@ async function compartirSenal(pos) {
     c[1].forEach((v, i) => { const ry = colY + 46 + i * rowH; g.fillStyle = '#5a6570'; g.font = '700 17px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(String(i + 1), cx, ry); g.fillStyle = '#eef2f6'; g.font = '800 27px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(v, cx + 32, ry + 2); }); });
   const rry = colY + 46 + n * rowH + 40; g.textAlign = 'center';
   g.fillStyle = '#8b95a1'; g.font = '700 18px "Saira Condensed",system-ui,sans-serif'; g.fillText('RISK : REWARD', W / 2 - 60, rry);
-  g.fillStyle = '#E8B84B'; g.font = '800 26px "Saira Condensed",system-ui,sans-serif'; g.fillText('1 : 2', W / 2 + 90, rry + 1);
+  g.fillStyle = '#E8B84B'; g.font = '800 26px "Saira Condensed",system-ui,sans-serif'; g.fillText(rrTxt, W / 2 + 90, rry + 1);
   const fy = H - footH; g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(0, fy, W, footH); g.strokeStyle = 'rgba(232,184,75,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, fy + 0.5); g.lineTo(W, fy + 0.5); g.stroke();
   g.textAlign = 'left'; g.textBaseline = 'middle'; let dx = padX;
   if (marca && marca.naturalWidth) { const mh = 46, mw = marca.naturalWidth * (mh / marca.naturalHeight); try { g.drawImage(marca, padX, fy + (footH - mh) / 2, mw, mh); } catch (_) {} dx = padX + mw + 18; }

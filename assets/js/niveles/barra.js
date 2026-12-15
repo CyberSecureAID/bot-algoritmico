@@ -69,6 +69,12 @@ function cercaDeDibujo(x, y) {
       const P = d._pos, yt = Math.min(P.yt, P.ye, P.ys) - 8, yb = Math.max(P.yt, P.ye, P.ys) + 8;
       if (x >= P.x - 8 && x <= P.x + P.w + 8 && y >= yt && y <= yb) return true;
     }
+    // Regla: TODA su caja (borde e interior) captura, para poder agarrarla y ver su barra de ajustes (con papelera) en
+    // cuanto el cursor entra en ella; antes solo capturaban sus dos esquinas y la diagonal, y parecía que no existía.
+    if (d.tipo === 'regla' && pts.length >= 2) {
+      const x0 = Math.min(pts[0].x, pts[1].x), x1 = Math.max(pts[0].x, pts[1].x), y0 = Math.min(pts[0].y, pts[1].y), y1 = Math.max(pts[0].y, pts[1].y);
+      if (x >= x0 - 8 && x <= x1 + 8 && y >= y0 - 8 && y <= y1 + 8) return true;
+    }
     if (d.tipo === 'rect' || d.tipo === 'poslarga' || d.tipo === 'poscorta' || d.tipo === 'fib') {
       if (pts.length >= 2) {
         const x0 = Math.min(pts[0].x, pts[1].x), x1 = Math.max(pts[0].x, pts[1].x);

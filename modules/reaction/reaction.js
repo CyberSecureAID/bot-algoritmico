@@ -11,7 +11,7 @@
    nivel inferior (soporte) = VERDE = LONG. Todo con animación (puntos y
    triángulos titilando, zonas con latido). */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=27';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=28';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
