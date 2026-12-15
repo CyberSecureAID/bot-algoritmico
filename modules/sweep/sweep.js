@@ -1361,20 +1361,32 @@ function _logosActivoURLs() {
   return out;
 }
 async function _cargarLogoActivo() { for (const u of _logosActivoURLs()) { const im = await cargarImgCORS(u); if (im && im.width) return im; } return null; }
+function _imgLista(im) { return new Promise((res) => { if (!im) return res(null); if (im.complete && im.naturalWidth) return res(im); im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null); }); }
+/* Lona COMPLETA para exportar: takeScreenshot() solo devuelve la lona de lightweight-charts, por eso faltaban la
+   capa de estrategia (niveles, FVG, flecha), los dibujos del usuario y, con ello, "las fotos" de la imagen.
+   Se compone en el mismo orden que en vivo (igual que compartirSenal), siempre, no solo con FVG activo. */
+function _lienzoCompleto() {
+  let shot = null; try { shot = S.chart.takeScreenshot(); } catch (_) { return null; }
+  if (!shot || !shot.width) return null;
+  const cw = shot.width, ch = shot.height, base = document.createElement('canvas'); base.width = cw; base.height = ch;
+  const bg = base.getContext('2d'); try { bg.drawImage(shot, 0, 0); } catch (_) {}
+  try { const fx = $('sw-fx'); if (fx && fx.width) bg.drawImage(fx, 0, 0, cw, ch); } catch (_) {}
+  try { const nv = $('sw-cvwrap').querySelector('.nv-cvh'); if (nv && nv.width) bg.drawImage(nv, 0, 0, cw, ch); } catch (_) {}
+  return base;
+}
 async function exportar() {
   if (!S.chart || !S.serie) return;
-  let shot; try { shot = S.chart.takeScreenshot(); } catch (_) { return; }
-  if (!shot || !shot.width) return;
+  const shot = _lienzoCompleto(); if (!shot) return;
   const W = shot.width, H = shot.height, top = Math.max(56, Math.round(H * 0.085)), sym = S.activo.id || '';
-  const imgCoin = await cargarImgCORS('https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/' + String(sym).toLowerCase() + '.png');
-  const imgWm = (BRAND_IMG && BRAND_IMG.complete && BRAND_IMG.naturalWidth) ? BRAND_IMG : null;
+  const imgCoin = await _cargarLogoActivo();          // CoinGecko (misma caché de la cabecera) -> spothq -> glifo
+  const imgWm = await _imgLista(BRAND_IMG);           // espera la marca si aún estaba cargando
   const out = document.createElement('canvas'); out.width = W; out.height = H + top; const g = out.getContext('2d');
   g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H + top);
   g.fillStyle = '#0b1118'; g.fillRect(0, 0, W, top);
   g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
   const r = 15, cx = 20 + r, cy = Math.round(top * 0.47);
   if (imgCoin && imgCoin.width) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.closePath(); g.clip(); g.fillStyle = '#0b1118'; g.fill(); try { g.drawImage(imgCoin, cx - r, cy - r, r * 2, r * 2); } catch (_) {} g.restore(); }
-  else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Saira Condensed",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((sym || '?')[0], cx, cy + 1); g.textBaseline = 'alphabetic'; }
+  else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Saira Condensed",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S.activo.ico || (sym || '?')[0], cx, cy + 1); g.textBaseline = 'alphabetic'; }   // divisas: su glifo (€ £ ¥), como en la cabecera
   const tx = cx + r + 12; g.textAlign = 'left';
   g.font = '800 18px "Saira Condensed",sans-serif'; g.fillStyle = '#eaecef'; g.fillText(parLabel(S.activo), tx, cy - 3);
   g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText(String(S.tf).toUpperCase() + '  ·  ' + new Date().toLocaleString('en-US'), tx, cy + 15);

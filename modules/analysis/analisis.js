@@ -81,6 +81,11 @@ const HERRAMIENTAS = [
     lema:'Sweep the liquidity, enter on the gap',
     pitch:'A liquidity-sweep strategy for EUR/USD and any crypto: mark the 1h-4h range, wait for the sweep and its rejection, then enter on the fair value gap with a 1:2 target.',
     desc:'A session-based liquidity-sweep strategy, built for EUR/USD and usable on any crypto. Phase 1 marks the high and low of the 1h to 4h range as fixed, draggable reference levels. Phase 2 waits for price to sweep one of those levels and then reject it (close back inside), which is the signal to drop to a lower timeframe. Phase 3 finds the fair value gap (a three-candle imbalance) left by that move and projects a ready long or short position on it, with the stop beyond the swept extreme and a 1:2 target. Two session clocks (London and New York) show whether you are inside the active window, and a Confirmations checklist tracks each condition as it is met. Education and signals, never financial advice.' },
+  // "S Trend Bot" = modulo propio y aislado modules/strendbot/ (SuperTrend 2/19 + 6 EMAs + gestion; clon del shell de Sweep).
+  { id:'strendbot', abre:'strendbot', nombre:'S Trend Bot', cat:'strategy', img:'assets/img/serv-strendbot.webp', activos:['Crypto'], spot:true, listo:true,
+    lema:'Follow the trend threshold, trade the flip',
+    pitch:'A trend-following bot for crypto on 5m to 15m: a yellow trend threshold tracks price and every confirmed flip fires a LONG or SHORT signal with Entry 1, two limit orders and TP1/TP2 ready on the chart.',
+    desc:'A trend-following system built around a single yellow line, the trend threshold (a SuperTrend with ATR 2 and multiplier 19). When a candle closes on the other side of it the cycle flips and a BUY (LONG) or SELL (SHORT) signal fires on the chart. Each signal comes with its full management drawn live: Entry 1 at market, Limit 2 and Limit 3 to scale in (2.5% and 5% away), TP1 at +2.5% (+25% at 10x, take partial and move the stop to entry) and TP2 at +5% (+50%), plus a dashboard with every level and the current trend. Six optional EMAs (50 to 700) and the dashboard can be toggled from the indicator settings. A bell can notify you with sound and a browser notification on every confirmed signal, and a live analyst follows the system with you and reminds you it performs best on 5m to 15m. Opens with DOGE/USDT; any coin from the catalog works. Education and signals, never financial advice.' },
   { id:'scalp', abre:'scalp', nombre:'Prediction', cat:'analysis', img:'assets/img/serv-vela.webp', activos:['Crypto'], spot:true, listo:true,
     lema:'The most logical path price could take next',
     pitch:'Reads the market structure and projects the most logical path price could take next, as organic candles flowing from the current price.',
@@ -207,7 +212,8 @@ const PREFETCH = {
   scalp:    new URL('../superscalper/superscalper.js?v=56', import.meta.url).href,
   obliq:    new URL('../orderblock/orderblock.js?v=53', import.meta.url).href,
   catalyst: new URL('../catalyst/catalyst.js?v=145', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=32', import.meta.url).href
+  sweep:    new URL('../sweep/sweep.js?v=33', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=1', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -240,7 +246,8 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=56', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=53', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=145', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=32', import.meta.url).href)).abrirSweep();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=33', import.meta.url).href)).abrirSweep();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=1', import.meta.url).href)).abrirSTrendBot();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
