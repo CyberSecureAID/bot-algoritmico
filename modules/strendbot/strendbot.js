@@ -18,7 +18,7 @@ import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=14';
+import * as EST from './estrategia.js?v=15';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -102,6 +102,7 @@ function estilos() {
   .stb-goright svg{width:15px;height:15px}
   .stb-wm img{height:40px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
   .stb-spin{position:absolute;inset:0;display:grid;place-items:center;z-index:5;color:#8b95a1;font:600 14px 'Saira Condensed',sans-serif;background:#05070a}
+  .stb-hist{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;padding:5px 12px;border-radius:999px;border:1px solid #2b3139;background:rgba(11,15,21,.9);color:#E8B84B;font:700 11px 'Saira Condensed',sans-serif;letter-spacing:.04em;display:none;pointer-events:none}
   /* panel (dashboard) del bot: esquina INFERIOR DERECHA, como la tabla del Pine; apagado por default */
   .stb-panel{position:absolute;right:70px;bottom:40px;z-index:4;min-width:188px;border:1px solid #75036c;border-radius:9px;background:rgba(19,23,34,.88);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 10px 26px rgba(0,0,0,.5);overflow:hidden;pointer-events:none;font-family:'IBM Plex Mono',monospace}
   .stb-panel[hidden]{display:none}
@@ -123,7 +124,12 @@ function estilos() {
   .stb-an-id{flex:1 1 auto;min-width:0}
   .stb-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.04em;cursor:pointer}
   .stb-lang:hover{border-color:#E8B84B}
-  .stb-an-verdict{font:800 22px 'Saira Condensed',sans-serif;letter-spacing:.02em;padding:2px 14px 0}
+  .stb-an-verdict{font:800 26px 'Saira Condensed',sans-serif;letter-spacing:.06em;padding:4px 14px 0;text-align:center;text-transform:uppercase}
+  .stb-an-verdict.bear{color:#ff0000;text-shadow:0 0 6px rgba(255,0,0,.55),0 0 14px rgba(255,0,0,.25);animation:stbNeonR 2.4s ease-in-out infinite}
+  .stb-an-verdict.bull{color:#00e676;text-shadow:0 0 6px rgba(0,230,118,.55),0 0 14px rgba(0,230,118,.25);animation:stbNeonG 2.4s ease-in-out infinite}
+  @keyframes stbNeonR{0%,100%{text-shadow:0 0 6px rgba(255,0,0,.5),0 0 14px rgba(255,0,0,.2)}50%{text-shadow:0 0 9px rgba(255,0,0,.85),0 0 22px rgba(255,0,0,.4)}}
+  @keyframes stbNeonG{0%,100%{text-shadow:0 0 6px rgba(0,230,118,.5),0 0 14px rgba(0,230,118,.2)}50%{text-shadow:0 0 9px rgba(0,230,118,.85),0 0 22px rgba(0,230,118,.4)}}
+  @media (prefers-reduced-motion:reduce){.stb-an-verdict{animation:none!important}}
   .stb-showme{margin:14px 14px 6px;width:calc(100% - 28px);flex:0 0 auto;align-self:stretch;box-sizing:border-box;height:38px;border-radius:8px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
   .stb-showme:hover{filter:brightness(1.07)}
   .stb-split{margin-top:0;background:#12161c;color:#E8B84B;border-color:#2b3139;box-shadow:none}
@@ -616,10 +622,16 @@ function mostrarEscalonadas() {
   try { guardarDib(); } catch (_) {}
   try { S.chart.timeScale().scrollToPosition((W + 2) * E.lista.length + 4, true); } catch (_) {}
   S.showMe = E.lista.map((q, i) => ({ time: v[n - 1].time, price: q.entry, long: !bear, delante: 1 + (W + 2) * i })); S._smAnim = null;
-  const nE = E.lista.length, pasoTxt = E.pasoPct.toFixed(2) + '%';
-  const pasos = E.lista.map((q, i) => (es ? 'Entrada ' : 'Entry ') + (i + 1) + ': ' + f(q.entry) + (q.mercado ? (es ? ' (a mercado)' : ' (market)') : '') + ' · stop ' + f(q.stop) + ' · TP ' + f(q.tgt) + ' (1:' + q.rr + ')');
-  const esD = { v: nE + (bear ? ' entradas SHORT' : ' entradas LONG') + ' escalonadas', lead: 'Partí el rango desde ' + f(R.entry) + ' hasta más allá del umbral amarillo (' + f(R.stop) + ') en ' + nE + ' entradas de ' + pasoTxt + ' cada una. El stop de cada entrada es la entrada de la siguiente; la última para justo ' + (bear ? 'sobre' : 'bajo') + ' el amarillo. Cada una con objetivo 1:' + E.rr + '. Una flecha señala cada entrada.', steps: pasos.concat(['Tamaño: reparte el capital entre las ' + nE + ' entradas; en spot no hay liquidación, es cuestión de paciencia. Toma parciales en cada objetivo.', 'Si el precio cierra ' + (bear ? 'por encima' : 'por debajo') + ' del amarillo con una segunda vela confirmando, el sesgo cambió: cierra lo que quede.']), risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
-  const enD = { v: nE + (bear ? ' split SHORT entries' : ' split LONG entries'), lead: 'I split the range from ' + f(R.entry) + ' to beyond the yellow threshold (' + f(R.stop) + ') into ' + nE + ' entries of ' + pasoTxt + ' each. Each entry\'s stop is the next entry; the last one stops just ' + (bear ? 'above' : 'below') + ' the yellow line. Each targets 1:' + E.rr + '. One arrow points to each entry.', steps: pasos.concat(['Sizing: spread the capital across the ' + nE + ' entries; in spot there is no liquidation, it is about patience. Take partials at every target.', 'If price closes ' + (bear ? 'above' : 'below') + ' the yellow threshold with a second confirming candle, the bias flipped: close what is left.']), risk: 'Support only, not financial advice. I guarantee no result.' };
+  const nE = E.lista.length, pasoTxt = E.pasoPct.toFixed(2) + '%', muchas = nE >= 4, L = !bear;
+  const pasos = E.lista.map((q, i) => (es ? 'Entrada ' : 'Entry ') + (i + 1) + ': ' + f(q.entry) + (q.mercado ? (es ? ' (a mercado)' : ' (market)') : '') + ' · stop ' + f(q.stop) + ' · ' + (es ? 'objetivo ' : 'target ') + f(q.tgt) + ' (1:' + q.rr + ')');
+  const esD = { v: nE + (bear ? ' entradas SHORT' : ' entradas LONG'),
+    lead: (muchas ? 'Ojo: salieron ' + nE + ' entradas, y eso ya es demasiado. ' : 'Listo: ' + nE + ' entradas en la gráfica. ') + 'Partí la franja desde ' + f(R.entry) + ' hasta justo ' + (bear ? 'por encima' : 'por debajo') + ' de la línea amarilla (' + f(R.stop) + ') en ' + nE + ' tramos de ' + pasoTxt + '. La primera entra ' + (R.mercado ? 'ya, a mercado' : 'cuando el precio llegue a la línea ' + (bear ? 'roja' : 'verde')) + '; cada entrada siguiente se activa si el precio sigue en contra, y el stop de cada una es la entrada de la siguiente. La última para justo ' + (bear ? 'sobre' : 'bajo') + ' la amarilla. Cada una busca 1:' + E.rr + '. Hay una flecha por entrada.' + (muchas ? ' Mi consejo sincero: con ' + nE + ' entradas la franja entre la línea ' + (bear ? 'roja' : 'verde') + ' y la amarilla es muy ancha; busca otra moneda o temporalidad donde estén más juntas y la cobertura sea más cómoda. Si aun así la quieres, toca "Exportar imagen" (arriba a la derecha) para ver todas las operaciones de un vistazo.' : ''),
+    steps: pasos.concat([muchas ? 'Si decides operarla igual, reparte el capital en partes iguales entre las ' + nE + ' entradas y no pongas todo en la primera.' : 'Reparte el capital en partes iguales entre las ' + nE + ' entradas; respeta los niveles tal cual, sin adelantarte.', 'En spot no hay liquidación: el stop es opcional y la paciencia hace el trabajo. En futuros en otra plataforma, usa siempre el stop de cada entrada y la relación 1:' + E.rr + ' que ves aquí; arriesga solo lo que puedas permitirte perder.', 'Toma beneficios parciales en cada objetivo. Si el precio cierra ' + (bear ? 'por encima' : 'por debajo') + ' de la amarilla y la siguiente vela lo confirma, el ciclo cambió: cierra lo que quede.']),
+    risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
+  const enD = { v: nE + (bear ? ' SHORT entries' : ' LONG entries'),
+    lead: (muchas ? 'Careful: this came out as ' + nE + ' entries, and that is too many. ' : 'Done: ' + nE + ' entries on the chart. ') + 'I split the band from ' + f(R.entry) + ' to just ' + (bear ? 'above' : 'below') + ' the yellow line (' + f(R.stop) + ') into ' + nE + ' steps of ' + pasoTxt + '. The first one enters ' + (R.mercado ? 'now, at market' : 'when price reaches the ' + (bear ? 'red' : 'green') + ' line') + '; each next entry fires only if price keeps going against you, and the stop of each one is the next entry. The last one stops just ' + (bear ? 'above' : 'below') + ' the yellow line. Each aims at 1:' + E.rr + '. One arrow per entry.' + (muchas ? ' My honest advice: with ' + nE + ' entries the band between the ' + (bear ? 'red' : 'green') + ' line and the yellow one is very wide; look for another coin or timeframe where they sit closer and the coverage is more comfortable. If you still want it, tap "Export image" (top right) to see all the trades at a glance.' : ''),
+    steps: pasos.concat([muchas ? 'If you trade it anyway, split the capital equally across the ' + nE + ' entries and do not put everything on the first one.' : 'Split the capital equally across the ' + nE + ' entries; respect the levels as they are, do not jump ahead.', 'In spot there is no liquidation: the stop is optional and patience does the work. In futures on another platform, always use the stop of each entry and the 1:' + E.rr + ' ratio you see here; risk only what you can afford to lose.', 'Take partial profits at each target. If price closes ' + (bear ? 'above' : 'below') + ' the yellow line and the next candle confirms it, the cycle flipped: close what is left.']),
+    risk: 'Support only, not financial advice. I guarantee no result.' };
   S._anData = { es: esD, en: enD }; S._anV = null; renderAnalista({ typ: true });
 }
 function dibujarFlechaEntrada(g, W, H) {
@@ -751,7 +763,7 @@ function renderAnalista(opts) {
   const L = (S.lang === 'en') ? 'en' : 'es', d = S._anData;
   const v = $('stb-an-verdict'), t = $('stb-an-text');
   if (d && d[L]) { const r = d[L]; const cambio = S._anV !== (L + '|' + (r.v || '')); S._anV = L + '|' + (r.v || '');
-    if (v) { v.textContent = r.v || ''; v.style.color = /BULL|ALCISTA|BUY/.test(r.v || '') && !/BEAR|BAJISTA/.test(r.v || '') ? '#2ee86a' : /BEAR|BAJISTA|SELL/.test(r.v || '') ? '#ff5b6e' : ''; }
+    if (v) { v.textContent = r.v || ''; const bull = /BULL|ALCISTA|BUY|LONG/.test(r.v || '') && !/BEAR|BAJISTA|SELL|SHORT/.test(r.v || ''), bear = /BEAR|BAJISTA|SELL|SHORT/.test(r.v || ''); v.classList.toggle('bull', bull); v.classList.toggle('bear', bear); v.style.color = (bull || bear) ? '' : '#eef4fb'; }
     if (t) { if ((opts && opts.typ) || cambio) _escribirAnalista(t, r); else t.innerHTML = (r.lead ? '<p class="stb-an-lead">' + _esc(r.lead) + '</p>' : '') + _pasosHtml(r); } }
   const sub = $('stb-an-sub'); if (sub) sub.textContent = (L === 'en') ? 'Support only · not financial advice' : 'Solo apoyo · no es asesoría financiera';
   const dis = $('stb-an-dis'); if (dis) dis.textContent = (L === 'en') ? 'This is not financial advice. The analyst only helps you follow the system correctly and guarantees no result.' : 'Esto no es asesoría financiera. El analista solo te acompaña para seguir bien el sistema; no garantiza ningún resultado.';
@@ -838,6 +850,13 @@ async function velasBinance(sym, tf, paginas) {
 function fusionar(prev, nuevas) {   // mezcla por tiempo: reemplaza las que coinciden, agrega las nuevas al final; conserva el historial profundo
   if (!prev.length) return nuevas; const m = new Map(prev.map((c) => [c.time, c])); for (const c of nuevas) m.set(c.time, c); return Array.from(m.values()).sort((a, b) => a.time - b.time);
 }
+function avisoHist(on) { let el = $('stb-hist'); if (!el) { el = document.createElement('div'); el.id = 'stb-hist'; el.className = 'stb-hist'; const w = $('stb-cvwrap'); if (w) w.appendChild(el); } el.textContent = S.lang === 'es' ? 'Cargando historial…' : 'Loading history…'; el.style.display = on ? 'block' : 'none'; }
+async function reintentoHist(gen, k, aplicar) {   // vuelve a pedir el historial completo (k = intento); al 3º se pinta con lo que hay
+  if (k > 3) { aplicar(null); return; }
+  await new Promise((r) => setTimeout(r, 4000 * k)); if (gen !== S._gen) return;
+  try { const R2 = await velasBinance(simboloDato(S.activo), S.tf, 4); if (gen !== S._gen) return; const todas = R2.resto ? await R2.resto : R2.velas; if (gen !== S._gen) return; if (todas && todas.length > S.velas.length) aplicar(todas); else if (k < 3) reintentoHist(gen, k + 1, aplicar); else aplicar(null); }
+  catch (_) { if (k < 3) reintentoHist(gen, k + 1, aplicar); else aplicar(null); }
+}
 function msgSinDatos() { const es = S.lang === 'es'; return (es ? 'Datos no disponibles ahora mismo' : 'Market data unavailable right now') + (_ultErr ? ' (' + _ultErr + ')' : '') + (es ? '. Reintentando…' : '. Retrying…'); }
 async function cargar(soft) {
   if (soft && (S._cargando || !S.velas.length)) return;   // la recarga suave nunca pisa una carga completa en curso ni arranca sin datos
@@ -860,11 +879,14 @@ async function cargar(soft) {
       if (!S._vistaSet) { vistaDefecto(); S._vistaSet = true; }
       try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {}   // la escala de precio vuelve a seguir al dato nuevo
       S._cargando = false;
-      // historial anterior (en paralelo): se antepone sin mover la vista ni la vela viva
-      if (R.resto) R.resto.then((todas) => { if (gen !== S._gen || !S.serie || !todas || todas.length <= S.velas.length) return; const ts = S.chart.timeScale(), vr = ts.getVisibleLogicalRange(), antes = S.velas.length;
-        S.velas = conectarVelas(saneaVelas(fusionar(todas, S.velas))); colorVelas(); S._fetchAt = Date.now();
-        try { if (vr) { const d = S.velas.length - antes; ts.setVisibleLogicalRange({ from: vr.from + d, to: vr.to + d }); } } catch (_) {}
-        try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} }).catch(() => {});
+      // historial anterior (en paralelo): mientras llega, la estrategia no se pinta con datos a medias (quedaba una gráfica
+      // "rara" con el umbral naciendo en el borde). Si el historial falla, se reintenta hasta 3 veces; luego se pinta con lo que hay.
+      if (R.resto) { S._parcial = true; avisoHist(true); const aplicar = (todas) => { if (gen !== S._gen || !S.serie) return; const ts = S.chart.timeScale(), vr = ts.getVisibleLogicalRange(), antes = S.velas.length;
+          if (todas && todas.length > S.velas.length) { S.velas = conectarVelas(saneaVelas(fusionar(todas, S.velas))); colorVelas(); try { if (vr) { const d = S.velas.length - antes; ts.setVisibleLogicalRange({ from: vr.from + d, to: vr.to + d }); } } catch (_) {} }
+          S._parcial = false; avisoHist(false); S._fetchAt = Date.now(); try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} };
+        const intento = (k) => R.resto.then((todas) => { if (gen !== S._gen) return; if ((!todas || todas.length <= S.velas.length) && k < 3) return reintentoHist(gen, k + 1, aplicar); aplicar(todas); }).catch(() => { if (gen === S._gen) reintentoHist(gen, k + 1, aplicar); });
+        intento(0); }
+      else { S._parcial = false; avisoHist(false); }
     }
     S._fetchAt = Date.now();
     try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {}
@@ -918,6 +940,7 @@ function reiniciarSimbolo() { quitarAuto(); calcOculto(); aplicarEstiloST(); S.v
   try { NIV.par = S.activo.s; NIV.sel = -1; NIV.dib = null; cargarDib(); } catch (_) {}   // dibujos del par NUEVO desde ya
   try { const cvh = $('stb-cvwrap').querySelector('.nv-cvh'); if (cvh) cvh.getContext('2d').clearRect(0, 0, cvh.width, cvh.height); } catch (_) {}
   try { const px = $('stb-px'), ch = $('stb-chg'); if (px) px.textContent = ''; if (ch) ch.textContent = ''; } catch (_) {}
+  try { S._anData = null; S._anV = null; const vv = $('stb-an-verdict'), tt = $('stb-an-text'); if (vv) { vv.textContent = S.lang === 'es' ? 'Analizando' : 'Analyzing'; vv.className = 'stb-an-verdict'; vv.style.color = ''; } if (tt) tt.innerHTML = '<p class="stb-an-lead">' + (S.lang === 'es' ? 'Cargando la gráfica nueva…' : 'Loading the new chart…') + '</p>'; } catch (_) {}   // el analista no arrastra la lectura del par anterior
   try { if (S._stUp) S._stUp.setData([]); S.serie.setData([]); } catch (_) {} S._vistaSet = false; S._cargando = false; S._rxEst = null; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
 function elegir(par) { if (!par) return; const obj = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '', logo: par.logo }; S.slotCri = obj; S.activo = obj; reiniciarSimbolo(); }
 function pintarTfs() { const el = $('stb-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[0]).n; }
