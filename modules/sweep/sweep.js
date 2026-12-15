@@ -71,13 +71,14 @@ const DIVISAS = [
   { id: 'AUD', s: 'AUDUSD', td: 'AUD/USD', n: 'AUD/USD', ico: 'A$', grupo: 'divisa', cg: '' }
 ];
 function esForex() { return (S.activo.grupo || 'cripto') !== 'cripto'; }
-// Usa el feed de Binance (REST + WebSocket EN VIVO) para cripto Y para las divisas con par Binance
-// (EUR -> EURUSDT). Así el EUR forma velas en TIEMPO REAL como las cripto; el feed forex gratis (Twelve Data)
-// no entrega 1m/3m/5m decentes. GBP/JPY/AUD (sin par Binance) siguen por forex.
-function esBinance(a) { a = a || S.activo; return (a.grupo || 'cripto') === 'cripto' || /USDT$/i.test(a.s || ''); }
+// SOLO lo cripto usa Binance (REST + WebSocket). Las DIVISAS (EUR, GBP, JPY, AUD) van por el feed FOREX real
+// (Twelve Data / FMP / Alpha Vantage), que entrega velas EUR/USD limpias. Antes el EUR se mandaba a Binance
+// (EURUSDT), un par cripto de baja liquidez: sus velas en TF pequeñas salían ruidosas/"rotas", imposibles de
+// analizar. Volver a forex deja el EUR/USD como las demás divisas: velas limpias de forex de verdad.
+function esBinance(a) { a = a || S.activo; return (a.grupo || 'cripto') === 'cripto'; }
 function tfsVisibles() { return TFS; }   // EUR usa feed forex real (Twelve Data): todas las TF sirven, 1m incluido
 function parLabel(a) { return (a.grupo === 'divisa' || a.grupo === 'materia') ? (a.n || a.td || (a.id + '/USD')) : (a.id + '/USDT'); }
-function simboloDato(a) { return esBinance(a) ? a.s : (a.td || (a.id + '/USD')); }   // EUR/cripto -> par Binance (EURUSDT, BTCUSDT); GBP/JPY/AUD -> símbolo Twelve Data forex
+function simboloDato(a) { return esBinance(a) ? a.s : (a.td || (a.id + '/USD')); }   // cripto -> par Binance (BTCUSDT); divisas (EUR, GBP, JPY, AUD) -> símbolo Twelve Data forex (EUR/USD)
 
 /* ═══════════════ CSS ═══════════════ */
 function estilos() {
