@@ -213,7 +213,7 @@ const PREFETCH = {
   obliq:    new URL('../orderblock/orderblock.js?v=53', import.meta.url).href,
   catalyst: new URL('../catalyst/catalyst.js?v=145', import.meta.url).href,
   sweep:    new URL('../sweep/sweep.js?v=34', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=7', import.meta.url).href
+  strendbot: new URL('../strendbot/strendbot.js?v=8', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -247,7 +247,7 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=53', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=145', import.meta.url).href)).abrirCatalyst();
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=34', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=7', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=8', import.meta.url).href)).abrirSTrendBot();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}

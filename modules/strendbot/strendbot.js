@@ -18,7 +18,7 @@ import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=7';
+import * as EST from './estrategia.js?v=8';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -528,7 +528,7 @@ function pintarCfg() {
   body.querySelectorAll('[data-lw]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); popLinea(b, b.dataset.lw, objDe); });
 }
 const NUM = (() => { const g = () => S.bot.in; return {   // k: [get, set, step, min, max]
-  atrLen: [() => g().atrLen, (v) => g().atrLen = v, 1, 1, 100], mult: [() => g().mult, (v) => g().mult = v, 0.1, 0.1, 100], mult2: [() => g().mult2, (v) => g().mult2 = v, 0.1, 0.5, 100], skew: [() => g().skew, (v) => g().skew = v, 1, -200, 200], lev: [() => g().lev, (v) => g().lev = v, 0.5, 1, 125],
+  atrLen: [() => g().atrLen, (v) => g().atrLen = v, 1, 1, 100], mult: [() => g().mult, (v) => g().mult = v, 0.1, 0.1, 100], mult2: [() => g().mult2, (v) => g().mult2 = v, 0.5, 1, 18], skew: [() => g().skew, (v) => g().skew = v, 1, -200, 200], lev: [() => g().lev, (v) => g().lev = v, 0.5, 1, 125],
   ema0: [() => g().ema[0], (v) => g().ema[0] = v, 1, 1, 5000], ema1: [() => g().ema[1], (v) => g().ema[1] = v, 1, 1, 5000], ema2: [() => g().ema[2], (v) => g().ema[2] = v, 1, 1, 5000], ema3: [() => g().ema[3], (v) => g().ema[3] = v, 1, 1, 5000], ema4: [() => g().ema[4], (v) => g().ema[4] = v, 1, 1, 5000], ema5: [() => g().ema[5], (v) => g().ema[5] = v, 1, 1, 5000] }; })();
 function colocarPop(q, ancla) { const r = ancla.getBoundingClientRect(); document.body.appendChild(q); const w = q.offsetWidth, h = q.offsetHeight; let x = r.right - w, y = r.bottom + 6; if (x < 8) x = 8; if (y + h > window.innerHeight - 8) y = r.top - h - 6; q.style.left = x + 'px'; q.style.top = y + 'px'; setTimeout(() => document.addEventListener('mousedown', _popOut, true), 0); }
 function popColor(ancla, k, kind, objDe) {
@@ -632,7 +632,7 @@ function abrirComoFunciona() {
     <h4>Cuándo usarlo</h4><p>Calibrado para operar en <b>5m a 15m</b>. En otras temporalidades las señales pierden fiabilidad; el analista te lo recuerda.</p>
     <h4>Tres entradas, dos objetivos (${lev}x aislado)</h4>
     <ol><li><b>Orden Límite 1</b> a mercado en la señal, objetivo <b>TP2</b> (5%, +50%). Stop a 2.5% en contra (nivel del Límite 2).</li><li><b>Orden Límite 2</b> a 2.5% en contra, objetivo <b>TP1</b> (2.5%, +25%). Stop en el nivel del Límite 3.</li><li><b>Orden Límite 3</b> a 5% en contra, objetivo el <b>Límite 1</b>. Stop a 2.5% más allá.</li><li>A mitad de camino de cada objetivo: parcial y stop a precio de entrada. Una señal contraria lo cancela todo y abre el otro lado.</li></ol>
-    <h4>Umbral de reacción</h4><p>La línea <b>roja</b> (ciclo bajista, encima del precio) o <b>verde</b> (ciclo alcista, debajo) es la misma estructura del umbral con un factor menor. No da alertas: marca la zona donde puedes entrar a favor del ciclo sin esperar la próxima señal. Cada toque deja un punto que titila; el analista te avisa cuando el precio se acerca y, con <b>Señálame la entrada</b>, monta la operación: entrada en el umbral de reacción, stop en el amarillo y objetivo 1:2.</p>
+    <h4>Umbral de reacción</h4><p>La línea <b>roja</b> (ciclo bajista, encima del precio) o <b>verde</b> (ciclo alcista, debajo) es la misma estructura del umbral con un factor menor. No da alertas: marca la zona donde puedes entrar a favor del ciclo sin esperar la próxima señal. Cada toque deja un punto que titila; el analista te avisa cuando el precio se acerca y, con <b>Señálame la entrada</b>, monta la operación: entrada en el umbral de reacción (o a mercado si el precio ya está dentro del rango), stop un poco más allá del amarillo y objetivo 1:2. Además, si una vela perfora el amarillo con la mecha y cierra de vuelta del lado del ciclo, en la vela siguiente sale una <b>BUY/SELL de continuación</b> (rechazo del umbral) con su alerta.</p>
     <h4>Ajustes</h4><p>Pasa el cursor por cualquier parte del indicador (la línea amarilla, una EMA, una línea de gestión o una etiqueta), haz clic y arriba sale su barra; el <b>engranaje</b> abre <b>Inputs</b> y <b>Style</b> con todos los parámetros. La <b>campana</b> te avisa con sonido y notificación del navegador en cada señal confirmada.</p>
     <div class="stb-modal-dis">Esto no es asesoría financiera y no garantiza ningún beneficio. Operar con apalancamiento puede hacerte perder todo tu capital. Cada decisión es tuya.</div>`
   : `
@@ -640,7 +640,7 @@ function abrirComoFunciona() {
     <h4>When to use it</h4><p>Tuned to trade on <b>5m to 15m</b>. On other timeframes the signals lose reliability; the analyst reminds you.</p>
     <h4>Three entries, two targets (${lev}x isolated)</h4>
     <ol><li><b>Limit Order 1</b> at market on the signal, target <b>TP2</b> (5%, +50%). Stop 2.5% against (the Limit 2 level).</li><li><b>Limit Order 2</b> 2.5% against, target <b>TP1</b> (2.5%, +25%). Stop at the Limit 3 level.</li><li><b>Limit Order 3</b> 5% against, target <b>Limit 1</b>. Stop 2.5% beyond.</li><li>Halfway to each target: partial and stop to breakeven. An opposite signal cancels everything and opens the other side.</li></ol>
-    <h4>Reaction threshold</h4><p>The <b>red</b> line (bearish cycle, above price) or <b>green</b> line (bullish cycle, below) is the same threshold structure with a smaller factor. It fires no alerts: it marks the zone where you can enter in favour of the cycle without waiting for the next signal. Every touch leaves a pulsing dot; the analyst warns you when price approaches and, with <b>Show me the entry</b>, places the trade: entry on the reaction threshold, stop on the yellow one, 1:2 target.</p>
+    <h4>Reaction threshold</h4><p>The <b>red</b> line (bearish cycle, above price) or <b>green</b> line (bullish cycle, below) is the same threshold structure with a smaller factor. It fires no alerts: it marks the zone where you can enter in favour of the cycle without waiting for the next signal. Every touch leaves a pulsing dot; the analyst warns you when price approaches and, with <b>Show me the entry</b>, places the trade: entry on the reaction threshold (or at market if price is already inside the range), stop a bit beyond the yellow one, 1:2 target. Also, when a candle pierces the yellow threshold with its wick and closes back on the cycle's side, the next candle gets a continuation <b>BUY/SELL</b> (threshold rejection) with its alert.</p>
     <h4>Settings</h4><p>Hover any part of the indicator (the yellow line, an EMA, a management line or a label), click and its bar appears on top; the <b>gear</b> opens <b>Inputs</b> and <b>Style</b> with every parameter. The <b>bell</b> notifies you with sound and a browser notification on each confirmed signal.</p>
     <div class="stb-modal-dis">This is not financial advice and guarantees no profit. Trading with leverage can cost you all of your capital. Every decision is yours.</div>`;
   const ov = document.createElement('div'); ov.className = 'stb-modal'; ov.id = 'stb-modal';
@@ -880,6 +880,16 @@ function onSenal(sg) {   // la estrategia confirma una señal (segunda vela ente
   try { swToast({ accent: sg.side, title: t.title, lead: t.lead, body: t.body, sess: t.sess, dur: 14000 }); } catch (_) {}
 }
 function textoSenal(sg) {
+  if (sg.kind === 'rechazo') {   // rechazo del amarillo: continuación del ciclo (sin cambio de tendencia)
+    const es = (S.lang === 'es'), par = parLabel(S.activo), tf = (TFS.find((t) => t.id === S.tf) || {}).n || S.tf, L = sg.side === 'long', f = EST.fmt;
+    const title = par + ' · ' + (L ? 'BUY' : 'SELL') + ' (' + tf + ')';
+    const lead = es ? ((L ? 'BUY' : 'SELL') + ' · rechazo del umbral') : ((L ? 'BUY' : 'SELL') + ' · threshold rejection');
+    const body = es ? ('La vela perforó el umbral amarillo (' + f(sg.yl) + ') con la mecha y cerró de vuelta ' + (L ? 'por encima' : 'por debajo') + ': el ciclo ' + (L ? 'alcista' : 'bajista') + ' sigue. Entrada a mercado en ' + f(sg.entry) + ', stop ' + f(sg.stop) + ' (' + (L ? 'bajo' : 'sobre') + ' la mecha), objetivo ' + f(sg.tgt) + ' a 1:2.')
+      : ('The candle pierced the yellow threshold (' + f(sg.yl) + ') with its wick and closed back ' + (L ? 'above' : 'below') + ': the ' + (L ? 'bullish' : 'bearish') + ' cycle continues. Market entry at ' + f(sg.entry) + ', stop ' + f(sg.stop) + ' (' + (L ? 'below' : 'above') + ' the wick), target ' + f(sg.tgt) + ' at 1:2.');
+    const ok = (S.tf === '5m' || S.tf === '10m' || S.tf === '15m');
+    const sess = ok ? (es ? 'Estás en la temporalidad ideal del sistema (5m a 15m).' : 'You are on the system\'s ideal timeframe (5m to 15m).') : (es ? 'Ojo: estás fuera de 5m a 15m; fuera de ese rango la señal pierde fiabilidad.' : 'Heads up: you are outside 5m to 15m; beyond that range the signal loses reliability.');
+    return { title, lead, body, sess, plain: lead + '. ' + body + ' ' + sess };
+  }
   const es = (S.lang === 'es'), par = parLabel(S.activo), tf = (TFS.find((t) => t.id === S.tf) || {}).n || S.tf, L = sg.side === 'long', f = EST.fmt, lev = S.bot.in.lev || 10;
   const title = es ? (par + ' · ' + (L ? 'BUY' : 'SELL') + ' (' + tf + ')') : (par + ' · ' + (L ? 'BUY' : 'SELL') + ' (' + tf + ')');
   const lead = es ? ((L ? 'BUY' : 'SELL') + ' confirmada') : ((L ? 'BUY' : 'SELL') + ' confirmed');

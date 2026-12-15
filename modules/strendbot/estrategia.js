@@ -24,7 +24,7 @@ let API = null, _at = -1, _cfgKey = '', ST = null;
 
 export const EMA_DEF = [50, 80, 110, 160, 320, 700];
 export const DEFAULTS = {
-  in: { atrLen: 2, src: 'hl2', mult: 19, mult2: 7, adaptive: true, triggers: true, impulse: true, sight: false, ema: EMA_DEF.slice(), skew: 0, chromatic: false, emaBand: true, console: false, tpsl: true, lev: 10 },
+  in: { atrLen: 2, src: 'hl2', mult: 19, mult2: 9.5, adaptive: true, triggers: true, impulse: true, sight: false, ema: EMA_DEF.slice(), skew: 0, chromatic: false, emaBand: true, console: false, tpsl: true, lev: 10 },
   st: {
     bullTrend: { on: true, col: '#fbff00' }, bullStart: { on: true, col: '#fdf900' }, buy: { on: true, col: '#01fe0a' }, sightBuy: { on: true, col: '#01fc09' },
     bearTrend: { on: true, col: '#fbff00' }, bearStart: { on: true, col: '#fdf900' }, sell: { on: true, col: '#ff0202' }, sightSell: { on: true, col: '#ff0202' },
@@ -87,14 +87,17 @@ function evaluar(S) {
   // Umbral de REACCIÓN: la misma estructura del umbral (ATR y trinquete) con un factor menor (mult2), SIEMPRE del
   // lado del ciclo vigente: encima del precio en ciclo bajista (rojo), debajo en ciclo alcista (verde). No cambia el
   // ciclo ni dispara alertas: es la zona donde el analista avisa que se puede entrar a favor de la tendencia.
-  const m2 = Math.max(0.5, +inp.mult2 || 7), rx = new Array(n).fill(null); let rxPrev = null;
+  // Umbral de REACCIÓN: nivel de retroceso ENTRE el precio y el amarillo. Mantiene una distancia proporcional al hueco
+  // entre el amarillo y el precio suavizado (EMA 20): si el precio se acerca al amarillo, el umbral se le pega sin
+  // sobrepasarlo; si el precio se aleja, baja con él (no le huye ni se queda en medio de la estructura). Sin picos:
+  // el amarillo escalona y la EMA es suave. Factor (mult2): más alto = más cerca del amarillo, más bajo = más cerca del precio.
+  // referencia suavizada del lado del precio: EMA 20 de máximos en ciclo bajista y de mínimos en alcista (así el umbral
+  // queda del lado externo de las velas, no por el medio de la estructura)
+  const frac = Math.min(0.9, Math.max(0.1, 1 - (+inp.mult2 || 9.5) / mult)), emaH = emaPine(v.map((c) => ({ close: c.high })), 20), emaL = emaPine(v.map((c) => ({ close: c.low })), 20), rx = new Array(n).fill(null);
   for (let i = 0; i < n; i++) {
-    const a = atr[i]; if (a == null) continue; const src = srcVal(v[i], inp.src);
-    if (i > 0 && tr[i] !== tr[i - 1]) rxPrev = null;   // nace con la señal, muere con la contraria
-    let b;
-    if (tr[i] === -1) { b = src + m2 * a; if (rxPrev != null) b = Math.min(b, rxPrev); if (dn[i] != null) b = Math.min(b, dn[i]); }   // solo baja, nunca por encima del amarillo
-    else { b = src - m2 * a; if (rxPrev != null) b = Math.max(b, rxPrev); if (up[i] != null) b = Math.max(b, up[i]); }               // solo sube, nunca por debajo del amarillo
-    rx[i] = b; rxPrev = b;
+    const e = tr[i] === -1 ? emaH[i] : emaL[i]; if (e == null) continue;
+    if (tr[i] === -1) { const yl = dn[i]; if (yl == null) continue; rx[i] = Math.min(yl, yl - frac * (yl - e)); }
+    else { const yl = up[i]; if (yl == null) continue; rx[i] = Math.max(yl, yl + frac * (e - yl)); }
   }
   const buys = [], sells = [], poss = []; let pos = null;
   for (let i = 1; i < n; i++) {
@@ -113,7 +116,12 @@ function evaluar(S) {
   // toques al umbral de reacción en CADA ciclo: entradas al rango (la vela anterior quedó fuera y esta lo toca)
   poss.forEach((q) => { q.toques = []; const fin = q.to == null ? n : q.to; for (let i = q.i + 2; i < fin; i++) { if (rx[i] == null || rx[i - 1] == null) continue; const toca = q.side === 'short' ? (v[i].high >= rx[i] && v[i - 1].close < rx[i - 1]) : (v[i].low <= rx[i] && v[i - 1].close > rx[i - 1]); if (toca) q.toques.push(i); } });
   const toques = pos ? pos.toques : [];
-  return { up, dn, tr, rx, toques, buys, sells, pos, poss, emas, trend: tr[n - 1], last: v[n - 1] };
+  // Rechazos del umbral amarillo: una vela lo perfora con la mecha y CIERRA del lado del ciclo -> alerta BUY/SELL de
+  // continuación en la vela siguiente (el ciclo no cambia). Se marcan en la gráfica y disparan la campana.
+  const rechazos = [];
+  for (let i = 2; i < n; i++) { if (tr[i] !== tr[i - 1]) continue; const yl = tr[i] === -1 ? dn[i] : up[i]; if (yl == null) continue;
+    if (tr[i] === -1 ? (v[i].high > yl && v[i].close < yl) : (v[i].low < yl && v[i].close > yl)) { if (i + 2 < n && (tr[i + 1] !== tr[i] || tr[i + 2] !== tr[i])) continue; if (!rechazos.length || i - rechazos[rechazos.length - 1] > 3) rechazos.push(i); } }   // en el historial se omite el rechazo que precede inmediatamente a un cambio de ciclo (ruido)
+  return { up, dn, tr, rx, toques, rechazos, buys, sells, pos, poss, emas, trend: tr[n - 1], last: v[n - 1] };
 }
 
 /* ───────────── señal CONFIRMADA (dos velas) ───────────── */
@@ -134,6 +142,11 @@ function detectarSenalCerrada(S, st) {
   }
   // 2) ¿esta vela cerrada es un cambio nuevo? queda pendiente hasta la siguiente.
   if (trC !== trP) _pend = { t: tC, trend: trC };
+  // 3) rechazo del amarillo sin cambio de ciclo: mecha más allá y cierre del lado del ciclo -> BUY/SELL de continuación
+  else if (st.rechazos && st.rechazos[st.rechazos.length - 1] === iC && API && API.senal) {
+    const bear = trC === -1, c = v[iC], yl = bear ? st.dn[iC] : st.up[iC], mecha = bear ? c.high : c.low, entry = c.close, d = Math.max(Math.abs(mecha - entry) * 1.1, Math.abs(yl - entry) * 1.1);
+    API.senal({ side: bear ? 'short' : 'long', kind: 'rechazo', bar: iC, entry, stop: bear ? entry + d : entry - d, tgt: bear ? entry - 2 * d : entry + 2 * d, yl });
+  }
 }
 export function resetSenal() { _lastClosedTime = null; _pend = null; }
 
@@ -164,6 +177,7 @@ function narrar(S, st) {
     else if (est === 2) { lead += `Price is touching the ${colRx} threshold (${f(rx)}) right now: ${lado} zone in favour of the bias, stop ${f(stop)}, target ${f(tgt)} at 1:2.`; leadEs += `El precio está tocando el umbral ${colRxEs} (${f(rx)}) ahora mismo: zona de ${lado} a favor del sesgo, stop ${f(stop)}, objetivo ${f(tgt)} a 1:2.`; }
     else if (est === 1) { lead += `Price is approaching the ${colRx} threshold (${f(rx)}, ${pd(dRx)} away): get the ${lado} ready as a limit order there; do not chase it before it gets there.`; leadEs += `El precio se acerca al umbral ${colRxEs} (${f(rx)}, a ${pd(dRx)}): prepara el ${lado} como orden límite ahí; no lo persigas antes de que llegue.`; }
     else { lead += `Price is ${pd(dRx)} ${bear ? 'below' : 'above'} the ${colRx} threshold (${f(rx)}): no entry now; the next ${lado} is a limit order at ${f(rx)} when price pulls back into the ${colRx}-to-yellow range.`; leadEs += `El precio está ${pd(dRx)} ${bear ? 'por debajo' : 'por encima'} del umbral ${colRxEs} (${f(rx)}): sin entrada ahora; el próximo ${lado} es una orden límite en ${f(rx)} cuando el precio retroceda al rango ${colRxEs}-amarillo.`; }
+    { const rz = (st.rechazos || []).length ? st.rechazos[st.rechazos.length - 1] : -1; if (rz >= 0 && n - 1 - rz <= 3 && (!p || rz > p.i)) { lead += ` The yellow threshold was just REJECTED (wick ${bear ? 'above' : 'below'} it, close back ${bear ? 'below' : 'above'}): continuation ${ALERT} signal, stop ${bear ? 'above' : 'below'} that wick, 1:2.`; leadEs += ` El umbral amarillo acaba de ser RECHAZADO (mecha ${bear ? 'por encima' : 'por debajo'}, cierre de vuelta ${bear ? 'por debajo' : 'por encima'}): señal ${ALERT} de continuación, stop ${bear ? 'sobre' : 'bajo'} esa mecha, 1:2.`; } }
     lead += ` ${toques} touch${toques === 1 ? '' : 'es'} in this cycle so far (pulsing dots).`; leadEs += ` ${toques} toque${toques === 1 ? '' : 's'} en este ciclo hasta ahora (puntos que titilan).`;
   }
   en.lead = lead; es.lead = leadEs; en.steps = []; es.steps = [];
@@ -346,6 +360,7 @@ function dibujar(g, W, H, S) {
   if (inp.triggers) {
     const sg = (arr, buy) => arr.forEach((i) => { if (i < iA || i > iB) return; const o = buy ? st.buy : st.sell; if (!o.on) return; const arriba = o.loc ? (o.loc === 'Above bar') : !buy, band = buy ? ST.up[i] : ST.dn[i], x = X(i), y = Y(o.loc === 'Above bar' ? v[i].high : o.loc === 'Below bar' ? v[i].low : (band != null ? band : (buy ? v[i].low : v[i].high))); if (x == null || y == null) return; senalFlotante(g, x, y, buy ? 'BUY' : 'SELL', o.col, arriba, now, cur, hit); });
     sg(ST.buys, true); sg(ST.sells, false);
+    (ST.rechazos || []).forEach((i) => { const j = i + 1; if (j < iA || j > iB || j >= n) return; const buy = ST.tr[i] === 1, o = buy ? st.buy : st.sell; if (!o.on) return; const x = X(j), y = Y(buy ? v[j].low : v[j].high); if (x == null || y == null) return; senalFlotante(g, x, y, buy ? 'BUY' : 'SELL', o.col, !buy, now, cur, hit); });
   }
   g.restore();
 }
