@@ -253,8 +253,13 @@ function dibujarUno(g, d, x1, y1, sel) {
        verse SIEMPRE. Se recorta el dibujo al plot [0,x1]; si la caja queda del todo
        fuera, las lineas se extienden a lo ancho (sin el relleno pesado). El caso
        normal (caja dentro) queda EXACTAMENTE igual: bxL=x, bxR=x+w. */
-    const _fuera = (x + w < 2) || (x > x1 - 2);
-    const bxL = _fuera ? 0 : Math.max(0, Math.min(x, x1));
+    /* Caja fuera del plot por la DERECHA (posición proyectada por delante del precio, p. ej. las de un analista, al volver
+       a entrar con la vista por defecto): antes se extendían las líneas a TODO lo ancho y la gráfica quedaba rayada de lado
+       a lado. Ahora se dibuja solo un tramo corto pegado al borde derecho (los niveles siguen visibles ahí y en el eje).
+       Caja fuera por la IZQUIERDA (ya quedó atrás en el tiempo): se mantiene el comportamiento de siempre. */
+    const _fueraIzq = (x + w < 2), _fueraDer = (x > x1 - 2), _fuera = _fueraIzq || _fueraDer;
+    const _stub = Math.min(64, Math.max(28, Math.round(x1 * 0.06)));
+    const bxL = _fueraDer ? Math.max(0, x1 - _stub) : (_fueraIzq ? 0 : Math.max(0, Math.min(x, x1)));
     const bxR = _fuera ? x1 : Math.max(0, Math.min(x + w, x1));
     const bw = bxR - bxL;
     const gr = d.grosor || 2, inten = d.intensidad != null ? d.intensidad : 1;

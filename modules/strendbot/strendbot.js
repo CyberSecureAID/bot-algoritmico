@@ -12,13 +12,13 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=28';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=29';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=12';
+import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=13';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=17';
+import * as EST from './estrategia.js?v=18';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -894,7 +894,9 @@ async function cargar(soft) {
       // historial anterior (en paralelo): mientras llega, la estrategia no se pinta con datos a medias (quedaba una gráfica
       // "rara" con el umbral naciendo en el borde). Si el historial falla, se reintenta hasta 3 veces; luego se pinta con lo que hay.
       if (R.resto) { S._parcial = true; avisoHist(true); const aplicar = (todas) => { if (gen !== S._gen || !S.serie) return; const ts = S.chart.timeScale(), vr = ts.getVisibleLogicalRange(), antes = S.velas.length;
-          if (todas && todas.length > S.velas.length) { S.velas = conectarVelas(saneaVelas(fusionar(todas, S.velas))); colorVelas(); try { if (vr) { const d = S.velas.length - antes; ts.setVisibleLogicalRange({ from: vr.from + d, to: vr.to + d }); } } catch (_) {} }
+          if (todas && todas.length > S.velas.length) { S.velas = conectarVelas(saneaVelas(fusionar(todas, S.velas))); colorVelas(); const d = S.velas.length - antes;
+            // LC reajusta la vista al cambiar el dato en el siguiente render; por eso la vista se repone DESPUÉS (tick siguiente)
+            setTimeout(() => { try { if (gen !== S._gen) return; if (vr) ts.setVisibleLogicalRange({ from: vr.from + d, to: vr.to + d }); ajustarVistaPosiciones(); } catch (_) {} }, 0); }
           S._parcial = false; avisoHist(false); S._fetchAt = Date.now(); try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} };
         const intento = (k) => R.resto.then((todas) => { if (gen !== S._gen) return; if ((!todas || todas.length <= S.velas.length) && k < 3) return reintentoHist(gen, k + 1, aplicar); aplicar(todas); }).catch(() => { if (gen === S._gen) reintentoHist(gen, k + 1, aplicar); });
         intento(0); }
@@ -913,7 +915,14 @@ async function cargar(soft) {
     if (!S._timer) S._timer = setInterval(() => cargar(true), 20000);
   }
 }
-function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) { S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 260), to: n + 6 }); S.chart.priceScale('right').applyOptions({ autoScale: true }); } } catch (_) {} }
+function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) { S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 260), to: n + 6 }); S.chart.priceScale('right').applyOptions({ autoScale: true }); ajustarVistaPosiciones(); } } catch (_) {} }
+/* Si hay posiciones (del analista o del usuario) proyectadas POR DELANTE del precio, la vista deja sitio para verlas enteras
+   al volver a entrar; si no, quedaban fuera del plot a la derecha. */
+function ajustarVistaPosiciones() {
+  try { const v = S.velas; if (!v.length) return; const lastT = v[v.length - 1].time * 1000, barMs = _barMs(); let maxT = 0;
+    (NIV.dibujos || []).forEach((d) => { if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && d.pts && d.pts[1] && d.pts[1].t > lastT) maxT = Math.max(maxT, d.pts[1].t); });
+    if (!maxT) return; const bars = Math.min(70, Math.ceil((maxT - lastT) / barMs) + 3), n = v.length; if (bars > 6) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 260 + bars), to: n + bars }); } catch (_) {}
+}
 function saneaVelas(v) { if (!Array.isArray(v) || !v.length) return v || []; const m = new Map(); for (const c of v) { if (!c || c.time == null || !(c.close > 0)) continue; m.set(c.time, c); } return Array.from(m.values()).sort((a, b) => a.time - b.time); }
 /* GRÁFICA SIN HUECOS (igual que Sweep): la vela N abre EXACTAMENTE donde cerró la N-1. Solo la apertura; high/low/close reales. */
 function conectarVelas(v) { if (!Array.isArray(v) || v.length < 2) return v || []; for (let i = 1; i < v.length; i++) { const o = v[i - 1].close, c = v[i]; if (!(o > 0) || !c) continue; v[i] = { ...c, open: o, high: Math.max(c.high, o), low: Math.min(c.low, o) }; } return v; }
