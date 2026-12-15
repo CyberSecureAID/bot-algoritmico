@@ -18,7 +18,7 @@ import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=16';
+import * as EST from './estrategia.js?v=17';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -126,13 +126,15 @@ function estilos() {
   .stb-lang:hover{border-color:#E8B84B}
   .stb-an-verdict{font:800 26px 'Saira Condensed',sans-serif;letter-spacing:.06em;padding:4px 14px 0;text-align:center;text-transform:uppercase}
   .stb-an-verdict.bear{color:#ff0000;text-shadow:0 0 6px rgba(255,0,0,.55),0 0 14px rgba(255,0,0,.25);animation:stbNeonR 2.4s ease-in-out infinite}
-  .stb-an-verdict.bull{color:#00e676;text-shadow:0 0 6px rgba(0,230,118,.55),0 0 14px rgba(0,230,118,.25);animation:stbNeonG 2.4s ease-in-out infinite}
+  .stb-an-verdict.bull{color:#01fe0a;text-shadow:0 0 6px rgba(1,254,10,.55),0 0 14px rgba(1,254,10,.25);animation:stbNeonG 2.4s ease-in-out infinite}
   @keyframes stbNeonR{0%,100%{text-shadow:0 0 6px rgba(255,0,0,.5),0 0 14px rgba(255,0,0,.2)}50%{text-shadow:0 0 9px rgba(255,0,0,.85),0 0 22px rgba(255,0,0,.4)}}
-  @keyframes stbNeonG{0%,100%{text-shadow:0 0 6px rgba(0,230,118,.5),0 0 14px rgba(0,230,118,.2)}50%{text-shadow:0 0 9px rgba(0,230,118,.85),0 0 22px rgba(0,230,118,.4)}}
+  @keyframes stbNeonG{0%,100%{text-shadow:0 0 6px rgba(1,254,10,.5),0 0 14px rgba(1,254,10,.2)}50%{text-shadow:0 0 9px rgba(1,254,10,.85),0 0 22px rgba(1,254,10,.4)}}
   @media (prefers-reduced-motion:reduce){.stb-an-verdict{animation:none!important}}
   .stb-showme{margin:14px 14px 6px;width:calc(100% - 28px);flex:0 0 auto;align-self:stretch;box-sizing:border-box;height:38px;border-radius:8px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
   .stb-showme:hover{filter:brightness(1.07)}
   .stb-split{margin-top:0;background:#12161c;color:#E8B84B;border-color:#2b3139;box-shadow:none}
+  .stb-showme.on{outline:2px solid #fff;outline-offset:-2px}
+  .stb-split.on{background:#1b1407;border-color:#E8B84B;outline:2px solid #E8B84B;outline-offset:-2px}
   .stb-split:hover{border-color:#C9A84B;filter:none}
   .stb-an-text{padding:8px 14px 14px;font:500 13px 'Saira Condensed',sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .stb-an-text::-webkit-scrollbar{width:8px}.stb-an-text::-webkit-scrollbar-track{background:transparent}.stb-an-text::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
@@ -293,8 +295,8 @@ export async function abrirSTrendBot() {
   { const bl = $('stb-bell'); if (bl) { bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; } }
   { const lb = $('stb-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); renderPanel(true); }; }
   { const hb = $('stb-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
-  { const mb = $('stb-showme'); if (mb) mb.onclick = (e) => { e.stopPropagation(); mostrarEntrada(); }; }
-  { const sb = $('stb-split'); if (sb) sb.onclick = (e) => { e.stopPropagation(); mostrarEscalonadas(); }; }
+  { const mb = $('stb-showme'); if (mb) mb.onclick = (e) => { e.stopPropagation(); if (S._modoPos === 'una') { apagarPos(); return; } mostrarEntrada(); }; }
+  { const sb = $('stb-split'); if (sb) sb.onclick = (e) => { e.stopPropagation(); if (S._modoPos === 'split') { apagarPos(); return; } mostrarEscalonadas(); }; }
   $('stb-exp').onclick = exportar;
   { const gr = $('stb-goright'); if (gr) gr.onclick = (e) => { e.stopPropagation(); vistaDefecto(); }; }
   window.addEventListener('resize', onResize);
@@ -577,7 +579,12 @@ function renderPanel(force) {
   const n = S.velas.length, REF = st && n ? EST.referencia(S, st) : null;
   if (REF && REF.entry != null) {
     const bear = REF.bear;
-    rows = [['🎯 ' + (es ? 'Entrada' : 'Entry') + ' ' + (bear ? 'short' : 'long') + (REF.mercado ? (es ? ' (mercado)' : ' (market)') : (es ? ' (límite)' : ' (limit)')), fmt(REF.entry), bear ? 'rx bear' : 'rx bull'], ['🛑 Stop', fmt(REF.stop), 'sl'], ['✅ Target 1:' + (REF.rr || 2), fmt(REF.tgt), 'tp'], ['🔁 ' + (es ? 'Rechazos' : 'Rejections'), String((st.toques || []).length), ''], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (bear ? 'bear' : 'bull')]];
+    const estTxt = REF.est === 3 ? (es ? 'En zona premium' : 'In premium zone') : REF.est === 5 ? (es ? 'Rechazo: entrar' : 'Rejection: enter') : REF.est === 2 ? (es ? 'Tocando la línea' : 'Touching the line') : REF.est === 1 ? (es ? 'Retroceso cerca' : 'Pullback near') : REF.est === 4 ? (es ? 'Señal nueva' : 'Fresh signal') : (es ? 'Esperando retroceso' : 'Waiting pullback');
+    rows = [['📍 ' + (es ? 'Estado' : 'Status'), estTxt, 'tr ' + (bear ? 'bear' : 'bull')],
+      ['🎯 ' + (es ? 'Entrada ' : 'Entry ') + (bear ? 'short' : 'long') + (REF.mercado ? (es ? ' · mercado' : ' · market') : (es ? ' · límite' : ' · limit')), fmt(REF.entry), bear ? 'rx bear' : 'rx bull'],
+      ['🛑 Stop (' + (es ? 'sobre amarilla' : 'past yellow') + ')', fmt(REF.stop), 'sl'], ['✅ ' + (es ? 'Objetivo' : 'Target') + ' 1:' + (REF.rr || 2), fmt(REF.tgt), 'tp'],
+      ['↔ ' + (es ? 'Franja' : 'Band') + ' ' + (bear ? (es ? 'roja' : 'red') : (es ? 'verde' : 'green')) + '-' + (es ? 'amarilla' : 'yellow'), (REF.riesgoPct || 0).toFixed(2) + '%', ''],
+      ['🔁 ' + (es ? 'Retrocesos' : 'Pullbacks'), String((st.toques || []).length), ''], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (bear ? 'bear' : 'bull')]];
   } else rows = [['⚠️ ' + (es ? 'SIN' : 'NO'), es ? 'DATOS' : 'DATA', 'none'], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (st && st.trend === 1 ? 'bull' : 'bear')]];
   const key = JSON.stringify(rows); if (!force && key === _panelKey) return; _panelKey = key;
   el.innerHTML = '<table>' + rows.map((r) => `<tr class="${r[2]}"><td>${r[0]}</td><td class="${r[2].indexOf('tr') === 0 ? (r[2].indexOf('bull') >= 0 ? 'bull' : 'bear') : ''}">${r[1]}</td></tr>`).join('') + '</table>';
@@ -586,6 +593,11 @@ function renderPanel(force) {
 /* ═══════════════ "Show me the entry": flecha animada (reciclada de Sweep/Catalyst) a la Orden Límite 1 ═══════════════ */
 function _barMs() { const v = S.velas; return ((v && v.length > 1 ? (v[1].time - v[0].time) : 300) || 300) * 1000; }
 function quitarAuto() { try { const arr = NIV.dibujos || [], keep = arr.filter((d) => !d._auto); if (keep.length !== arr.length) { NIV.dibujos = keep; NIV.sel = -1; guardarDib(); } } catch (_) {} }
+function marcarPos(modo) { S._modoPos = modo || null; const a = $('stb-showme'), b = $('stb-split'); if (a) a.classList.toggle('on', modo === 'una'); if (b) b.classList.toggle('on', modo === 'split'); }
+function apagarPos() {   // segundo toque: se retiran las operaciones del analista y sus flechas; el analista vuelve a su lectura normal
+  quitarAuto(); S.showMe = null; S._smAnim = null; marcarPos(null);
+  S._anData = null; S._anV = null; try { if (S._ST) { S._fetchAt = Date.now(); } } catch (_) {}
+}
 function posicionesActivas() { return (NIV.dibujos || []).filter((d) => d && (d.tipo === 'poslarga' || d.tipo === 'poscorta')); }
 function mostrarEntrada() {
   const st = S._ST, v = S.velas, n = v.length, f = EST.fmt, REF = st && n ? EST.referencia(S, st) : null;
@@ -599,7 +611,7 @@ function mostrarEntrada() {
   // misma estructura que las posiciones de Sweep/Reaction: tarjeta grande COLAPSADA (oculto:true) para no tapar la gráfica
   NIV.dibujos.push({ tipo, pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true });
   try { guardarDib(); } catch (_) {}
-  S.showMe = { time: v[n - 1].time, price: entry, long: !bear, delante: 1 }; S._smAnim = null;
+  S.showMe = { time: v[n - 1].time, price: entry, long: !bear, delante: 1 }; S._smAnim = null; marcarPos('una');
   const pc = (Math.abs(entry - px) / px * 100).toFixed(2) + '%';
   const es = { v: bear ? 'BAJISTA' : 'ALCISTA', lead: (bear ? 'Entrada short montada. ' : 'Entrada long montada. ') + (dentro ? 'El precio está dentro del rango: la entrada va a MERCADO, aquí en ' + f(entry) + '. ' : 'Aquí tienes que ubicar tu entrada: ' + f(entry) + ', en el umbral ' + (bear ? 'rojo' : 'verde') + ' de reacción (a ' + pc + ' del precio). ') + 'Tu stop loss va en ' + f(stop) + ', justo ' + (bear ? 'por encima' : 'por debajo') + ' del umbral amarillo (si el precio llega ahí, la operación ya no tiene sentido), y tu take profit a una relación riesgo-beneficio de 1 a ' + rr + ' (el rango mide ' + REF.distPct.toFixed(1) + '%), en ' + f(target) + '. Toma parciales por el camino. El umbral amarillo (' + f(yl) + ') es la invalidación de todo el sesgo.', steps: [dentro ? 'Entrada a mercado: el precio ya está en la zona; no esperes a la línea ' + (bear ? 'roja' : 'verde') + '.' : 'Es una orden límite: espera a que el precio llegue al umbral de reacción; no persigas la entrada.', 'Si el umbral se mueve antes de que llegue el precio, vuelve a tocar "Señálame la entrada" y la actualizo.', 'Toca la insignia ' + (bear ? 'S' : 'L') + ' de la posición para desplegar la tarjeta con el detalle; el botón de exportar comparte la señal completa.'], risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
   const en = { v: bear ? 'BEARISH' : 'BULLISH', lead: (bear ? 'Short entry placed. ' : 'Long entry placed. ') + (dentro ? 'Price is inside the range: the entry goes at MARKET, here at ' + f(entry) + '. ' : 'This is where your entry goes: ' + f(entry) + ', on the ' + (bear ? 'red' : 'green') + ' reaction threshold (' + pc + ' from price). ') + 'Your stop loss goes at ' + f(stop) + ', just ' + (bear ? 'above' : 'below') + ' the yellow threshold (if price gets there, the trade makes no sense anymore), and your take profit at a 1:' + rr + ' risk-reward (the range is ' + REF.distPct.toFixed(1) + '% wide), ' + f(target) + '. Take partials on the way. The yellow threshold (' + f(yl) + ') is the invalidation of the whole bias.', steps: [dentro ? 'Market entry: price is already in the zone; do not wait for the ' + (bear ? 'red' : 'green') + ' line.' : 'It is a limit order: wait for price to reach the reaction threshold; do not chase the entry.', 'If the threshold moves before price gets there, tap "Show me the entry" again and I refresh it.', 'Tap the ' + (bear ? 'S' : 'L') + ' badge on the position to expand its card; the export button shares the full signal.'], risk: 'Support only, not financial advice. I guarantee no result.' };
@@ -616,21 +628,21 @@ function mostrarEscalonadas() {
     S._anData = { es: { v: bear ? 'BAJISTA' : 'ALCISTA', lead: 'Rango corto, una sola entrada. De la entrada al umbral amarillo hay ' + d + ': menos de 3.5%, no tiene sentido partirlo. Usa "Señálame la entrada": una sola operación con stop sobre el amarillo y objetivo 1:' + R.rr + '.', steps: [], risk: 'Solo apoyo, no es asesoría financiera.' }, en: { v: bear ? 'BEARISH' : 'BULLISH', lead: 'Short range, single entry. From the entry to the yellow threshold there is ' + d + ': under 3.5%, splitting it makes no sense. Use "Show me the entry": one trade with the stop beyond the yellow threshold and a 1:' + R.rr + ' target.', steps: [], risk: 'Support only, not financial advice.' } };
     S._anV = null; renderAnalista({ typ: true }); return;
   }
-  const tipo = bear ? 'poscorta' : 'poslarga', barMs = _barMs(), W = 14, t0 = v[n - 1].time * 1000;
+  const tipo = bear ? 'poscorta' : 'poslarga', barMs = _barMs(), W = 12, t0 = v[n - 1].time * 1000;
   quitarAuto(); NIV.dibujos = NIV.dibujos || [];
   E.lista.forEach((q, i) => { const tA = t0 + barMs * (W + 2) * i; NIV.dibujos.push({ tipo, pts: [{ t: tA, p: q.entry }, { t: tA + barMs * W, p: q.tgt }], pTarget: q.tgt, pStop: q.stop, grosor: 2, intensidad: 1, oculto: true, _auto: true }); });
   try { guardarDib(); } catch (_) {}
   try { S.chart.timeScale().scrollToPosition((W + 2) * E.lista.length + 4, true); } catch (_) {}
-  S.showMe = E.lista.map((q, i) => ({ time: v[n - 1].time, price: q.entry, long: !bear, delante: 1 + (W + 2) * i })); S._smAnim = null;
-  const nE = E.lista.length, pasoTxt = E.pasoPct.toFixed(2) + '%', muchas = nE >= 4, L = !bear;
+  S.showMe = E.lista.map((q, i) => ({ time: v[n - 1].time, price: q.entry, long: !bear, delante: 1 + (W + 2) * i })); S._smAnim = null; marcarPos('split');
+  const nE = E.lista.length, pasoTxt = E.pasoPct.toFixed(2) + '%', totalTxt = (E.pasoPct * nE).toFixed(2) + '%';
   const pasos = E.lista.map((q, i) => (es ? 'Entrada ' : 'Entry ') + (i + 1) + ': ' + f(q.entry) + (q.mercado ? (es ? ' (a mercado)' : ' (market)') : '') + ' · stop ' + f(q.stop) + ' · ' + (es ? 'objetivo ' : 'target ') + f(q.tgt) + ' (1:' + q.rr + ')');
   const esD = { v: bear ? 'BAJISTA' : 'ALCISTA',
-    lead: (muchas ? 'Ojo: salieron ' + nE + ' entradas, y eso ya es demasiado. ' : 'Listo: ' + nE + ' entradas en la gráfica. ') + 'Partí la franja desde ' + f(R.entry) + ' hasta justo ' + (bear ? 'por encima' : 'por debajo') + ' de la línea amarilla (' + f(R.stop) + ') en ' + nE + ' tramos de ' + pasoTxt + '. La primera entra ' + (R.mercado ? 'ya, a mercado' : 'cuando el precio llegue a la línea ' + (bear ? 'roja' : 'verde')) + '; cada entrada siguiente se activa si el precio sigue en contra, y el stop de cada una es la entrada de la siguiente. La última para justo ' + (bear ? 'sobre' : 'bajo') + ' la amarilla. Cada una busca 1:' + E.rr + '. Hay una flecha por entrada.' + (muchas ? ' Mi consejo sincero: con ' + nE + ' entradas la franja entre la línea ' + (bear ? 'roja' : 'verde') + ' y la amarilla es muy ancha; busca otra moneda o temporalidad donde estén más juntas y la cobertura sea más cómoda. Si aun así la quieres, toca "Exportar imagen" (arriba a la derecha) para ver todas las operaciones de un vistazo.' : ''),
-    steps: pasos.concat([muchas ? 'Si decides operarla igual, reparte el capital en partes iguales entre las ' + nE + ' entradas y no pongas todo en la primera.' : 'Reparte el capital en partes iguales entre las ' + nE + ' entradas; respeta los niveles tal cual, sin adelantarte.', 'En spot no hay liquidación: el stop es opcional y la paciencia hace el trabajo. En futuros en otra plataforma, usa siempre el stop de cada entrada y la relación 1:' + E.rr + ' que ves aquí; arriesga solo lo que puedas permitirte perder.', 'Toma beneficios parciales en cada objetivo. Si el precio cierra ' + (bear ? 'por encima' : 'por debajo') + ' de la amarilla y la siguiente vela lo confirma, el ciclo cambió: cierra lo que quede.']),
+    lead: 'Listo: ' + nE + ' entradas en la gráfica. La franja desde ' + f(R.entry) + ' hasta justo ' + (bear ? 'por encima' : 'por debajo') + ' de la línea amarilla (' + f(R.stop) + ') mide ' + totalTxt + ', así que la partí en ' + nE + ' tramos iguales de ' + pasoTxt + '. La primera entra ' + (R.mercado ? 'ya, a mercado' : 'cuando el precio llegue a la línea ' + (bear ? 'roja' : 'verde')) + '; cada entrada siguiente solo se activa si el precio sigue en contra, y el stop de cada una es la entrada de la siguiente. La última para justo ' + (bear ? 'sobre' : 'bajo') + ' la amarilla. Cada una busca 1:' + E.rr + '. Hay una flecha por entrada. Si prefieres una sola operación, toca "Señálame la entrada"; y si esta franja te parece ancha, busca una moneda o temporalidad donde la línea ' + (bear ? 'roja' : 'verde') + ' y la amarilla estén más juntas.',
+    steps: pasos.concat(['Tamaño: divide el capital de esta operación en ' + nE + ' partes iguales. Si las ' + nE + ' entradas se activan y todas saltan por stop, la pérdida conjunta es aproximadamente ' + pasoTxt + ' de ese capital: dimensiona el capital para que esa cifra sea exactamente lo que te puedes permitir perder.', 'En spot no hay liquidación: no necesitas stop, aquí la paciencia hace el trabajo y los niveles de recompra son estas mismas entradas. En futuros en otra plataforma, usa siempre el stop de cada entrada y respeta la relación 1:' + E.rr + ' que ves aquí.', 'Toma beneficios parciales en cada objetivo. Si el precio cierra ' + (bear ? 'por encima' : 'por debajo') + ' de la amarilla y la siguiente vela lo confirma, el ciclo cambió: cierra lo que quede.', 'Para ver las ' + nE + ' operaciones de un vistazo y guardarlas, toca "Exportar imagen" arriba a la derecha.']),
     risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
   const enD = { v: bear ? 'BEARISH' : 'BULLISH',
-    lead: (muchas ? 'Careful: this came out as ' + nE + ' entries, and that is too many. ' : 'Done: ' + nE + ' entries on the chart. ') + 'I split the band from ' + f(R.entry) + ' to just ' + (bear ? 'above' : 'below') + ' the yellow line (' + f(R.stop) + ') into ' + nE + ' steps of ' + pasoTxt + '. The first one enters ' + (R.mercado ? 'now, at market' : 'when price reaches the ' + (bear ? 'red' : 'green') + ' line') + '; each next entry fires only if price keeps going against you, and the stop of each one is the next entry. The last one stops just ' + (bear ? 'above' : 'below') + ' the yellow line. Each aims at 1:' + E.rr + '. One arrow per entry.' + (muchas ? ' My honest advice: with ' + nE + ' entries the band between the ' + (bear ? 'red' : 'green') + ' line and the yellow one is very wide; look for another coin or timeframe where they sit closer and the coverage is more comfortable. If you still want it, tap "Export image" (top right) to see all the trades at a glance.' : ''),
-    steps: pasos.concat([muchas ? 'If you trade it anyway, split the capital equally across the ' + nE + ' entries and do not put everything on the first one.' : 'Split the capital equally across the ' + nE + ' entries; respect the levels as they are, do not jump ahead.', 'In spot there is no liquidation: the stop is optional and patience does the work. In futures on another platform, always use the stop of each entry and the 1:' + E.rr + ' ratio you see here; risk only what you can afford to lose.', 'Take partial profits at each target. If price closes ' + (bear ? 'above' : 'below') + ' the yellow line and the next candle confirms it, the cycle flipped: close what is left.']),
+    lead: 'Done: ' + nE + ' entries on the chart. The band from ' + f(R.entry) + ' to just ' + (bear ? 'above' : 'below') + ' the yellow line (' + f(R.stop) + ') is ' + totalTxt + ' wide, so I split it into ' + nE + ' equal steps of ' + pasoTxt + '. The first one enters ' + (R.mercado ? 'now, at market' : 'when price reaches the ' + (bear ? 'red' : 'green') + ' line') + '; each next entry fires only if price keeps going against you, and the stop of each one is the next entry. The last one stops just ' + (bear ? 'above' : 'below') + ' the yellow line. Each aims at 1:' + E.rr + '. One arrow per entry. If you prefer a single trade, tap "Show me the entry"; and if this band feels wide, look for a coin or timeframe where the ' + (bear ? 'red' : 'green') + ' line and the yellow one sit closer.',
+    steps: pasos.concat(['Sizing: split the capital for this trade into ' + nE + ' equal parts. If all ' + nE + ' entries fire and all get stopped, the combined loss is about ' + pasoTxt + ' of that capital: size the capital so that figure is exactly what you can afford to lose.', 'In spot there is no liquidation: you do not need a stop, patience does the work and these same entries are your buy-back levels. In futures on another platform, always use the stop of each entry and respect the 1:' + E.rr + ' ratio shown here.', 'Take partial profits at each target. If price closes ' + (bear ? 'above' : 'below') + ' the yellow line and the next candle confirms it, the cycle flipped: close what is left.', 'To see the ' + nE + ' trades at a glance and keep them, tap "Export image" at the top right.']),
     risk: 'Support only, not financial advice. I guarantee no result.' };
   S._anData = { es: esD, en: enD }; S._anV = null; renderAnalista({ typ: true });
 }
@@ -742,10 +754,10 @@ function leerInds() {
   try {
     const act = (S._capa && S._capa.activos) ? S._capa.activos() : []; if (!act.length || !S.velas.length) return [];
     const velas = S.velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), n = velas.length;
-    const ult = (arr) => { if (!Array.isArray(arr)) return null; for (let i = arr.length - 1; i >= Math.max(0, arr.length - 3); i--) { const x = arr[i]; if (x != null && isFinite(x)) return x; } return null; };
+    const ult = (arr, back) => { if (!Array.isArray(arr)) return null; const end = arr.length - 1 - (back || 0); for (let i = end; i >= Math.max(0, end - 3); i--) { const x = arr[i]; if (x != null && isFinite(x)) return x; } return null; };
     return act.map((a) => { const def = buscarInd(a.id); if (!def) return null; const cfg = Object.assign(cfgInicial(def), a.params || {}); const r = calcular(def, velas, cfg) || {};
       const lineas = (r.lineas || []).map((l) => ult(l.data || l.serie)); const dir = (r.lineas && r.lineas[0] && r.lineas[0].dir) ? ult(r.lineas[0].dir) : null;
-      return { id: a.id, nom: a.nom || def.nom, tipo: def.tipo, params: a.params || {}, val: ult(r.serie), val2: ult(r.serie2), hist: ult(r.hist), lineas, dir }; }).filter(Boolean);
+      return { id: a.id, nom: a.nom || def.nom, tipo: def.tipo, params: a.params || {}, val: ult(r.serie), prev: ult(r.serie, 5), val2: ult(r.serie2), hist: ult(r.hist), lineas, dir }; }).filter(Boolean);
   } catch (_) { return []; }
 }
 /* ═══════════════ hook de estrategia + analista ═══════════════ */
@@ -936,7 +948,7 @@ function pintarPrecio() {
 
 /* ═══════════════ selector (el compartido) + temporalidades ═══════════════ */
 function pintarCoin() { const cr = S.activo, cic = $('stb-cripto-ic'), cn = $('stb-cripto-nm'); if (cn) cn.textContent = parLabel(cr); if (cic) { cic.dataset.cg = cr.cg || ''; cic.dataset.ico = cr.ico || ''; try { pintarLogoPar(cic); } catch (_) {} } }
-function reiniciarSimbolo() { quitarAuto(); calcOculto(); aplicarEstiloST(); S.velas = [];
+function reiniciarSimbolo() { quitarAuto(); marcarPos(null); S.showMe = null; calcOculto(); aplicarEstiloST(); S.velas = [];
   try { NIV.par = S.activo.s; NIV.sel = -1; NIV.dib = null; cargarDib(); } catch (_) {}   // dibujos del par NUEVO desde ya
   try { const cvh = $('stb-cvwrap').querySelector('.nv-cvh'); if (cvh) cvh.getContext('2d').clearRect(0, 0, cvh.width, cvh.height); } catch (_) {}
   try { const px = $('stb-px'), ch = $('stb-chg'); if (px) px.textContent = ''; if (ch) ch.textContent = ''; } catch (_) {}
