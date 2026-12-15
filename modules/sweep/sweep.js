@@ -16,7 +16,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=27';   // barra 
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
-import { montarCapaInd } from '../indicadores/capa.js?v=9';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
+import { montarCapaInd } from '../indicadores/capa.js?v=10';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
 
@@ -38,6 +38,7 @@ const $ = (id) => document.getElementById(id);
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
 const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;   // el MISMO analista que Catalyst
+const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;   // MISMA imagen de disclaimer de la plataforma
 
 /* Las 12 temporalidades, en orden ASCENDENTE (1m primero → 4h), como pidió el usuario. Default 1h. */
 const TFS = [
@@ -193,6 +194,20 @@ function estilos() {
   .sw-tfi:hover{border-color:#3a4654;color:#eaf0f6}
   .sw-tfi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
   .sw-showme{margin:18px 14px 12px;height:38px;border-radius:8px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
+  .sw-discov{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(6,8,11,.8);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .3s ease}
+  .sw-discov.on{opacity:1}
+  .sw-disc-card{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:16px;display:flow-root;background:linear-gradient(180deg,rgba(15,17,21,.99),rgba(9,10,13,.99));border:1px solid #5c4a1e;box-shadow:0 26px 70px rgba(0,0,0,.66),inset 0 1px 0 rgba(247,219,141,.12),0 6px 0 #352810;color:#d4dae1;font-family:'Plus Jakarta Sans',system-ui,sans-serif;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent;transform:translateY(14px);transition:transform .3s ease}
+  .sw-discov.on .sw-disc-card{transform:none}
+  .sw-disc-card::-webkit-scrollbar{width:8px}.sw-disc-card::-webkit-scrollbar-track{background:transparent}.sw-disc-card::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
+  .sw-disc-fl{float:right;width:130px;height:130px;margin:0 0 8px 18px;shape-outside:margin-box;user-select:none;pointer-events:none}
+  .sw-disc-fl img{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 15px rgba(0,0,0,.55))}
+  .sw-disc-h{font:700 16px 'Saira Condensed',system-ui,sans-serif;letter-spacing:.02em;color:#E8B84B;margin:0 0 10px}
+  .sw-disc-card p{font-size:12.7px;line-height:1.6;color:#c4ccd4;margin:0 0 9px}
+  .sw-disc-card p b{color:#eaeff4}
+  .sw-disc-chk{display:flex;align-items:flex-start;gap:10px;clear:both;margin:12px 0 0;cursor:pointer;font-size:12.3px;line-height:1.5;color:#d4dae1}
+  .sw-disc-chk input{flex:none;width:19px;height:19px;margin:1px 0 0;accent-color:#E8B84B;cursor:pointer}
+  .sw-disc-ok{clear:both;display:block;width:100%;margin-top:16px;height:46px;border:1px solid #C9A84B;border-radius:12px;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 14px 'Saira Condensed',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer}
+  .sw-disc-ok:disabled{opacity:.45;cursor:not-allowed}
   .sw-showme:hover{filter:brightness(1.07)}
   .sw-modal{position:fixed;inset:0;z-index:4300;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
   .sw-modal-box{width:min(560px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
@@ -326,10 +341,51 @@ export async function abrirSweep() {
   NIV.seccion = 'sweep';
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
-  try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock
+  try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), lang: () => S.lang, maxOsc: 2, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock (hasta 2 osciladores en paneles separados)
   try { const est = await import('./estrategia.js?v=14'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
+  if (!discSweepOK()) mostrarDiscSweep();   // disclaimer de entrada (una vez por navegador), misma dinámica de la plataforma
+}
+
+/* ── Disclaimer de Sweep: misma dinámica que el de la plataforma (imagen flotada arriba a la derecha + texto
+   que la rodea, casilla y Aceptar). Exonera a DecFreedom. Una vez por navegador. Bilingüe según el idioma de
+   la sección (botón EN/ES arriba a la derecha). Reusa las clases .an-modal/.an-disc-* del shell de análisis. ── */
+function discSweepOK() { try { return localStorage.getItem('sweep_disc_ok') === '1'; } catch (_) { return false; } }
+function mostrarDiscSweep() {
+  const host = $('sw-overlay') || document.body;
+  if (host.querySelector('#sw-disc')) return;
+  const es = S.lang === 'es';
+  const T = es ? {
+    p1: 'DecFreedom ofrece herramientas de análisis, indicadores y estrategias solo con fines informativos y educativos. Nada de esto es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado, beneficio ni rendimiento. Operar conlleva un riesgo alto y puedes perder parte o todo tu capital.',
+    p2: 'Cada análisis, interpretación y decisión es TUYA, y solo tú eres responsable de ella. El analista y los indicadores solo acompañan tu propio análisis: nunca te dicen qué comprar o vender ni garantizan beneficio alguno.',
+    p3: 'En la máxima medida que permita la ley, DecFreedom, sus dueños y afiliados no se hacen responsables de ninguna pérdida o daño derivado del uso de la plataforma. Al continuar aceptas este aviso y los Términos y Condiciones.',
+    chk: 'He leído y acepto este aviso y los Términos y Condiciones. Entiendo que estas herramientas no garantizan ningún resultado y que las uso bajo mi entera responsabilidad.',
+    ok: 'Aceptar'
+  } : {
+    p1: 'DecFreedom provides analytical tools, indicators and strategies for informational and educational purposes only. Nothing here is financial, investment, legal or tax advice, and we do not guarantee any result, profit or performance. Trading carries substantial risk and you may lose part or all of your capital.',
+    p2: 'Every analysis, interpretation and decision is YOURS, and you alone are responsible for it. The analyst and the indicators only support your own analysis: they never tell you what to buy or sell and guarantee no profit whatsoever.',
+    p3: 'To the maximum extent permitted by law, DecFreedom, its owners and affiliates accept no liability for any loss or damage arising from the use of the platform. By continuing you accept this notice and the Terms and Conditions.',
+    chk: 'I have read and I accept this notice and the Terms and Conditions. I understand these tools do not guarantee any result and that I use them entirely at my own risk.',
+    ok: 'Accept'
+  };
+  const m = document.createElement('div'); m.className = 'sw-discov'; m.id = 'sw-disc';
+  m.innerHTML = `
+    <div class="sw-disc-card">
+      <img class="sw-disc-fl" src="${DISC_IMG}" alt="" onerror="this.style.display='none'">
+      <div class="sw-disc-h">${es ? 'Aviso importante' : 'Important notice'}</div>
+      <p>${T.p1}</p>
+      <p>${T.p2}</p>
+      <p>${T.p3}</p>
+      <label class="sw-disc-chk"><input type="checkbox" id="sw-disc-agree"><span>${T.chk}</span></label>
+      <button class="sw-disc-ok" id="sw-disc-ok" disabled>${T.ok}</button>
+    </div>`;
+  host.appendChild(m);
+  requestAnimationFrame(() => m.classList.add('on'));
+  m.onclick = (e) => { if (e.target === m) { e.preventDefault(); e.stopPropagation(); } };   // tocar fuera NO cierra (bloqueante)
+  const chk = m.querySelector('#sw-disc-agree'), ok = m.querySelector('#sw-disc-ok');
+  chk.addEventListener('change', () => { if (chk.checked) { ok.removeAttribute('disabled'); ok.style.opacity = ''; ok.style.cursor = ''; } else { ok.setAttribute('disabled', ''); ok.style.opacity = '.45'; ok.style.cursor = 'not-allowed'; } });
+  ok.onclick = () => { if (!chk.checked) return; try { localStorage.setItem('sweep_disc_ok', '1'); } catch (_) {} m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
 }
 
 function cerrar() {

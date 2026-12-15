@@ -15,6 +15,24 @@ import { estilos as estilosMC } from '../multichart/estilos.js?v=19';
 let LC = (typeof window !== 'undefined' && window.LightweightCharts) || null;
 const baseId = (k) => String(k).split('#')[0];
 const instN = (k) => { const m = String(k).split('#')[1]; return m ? +m : 1; };
+const osc0 = (pane) => (pane.oscKs && pane.oscKs[0]) || null;   // primer (o único) oscilador, para el camino de canvas
+/* Notificación bonita de la capa (p. ej. "no hay espacio para otro panel"). Bilingüe según pane._lang(). */
+function notiCapa(pane, msgEn, msgEs) {
+  const host = pane && pane.body; if (!host) return;
+  const es = !!(pane._lang && pane._lang() === 'es');
+  if (!document.getElementById('capa-noti-css')) {
+    const st = document.createElement('style'); st.id = 'capa-noti-css';
+    st.textContent = '.capa-noti{position:absolute;left:50%;top:14px;transform:translateX(-50%) translateY(-8px);z-index:60;display:flex;align-items:center;gap:9px;max-width:min(92%,430px);padding:11px 14px;border-radius:12px;background:linear-gradient(180deg,rgba(20,24,30,.98),rgba(12,15,20,.98));border:1px solid rgba(232,184,75,.5);box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(247,219,141,.14);color:#e7edf3;font:600 12.5px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;opacity:0;transition:opacity .22s ease,transform .22s ease;pointer-events:none}.capa-noti.in{opacity:1;transform:translateX(-50%) translateY(0)}.capa-noti svg{width:18px;height:18px;flex:none;color:#E8B84B}';
+    document.head.appendChild(st);
+  }
+  try { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; } catch (_) {}
+  const old = host.querySelector(':scope > .capa-noti'); if (old) old.remove();
+  const n = document.createElement('div'); n.className = 'capa-noti';
+  n.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>' + (es ? msgEs : msgEn) + '</span>';
+  host.appendChild(n);
+  requestAnimationFrame(() => n.classList.add('in'));
+  setTimeout(() => { n.classList.remove('in'); setTimeout(() => { try { n.remove(); } catch (_) {} }, 260); }, 3400);
+}
 const CATS_IND = [['all', 'Todos'], ['Trend', 'Medias / Tendencia'], ['Volume', 'Volumen'], ['Volatility', 'Volatilidad'], ['Momentum', 'Osciladores']];
 const IC = { x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -64,12 +82,8 @@ function recalc(pane) {
     (r.nubes || []).forEach((nb) => ind.nubes.push(nb));
   });
   pane.ind = ind;
-  // Oscilador: PANEL NATIVO de la libreria (como TradingView), nunca una banda encima.
-  if (v.length && pane.oscK) {
-    const def = buscarInd(baseId(pane.oscK));
-    if (def && def.tipo === 'osc') { const c = cfgDe(pane, pane.oscK); sincronizarOsc(pane, def, c, calcular(def, v, c)); }
-    else desmontarOsc(pane);
-  } else desmontarOsc(pane);
+  // Osciladores: hasta _maxOsc, cada uno en su PANEL NATIVO (como TradingView), apilados, nunca superpuestos.
+  reconciliarOsc(pane);
   sincronizarFT(pane);
   actualizarLeyenda(pane);
 }
@@ -82,26 +96,26 @@ function sincronizarFT(pane) {
 
 function serieOsc(pane, arr, shift) { shift = shift || 0; const v = pane.velas, o = []; for (let i = 0; i < arr.length; i++) { if (arr[i] == null) continue; const j = i + shift; const t = v[j] && v[j].time; if (t == null) continue; o.push({ time: t, value: arr[i] }); } return o; }
 
-function crearOsc(pane, def, c, r) {
-  const chart = pane.chart, S2 = {};
-  if (r.hist) S2.hist = chart.addSeries(LC.HistogramSeries, { priceLineVisible: false, lastValueVisible: r.serie == null, base: 0 }, 1);
-  if (r.serie3 != null) S2.s3 = chart.addSeries(LC.LineSeries, { color: r.col3 || '#49b6ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, 1);
-  if (r.serie2 != null) S2.s2 = chart.addSeries(LC.LineSeries, { color: r.col2 || '#ff8fbf', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, 1);
-  if (r.serie != null) S2.main = chart.addSeries(LC.LineSeries, { color: c.col, lineWidth: c.gr || 2, priceLineVisible: false, lastValueVisible: true }, 1);
+/* Cada oscilador vive en su PROPIO panel nativo (slot.paneIdx: 1, 2...), apilado como en TradingView,
+   nunca superpuesto. Hasta pane._maxOsc osciladores a la vez. */
+function crearOscSlot(pane, slot, def, c, r) {
+  const chart = pane.chart, S2 = {}, pi = slot.paneIdx, nOsc = (pane._slots || []).length || 1;
+  if (r.hist) S2.hist = chart.addSeries(LC.HistogramSeries, { priceLineVisible: false, lastValueVisible: r.serie == null, base: 0 }, pi);
+  if (r.serie3 != null) S2.s3 = chart.addSeries(LC.LineSeries, { color: r.col3 || '#49b6ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, pi);
+  if (r.serie2 != null) S2.s2 = chart.addSeries(LC.LineSeries, { color: r.col2 || '#ff8fbf', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, pi);
+  if (r.serie != null) S2.main = chart.addSeries(LC.LineSeries, { color: c.col, lineWidth: c.gr || 2, priceLineVisible: false, lastValueVisible: true }, pi);
   const ref = S2.main || S2.hist;   // los indicadores de solo histograma (AO) cuelgan de la serie del histograma
   if (def.rango && ref) { try { ref.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: def.rango[0], maxValue: def.rango[1] } }) }); } catch (_) {} }
-  pane.oscSeries = S2; pane.oscRefs = [];
-  if (ref) (def.ref || []).forEach((rv) => { try { pane.oscRefs.push(ref.createPriceLine({ price: rv, color: 'rgba(255,255,255,.22)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true })); } catch (_) {} });
-  try { const ps = chart.panes(); if (ps[1]) ps[1].setHeight(Math.max(90, Math.round((pane.body.clientHeight || 300) * 0.28))); } catch (_) {}
+  slot.S2 = S2; slot.refs = [];
+  if (ref) (def.ref || []).forEach((rv) => { try { slot.refs.push(ref.createPriceLine({ price: rv, color: 'rgba(255,255,255,.22)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true })); } catch (_) {} });
+  try { const ps = chart.panes(); if (ps[pi]) ps[pi].setHeight(Math.max(78, Math.round((pane.body.clientHeight || 300) * (nOsc > 1 ? 0.2 : 0.28)))); } catch (_) {}
 }
 
-function sincronizarOsc(pane, def, c, r) {
-  // La FORMA del oscilador (cuantas series/histograma) puede cambiar con las
-  // opciones propias (media de senal, ±DI de ADX, modo de AO, Aroon oscilador):
-  // si cambia, se remonta el panel para crear o quitar las series que toquen.
-  const forma = def.id + ':' + (r.serie != null ? '1' : '0') + (r.serie2 != null ? '2' : '0') + (r.serie3 != null ? '3' : '0') + (r.hist ? 'h' : '0');
-  if (pane._oscMounted !== forma) { desmontarOsc(pane); crearOsc(pane, def, c, r); pane._oscMounted = forma; }
-  const S2 = pane.oscSeries; if (!S2) return;
+function sincronizarOscSlot(pane, slot, def, c, r) {
+  // La FORMA (cuantas series/histograma) o el panel pueden cambiar; si cambia, se remonta este slot.
+  const forma = def.id + ':' + (r.serie != null ? '1' : '0') + (r.serie2 != null ? '2' : '0') + (r.serie3 != null ? '3' : '0') + (r.hist ? 'h' : '0') + '@' + slot.paneIdx;
+  if (slot.mounted !== forma) { desmontarOscSlot(pane, slot); crearOscSlot(pane, slot, def, c, r); slot.mounted = forma; }
+  const S2 = slot.S2; if (!S2) return;
   const op = (c.op != null ? c.op : 100) / 100, lsN = c.ls === 'dotted' ? 1 : c.ls === 'dashed' ? 2 : 0;
   if (S2.hist && r.hist) {
     const v = pane.velas, h = []; let prev = null;
@@ -113,16 +127,27 @@ function sincronizarOsc(pane, def, c, r) {
   if (S2.s3 && r.serie3) { try { S2.s3.applyOptions({ color: hexA(r.col3 || '#49b6ff', op), lineWidth: c.gr || 2, lineStyle: lsN }); S2.s3.setData(serieOsc(pane, wrp(r.serie3, 2), dsp)); } catch (_) {} }
   if (S2.s2 && r.serie2) { try { S2.s2.applyOptions({ color: hexA(r.col2 || '#ff8fbf', op), lineWidth: c.gr || 2, lineStyle: lsN }); S2.s2.setData(serieOsc(pane, wrp(r.serie2, 1), dsp)); } catch (_) {} }
   if (S2.main && r.serie) { try { S2.main.applyOptions({ color: hexA(c.col, op), lineWidth: c.gr || 2, lineStyle: lsN, priceLineVisible: !!c.tag }); S2.main.setData(serieOsc(pane, wrp(r.serie, 0), dsp)); } catch (_) {} }
-  // guardo las series YA transformadas (con warp) para el hit-test y el arrastre de la Transformacion Libre
-  pane._oscData = { serie: r.serie ? wrp(r.serie, 0) : null, serie2: r.serie2 ? wrp(r.serie2, 1) : null, serie3: r.serie3 ? wrp(r.serie3, 2) : null };
   let last = null; const src = r.serie || r.hist; if (src) for (let i = src.length - 1; i >= 0; i--) { if (src[i] != null) { last = src[i]; break; } }
-  pane._oscLast = last;
+  slot.last = last;
 }
 
-function desmontarOsc(pane) {
-  if (pane.oscSeries) { Object.keys(pane.oscSeries).forEach((k) => { try { pane.chart.removeSeries(pane.oscSeries[k]); } catch (_) {} }); pane.oscSeries = null; }
-  pane.oscRefs = []; pane._oscMounted = null; pane._oscLast = null; pane._oscData = null;
-  if (pane.oscLeg) { pane.oscLeg.style.display = 'none'; pane.oscLeg._nom = null; }
+function desmontarOscSlot(pane, slot) {
+  if (slot.S2) { Object.keys(slot.S2).forEach((k) => { try { pane.chart.removeSeries(slot.S2[k]); } catch (_) {} }); slot.S2 = null; }
+  slot.refs = []; slot.mounted = null; slot.last = null;
+}
+function limpiarPanesExtra(pane) { try { const want = 1 + ((pane._slots && pane._slots.length) || 0), ps = pane.chart.panes(); for (let i = ps.length - 1; i >= want; i--) { try { pane.chart.removePane(i); } catch (_) {} } } catch (_) {} }
+function desmontarTodosOsc(pane) { (pane._slots || []).forEach((s) => desmontarOscSlot(pane, s)); pane._slots = []; pane._oscSetKey = null; limpiarPanesExtra(pane); if (pane._oscLegs) { pane._oscLegs.forEach((e) => { try { e.remove(); } catch (_) {} }); pane._oscLegs = []; } }
+function reconciliarOsc(pane) {   // crea/quita paneles de oscilador según pane.oscKs (hasta _maxOsc), cada uno en su panel
+  const v = pane.velas;
+  const oscKs = (pane.oscKs || []).filter((k) => { const d = buscarInd(baseId(k)); return d && d.tipo === 'osc'; });
+  if (!v.length || !oscKs.length) { desmontarTodosOsc(pane); return; }
+  const setKey = oscKs.join('|');
+  if (pane._oscSetKey !== setKey) {   // el conjunto cambió: desmonta todo y recrea en orden (paneles 1, 2...)
+    (pane._slots || []).forEach((s) => desmontarOscSlot(pane, s));
+    pane._slots = oscKs.map((key, idx) => ({ key, paneIdx: idx + 1 }));
+    pane._oscSetKey = setKey; limpiarPanesExtra(pane);
+  }
+  pane._slots.forEach((slot) => { const def = buscarInd(baseId(slot.key)); if (!def) return; const c = cfgDe(pane, slot.key); sincronizarOscSlot(pane, slot, def, c, calcular(def, v, c)); });
 }
 
 function dibujarInds(pane) {
@@ -277,21 +302,26 @@ function fmtOsc(v) { const a = Math.abs(v); return a >= 1000 ? v.toFixed(0) : a 
 
 function actualizarOscLeg(pane) {
   if (!pane.body) return;
-  let el = pane.oscLeg;
-  if (!pane.oscK || !pane._oscMounted) { if (el) el.style.display = 'none'; return; }
-  let h0 = null; try { h0 = pane.chart.panes()[0].getHeight(); } catch (_) {}
-  if (h0 == null) { if (el) el.style.display = 'none'; return; }
-  const def = buscarInd(pane.oscK); if (!def) { if (el) el.style.display = 'none'; return; }
-  const c = cfgDe(pane, pane.oscK), nom = nomInd(def, c);
-  if (!el) { el = document.createElement('div'); el.className = 'mc-chip mc-oscleg'; pane.body.appendChild(el); pane.oscLeg = el; }
-  if (el._nom !== nom) {
-    el._nom = nom; el.style.color = c.col;
-    el.innerHTML = `<i style="background:${c.col}"></i><span class="mc-oscnm">${nom}</span><span class="mc-oscval"></span><button class="mc-chipx" title="Quitar indicador">${IC.x}</button>`;
-    const bx = el.querySelector('.mc-chipx'); if (bx) bx.onclick = (e) => { e.stopPropagation(); quitarInd(pane, pane.oscK); };
-    el.onclick = (e) => { if (e.target.closest('.mc-chipx')) return; abrirBarraDe(pane, pane.oscK); };
-  }
-  const vspan = el.querySelector('.mc-oscval'); if (vspan) vspan.textContent = (pane._oscLast != null ? '  ' + fmtOsc(pane._oscLast) : '');
-  el.style.left = '8px'; el.style.top = (h0 + 6) + 'px'; el.style.display = '';
+  const slots = pane._slots || []; pane._oscLegs = pane._oscLegs || [];
+  for (let i = slots.length; i < pane._oscLegs.length; i++) { const e = pane._oscLegs[i]; if (e) e.style.display = 'none'; }   // oculta sobrantes
+  if (!slots.length) return;
+  let ps; try { ps = pane.chart.panes(); } catch (_) { return; }
+  let topAcc = 0; try { topAcc = ps[0] ? ps[0].getHeight() : 0; } catch (_) { return; }
+  slots.forEach((slot, i) => {
+    const def = buscarInd(baseId(slot.key)); if (!def) return;
+    const c = cfgDe(pane, slot.key), nom = nomInd(def, c);
+    let el = pane._oscLegs[i];
+    if (!el) { el = document.createElement('div'); el.className = 'mc-chip mc-oscleg'; pane.body.appendChild(el); pane._oscLegs[i] = el; }
+    if (el._key !== slot.key || el._nom !== nom) {
+      el._key = slot.key; el._nom = nom; el.style.color = c.col;
+      el.innerHTML = `<i style="background:${c.col}"></i><span class="mc-oscnm">${nom}</span><span class="mc-oscval"></span><button class="mc-chipx" title="Quitar indicador">${IC.x}</button>`;
+      const bx = el.querySelector('.mc-chipx'); if (bx) bx.onclick = (e) => { e.stopPropagation(); quitarInd(pane, slot.key); };
+      el.onclick = (e) => { if (e.target.closest('.mc-chipx')) return; abrirBarraDe(pane, slot.key); };
+    }
+    const vspan = el.querySelector('.mc-oscval'); if (vspan) vspan.textContent = (slot.last != null ? '  ' + fmtOsc(slot.last) : '');
+    el.style.left = '8px'; el.style.top = (topAcc + 6) + 'px'; el.style.display = '';
+    try { topAcc += (ps[slot.paneIdx] ? ps[slot.paneIdx].getHeight() : 0); } catch (_) {}
+  });
 }
 
 function cfgDe(pane, x) { const key = (typeof x === 'string') ? x : x.id; const def = defDe(pane, key); if (!pane.cfg) pane.cfg = {}; if (!pane.cfg[key] && def) pane.cfg[key] = cfgInicial(def); return pane.cfg[key]; }
@@ -300,7 +330,7 @@ function defDe(pane, key) { return (pane.drawDefs && pane.drawDefs[baseId(key)])
 
 function menuInd(pane) {
   cerrarMenu();
-  const activo = (d) => d.tipo === 'ovl' ? [...pane.ovl].some((k) => baseId(k) === d.id) : (pane.oscK && baseId(pane.oscK) === d.id);
+  const activo = (d) => d.tipo === 'ovl' ? [...pane.ovl].some((k) => baseId(k) === d.id) : (pane.oscKs || []).some((k) => baseId(k) === d.id);
   const rows = INDICADORES.map((d) => { const c = (pane.cfg && pane.cfg[d.id]) || d.estilo; return `<button class="mc-irow${activo(d) ? ' on' : ''}" data-id="${d.id}" data-tipo="${d.tipo}" data-grp="${d.grupo}"><i class="dot" style="background:${c.col}"></i><span class="nm">${d.nom}</span><span class="tag">${d.tipo === 'ovl' ? 'Precio' : 'Panel'}</span><span class="ck">✓</span></button>`; }).join('');
   const sidebar = CATS_IND.map(([k, lbl], i) => `<button class="mc-cat${i === 0 ? ' on' : ''}" data-cat="${k}">${lbl}</button>`).join('');
   const m = modal('Indicadores', `<div class="mc-isearch-wrap"><input class="mc-isearch" placeholder="Buscar indicador..."><span class="mc-icount"></span></div><div class="mc-ind-wrap"><div class="mc-ind-cats">${sidebar}</div><div class="bxc mc-ibody">${rows}</div></div>`);
@@ -317,7 +347,17 @@ function menuInd(pane) {
     const id = row.dataset.id, def = buscarInd(id); if (!def) return;
     let encendido;
     if (def.tipo === 'ovl') { const has = [...pane.ovl].some((k) => baseId(k) === id); if (has) { [...pane.ovl].forEach((k) => { if (baseId(k) === id) { pane.ovl.delete(k); if (pane.cfg) delete pane.cfg[k]; } }); encendido = false; } else { pane.ovl.add(id); encendido = true; } row.classList.toggle('on', encendido); }
-    else { encendido = baseId(pane.oscK || '') !== id || !pane.oscK; pane.oscK = encendido ? id : null; body.querySelectorAll('.mc-irow[data-tipo="osc"]').forEach((x) => x.classList.toggle('on', pane.oscK && x.dataset.id === baseId(pane.oscK))); }
+    else {   // oscilador: hasta _maxOsc en paneles separados; un tercero avisa (bonito) que no hay espacio.
+      pane.oscKs = pane.oscKs || []; const yaEsta = pane.oscKs.some((k) => baseId(k) === id);
+      if (yaEsta) { pane.oscKs = pane.oscKs.filter((k) => baseId(k) !== id); encendido = false; }
+      else {
+        const max = pane._maxOsc || 1;
+        if (max <= 1) { pane.oscKs = [id]; encendido = true; }   // un solo panel: reemplaza el oscilador (comportamiento de siempre)
+        else if (pane.oscKs.length >= max) { encendido = false; notiCapa(pane, 'No room for another panel. You can keep up to ' + max + ' oscillators on screen at once (for example MACD and CCI). Remove one to add a different one.', 'No hay espacio para otro panel. Puedes tener hasta ' + max + ' osciladores a la vez en pantalla (por ejemplo MACD y CCI). Quita uno para poner otro.'); }
+        else { pane.oscKs = pane.oscKs.concat(id); encendido = true; }
+      }
+      body.querySelectorAll('.mc-irow[data-tipo="osc"]').forEach((x) => x.classList.toggle('on', (pane.oscKs || []).some((k) => baseId(k) === x.dataset.id)));
+    }
     recalc(pane); marcarBtnInd(pane);
     if (encendido) { m.remove(); setTimeout(() => abrirBarraDe(pane, id), 30); }
   });
@@ -335,7 +375,7 @@ function nombreInst(def, c, key) { return nomInd(def, c) + (instN(key) > 1 ? ' (
 function indsActivos(pane) {
   const items = [];
   pane.ovl.forEach((key) => { const def = defDe(pane, key); if (def) items.push({ key, def }); });
-  if (pane.oscK) { const def = buscarInd(baseId(pane.oscK)); if (def) items.push({ key: pane.oscK, def }); }
+  (pane.oscKs || []).forEach((key) => { const def = buscarInd(baseId(key)); if (def) items.push({ key, def }); });
   return items;
 }
 
@@ -400,13 +440,13 @@ function duplicarInd(pane, id) {
 
 function quitarInd(pane, id) {
   pane.ovl.delete(id);
-  if (pane.oscK === id || baseId(pane.oscK || '') === baseId(id)) pane.oscK = null;
+  if (pane.oscKs && pane.oscKs.length) pane.oscKs = pane.oscKs.filter((k) => k !== id && baseId(k) !== baseId(id));
   if (pane.cfg) delete pane.cfg[id];
   if (pane.drawDefs) delete pane.drawDefs[id];     // limpia el def sintetico del dibujado
   recalc(pane); marcarBtnInd(pane);
 }
 
-function indActivo(pane) { return pane.ovl.size > 0 || !!pane.oscK; }
+function indActivo(pane) { return pane.ovl.size > 0 || !!(pane.oscKs && pane.oscKs.length); }
 
 function decimales(p) { p = Math.abs(+p || 0); if (p >= 1000) return 0; if (p >= 1) return 2; if (p >= 0.01) return 4; if (p >= 0.0001) return 6; return 8; }
 
@@ -430,7 +470,7 @@ function _tick(ts) {
     }
     const hasOvl = p.ind && (p.ind.ovl.length || p.ind.nubes.length);
     if (hasOvl || p._drewOvl) { try { dibujarInds(p); } catch (_) {} p._drewOvl = !!hasOvl; }
-    if (p.oscK) { try { actualizarOscLeg(p); } catch (_) {} }
+    if (p._slots && p._slots.length) { try { actualizarOscLeg(p); } catch (_) {} }
   });
 }
 function _arrancarRAF() { if (!_raf) { _last = 0; _raf = requestAnimationFrame(_tick); } }
@@ -455,11 +495,11 @@ export function montarCapaInd(host) {
   if (!fx) { fx = document.createElement('canvas'); fx.className = 'capa-indfx'; Object.assign(fx.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '3' }); body.appendChild(fx); }
   const pane = host._capaPane = {
     chart: host.chart, serie: host.serie, fx, body, el: host.el,
-    velas: [], ovl: new Set(), oscK: null, cfg: {}, ind: { ovl: [], nubes: [] },
-    oscSeries: null, oscRefs: [], _oscMounted: null, _vivo: true
+    velas: [], ovl: new Set(), oscKs: [], cfg: {}, ind: { ovl: [], nubes: [] },
+    _slots: [], _oscLegs: [], _oscSetKey: null, _maxOsc: host.maxOsc || 1, _lang: host.lang || (() => 'en'), _vivo: true
   };
-  // Restaura indicadores activos tras reconstruir el chart (cambio de tf/moneda).
-  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscK = host.estado.oscK || null; pane.cfg = host.estado.cfg || {}; } catch (_) {} }
+  // Restaura indicadores activos tras reconstruir el chart (cambio de tf/moneda). Compatible con estado viejo (oscK).
+  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, pane._maxOsc) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
   const btn = _hallarBtn(host.el);
   if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalc(pane); menuInd(pane); };
@@ -471,8 +511,8 @@ export function montarCapaInd(host) {
     // Lista de indicadores ACTIVOS con su tipo y parámetros resueltos, para que un analista pueda razonar
     // sobre el conjunto (media de N, MACD, CCI...). Aditivo: no cambia nada del comportamiento existente.
     activos: () => { try { return indsActivos(pane).map(({ key, def }) => { const c = cfgDe(pane, key); const par = {}; (def.params || []).forEach((p) => { par[p.k] = (c && c[p.k] != null) ? c[p.k] : p.def; }); const len = (def.params && def.params[0]) ? par[def.params[0].k] : null; return { id: def.id, nom: def.nom, tipo: def.tipo, grupo: def.grupo, params: par, len }; }); } catch (_) { return []; } },
-    estado: () => ({ ovl: [...pane.ovl], oscK: pane.oscK, cfg: pane.cfg }),
-    destruir: () => { pane._vivo = false; _panels.delete(pane); try { desmontarOsc(pane); } catch (_) {} cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
+    estado: () => ({ ovl: [...pane.ovl], oscKs: [...(pane.oscKs || [])], oscK: osc0(pane), cfg: pane.cfg }),
+    destruir: () => { pane._vivo = false; _panels.delete(pane); try { desmontarTodosOsc(pane); } catch (_) {} cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
   };
   if (host.estado) { refrescar(); try { recalc(pane); } catch (_) {} }
   host._capa = api;
@@ -497,9 +537,10 @@ function recalcCanvas(pane) {
     (r.nubes || []).forEach((nb) => ind.nubes.push(nb));
   });
   pane.ind = ind;
-  if (v.length && pane.oscK) { const def = buscarInd(baseId(pane.oscK)); if (def && def.tipo === 'osc') { const c = cfgDe(pane, pane.oscK); pane.oscR = calcular(def, v, c); pane.oscDef = def; pane.oscCfg = c; } else { pane.oscR = null; } }
+  const ok0 = osc0(pane);   // el gráfico de canvas muestra UN oscilador (el primero); su límite es 1
+  if (v.length && ok0) { const def = buscarInd(baseId(ok0)); if (def && def.tipo === 'osc') { const c = cfgDe(pane, ok0); pane.oscR = calcular(def, v, c); pane.oscDef = def; pane.oscCfg = c; } else { pane.oscR = null; } }
   else pane.oscR = null;
-  const _act = !!pane.oscK;
+  const _act = !!ok0;
   if (_act !== pane._lastOscAct) { pane._lastOscAct = _act; if (pane.redibujar) try { pane.redibujar(); } catch (_) {} }
   try { actualizarLeyenda(pane); } catch (_) {}
   try { marcarBtnInd(pane); } catch (_) {}
@@ -570,7 +611,7 @@ function oscUICanvas(pane) {
   x.innerHTML = IC.x;
   wrap.appendChild(grip); wrap.appendChild(x); pane.body.appendChild(wrap);
   pane.oscUI = { wrap, grip, x };
-  x.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (pane.oscK) try { quitarInd(pane, pane.oscK); } catch (_) {} });
+  x.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); const k = osc0(pane); if (k) try { quitarInd(pane, k); } catch (_) {} });
   grip.addEventListener('mousedown', (e) => {
     e.preventDefault(); e.stopPropagation(); grip.classList.add('drag');
     const H = pane.body.clientHeight || 1, y0 = e.clientY, f0 = pane._oscFrac || 0.26;
@@ -601,10 +642,10 @@ export function montarCapaCanvas(host) {
   if (!fx) { fx = document.createElement('canvas'); fx.className = 'capa-indfx'; Object.assign(fx.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '3' }); body.appendChild(fx); }
   const pane = host._capaPane = {
     fx, body, el: host.el, getGeo: host.getGeo, redibujar: host.redibujar, _canvas: true,
-    velas: [], ovl: new Set(), oscK: null, cfg: {}, ind: { ovl: [], nubes: [] },
-    oscR: null, oscDef: null, oscCfg: null, _lastOscAct: false, _vivo: true, _oscFrac: 0.26
+    velas: [], ovl: new Set(), oscKs: [], cfg: {}, ind: { ovl: [], nubes: [] },
+    oscR: null, oscDef: null, oscCfg: null, _lastOscAct: false, _maxOsc: 1, _lang: host.lang || (() => 'en'), _vivo: true, _oscFrac: 0.26
   };
-  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscK = host.estado.oscK || null; pane.cfg = host.estado.cfg || {}; } catch (_) {} }
+  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, 1) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
   const btn = _hallarBtn(host.el);
   if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalcCanvas(pane); menuInd(pane); };
@@ -614,9 +655,9 @@ export function montarCapaCanvas(host) {
     recalc: () => { refrescar(); try { recalcCanvas(pane); } catch (_) {} },
     abrirMenu: () => { refrescar(); try { recalcCanvas(pane); } catch (_) {} menuInd(pane); },
     hayActivos: () => { try { return indActivo(pane); } catch (_) { return false; } },
-    oscActivo: () => !!pane.oscK,
+    oscActivo: () => !!osc0(pane),
     oscFrac: () => pane._oscFrac || 0.26,
-    estado: () => ({ ovl: [...pane.ovl], oscK: pane.oscK, cfg: pane.cfg }),
+    estado: () => ({ ovl: [...pane.ovl], oscKs: [...(pane.oscKs || [])], oscK: osc0(pane), cfg: pane.cfg }),
     destruir: () => { pane._vivo = false; _panels.delete(pane); cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { if (pane.oscUI) pane.oscUI.wrap.remove(); } catch (_) {} try { fx.remove(); } catch (_) {} }
   };
   host._capa = api;
