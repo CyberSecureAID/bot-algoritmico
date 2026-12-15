@@ -18,7 +18,7 @@ import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=5';
+import * as EST from './estrategia.js?v=6';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -354,7 +354,9 @@ async function montarChart() {
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   // Umbral de la tendencia como DOS series nativas (alcista / bajista), igual que los dos plot del Pine: participan
   // en el autoescalado, así el gráfico se abre para mostrar la línea como en TradingView.
-  const stOpts = { color: '#fbff00', lineWidth: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
+  // Sin línea propia (lineVisible:false): la pinta la estrategia tramo a tramo, porque LC une un tramo con el siguiente
+  // aunque haya huecos. Las series quedan solo para el autoescalado (que el umbral entre en pantalla) y la etiqueta de la escala.
+  const stOpts = { color: '#fbff00', lineWidth: 2, lineVisible: false, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
   try { S._stUp = chart.addSeries(LC.LineSeries, stOpts); S._stDn = chart.addSeries(LC.LineSeries, stOpts); } catch (_) { S._stUp = S._stDn = null; }
   // Umbral de REACCIÓN (segundo umbral): rojo encima del precio en ciclo bajista, verde debajo en ciclo alcista.
   try { S._rxR = chart.addSeries(LC.LineSeries, Object.assign({}, stOpts, { color: '#ff0000' })); S._rxG = chart.addSeries(LC.LineSeries, Object.assign({}, stOpts, { color: '#00e676' })); } catch (_) { S._rxR = S._rxG = null; }
@@ -392,7 +394,7 @@ function lineaRX(rD, gD) { try { if (S._rxR) S._rxR.setData(rD || []); if (S._rx
 const LS_LC = { solid: 0, dotted: 1, dashed: 2 };
 function aplicarEstiloST() {
   const st = S.bot.st, oc = !!S.bot.oculto, lbl = st.lblScale !== false;
-  const op = (o) => ({ visible: !oc && !!o.on, color: o.col, lineWidth: Math.max(1, Math.min(4, Math.round(o.w || 2))), lineStyle: LS_LC[o.ls] || 0, lastValueVisible: lbl });
+  const op = (o) => ({ visible: !oc && !!o.on, color: o.col, lineVisible: false, lastValueVisible: lbl });
   try { if (S._stUp) S._stUp.applyOptions(op(st.bullTrend)); if (S._stDn) S._stDn.applyOptions(op(st.bearTrend)); if (S._rxR) S._rxR.applyOptions(op(st.rxBear || { on: true, col: '#ff0000', w: 2 })); if (S._rxG) S._rxG.applyOptions(op(st.rxBull || { on: true, col: '#00e676', w: 2 })); } catch (_) {}
 }
 function limpiarST() { try { if (S._stUp) S._stUp.setData([]); if (S._stDn) S._stDn.setData([]); if (S._rxR) S._rxR.setData([]); if (S._rxG) S._rxG.setData([]); } catch (_) {} }
@@ -555,8 +557,8 @@ function renderPanel(force) {
   let rows;
   const n = S.velas.length, rx = st && n ? st.rx[n - 1] : null, yl = st && n ? (st.trend === -1 ? st.dn[n - 1] : st.up[n - 1]) : null;
   if (st && rx != null && yl != null) {
-    const bear = st.trend === -1, tgt = bear ? rx - 2 * (yl - rx) : rx + 2 * (rx - yl);
-    rows = [['🎯 ' + (es ? 'Entrada' : 'Entry') + ' ' + (bear ? 'short' : 'long'), fmt(rx), bear ? 'rx bear' : 'rx bull'], ['🛑 Stop', fmt(yl), 'sl'], ['✅ Target 1:2', fmt(tgt), 'tp'], ['🔁 ' + (es ? 'Toques' : 'Touches'), String((st.toques || []).length), ''], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (bear ? 'bear' : 'bull')]];
+    const bear = st.trend === -1, d = Math.abs(yl - rx) * 1.2, stop = bear ? rx + d : rx - d, tgt = bear ? rx - 2 * d : rx + 2 * d;
+    rows = [['🎯 ' + (es ? 'Entrada' : 'Entry') + ' ' + (bear ? 'short' : 'long'), fmt(rx), bear ? 'rx bear' : 'rx bull'], ['🛑 Stop', fmt(stop), 'sl'], ['✅ Target 1:2', fmt(tgt), 'tp'], ['🔁 ' + (es ? 'Toques' : 'Touches'), String((st.toques || []).length), ''], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (bear ? 'bear' : 'bull')]];
   } else rows = [['⚠️ ' + (es ? 'SIN' : 'NO'), es ? 'DATOS' : 'DATA', 'none'], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (st && st.trend === 1 ? 'bull' : 'bear')]];
   const key = JSON.stringify(rows); if (!force && key === _panelKey) return; _panelKey = key;
   el.innerHTML = '<table>' + rows.map((r) => `<tr class="${r[2]}"><td>${r[0]}</td><td class="${r[2].indexOf('tr') === 0 ? (r[2].indexOf('bull') >= 0 ? 'bull' : 'bear') : ''}">${r[1]}</td></tr>`).join('') + '</table>';
@@ -573,7 +575,7 @@ function mostrarEntrada() {
   const gb = geoBar(), vr = (gb && gb.pMax > gb.pMin) ? (gb.pMax - gb.pMin) : Math.abs(rx) * 0.02;
   // riesgo = distancia al umbral amarillo, con PISO del 5% del rango visible (como Sweep): el stop queda por encima/debajo del
   // amarillo y la posición sale de tamaño normal también en 1m-5m, nunca como una lámina
-  const bear = st.trend === -1, tipo = bear ? 'poscorta' : 'poslarga', d = Math.max(Math.abs(yl - rx), vr * 0.05), entry = rx, stop = bear ? rx + d : rx - d, target = bear ? rx - 2 * d : rx + 2 * d;
+  const bear = st.trend === -1, tipo = bear ? 'poscorta' : 'poslarga', d = Math.max(Math.abs(yl - rx) * 1.2, vr * 0.05), entry = rx, stop = bear ? rx + d : rx - d, target = bear ? rx - 2 * d : rx + 2 * d;   // stop un poco MÁS ALLÁ del amarillo, nunca exactamente en él
   const barMs = _barMs(), t0 = v[n - 1].time * 1000, W = 22;
   try { S.chart.timeScale().scrollToPosition(W + 4, true); } catch (_) {}   // deja sitio a la derecha: la operación se monta DELANTE del precio
   quitarAuto(); NIV.dibujos = NIV.dibujos || [];
