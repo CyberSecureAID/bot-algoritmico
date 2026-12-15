@@ -18,7 +18,7 @@ import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=6';
+import * as EST from './estrategia.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -94,6 +94,10 @@ function estilos() {
   .stb-fx,.stb-cross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .stb-fx{z-index:2}.stb-cross{z-index:3}
   .stb-wm{position:absolute;left:56px;bottom:30px;z-index:1;opacity:.72;pointer-events:none}
+  /* "Go to current price": clon del de Multichart (estilos.js .mc-goright); aquí solo su posición dentro de la gráfica */
+  .stb-goright{position:absolute;right:12px;bottom:30px;z-index:7;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;border:1px solid #2b3139;background:rgba(11,15,21,.92);color:#aeb9c6;box-shadow:0 4px 14px rgba(0,0,0,.55);cursor:pointer}
+  .stb-goright:hover{border-color:rgba(232,184,75,.55);color:#E8B84B}
+  .stb-goright svg{width:15px;height:15px}
   .stb-wm img{height:40px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
   .stb-spin{position:absolute;inset:0;display:grid;place-items:center;z-index:5;color:#8b95a1;font:600 14px 'Saira Condensed',sans-serif;background:#05070a}
   /* panel (dashboard) del bot: esquina INFERIOR DERECHA, como la tabla del Pine; apagado por default */
@@ -259,6 +263,7 @@ export async function abrirSTrendBot() {
         <canvas class="stb-cross" id="stb-cross"></canvas>
         <div class="stb-wm"><img src="${LOGO}" alt=""></div>
         <div class="stb-panel" id="stb-panel" hidden></div>
+        <button class="mc-goright stb-goright" id="stb-goright" title="Go to current price"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l7 7-7 7"/><path d="M16 5v14"/></svg></button>
         <div class="stb-spin" id="stb-spin">Loading market data…</div>
       </div>
       <aside class="stb-side" id="stb-side">
@@ -279,6 +284,7 @@ export async function abrirSTrendBot() {
   { const hb = $('stb-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   { const mb = $('stb-showme'); if (mb) mb.onclick = (e) => { e.stopPropagation(); mostrarEntrada(); }; }
   $('stb-exp').onclick = exportar;
+  { const gr = $('stb-goright'); if (gr) gr.onclick = (e) => { e.stopPropagation(); vistaDefecto(); }; }
   window.addEventListener('resize', onResize);
   pintarCoin(); pintarTfs();
   tick1s();
@@ -557,8 +563,8 @@ function renderPanel(force) {
   let rows;
   const n = S.velas.length, rx = st && n ? st.rx[n - 1] : null, yl = st && n ? (st.trend === -1 ? st.dn[n - 1] : st.up[n - 1]) : null;
   if (st && rx != null && yl != null) {
-    const bear = st.trend === -1, d = Math.abs(yl - rx) * 1.2, stop = bear ? rx + d : rx - d, tgt = bear ? rx - 2 * d : rx + 2 * d;
-    rows = [['🎯 ' + (es ? 'Entrada' : 'Entry') + ' ' + (bear ? 'short' : 'long'), fmt(rx), bear ? 'rx bear' : 'rx bull'], ['🛑 Stop', fmt(stop), 'sl'], ['✅ Target 1:2', fmt(tgt), 'tp'], ['🔁 ' + (es ? 'Toques' : 'Touches'), String((st.toques || []).length), ''], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (bear ? 'bear' : 'bull')]];
+    const bear = st.trend === -1, px = S.velas[n - 1].close, dentro = bear ? (px >= rx && px <= yl) : (px <= rx && px >= yl), entry = dentro ? px : rx, ancho = Math.abs(yl - rx), stop = bear ? yl + ancho * 0.2 : yl - ancho * 0.2, rr = Math.abs(stop - entry), tgt = bear ? entry - 2 * rr : entry + 2 * rr;
+    rows = [['🎯 ' + (es ? 'Entrada' : 'Entry') + ' ' + (bear ? 'short' : 'long') + (dentro ? (es ? ' (mercado)' : ' (market)') : ''), fmt(entry), bear ? 'rx bear' : 'rx bull'], ['🛑 Stop', fmt(stop), 'sl'], ['✅ Target 1:2', fmt(tgt), 'tp'], ['🔁 ' + (es ? 'Toques' : 'Touches'), String((st.toques || []).length), ''], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (bear ? 'bear' : 'bull')]];
   } else rows = [['⚠️ ' + (es ? 'SIN' : 'NO'), es ? 'DATOS' : 'DATA', 'none'], ['⚜️ ' + (es ? 'Tendencia' : 'Trend'), trTxt, 'tr ' + (st && st.trend === 1 ? 'bull' : 'bear')]];
   const key = JSON.stringify(rows); if (!force && key === _panelKey) return; _panelKey = key;
   el.innerHTML = '<table>' + rows.map((r) => `<tr class="${r[2]}"><td>${r[0]}</td><td class="${r[2].indexOf('tr') === 0 ? (r[2].indexOf('bull') >= 0 ? 'bull' : 'bear') : ''}">${r[1]}</td></tr>`).join('') + '</table>';
@@ -575,7 +581,10 @@ function mostrarEntrada() {
   const gb = geoBar(), vr = (gb && gb.pMax > gb.pMin) ? (gb.pMax - gb.pMin) : Math.abs(rx) * 0.02;
   // riesgo = distancia al umbral amarillo, con PISO del 5% del rango visible (como Sweep): el stop queda por encima/debajo del
   // amarillo y la posición sale de tamaño normal también en 1m-5m, nunca como una lámina
-  const bear = st.trend === -1, tipo = bear ? 'poscorta' : 'poslarga', d = Math.max(Math.abs(yl - rx) * 1.2, vr * 0.05), entry = rx, stop = bear ? rx + d : rx - d, target = bear ? rx - 2 * d : rx + 2 * d;   // stop un poco MÁS ALLÁ del amarillo, nunca exactamente en él
+  const bear = st.trend === -1, tipo = bear ? 'poscorta' : 'poslarga', px = v[n - 1].close, dentro = bear ? (px >= rx && px <= yl) : (px <= rx && px >= yl);
+  const entry = dentro ? px : rx;   // DENTRO del rango rojo/verde-amarillo: a mercado, aquí; fuera: límite en el umbral de reacción
+  const ancho = Math.abs(yl - rx), stop0 = bear ? yl + ancho * 0.2 : yl - ancho * 0.2;   // stop un poco MÁS ALLÁ del amarillo, nunca exactamente en él
+  const d = Math.max(Math.abs(stop0 - entry), vr * 0.05), stop = bear ? entry + d : entry - d, target = bear ? entry - 2 * d : entry + 2 * d;
   const barMs = _barMs(), t0 = v[n - 1].time * 1000, W = 22;
   try { S.chart.timeScale().scrollToPosition(W + 4, true); } catch (_) {}   // deja sitio a la derecha: la operación se monta DELANTE del precio
   quitarAuto(); NIV.dibujos = NIV.dibujos || [];
@@ -583,9 +592,9 @@ function mostrarEntrada() {
   NIV.dibujos.push({ tipo, pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true });
   try { guardarDib(); } catch (_) {}
   S.showMe = { time: v[n - 1].time, price: entry, long: !bear, delante: 1 }; S._smAnim = null;
-  const pc = (Math.abs(entry - v[n - 1].close) / v[n - 1].close * 100).toFixed(2) + '%';
-  const es = { v: bear ? 'Entrada SHORT montada' : 'Entrada LONG montada', lead: 'Aquí tienes que ubicar tu entrada: ' + f(entry) + ', en el umbral ' + (bear ? 'rojo' : 'verde') + ' de reacción (a ' + pc + ' del precio). Tu stop loss va ' + (bear ? 'por encima' : 'por debajo') + ' del umbral amarillo, en ' + f(stop) + ', y tu take profit a una relación riesgo-beneficio de 1 a 2, en ' + f(target) + '.', steps: ['Es una orden límite: espera a que el precio llegue al umbral de reacción; no persigas la entrada.', 'Si el umbral se mueve antes de que llegue el precio, vuelve a tocar "Señálame la entrada" y la actualizo.', 'Toca la insignia ' + (bear ? 'S' : 'L') + ' de la posición para desplegar la tarjeta con el detalle; el botón de exportar comparte la señal completa.'], risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
-  const en = { v: bear ? 'SHORT entry placed' : 'LONG entry placed', lead: 'This is where your entry goes: ' + f(entry) + ', on the ' + (bear ? 'red' : 'green') + ' reaction threshold (' + pc + ' from price). Your stop loss sits ' + (bear ? 'above' : 'below') + ' the yellow threshold at ' + f(stop) + ', and your take profit at a 1:2 risk-reward, ' + f(target) + '.', steps: ['It is a limit order: wait for price to reach the reaction threshold; do not chase the entry.', 'If the threshold moves before price gets there, tap "Show me the entry" again and I refresh it.', 'Tap the ' + (bear ? 'S' : 'L') + ' badge on the position to expand its card; the export button shares the full signal.'], risk: 'Support only, not financial advice. I guarantee no result.' };
+  const pc = (Math.abs(entry - px) / px * 100).toFixed(2) + '%';
+  const es = { v: bear ? 'Entrada SHORT montada' : 'Entrada LONG montada', lead: (dentro ? 'El precio está dentro del rango: la entrada va a MERCADO, aquí en ' + f(entry) + '. ' : 'Aquí tienes que ubicar tu entrada: ' + f(entry) + ', en el umbral ' + (bear ? 'rojo' : 'verde') + ' de reacción (a ' + pc + ' del precio). ') + 'Tu stop loss va ' + (bear ? 'por encima' : 'por debajo') + ' del umbral amarillo, en ' + f(stop) + ', y tu take profit a una relación riesgo-beneficio de 1 a 2, en ' + f(target) + '.', steps: [dentro ? 'Entrada a mercado: el precio ya está en la zona; no esperes a la línea ' + (bear ? 'roja' : 'verde') + '.' : 'Es una orden límite: espera a que el precio llegue al umbral de reacción; no persigas la entrada.', 'Si el umbral se mueve antes de que llegue el precio, vuelve a tocar "Señálame la entrada" y la actualizo.', 'Toca la insignia ' + (bear ? 'S' : 'L') + ' de la posición para desplegar la tarjeta con el detalle; el botón de exportar comparte la señal completa.'], risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
+  const en = { v: bear ? 'SHORT entry placed' : 'LONG entry placed', lead: (dentro ? 'Price is inside the range: the entry goes at MARKET, here at ' + f(entry) + '. ' : 'This is where your entry goes: ' + f(entry) + ', on the ' + (bear ? 'red' : 'green') + ' reaction threshold (' + pc + ' from price). ') + 'Your stop loss sits ' + (bear ? 'above' : 'below') + ' the yellow threshold at ' + f(stop) + ', and your take profit at a 1:2 risk-reward, ' + f(target) + '.', steps: [dentro ? 'Market entry: price is already in the zone; do not wait for the ' + (bear ? 'red' : 'green') + ' line.' : 'It is a limit order: wait for price to reach the reaction threshold; do not chase the entry.', 'If the threshold moves before price gets there, tap "Show me the entry" again and I refresh it.', 'Tap the ' + (bear ? 'S' : 'L') + ' badge on the position to expand its card; the export button shares the full signal.'], risk: 'Support only, not financial advice. I guarantee no result.' };
   S._anData = { es, en }; S._anV = null; renderAnalista({ typ: true });
 }
 function dibujarFlechaEntrada(g, W, H) {
@@ -808,7 +817,7 @@ function pintarPrecio() {
 
 /* ═══════════════ selector (el compartido) + temporalidades ═══════════════ */
 function pintarCoin() { const cr = S.activo, cic = $('stb-cripto-ic'), cn = $('stb-cripto-nm'); if (cn) cn.textContent = parLabel(cr); if (cic) { cic.dataset.cg = cr.cg || ''; cic.dataset.ico = cr.ico || ''; try { pintarLogoPar(cic); } catch (_) {} } }
-function reiniciarSimbolo() { calcOculto(); aplicarEstiloST(); S.velas = []; S._vistaSet = false; S._cargando = false; S._rxEst = null; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
+function reiniciarSimbolo() { quitarAuto(); calcOculto(); aplicarEstiloST(); S.velas = []; S._vistaSet = false; S._cargando = false; S._rxEst = null; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
 function elegir(par) { if (!par) return; const obj = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '', logo: par.logo }; S.slotCri = obj; S.activo = obj; reiniciarSimbolo(); }
 function pintarTfs() { const el = $('stb-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[3]).n; }
 let _menu = null;

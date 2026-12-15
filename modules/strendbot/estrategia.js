@@ -87,11 +87,13 @@ function evaluar(S) {
   // Umbral de REACCIÓN: la misma estructura del umbral (ATR y trinquete) con un factor menor (mult2), SIEMPRE del
   // lado del ciclo vigente: encima del precio en ciclo bajista (rojo), debajo en ciclo alcista (verde). No cambia el
   // ciclo ni dispara alertas: es la zona donde el analista avisa que se puede entrar a favor de la tendencia.
-  const m2 = Math.max(0.5, +inp.mult2 || 7), rx = new Array(n).fill(null), atrR = atrSerie(v, Math.max(14, len), true); let rxPrev = null;
+  const m2 = Math.max(0.5, +inp.mult2 || 7), rx = new Array(n).fill(null); let rxPrev = null;
   for (let i = 0; i < n; i++) {
-    const a = atrR[i]; if (a == null) continue; const src = srcVal(v[i], inp.src), cPrev = i > 0 ? v[i - 1].close : v[i].close;
+    const a = atr[i]; if (a == null) continue; const src = srcVal(v[i], inp.src);
     if (i > 0 && tr[i] !== tr[i - 1]) rxPrev = null;   // nace con la señal, muere con la contraria
-    let b; if (tr[i] === -1) { b = src + m2 * a; if (rxPrev != null && cPrev < rxPrev) b = Math.min(b, rxPrev); } else { b = src - m2 * a; if (rxPrev != null && cPrev > rxPrev) b = Math.max(b, rxPrev); }
+    let b;
+    if (tr[i] === -1) { b = src + m2 * a; if (rxPrev != null) b = Math.min(b, rxPrev); if (dn[i] != null) b = Math.min(b, dn[i]); }   // solo baja, nunca por encima del amarillo
+    else { b = src - m2 * a; if (rxPrev != null) b = Math.max(b, rxPrev); if (up[i] != null) b = Math.max(b, up[i]); }               // solo sube, nunca por debajo del amarillo
     rx[i] = b; rxPrev = b;
   }
   const buys = [], sells = [], poss = []; let pos = null;
@@ -108,8 +110,9 @@ function evaluar(S) {
     else { if (h >= pos.lo2) pos.act = true; if (h >= pos.lo3) pos.l3 = true; if (l <= pos.tp1) pos.tp1Hit = true; if (l <= pos.tp2) pos.tp2Hit = true; pos.ext = Math.min(pos.ext, l); }
   }
   const emas = (inp.ema || EMA_DEF).map((L) => emaPine(v, Math.max(1, Math.round(+L || 1))));
-  // toques al umbral de reacción dentro del ciclo vigente (oportunidades a favor de la tendencia)
-  const toques = []; if (pos) { for (let i = pos.i + 1; i < n; i++) { if (rx[i] == null) continue; if (pos.side === 'short' ? v[i].high >= rx[i] : v[i].low <= rx[i]) { if (!toques.length || i - toques[toques.length - 1] > 2) toques.push(i); } } }
+  // toques al umbral de reacción en CADA ciclo: entradas al rango (la vela anterior quedó fuera y esta lo toca)
+  poss.forEach((q) => { q.toques = []; const fin = q.to == null ? n : q.to; for (let i = q.i + 2; i < fin; i++) { if (rx[i] == null || rx[i - 1] == null) continue; const toca = q.side === 'short' ? (v[i].high >= rx[i] && v[i - 1].close < rx[i - 1]) : (v[i].low <= rx[i] && v[i - 1].close > rx[i - 1]); if (toca) q.toques.push(i); } });
+  const toques = pos ? pos.toques : [];
   return { up, dn, tr, rx, toques, buys, sells, pos, poss, emas, trend: tr[n - 1], last: v[n - 1] };
 }
 
@@ -144,8 +147,11 @@ function narrar(S, st) {
   const secs = p ? (c.time - v[p.i].time) : 0, dias = secs / 86400, hrs = secs / 3600;
   const hace = (es) => dias >= 1.5 ? (Math.round(dias) + (es ? ' días' : ' days')) : hrs >= 1.5 ? (Math.round(hrs) + (es ? ' horas' : ' hours')) : (Math.round(secs / 60) + ' min');
   const dRx = rx != null ? Math.abs(px - rx) / px * 100 : null, dYl = yl != null ? Math.abs(px - yl) / px * 100 : null;
-  const dentro = rx != null && yl != null && (bear ? (px >= rx && px <= yl) : (px <= rx && px >= yl));   // precio DENTRO del rango de entrada (entre reacción y amarillo)
-  const riesgo = (rx != null && yl != null) ? Math.abs(yl - rx) * 1.2 : null, stop = riesgo != null ? (bear ? rx + riesgo : rx - riesgo) : null, tgt = riesgo != null ? (bear ? rx - 2 * riesgo : rx + 2 * riesgo) : null;
+  const dentro = est === 3, fresca0 = est === 4;
+  // Operación de referencia: DENTRO del rango -> a MERCADO al precio actual; fuera -> límite en el umbral de reacción.
+  // Stop un poco más allá del amarillo (20% del ancho del rango); objetivo SIEMPRE 1:2 desde la entrada.
+  const ancho = (rx != null && yl != null) ? Math.abs(yl - rx) : null;
+  const entry = dentro ? px : rx, stop = ancho != null ? (bear ? yl + ancho * 0.2 : yl - ancho * 0.2) : null, riesgo = (stop != null && entry != null) ? Math.abs(stop - entry) : null, tgt = riesgo != null ? (bear ? entry - 2 * riesgo : entry + 2 * riesgo) : null;
   const en = {}, es = {};
   en.v = bear ? 'BEARISH' : 'BULLISH'; es.v = bear ? 'BAJISTA' : 'ALCISTA';
   const lado = bear ? 'short' : 'long', colRx = bear ? 'red' : 'green', colRxEs = bear ? 'rojo' : 'verde', ALERT = bear ? 'SELL' : 'BUY', CONTRA = bear ? 'BUY' : 'SELL';
@@ -153,17 +159,18 @@ function narrar(S, st) {
   let lead = `${par} ${tfTxt} · price ${f(px)}. Bias ${bear ? 'bearish' : 'bullish'}: price is ${bear ? 'below' : 'above'} the yellow threshold (${f(yl)}, ${pd(dYl)} away)` + (p ? `, set by the ${ALERT} alert of ${hace(false)} ago at ${f(p.entry)}. ` : `; the alert that set it is older than the loaded history. `);
   let leadEs = `${par} ${tfTxt} · precio ${f(px)}. Sesgo ${bear ? 'bajista' : 'alcista'}: el precio está ${bear ? 'por debajo' : 'por encima'} del umbral amarillo (${f(yl)}, a ${pd(dYl)})` + (p ? `, definido por la alerta ${ALERT} de hace ${hace(true)} a ${f(p.entry)}. ` : `; la alerta que lo definió es anterior al historial cargado. `);
   if (rx != null) {
-    if (dentro) { lead += `Price is INSIDE the ${lado} entry range right now (between the ${colRx} threshold ${f(rx)} and the yellow one ${f(yl)}): this is the zone to ${lado} with the stop just ${bear ? 'above' : 'below'} the yellow threshold.`; leadEs += `El precio está DENTRO del rango de entrada en ${lado} ahora mismo (entre el umbral ${colRxEs} ${f(rx)} y el amarillo ${f(yl)}): esta es la zona para entrar en ${lado} con el stop justo ${bear ? 'por encima' : 'por debajo'} del amarillo.`; }
-    else if (est === 2) { lead += `Price is touching the ${colRx} threshold (${f(rx)}) right now: ${lado} zone in favour of the bias.`; leadEs += `El precio está tocando el umbral ${colRxEs} (${f(rx)}) ahora mismo: zona de ${lado} a favor del sesgo.`; }
-    else if (est === 1) { lead += `Price is approaching the ${colRx} threshold (${f(rx)}, ${pd(dRx)} away): get the ${lado} ready, do not chase it before it gets there.`; leadEs += `El precio se acerca al umbral ${colRxEs} (${f(rx)}, a ${pd(dRx)}): prepara el ${lado}, no lo persigas antes de que llegue.`; }
-    else { lead += `Price is ${pd(dRx)} ${bear ? 'below' : 'above'} the ${colRx} threshold (${f(rx)}): no entry now; wait for the pullback into the ${colRx}-to-yellow range.`; leadEs += `El precio está ${pd(dRx)} ${bear ? 'por debajo' : 'por encima'} del umbral ${colRxEs} (${f(rx)}): sin entrada ahora; espera el retroceso al rango ${colRxEs}-amarillo.`; }
+    if (fresca0) { lead += `The ${ALERT} alert has JUST printed: the new bias is forming. For the continuation setup, wait for the market to align: let the ${colRx} threshold build under the yellow one and let price pull back into the ${colRx}-to-yellow range; do not jump in on the first candle.`; leadEs += `La alerta ${ALERT} ACABA de salir: el nuevo sesgo se está formando. Para la entrada de continuación espera a que el mercado se alinee: que el umbral ${colRxEs} se forme bajo el amarillo y que el precio retroceda al rango ${colRxEs}-amarillo; no entres en la primera vela.`; }
+    else if (dentro) { lead += `Price is INSIDE the entry range right now (between the ${colRx} threshold ${f(rx)} and the yellow one ${f(yl)}): the ${lado} goes at MARKET, here at ${f(px)}, not at the ${colRx} line. Stop ${f(stop)} (a bit ${bear ? 'above' : 'below'} the yellow threshold), target ${f(tgt)} at 1:2.`; leadEs += `El precio está DENTRO del rango de entrada ahora mismo (entre el umbral ${colRxEs} ${f(rx)} y el amarillo ${f(yl)}): el ${lado} va a MERCADO, aquí en ${f(px)}, no en la línea ${colRxEs}. Stop ${f(stop)} (un poco ${bear ? 'por encima' : 'por debajo'} del umbral amarillo), objetivo ${f(tgt)} a 1:2.`; }
+    else if (est === 2) { lead += `Price is touching the ${colRx} threshold (${f(rx)}) right now: ${lado} zone in favour of the bias, stop ${f(stop)}, target ${f(tgt)} at 1:2.`; leadEs += `El precio está tocando el umbral ${colRxEs} (${f(rx)}) ahora mismo: zona de ${lado} a favor del sesgo, stop ${f(stop)}, objetivo ${f(tgt)} a 1:2.`; }
+    else if (est === 1) { lead += `Price is approaching the ${colRx} threshold (${f(rx)}, ${pd(dRx)} away): get the ${lado} ready as a limit order there; do not chase it before it gets there.`; leadEs += `El precio se acerca al umbral ${colRxEs} (${f(rx)}, a ${pd(dRx)}): prepara el ${lado} como orden límite ahí; no lo persigas antes de que llegue.`; }
+    else { lead += `Price is ${pd(dRx)} ${bear ? 'below' : 'above'} the ${colRx} threshold (${f(rx)}): no entry now; the next ${lado} is a limit order at ${f(rx)} when price pulls back into the ${colRx}-to-yellow range.`; leadEs += `El precio está ${pd(dRx)} ${bear ? 'por debajo' : 'por encima'} del umbral ${colRxEs} (${f(rx)}): sin entrada ahora; el próximo ${lado} es una orden límite en ${f(rx)} cuando el precio retroceda al rango ${colRxEs}-amarillo.`; }
     lead += ` ${toques} touch${toques === 1 ? '' : 'es'} in this cycle so far (pulsing dots).`; leadEs += ` ${toques} toque${toques === 1 ? '' : 's'} en este ciclo hasta ahora (puntos que titilan).`;
   }
   en.lead = lead; es.lead = leadEs; en.steps = []; es.steps = [];
   // ── 2. La operativa secundaria (la del día a día): rango reacción-amarillo, stop un poco más allá del amarillo, 1:2 ──
-  if (rx != null && yl != null) {
-    en.steps.push(`Secondary setup (as long as no ${CONTRA} alert prints): every time price comes back into the ${colRx}-to-yellow range you can ${lado}. Reference now: entry ${f(rx)}, stop ${f(stop)} (a bit ${bear ? 'above' : 'below'} the yellow threshold), target ${f(tgt)} at 1:2. Tap "Show me the entry" and I place it.`);
-    es.steps.push(`Operativa secundaria (mientras no salga una alerta ${CONTRA}): cada vez que el precio vuelva al rango ${colRxEs}-amarillo puedes entrar en ${lado}. Referencia ahora: entrada ${f(rx)}, stop ${f(stop)} (un poco ${bear ? 'por encima' : 'por debajo'} del umbral amarillo), objetivo ${f(tgt)} a 1:2. Toca "Señálame la entrada" y te la monto.`);
+  if (rx != null && yl != null && !fresca0) {
+    en.steps.push(`Secondary setup (valid until a ${CONTRA} alert prints): every time price is inside the ${colRx}-to-yellow range you can ${lado}; if it is ${bear ? 'below' : 'above'} the range, leave a limit at the ${colRx} line. Reference now: entry ${f(entry)}${dentro ? ' (market)' : ' (limit)'}, stop ${f(stop)}, target ${f(tgt)} at 1:2. Tap "Show me the entry" and I place it.`);
+    es.steps.push(`Operativa secundaria (vale hasta que salga una alerta ${CONTRA}): cada vez que el precio esté dentro del rango ${colRxEs}-amarillo puedes entrar en ${lado}; si está ${bear ? 'por debajo' : 'por encima'} del rango, deja una orden límite en la línea ${colRxEs}. Referencia ahora: entrada ${f(entry)}${dentro ? ' (a mercado)' : ' (límite)'}, stop ${f(stop)}, objetivo ${f(tgt)} a 1:2. Toca "Señálame la entrada" y te la monto.`);
   }
   // ── 3. La operativa base (la alerta): solo se recomienda mientras esté FRESCA; si ya cumplió o envejeció, se dice ──
   if (p) {
@@ -246,7 +253,7 @@ function dibujar(g, W, H, S) {
   }
   if (!ST) return;
   { const i = v.length - 1, r = ST.rx[i], c = v[i]; let est = 0;   // 0 lejos · 1 cerca · 2 tocando
-    if (r != null && c) { const yl = ST.trend === -1 ? ST.dn[i] : ST.up[i], dentro = yl != null && (ST.trend === -1 ? (c.close >= r && c.close <= yl) : (c.close <= r && c.close >= yl)), toca = ST.trend === -1 ? c.high >= r : c.low <= r, cerca = Math.abs(c.close - r) / c.close <= 0.0035; est = dentro ? 3 : toca ? 2 : cerca ? 1 : 0; }
+    if (r != null && c) { const yl = ST.trend === -1 ? ST.dn[i] : ST.up[i], dentro = yl != null && (ST.trend === -1 ? (c.close >= r && c.close <= yl) : (c.close <= r && c.close >= yl)), toca = ST.trend === -1 ? c.high >= r : c.low <= r, cerca = Math.abs(c.close - r) / c.close <= 0.0035; est = dentro ? 3 : toca ? 2 : cerca ? 1 : 0; if (ST.pos && i - ST.pos.i <= 2) est = 4; }
     if (est !== S._rxEst) { S._rxEst = est; try { narrar(S, ST); } catch (_) {} } }
   if (bot.oculto) { S._stHit = []; return; }
   const n = v.length, ts = S.chart.timeScale(), serie = S.serie, now = performance.now(), cur = S._cursor;
@@ -308,10 +315,10 @@ function dibujar(g, W, H, S) {
   { const rxo = ST.trend === -1 ? st.rxBear : st.rxBull;
     if (rxo.on) {
       const pul = 0.5 + 0.5 * Math.sin(now / 420);
-      (ST.toques || []).forEach((i, k) => { if (i < iA || i > iB) return; const x = X(i), y = Y(ST.rx[i]); if (x == null || y == null) return;
-        g.save(); g.fillStyle = rgba(rxo.col, .18 + .22 * (1 - pul)); g.beginPath(); g.arc(x, y, 5 + 6 * pul, 0, 7); g.fill();
-        g.fillStyle = rxo.col; g.shadowColor = rxo.col; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.restore();
-        hit.push({ id: 'rx', rect: [x - 6, y - 6, 12, 12] }); });
+      (ST.poss || []).forEach((q) => { const o = q.side === 'short' ? st.rxBear : st.rxBull; if (!o.on) return; (q.toques || []).forEach((i) => { if (i < iA || i > iB) return; const x = X(i), y = Y(ST.rx[i]); if (x == null || y == null) return;
+        g.save(); g.fillStyle = rgba(o.col, .18 + .22 * (1 - pul)); g.beginPath(); g.arc(x, y, 5 + 6 * pul, 0, 7); g.fill();
+        g.fillStyle = o.col; g.shadowColor = o.col; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.restore();
+        hit.push({ id: 'rx', rect: [x - 6, y - 6, 12, 12] }); }); });
     } }
   // ── Gestión: cada posición dibuja sus 5 niveles desde su señal hasta la señal contraria (tramos, sin etiqueta, como
   //    en TradingView); la posición ACTIVA llega hasta el borde derecho y termina en su etiqueta sólida ──
