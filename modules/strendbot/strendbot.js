@@ -14,11 +14,11 @@ import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=28';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';
+import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=13';
+import * as EST from './estrategia.js?v=14';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -126,6 +126,8 @@ function estilos() {
   .stb-an-verdict{font:800 22px 'Saira Condensed',sans-serif;letter-spacing:.02em;padding:2px 14px 0}
   .stb-showme{margin:14px 14px 6px;width:calc(100% - 28px);flex:0 0 auto;align-self:stretch;box-sizing:border-box;height:38px;border-radius:8px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
   .stb-showme:hover{filter:brightness(1.07)}
+  .stb-split{margin-top:0;background:#12161c;color:#E8B84B;border-color:#2b3139;box-shadow:none}
+  .stb-split:hover{border-color:#C9A84B;filter:none}
   .stb-an-text{padding:8px 14px 14px;font:500 13px 'Saira Condensed',sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .stb-an-text::-webkit-scrollbar{width:8px}.stb-an-text::-webkit-scrollbar-track{background:transparent}.stb-an-text::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
   .stb-an-lead{margin:0 0 10px;font:600 13.5px 'Saira Condensed',sans-serif;color:#e7edf4;line-height:1.5}
@@ -272,6 +274,7 @@ export async function abrirSTrendBot() {
         <div class="stb-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="stb-an-id"><b>Jesús</b><span id="stb-an-sub">Support only · not financial advice</span></div><button class="stb-lang" id="stb-an-lang" title="Idioma / Language">ES</button></div>
         <div class="stb-an-verdict" id="stb-an-verdict">Analyzing</div>
         <button class="stb-showme" id="stb-showme">Show me the entry</button>
+        <button class="stb-showme stb-split" id="stb-split">Split entries</button>
         <div class="stb-an-text" id="stb-an-text">Open the chart and the analyst follows the system with you in real time.</div>
         <div class="stb-an-dis" id="stb-an-dis">This is not financial advice. The analyst only helps you follow the system correctly and guarantees no result.</div>
       </aside>
@@ -285,6 +288,7 @@ export async function abrirSTrendBot() {
   { const lb = $('stb-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); renderPanel(true); }; }
   { const hb = $('stb-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   { const mb = $('stb-showme'); if (mb) mb.onclick = (e) => { e.stopPropagation(); mostrarEntrada(); }; }
+  { const sb = $('stb-split'); if (sb) sb.onclick = (e) => { e.stopPropagation(); mostrarEscalonadas(); }; }
   $('stb-exp').onclick = exportar;
   { const gr = $('stb-goright'); if (gr) gr.onclick = (e) => { e.stopPropagation(); vistaDefecto(); }; }
   window.addEventListener('resize', onResize);
@@ -591,22 +595,48 @@ function mostrarEntrada() {
   try { guardarDib(); } catch (_) {}
   S.showMe = { time: v[n - 1].time, price: entry, long: !bear, delante: 1 }; S._smAnim = null;
   const pc = (Math.abs(entry - px) / px * 100).toFixed(2) + '%';
-  const es = { v: bear ? 'Entrada SHORT montada' : 'Entrada LONG montada', lead: (dentro ? 'El precio está dentro del rango: la entrada va a MERCADO, aquí en ' + f(entry) + '. ' : 'Aquí tienes que ubicar tu entrada: ' + f(entry) + ', en el umbral ' + (bear ? 'rojo' : 'verde') + ' de reacción (a ' + pc + ' del precio). ') + 'Tu stop loss va en ' + f(stop) + ', un poco más allá de la mecha del retroceso, y tu take profit a una relación riesgo-beneficio de 1 a ' + rr + ' (el rango mide ' + REF.distPct.toFixed(1) + '%), en ' + f(target) + '. Toma parciales por el camino. El umbral amarillo (' + f(yl) + ') es la invalidación de todo el sesgo.', steps: [dentro ? 'Entrada a mercado: el precio ya está en la zona; no esperes a la línea ' + (bear ? 'roja' : 'verde') + '.' : 'Es una orden límite: espera a que el precio llegue al umbral de reacción; no persigas la entrada.', 'Si el umbral se mueve antes de que llegue el precio, vuelve a tocar "Señálame la entrada" y la actualizo.', 'Toca la insignia ' + (bear ? 'S' : 'L') + ' de la posición para desplegar la tarjeta con el detalle; el botón de exportar comparte la señal completa.'], risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
-  const en = { v: bear ? 'SHORT entry placed' : 'LONG entry placed', lead: (dentro ? 'Price is inside the range: the entry goes at MARKET, here at ' + f(entry) + '. ' : 'This is where your entry goes: ' + f(entry) + ', on the ' + (bear ? 'red' : 'green') + ' reaction threshold (' + pc + ' from price). ') + 'Your stop loss goes at ' + f(stop) + ', a bit beyond the pullback wick, and your take profit at a 1:' + rr + ' risk-reward (the range is ' + REF.distPct.toFixed(1) + '% wide), ' + f(target) + '. Take partials on the way. The yellow threshold (' + f(yl) + ') is the invalidation of the whole bias.', steps: [dentro ? 'Market entry: price is already in the zone; do not wait for the ' + (bear ? 'red' : 'green') + ' line.' : 'It is a limit order: wait for price to reach the reaction threshold; do not chase the entry.', 'If the threshold moves before price gets there, tap "Show me the entry" again and I refresh it.', 'Tap the ' + (bear ? 'S' : 'L') + ' badge on the position to expand its card; the export button shares the full signal.'], risk: 'Support only, not financial advice. I guarantee no result.' };
+  const es = { v: bear ? 'Entrada SHORT montada' : 'Entrada LONG montada', lead: (dentro ? 'El precio está dentro del rango: la entrada va a MERCADO, aquí en ' + f(entry) + '. ' : 'Aquí tienes que ubicar tu entrada: ' + f(entry) + ', en el umbral ' + (bear ? 'rojo' : 'verde') + ' de reacción (a ' + pc + ' del precio). ') + 'Tu stop loss va en ' + f(stop) + ', justo ' + (bear ? 'por encima' : 'por debajo') + ' del umbral amarillo (si el precio llega ahí, la operación ya no tiene sentido), y tu take profit a una relación riesgo-beneficio de 1 a ' + rr + ' (el rango mide ' + REF.distPct.toFixed(1) + '%), en ' + f(target) + '. Toma parciales por el camino. El umbral amarillo (' + f(yl) + ') es la invalidación de todo el sesgo.', steps: [dentro ? 'Entrada a mercado: el precio ya está en la zona; no esperes a la línea ' + (bear ? 'roja' : 'verde') + '.' : 'Es una orden límite: espera a que el precio llegue al umbral de reacción; no persigas la entrada.', 'Si el umbral se mueve antes de que llegue el precio, vuelve a tocar "Señálame la entrada" y la actualizo.', 'Toca la insignia ' + (bear ? 'S' : 'L') + ' de la posición para desplegar la tarjeta con el detalle; el botón de exportar comparte la señal completa.'], risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
+  const en = { v: bear ? 'SHORT entry placed' : 'LONG entry placed', lead: (dentro ? 'Price is inside the range: the entry goes at MARKET, here at ' + f(entry) + '. ' : 'This is where your entry goes: ' + f(entry) + ', on the ' + (bear ? 'red' : 'green') + ' reaction threshold (' + pc + ' from price). ') + 'Your stop loss goes at ' + f(stop) + ', just ' + (bear ? 'above' : 'below') + ' the yellow threshold (if price gets there, the trade makes no sense anymore), and your take profit at a 1:' + rr + ' risk-reward (the range is ' + REF.distPct.toFixed(1) + '% wide), ' + f(target) + '. Take partials on the way. The yellow threshold (' + f(yl) + ') is the invalidation of the whole bias.', steps: [dentro ? 'Market entry: price is already in the zone; do not wait for the ' + (bear ? 'red' : 'green') + ' line.' : 'It is a limit order: wait for price to reach the reaction threshold; do not chase the entry.', 'If the threshold moves before price gets there, tap "Show me the entry" again and I refresh it.', 'Tap the ' + (bear ? 'S' : 'L') + ' badge on the position to expand its card; the export button shares the full signal.'], risk: 'Support only, not financial advice. I guarantee no result.' };
   S._anData = { es, en }; S._anV = null; renderAnalista({ typ: true });
+}
+/* Entradas ESCALONADAS: varias posiciones reales una al lado de la otra, cada ~2.5% dentro del rango hasta más allá del
+   amarillo; el stop de cada una es la entrada de la siguiente. Una flecha por entrada. */
+function mostrarEscalonadas() {
+  const st = S._ST, v = S.velas, n = v.length, f = EST.fmt, E = st && n ? EST.escalonadas(S, st) : null, es = S.lang === 'es';
+  if (!E || !E.R || E.R.entry == null) { S._anData = { es: { v: 'Sin datos', lead: 'Aún no tengo el rango calculado. Espera a que cargue la gráfica.', steps: [], risk: '' }, en: { v: 'No data', lead: 'The range is not computed yet. Wait for the chart to load.', steps: [], risk: '' } }; S._anV = null; renderAnalista({ typ: true }); return; }
+  const R = E.R, bear = R.bear;
+  if (!E.lista.length) {
+    const d = R.riesgoPct.toFixed(2) + '%';
+    S._anData = { es: { v: 'Rango corto: una sola entrada', lead: 'De la entrada al umbral amarillo hay ' + d + ': menos de 3.5%, no tiene sentido partirlo. Usa "Señálame la entrada": una sola operación con stop sobre el amarillo y objetivo 1:' + R.rr + '.', steps: [], risk: 'Solo apoyo, no es asesoría financiera.' }, en: { v: 'Short range: single entry', lead: 'From the entry to the yellow threshold there is ' + d + ': under 3.5%, splitting it makes no sense. Use "Show me the entry": one trade with the stop beyond the yellow threshold and a 1:' + R.rr + ' target.', steps: [], risk: 'Support only, not financial advice.' } };
+    S._anV = null; renderAnalista({ typ: true }); return;
+  }
+  const tipo = bear ? 'poscorta' : 'poslarga', barMs = _barMs(), W = 14, t0 = v[n - 1].time * 1000;
+  quitarAuto(); NIV.dibujos = NIV.dibujos || [];
+  E.lista.forEach((q, i) => { const tA = t0 + barMs * (W + 2) * i; NIV.dibujos.push({ tipo, pts: [{ t: tA, p: q.entry }, { t: tA + barMs * W, p: q.tgt }], pTarget: q.tgt, pStop: q.stop, grosor: 2, intensidad: 1, oculto: true, _auto: true }); });
+  try { guardarDib(); } catch (_) {}
+  try { S.chart.timeScale().scrollToPosition((W + 2) * E.lista.length + 4, true); } catch (_) {}
+  S.showMe = E.lista.map((q, i) => ({ time: v[n - 1].time, price: q.entry, long: !bear, delante: 1 + (W + 2) * i })); S._smAnim = null;
+  const nE = E.lista.length, pasoTxt = E.pasoPct.toFixed(2) + '%';
+  const pasos = E.lista.map((q, i) => (es ? 'Entrada ' : 'Entry ') + (i + 1) + ': ' + f(q.entry) + (q.mercado ? (es ? ' (a mercado)' : ' (market)') : '') + ' · stop ' + f(q.stop) + ' · TP ' + f(q.tgt) + ' (1:' + q.rr + ')');
+  const esD = { v: nE + (bear ? ' entradas SHORT' : ' entradas LONG') + ' escalonadas', lead: 'Partí el rango desde ' + f(R.entry) + ' hasta más allá del umbral amarillo (' + f(R.stop) + ') en ' + nE + ' entradas de ' + pasoTxt + ' cada una. El stop de cada entrada es la entrada de la siguiente; la última para justo ' + (bear ? 'sobre' : 'bajo') + ' el amarillo. Cada una con objetivo 1:' + E.rr + '. Una flecha señala cada entrada.', steps: pasos.concat(['Tamaño: reparte el capital entre las ' + nE + ' entradas; en spot no hay liquidación, es cuestión de paciencia. Toma parciales en cada objetivo.', 'Si el precio cierra ' + (bear ? 'por encima' : 'por debajo') + ' del amarillo con una segunda vela confirmando, el sesgo cambió: cierra lo que quede.']), risk: 'Solo apoyo, no es asesoría financiera. No garantizo ningún resultado.' };
+  const enD = { v: nE + (bear ? ' split SHORT entries' : ' split LONG entries'), lead: 'I split the range from ' + f(R.entry) + ' to beyond the yellow threshold (' + f(R.stop) + ') into ' + nE + ' entries of ' + pasoTxt + ' each. Each entry\'s stop is the next entry; the last one stops just ' + (bear ? 'above' : 'below') + ' the yellow line. Each targets 1:' + E.rr + '. One arrow points to each entry.', steps: pasos.concat(['Sizing: spread the capital across the ' + nE + ' entries; in spot there is no liquidation, it is about patience. Take partials at every target.', 'If price closes ' + (bear ? 'above' : 'below') + ' the yellow threshold with a second confirming candle, the bias flipped: close what is left.']), risk: 'Support only, not financial advice. I guarantee no result.' };
+  S._anData = { es: esD, en: enD }; S._anV = null; renderAnalista({ typ: true });
 }
 function dibujarFlechaEntrada(g, W, H) {
   if (!S.showMe) return;
-  const sm = S.showMe; let cx, cy; try { const ts = S.chart.timeScale(), lg = ts.coordinateToLogical(ts.timeToCoordinate(sm.time)); cx = lg == null ? null : ts.logicalToCoordinate(lg + (sm.delante || 0)); cy = S.serie.priceToCoordinate(sm.price); } catch (_) { return; }
-  if (cx == null || cy == null) return;
+  const lista = Array.isArray(S.showMe) ? S.showMe : [S.showMe]; const fin = lista.map((sm, k) => flechaUna(g, W, H, sm, k, lista.length)); if (fin.every(Boolean)) { S.showMe = null; S._smAnim = null; }
+}
+function flechaUna(g, W, H, sm, k, total) {   // devuelve true cuando la animación terminó
+  let cx, cy; try { const ts = S.chart.timeScale(), lg = ts.coordinateToLogical(ts.timeToCoordinate(sm.time)); cx = lg == null ? null : ts.logicalToCoordinate(lg + (sm.delante || 0)); cy = S.serie.priceToCoordinate(sm.price); } catch (_) { return; }
+  if (cx == null || cy == null) return false;
   const now = performance.now(), DUR = { in: 520, hold: 2600, out: 420, gap: 1100 }, ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
   let A = S._smAnim; if (!A) A = S._smAnim = { fase: 'in', t0: now, veces: 0 };
   let el = now - A.t0, guard = 0;
   while (A.fase !== 'done' && el >= DUR[A.fase] && guard++ < 12) { el -= DUR[A.fase]; if (A.fase === 'in') A.fase = 'hold'; else if (A.fase === 'hold') A.fase = 'out'; else if (A.fase === 'out') { A.veces++; A.fase = A.veces >= 10 ? 'done' : 'gap'; } else A.fase = 'in'; A.t0 = now - el; }
-  if (A.fase === 'done') { S.showMe = null; S._smAnim = null; return; }
-  if (A.fase === 'gap') return;
-  const fromRight = cx < W * 0.6;
-  const s0 = { x: Math.max(16, Math.min(W - 16, cx + (fromRight ? 155 : -155))), y: Math.max(14, cy - 118) };
+  if (A.fase === 'done') return true;
+  if (A.fase === 'gap') return false;
+  const fromRight = cx < W * 0.6, sep = total > 1 ? (k - (total - 1) / 2) * 22 : 0;   // varias flechas: abanico
+  const s0 = { x: Math.max(16, Math.min(W - 16, cx + (fromRight ? 155 : -155) + sep * 2)), y: Math.max(14, cy - 118 + sep) };
   const ang = Math.atan2(s0.y - cy, s0.x - cx), e = { x: cx + Math.cos(ang) * 26, y: cy + Math.sin(ang) * 26 };
   const ctl = { x: (s0.x + e.x) / 2 + (fromRight ? 38 : -38), y: Math.min(s0.y, e.y) - 34 };
   const B = (t) => ({ x: (1 - t) * (1 - t) * s0.x + 2 * (1 - t) * t * ctl.x + t * t * e.x, y: (1 - t) * (1 - t) * s0.y + 2 * (1 - t) * t * ctl.y + t * t * e.y });
@@ -617,7 +647,7 @@ function dibujarFlechaEntrada(g, W, H) {
   const head = B(p);
   if (p > 0.82) { const dd = Math.atan2(cy - head.y, cx - head.x); g.save(); g.translate(head.x, head.y); g.rotate(dd); g.fillStyle = `rgba(${rgb},${alpha.toFixed(3)})`; g.beginPath(); g.moveTo(7, 0); g.lineTo(-6, -5); g.lineTo(-6, 5); g.closePath(); g.fill(); g.restore();
     if (A.fase === 'hold') { const ph = (el % 660) / 660, r = 5 + ph * 17; g.strokeStyle = `rgba(${rgb},${((1 - ph) * alpha).toFixed(3)})`; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); } }
-  g.restore();
+  g.restore(); return false;
 }
 
 /* ═══════════════ Cómo funciona ═══════════════ */
@@ -727,6 +757,7 @@ function renderAnalista(opts) {
   const dis = $('stb-an-dis'); if (dis) dis.textContent = (L === 'en') ? 'This is not financial advice. The analyst only helps you follow the system correctly and guarantees no result.' : 'Esto no es asesoría financiera. El analista solo te acompaña para seguir bien el sistema; no garantiza ningún resultado.';
   const lb = $('stb-an-lang'); if (lb) lb.textContent = (L === 'en') ? 'ES' : 'EN';
   const mb = $('stb-showme'); if (mb) mb.textContent = (L === 'en') ? 'Show me the entry' : 'Señálame la entrada';
+  const sb = $('stb-split'); if (sb) sb.textContent = (L === 'en') ? 'Split entries' : 'Entradas escalonadas';
 }
 
 /* ═══════════════ geometría para la barra de dibujo + bucle de pintado ═══════════════ */
@@ -784,31 +815,37 @@ function fijarVelaViva(c) {
 const BIN_NATIVO = { '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '8h': '8h', '12h': '12h', '1d': '1d' };
 const BIN_EXTRA = { '45m': { base: '15m', sec: 2700 }, '3h': { base: '1h', sec: 10800 } };
 function agregarVelas(base, sec) { const out = [], m = new Map(); for (const c of base) { const b = Math.floor(c.time / sec) * sec; let g = m.get(b); if (!g) { g = { time: b, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 }; m.set(b, g); out.push(g); } else { g.high = Math.max(g.high, c.high); g.low = Math.min(g.low, c.low); g.close = c.close; g.volume += c.volume || 0; } } return out.sort((x, y) => x.time - y.time); }
+const SEC_BASE = { '15m': 900, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '8h': 28800, '12h': 43200, '1d': 86400 };
+let _ultErr = '';
+async function paginaBinance(sym, iv, endTime) {
+  const u = 'https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + iv + '&limit=1000' + (endTime ? '&endTime=' + endTime : '');
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+  try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) { _ultErr = 'HTTP ' + r.status; return null; } const j = await r.json(); if (!Array.isArray(j)) { _ultErr = (j && j.msg) ? String(j.msg).slice(0, 60) : 'bad response'; return null; } return j; }
+  catch (e) { _ultErr = (e && e.name === 'AbortError') ? 'timeout' : 'network'; return null; } finally { clearTimeout(to); }
+}
+const aVela = (j) => j.map((c) => ({ time: Math.floor(c[0] / 1000), open: +c[1], high: +c[2], low: +c[3], close: +c[4], volume: +(c[5] || 0) })).filter((x) => x.close > 0);
+/* Devuelve { velas } de la primera página y, si paginas > 1, una promesa `resto` con el historial anterior (en paralelo). */
 async function velasBinance(sym, tf, paginas) {
-  const ex = BIN_EXTRA[tf], iv = ex ? ex.base : (BIN_NATIVO[tf] || '5m'), mult = ex ? Math.round(ex.sec / { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 }[ex.base]) : 1;
-  const total = Math.min(8, Math.max(1, paginas * mult)); let todas = [], endTime = null;
-  for (let k = 0; k < total; k++) {
-    const u = 'https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + iv + '&limit=1000' + (endTime ? '&endTime=' + endTime : '');
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
-    let j; try { const r = await fetch(u, { signal: ctl.signal }); j = await r.json(); } catch (_) { j = null; } finally { clearTimeout(to); }
-    if (!Array.isArray(j) || !j.length) break;
-    const arr = j.map((c) => ({ time: Math.floor(c[0] / 1000), open: +c[1], high: +c[2], low: +c[3], close: +c[4], volume: +(c[5] || 0) })).filter((x) => x.close > 0);
-    todas = arr.concat(todas); endTime = j[0][0] - 1;
-    if (j.length < 1000) break;
-  }
-  return ex ? agregarVelas(todas, ex.sec) : todas;
+  const ex = BIN_EXTRA[tf], iv = ex ? ex.base : (BIN_NATIVO[tf] || '1h'), sec = SEC_BASE[iv] || 3600, mult = ex ? Math.round(ex.sec / sec) : 1;
+  const j0 = await paginaBinance(sym, iv, null); if (!j0 || !j0.length) return { velas: [], resto: null };
+  const first = j0[0][0], total = Math.min(8, Math.max(1, paginas * mult));
+  const arma = (base) => ex ? agregarVelas(base, ex.sec) : base;
+  if (total <= 1 || j0.length < 1000) return { velas: arma(aVela(j0)), resto: null };
+  const resto = Promise.all(Array.from({ length: total - 1 }, (_, k) => paginaBinance(sym, iv, first - 1 - k * 1000 * sec * 1000)))
+    .then((pags) => { let todas = []; for (const j of pags) { if (!j || !j.length) break; todas = aVela(j).concat(todas); if (j.length < 1000) break; } return arma(todas.concat(aVela(j0))); });   // páginas contiguas; se corta en la primera que falte
+  return { velas: arma(aVela(j0)), resto };
 }
 function fusionar(prev, nuevas) {   // mezcla por tiempo: reemplaza las que coinciden, agrega las nuevas al final; conserva el historial profundo
   if (!prev.length) return nuevas; const m = new Map(prev.map((c) => [c.time, c])); for (const c of nuevas) m.set(c.time, c); return Array.from(m.values()).sort((a, b) => a.time - b.time);
 }
+function msgSinDatos() { const es = S.lang === 'es'; return (es ? 'Datos no disponibles ahora mismo' : 'Market data unavailable right now') + (_ultErr ? ' (' + _ultErr + ')' : '') + (es ? '. Reintentando…' : '. Retrying…'); }
 async function cargar(soft) {
   if (soft && (S._cargando || !S.velas.length)) return;   // la recarga suave nunca pisa una carga completa en curso ni arranca sin datos
   const gen = ++S._gen; if (!soft) S._cargando = true;
   try {
-    const velas = await velasBinance(simboloDato(S.activo), S.tf, soft ? 1 : 4);
-    if (!soft && gen === S._gen) S._cargando = false;
+    const R = await velasBinance(simboloDato(S.activo), S.tf, soft ? 1 : 4), velas = R.velas;
     if (gen !== S._gen || !S.serie) return;
-    if (!velas.length) { if (!soft) S._cargando = false; const sp = $('stb-spin'); if (sp) { sp.textContent = S.lang === 'es' ? 'Datos no disponibles ahora mismo. Reintentando…' : 'Market data unavailable right now. Retrying…'; sp.style.display = 'grid'; } if (!S._timer) S._timer = setInterval(() => cargar(true), 20000); return; }
+    if (!velas.length) { if (!soft) S._cargando = false; const sp = $('stb-spin'); if (sp) { sp.textContent = msgSinDatos(); sp.style.display = 'grid'; } if (!S._timer) S._timer = setInterval(() => cargar(true), 20000); if (!soft) setTimeout(() => { if (gen === S._gen && !S.velas.length) cargar(); }, 6000); return; }   // sin datos: reintento de carga completa a los 6 s
     const wsVivo = !!S._ws && (Date.now() - (S._wsTickAt || 0)) < 60000;
     if (soft && S.velas.length) {
       const restLastT = velas[velas.length - 1].time, wsLastT = S.velas[S.velas.length - 1].time;
@@ -822,6 +859,12 @@ async function cargar(soft) {
       S.serie.setData(S.velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
       if (!S._vistaSet) { vistaDefecto(); S._vistaSet = true; }
       try { S.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {}   // la escala de precio vuelve a seguir al dato nuevo
+      S._cargando = false;
+      // historial anterior (en paralelo): se antepone sin mover la vista ni la vela viva
+      if (R.resto) R.resto.then((todas) => { if (gen !== S._gen || !S.serie || !todas || todas.length <= S.velas.length) return; const ts = S.chart.timeScale(), vr = ts.getVisibleLogicalRange(), antes = S.velas.length;
+        S.velas = conectarVelas(saneaVelas(fusionar(todas, S.velas))); colorVelas(); S._fetchAt = Date.now();
+        try { if (vr) { const d = S.velas.length - antes; ts.setVisibleLogicalRange({ from: vr.from + d, to: vr.to + d }); } } catch (_) {}
+        try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} }).catch(() => {});
     }
     S._fetchAt = Date.now();
     try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {}
@@ -829,9 +872,10 @@ async function cargar(soft) {
     const sp = $('stb-spin'); if (sp) sp.style.display = 'none';
     sincronizarStream();
     if (!S._timer) S._timer = setInterval(() => cargar(true), 20000);
-  } catch (_) {
-    if (!soft) S._cargando = false;
-    const sp = $('stb-spin'); if (sp) { sp.textContent = S.lang === 'es' ? 'Datos no disponibles ahora mismo. Reintentando…' : 'Market data unavailable right now. Retrying…'; sp.style.display = 'grid'; }
+  } catch (e) {
+    if (!soft) S._cargando = false; _ultErr = 'error';
+    try { console.warn('[strendbot] cargar', e); } catch (_) {}
+    const sp = $('stb-spin'); if (sp) { sp.textContent = msgSinDatos(); sp.style.display = 'grid'; }
     if (!S._timer) S._timer = setInterval(() => cargar(true), 20000);
   }
 }
@@ -870,7 +914,11 @@ function pintarPrecio() {
 
 /* ═══════════════ selector (el compartido) + temporalidades ═══════════════ */
 function pintarCoin() { const cr = S.activo, cic = $('stb-cripto-ic'), cn = $('stb-cripto-nm'); if (cn) cn.textContent = parLabel(cr); if (cic) { cic.dataset.cg = cr.cg || ''; cic.dataset.ico = cr.ico || ''; try { pintarLogoPar(cic); } catch (_) {} } }
-function reiniciarSimbolo() { quitarAuto(); calcOculto(); aplicarEstiloST(); S.velas = []; S._vistaSet = false; S._cargando = false; S._rxEst = null; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
+function reiniciarSimbolo() { quitarAuto(); calcOculto(); aplicarEstiloST(); S.velas = [];
+  try { NIV.par = S.activo.s; NIV.sel = -1; NIV.dib = null; cargarDib(); } catch (_) {}   // dibujos del par NUEVO desde ya
+  try { const cvh = $('stb-cvwrap').querySelector('.nv-cvh'); if (cvh) cvh.getContext('2d').clearRect(0, 0, cvh.width, cvh.height); } catch (_) {}
+  try { const px = $('stb-px'), ch = $('stb-chg'); if (px) px.textContent = ''; if (ch) ch.textContent = ''; } catch (_) {}
+  try { if (S._stUp) S._stUp.setData([]); S.serie.setData([]); } catch (_) {} S._vistaSet = false; S._cargando = false; S._rxEst = null; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
 function elegir(par) { if (!par) return; const obj = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '', logo: par.logo }; S.slotCri = obj; S.activo = obj; reiniciarSimbolo(); }
 function pintarTfs() { const el = $('stb-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[0]).n; }
 let _menu = null;
