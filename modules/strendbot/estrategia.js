@@ -24,7 +24,7 @@ let API = null, _at = -1, _cfgKey = '', ST = null;
 
 export const EMA_DEF = [50, 80, 110, 160, 320, 700];
 export const DEFAULTS = {
-  in: { atrLen: 2, src: 'hl2', mult: 19, mult2: 9.5, adaptive: true, triggers: true, impulse: true, sight: false, ema: EMA_DEF.slice(), skew: 0, chromatic: false, emaBand: true, console: false, tpsl: true, lev: 10 },
+  in: { atrLen: 2, src: 'hl2', mult: 19, mult2: 4, adaptive: true, triggers: true, impulse: true, sight: false, ema: EMA_DEF.slice(), skew: 0, chromatic: false, emaBand: true, console: false, tpsl: true, lev: 10 },
   st: {
     bullTrend: { on: true, col: '#fbff00' }, bullStart: { on: true, col: '#fdf900' }, buy: { on: true, col: '#01fe0a' }, sightBuy: { on: true, col: '#01fc09' },
     bearTrend: { on: true, col: '#fbff00' }, bearStart: { on: true, col: '#fdf900' }, sell: { on: true, col: '#ff0202' }, sightSell: { on: true, col: '#ff0202' },
@@ -87,17 +87,19 @@ function evaluar(S) {
   // Umbral de REACCIÓN: la misma estructura del umbral (ATR y trinquete) con un factor menor (mult2), SIEMPRE del
   // lado del ciclo vigente: encima del precio en ciclo bajista (rojo), debajo en ciclo alcista (verde). No cambia el
   // ciclo ni dispara alertas: es la zona donde el analista avisa que se puede entrar a favor de la tendencia.
-  // Umbral de REACCIÓN: nivel de retroceso ENTRE el precio y el amarillo. Mantiene una distancia proporcional al hueco
-  // entre el amarillo y el precio suavizado (EMA 20): si el precio se acerca al amarillo, el umbral se le pega sin
-  // sobrepasarlo; si el precio se aleja, baja con él (no le huye ni se queda en medio de la estructura). Sin picos:
-  // el amarillo escalona y la EMA es suave. Factor (mult2): más alto = más cerca del amarillo, más bajo = más cerca del precio.
-  // referencia suavizada del lado del precio: EMA 20 de máximos en ciclo bajista y de mínimos en alcista (así el umbral
-  // queda del lado externo de las velas, no por el medio de la estructura)
-  const frac = Math.min(0.9, Math.max(0.1, 1 - (+inp.mult2 || 9.5) / mult)), emaH = emaPine(v.map((c) => ({ close: c.high })), 20), emaL = emaPine(v.map((c) => ({ close: c.low })), 20), rx = new Array(n).fill(null);
+  // Umbral de REACCIÓN: la MISMA estructura del amarillo (src ± factor·ATR con trinquete hacia el precio), pero con un
+  // ATR suave (14) y factor pequeño (4) para que el precio sí lo toque en los retrocesos. Como una banda: cuando una vela
+  // CIERRA más allá de él no salta de golpe, se va abriendo poco a poco (medio ATR por vela) hasta su distancia natural,
+  // y vuelve a cerrarse hacia el precio. Nunca cruza el amarillo: si el precio se le acerca, el umbral se le pega.
+  // Nace con la señal y muere con la contraria.
+  const m2 = Math.max(1, +inp.mult2 || 4), atrR = atrSerie(v, 14, true), rx = new Array(n).fill(null); let rxPrev = null;
   for (let i = 0; i < n; i++) {
-    const e = tr[i] === -1 ? emaH[i] : emaL[i]; if (e == null) continue;
-    if (tr[i] === -1) { const yl = dn[i]; if (yl == null) continue; rx[i] = Math.min(yl, yl - frac * (yl - e)); }
-    else { const yl = up[i]; if (yl == null) continue; rx[i] = Math.max(yl, yl + frac * (e - yl)); }
+    const a = atrR[i]; if (a == null) continue; const src = srcVal(v[i], inp.src), cPrev = i > 0 ? v[i - 1].close : v[i].close;
+    if (i > 0 && tr[i] !== tr[i - 1]) rxPrev = null;
+    let b;
+    if (tr[i] === -1) { const raw = src + m2 * a; b = rxPrev == null ? raw : (cPrev < rxPrev ? Math.min(raw, rxPrev) : Math.min(raw, rxPrev + 0.5 * a)); if (dn[i] != null) b = Math.min(b, dn[i]); }
+    else { const raw = src - m2 * a; b = rxPrev == null ? raw : (cPrev > rxPrev ? Math.max(raw, rxPrev) : Math.max(raw, rxPrev - 0.5 * a)); if (up[i] != null) b = Math.max(b, up[i]); }
+    rx[i] = b; rxPrev = b;
   }
   const buys = [], sells = [], poss = []; let pos = null;
   for (let i = 1; i < n; i++) {
@@ -340,9 +342,11 @@ function dibujar(g, W, H, S) {
     const COL = { lo1: '#fbff00', lo2: '#a35a12', lo3: '#8b1016' };
     (ST.poss || []).forEach((q) => {
       const act = q.to == null; if (!act && (q.to < iA || q.i > iB)) return;
+      if (act && q.i > iB) return;                       // la señal queda a la derecha de lo que se ve: nada que pintar
+      const presente = iB >= n - 2;                       // etiquetas solo mirando el presente; en el pasado, líneas limpias
       const L = q.side === 'long', k = L ? 'L' : 'S';
       const xs = X(q.i); if (xs != null) { g.save(); g.strokeStyle = L ? st.buy.col : st.sell.col; g.lineWidth = 1; g.setLineDash([3, 4]); g.globalAlpha = .55; g.beginPath(); g.moveTo(xs + 0.5, 0); g.lineTo(xs + 0.5, y1); g.stroke(); g.restore(); }
-      if (act) {
+      if (act && presente) {
         const row = (key, price, txt, bg, fg) => { const o = st[key + k]; if (!o || !o.on) return; lineaGestion(g, X, Y, q.i, x1, price, o, txt, bg, fg, key, hit); };
         row('lo1', q.entry, 'Entry 1', COL.lo1, '#000');
         row('lo2', q.lo2, 'Entry 2', COL.lo2, '#fff');
@@ -350,7 +354,7 @@ function dibujar(g, W, H, S) {
         row('tp1', q.tp1, 'TP1 +25%', L ? '#1a8f3a' : '#8c1118', '#fff');
         row('tp2', q.tp2, 'TP2 +50%', L ? '#1a8f3a' : '#8c1118', '#fff');
       } else {
-        const xa = X(q.i), xb = X(q.to); if (xa == null || xb == null) return;
+        const xa = X(q.i), xb = act ? x1 : X(q.to); if (xa == null || xb == null) return;
         const seg = (key, price) => { const o = st[key + k]; if (!o || !o.on) return; const y = Y(price); if (y == null) return; g.save(); g.strokeStyle = o.col; trazo(g, o); g.beginPath(); g.moveTo(Math.max(0, xa), y + 0.5); g.lineTo(xb, y + 0.5); g.stroke(); g.restore(); hit.push({ id: key, pts: [[Math.max(0, xa), y], [xb, y]] }); };
         seg('lo1', q.entry); seg('lo2', q.lo2); seg('lo3', q.lo3); seg('tp1', q.tp1); seg('tp2', q.tp2);
       }

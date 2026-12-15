@@ -18,7 +18,7 @@ import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=8';
+import * as EST from './estrategia.js?v=9';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -122,7 +122,7 @@ function estilos() {
   .stb-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.04em;cursor:pointer}
   .stb-lang:hover{border-color:#E8B84B}
   .stb-an-verdict{font:800 22px 'Saira Condensed',sans-serif;letter-spacing:.02em;padding:2px 14px 0}
-  .stb-showme{margin:14px 14px 6px;height:38px;border-radius:8px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
+  .stb-showme{margin:14px 14px 6px;width:calc(100% - 28px);flex:0 0 auto;align-self:stretch;box-sizing:border-box;height:38px;border-radius:8px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Saira Condensed',sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
   .stb-showme:hover{filter:brightness(1.07)}
   .stb-an-text{padding:8px 14px 14px;font:500 13px 'Saira Condensed',sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .stb-an-text::-webkit-scrollbar{width:8px}.stb-an-text::-webkit-scrollbar-track{background:transparent}.stb-an-text::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
