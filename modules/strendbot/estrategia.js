@@ -24,7 +24,7 @@ let API = null, _at = -1, _cfgKey = '', ST = null;
 
 export const EMA_DEF = [50, 80, 110, 160, 320, 700];
 export const DEFAULTS = {
-  in: { atrLen: 2, src: 'hl2', mult: 19, adaptive: true, triggers: true, impulse: true, sight: false, ema: EMA_DEF.slice(), skew: 0, chromatic: false, emaBand: true, console: false, tpsl: true, lev: 10 },
+  in: { atrLen: 2, src: 'hl2', mult: 19, mult2: 7, adaptive: true, triggers: true, impulse: true, sight: false, ema: EMA_DEF.slice(), skew: 0, chromatic: false, emaBand: true, console: false, tpsl: true, lev: 10 },
   st: {
     bullTrend: { on: true, col: '#fbff00' }, bullStart: { on: true, col: '#fdf900' }, buy: { on: true, col: '#01fe0a' }, sightBuy: { on: true, col: '#01fc09' },
     bearTrend: { on: true, col: '#fbff00' }, bearStart: { on: true, col: '#fdf900' }, sell: { on: true, col: '#ff0202' }, sightSell: { on: true, col: '#ff0202' },
@@ -32,6 +32,7 @@ export const DEFAULTS = {
     barUp: '#089b0d', barDn: '#ff0202',
     lo1L: { on: true, col: '#fbff00' }, lo2L: { on: true, col: '#fbff00' }, lo3L: { on: true, col: '#fbff00' }, tp1L: { on: true, col: '#03ff0b' }, tp2L: { on: true, col: '#01ff09' },
     lo1S: { on: true, col: '#fbff00' }, lo2S: { on: true, col: '#fbff00' }, lo3S: { on: true, col: '#fbff00' }, tp1S: { on: true, col: '#ff0202' }, tp2S: { on: true, col: '#fe0202' },
+    rxBear: { on: true, col: '#ff0000', w: 2 }, rxBull: { on: true, col: '#00e676', w: 2 },
     hlBull: { on: true, col: '#089b0d', a: 0 }, hlBear: { on: true, col: '#ff0202', a: 0 }, bandA: { on: true, col: '#75036c', a: 0 }, bandB: { on: true, col: '#75036c', a: 0 }
   }
 };
@@ -83,6 +84,16 @@ function evaluar(S) {
     let t = tPrev; if (tPrev === -1 && v[i].close > abajo1) t = 1; else if (tPrev === 1 && v[i].close < arriba1) t = -1;
     up[i] = arriba; dn[i] = abajo; tr[i] = t; upPrev = arriba; dnPrev = abajo; tPrev = t;
   }
+  // Umbral de REACCIÓN: la misma estructura del umbral (ATR y trinquete) con un factor menor (mult2), SIEMPRE del
+  // lado del ciclo vigente: encima del precio en ciclo bajista (rojo), debajo en ciclo alcista (verde). No cambia el
+  // ciclo ni dispara alertas: es la zona donde el analista avisa que se puede entrar a favor de la tendencia.
+  const m2 = Math.max(0.5, +inp.mult2 || 7), rx = new Array(n).fill(null); let rxPrev = null;
+  for (let i = 0; i < n; i++) {
+    const a = atr[i]; if (a == null) continue; const src = srcVal(v[i], inp.src), cPrev = i > 0 ? v[i - 1].close : v[i].close;
+    if (i > 0 && tr[i] !== tr[i - 1]) rxPrev = null;   // nace con la señal, muere con la contraria
+    let b; if (tr[i] === -1) { b = src + m2 * a; if (rxPrev != null && cPrev < rxPrev) b = Math.min(b, rxPrev); } else { b = src - m2 * a; if (rxPrev != null && cPrev > rxPrev) b = Math.max(b, rxPrev); }
+    rx[i] = b; rxPrev = b;
+  }
   const buys = [], sells = [], poss = []; let pos = null;
   for (let i = 1; i < n; i++) {
     const buy = tr[i] === 1 && tr[i - 1] === -1, sell = tr[i] === -1 && tr[i - 1] === 1, c = v[i].close;
@@ -97,7 +108,9 @@ function evaluar(S) {
     else { if (h >= pos.lo2) pos.act = true; if (h >= pos.lo3) pos.l3 = true; if (l <= pos.tp1) pos.tp1Hit = true; if (l <= pos.tp2) pos.tp2Hit = true; pos.ext = Math.min(pos.ext, l); }
   }
   const emas = (inp.ema || EMA_DEF).map((L) => emaPine(v, Math.max(1, Math.round(+L || 1))));
-  return { up, dn, tr, buys, sells, pos, poss, emas, trend: tr[n - 1], last: v[n - 1] };
+  // toques al umbral de reacción dentro del ciclo vigente (oportunidades a favor de la tendencia)
+  const toques = []; if (pos) { for (let i = pos.i + 1; i < n; i++) { if (rx[i] == null) continue; if (pos.side === 'short' ? v[i].high >= rx[i] : v[i].low <= rx[i]) { if (!toques.length || i - toques[toques.length - 1] > 2) toques.push(i); } } }
+  return { up, dn, tr, rx, toques, buys, sells, pos, poss, emas, trend: tr[n - 1], last: v[n - 1] };
 }
 
 /* ───────────── señal CONFIRMADA (dos velas) ───────────── */
@@ -125,42 +138,46 @@ export function resetSenal() { _lastClosedTime = null; _pend = null; }
 const TF_OK = { '5m': 1, '10m': 1, '15m': 1 };
 function narrar(S, st) {
   if (!API || !API.analista) return;
-  const inp = S.bot.in, tf = S.tf, tfOK = !!TF_OK[tf], bull = st.trend === 1, p = st.pos, par = (S.activo && (S.activo.id + '/USDT')) || 'the pair', lev = +inp.lev || 10, tfTxt = String(tf).toUpperCase();
-  const v = S.velas, n = v.length, px = v[n - 1].close, pct = (a, b) => ((a / b - 1) * 100), f = fmt;
-  const pc = (x) => (x >= 0 ? '+' : '') + x.toFixed(2) + '%';
+  const inp = S.bot.in, tf = S.tf, tfOK = !!TF_OK[tf], bear = st.trend === -1, p = st.pos, par = (S.activo && (S.activo.id + '/USDT')) || 'the pair', lev = +inp.lev || 10, tfTxt = String(tf).toUpperCase();
+  const v = S.velas, n = v.length, px = v[n - 1].close, f = fmt, pc = (x) => (x >= 0 ? '+' : '') + x.toFixed(2) + '%';
+  const yl = bear ? st.dn[n - 1] : st.up[n - 1], rx = st.rx[n - 1], est = S._rxEst || 0, toques = (st.toques || []).length;
+  const barSec = n > 1 ? (v[n - 1].time - v[n - 2].time) : 300, secs = p ? (v[n - 1].time - v[p.i].time) : 0, dias = secs / 86400, hrs = secs / 3600;
+  const hace = (es) => dias >= 1.5 ? (Math.round(dias) + (es ? ' días' : ' days')) : hrs >= 1.5 ? (Math.round(hrs) + (es ? ' horas' : ' hours')) : (Math.round(secs / 60) + ' min');
+  const dRx = rx != null ? Math.abs(px - rx) / px * 100 : null, dYl = yl != null ? Math.abs(px - yl) / px * 100 : null;
+  const tgt = (rx != null && yl != null) ? (bear ? rx - 2 * (yl - rx) : rx + 2 * (rx - yl)) : null;   // 1:2 desde la entrada en el umbral de reacción con stop en el amarillo
   const en = {}, es = {};
-  en.v = (bull ? 'BULLISH' : 'BEARISH') + (p ? (' · ' + (p.side === 'long' ? 'BUY' : 'SELL') + ' active') : '');
-  es.v = (bull ? 'ALCISTA' : 'BAJISTA') + (p ? (' · ' + (p.side === 'long' ? 'BUY' : 'SELL') + ' activa') : '');
+  en.v = bear ? 'BEARISH' : 'BULLISH'; es.v = bear ? 'BAJISTA' : 'ALCISTA';
+  const lado = bear ? 'short' : 'long', ladoEs = bear ? 'short' : 'long', colRx = bear ? 'red' : 'green', colRxEs = bear ? 'rojo' : 'verde';
+  // ── lectura: por qué el ciclo es lo que es, hace cuánto nació, y qué se puede hacer AHORA ──
+  let lead, leadEs;
   if (!p) {
-    en.lead = `${par} (${tfTxt}) is ${bull ? 'above' : 'below'} the yellow threshold, so the cycle is ${bull ? 'bullish' : 'bearish'}, but there is no signal in the loaded history yet. Price ${f(px)}.`;
-    es.lead = `${par} (${tfTxt}) está ${bull ? 'por encima' : 'por debajo'} del umbral amarillo, así que el ciclo es ${bull ? 'alcista' : 'bajista'}, pero aún no hay una señal en el historial cargado. Precio ${f(px)}.`;
-    en.steps = ['A wick through the yellow line means nothing. The cycle flips when a candle CLOSES on the other side; the alert fires when the next candle opens and closes there too.', 'On the flip: Limit Order 1 at market, Limit 2 at 2.5% against, Limit 3 at 5% against.', `${lev}x isolated. Turn on the bell (top bar) to get sound and a browser notification on each confirmed BUY or SELL.`];
-    es.steps = ['Una mecha a través de la línea amarilla no vale nada. El ciclo cambia cuando una vela CIERRA al otro lado; la alerta salta cuando la siguiente vela nace y cierra también allí.', 'En el cambio: Orden Límite 1 a mercado, Límite 2 a 2.5% en contra, Límite 3 a 5% en contra.', `${lev}x aislado. Activa la campana (barra superior) para recibir sonido y notificación del navegador en cada BUY o SELL confirmada.`];
+    lead = `${par} ${tfTxt}: the cycle is ${bear ? 'bearish' : 'bullish'} because price (${f(px)}) is ${bear ? 'below' : 'above'} the yellow threshold (${f(yl)}). No cycle change inside the loaded history yet, so this bias comes from before it.`;
+    leadEs = `${par} ${tfTxt}: el ciclo es ${bear ? 'bajista' : 'alcista'} porque el precio (${f(px)}) está ${bear ? 'por debajo' : 'por encima'} del umbral amarillo (${f(yl)}). Aún no hay un cambio de ciclo dentro del historial cargado, así que este sesgo viene de antes.`;
   } else {
-    const L = p.side === 'long', sig = L ? 'BUY' : 'SELL', age = n - 1 - p.i, dEntry = pct(px, p.entry) * (L ? 1 : -1);   // dEntry: a favor (+) o en contra (−) desde el Límite 1
-    const since = v[p.i] ? new Date(v[p.i].time * 1000) : null, when = since ? since.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    const whenEs = since ? since.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    let fase, faseEs;
-    if (p.tp2Hit) { fase = `TP2 ${f(p.tp2)} was reached: the whole plan is done (+50% at ${lev}x on Limit 1). Anything left should already be closed or on a breakeven stop.`; faseEs = `TP2 ${f(p.tp2)} ya se alcanzó: el plan está cumplido (+50% a ${lev}x en el Límite 1). Lo que quede debería estar cerrado o con stop a la entrada.`; }
-    else if (p.tp1Hit) { fase = `TP1 ${f(p.tp1)} was reached (+25% at ${lev}x). The stop of every open entry must be at its entry price; only TP2 ${f(p.tp2)} (${pc(Math.abs(pct(p.tp2, px)))} away) remains.`; faseEs = `TP1 ${f(p.tp1)} ya se alcanzó (+25% a ${lev}x). El stop de cada entrada abierta debe estar en su precio de entrada; solo falta TP2 ${f(p.tp2)} (a ${pc(Math.abs(pct(p.tp2, px)))}).`; }
-    else if (p.l3) { fase = `Price went ${pc(-5)} against: Limits 1, 2 and 3 are all filled. Limit 1 is stopped at the Limit 2 level, Limit 2 at the Limit 3 level; Limit 3 now targets Limit 1 ${f(p.entry)} with its stop at ${f(p.sl3)}.`; faseEs = `El precio fue ${pc(-5)} en contra: los Límites 1, 2 y 3 están llenos. El Límite 1 se detiene en el nivel del Límite 2, el 2 en el del 3; el Límite 3 busca ahora el Límite 1 ${f(p.entry)} con stop en ${f(p.sl3)}.`; }
-    else if (p.act) { fase = `Limit 2 ${f(p.lo2)} is filled (price went 2.5% against). Limit 1 is now stopped at that level; Limit 2 targets TP1 ${f(p.tp1)} and its stop is Limit 3 ${f(p.lo3)}.`; faseEs = `El Límite 2 ${f(p.lo2)} está lleno (el precio fue 2.5% en contra). El Límite 1 queda detenido en ese nivel; el Límite 2 busca TP1 ${f(p.tp1)} y su stop es el Límite 3 ${f(p.lo3)}.`; }
-    else { fase = `Only Limit 1 is in. Price is ${pc(dEntry)} from the entry (${dEntry >= 0 ? 'in favour' : 'against'}). Limit 2 ${f(p.lo2)} and Limit 3 ${f(p.lo3)} are resting; the first target is TP1 ${f(p.tp1)}, ${pc(Math.abs(pct(p.tp1, px)))} away.`; faseEs = `Solo está dentro el Límite 1. El precio va ${pc(dEntry)} respecto a la entrada (${dEntry >= 0 ? 'a favor' : 'en contra'}). El Límite 2 ${f(p.lo2)} y el Límite 3 ${f(p.lo3)} esperan; el primer objetivo es TP1 ${f(p.tp1)}, a ${pc(Math.abs(pct(p.tp1, px)))}.`; }
-    en.lead = `${sig} on ${par} ${tfTxt} since ${when} (${age} candles ago) from ${f(p.entry)}. Price now ${f(px)}. ${fase}`;
-    es.lead = `${sig} en ${par} ${tfTxt} desde ${whenEs} (hace ${age} velas) a ${f(p.entry)}. Precio ahora ${f(px)}. ${faseEs}`;
-    en.steps = [
-      `Limit 1 ${f(p.entry)} → TP2 ${f(p.tp2)} (+50% at ${lev}x). Stop: the Limit 2 level ${f(p.lo2)}.`,
-      `Limit 2 ${f(p.lo2)} → TP1 ${f(p.tp1)} (+25% at ${lev}x). Stop: the Limit 3 level ${f(p.lo3)}.`,
-      `Limit 3 ${f(p.lo3)} → Limit 1 ${f(p.entry)}. Stop: ${f(p.sl3)} (2.5% beyond).`,
-      `Halfway to each target take a partial and move that entry's stop to breakeven. A confirmed ${L ? 'SELL' : 'BUY'} cancels everything and opens the other side.`];
-    es.steps = [
-      `Límite 1 ${f(p.entry)} → TP2 ${f(p.tp2)} (+50% a ${lev}x). Stop: el nivel del Límite 2 ${f(p.lo2)}.`,
-      `Límite 2 ${f(p.lo2)} → TP1 ${f(p.tp1)} (+25% a ${lev}x). Stop: el nivel del Límite 3 ${f(p.lo3)}.`,
-      `Límite 3 ${f(p.lo3)} → Límite 1 ${f(p.entry)}. Stop: ${f(p.sl3)} (2.5% más allá).`,
-      `A mitad de camino de cada objetivo toma parcial y lleva el stop de esa entrada a la entrada. Una ${L ? 'SELL' : 'BUY'} confirmada lo cancela todo y abre el otro lado.`];
+    lead = `${par} ${tfTxt}: the cycle is ${bear ? 'bearish' : 'bullish'} because price (${f(px)}) is ${bear ? 'below' : 'above'} the yellow threshold (${f(yl)}, ${pd(dYl)} away). The last alert was a ${bear ? 'SELL' : 'BUY'} ${hace(false)} ago at ${f(p.entry)}. You do not have to wait for the next alert: `;
+    leadEs = `${par} ${tfTxt}: el ciclo es ${bear ? 'bajista' : 'alcista'} porque el precio (${f(px)}) está ${bear ? 'por debajo' : 'por encima'} del umbral amarillo (${f(yl)}, a ${pd(dYl)}). La última alerta fue una ${bear ? 'SELL' : 'BUY'} hace ${hace(true)} a ${f(p.entry)}. No tienes que esperar la próxima alerta: `;
+    if (est === 2) { lead += `price is TOUCHING the ${colRx} reaction threshold (${f(rx)}) right now: this is the ${lado} entry zone in favour of the cycle.`; leadEs += `el precio está TOCANDO el umbral ${colRxEs} de reacción (${f(rx)}) ahora mismo: esta es la zona de entrada en ${ladoEs} a favor del ciclo.`; }
+    else if (est === 1) { lead += `price is approaching the ${colRx} reaction threshold (${f(rx)}, ${pd(dRx)} away): get your ${lado} ready.`; leadEs += `el precio se está acercando al umbral ${colRxEs} de reacción (${f(rx)}, a ${pd(dRx)}): prepara tu ${ladoEs}.`; }
+    else { lead += `each time price comes back to the ${colRx} reaction threshold (now ${f(rx)}, ${pd(dRx)} away) you can open a ${lado} in favour of the cycle.`; leadEs += `cada vez que el precio vuelva al umbral ${colRxEs} de reacción (ahora ${f(rx)}, a ${pd(dRx)}) puedes abrir un ${ladoEs} a favor del ciclo.`; }
+    lead += ` ${toques} touch${toques === 1 ? '' : 'es'} so far in this cycle (the pulsing dots).`; leadEs += ` ${toques} toque${toques === 1 ? '' : 's'} hasta ahora en este ciclo (los puntos que titilan).`;
   }
-  en.risk = tfOK ? `Tuned for 5m to 15m. Support only, not financial advice: signals guarantee nothing and every decision is yours.` : `You are on ${tfTxt}. This system performs best on 5m to 15m; outside that range the signals lose reliability. Support only, not financial advice.`;
-  es.risk = tfOK ? `Calibrado para 5m a 15m. Solo apoyo, no es asesoría financiera: las señales no garantizan nada y cada decisión es tuya.` : `Estás en ${tfTxt}. Este sistema rinde mejor en 5m a 15m; fuera de ese rango las señales pierden fiabilidad. Solo apoyo, no es asesoría financiera.`;
+  en.lead = lead; es.lead = leadEs;
+  en.steps = []; es.steps = [];
+  if (rx != null && yl != null) {
+    en.steps.push(`Reaction ${lado}: entry at the ${colRx} threshold ${f(rx)}, stop ${bear ? 'above' : 'below'} the yellow threshold ${f(yl)}, target at 1:2 → ${f(tgt)}. Tap "Show me the entry" and I place it on the chart.`);
+    es.steps.push(`${bear ? 'Short' : 'Long'} de reacción: entrada en el umbral ${colRxEs} ${f(rx)}, stop ${bear ? 'por encima' : 'por debajo'} del umbral amarillo ${f(yl)}, objetivo a 1:2 → ${f(tgt)}. Toca "Señálame la entrada" y te la monto en la gráfica.`);
+  }
+  if (p) {
+    const L = p.side === 'long';
+    const fase = p.tp2Hit ? `TP2 ${f(p.tp2)} reached: that plan is complete.` : p.tp1Hit ? `TP1 ${f(p.tp1)} reached: stops at entry, only TP2 ${f(p.tp2)} left.` : p.l3 ? `Entries 1, 2 and 3 filled; Entry 3 targets Entry 1 ${f(p.entry)}, stop ${f(p.sl3)}.` : p.act ? `Entry 2 ${f(p.lo2)} filled; it targets TP1 ${f(p.tp1)}, stop at Entry 3 ${f(p.lo3)}.` : `Only Entry 1 is in; Entry 2 ${f(p.lo2)} and Entry 3 ${f(p.lo3)} are resting.`;
+    const faseEs = p.tp2Hit ? `TP2 ${f(p.tp2)} alcanzado: ese plan está completo.` : p.tp1Hit ? `TP1 ${f(p.tp1)} alcanzado: stops a la entrada, solo falta TP2 ${f(p.tp2)}.` : p.l3 ? `Entradas 1, 2 y 3 llenas; la 3 busca la Entrada 1 ${f(p.entry)}, stop ${f(p.sl3)}.` : p.act ? `Entrada 2 ${f(p.lo2)} llena; busca TP1 ${f(p.tp1)}, stop en la Entrada 3 ${f(p.lo3)}.` : `Solo está dentro la Entrada 1; la 2 ${f(p.lo2)} y la 3 ${f(p.lo3)} esperan.`;
+    en.steps.push(`Alert plan (${L ? 'BUY' : 'SELL'} at ${f(p.entry)}, ${lev}x): Entry 1 → TP2 ${f(p.tp2)} (stop at Entry 2), Entry 2 → TP1 ${f(p.tp1)} (stop at Entry 3), Entry 3 → Entry 1 (stop ${f(p.sl3)}). ${fase}`);
+    es.steps.push(`Plan de la alerta (${L ? 'BUY' : 'SELL'} a ${f(p.entry)}, ${lev}x): Entrada 1 → TP2 ${f(p.tp2)} (stop en la Entrada 2), Entrada 2 → TP1 ${f(p.tp1)} (stop en la Entrada 3), Entrada 3 → Entrada 1 (stop ${f(p.sl3)}). ${faseEs}`);
+  }
+  en.steps.push(`The rule holds until the opposite alert: a candle that CLOSES across the yellow threshold and a second one that opens and closes there too. Then the bias flips and the reaction threshold turns ${bear ? 'green' : 'red'} on the other side.`);
+  es.steps.push(`La regla vale hasta la alerta contraria: una vela que CIERRE al otro lado del umbral amarillo y una segunda que nazca y cierre también allí. Entonces el sesgo se invierte y el umbral de reacción pasa a ${bear ? 'verde' : 'rojo'} al otro lado.`);
+  en.risk = tfOK ? `Tuned for 5m to 15m. Support only, not financial advice: nothing here guarantees a result and every decision is yours.` : `You are on ${tfTxt}. The alerts are tuned for 5m to 15m; outside that range they lose reliability. Support only, not financial advice.`;
+  es.risk = tfOK ? `Calibrado para 5m a 15m. Solo apoyo, no es asesoría financiera: nada aquí garantiza un resultado y cada decisión es tuya.` : `Estás en ${tfTxt}. Las alertas están calibradas para 5m a 15m; fuera de ese rango pierden fiabilidad. Solo apoyo, no es asesoría financiera.`;
   API.analista({ en, es });
 }
 
@@ -218,10 +235,14 @@ function dibujar(g, W, H, S) {
         for (let i = 0; i < v.length; i++) { const t = v[i].time; if (ST.tr[i] === 1 && ST.up[i] != null) { upD.push({ time: t, value: ST.up[i] }); dnD.push({ time: t }); } else if (ST.tr[i] === -1 && ST.dn[i] != null) { dnD.push({ time: t, value: ST.dn[i] }); upD.push({ time: t }); } else { upD.push({ time: t }); dnD.push({ time: t }); } }
         try { API.lineaST(upD, dnD); } catch (_) {}
       }
+      if (API && API.lineaRX) { const rD = [], gD = []; for (let i = 0; i < v.length; i++) { const t = v[i].time; if (ST.rx[i] == null) { rD.push({ time: t }); gD.push({ time: t }); } else if (ST.tr[i] === -1) { rD.push({ time: t, value: ST.rx[i] }); gD.push({ time: t }); } else { gD.push({ time: t, value: ST.rx[i] }); rD.push({ time: t }); } } try { API.lineaRX(rD, gD); } catch (_) {} }
       if (API && API.colorVelas) { try { API.colorVelas(ST.tr); } catch (_) {} }
     }
   }
   if (!ST) return;
+  { const i = v.length - 1, r = ST.rx[i], c = v[i]; let est = 0;   // 0 lejos · 1 cerca · 2 tocando
+    if (r != null && c) { const toca = ST.trend === -1 ? c.high >= r : c.low <= r, cerca = Math.abs(c.close - r) / c.close <= 0.0035; est = toca ? 2 : cerca ? 1 : 0; }
+    if (est !== S._rxEst) { S._rxEst = est; try { narrar(S, ST); } catch (_) {} } }
   if (bot.oculto) { S._stHit = []; return; }
   const n = v.length, ts = S.chart.timeScale(), serie = S.serie, now = performance.now(), cur = S._cursor;
   let x1 = W; try { x1 = ts.width() || W; } catch (_) {}
@@ -270,6 +291,17 @@ function dibujar(g, W, H, S) {
       g.stroke(); g.restore();
     } });
   mk(ST.buys, true); mk(ST.sells, false);
+  // ── Umbral de reacción: puntos TITILANTES en cada toque del ciclo vigente (cuántas oportunidades hubo) + hover ──
+  { const rxo = ST.trend === -1 ? st.rxBear : st.rxBull;
+    if (rxo.on) {
+      let pts = [], prevT = null; const flush = () => { if (pts.length > 1) hit.push({ id: 'rx', pts }); pts = []; };
+      for (let i = iA; i <= iB; i++) { const t = ST.tr[i], val = ST.rx[i]; if (val == null) { flush(); prevT = null; continue; } if (prevT != null && t !== prevT) flush(); const x = X(i), y = Y(val); if (x == null || y == null) { flush(); prevT = null; continue; } pts.push([x, y]); prevT = t; } flush();
+      const pul = 0.5 + 0.5 * Math.sin(now / 420);
+      (ST.toques || []).forEach((i, k) => { if (i < iA || i > iB) return; const x = X(i), y = Y(ST.rx[i]); if (x == null || y == null) return;
+        g.save(); g.fillStyle = rgba(rxo.col, .18 + .22 * (1 - pul)); g.beginPath(); g.arc(x, y, 5 + 6 * pul, 0, 7); g.fill();
+        g.fillStyle = rxo.col; g.shadowColor = rxo.col; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.restore();
+        hit.push({ id: 'rx', rect: [x - 6, y - 6, 12, 12] }); });
+    } }
   // ── Gestión: cada posición dibuja sus 5 niveles desde su señal hasta la señal contraria (tramos, sin etiqueta, como
   //    en TradingView); la posición ACTIVA llega hasta el borde derecho y termina en su etiqueta sólida ──
   if (inp.tpsl) {
@@ -280,11 +312,11 @@ function dibujar(g, W, H, S) {
       const xs = X(q.i); if (xs != null) { g.save(); g.strokeStyle = L ? st.buy.col : st.sell.col; g.lineWidth = 1; g.setLineDash([3, 4]); g.globalAlpha = .55; g.beginPath(); g.moveTo(xs + 0.5, 0); g.lineTo(xs + 0.5, y1); g.stroke(); g.restore(); }
       if (act) {
         const row = (key, price, txt, bg, fg) => { const o = st[key + k]; if (!o || !o.on) return; lineaGestion(g, X, Y, q.i, x1, price, o, txt, bg, fg, key, hit); };
-        row('lo1', q.entry, 'Limit Order 1', COL.lo1, '#000');
-        row('lo2', q.lo2, 'Limit Order 2', COL.lo2, '#fff');
-        row('lo3', q.lo3, 'Limit Order 3', COL.lo3, '#f5fd01');
-        row('tp1', q.tp1, 'TP1:Partial + 25%', L ? '#1a8f3a' : '#8c1118', '#fff');
-        row('tp2', q.tp2, 'TP2: Profit + 50%', L ? '#1a8f3a' : '#8c1118', '#fff');
+        row('lo1', q.entry, 'Entry 1', COL.lo1, '#000');
+        row('lo2', q.lo2, 'Entry 2', COL.lo2, '#fff');
+        row('lo3', q.lo3, 'Entry 3', COL.lo3, '#f5fd01');
+        row('tp1', q.tp1, 'TP1 +25%', L ? '#1a8f3a' : '#8c1118', '#fff');
+        row('tp2', q.tp2, 'TP2 +50%', L ? '#1a8f3a' : '#8c1118', '#fff');
       } else {
         const xa = X(q.i), xb = X(q.to); if (xa == null || xb == null) return;
         const seg = (key, price) => { const o = st[key + k]; if (!o || !o.on) return; const y = Y(price); if (y == null) return; g.save(); g.strokeStyle = o.col; trazo(g, o); g.beginPath(); g.moveTo(Math.max(0, xa), y + 0.5); g.lineTo(xb, y + 0.5); g.stroke(); g.restore(); hit.push({ id: key, pts: [[Math.max(0, xa), y], [xb, y]] }); };
