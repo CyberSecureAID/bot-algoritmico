@@ -16,7 +16,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=27';   // barra 
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
-import { montarCapaInd } from '../indicadores/capa.js?v=10';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
+import { montarCapaInd } from '../indicadores/capa.js?v=11';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
 
@@ -54,6 +54,7 @@ const S = {
   tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
   lang: 'en', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
+  alertOn: 0, _alertFire: {}, _audioCtx: null,   // alerta de ruptura de máx/mín (campana): apagada por default
   nivOver: {}, nivFijo: null, addMode: 0, _lvlHit: [], _drag: null,   // overrides de arrastre; nivFijo = máx/mín CONGELADO de la TF alta (persiste al bajar de TF); modo "añadir"; rects para arrastrar
   nivCustom: [], nivEstilo: { hi: { color: '#ff5b6e', grosor: 1.4, anim: 1 }, lo: { color: '#2ee86a', grosor: 1.4, anim: 1 } }, nivHide: {}, nivSel: null, _nivId: 0,   // niveles del usuario + estilo/ocultar de los detectados + nivel seleccionado
   showFvg: 0, modoPos: null,   // FVG (desequilibrios); proyección de operaciones Single/Double sobre los FVG
@@ -235,6 +236,7 @@ const IC_FVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stro
 const IC_POS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" stroke="#2ee86a"/><path d="M4 12h16"/><path d="M4 17h16" stroke="#ff5b6e"/></svg>';
 const IC_HELP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.2-2.6 3.9"/><path d="M12 17.3h.01"/></svg>';
 const IC_CLOCK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>';
+const IC_BELL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
 
 /* ═══════════════ apertura ═══════════════ */
 export async function abrirSweep() {
@@ -251,6 +253,7 @@ export async function abrirSweep() {
       <div class="sw-pxbox"><b class="sw-px" id="sw-px"></b><span class="sw-chg" id="sw-chg"></span></div>
       <button class="sw-cripto" id="sw-cripto"><i id="sw-cripto-ic"></i><span id="sw-cripto-nm">BTC</span>${CHEV}</button>
       <div class="sw-spacer"></div>
+      <button class="sw-ico sw-bell" id="sw-bell" title="Price-break alert (high/low on 1H-4H)">${IC_BELL}</button>
       <div class="sw-cd" id="sw-cd" title="Next candle"><span class="sw-cd-ring" id="sw-cd-ring"></span><b id="sw-cd-v">--:--</b></div>
       <button class="sw-ico" id="sw-add" title="Add high/low level (click above = red, below = green)">${IC_ADD}</button>
       <button class="sw-share" id="sw-share" title="Share signal" disabled>Signal</button>
@@ -307,6 +310,7 @@ export async function abrirSweep() {
   $('sw-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('sw-tfsel')); };
   $('sw-an').onclick = () => { S.anOpen = true; renderSide(); renderAnalista({ typ: true }); };   // analista: muestra SIEMPRE el analista (el relojito tiene su propio botón)
   { const cb = $('sw-clkbtn'); if (cb) cb.onclick = () => { S.anOpen = false; renderSide(); }; }   // relojito: panel de relojes + confirmaciones, independiente del analista
+  { const bl = $('sw-bell'); if (bl) { bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; } }   // campana: alerta de ruptura de máx/mín (apagada por default; refleja el estado al reabrir)
   { const lb = $('sw-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); }; }
   function herrBtn(h) { const tl = S.barra && S.barra._tools; return tl ? tl.querySelector('[data-h="' + h + '"]') : null; }
   function refrescarModos() {
@@ -341,7 +345,7 @@ export async function abrirSweep() {
   NIV.seccion = 'sweep';
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
-  try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), lang: () => S.lang, maxOsc: 2, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock (hasta 2 osciladores en paneles separados)
+  try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), lang: () => S.lang, maxOsc: 2, hoverClic: true, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock (hasta 2 osciladores en paneles separados)
   try { const est = await import('./estrategia.js?v=14'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
@@ -400,6 +404,7 @@ function cerrar() {
   try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
   try { S.chart && S.chart.remove(); } catch (_) {} S.chart = null;
   window.removeEventListener('resize', onResize);
+  try { const st = document.getElementById('sw-alert-stack'); if (st) st.remove(); } catch (_) {}   // quita toasts de alerta al salir
   const ov = $('sw-overlay'); if (ov) ov.remove();
 }
 
@@ -435,6 +440,7 @@ async function montarChart() {
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (S.addMode) { cvEl.style.cursor = 'crosshair'; S._cursor = { x, y }; dibujarCruz(); return; }   // modo añadir: apuntar
     if (!S._drag && nivelEnPunto(x, y)) { cvEl.style.cursor = 'grab'; S._cursor = { x, y }; dibujarCruz(); return; }   // sobre una etiqueta: manito para arrastrar
+    if (!S._drag && S._capa && S._capa.lineaEn && S._capa.lineaEn(x, y)) { cvEl.style.cursor = 'pointer'; S._cursor = { x, y }; dibujarCruz(); return; }   // sobre la LÍNEA de un indicador: manita (clic abre su barra)
     S._cursor = { x, y };
     let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
     let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
@@ -479,7 +485,10 @@ function engancharEdicion(wrap, cvEl) {
       e.preventDefault(); e.stopPropagation(); return;
     }
     const hit = nivelEnPunto(x, y);
-    if (!hit) { if (S.nivSel) { S.nivSel = null; cerrarBarraNivel(); S._lvlDirty = true; } return; }   // clic en vacío: deselecciona y cierra la barra
+    if (!hit) {
+      if (S._capa && S._capa.lineaEn) { const lid = S._capa.lineaEn(x, y); if (lid) { e.preventDefault(); e.stopPropagation(); try { S._capa.abrirLinea(lid); } catch (_) {} return; } }   // clic sobre la línea de un indicador: abre su barra de ajustes (como el chip)
+      if (S.nivSel) { S.nivSel = null; cerrarBarraNivel(); S._lvlDirty = true; } return;   // clic en vacío: deselecciona y cierra la barra
+    }
     e.preventDefault(); e.stopPropagation();
     const sx = e.clientX, sy = e.clientY; let moved = false;
     S._drag = { kind: hit.kind }; if (cvEl) cvEl.style.cursor = 'grabbing';
@@ -965,7 +974,7 @@ export function marcarConfirmacion(clave, ok) { const li = document.querySelecto
 export function resetConfirmaciones() { document.querySelectorAll('#sw-conf li').forEach((li) => li.classList.remove('sw-ok')); }
 
 /* ═══════════════ tic de 1 s: relojes + cuenta regresiva de la próxima vela ═══════════════ */
-function tick1s() { dibujarRelojes(); tickCountdown(); }
+function tick1s() { dibujarRelojes(); tickCountdown(); try { chequearAlertas(); } catch (_) {} }
 function tickCountdown() {
   const el = $('sw-cd-v'), ring = $('sw-cd-ring'), box = $('sw-cd'); if (!el) return;
   const secs = Math.round((HRS_TF[S.tf] || 1) * 3600);
@@ -982,6 +991,157 @@ const SESIONES = { ldn: { tz: 'Europe/London', ini: 9, fin: 11, utcIni: 9 * 60, 
 function minUTC() { const d = new Date(); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
 export function enSesion() { const m = minUTC(); return (m >= SESIONES.ldn.utcIni && m <= SESIONES.ldn.utcFin) || (m >= SESIONES.ny.utcIni && m <= SESIONES.ny.utcFin); }
 function horaEn(tz) { try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()); } catch (_) { return ''; } }
+
+/* ═══════════════ ALERTA DE RUPTURA (campana): máx/mín de 1H-4H barrido ═══════════════
+   Apagada por default. Al activar pide permiso de notificaciones y prepara el audio (gesto del usuario).
+   En TF 1H-4H, cuando el precio barre un máximo (o mínimo) activo (auto, arrastrado o añadido por el
+   usuario) y rechaza de vuelta -> fase 1 cumplida -> notificación del navegador + sonido agradable + toast.
+   La detección corre en el tic de 1 s; con la sección abierta vale aunque la pestaña esté en segundo plano. */
+function toggleAlerta(btn) {
+  S.alertOn = S.alertOn ? 0 : 1;
+  if (btn) btn.classList.toggle('on', !!S.alertOn);
+  if (!S.alertOn) return;
+  S._alertFire = {};   // re-arma al encender
+  try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { S._audioCtx = S._audioCtx || new AC(); if (S._audioCtx.state === 'suspended') S._audioCtx.resume().catch(() => {}); } } catch (_) {}
+  const es = (S.lang === 'es');
+  try {
+    if ('Notification' in window) {
+      if (Notification.permission === 'default') Notification.requestPermission().then((p) => avisoAlerta(p === 'granted', es)).catch(() => avisoAlerta(false, es));
+      else avisoAlerta(Notification.permission === 'granted', es);
+    } else avisoAlerta(false, es);
+  } catch (_) { avisoAlerta(false, es); }
+}
+function avisoAlerta(granted, es) {
+  swToast({
+    accent: 'info',
+    title: es ? 'Alerta activada' : 'Alert on',
+    body: granted
+      ? (es ? 'Te avisaremos cuando se barra un máximo o mínimo en 1H-4H. Deja la sección abierta (la pestaña puede estar en segundo plano).'
+            : 'We will ping you when a 1H-4H high or low is swept. Keep this section open (the tab can be in the background).')
+      : (es ? 'Las notificaciones del navegador están bloqueadas, pero verás el aviso aquí con sonido mientras la sección esté abierta.'
+            : 'Browser notifications are blocked, but you will still see the alert here with sound while this section is open.'),
+    dur: 6500
+  });
+}
+function nombreActivo() { return (S.activo && (S.activo.td || S.activo.n || S.activo.id)) || 'the pair'; }
+function nivelBarrido(v, price, side) {   // mecha reciente atraviesa el nivel y el cierre vuelve dentro (= fase 1)
+  const n = v.length, lb = Math.min(n, 6); let recHi = -Infinity, recLo = Infinity;
+  for (let i = Math.max(0, n - lb); i < n; i++) { if (v[i].high > recHi) recHi = v[i].high; if (v[i].low < recLo) recLo = v[i].low; }
+  const close = v[n - 1].close;
+  return side === 'hi' ? (recHi > price && close < price) : (recLo < price && close > price);
+}
+function chequearAlertas() {
+  if (!S.alertOn) return;
+  if (['1h', '2h', '3h', '4h'].indexOf(S.tf) < 0) return;   // la estrategia (fase 1) vive en 1H-4H
+  const v = S.velas; if (!v || v.length < 6) return;
+  const st = S._ST; S._alertFire = S._alertFire || {};
+  const niveles = [];
+  if (st && st.hi != null) niveles.push({ k: 'hi', side: 'hi', price: st.hi });
+  if (st && st.lo != null) niveles.push({ k: 'lo', side: 'lo', price: st.lo });
+  (S.nivCustom || []).forEach((c) => { if (c.price == null) return; niveles.push({ k: c.id, side: (c.color === '#ff5b6e') ? 'hi' : 'lo', price: c.price }); });
+  niveles.forEach((nv) => {
+    const roto = nivelBarrido(v, nv.price, nv.side);
+    if (roto) { if (S._alertFire[nv.k] !== nv.price) { S._alertFire[nv.k] = nv.price; dispararAlerta(nv.side); } }   // dispara UNA vez por ruptura; re-arma al dejar de estar barrido
+    else if (S._alertFire[nv.k] != null) delete S._alertFire[nv.k];
+  });
+}
+function dispararAlerta(side) {
+  const t = textoAlerta(side);
+  try { sonarAlerta(); } catch (_) {}
+  try { notifNavegador(t.title, t.plain); } catch (_) {}
+  try { swToast({ accent: side, title: t.title, lead: t.lead, body: t.body, sess: t.sess, dur: 13000 }); } catch (_) {}
+}
+function textoAlerta(side) {
+  const es = (S.lang === 'es'), par = nombreActivo(), tf = (S.tf || '').toUpperCase(), inn = enSesion(), hi = (side === 'hi');
+  const title = es ? (par + ' · ' + (hi ? 'máximo' : 'mínimo') + ' de ' + tf + ' barrido')
+                   : (par + ' · ' + tf + ' ' + (hi ? 'high' : 'low') + ' swept');
+  const lead = es ? 'Fase 1 cumplida' : 'Phase 1 complete';
+  const body = es
+    ? ('Se barrió el ' + (hi ? 'máximo' : 'mínimo') + ' de ' + tf + ' y el precio rechazó de vuelta: se tomó la liquidez de ' + (hi ? 'arriba' : 'abajo') + '. Ahora baja a 15m (5m en cripto) y busca el FVG que dejó ese movimiento para colocar tu entrada.')
+    : ('The ' + tf + ' ' + (hi ? 'high' : 'low') + ' was swept and price rejected back inside: the ' + (hi ? 'upside' : 'downside') + ' liquidity is taken. Now drop to 15m (5m on crypto) and look for the FVG left behind by that move to place your entry.');
+  const sess = inn
+    ? (es ? 'Y lo mejor: estás dentro de la sesión de Londres/Nueva York ahora mismo, aprovéchalo.' : 'Best of all: you are inside the London / New York session right now, make the most of it.')
+    : (es ? 'Ojo: estás fuera de la ventana de Londres/Nueva York ahora mismo, espera a una sesión para liquidez más limpia.' : 'Heads up: you are outside the London / New York window right now, so wait for a session for cleaner liquidity.');
+  return { title, lead, body, sess, plain: lead + '. ' + body + ' ' + sess };
+}
+function sonarAlerta() {   // chime agradable (triada mayor ascendente) con buen volumen; no estridente
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  let ctx = S._audioCtx; if (!ctx) ctx = S._audioCtx = new AC();
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  const now = ctx.currentTime, master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.exponentialRampToValueAtTime(0.6, now + 0.02);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+  master.connect(ctx.destination);
+  const notas = [659.25, 830.61, 987.77, 1318.51];   // E5 · G#5 · B5 · E6
+  notas.forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = now + i * 0.1;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.55);
+  });
+}
+function notifNavegador(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, { body, icon: LOGO, tag: 'sw-break', renotify: true, silent: true });   // silent: el sonido agradable lo ponemos nosotros
+    n.onclick = () => { try { window.focus(); } catch (_) {} try { n.close(); } catch (_) {} };
+    setTimeout(() => { try { n.close(); } catch (_) {} }, 12000);
+  } catch (_) {}
+}
+/* Toast bonito y responsivo, independiente del panel lateral: vive en document.body, fijo arriba al centro. */
+function swToast(o) {
+  estiloAlerta();
+  let stack = document.getElementById('sw-alert-stack');
+  if (!stack) { stack = document.createElement('div'); stack.id = 'sw-alert-stack'; stack.className = 'sw-alert-stack'; document.body.appendChild(stack); }
+  const card = document.createElement('div');
+  const acc = o.accent === 'hi' ? 'hi' : o.accent === 'lo' ? 'lo' : 'info';
+  card.className = 'sw-alert sw-alert-' + acc;
+  card.innerHTML =
+    '<div class="sw-alert-ic">' + IC_BELL + '</div>' +
+    '<div class="sw-alert-bd">' +
+      (o.lead ? '<span class="sw-alert-badge">' + o.lead + '</span>' : '') +
+      '<div class="sw-alert-ti">' + o.title + '</div>' +
+      (o.body ? '<div class="sw-alert-tx">' + o.body + '</div>' : '') +
+      (o.sess ? '<div class="sw-alert-ss">' + o.sess + '</div>' : '') +
+    '</div>' +
+    '<button class="sw-alert-x" title="Dismiss">&times;</button>' +
+    '<span class="sw-alert-bar"></span>';
+  stack.appendChild(card);
+  requestAnimationFrame(() => card.classList.add('in'));
+  const quitar = () => { card.classList.remove('in'); setTimeout(() => { try { card.remove(); } catch (_) {} }, 320); };
+  card.querySelector('.sw-alert-x').onclick = quitar;
+  const dur = o.dur || 10000, bar = card.querySelector('.sw-alert-bar');
+  if (bar) { bar.style.transition = 'transform ' + dur + 'ms linear'; requestAnimationFrame(() => { bar.style.transform = 'scaleX(0)'; }); }
+  setTimeout(quitar, dur);
+}
+function estiloAlerta() {
+  if (document.getElementById('sw-alert-css')) return;
+  const s = document.createElement('style'); s.id = 'sw-alert-css';
+  s.textContent = `
+  .sw-alert-stack{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:100000;display:flex;flex-direction:column;gap:10px;width:min(440px,calc(100vw - 24px));pointer-events:none}
+  .sw-alert{position:relative;overflow:hidden;display:flex;gap:11px;padding:13px 13px 15px;border-radius:15px;background:linear-gradient(180deg,#121823,#0c1017);border:1px solid #273142;box-shadow:0 18px 44px rgba(0,0,0,.55);color:#eaf1fb;pointer-events:auto;opacity:0;transform:translateY(-14px) scale(.98);transition:opacity .3s ease,transform .3s cubic-bezier(.2,.9,.3,1.2)}
+  .sw-alert.in{opacity:1;transform:none}
+  .sw-alert-ic{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(232,184,75,.14);color:#E8B84B;border:1px solid rgba(232,184,75,.3)}
+  .sw-alert-hi .sw-alert-ic{background:rgba(255,91,110,.14);color:#ff7b89;border-color:rgba(255,91,110,.32)}
+  .sw-alert-lo .sw-alert-ic{background:rgba(46,232,106,.14);color:#2ee86a;border-color:rgba(46,232,106,.32)}
+  .sw-alert-bd{flex:1 1 auto;min-width:0}
+  .sw-alert-badge{display:inline-block;font:800 10px 'Saira Condensed',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#06110b;background:#E8B84B;padding:2px 8px;border-radius:999px;margin-bottom:5px}
+  .sw-alert-hi .sw-alert-badge{background:#ff5b6e;color:#1a0608}
+  .sw-alert-lo .sw-alert-badge{background:#2ee86a;color:#04120a}
+  .sw-alert-ti{font:800 14px 'Saira Condensed',sans-serif;letter-spacing:.02em;color:#fff;margin-bottom:3px}
+  .sw-alert-tx{font:500 12.5px/1.45 'Inter',system-ui,sans-serif;color:#c3cedb}
+  .sw-alert-ss{margin-top:6px;font:600 12px/1.4 'Inter',system-ui,sans-serif;color:#E8B84B}
+  .sw-alert-info .sw-alert-ss{color:#9fb0c2}
+  .sw-alert-x{position:absolute;top:8px;right:9px;width:20px;height:20px;border:none;background:transparent;color:#8794a3;font-size:18px;line-height:1;cursor:pointer;border-radius:6px}
+  .sw-alert-x:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .sw-alert-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;transform:scaleX(1);background:#E8B84B}
+  .sw-alert-hi .sw-alert-bar{background:#ff5b6e}.sw-alert-lo .sw-alert-bar{background:#2ee86a}
+  @media (max-width:560px){.sw-alert-stack{top:10px;width:calc(100vw - 20px)}.sw-alert-ti{font-size:13px}.sw-alert-tx{font-size:12px}}
+  @media (prefers-reduced-motion:reduce){.sw-alert{transition:opacity .2s}.sw-alert-bar{transition:none!important}}
+  `;
+  document.head.appendChild(s);
+}
 /* Fase del reloj por tiempo restante en su ventana: recién entrado -> verde; avanzando -> naranja; por terminar -> rojo; fuera -> normal. */
 function aplicarFase(el, on, ini, fin, m) {
   if (!el) return;

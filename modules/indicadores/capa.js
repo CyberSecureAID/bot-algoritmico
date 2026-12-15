@@ -99,7 +99,7 @@ function serieOsc(pane, arr, shift) { shift = shift || 0; const v = pane.velas, 
 /* Cada oscilador vive en su PROPIO panel nativo (slot.paneIdx: 1, 2...), apilado como en TradingView,
    nunca superpuesto. Hasta pane._maxOsc osciladores a la vez. */
 function crearOscSlot(pane, slot, def, c, r) {
-  const chart = pane.chart, S2 = {}, pi = slot.paneIdx, nOsc = (pane._slots || []).length || 1;
+  const chart = pane.chart, S2 = {}, pi = slot.paneIdx;
   if (r.hist) S2.hist = chart.addSeries(LC.HistogramSeries, { priceLineVisible: false, lastValueVisible: r.serie == null, base: 0 }, pi);
   if (r.serie3 != null) S2.s3 = chart.addSeries(LC.LineSeries, { color: r.col3 || '#49b6ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, pi);
   if (r.serie2 != null) S2.s2 = chart.addSeries(LC.LineSeries, { color: r.col2 || '#ff8fbf', lineWidth: 2, priceLineVisible: false, lastValueVisible: false }, pi);
@@ -108,7 +108,7 @@ function crearOscSlot(pane, slot, def, c, r) {
   if (def.rango && ref) { try { ref.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: def.rango[0], maxValue: def.rango[1] } }) }); } catch (_) {} }
   slot.S2 = S2; slot.refs = [];
   if (ref) (def.ref || []).forEach((rv) => { try { slot.refs.push(ref.createPriceLine({ price: rv, color: 'rgba(255,255,255,.22)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true })); } catch (_) {} });
-  try { const ps = chart.panes(); if (ps[pi]) ps[pi].setHeight(Math.max(78, Math.round((pane.body.clientHeight || 300) * (nOsc > 1 ? 0.2 : 0.28)))); } catch (_) {}
+  // El alto NO se fija aquí: lo reparte equalizarPanes() al final de reconciliarOsc, en partes IGUALES.
 }
 
 function sincronizarOscSlot(pane, slot, def, c, r) {
@@ -137,17 +137,38 @@ function desmontarOscSlot(pane, slot) {
 }
 function limpiarPanesExtra(pane) { try { const want = 1 + ((pane._slots && pane._slots.length) || 0), ps = pane.chart.panes(); for (let i = ps.length - 1; i >= want; i--) { try { pane.chart.removePane(i); } catch (_) {} } } catch (_) {} }
 function desmontarTodosOsc(pane) { (pane._slots || []).forEach((s) => desmontarOscSlot(pane, s)); pane._slots = []; pane._oscSetKey = null; limpiarPanesExtra(pane); if (pane._oscLegs) { pane._oscLegs.forEach((e) => { try { e.remove(); } catch (_) {} }); pane._oscLegs = []; } }
+/* Reparte el espacio entre los paneles de osciladores en partes IGUALES: nunca se aplasta uno para
+   meter otro. Lightweight-charts dimensiona los paneles por FACTOR DE ESTIRAMIENTO (no por alto
+   absoluto: fijar alturas en secuencia hace que un panel le robe espacio al otro). Damos al precio
+   más peso y a cada oscilador el MISMO peso, así quedan idénticos. El usuario puede reajustar luego
+   arrastrando el separador nativo. */
+function equalizarPanes(pane) {
+  try {
+    const n = (pane._slots || []).length; if (!n) return;
+    const ps = pane.chart.panes(); if (!ps || ps.length < 1 + n) return;
+    const fPrice = n >= 2 ? 2.2 : 2.6;   // el precio pesa más; cada oscilador pesa 1 (iguales entre sí)
+    if (ps[0] && ps[0].setStretchFactor) {
+      try { ps[0].setStretchFactor(fPrice); } catch (_) {}
+      for (let i = 1; i <= n; i++) { if (ps[i] && ps[i].setStretchFactor) try { ps[i].setStretchFactor(1); } catch (_) {} }
+    } else {   // sin API de factores: reparto por alto absoluto (último recurso)
+      const h = Math.max(70, Math.round(((pane.body && pane.body.clientHeight) || 300) * (n >= 2 ? 0.24 : 0.28)));
+      for (let i = 1; i <= n; i++) { if (ps[i] && ps[i].setHeight) try { ps[i].setHeight(h); } catch (_) {} }
+    }
+  } catch (_) {}
+}
 function reconciliarOsc(pane) {   // crea/quita paneles de oscilador según pane.oscKs (hasta _maxOsc), cada uno en su panel
   const v = pane.velas;
   const oscKs = (pane.oscKs || []).filter((k) => { const d = buscarInd(baseId(k)); return d && d.tipo === 'osc'; });
   if (!v.length || !oscKs.length) { desmontarTodosOsc(pane); return; }
   const setKey = oscKs.join('|');
-  if (pane._oscSetKey !== setKey) {   // el conjunto cambió: desmonta todo y recrea en orden (paneles 1, 2...)
+  const cambio = pane._oscSetKey !== setKey;
+  if (cambio) {   // el conjunto cambió: desmonta todo y recrea en orden (paneles 1, 2...)
     (pane._slots || []).forEach((s) => desmontarOscSlot(pane, s));
     pane._slots = oscKs.map((key, idx) => ({ key, paneIdx: idx + 1 }));
     pane._oscSetKey = setKey; limpiarPanesExtra(pane);
   }
   pane._slots.forEach((slot) => { const def = buscarInd(baseId(slot.key)); if (!def) return; const c = cfgDe(pane, slot.key); sincronizarOscSlot(pane, slot, def, c, calcular(def, v, c)); });
+  if (cambio) equalizarPanes(pane);   // al cambiar el conjunto, iguala el alto (no aplasta uno por otro)
 }
 
 function dibujarInds(pane) {
@@ -175,6 +196,29 @@ function dibujarInds(pane) {
     else lineaComet(g, v, o, XL, Yp, W, H, now, i);
   });
   g.restore();
+  // Rastro de puntos de cada línea (solo si el servicio pide clic en la línea): para pasar el cursor por
+  // encima y abrir su barra de ajustes, igual que el chip de la leyenda. No dibuja nada.
+  if (pane._hoverClic) {
+    pane._hit = [];
+    (ind.ovl || []).forEach((o) => {
+      const data = o.data; if (!data) return; const sh = o.shift || 0, pts = [];
+      for (let i = 0; i < v.length; i++) { const val = data[i]; if (val == null) continue; const x = XL(i + sh); if (x == null || x < 0 || x > plotW) continue; const y = Yp(val); if (y == null) continue; pts.push([x, y]); }
+      if (pts.length > 1) pane._hit.push({ id: o.id, pts });
+    });
+  }
+}
+
+function distSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+  if (!l2) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+function lineaEnPunto(pane, x, y) {
+  const arr = pane._hit || [], TOL = 6;
+  for (let a = arr.length - 1; a >= 0; a--) { const pts = arr[a].pts;
+    for (let k = 1; k < pts.length; k++) { if (distSeg(x, y, pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]) <= TOL) return arr[a].id; } }
+  return null;
 }
 
 function hexA(h, a) { if (!h || h[0] !== '#') return h; h = h.slice(1); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); const n = parseInt(h, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
@@ -496,7 +540,8 @@ export function montarCapaInd(host) {
   const pane = host._capaPane = {
     chart: host.chart, serie: host.serie, fx, body, el: host.el,
     velas: [], ovl: new Set(), oscKs: [], cfg: {}, ind: { ovl: [], nubes: [] },
-    _slots: [], _oscLegs: [], _oscSetKey: null, _maxOsc: host.maxOsc || 1, _lang: host.lang || (() => 'en'), _vivo: true
+    _slots: [], _oscLegs: [], _oscSetKey: null, _maxOsc: host.maxOsc || 1, _lang: host.lang || (() => 'en'), _vivo: true,
+    _hit: [], _hoverClic: !!host.hoverClic
   };
   // Restaura indicadores activos tras reconstruir el chart (cambio de tf/moneda). Compatible con estado viejo (oscK).
   if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, pane._maxOsc) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; } catch (_) {} }
@@ -508,6 +553,9 @@ export function montarCapaInd(host) {
     recalc: () => { refrescar(); try { recalc(pane); } catch (_) {} },
     abrirMenu: () => { refrescar(); try { recalc(pane); } catch (_) {} menuInd(pane); },
     hayActivos: () => { try { return indActivo(pane); } catch (_) { return false; } },
+    // Clic en la LÍNEA del indicador (overlay): el servicio pregunta si (x,y) cae sobre una línea y abre su barra.
+    lineaEn: (x, y) => { try { return lineaEnPunto(pane, x, y); } catch (_) { return null; } },
+    abrirLinea: (id) => { try { abrirBarraDe(pane, id); } catch (_) {} },
     // Lista de indicadores ACTIVOS con su tipo y parámetros resueltos, para que un analista pueda razonar
     // sobre el conjunto (media de N, MACD, CCI...). Aditivo: no cambia nada del comportamiento existente.
     activos: () => { try { return indsActivos(pane).map(({ key, def }) => { const c = cfgDe(pane, key); const par = {}; (def.params || []).forEach((p) => { par[p.k] = (c && c[p.k] != null) ? c[p.k] : p.def; }); const len = (def.params && def.params[0]) ? par[def.params[0].k] : null; return { id: def.id, nom: def.nom, tipo: def.tipo, grupo: def.grupo, params: par, len }; }); } catch (_) { return []; } },
