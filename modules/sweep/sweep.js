@@ -346,7 +346,7 @@ export async function abrirSweep() {
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), lang: () => S.lang, maxOsc: 2, hoverClic: true, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock (hasta 2 osciladores en paneles separados)
-  try { const est = await import('./estrategia.js?v=14'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=15'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
   if (!discSweepOK()) mostrarDiscSweep();   // disclaimer de entrada (una vez por navegador), misma dinámica de la plataforma
@@ -782,30 +782,18 @@ function rafLoop() {
 }
 
 /* ═══════════════ datos ═══════════════ */
-/* Vela en formación FLUIDA (mismo easing que Orderblock/Footprint): el valor mostrado persigue al real con
-   easing cada frame en vez de SALTAR. Esto arregla la "mala formación" en TF pequeñas (1m-15m), donde el
-   salto por tick se notaba mucho; en 30m+ no se veía porque la vela cambia despacio. No toca los datos reales. */
-function resetEase() { try { if (S._eRaf) cancelAnimationFrame(S._eRaf); } catch (_) {} S._eRaf = 0; S._eTarget = null; S._eC = S._eH = S._eL = null; }
-function easeVela() {
-  if (S._eRaf) return;
-  const paso = () => {
-    S._eRaf = 0; const c = S._eTarget; if (!c || !S.serie) return;
-    const k = 0.25;
-    S._eC += (c.close - S._eC) * k; S._eH += (c.high - S._eH) * k; S._eL += (c.low - S._eL) * k;
-    const h = Math.max(S._eH, c.open, S._eC), l = Math.min(S._eL, c.open, S._eC);
-    try { S.serie.update({ time: c.time, open: c.open, high: h, low: l, close: S._eC }); } catch (_) {}
-    const rng = Math.abs(c.high - c.low) || Math.abs(c.close) * 1e-4 || 1;
-    if ((Math.abs(c.close - S._eC) + Math.abs(c.high - S._eH) + Math.abs(c.low - S._eL)) / rng > 1.5e-3) S._eRaf = requestAnimationFrame(paso);
-    else { S._eC = c.close; S._eH = c.high; S._eL = c.low; try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} }
-  };
-  S._eRaf = requestAnimationFrame(paso);
-}
-function fijarVelaViva(c) {   // alimenta el easing con la vela en formación (WebSocket en cripto/EUR, refresco en forex)
+/* Vela en formación con su OHLC REAL, sin interpolar (como TradingView/Binance).
+   ── Por qué cambió ── El easing anterior "perseguía" el valor real frame a frame; al NACER una vela
+   nueva, la anterior se quedaba pintada en su último valor INTERPOLADO (no en su cierre real) y nunca se
+   fijaba. Resultado: lo pintado se desincronizaba del dato real y las velas salían "montadas" (la siguiente
+   parecía nacer a mitad del cuerpo de la anterior), sobre todo en TF pequeñas. Ahora cada tick/refresco pinta
+   la vela con su open/high/low/close EXACTOS, así la vela cerrada queda clavada en su cierre real y la nueva
+   abre donde debe. No se interpola nada. */
+function resetEase() { S._eTarget = null; }   // se conserva por compatibilidad con las llamadas existentes
+function fijarVelaViva(c) {   // pinta la vela en formación con su OHLC real (WebSocket en cripto/EUR, refresco en forex)
   if (!(c && c.close > 0) || !S.serie) return;
-  const nueva = !S._eTarget || c.time > S._eTarget.time;
-  if (nueva) { S._eC = c.open; S._eH = c.open; S._eL = c.open; }
-  else if (S._eC == null) { S._eC = c.close; S._eH = c.high; S._eL = c.low; }
-  S._eTarget = c; easeVela();
+  try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+  S._eTarget = c;
 }
 async function cargar(soft) {
   const sp = $('sw-spin'); if (sp && !soft) sp.style.display = 'grid';
@@ -997,31 +985,34 @@ function horaEn(tz) { try { return new Intl.DateTimeFormat('en-GB', { timeZone: 
    En TF 1H-4H, cuando el precio barre un máximo (o mínimo) activo (auto, arrastrado o añadido por el
    usuario) y rechaza de vuelta -> fase 1 cumplida -> notificación del navegador + sonido agradable + toast.
    La detección corre en el tic de 1 s; con la sección abierta vale aunque la pestaña esté en segundo plano. */
+function pedirPermisoNotif(cb) {   // pide el permiso DE FORMA SÍNCRONA dentro del gesto (clic); soporta promesa y callback (Safari viejo)
+  if (!('Notification' in window)) { cb('unsupported'); return; }
+  if (Notification.permission !== 'default') { cb(Notification.permission); return; }   // ya concedido o bloqueado: no vuelve a preguntar
+  let hecho = false; const fin = (p) => { if (hecho) return; hecho = true; cb(p || Notification.permission || 'default'); };
+  try { const r = Notification.requestPermission(fin); if (r && typeof r.then === 'function') r.then(fin).catch(() => fin('default')); }
+  catch (_) { fin('default'); }
+}
 function toggleAlerta(btn) {
   S.alertOn = S.alertOn ? 0 : 1;
   if (btn) btn.classList.toggle('on', !!S.alertOn);
   if (!S.alertOn) return;
   S._alertFire = {};   // re-arma al encender
-  try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { S._audioCtx = S._audioCtx || new AC(); if (S._audioCtx.state === 'suspended') S._audioCtx.resume().catch(() => {}); } } catch (_) {}
   const es = (S.lang === 'es');
-  try {
-    if ('Notification' in window) {
-      if (Notification.permission === 'default') Notification.requestPermission().then((p) => avisoAlerta(p === 'granted', es)).catch(() => avisoAlerta(false, es));
-      else avisoAlerta(Notification.permission === 'granted', es);
-    } else avisoAlerta(false, es);
-  } catch (_) { avisoAlerta(false, es); }
+  pedirPermisoNotif((estado) => avisoAlerta(estado, es));   // dispara el prompt del navegador si aún no hay decisión
+  try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { S._audioCtx = S._audioCtx || new AC(); if (S._audioCtx.state === 'suspended') S._audioCtx.resume().catch(() => {}); } } catch (_) {}   // prepara el audio en el mismo gesto
 }
-function avisoAlerta(granted, es) {
-  swToast({
-    accent: 'info',
-    title: es ? 'Alerta activada' : 'Alert on',
-    body: granted
-      ? (es ? 'Te avisaremos cuando se barra un máximo o mínimo en 1H-4H. Deja la sección abierta (la pestaña puede estar en segundo plano).'
-            : 'We will ping you when a 1H-4H high or low is swept. Keep this section open (the tab can be in the background).')
-      : (es ? 'Las notificaciones del navegador están bloqueadas, pero verás el aviso aquí con sonido mientras la sección esté abierta.'
-            : 'Browser notifications are blocked, but you will still see the alert here with sound while this section is open.'),
-    dur: 6500
-  });
+function avisoAlerta(estado, es) {
+  const granted = estado === 'granted';
+  let body;
+  if (granted) body = es ? 'Te avisaremos cuando se barra un máximo o mínimo en 1H-4H. Deja la sección abierta (la pestaña puede estar en segundo plano).'
+                         : 'We will ping you when a 1H-4H high or low is swept. Keep this section open (the tab can be in the background).';
+  else if (estado === 'denied') body = es ? 'Las notificaciones del navegador están bloqueadas para este sitio. Actívalas en los ajustes del navegador (icono del candado junto a la dirección) para recibirlas con la pestaña en segundo plano. Mientras, el aviso saldrá aquí con sonido.'
+                                         : 'Browser notifications are blocked for this site. Enable them in your browser settings (the lock icon next to the address bar) to get them with the tab in the background. Meanwhile the alert shows here with sound.';
+  else if (estado === 'unsupported') body = es ? 'Este navegador no admite notificaciones; el aviso saldrá aquí con sonido mientras la sección esté abierta.'
+                                              : "This browser doesn't support notifications; the alert shows here with sound while the section is open.";
+  else body = es ? 'Para recibir avisos con la pestaña en segundo plano, acepta el permiso de notificaciones del navegador. Mientras, el aviso saldrá aquí con sonido.'
+                 : 'To get alerts with the tab in the background, allow browser notifications. Meanwhile the alert shows here with sound.';
+  swToast({ accent: 'info', title: es ? 'Alerta activada' : 'Alert on', body, dur: 7000 });
 }
 function nombreActivo() { return (S.activo && (S.activo.td || S.activo.n || S.activo.id)) || 'the pair'; }
 function nivelBarrido(v, price, side) {   // mecha reciente atraviesa el nivel y el cierre vuelve dentro (= fase 1)
