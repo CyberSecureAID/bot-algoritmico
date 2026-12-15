@@ -54,9 +54,11 @@ function inyectarCSS() {
   .indtb-pc{width:22px; height:22px; border-radius:6px; border:2px solid transparent; cursor:pointer; padding:0; box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
   .indtb-pc:hover{border-color:rgba(255,255,255,.85)}
   .indtb-pc.on{border-color:#fff}
-  .indtb-pop-cfg{width:242px; max-height:min(70vh,448px); overflow-y:auto; overflow-x:hidden; scrollbar-width:thin}
-  .indtb-pop-cfg::-webkit-scrollbar{width:7px}
-  .indtb-pop-cfg::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16); border-radius:4px}
+  .indtb-pop-cfg{width:242px; max-height:min(70vh,448px); overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; scrollbar-color:rgba(232,184,75,.5) transparent}
+  .indtb-pop-cfg::-webkit-scrollbar{width:8px}
+  .indtb-pop-cfg::-webkit-scrollbar-track{background:transparent}
+  .indtb-pop-cfg::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45); border-radius:5px; border:2px solid transparent; background-clip:padding-box}
+  .indtb-pop-cfg::-webkit-scrollbar-thumb:hover{background:rgba(232,184,75,.72); background-clip:padding-box}
   .indtb-suf{font-size:10px; color:#8b95a1; margin:0 1px}
   .indtb-rowt{margin:9px 2px}
   .indtb-tgl{width:38px; height:22px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05); cursor:pointer; position:relative; padding:0; flex:0 0 auto}

@@ -9,7 +9,7 @@
    Montaje: montarCapaInd({ chart, serie, body, el, getVelas }).
    ============================================================================ */
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
-import { abrirBarraInd } from '../indicadores/ui.js?v=7';
+import { abrirBarraInd } from '../indicadores/ui.js?v=8';
 import { estilos as estilosMC } from '../multichart/estilos.js?v=19';
 
 let LC = (typeof window !== 'undefined' && window.LightweightCharts) || null;
@@ -468,6 +468,9 @@ export function montarCapaInd(host) {
     recalc: () => { refrescar(); try { recalc(pane); } catch (_) {} },
     abrirMenu: () => { refrescar(); try { recalc(pane); } catch (_) {} menuInd(pane); },
     hayActivos: () => { try { return indActivo(pane); } catch (_) { return false; } },
+    // Lista de indicadores ACTIVOS con su tipo y parámetros resueltos, para que un analista pueda razonar
+    // sobre el conjunto (media de N, MACD, CCI...). Aditivo: no cambia nada del comportamiento existente.
+    activos: () => { try { return indsActivos(pane).map(({ key, def }) => { const c = cfgDe(pane, key); const par = {}; (def.params || []).forEach((p) => { par[p.k] = (c && c[p.k] != null) ? c[p.k] : p.def; }); const len = (def.params && def.params[0]) ? par[def.params[0].k] : null; return { id: def.id, nom: def.nom, tipo: def.tipo, grupo: def.grupo, params: par, len }; }); } catch (_) { return []; } },
     estado: () => ({ ovl: [...pane.ovl], oscK: pane.oscK, cfg: pane.cfg }),
     destruir: () => { pane._vivo = false; _panels.delete(pane); try { desmontarOsc(pane); } catch (_) {} cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
   };

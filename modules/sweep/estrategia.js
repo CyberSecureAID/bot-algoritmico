@@ -107,10 +107,57 @@ function narrar(st) {
     showFvg: !!S.showFvg, tend: tend,
     nBull: fvg.bull.length, nBear: fvg.bear.length,
     indic: !!(S._capa && S._capa.hayActivos && S._capa.hayActivos()),
+    inds: (S._capa && S._capa.activos) ? S._capa.activos() : [],   // lista real de indicadores para que el analista razone sobre el conjunto
     lineaTend: (NIV.dibujos || []).some((d) => d.tipo === 'linea' || d.tipo === 'canal'),
     offStrat: !(esEUR && esFase1)   // fuera de la estrategia: cripto, otra divisa o TF que no es 1H-4H
   };
   API.analista(lectura(st, enSes, ctx));
+}
+
+/* ── Coach de indicadores: el analista REACCIONA al conjunto de indicadores que el usuario pone (media de N,
+   MACD, CCI, RSI...), los relaciona con la tendencia y el FVG, y avisa si hay saturación/ruido. ── */
+function notaIndicadores(inds, T) {
+  if (!inds || !inds.length) return { es: '', en: '' };
+  const MA = ['ema', 'sma', 'wma', 'dema', 'tema', 'hma', 'vwma', 'smma', 'alma', 'kama'];
+  const BANDA = ['boll', 'keltner', 'donchian', 'env'];
+  const mas = inds.filter((i) => MA.indexOf(i.id) >= 0);
+  const oscs = inds.filter((i) => i.tipo === 'osc');
+  const bandas = inds.filter((i) => BANDA.indexOf(i.id) >= 0);
+  const macd = inds.find((i) => i.id === 'macd');
+  const adx = inds.find((i) => i.id === 'adx');
+  const osExh = inds.find((i) => ['rsi', 'cci', 'stoch', 'stochrsi', 'willr', 'mfi', 'uo', 'cmo', 'roc', 'mom'].indexOf(i.id) >= 0);
+  const dir = T === 'alcista' ? 'al alza' : T === 'bajista' ? 'a la baja' : 'cuando se defina';
+  const dirEn = T === 'alcista' ? 'up' : T === 'bajista' ? 'down' : 'once it is clear';
+  const rompe = T === 'bajista' ? 'pierda' : 'supere', rompeEn = T === 'bajista' ? 'loses' : 'breaks';
+  const lado = T === 'bajista' ? 'por debajo' : 'por encima', ladoEn = T === 'bajista' ? 'below' : 'above';
+  const es = [], en = [];
+  if (macd && mas.length) {
+    es.push('Combina tu ' + mas[0].nom + ' de ' + mas[0].len + ' con el MACD: espera a que el MACD cruce su señal ' + dir + ' (o el histograma cambie de lado) Y el precio ' + rompe + ' la media, a favor de la tendencia; esa confluencia dentro de un FVG es una entrada sólida.');
+    en.push('Combine your ' + mas[0].nom + ' ' + mas[0].len + ' with the MACD: wait for MACD to cross its signal ' + dirEn + ' (or the histogram to flip) AND price to ' + rompeEn + ' the MA, with the trend; that confluence inside an FVG is a solid entry.');
+  } else if (mas.length === 1) {
+    es.push('Veo tu ' + mas[0].nom + ' de ' + mas[0].len + ': mientras el precio esté ' + lado + ' de ella respeta el sesgo, y cuando lo ' + rompe + ' ' + dir + ' dejando un FVG a favor, esa es tu entrada.');
+    en.push('I see your ' + mas[0].nom + ' ' + mas[0].len + ': while price stays ' + ladoEn + ' it respect the bias, and when it ' + rompeEn + ' ' + dirEn + ' leaving an FVG in that direction, that is your entry.');
+  } else if (mas.length >= 2) {
+    const ns = mas.map((m) => m.len).sort((a, b) => a - b);
+    es.push('Tienes varias medias (' + ns.join(', ') + '): el cruce de la rápida sobre la lenta ' + dir + ' confirma el giro; opéralo a favor de la tendencia buscando el FVG.');
+    en.push('You have several MAs (' + ns.join(', ') + '): the fast crossing the slow ' + dirEn + ' confirms the turn; trade it with the trend into the FVG.');
+  } else if (macd) {
+    es.push('Con el MACD, entra cuando sus líneas crucen ' + dir + ' (o el histograma cambie de lado) a favor de la tendencia: es tu confirmación de momento.');
+    en.push('With the MACD, enter when its lines cross ' + dirEn + ' (or the histogram flips) with the trend: that is your momentum confirmation.');
+  }
+  if (osExh && !(macd && mas.length)) {
+    es.push('El ' + osExh.nom + ' te avisa de sobrecompra/sobreventa: úsalo para no entrar tarde, no para operar en contra de la tendencia.');
+    en.push('The ' + osExh.nom + ' flags overbought/oversold: use it so you do not enter late, not to trade against the trend.');
+  }
+  if (adx) { es.push('El ADX mide la fuerza: por encima de 20-25 hay tendencia (opera los FVG a favor); por debajo es rango, no fuerces entradas.'); en.push('ADX measures strength: above 20-25 there is a trend (trade FVGs with it); below that it is a range, do not force entries.'); }
+  if (bandas.length) { es.push('En tendencia, los toques del borde de ' + bandas[0].nom + ' suelen ser continuación, no reversión: no los operes en contra del sesgo.'); en.push('In a trend, touches of the ' + bandas[0].nom + ' edge are usually continuation, not reversal: do not fade the bias.'); }
+  const main = { es: es.slice(0, 2), en: en.slice(0, 2) };
+  if (inds.length >= 4 || oscs.length >= 2) {
+    main.es.unshift('Ojo: tienes ' + inds.length + ' indicadores' + (oscs.length >= 2 ? ' y ' + oscs.length + ' osciladores' : '') + ', eso es más ruido que señal; para esta estrategia basta una media y, a lo sumo, un oscilador. Quita lo que no uses.');
+    main.en.unshift('Heads up: you have ' + inds.length + ' indicators' + (oscs.length >= 2 ? ' and ' + oscs.length + ' oscillators' : '') + ', that is more noise than signal; for this strategy one MA plus at most one oscillator is enough. Drop what you do not use.');
+  }
+  if (!main.es.length) { main.es.push('Veo tu ' + inds[0].nom + ' activo: úsalo para confirmar la dirección a favor de la tendencia, nunca en contra.'); main.en.push('I see your ' + inds[0].nom + ' on: use it to confirm the direction with the trend, never against it.'); }
+  return { es: ' ' + main.es.join(' '), en: ' ' + main.en.join(' ') };
 }
 
 function lectura(st, enSes, ctx) {
@@ -119,9 +166,10 @@ function lectura(st, enSes, ctx) {
   const T = ctx.tend || 'lateral';
   const trendEs = T === 'alcista' ? 'alcista' : T === 'bajista' ? 'bajista' : 'lateral';
   const trendEn = T === 'alcista' ? 'bullish' : T === 'bajista' ? 'bearish' : 'ranging';
-  // Nota reactiva a las herramientas que el usuario tiene puestas.
-  const herrEs = ctx.indic ? ' Veo que tienes un indicador activo: úsalo para confirmar la dirección.' : ctx.lineaTend ? ' Veo tu línea de tendencia: deja que su inclinación confirme el sesgo.' : '';
-  const herrEn = ctx.indic ? ' I can see you have an indicator on: use it to confirm the direction.' : ctx.lineaTend ? ' I can see your trend line: let its slope confirm the bias.' : '';
+  // Nota reactiva al CONJUNTO de indicadores del usuario (o a su línea de tendencia).
+  const nI = notaIndicadores(ctx.inds, T);
+  const herrEs = nI.es || (ctx.lineaTend ? ' Veo tu línea de tendencia: deja que su inclinación confirme el sesgo.' : '');
+  const herrEn = nI.en || (ctx.lineaTend ? ' I can see your trend line: let its slope confirm the bias.' : '');
   // Guía de FVG según la tendencia (indicaciones claras, como pidió el usuario).
   const guiaEs = () => {
     if (!ctx.showFvg) return ['Activa el botón de FVG: te marca los desequilibrios, que son tus zonas de entrada.', 'Determina la tendencia con la línea de tendencia o una media móvil.'];
