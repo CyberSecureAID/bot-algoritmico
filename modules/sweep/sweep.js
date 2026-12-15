@@ -812,7 +812,7 @@ async function cargar(soft) {
     clearTimeout(S._retry); S._noDataN = 0;
     const streamed = esBinance(S.activo) && !!BINANCE_IV[S.tf];
     const wsVivo = streamed && S._ws && S._wsTickAt && (Date.now() - S._wsTickAt < 15000);
-    const limpias = saneaVelas(velas);   // estrictamente ascendente y sin duplicados: nunca velas pisadas/torcidas
+    const limpias = conectarVelas(saneaVelas(velas));   // ascendente, sin duplicados y SIN HUECOS (cada vela abre donde cerró la anterior)
     // ── REFRESCO SUAVE (cada 20s): NUNCA se repinta toda la serie. El setData periódico era lo que hacía que la
     //    vela viva "se quitara y volviera" (mala formación); en EUR/forex (sin WebSocket) seguía saltando cada
     //    20s. Ahora se reconcilia por update(): solo la última vela + las nuevas, sin tocar el historial, así la
@@ -869,6 +869,21 @@ function saneaVelas(v) {
   for (const c of v) { if (!c || c.time == null || !(c.close > 0)) continue; m.set(c.time, c); }
   return Array.from(m.values()).sort((a, b) => a.time - b.time);
 }
+/* GRÁFICA SIN HUECOS: la vela N abre EXACTAMENTE donde cerró la N-1 (open[N] = close[N-1]). Los feeds de forex
+   no vienen de un solo exchange, así que la apertura de cada barra NO coincide con el cierre de la anterior y las
+   velas salían "a media altura" (parecían Heikin Ashi). Aquí se fija SOLO la apertura; high/low/close siguen
+   siendo los REALES (se estira la mecha si hace falta para contener la nueva apertura). NO es Heikin Ashi: no se
+   promedia nada ni se tocan cierre ni máximos/mínimos; el precio mostrado sigue siendo el real. Crea objetos
+   nuevos: nunca muta las velas cacheadas. */
+function conectarVelas(v) {
+  if (!Array.isArray(v) || v.length < 2) return v || [];
+  for (let i = 1; i < v.length; i++) {
+    const o = v[i - 1].close, c = v[i];
+    if (!(o > 0) || !c) continue;
+    v[i] = { ...c, open: o, high: Math.max(c.high, o), low: Math.min(c.low, o) };
+  }
+  return v;
+}
 
 /* ── Stream de velas EN VIVO (formación en tiempo real, como Footprint/Orderblock). Cripto Y EUR (par Binance)
    en TF nativa de Binance. Las agregadas 2m/10m/45m/3h y las otras divisas se quedan con el refresco de 20s. ── */
@@ -887,9 +902,14 @@ function sincronizarStream() {
       const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
       if (!(c.close > 0)) return;
       const v = S.velas, last = v[v.length - 1];
-      if (last && c.time === last.time) v[v.length - 1] = c;              // misma vela: se forma en vivo
-      else if (!last || c.time > last.time) { v.push(c); if (v.length > 1500) v.shift(); }   // vela nueva
-      fijarVelaViva(c);   // glide suave (easing), no salta: formación fluida en 1m-15m
+      if (last && c.time === last.time) {                 // misma vela en formación: conserva la apertura ya conectada
+        c.open = last.open; c.high = Math.max(c.high, c.open); c.low = Math.min(c.low, c.open);
+        v[v.length - 1] = c;
+      } else if (!last || c.time > last.time) {            // vela nueva: abre donde cerró la anterior (sin huecos)
+        if (last) { c.open = last.close; c.high = Math.max(c.high, c.open); c.low = Math.min(c.low, c.open); }
+        v.push(c); if (v.length > 1500) v.shift();
+      }
+      fijarVelaViva(c);   // pinta la vela en formación con su OHLC real (apertura conectada)
       pintarPrecio();
     });
   } catch (_) { S._ws = null; S._wsKey = ''; }
