@@ -724,8 +724,9 @@ function _escribirAnalista(t, r) {   // efecto de escritura: el analista "redact
   try { clearInterval(S._anTyp); } catch (_) {}
   const lead = r.lead || ''; t.innerHTML = '<p class="sw-an-lead"></p>'; const p = t.querySelector('.sw-an-lead'); let i = 0;
   S._anTyp = setInterval(() => {
-    i += 2; if (p) p.textContent = lead.slice(0, i);
-    if (i >= lead.length) { try { clearInterval(S._anTyp); } catch (_) {} if (p) p.textContent = lead; t.insertAdjacentHTML('beforeend', _pasosHtml(r)); }
+    if (!p || !p.isConnected) { try { clearInterval(S._anTyp); } catch (_) {} return; }   // el texto ya se volvió a pintar: no duplicar los pasos
+    i += 2; p.textContent = lead.slice(0, i);
+    if (i >= lead.length) { try { clearInterval(S._anTyp); } catch (_) {} p.textContent = lead; t.insertAdjacentHTML('beforeend', _pasosHtml(r)); }
   }, 16);
 }
 function renderAnalista(opts) {
@@ -1021,14 +1022,15 @@ function toggleAlerta(btn) {
   const es = (S.lang === 'es');
   pedirPermisoNotif((estado) => avisoAlerta(estado, es));   // dispara el prompt del navegador si aún no hay decisión
   try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { S._audioCtx = S._audioCtx || new AC(); if (S._audioCtx.state === 'suspended') S._audioCtx.resume().catch(() => {}); } } catch (_) {}   // prepara el audio en el mismo gesto
+  try { sonarAlerta(); } catch (_) {}   // prueba de sonido inmediata: el usuario comprueba al instante que la alerta funciona
 }
 function avisoAlerta(estado, es) {
   const granted = estado === 'granted';
   let body;
-  if (granted) body = es ? 'Te avisaremos cuando se barra un máximo o mínimo en 1H-4H. Deja la sección abierta (la pestaña puede estar en segundo plano).'
-                         : 'We will ping you when a 1H-4H high or low is swept. Keep this section open (the tab can be in the background).';
-  else if (estado === 'denied') body = es ? 'Las notificaciones del navegador están bloqueadas para este sitio. Actívalas en los ajustes del navegador (icono del candado junto a la dirección) para recibirlas con la pestaña en segundo plano. Mientras, el aviso saldrá aquí con sonido.'
-                                         : 'Browser notifications are blocked for this site. Enable them in your browser settings (the lock icon next to the address bar) to get them with the tab in the background. Meanwhile the alert shows here with sound.';
+  if (granted) body = es ? 'Acabas de oír el sonido de la alerta. Te avisaremos así, y con notificación del navegador, cuando se barra un máximo o mínimo en 1H-4H. Deja la sección abierta (la pestaña puede estar en segundo plano).'
+                         : 'You just heard the alert sound. We will ping you like this, plus a browser notification, when a 1H-4H high or low is swept. Keep this section open (the tab can be in the background).';
+  else if (estado === 'denied') body = es ? 'Las notificaciones del navegador están bloqueadas para este sitio (en modo incógnito Chrome las bloquea siempre). Actívalas en los ajustes del navegador (icono del candado junto a la dirección) para recibirlas con la pestaña en segundo plano. Mientras, el aviso saldrá aquí con sonido.'
+                                         : 'Browser notifications are blocked for this site (Chrome always blocks them in Incognito). Enable them in your browser settings (the lock icon next to the address bar) to get them with the tab in the background. Meanwhile the alert shows here with sound.';
   else if (estado === 'unsupported') body = es ? 'Este navegador no admite notificaciones; el aviso saldrá aquí con sonido mientras la sección esté abierta.'
                                               : "This browser doesn't support notifications; the alert shows here with sound while the section is open.";
   else body = es ? 'Para recibir avisos con la pestaña en segundo plano, acepta el permiso de notificaciones del navegador. Mientras, el aviso saldrá aquí con sonido.'
