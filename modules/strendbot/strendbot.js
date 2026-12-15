@@ -18,7 +18,7 @@ import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=12';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=12';
+import * as EST from './estrategia.js?v=13';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -758,7 +758,12 @@ function rafLoop() {
   const g = fx.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   // Autocuración: si por lo que sea la serie de velas quedó vacía o desfasada respecto a S.velas (se vio al cambiar de
   // cripto/TF), se vuelve a cargar entera. Se revisa cada ~1.5 s, no cada frame.
-  if (S.velas.length && (now2() - (S._chkAt || 0)) > 1500) { S._chkAt = now2(); try { const dl = S.serie.data().length; if (dl === 0 || Math.abs(dl - S.velas.length) > 2) { try { console.warn('[strendbot] serie de velas desfasada (' + dl + ' vs ' + S.velas.length + '): se recarga'); } catch (_) {} colorVelas(); S.chart.priceScale('right').applyOptions({ autoScale: true }); } } catch (_) {} }
+  if (S.velas.length && (now2() - (S._chkAt || 0)) > 1500) { S._chkAt = now2(); try {
+    const n = S.velas.length, dl = S.serie.data().length;
+    if (dl === 0 || Math.abs(dl - n) > 2) { try { console.warn('[strendbot] serie de velas desfasada (' + dl + ' vs ' + n + '): se recarga'); } catch (_) {} colorVelas(); S.chart.priceScale('right').applyOptions({ autoScale: true }); }
+    // la VISTA también: si el rango visible quedó fuera de los datos (p. ej. tras cambiar a un símbolo con menos historial), se recoloca
+    const vr = S.chart.timeScale().getVisibleLogicalRange(); if (vr && (vr.from > n + 2 || vr.to < 0)) { try { console.warn('[strendbot] vista fuera de los datos (' + Math.round(vr.from) + '..' + Math.round(vr.to) + ' de ' + n + '): se recoloca'); } catch (_) {} vistaDefecto(); }
+  } catch (e) { try { console.warn('[strendbot] guardia', e); } catch (_) {} } }
   if (_dibEstrategia) { try { _dibEstrategia(g, W, H, S); } catch (_) {} }
   if (S.showMe) { try { dibujarFlechaEntrada(g, W, H); } catch (_) {} }
   pintarOrdenes(g, W, H);
