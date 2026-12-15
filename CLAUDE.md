@@ -132,4 +132,5 @@ Sirven los mismos datos y el mismo formato. La solución es **`assets/js/feed-sh
 
 - Escritorio: `app.html`. Móvil: `movil.html`. Portada: `index.html` (en móvil redirige a `movil.html`).
 - Módulos móviles en `assets/js/movil/`. Spot en `modules/spot/`. Contratos en `contracts/`.
+- Suscripción de Análisis (contrato futuro): días restantes + botón Renovar junto a la wallet, y los días no consumidos se SUMAN a los comprados. Detalle en `modules/analysis/ANALISIS-roadmap-y-smart-contract.md` (nota del 15 dic 2026).
 - Más contexto: `DO-NOT-BREAK-MAP.md`, `COMO-AGREGAR-CONTRATOS.md`, `modules/analysis/ANALISIS-roadmap-y-smart-contract.md`, `modules/DATOS-geobloqueo-EEUU-y-solucion.md`.

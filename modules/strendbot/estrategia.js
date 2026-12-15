@@ -24,7 +24,7 @@ let API = null, _at = -1, _cfgKey = '', ST = null;
 
 export const EMA_DEF = [50, 80, 110, 160, 320, 700];
 export const DEFAULTS = {
-  in: { atrLen: 2, src: 'hl2', mult: 19, mult2: 4, adaptive: true, triggers: true, impulse: true, sight: false, ema: EMA_DEF.slice(), skew: 0, chromatic: false, emaBand: true, console: false, tpsl: true, lev: 10 },
+  in: { atrLen: 2, src: 'hl2', mult: 19, mult2: 7, adaptive: true, triggers: true, impulse: true, sight: false, ema: EMA_DEF.slice(), skew: 0, chromatic: false, emaBand: true, console: false, tpsl: true, lev: 10 },
   st: {
     bullTrend: { on: true, col: '#fbff00' }, bullStart: { on: true, col: '#fdf900' }, buy: { on: true, col: '#01fe0a' }, sightBuy: { on: true, col: '#01fc09' },
     bearTrend: { on: true, col: '#fbff00' }, bearStart: { on: true, col: '#fdf900' }, sell: { on: true, col: '#ff0202' }, sightSell: { on: true, col: '#ff0202' },
@@ -87,18 +87,17 @@ function evaluar(S) {
   // Umbral de REACCIÓN: la misma estructura del umbral (ATR y trinquete) con un factor menor (mult2), SIEMPRE del
   // lado del ciclo vigente: encima del precio en ciclo bajista (rojo), debajo en ciclo alcista (verde). No cambia el
   // ciclo ni dispara alertas: es la zona donde el analista avisa que se puede entrar a favor de la tendencia.
-  // Umbral de REACCIÓN: la MISMA estructura del amarillo (src ± factor·ATR con trinquete hacia el precio), pero con un
-  // ATR suave (14) y factor pequeño (4) para que el precio sí lo toque en los retrocesos. Como una banda: cuando una vela
-  // CIERRA más allá de él no salta de golpe, se va abriendo poco a poco (medio ATR por vela) hasta su distancia natural,
-  // y vuelve a cerrarse hacia el precio. Nunca cruza el amarillo: si el precio se le acerca, el umbral se le pega.
-  // Nace con la señal y muere con la contraria.
-  const m2 = Math.max(1, +inp.mult2 || 4), atrR = atrSerie(v, 14, true), rx = new Array(n).fill(null); let rxPrev = null;
+  // Umbral de REACCIÓN: copia fiel del amarillo (mismo ATR, mismo trinquete hacia el precio) con factor 7 en vez de 19:
+  // una distancia de retroceso real, no pegada al precio. Dos diferencias, y solo dos: cuando una vela CIERRA más allá
+  // de él no salta de golpe (se abre poco a poco, 0.4 ATR14 por vela, hasta su distancia natural y vuelve a cerrarse), y
+  // nunca cruza el amarillo (si el precio se acerca al amarillo, el umbral se le pega). Nace y muere con la señal.
+  const m2 = Math.max(1, +inp.mult2 || 7), atr14 = atrSerie(v, 14, true), rx = new Array(n).fill(null); let rxPrev = null;
   for (let i = 0; i < n; i++) {
-    const a = atrR[i]; if (a == null) continue; const src = srcVal(v[i], inp.src), cPrev = i > 0 ? v[i - 1].close : v[i].close;
+    const a = atr[i], s14 = atr14[i] || a; if (a == null) continue; const src = srcVal(v[i], inp.src), cPrev = i > 0 ? v[i - 1].close : v[i].close;
     if (i > 0 && tr[i] !== tr[i - 1]) rxPrev = null;
     let b;
-    if (tr[i] === -1) { const raw = src + m2 * a; b = rxPrev == null ? raw : (cPrev < rxPrev ? Math.min(raw, rxPrev) : Math.min(raw, rxPrev + 0.5 * a)); if (dn[i] != null) b = Math.min(b, dn[i]); }
-    else { const raw = src - m2 * a; b = rxPrev == null ? raw : (cPrev > rxPrev ? Math.max(raw, rxPrev) : Math.max(raw, rxPrev - 0.5 * a)); if (up[i] != null) b = Math.max(b, up[i]); }
+    if (tr[i] === -1) { const raw = src + m2 * a; b = rxPrev == null ? raw : (cPrev < rxPrev ? Math.min(raw, rxPrev) : Math.min(raw, rxPrev + 0.4 * s14)); if (dn[i] != null) b = Math.min(b, dn[i]); }
+    else { const raw = src - m2 * a; b = rxPrev == null ? raw : (cPrev > rxPrev ? Math.max(raw, rxPrev) : Math.max(raw, rxPrev - 0.4 * s14)); if (up[i] != null) b = Math.max(b, up[i]); }
     rx[i] = b; rxPrev = b;
   }
   const buys = [], sells = [], poss = []; let pos = null;
@@ -116,7 +115,7 @@ function evaluar(S) {
   }
   const emas = (inp.ema || EMA_DEF).map((L) => emaPine(v, Math.max(1, Math.round(+L || 1))));
   // toques al umbral de reacción en CADA ciclo: entradas al rango (la vela anterior quedó fuera y esta lo toca)
-  poss.forEach((q) => { q.toques = []; const fin = q.to == null ? n : q.to; for (let i = q.i + 2; i < fin; i++) { if (rx[i] == null || rx[i - 1] == null) continue; const toca = q.side === 'short' ? (v[i].high >= rx[i] && v[i - 1].close < rx[i - 1]) : (v[i].low <= rx[i] && v[i - 1].close > rx[i - 1]); if (toca) q.toques.push(i); } });
+  poss.forEach((q) => { q.toques = []; const fin = q.to == null ? n : q.to; let fuera = 0; for (let i = q.i + 1; i < fin; i++) { if (rx[i] == null) continue; const out = q.side === 'short' ? v[i].close < rx[i] : v[i].close > rx[i]; const toca = (q.side === 'short' ? v[i].high >= rx[i] : v[i].low <= rx[i]) && fuera >= 6; if (toca) q.toques.push(i); fuera = out ? fuera + 1 : 0; } });
   const toques = pos ? pos.toques : [];
   // Rechazos del umbral amarillo: una vela lo perfora con la mecha y CIERRA del lado del ciclo -> alerta BUY/SELL de
   // continuación en la vela siguiente (el ciclo no cambia). Se marcan en la gráfica y disparan la campana.
