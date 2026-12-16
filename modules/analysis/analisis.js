@@ -100,6 +100,11 @@ const HERRAMIENTAS = [
     lema:'Where liquidity is flowing, live',
     pitch:'A live money-flow radar of the whole crypto market: see where liquidity enters, which coins it pushes and the key levels where price reacts.',
     desc:'A cinematic, market-wide liquidity radar. Real time flow from the main exchanges and DEXs runs through a central filter that splits the market into buying and selling pressure and into the coins moving the most right now. Every card carries the live price plus the strongest support (SELL) and resistance (BUY) read from the 4h/daily volume profile, with a fine internal profile and a neural web of connections you can trace on hover. Built to read the whole market at a glance, and made to be shared.' },
+  // "Pattern Hunter" = modulo propio y aislado modules/patterns/ (deteccion de figuras y patrones de vela en vivo).
+  { id:'patterns', abre:'patterns', nombre:'Pattern Hunter', cat:'analysis', img:'assets/img/serv-patterns.webp', activos:['Crypto'], spot:true, listo:true,
+    lema:'Every pattern on the chart, found for you',
+    pitch:'Detects and draws candlestick and chart patterns live, in the present as they form and across all history, with a library where you pick which pattern to hunt.',
+    desc:'Pattern Hunter scans the chart by itself and draws every candlestick pattern (engulfing, hammer, stars, soldiers, harami, piercing...) and chart figure (head & shoulders and inverse, double top and bottom, ascending/descending/symmetrical triangles, rising/falling wedges, rectangle) as they form (dashed, forming) and already formed across all the real history, which loads on its own as you scroll back. Each pattern carries its likely breakout direction from Bulkowski’s statistics, adjusted by the higher-timeframe trend, with its confirmation line and measured target. Open the library to see all patterns drawn and toggle exactly the one you want to hunt, removing the noise; a specialist analyst explains the active pattern and where to enter, with the stop and the target. Universal coin selector, the shared drawing tools, right-click Spot and positions, and image export with the coin logo and our brand (Entry/Stop/Take Profit when a position is on the chart). Education, never financial advice.' },
   // "Cycles" = modulo propio y aislado modules/cycles/ (analisis de ciclos de Bitcoin).
   { id:'cycles', abre:'cycles', nombre:'Cycles', cat:'analysis', img:'assets/img/serv-cycles.webp', activos:['Crypto'], spot:true, listo:true,
     lema:'Where Bitcoin sits in its cycle',
@@ -219,7 +224,8 @@ const PREFETCH = {
   catalyst: new URL('../catalyst/catalyst.js?v=152', import.meta.url).href,
   sweep:    new URL('../sweep/sweep.js?v=41', import.meta.url).href,
   strendbot: new URL('../strendbot/strendbot.js?v=26', import.meta.url).href,
-  radar: new URL('../radar/radar.js?v=7', import.meta.url).href
+  radar: new URL('../radar/radar.js?v=7', import.meta.url).href,
+  patterns: new URL('../patterns/patterns.js?v=1', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -255,6 +261,7 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=41', import.meta.url).href)).abrirSweep();
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=26', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=7', import.meta.url).href)).abrirRadar();
+    else if (abre === 'patterns') await (await import(new URL('../patterns/patterns.js?v=1', import.meta.url).href)).abrirPatternHunter();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
