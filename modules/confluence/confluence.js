@@ -1,29 +1,27 @@
 /* confluence.js · Confluence — sección de Análisis.
  *
- * MISMA base que S Trend Bot 2.0: una sola gráfica grande a la izquierda y el analista a la derecha. Los tres
- * indicadores de confluencia (MACD, RSI, Estocástico por defecto) viven DENTRO de la gráfica, como paneles
- * nativos debajo del precio (igual que TradingView), compartiendo el eje de tiempo y su propia escala. El
- * usuario puede intercambiarlos por cualquiera de los 50 indicadores con el botón "I" (el popup de siempre) y
- * configurarlos ahí mismo. El analista lee la confluencia de los que estén puestos y canta la entrada.
- *
- * REUTILIZA todo lo aprobado, sin inventar: lightweight-charts, cruceta uniforme, selector de pares, barra de
- * dibujo (montarBarra + redibujar por frame), la CAPA de indicadores (modules/indicadores: 50 indicadores,
- * popup, config, glow, paneles nativos de osciladores), stream de Trading Demo, Spot/posiciones por orden.js,
- * formato de precio de Catalyst y export con logo + Entry/Stop/TP (Share Signal).
+ * Una sola gráfica grande. Los TRES indicadores de confluencia (MACD, RSI, Estocástico por defecto) van en
+ * TRES TARJETAS flotantes a la DERECHA, sobre la gráfica, separadas del precio por una LÍNEA DIVISORIA
+ * punteada, animada e iluminada (estilo Liquidity Pulse): las velas no pasan por detrás de las tarjetas. El
+ * eje de precios queda a la derecha de las tarjetas (no es el divisor). El usuario intercambia cualquiera de
+ * las tres por cualquiera de los 50 indicadores y las configura. El analista lee la confluencia y canta la
+ * entrada. Reutiliza todo lo aprobado: lightweight-charts, cruceta uniforme, barra de dibujo, la librería de
+ * indicadores, stream de Trading Demo, Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
+import { INDICADORES, calcular, cfgInicial, nombreInd } from '../indicadores/libreria.js?v=7';
+import { abrirBarraInd } from '../indicadores/ui.js?v=8';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
-import { buscarInd, cfgInicial, leerConfluencia } from './indicadores.js?v=2';
+import { buscarInd, leerConfluencia } from './indicadores.js?v=2';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const baseId = (k) => String(k).split('#')[0];
 
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
 const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -34,7 +32,7 @@ const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 const TFS = [{ id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '12h', n: '12H' }, { id: '1d', n: '1D' }, { id: '1w', n: '1W' }];
 const BTC = { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' };
 const MIRROR = 'https://api.binance.com/api/v3';
-const RR = 1.5;   // relación riesgo:beneficio objetivo del servicio
+const RR = 1.5;
 const DEF_OSC = ['macd', 'rsi', 'stoch'];
 const COMBOS = [
   { ids: ['macd', 'rsi', 'stoch'], es: 'El trío clásico: tendencia (MACD), fuerza (RSI) y timing (Estocástico). Equilibrado para casi todo.', en: 'The classic trio: trend (MACD), strength (RSI) and timing (Stochastic). Balanced for almost anything.' },
@@ -50,16 +48,20 @@ const COMBOS = [
   { ids: ['fisher', 'rsi', 'macd'], es: 'Fisher Transform afila los giros; RSI y MACD filtran el ruido.', en: 'Fisher Transform sharpens turns; RSI and MACD filter the noise.' },
   { ids: ['stochrsi', 'mfi', 'macd'], es: 'Giros tempranos con volumen: Stoch RSI y MFI, confirmados por MACD.', en: 'Early turns with volume: Stoch RSI and MFI, confirmed by MACD.' }
 ];
+const C = { bull: '#01fe0a', bear: '#ff0000', l1: '#3ea6ff', l2: '#ff9d3b', l3: '#b06cff', ref: 'rgba(255,255,255,.26)', ob: '#ff2a2a', os: '#01fe0a' };
 
 const S = {
-  activo: Object.assign({}, BTC), tf: '15m', velas: [], chart: null, serie: null, LC: null, barra: null, capa: null, _capaEst: null,
+  activo: Object.assign({}, BTC), tf: '15m', velas: [], chart: null, serie: null, LC: null, barra: null, capa: null,
   _cursor: null, _raf: null, _loadGen: 0, _vistaSet: false, _histLoading: false, _hayMas: true, _stream: null, _streamKey: '',
   _eDispC: null, _eDispH: null, _eDispL: null, _eTarget: null, _eRaf: null, lang: 'en', logos: {}, heikin: false,
-  conf: null, _comboIx: 0, _oscKey: '', _confT: 0,
+  slots: [], conf: null, _comboIx: 0,
   _anKey: '', _anFull: '', _anShown: 0, _anTimer: null
 };
 
-/* ════════════ estilos (clon de S Trend Bot 2.0) ════════════ */
+function nuevoSlot(id) { const def = buscarInd(id) || buscarInd('rsi'); return { def, cfg: cfgInicial(def) }; }
+function resetSlots(ids) { S.slots = (ids || DEF_OSC).map(nuevoSlot); }
+
+/* ════════════ estilos ════════════ */
 function estilos() {
   if ($('cf-css')) return;
   if (!document.getElementById('cf-font')) { const l = document.createElement('link'); l.id = 'cf-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap'; document.head.appendChild(l); }
@@ -83,20 +85,33 @@ function estilos() {
   .cf-topver.bull{color:#01fe0a;text-shadow:0 0 7px rgba(1,254,10,.55),0 0 14px rgba(1,254,10,.25)}
   .cf-topver.bear{color:#ff0000;text-shadow:0 0 7px rgba(255,0,0,.55),0 0 14px rgba(255,0,0,.25)}
   .cf-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto;font:800 14px 'IBM Plex Mono',monospace}
-  .cf-ico:hover{color:#fff;border-color:#C9A84B}
-  .cf-ico.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}
+  .cf-ico:hover{color:#fff;border-color:#C9A84B}.cf-ico.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}
   .cf-anbtn{border-radius:50%;overflow:hidden;padding:0}.cf-anbtn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
   .cf-stage{flex:1 1 auto;display:flex;min-height:0}
   .cf-main{flex:1 1 auto;min-width:0;position:relative;display:flex;flex-direction:column}
   .cf-cvwrap{flex:1 1 auto;min-height:0;position:relative;cursor:crosshair}
-  .cf-cvwrap.ns{cursor:ns-resize}.cf-cvwrap.ew{cursor:ew-resize}.cf-cvwrap.herr{cursor:crosshair}
+  .cf-cvwrap.ns{cursor:ns-resize}.cf-cvwrap.ew{cursor:ew-resize}
   .cf-cv{position:absolute;inset:0;z-index:1;cursor:inherit}.cf-cv canvas{cursor:inherit}
   .cf-fx{position:absolute;inset:0;pointer-events:none;z-index:4}
-  .cf-cross{position:absolute;inset:0;pointer-events:none;z-index:6}
+  /* línea divisoria punteada, animada e iluminada (estilo Liquidity Pulse) */
+  .cf-divline{position:absolute;width:2px;z-index:5;pointer-events:none;background:repeating-linear-gradient(180deg,#E8B84B 0 6px,transparent 6px 13px);background-size:2px 13px;animation:cfDash .7s linear infinite;box-shadow:0 0 8px rgba(232,184,75,.75),0 0 18px rgba(232,184,75,.4)}
+  @keyframes cfDash{to{background-position:0 13px}}
+  /* panel OPACO de las 3 tarjetas: la gráfica no pasa por detrás */
+  .cf-oscwrap{position:absolute;z-index:5;display:flex;flex-direction:column;gap:7px;padding:7px;box-sizing:border-box;background:rgba(5,7,10,.98);overflow:hidden}
+  .cf-osc{flex:1 1 0;min-height:0;position:relative;border-radius:13px;overflow:hidden;background:linear-gradient(180deg,#0e141c,#0a0e14);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .16s ease,border-color .16s ease}
+  .cf-osc:hover{transform:scale(1.02);border-color:rgba(201,168,75,.5);z-index:3}
+  .cf-osc canvas{position:absolute;inset:0;width:100%;height:100%}
+  .cf-osc-h{position:absolute;left:0;top:0;right:0;z-index:2;display:flex;align-items:center;gap:7px;padding:6px 8px;pointer-events:none}
+  .cf-osc-nm{font:700 11px 'Chakra Petch',sans-serif;letter-spacing:.02em;text-shadow:0 0 10px rgba(0,0,0,.9)}
+  .cf-osc-val{font:700 11px 'IBM Plex Mono',monospace;color:#cfd8e3}
+  .cf-osc-sp{flex:1 1 auto}
+  .cf-osc-b{width:23px;height:23px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(10,14,20,.85);color:#aeb9c6;cursor:pointer;display:grid;place-items:center;pointer-events:auto;padding:0}
+  .cf-osc-b:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-osc-b svg{width:13px;height:13px}
   .cf-spin{position:absolute;inset:0;display:none;place-items:center;z-index:7;background:rgba(5,7,10,.4)}
   .cf-spin i{width:34px;height:34px;border-radius:50%;border:3px solid #2b3139;border-top-color:#E8B84B;animation:cfsp 1s linear infinite;display:block}
   @keyframes cfsp{to{transform:rotate(1turn)}}
-  .cf-hist{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:8;background:rgba(13,17,24,.9);border:1px solid #2b3139;border-radius:999px;padding:5px 12px;font:600 11px 'Plus Jakarta Sans';color:#cdd7e2;display:none}
+  .cf-hist{position:absolute;left:33%;top:12px;transform:translateX(-50%);z-index:8;background:rgba(13,17,24,.9);border:1px solid #2b3139;border-radius:999px;padding:5px 12px;font:600 11px 'Plus Jakarta Sans';color:#cdd7e2;display:none}
+  .cf-cross{position:absolute;inset:0;pointer-events:none;z-index:6}
   .cf-wm{position:absolute;left:56px;bottom:30px;z-index:2;opacity:.72;pointer-events:none}.cf-wm img{height:40px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
   .cf-goright{position:absolute;right:12px;bottom:30px;z-index:8;width:30px;height:30px;border-radius:50%;border:1px solid #2b3139;background:rgba(13,17,24,.92);color:#aeb9c6;cursor:pointer;display:none;place-items:center}
   .cf-goright:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-goright svg{width:15px;height:15px}
@@ -122,6 +137,17 @@ function estilos() {
   .cf-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:210px}
   .cf-mi{height:30px;border-radius:7px;border:1px solid #232c38;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer;padding:0 10px}
   .cf-mi:hover{border-color:#3a4654;color:#eaf0f6}.cf-mi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
+  .cf-pick{position:fixed;inset:0;z-index:10040;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+  .cf-pick-bx{width:min(560px,100%);max-height:84vh;display:flex;flex-direction:column;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6);overflow:hidden}
+  .cf-pick-h{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid #1b222c}
+  .cf-pick-h b{font:800 15px 'Chakra Petch',sans-serif;color:#E8B84B;flex:1}
+  .cf-pick-h input{height:32px;border-radius:8px;border:1px solid #2b3139;background:#0d1219;color:#eaf0f6;padding:0 10px;font:600 12px 'Plus Jakarta Sans';outline:none;width:160px}
+  .cf-pick-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;cursor:pointer}
+  .cf-pick-list{padding:10px;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
+  .cf-pick-list::-webkit-scrollbar{width:8px}.cf-pick-list::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px}
+  .cf-pi{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border-radius:9px;border:1px solid #232c38;background:#12161c;color:#cdd7e2;cursor:pointer;font:700 12px 'Plus Jakarta Sans';text-align:left}
+  .cf-pi:hover{border-color:#C9A84B;color:#fff}.cf-pi.on{border-color:#c79426;background:rgba(232,184,75,.12)}
+  .cf-pi i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}.cf-pi .g{font:600 10px 'IBM Plex Mono',monospace;color:#6b7580;margin-left:auto}
   .cf-modal{position:fixed;inset:0;z-index:10050;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
   .cf-modal-box{width:min(600px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6);scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .cf-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #1b222c;position:sticky;top:0;background:#0b0f15}
@@ -150,7 +176,9 @@ const IC = {
   back: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   help: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.2-2.6 3.9"/><path d="M12 17.3h.01"/></svg>',
   exp: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>',
-  go: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7"/><path d="M4 12h16"/></svg>'
+  go: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7"/><path d="M4 12h16"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l-3 3 3 3"/><path d="M4 13h13"/><path d="M17 20l3-3-3-3"/><path d="M20 17H7"/></svg>'
 };
 
 /* ════════════ apertura ════════════ */
@@ -158,7 +186,7 @@ export async function abrirConfluence(opts) {
   if ($('cf-overlay')) return;
   if (opts && opts.par) { const q = parDe(String(opts.par).toUpperCase().replace(/USDT$/, '')); if (q && q.s) S.activo = { id: q.id, s: q.s, n: q.n, grupo: 'cripto', ico: q.ico || '', cg: q.cg || '' }; }
   if (opts && opts.tf && TFS.some((t) => t.id === opts.tf)) S.tf = opts.tf;
-  if (!S._capaEst) S._capaEst = { ovl: [], oscKs: DEF_OSC.slice(), cfg: {} };
+  if (!S.slots.length) resetSlots();
   estilos();
   const ov = document.createElement('div'); ov.id = 'cf-overlay';
   ov.innerHTML = `
@@ -172,7 +200,7 @@ export async function abrirConfluence(opts) {
       <div class="cf-spacer"></div>
       <div class="cf-topver" id="cf-ver-top">Analyzing</div>
       <button class="cf-ico" id="cf-ha" title="Heikin Ashi">HA</button>
-      <button class="cf-ico ob-indbtn" id="cf-ind" data-ind title="Indicators">I</button>
+      <button class="cf-ico" id="cf-ind" data-ind title="Indicators on price">I</button>
       <button class="cf-ico cf-anbtn on" id="cf-anbtn" title="Analyst"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="cf-ico" id="cf-exp" title="Export image">${IC.exp}</button>
     </div>
@@ -181,6 +209,8 @@ export async function abrirConfluence(opts) {
         <div class="cf-cvwrap" id="cf-cvwrap">
           <div class="cf-cv" id="cf-cv"></div>
           <canvas class="cf-fx" id="cf-fx"></canvas>
+          <div class="cf-divline" id="cf-divline"></div>
+          <div class="cf-oscwrap" id="cf-oscwrap"></div>
           <canvas class="cf-cross" id="cf-cross"></canvas>
           <div class="cf-spin" id="cf-spin"><i></i></div>
           <div class="cf-hist" id="cf-hist">Loading history…</div>
@@ -200,6 +230,7 @@ export async function abrirConfluence(opts) {
       </aside>
     </div>`;
   document.body.appendChild(ov);
+  montarTarjetas();
   $('cf-back').onclick = cerrar;
   $('cf-help').onclick = (e) => { e.stopPropagation(); comoFunciona(); };
   $('cf-parsel').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('cf-parsel'), { actual: S.activo.id, soloCripto: true, alSeleccionar: (id, p) => { S.activo = { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' }; S._hayMas = true; S._vistaSet = false; pintarPar(); cargar(); } }); };
@@ -218,12 +249,20 @@ export async function abrirConfluence(opts) {
   await cargar();
   if (!discOK()) mostrarDisc();
 }
+function montarTarjetas() {
+  const ow = $('cf-oscwrap'); if (!ow) return;
+  ow.innerHTML = S.slots.map((_, i) => `<div class="cf-osc" id="cf-osc-${i}"><canvas id="cf-osc-cv-${i}"></canvas><div class="cf-osc-h"><span class="cf-osc-nm" id="cf-osc-nm-${i}"></span><span class="cf-osc-val" id="cf-osc-val-${i}"></span><span class="cf-osc-sp"></span><button class="cf-osc-b" id="cf-osc-cfg-${i}" title="Configure">${IC.gear}</button><button class="cf-osc-b" id="cf-osc-swap-${i}" title="Swap indicator">${IC.swap}</button></div></div>`).join('');
+  S.slots.forEach((sl, i) => { sl.canvas = $('cf-osc-cv-' + i); const g = $('cf-osc-cfg-' + i), sw = $('cf-osc-swap-' + i);
+    if (g) g.onclick = (e) => { e.stopPropagation(); const s2 = S.slots[i], r = $('cf-osc-' + i).getBoundingClientRect(); abrirBarraInd({ cfg: s2.cfg, params: s2.def.params || [], opc: s2.def.op || [], tipo: s2.def.tipo, nombre: s2.def.nom, nombreDe: () => s2.def.nom, cx: r.left + r.width / 2, cy: r.top + 8, onCambio: () => { recalcular(); renderAnalista(); } }); };
+    if (sw) sw.onclick = (e) => { e.stopPropagation(); pickerSlot(i); };
+  });
+}
 function cerrar() {
   S._loadGen++; try { if (S._stream) S._stream.cerrar(); } catch (_) {} S._stream = null; S._streamKey = '';
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null; try { clearInterval(S._anTimer); } catch (_) {} S._anTimer = null;
-  try { if (S.capa) { S._capaEst = S.capa.estado(); S.capa.destruir(); } } catch (_) {} S.capa = null;
+  try { if (S.capa) S.capa.destruir(); } catch (_) {} S.capa = null;
   try { if (S.chart) S.chart.remove(); } catch (_) {} S.chart = null; S.serie = null;
-  cerrarMenu(); const m = $('cf-modal'); if (m) m.remove();
+  cerrarMenu(); const m = $('cf-modal'); if (m) m.remove(); const pk = $('cf-pick'); if (pk) pk.remove();
   const ov = $('cf-overlay'); if (ov) ov.remove();
 }
 function actualizarBtnsIdioma() {
@@ -248,6 +287,18 @@ function menuTf(ancla) {
   m.addEventListener('click', (e) => e.stopPropagation());
   m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; cerrarMenu(); pintarTf(); S._hayMas = true; S._vistaSet = false; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
+}
+function pickerSlot(i) {
+  const old = $('cf-pick'); if (old) old.remove();
+  const es = S.lang === 'es', actual = S.slots[i].def.id;
+  const ov = document.createElement('div'); ov.className = 'cf-pick'; ov.id = 'cf-pick';
+  const rows = INDICADORES.map((d) => `<button class="cf-pi ${d.id === actual ? 'on' : ''}" data-id="${d.id}"><i style="background:${d.estilo.col}"></i>${esc(d.nom)}<span class="g">${d.tipo === 'osc' ? 'Panel' : 'Precio'}</span></button>`).join('');
+  ov.innerHTML = `<div class="cf-pick-bx"><div class="cf-pick-h"><b>${es ? 'Elegir indicador' : 'Choose indicator'}</b><input id="cf-pick-q" placeholder="${es ? 'Buscar…' : 'Search…'}"><button class="cf-pick-x" id="cf-pick-x">✕</button></div><div class="cf-pick-list">${rows}</div></div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+  $('cf-pick-x').onclick = () => ov.remove();
+  const q = $('cf-pick-q'); if (q) { q.oninput = () => { const t = q.value.trim().toLowerCase(); ov.querySelectorAll('.cf-pi').forEach((b) => { const d = buscarInd(b.dataset.id); b.style.display = (!t || (d && d.nom.toLowerCase().indexOf(t) >= 0)) ? '' : 'none'; }); }; setTimeout(() => { try { q.focus(); } catch (_) {} }, 40); }
+  ov.querySelectorAll('.cf-pi').forEach((b) => b.onclick = () => { S.slots[i] = nuevoSlot(b.dataset.id); ov.remove(); montarTarjetas(); recalcular(); S._anKey = ''; renderAnalista(); });
 }
 
 /* ════════════ datos ════════════ */
@@ -275,14 +326,10 @@ function conectarStream() {
   try { S._stream = streamVelas(S.activo.s, S.tf, (k) => onKline(k)); } catch (_) { S._stream = null; }
 }
 
-/* ════════════ gráfica (misma config de precio que Catalyst) ════════════ */
-function montarCapa() {
-  try { S.capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('cf-cvwrap'), el: $('cf-ind'), lang: () => S.lang, maxOsc: 3, hoverClic: true, getVelas: () => S.velas, estado: S._capaEst }); } catch (_) { S.capa = null; }
-  S._oscKey = oscActivasKey();
-}
+/* ════════════ gráfica ════════════ */
 function pintarChart() {
   const LC = window.LightweightCharts, cv = $('cf-cv'); if (!LC || !cv || !S.velas.length) return;
-  try { if (S.capa) { S._capaEst = S.capa.estado(); S.capa.destruir(); } } catch (_) {} S.capa = null;
+  try { if (S.capa) S.capa.destruir(); } catch (_) {} S.capa = null;
   try { if (S.chart) S.chart.remove(); } catch (_) {} S.chart = null; S.serie = null; S.LC = LC;
   const chart = LC.createChart(cv, {
     autoSize: true, localization: { locale: 'en' },
@@ -301,13 +348,12 @@ function pintarChart() {
   try { ts.subscribeVisibleLogicalRangeChange(onRango); } catch (_) {}
   NIV.seccion = 'confluence';
   try { S.barra = montarBarra($('cf-cvwrap')); } catch (_) { S.barra = null; }
-  montarCapa();
+  try { S.capa = montarCapaInd({ chart, serie: vela, body: $('cf-cvwrap'), el: $('cf-ind'), getVelas: () => S.velas, maxOsc: 0, lang: () => S.lang }); } catch (_) { S.capa = null; }
   conectarOrdenes();
   if (!S._raf) rafLoop();
 }
-function precisionDe(px) { const a = Math.abs(+px || 0); if (a >= 1000) return 2; if (a >= 1) return a >= 100 ? 2 : 4; if (a >= 0.1) return 5; if (a >= 0.01) return 6; return 8; }
+function precisionDe(px) { const a = Math.abs(+px || 0); if (a >= 1000) return 0; if (a >= 100) return 2; if (a >= 1) return 4; if (a >= 0.1) return 5; if (a >= 0.01) return 6; return 8; }
 function fmtPrecio(p) { if (!isFinite(p)) return ''; const d = precisionDe(p); return (+p).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-function fmtCruz(p) { return (p < 1 ? (+p).toFixed(6) : (+p).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: p < 100 ? 4 : 2 })); }
 function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d, minMove: Math.pow(10, -d) } }); } catch (_) {} }
 
 function onRango(r) {
@@ -355,7 +401,7 @@ function onKline(k) {
   recalcular(); if (nueva) { S._anKey = ''; renderAnalista(); } else if (!S._anTimer) renderAnalista();
 }
 
-/* ════════════ geometría (idéntica a Catalyst: fin correcto, dibujos anclados) ════════════ */
+/* ════════════ geometría (idéntica a Catalyst: dibujos anclados) ════════════ */
 function geoBar() {
   const chart = S.chart, serie = S.serie, body = $('cf-cvwrap'); if (!chart || !serie || !body || !S.velas.length) return null;
   let ts; try { ts = chart.timeScale(); } catch (_) { return null; }
@@ -372,9 +418,20 @@ function geoBar() {
   return { W, H, x1, y1, pMin, pMax, Y, ancho, paso, fin };
 }
 
+/* ════════════ layout de las tarjetas (sobre la derecha de la gráfica, antes del eje) ════════════ */
+function layoutTarjetas() {
+  const wrap = $('cf-cvwrap'), ow = $('cf-oscwrap'), dl = $('cf-divline'); if (!wrap || !S.chart) return;
+  let plotW = wrap.clientWidth; try { plotW = S.chart.timeScale().width() || plotW; } catch (_) {}
+  let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
+  const H = wrap.clientHeight, cardsW = Math.max(230, Math.min(380, plotW * 0.4)), left = Math.max(90, plotW - cardsW), h = Math.max(60, H - tsH);
+  if (ow) { ow.style.left = left + 'px'; ow.style.width = (plotW - left) + 'px'; ow.style.top = '0px'; ow.style.height = h + 'px'; }
+  if (dl) { dl.style.left = (left - 1) + 'px'; dl.style.top = '0px'; dl.style.height = h + 'px'; }
+}
+
 /* ════════════ loop ════════════ */
 function rafLoop() {
   S._raf = requestAnimationFrame(rafLoop);
+  layoutTarjetas();
   dibujarCruz();
   if (S.barra) { const gb = geoBar(); if (gb) { try { S.barra.redibujar(gb, S.velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })), S.activo.s); } catch (_) {} } }
   const fx = $('cf-fx'), wrap = $('cf-cvwrap'); if (fx && wrap) {
@@ -385,8 +442,7 @@ function rafLoop() {
       try { pintarOrdenes(g, W, H); } catch (_) {}
     }
   }
-  // si el usuario cambió los osciladores en el popup "I", recalcula la confluencia
-  const now = performance.now(); if (now - S._confT > 500) { S._confT = now; const key = oscActivasKey(); if (key !== S._oscKey) { S._oscKey = key; recalcular(); S._anKey = ''; renderAnalista(); } }
+  try { pintarOsciladores(); } catch (_) {}
 }
 function dibujarCruz() {
   const cross = $('cf-cross'), wrap = $('cf-cvwrap'); if (!cross || !wrap || !S.chart || !S.serie) return;
@@ -396,33 +452,62 @@ function dibujarCruz() {
   pintarCruceta(cross, wrap, { x1, y1: H - tsH, mDer: Math.max(44, W - x1), yTime: H - tsH,
     priceAt: (cy) => { try { const p = S.serie.coordinateToPrice(cy); return p == null ? null : p; } catch (_) { return null; } },
     timeAt: (cx) => { try { const lg = ts.coordinateToLogical(cx); if (lg == null) return null; const v = S.velas; const i = Math.max(0, Math.min(v.length - 1, Math.round(lg))); return v[i] ? v[i].time : null; } catch (_) { return null; } },
-    fmt: fmtCruz, fmtFecha: (t) => new Date(t * 1000).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) }, S._cursor);
+    fmt: fmtPrecio, fmtFecha: (t) => new Date(t * 1000).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) }, S._cursor);
 }
 function cursorTracking() {
   const wrap = $('cf-cvwrap'); if (!wrap) return;
   wrap.addEventListener('mousemove', (e) => { const r = wrap.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; S._cursor = { x, y };
     let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
     const herr = NIV.herr && NIV.herr !== 'cursor';
-    wrap.classList.remove('ns', 'ew', 'herr');
-    if (herr) wrap.classList.add('herr'); else if (x > x1) wrap.classList.add('ns'); else if (y > wrap.clientHeight - 26) wrap.classList.add('ew');
+    wrap.classList.remove('ns', 'ew');
+    if (!herr) { if (x > x1) wrap.classList.add('ns'); else if (y > wrap.clientHeight - 26) wrap.classList.add('ew'); }
   });
   wrap.addEventListener('mouseleave', () => { S._cursor = null; const w = $('cf-cvwrap'); if (w) w.classList.remove('ns', 'ew'); });
 }
 
-/* ════════════ confluencia (lee los osciladores activos de la capa) ════════════ */
-function oscActivas() {
-  let oscKs = []; try { const st = S.capa && S.capa.estado(); if (st) { oscKs = (st.oscKs || []).slice(); S._capaCfg = st.cfg || {}; } } catch (_) {}
-  return oscKs.map((k) => { const def = buscarInd(baseId(k)); if (!def || def.tipo !== 'osc') return null; const cfg = (S._capaCfg && S._capaCfg[k]) || cfgInicial(def); return { key: k, def, cfg }; }).filter(Boolean);
+/* ════════════ osciladores (3 tarjetas, desde la librería, con iluminación cometa) ════════════ */
+function recalcular() { try { S.conf = leerConfluencia(S.slots.map((s) => ({ def: s.def, cfg: s.cfg })), S.velas, S.lang); } catch (_) { S.conf = null; } }
+function refLine(g, x0, x1, y, col, label) { g.save(); g.strokeStyle = col; g.globalAlpha = .5; g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.restore(); if (label != null) { g.save(); g.fillStyle = col; g.globalAlpha = .92; g.font = "700 9px 'IBM Plex Mono',monospace"; g.textAlign = 'left'; g.fillText(String(label), x0 + 3, y - 2.5); g.restore(); } }
+function lineaLuz(g, pts, col, gr, now, seed) {
+  if (pts.length < 2) return;
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = col; g.lineWidth = gr; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+  const period = 4200, span = pts[pts.length - 1][0] - pts[0][0] + 160, head = pts[0][0] - 80 + ((now + seed * 760) % period) / period * span, tail = 110;
+  for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k], mx = (a[0] + b[0]) / 2, dd = Math.abs(mx - head); if (dd > tail) continue; const al = 1 - dd / tail;
+    g.shadowColor = col; g.shadowBlur = 7; g.strokeStyle = col; g.lineWidth = gr + 0.6; g.globalAlpha = 0.55 * al; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    g.shadowBlur = 0; g.strokeStyle = '#ffffff'; g.lineWidth = 1.1; g.globalAlpha = 0.45 * al * al; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  g.restore();
 }
-function oscActivasKey() { return oscActivas().map((s) => s.key).join('|'); }
-function recalcular() { try { S.conf = leerConfluencia(oscActivas(), S.velas, S.lang); } catch (_) { S.conf = null; } }
-
-/* cambia los 3 osciladores (combos): remonta la capa con el conjunto nuevo, conservando los overlays */
-function setOsc(ids) {
-  let prev = { ovl: [], cfg: {} }; try { if (S.capa) prev = S.capa.estado(); } catch (_) {}
-  try { if (S.capa) S.capa.destruir(); } catch (_) {}
-  S._capaEst = { ovl: prev.ovl || [], oscKs: ids.slice(0, 3), cfg: prev.cfg || {} };
-  montarCapa(); recalcular();
+function pintarOsciladores() {
+  if (!S.chart || !S.velas.length) return;
+  let vr; try { vr = S.chart.timeScale().getVisibleLogicalRange(); } catch (_) { vr = null; } if (!vr) return;
+  const now = performance.now();
+  const nV = S.velas.length, from = Math.max(0, Math.floor(vr.from)), to = Math.min(nV - 1, Math.ceil(vr.to)); if (to <= from) return;
+  S.slots.forEach((sl, idx) => {
+    const cv = sl.canvas; if (!cv) return; const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    const def = sl.def; let r = calcular(def, S.velas, sl.cfg);
+    if (def.tipo === 'ovl') { const L = r.lineas || []; r = { serie: (L[0] && L[0].data) || null, serie2: (L[1] && L[1].data) || null, serie3: (L[2] && L[2].data) || null }; }
+    const padT = 24, padB = 12, padL = 8, padR = 38, plotW = W - padL - padR, plotH = H - padT - padB;
+    const xAt = (i) => padL + plotW * (i - vr.from) / (vr.to - vr.from);
+    let lo, hi; const ref = def.ref || [];
+    if (def.rango) { lo = def.rango[0]; hi = def.rango[1]; }
+    else { lo = Infinity; hi = -Infinity; const scan = (a) => { if (!a) return; for (let i = from; i <= to; i++) { const x = a[i]; if (x != null && isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x; } } }; scan(r.serie); scan(r.serie2); scan(r.serie3); scan(r.hist); if (!(hi > lo)) { lo = 0; hi = 1; } const pd = (hi - lo) * 0.14 || 1; lo -= pd; hi += pd; }
+    const Yo = (val) => padT + plotH - plotH * ((val - lo) / Math.max(1e-12, hi - lo));
+    if (def.rango && ref.length >= 2) { const o1 = Math.max(ref[0], ref[1]), o2 = Math.min(ref[0], ref[1]); refLine(g, padL, padL + plotW, Yo(o1), C.ob, o1); refLine(g, padL, padL + plotW, Yo(o2), C.os, o2); refLine(g, padL, padL + plotW, Yo((o1 + o2) / 2), C.ref, null); }
+    else (ref.length ? ref : [0]).forEach((rv) => { if (rv >= lo && rv <= hi) refLine(g, padL, padL + plotW, Yo(rv), C.ref, null); });
+    if (r.hist) { const y0 = Yo(0), bw = Math.max(1.4, plotW / (to - from + 1) * 0.6); for (let i = from; i <= to; i++) { const hv = r.hist[i]; if (hv == null) continue; const x = xAt(i), y = Yo(hv), col = hv >= 0 ? C.bull : C.bear; g.save(); g.fillStyle = col; g.globalAlpha = .5; g.shadowColor = col; g.shadowBlur = 5; g.fillRect(x - bw / 2, Math.min(y, y0), bw, Math.abs(y - y0) || 1); g.restore(); } }
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.font = "9px 'IBM Plex Mono',monospace"; g.textAlign = 'left';
+    [hi, (hi + lo) / 2, lo].forEach((val) => { let y = Yo(val); y = Math.max(padT + 8, Math.min(H - padB, y)); g.fillText(String(+(Math.abs(val) >= 1000 ? val.toFixed(0) : Math.abs(val) >= 1 ? val.toFixed(1) : val.toFixed(3))), padL + plotW + 4, y + 3); });
+    const serie = (arr) => { if (!arr) return null; const pts = []; for (let i = from; i <= to; i++) { const v = arr[i]; if (v == null) continue; pts.push([xAt(i), Yo(v)]); } return pts.length > 1 ? pts : null; };
+    const cols = [sl.cfg.col || def.estilo.col || C.l1, r.col2 || C.l2, r.col3 || C.l3];
+    const p3 = serie(r.serie3); if (p3) lineaLuz(g, p3, cols[2], (sl.cfg.gr || 2) - 0.4, now, idx * 3 + 2);
+    const p2 = serie(r.serie2); if (p2) lineaLuz(g, p2, cols[1], (sl.cfg.gr || 2) - 0.2, now, idx * 3 + 1);
+    const p1 = serie(r.serie); if (p1) lineaLuz(g, p1, cols[0], (sl.cfg.gr || 2) + 0.4, now, idx * 3);
+    const nm = $('cf-osc-nm-' + idx); if (nm) { nm.textContent = nombreInd(def, sl.cfg); nm.style.color = cols[0]; }
+    const vEl = $('cf-osc-val-' + idx); if (vEl) { const src = r.serie || r.hist; let lv = null; if (src) for (let i = src.length - 1; i >= 0; i--) { if (src[i] != null) { lv = src[i]; break; } } vEl.textContent = lv != null ? (Math.abs(lv) >= 1000 ? lv.toFixed(0) : Math.abs(lv) >= 1 ? lv.toFixed(2) : lv.toFixed(4)) : ''; }
+  });
 }
 
 /* ════════════ analista ════════════ */
@@ -431,13 +516,9 @@ function textoConf() {
   const partes = c.lecturas.map((l) => l.texto);
   const tendTxt = c.tend > 0 ? (es ? 'La tendencia manda al alza' : 'The trend is up') : c.tend < 0 ? (es ? 'La tendencia manda a la baja' : 'The trend is down') : (es ? 'La tendencia está plana' : 'The trend is flat');
   let head, tail;
-  if (c.veredicto === 'bull') {
-    head = es ? `Confluencia ALCISTA: ${c.bull} de ${c.total} sistemas apuntan arriba.` : `BULLISH confluence: ${c.bull} of ${c.total} systems point up.`;
-    tail = c.tend >= 0 ? (es ? 'A favor de la tendencia: es momento de comprar, entrada clara en largo.' : 'With the trend: it is time to buy, a clean long.') : (es ? 'Pero a CONTRATENDENCIA: solo un rebote. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a bounce. Wait for them to turn and aim for the next level, tight stop.');
-  } else if (c.veredicto === 'bear') {
-    head = es ? `Confluencia BAJISTA: ${c.bear} de ${c.total} sistemas apuntan abajo.` : `BEARISH confluence: ${c.bear} of ${c.total} systems point down.`;
-    tail = c.tend <= 0 ? (es ? 'A favor de la tendencia: es momento de vender, entrada clara en corto.' : 'With the trend: it is time to sell, a clean short.') : (es ? 'Pero a CONTRATENDENCIA: solo una corrección. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a pullback. Wait for them to turn and aim for the next level, tight stop.');
-  } else { head = es ? 'Sin confluencia clara: los sistemas no se ponen de acuerdo.' : 'No clear confluence: the systems do not agree.'; tail = es ? 'Zona muerta: espera a que al menos dos se alineen.' : 'Dead zone: wait for at least two to line up.'; }
+  if (c.veredicto === 'bull') { head = es ? `Confluencia ALCISTA: ${c.bull} de ${c.total} sistemas apuntan arriba.` : `BULLISH confluence: ${c.bull} of ${c.total} systems point up.`; tail = c.tend >= 0 ? (es ? 'A favor de la tendencia: es momento de comprar, entrada clara en largo.' : 'With the trend: it is time to buy, a clean long.') : (es ? 'Pero a CONTRATENDENCIA: solo un rebote. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a bounce. Wait for them to turn and aim for the next level, tight stop.'); }
+  else if (c.veredicto === 'bear') { head = es ? `Confluencia BAJISTA: ${c.bear} de ${c.total} sistemas apuntan abajo.` : `BEARISH confluence: ${c.bear} of ${c.total} systems point down.`; tail = c.tend <= 0 ? (es ? 'A favor de la tendencia: es momento de vender, entrada clara en corto.' : 'With the trend: it is time to sell, a clean short.') : (es ? 'Pero a CONTRATENDENCIA: solo una corrección. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a pullback. Wait for them to turn and aim for the next level, tight stop.'); }
+  else { head = es ? 'Sin confluencia clara: los sistemas no se ponen de acuerdo.' : 'No clear confluence: the systems do not agree.'; tail = es ? 'Zona muerta: espera a que al menos dos se alineen.' : 'Dead zone: wait for at least two to line up.'; }
   return { ver: c.veredicto, body: head + '\n\n' + (es ? 'Ahora mismo, ' : 'Right now, ') + partes.join(es ? '; ' : '; ') + '. ' + tendTxt + '. ' + tail };
 }
 function renderAnalista() {
@@ -461,7 +542,7 @@ function escribir(full) {
 }
 function combinacionRecomendada() {
   S._comboIx = (S._comboIx + 1) % COMBOS.length; const combo = COMBOS[S._comboIx], es = S.lang === 'es';
-  setOsc(combo.ids); S._anKey = '';
+  resetSlots(combo.ids); montarTarjetas(); recalcular();
   escribir((es ? 'Combinación: ' : 'Combo: ') + combo.ids.map((id) => (buscarInd(id) || {}).nom).join(' + ') + '.\n\n' + (es ? combo.es : combo.en));
 }
 function senalarEntrada() {
@@ -475,8 +556,8 @@ function senalarEntrada() {
   let paso = 900; try { paso = (v[n].time - v[n - 1].time) || 900; } catch (_) {}
   NIV.dibujos.push({ tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: v[n].time, p: px }, { t: v[n].time + paso * 18, p: tp }], pTarget: tp, pStop: stop, grosor: 2, intensidad: 1 });
   escribir((es ? (largo ? 'Entrada en LARGO marcada.' : 'Entrada en CORTO marcada.') : (largo ? 'LONG entry marked.' : 'SHORT entry marked.')) + '\n\n' +
-    (es ? `Entrada ${fmtCruz(px)}, stop ${fmtCruz(stop)} (por fuera del swing), objetivo ${fmtCruz(tp)}. Riesgo:beneficio 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Ojo: sin confluencia clara, es a discreción.' : (largo === (c.tend >= 0) ? 'A favor de la tendencia.' : 'A contratendencia: solo rebote, cuida el stop.'))
-       : `Entry ${fmtCruz(px)}, stop ${fmtCruz(stop)} (beyond the swing), target ${fmtCruz(tp)}. Risk:reward 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Note: no clear confluence, discretionary.' : (largo === (c.tend >= 0) ? 'With the trend.' : 'Countertrend: a bounce only, mind the stop.'))));
+    (es ? `Entrada ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (por fuera del swing), objetivo ${fmtPrecio(tp)}. Riesgo:beneficio 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Ojo: sin confluencia clara, es a discreción.' : (largo === (c.tend >= 0) ? 'A favor de la tendencia.' : 'A contratendencia: solo rebote, cuida el stop.'))
+       : `Entry ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (beyond the swing), target ${fmtPrecio(tp)}. Risk:reward 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Note: no clear confluence, discretionary.' : (largo === (c.tend >= 0) ? 'With the trend.' : 'Countertrend: a bounce only, mind the stop.'))));
 }
 
 /* ════════════ Spot / posiciones (orden.js, MISMO menú de clic derecho que las demás gráficas) ════════════ */
@@ -501,8 +582,8 @@ function pintarOrdenes(g, W, H) {
 function discOK() { try { return localStorage.getItem('confluence_disc_ok') === '1'; } catch (_) { return false; } }
 function mostrarDisc() {
   const host = $('cf-overlay') || document.body; if (host.querySelector('#cf-disc')) return; const es = S.lang === 'es';
-  const T = es ? { h: 'Aviso importante', p1: 'Confluence muestra tres indicadores dentro de la gráfica y señala cuándo coinciden, con fines informativos y educativos. No es asesoría financiera. DecFreedom no garantiza ningún resultado.', p2: 'Una confluencia sube las probabilidades, no es una certeza: puede fallar. Operar con apalancamiento conlleva un riesgo muy alto y puedes perder todo tu capital. Cada decisión es TUYA.', chk: 'He leído y acepto. Entiendo que la confluencia no garantiza ningún resultado y que uso la herramienta bajo mi responsabilidad.', ok: 'Aceptar' }
-    : { h: 'Important notice', p1: 'Confluence shows three indicators inside the chart and flags when they agree, for informational and educational purposes only. It is not financial advice. DecFreedom guarantees no result.', p2: 'A confluence raises the odds, it is not a certainty: it can fail. Trading with leverage carries a very high risk and you may lose all your capital. Every decision is YOURS.', chk: 'I have read and accept. I understand confluence guarantees no result and I use the tool at my own risk.', ok: 'Accept' };
+  const T = es ? { h: 'Aviso importante', p1: 'Confluence muestra tres indicadores y señala cuándo coinciden, con fines informativos y educativos. No es asesoría financiera. DecFreedom no garantiza ningún resultado.', p2: 'Una confluencia sube las probabilidades, no es una certeza: puede fallar. Operar con apalancamiento conlleva un riesgo muy alto y puedes perder todo tu capital. Cada decisión es TUYA.', chk: 'He leído y acepto. Entiendo que la confluencia no garantiza ningún resultado y que uso la herramienta bajo mi responsabilidad.', ok: 'Aceptar' }
+    : { h: 'Important notice', p1: 'Confluence shows three indicators and flags when they agree, for informational and educational purposes only. It is not financial advice. DecFreedom guarantees no result.', p2: 'A confluence raises the odds, it is not a certainty: it can fail. Trading with leverage carries a very high risk and you may lose all your capital. Every decision is YOURS.', chk: 'I have read and accept. I understand confluence guarantees no result and I use the tool at my own risk.', ok: 'Accept' };
   const m = document.createElement('div'); m.className = 'cf-discov'; m.id = 'cf-disc';
   m.innerHTML = `<div class="cf-disc-card"><img class="cf-disc-fl" src="${DISC_IMG}" alt="" onerror="this.style.display='none'"><div class="cf-disc-h">${T.h}</div><p>${T.p1}</p><p>${T.p2}</p><label class="cf-disc-chk"><input type="checkbox" id="cf-disc-agree"><span>${T.chk}</span></label><button class="cf-disc-ok" id="cf-disc-ok" disabled>${T.ok}</button></div>`;
   host.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
@@ -513,16 +594,16 @@ function mostrarDisc() {
 function comoFunciona() {
   const old = $('cf-modal'); if (old) old.remove(); const es = S.lang === 'es';
   const cuerpo = es ? `
-    <p><b style="color:#eef4fb">Confluence</b> pone tres indicadores DENTRO de la gráfica (debajo del precio), como en TradingView. El analista vigila cuándo coinciden.</p>
-    <h4>Los tres paneles</h4><p>Por defecto MACD, RSI y Estocástico. Con el botón "I" abres el popup de siempre y cambias cualquiera de los tres por cualquiera de los 50 indicadores, y lo configuras ahí. También puedes añadir indicadores sobre el precio (EMA, VWAP, Bollinger...).</p>
-    <h4>Confluencia</h4><p>El analista habla en tiempo real. Con que <b>2 sistemas</b> apunten al mismo lado ya hay señal; los 3, más probabilidad. Siempre dice si es a favor o contra la tendencia: a favor es más seguro; a contratendencia, solo rebotes con stop corto.</p>
-    <h4>Entrada y export</h4><p>"Señálame la entrada" dibuja la posición con riesgo:beneficio 1 : ${RR}, el stop por fuera del swing. "Combinaciones recomendadas" prueba tríos que trabajan bien juntos. Clic derecho = Spot (el mismo de siempre). El export guarda la imagen con el logo y, si hay posición, con Entry/Stop/Take Profit. Velas Heikin Ashi opcionales (HA). Funciona en todas las temporalidades y monedas.</p>
+    <p><b style="color:#eef4fb">Confluence</b> pone tres indicadores en tres tarjetas a la derecha de la gráfica, separadas por una línea divisoria. El analista vigila cuándo coinciden.</p>
+    <h4>Las tres tarjetas</h4><p>Por defecto MACD, RSI y Estocástico. Con el botón de intercambio (↔) de cada tarjeta pones CUALQUIERA de los 50 indicadores y lo configuras con la ruedita. El botón "I" agrega indicadores sobre el precio (EMA, VWAP, Bollinger...).</p>
+    <h4>Confluencia</h4><p>El analista habla en tiempo real. Con que <b>2 sistemas</b> apunten al mismo lado ya hay señal; los 3, más probabilidad. Siempre dice si es a favor o contra la tendencia.</p>
+    <h4>Entrada y export</h4><p>"Señálame la entrada" dibuja la posición con riesgo:beneficio 1 : ${RR}, el stop por fuera del swing. "Combinaciones recomendadas" prueba tríos que trabajan bien juntos. Clic derecho = Spot. El export guarda la imagen con el logo y, si hay posición, con Entry/Stop/Take Profit. Velas Heikin Ashi opcionales (HA).</p>
     <div class="cf-modal-dis">Esto no es asesoría financiera. La confluencia sube las probabilidades, no garantiza ningún resultado.</div>`
   : `
-    <p><b style="color:#eef4fb">Confluence</b> puts three indicators INSIDE the chart (below price), like TradingView. The analyst watches when they agree.</p>
-    <h4>The three panels</h4><p>MACD, RSI and Stochastic by default. The "I" button opens the usual popup to swap any of the three for any of the 50 indicators and configure it there. You can also add indicators over price (EMA, VWAP, Bollinger...).</p>
-    <h4>Confluence</h4><p>The analyst talks in real time. Just <b>2 systems</b> pointing the same way is a signal; all 3 means higher odds. It always says whether it is with or against the trend: with-trend is safer; countertrend, only bounces with a tight stop.</p>
-    <h4>Entry and export</h4><p>"Show me the entry" draws the position at risk:reward 1 : ${RR}, stop beyond the swing. "Recommended combos" tries trios that work well together. Right-click = Spot (the usual one). Export saves the image with the logo and, if a position is on the chart, with Entry/Stop/Take Profit. Optional Heikin Ashi candles (HA). Works on every timeframe and coin.</p>
+    <p><b style="color:#eef4fb">Confluence</b> puts three indicators in three cards to the right of the chart, split by a divider line. The analyst watches when they agree.</p>
+    <h4>The three cards</h4><p>MACD, RSI and Stochastic by default. Each card's swap button (↔) drops in any of the 50 indicators and the gear configures it. The "I" button adds indicators over price (EMA, VWAP, Bollinger...).</p>
+    <h4>Confluence</h4><p>The analyst talks in real time. Just <b>2 systems</b> agreeing is a signal; all 3 means higher odds. It always says whether it is with or against the trend.</p>
+    <h4>Entry and export</h4><p>"Show me the entry" draws the position at risk:reward 1 : ${RR}, stop beyond the swing. "Recommended combos" tries trios that work well together. Right-click = Spot. Export saves the image with the logo and, if a position is on the chart, with Entry/Stop/Take Profit. Optional Heikin Ashi candles (HA).</p>
     <div class="cf-modal-dis">This is not financial advice. Confluence raises the odds, it does not guarantee any result.</div>`;
   const ov = document.createElement('div'); ov.className = 'cf-modal'; ov.id = 'cf-modal';
   ov.innerHTML = `<div class="cf-modal-box"><div class="cf-modal-h"><b>Confluence · ${es ? 'cómo funciona' : 'how it works'}</b><button class="cf-modal-x" id="cf-modal-x">✕</button></div><div class="cf-modal-b">${cuerpo}</div></div>`;
@@ -537,10 +618,15 @@ function posicionesActivas() { return (NIV.dibujos || []).filter((d) => d && (d.
 function lienzoCompleto() {
   let shot = null; try { shot = S.chart.takeScreenshot(); } catch (_) { return null; } if (!shot || !shot.width) return null;
   const cw = shot.width, ch = shot.height, base = document.createElement('canvas'); base.width = cw; base.height = ch; const bg = base.getContext('2d');
+  const sx = cw / ($('cf-cvwrap').clientWidth || cw), sy = ch / ($('cf-cvwrap').clientHeight || ch);
   try { bg.drawImage(shot, 0, 0); } catch (_) {}
   try { const cap = $('cf-cvwrap').querySelector('.capa-indfx'); if (cap && cap.width) bg.drawImage(cap, 0, 0, cw, ch); } catch (_) {}
   try { const fx = $('cf-fx'); if (fx && fx.width) bg.drawImage(fx, 0, 0, cw, ch); } catch (_) {}
   try { const nv = $('cf-cvwrap').querySelector('.nv-cvh'); if (nv && nv.width) bg.drawImage(nv, 0, 0, cw, ch); } catch (_) {}
+  // tarjetas de osciladores (opacas, con su panel) para que el export muestre lo mismo que la pantalla
+  try { const ow = $('cf-oscwrap'); if (ow) { const owr = ow.getBoundingClientRect(), wr = $('cf-cvwrap').getBoundingClientRect(); const ox = (owr.left - wr.left) * sx, oy = (owr.top - wr.top) * sy, owd = owr.width * sx, ohd = owr.height * sy;
+    bg.fillStyle = '#05070a'; bg.fillRect(ox, oy, owd, ohd);
+    S.slots.forEach((sl, i) => { const el = $('cf-osc-' + i); if (!el) return; const er = el.getBoundingClientRect(), ex = (er.left - wr.left) * sx, ey = (er.top - wr.top) * sy, ew = er.width * sx, eh = er.height * sy; bg.fillStyle = '#0b1018'; bg.fillRect(ex, ey, ew, eh); if (sl.canvas && sl.canvas.width) try { bg.drawImage(sl.canvas, ex, ey, ew, eh); } catch (_) {} }); } } catch (_) {}
   return base;
 }
 async function exportar() {
@@ -572,8 +658,8 @@ function efSenal(d) {
 async function compartirSenal(pos) {
   const chart = lienzoCompleto(); if (!chart) return;
   const sym = S.activo.id || '', hora = new Date().toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' });
-  const precio = (S.velas && S.velas.length) ? fmtCruz(S.velas[S.velas.length - 1].close) : '—';
-  const sig = pos.map(efSenal), ents = sig.map((x) => fmtCruz(x.pe)), sls = sig.map((x) => fmtCruz(x.pS)), tps = sig.map((x) => fmtCruz(x.pT)), n = ents.length;
+  const precio = (S.velas && S.velas.length) ? fmtPrecio(S.velas[S.velas.length - 1].close) : '—';
+  const sig = pos.map(efSenal), ents = sig.map((x) => fmtPrecio(x.pe)), sls = sig.map((x) => fmtPrecio(x.pS)), tps = sig.map((x) => fmtPrecio(x.pT)), n = ents.length;
   const rr0 = sig.length ? Math.abs(sig[0].pT - sig[0].pe) / (Math.abs(sig[0].pe - sig[0].pS) || 1) : RR, rrTxt = '1 : ' + (Math.round(rr0 * 10) / 10).toString();
   const W = 1180, BG = '#0a0d12', chartH = chart.width ? Math.round(W * (chart.height / chart.width)) : 0, padX = 54, headH = 150, rowH = 56, rrH = 88, footH = 84, H = chartH + headH + n * rowH + rrH + footH;
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
