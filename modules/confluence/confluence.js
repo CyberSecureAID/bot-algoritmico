@@ -29,7 +29,9 @@ const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).hr
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
-const TFS = [{ id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '12h', n: '12H' }, { id: '1d', n: '1D' }, { id: '1w', n: '1W' }];
+const TFS = [{ id: '1m', n: '1m' }, { id: '2m', n: '2m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '12h', n: '12H' }, { id: '1d', n: '1D' }, { id: '1w', n: '1W' }];
+// 2m no existe en Binance: se arma agrupando velas de 1m de 2 en 2 (REST y streaming).
+const TF_SYN = { '2m': { base: '1m', factor: 2, baseSeg: 60 } };
 const BTC = { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' };
 const MIRROR = 'https://api.binance.com/api/v3';
 const RR = 1.5;
@@ -84,13 +86,16 @@ function estilos() {
   .cf-topver{font:800 20px 'Chakra Petch',sans-serif;letter-spacing:.05em;padding:0 10px;text-transform:uppercase;white-space:nowrap;flex:0 0 auto;color:#8b96a3;line-height:34px}
   .cf-topver.bull{color:#01fe0a;text-shadow:0 0 7px rgba(1,254,10,.55),0 0 14px rgba(1,254,10,.25)}
   .cf-topver.bear{color:#ff0000;text-shadow:0 0 7px rgba(255,0,0,.55),0 0 14px rgba(255,0,0,.25)}
+  .cf-verbox{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:0 4px 0 10px}
+  .cf-verbox .cf-topver{padding:0}
+  .cf-vercount{font:700 11px 'IBM Plex Mono',monospace;color:#c7d0da;background:#12161c;border:1px solid #2b3139;border-radius:8px;padding:5px 9px;line-height:1;white-space:nowrap;letter-spacing:.02em}
   .cf-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto;font:800 14px 'IBM Plex Mono',monospace}
   .cf-ico:hover{color:#fff;border-color:#C9A84B}.cf-ico.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}
   .cf-anbtn{border-radius:50%;overflow:hidden;padding:0}.cf-anbtn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
   .cf-stage{flex:1 1 auto;display:flex;min-height:0}
   .cf-main{flex:1 1 auto;min-width:0;position:relative;display:flex;flex-direction:column}
   .cf-cvwrap{flex:1 1 auto;min-height:0;position:relative;cursor:crosshair}
-  .cf-cvwrap.ns{cursor:ns-resize}.cf-cvwrap.ew{cursor:ew-resize}
+  .cf-cvwrap.ns{cursor:ns-resize}.cf-cvwrap.ew{cursor:ew-resize}.cf-cvwrap.copiar{cursor:pointer}
   .cf-cv{position:absolute;inset:0;z-index:1;cursor:inherit}.cf-cv canvas{cursor:inherit}
   .cf-fx{position:absolute;inset:0;pointer-events:none;z-index:4}
   /* línea divisoria punteada, animada e iluminada (estilo Liquidity Pulse) */
@@ -198,8 +203,8 @@ export async function abrirConfluence(opts) {
       <button class="cf-sel" id="cf-tfsel"><b id="cf-tfn">15m</b>${CHEV}</button>
       <div class="cf-px"><b id="cf-mark">—</b><i id="cf-chg"></i></div>
       <div class="cf-spacer"></div>
-      <div class="cf-topver" id="cf-ver-top">Analyzing</div>
-      <button class="cf-ico cf-sync on" id="cf-sync" title="Sincronizar el zoom de las 3 tarjetas"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
+      <div class="cf-verbox"><span class="cf-topver" id="cf-ver-top">Analyzing</span><span class="cf-vercount" id="cf-ver-s"></span></div>
+      <button class="cf-ico cf-sync" id="cf-sync" title="Sync the 3 cards' zoom"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
       <button class="cf-ico" id="cf-ha" title="Heikin Ashi">HA</button>
       <button class="cf-ico" id="cf-ind" data-ind title="Indicators on price">I</button>
       <button class="cf-ico cf-anbtn on" id="cf-anbtn" title="Analyst"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
@@ -225,7 +230,6 @@ export async function abrirConfluence(opts) {
           <button class="cf-an-act" id="cf-an-entry">Show me the entry</button>
           <button class="cf-an-act ghost" id="cf-an-combo">Recommended combos</button>
         </div>
-        <div class="cf-an-count" id="cf-ver-s"></div>
         <div class="cf-an-text" id="cf-an-text"></div>
         <div class="cf-an-dis" id="cf-an-dis">This is not financial advice. Confluence raises the odds, it does not guarantee any result.</div>
       </aside>
@@ -237,7 +241,7 @@ export async function abrirConfluence(opts) {
   $('cf-parsel').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('cf-parsel'), { actual: S.activo.id, soloCripto: true, alSeleccionar: (id, p) => { S.activo = { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' }; S._hayMas = true; S._vistaSet = false; pintarPar(); cargar(); } }); };
   $('cf-tfsel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuTf($('cf-tfsel')); };
   $('cf-ha').onclick = () => { S.heikin = !S.heikin; $('cf-ha').classList.toggle('on', S.heikin); if (S.serie) { try { S.serie.setData(datosVela()); aplicarPrecision(S.velas); } catch (_) {} } };
-  if (S.sync == null) S.sync = true;
+  if (S.sync == null) S.sync = false;   // desactivado por defecto
   $('cf-sync').classList.toggle('on', S.sync);
   $('cf-sync').onclick = () => { S.sync = !S.sync; $('cf-sync').classList.toggle('on', S.sync); };
   $('cf-exp').onclick = exportar;
@@ -322,9 +326,14 @@ function cerrar() {
 }
 function actualizarBtnsIdioma() {
   const es = S.lang === 'es';
-  const e = $('cf-an-entry'); if (e) e.textContent = es ? 'Señálame la entrada' : 'Show me the entry';
+  const e = $('cf-an-entry'); if (e) e.textContent = S._entryOn ? (es ? 'Ocultar entrada' : 'Hide entry') : (es ? 'Señálame la entrada' : 'Show me the entry');
   const c = $('cf-an-combo'); if (c) c.textContent = es ? 'Combinaciones recomendadas' : 'Recommended combos';
   const b = $('cf-back'); if (b) b.innerHTML = IC.back + (es ? 'Volver' : 'Back');
+  const sy = $('cf-sync'); if (sy) sy.title = es ? 'Sincronizar el zoom de las 3 tarjetas' : "Sync the 3 cards' zoom";
+  const hp = $('cf-help'); if (hp) hp.title = es ? 'Cómo funciona' : 'How it works';
+  const hv = $('cf-ha'); if (hv) hv.title = es ? 'Velas Heikin Ashi' : 'Heikin Ashi';
+  const ii = $('cf-ind'); if (ii) ii.title = es ? 'Indicadores sobre el precio' : 'Indicators on price';
+  const ex = $('cf-exp'); if (ex) ex.title = es ? 'Exportar imagen' : 'Export image';
 }
 
 /* ════════════ par / tf ════════════ */
@@ -358,10 +367,23 @@ function pickerSlot(i) {
 
 /* ════════════ datos ════════════ */
 const mapK = (k) => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] });
-async function klines(sym, iv, endTime, limit) {
+async function klinesRaw(sym, iv, endTime, limit) {
   const u = MIRROR + '/klines?symbol=' + sym + '&interval=' + iv + '&limit=' + (limit || 1000) + (endTime ? '&endTime=' + endTime : '');
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
   try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j.map(mapK).filter((c) => c.close > 0) : null; } catch (_) { return null; } finally { clearTimeout(to); }
+}
+// Agrupa velas base (p. ej. 1m) en buckets alineados por tiempo (p. ej. 2m).
+function agrupar(base, factor, baseSeg) {
+  if (!base || !base.length) return base; const bucket = baseSeg * factor, out = []; let cur = null;
+  for (let i = 0; i < base.length; i++) { const c = base[i], bt = Math.floor(c.time / bucket) * bucket;
+    if (!cur || cur.time !== bt) { cur = { time: bt, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 }; out.push(cur); }
+    else { cur.high = Math.max(cur.high, c.high); cur.low = Math.min(cur.low, c.low); cur.close = c.close; cur.volume += (c.volume || 0); } }
+  return out;
+}
+async function klines(sym, iv, endTime, limit) {
+  const syn = TF_SYN[iv];
+  if (syn) { const base = await klinesRaw(sym, syn.base, endTime, Math.min(1000, (limit || 500) * syn.factor)); return base ? agrupar(base, syn.factor, syn.baseSeg) : null; }
+  return klinesRaw(sym, iv, endTime, limit);
 }
 function heikinOf(v) { const o = []; for (let i = 0; i < v.length; i++) { const c = v[i], hc = (c.open + c.high + c.low + c.close) / 4; const ho = i ? (o[i - 1].open + o[i - 1].close) / 2 : (c.open + c.close) / 2; o.push({ time: c.time, open: ho, high: Math.max(c.high, ho, hc), low: Math.min(c.low, ho, hc), close: hc }); } return o; }
 function datosVela() { return S.heikin ? heikinOf(S.velas) : S.velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })); }
@@ -377,8 +399,19 @@ async function cargar() {
 }
 function conectarStream() {
   const key = S.activo.s + '|' + S.tf; if (S._stream && S._streamKey === key) return;
-  if (S._stream) { try { S._stream.cerrar(); } catch (_) {} S._stream = null; } S._streamKey = key;
-  try { S._stream = streamVelas(S.activo.s, S.tf, (k) => onKline(k)); } catch (_) { S._stream = null; }
+  if (S._stream) { try { S._stream.cerrar(); } catch (_) {} S._stream = null; } S._streamKey = key; S._aggBucket = null;
+  const syn = TF_SYN[S.tf];
+  try { S._stream = streamVelas(S.activo.s, syn ? syn.base : S.tf, syn ? (k) => onKlineAgg(k, syn) : (k) => onKline(k)); } catch (_) { S._stream = null; }
+}
+// Para 2m: llega el stream de 1m y se agrega al bucket de 2m antes de pasar a onKline.
+function onKlineAgg(k, syn) {
+  const tS = Math.floor(k.t / 1000), bucket = syn.baseSeg * syn.factor, bt = Math.floor(tS / bucket) * bucket;
+  const o = +k.o, h = +k.h, l = +k.l, c = +k.c, v = +k.v || 0;
+  let b = S._aggBucket;
+  if (!b || b.time !== bt) { b = S._aggBucket = { time: bt, open: o, high: h, low: l, close: c, vols: {} }; }
+  else { b.high = Math.max(b.high, h); b.low = Math.min(b.low, l); b.close = c; }
+  b.vols[tS] = v; let vol = 0; for (const kk in b.vols) vol += b.vols[kk];
+  onKline({ t: bt * 1000, o: b.open, h: b.high, l: b.low, c: b.close, v: vol });
 }
 
 /* ════════════ gráfica ════════════ */
@@ -484,13 +517,16 @@ function layoutTarjetas() {
   S._divX = left;   // la barra de dibujo/posiciones usa este borde: todo queda a la izquierda de las tarjetas
   if (ow) { ow.style.left = left + 'px'; ow.style.width = (plotW - left) + 'px'; ow.style.top = '0px'; ow.style.height = h + 'px'; }
   if (dl) { dl.style.left = (left - 1) + 'px'; dl.style.top = '0px'; dl.style.height = h + 'px'; }
-  // Parqueo de UNA sola vez: al abrir, deja la última vela junto a la divisoria para que el inicio esté limpio.
-  // NO se repite cada fotograma (eso congelaba la gráfica grande y no dejaba moverla). A partir de ahí la
-  // gráfica grande es TOTALMENTE independiente: el usuario la mueve y hace zoom con el cursor sobre las velas.
-  if (!S._parkedOnce) { try {
+  // La gráfica grande NO puede pasar la divisoria: la última vela queda SIEMPRE anclada a la divisoria, así
+  // las velas nunca se meten detrás de las tarjetas. Se puede hacer ZOOM (cambia barSpacing); aquí solo se
+  // corrige la posición horizontal (scrollToPosition), nunca el zoom, por eso el zoom sigue funcionando.
+  try {
     const ts = S.chart.timeScale(), L = S.velas.length - 1;
-    if (L > 2 && plotW > 10) { const bs = ts.options().barSpacing || 8, eb = Math.max(2, (plotW - left) / bs); ts.scrollToPosition(eb, false); S._parkedOnce = true; }
-  } catch (_) {} }
+    if (L > 2 && plotW > 10) {
+      const bs = ts.options().barSpacing || 8, eb = Math.max(1, (plotW - left) / bs), xNew = ts.logicalToCoordinate(L);
+      if (xNew == null || Math.abs(xNew - left) > 3) ts.scrollToPosition(eb, false);
+    }
+  } catch (_) {}
 }
 
 /* ════════════ loop ════════════ */
@@ -504,10 +540,14 @@ function rafLoop() {
     if (W && H) {
       if (fx.width !== Math.round(W * d) || fx.height !== Math.round(H * d)) { fx.width = Math.round(W * d); fx.height = Math.round(H * d); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
       const g = fx.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+      try { pintarSR(g, W, H); } catch (_) {}
       try { pintarOrdenes(g, W, H); } catch (_) {}
     }
   }
   try { pintarOsciladores(); } catch (_) {}
+  // Refresca los indicadores sobre el precio (capa "I": VWAP, EMA, Bollinger…) para que aparezcan a la PRIMERA
+  // vez que se agregan, sin esperar al siguiente tick del stream. Throttle para no recalcular cada fotograma.
+  if (S.capa && ((S._capaTick = (S._capaTick | 0) + 1) % 14 === 0)) { try { S.capa.recalc(); } catch (_) {} }
 }
 function dibujarCruz() {
   const cross = $('cf-cross'), wrap = $('cf-cvwrap'); if (!cross || !wrap || !S.chart || !S.serie) return;
@@ -524,10 +564,14 @@ function cursorTracking() {
   wrap.addEventListener('mousemove', (e) => { const r = wrap.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; S._cursor = { x, y };
     let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
     const herr = NIV.herr && NIV.herr !== 'cursor';
-    wrap.classList.remove('ns', 'ew');
+    wrap.classList.remove('ns', 'ew', 'copiar');
+    // Sobre un botón de copiar precio de la posición → manita (pointer).
+    const hits = NIV._copyHits || []; let onCopy = false;
+    for (let i = 0; i < hits.length; i++) { const h = hits[i]; if (h && x >= h.x - 2 && x <= h.x + h.w + 3 && y >= h.y - 2 && y <= h.y + h.h + 3) { onCopy = true; break; } }
+    if (onCopy) { wrap.classList.add('copiar'); return; }
     if (!herr) { if (x > x1) wrap.classList.add('ns'); else if (y > wrap.clientHeight - 26) wrap.classList.add('ew'); }
   });
-  wrap.addEventListener('mouseleave', () => { S._cursor = null; const w = $('cf-cvwrap'); if (w) w.classList.remove('ns', 'ew'); });
+  wrap.addEventListener('mouseleave', () => { S._cursor = null; const w = $('cf-cvwrap'); if (w) w.classList.remove('ns', 'ew', 'copiar'); });
 }
 
 /* ════════════ osciladores (3 tarjetas, desde la librería, con iluminación cometa) ════════════ */
@@ -625,6 +669,9 @@ function textoConf() {
   const es = S.lang === 'es', c = S.conf; if (!c) return { ver: 'neutral', body: es ? 'Cargando lecturas…' : 'Loading readings…' };
   const partes = c.lecturas.map((l) => l.texto);
   const tendTxt = c.tend > 0 ? (es ? 'La tendencia manda al alza' : 'The trend is up') : c.tend < 0 ? (es ? 'La tendencia manda a la baja' : 'The trend is down') : (es ? 'La tendencia está plana' : 'The trend is flat');
+  // Niveles concretos: resistencia (máximo reciente) y soporte (mínimo reciente) con precios reales.
+  let niv = null; try { const v = S.velas, n = v.length - 1, look = Math.min(60, n); let hi = -Infinity, lo = Infinity; for (let i = Math.max(0, n - look); i <= n; i++) { if (v[i].high > hi) hi = v[i].high; if (v[i].low < lo) lo = v[i].low; } const px = v[n].close; niv = { res: hi, sop: lo, px, dRes: ((hi - px) / px * 100), dSop: ((px - lo) / px * 100) }; } catch (_) {}
+  const nivTxt = niv ? (es ? `Niveles: resistencia ${fmtPrecio(niv.res)} (${niv.dRes.toFixed(1)}% arriba) y soporte ${fmtPrecio(niv.sop)} (${niv.dSop.toFixed(1)}% abajo); ahora en ${fmtPrecio(niv.px)}.` : `Levels: resistance ${fmtPrecio(niv.res)} (${niv.dRes.toFixed(1)}% up) and support ${fmtPrecio(niv.sop)} (${niv.dSop.toFixed(1)}% down); now at ${fmtPrecio(niv.px)}.`) : '';
   // Capa de COMBINACIÓN por zonas: lo que un operador ve aunque la dirección aún no haya girado.
   // Doble sobreventa/sobrecompra, u oscilador en zona apoyado en un overlay (ej. precio en la media de
   // Bollinger con estocástico y CCI en sobreventa) = patrón concreto, no "zona muerta".
@@ -641,7 +688,10 @@ function textoConf() {
   else if (c.veredicto === 'bear') { head = es ? `Confluencia BAJISTA: ${c.bear} de ${c.total} sistemas apuntan abajo.` : `BEARISH confluence: ${c.bear} of ${c.total} systems point down.`; tail = (c.tend <= 0 ? (es ? 'A favor de la tendencia: es momento de vender, entrada clara en corto.' : 'With the trend: it is time to sell, a clean short.') : (es ? 'Pero a CONTRATENDENCIA: solo una corrección. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a pullback. Wait for them to turn and aim for the next level, tight stop.')) + (setup ? ' ' + setup : ''); }
   else if (setup) { head = es ? 'Aún sin confluencia de dirección, pero hay un patrón claro.' : 'No directional confluence yet, but there is a clear pattern.'; tail = setup; }
   else { head = es ? 'Sin confluencia clara: los sistemas no se ponen de acuerdo.' : 'No clear confluence: the systems do not agree.'; tail = es ? 'Zona muerta: espera a que al menos dos se alineen.' : 'Dead zone: wait for at least two to line up.'; }
-  return { ver: c.veredicto, body: head + '\n\n' + (es ? 'Ahora mismo, ' : 'Right now, ') + partes.join(es ? '; ' : '; ') + '. ' + tendTxt + '. ' + tail };
+  const cuerpo = head + '\n\n' + (es ? 'Lectura: ' : 'Reading: ') + partes.join('; ') + '. ' + tendTxt + '.'
+    + (nivTxt ? '\n\n' + nivTxt : '')
+    + '\n\n' + (es ? 'Plan: ' : 'Plan: ') + tail;
+  return { ver: c.veredicto, body: cuerpo };
 }
 function renderAnalista() {
   const t = $('cf-an-text'); if (!t) return; const es = S.lang === 'es';
@@ -671,6 +721,10 @@ function combinacionRecomendada() {
   escribir((es ? 'Combinación: ' : 'Combo: ') + combo.ids.map((id) => (buscarInd(id) || {}).nom).join(' + ') + '.\n\n' + (es ? combo.es : combo.en));
 }
 function senalarEntrada() {
+  const btn = $('cf-an-entry'), es0 = S.lang === 'es';
+  // TOGGLE: si ya hay una entrada puesta, este botón la QUITA (y se apaga).
+  const hay = (NIV.dibujos || []).some((d) => d && (d.tipo === 'poslarga' || d.tipo === 'poscorta'));
+  if (hay) { NIV.dibujos = (NIV.dibujos || []).filter((d) => !(d && (d.tipo === 'poslarga' || d.tipo === 'poscorta'))); S._entryOn = false; if (btn) { btn.classList.remove('on'); btn.textContent = es0 ? 'Señálame la entrada' : 'Show me the entry'; } return; }
   if (!S.velas.length) return; recalcular(); const c = S.conf; if (!c) return;
   const v = S.velas, n = v.length - 1, px = v[n].close, es = S.lang === 'es';
   let largo; if (c.veredicto === 'bull') largo = true; else if (c.veredicto === 'bear') largo = false; else largo = c.tend >= 0;
@@ -678,19 +732,37 @@ function senalarEntrada() {
   const buf = (sh - sl) * 0.06 || px * 0.001;
   const stop = largo ? (sl - buf) : (sh + buf), riesgo = Math.abs(px - stop) || px * 0.004, tp = largo ? (px + riesgo * RR) : (px - riesgo * RR);
   NIV.dibujos = (NIV.dibujos || []).filter((d) => !(d && (d.tipo === 'poslarga' || d.tipo === 'poscorta')));
-  let paso = 900; try { paso = (v[n].time - v[n - 1].time) || 900; } catch (_) {}
-  // La posición se dibuja en el ÁREA VISIBLE de velas (a la izquierda de la divisoria). La última vela ya
-  // queda parqueada en la divisoria (ver layoutTarjetas), así que NO se proyecta hacia adelante (eso caería
-  // detrás de las tarjetas). La caja cubre las últimas velas; la entrada queda en la vela actual.
-  // sinEje:true → NO pinta la banda de etiqueta TP/EN/SL que cruzaba las tarjetas y tapaba los precios.
-  // oculto:true → botón L/S pequeño en vez de la tarjeta grande. Los botones de copiar precio quedan en la
-  // gráfica, pegados a la divisoria (geoBar está recortado ahí), sin tocar la barra de precios.
-  let span = 34; try { const vr = S.chart.timeScale().getVisibleLogicalRange(); if (vr) span = Math.max(12, Math.min(60, Math.round((vr.to - vr.from) * 0.5))); } catch (_) {}
+  // La posición NACE a la izquierda (en la entrada) y se PROYECTA hacia la derecha hasta la divisoria (la última
+  // vela). sinEje:true → sin la banda de etiquetas que cruzaba las tarjetas. oculto:true → sin la tarjeta grande
+  // que tapaba; se ven las zonas de riesgo/beneficio, los niveles y los botones de copiar, pegados a la divisoria.
+  let span = 30; try { const vr = S.chart.timeScale().getVisibleLogicalRange(); if (vr) span = Math.max(12, Math.min(70, Math.round((vr.to - vr.from) * 0.55))); } catch (_) {}
   const iA = Math.max(0, n - span);
-  NIV.dibujos.push({ tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: v[n].time, p: px }, { t: v[iA].time, p: tp }], pTarget: tp, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true, sinEje: true });
+  NIV.dibujos.push({ tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: v[iA].time, p: px }, { t: v[n].time, p: tp }], pTarget: tp, pStop: stop, grosor: 2, intensidad: 1.6, oculto: true, _auto: true, sinEje: true });
+  S._entryOn = true; if (btn) { btn.classList.add('on'); btn.textContent = es ? 'Ocultar entrada' : 'Hide entry'; }
   escribir((es ? (largo ? 'Entrada en LARGO marcada.' : 'Entrada en CORTO marcada.') : (largo ? 'LONG entry marked.' : 'SHORT entry marked.')) + '\n\n' +
     (es ? `Entrada ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (por fuera del swing), objetivo ${fmtPrecio(tp)}. Riesgo:beneficio 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Ojo: sin confluencia clara, es a discreción.' : (largo === (c.tend >= 0) ? 'A favor de la tendencia.' : 'A contratendencia: solo rebote, cuida el stop.'))
        : `Entry ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (beyond the swing), target ${fmtPrecio(tp)}. Risk:reward 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Note: no clear confluence, discretionary.' : (largo === (c.tend >= 0) ? 'With the trend.' : 'Countertrend: a bounce only, mind the stop.'))));
+}
+
+/* ════════════ Zonas de soporte y resistencia (nacen en su vela y se PROYECTAN a la derecha, hasta la divisoria) ════════════ */
+function pintarSR(g, W, H) {
+  if (!S.serie || !S.velas.length || !S.chart) return;
+  const v = S.velas, n = v.length - 1, look = Math.min(80, n); if (look < 6) return;
+  let hi = -Infinity, lo = Infinity, hiI = n, loI = n;
+  for (let i = Math.max(0, n - look); i <= n; i++) { if (v[i].high > hi) { hi = v[i].high; hiI = i; } if (v[i].low < lo) { lo = v[i].low; loI = i; } }
+  let ts; try { ts = S.chart.timeScale(); } catch (_) { return; }
+  const divX = (S._divX && S._divX > 40 && S._divX < W) ? S._divX : W, es = S.lang === 'es';
+  const banda = (price, iOrig, rgb, lab) => {
+    let y; try { y = S.serie.priceToCoordinate(price); } catch (_) { return; } if (y == null || !isFinite(y)) return;
+    let x0 = 0; try { const c = ts.logicalToCoordinate(iOrig); if (c != null && isFinite(c)) x0 = Math.max(0, Math.min(c, divX - 24)); } catch (_) {}
+    g.save();
+    g.fillStyle = `rgba(${rgb},.10)`; g.fillRect(x0, y - 4, divX - x0, 8);
+    g.setLineDash([5, 4]); g.lineWidth = 1; g.strokeStyle = `rgba(${rgb},.6)`; g.beginPath(); g.moveTo(x0, y); g.lineTo(divX, y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = `rgba(${rgb},.95)`; g.font = "700 9px 'IBM Plex Mono',monospace"; g.textAlign = 'left'; g.fillText(lab + ' ' + fmtPrecio(price), x0 + 4, y - 6);
+    g.restore();
+  };
+  banda(hi, hiI, '255,91,110', es ? 'Resistencia' : 'Resistance');
+  banda(lo, loI, '46,232,106', es ? 'Soporte' : 'Support');
 }
 
 /* ════════════ Spot / posiciones (orden.js, MISMO menú de clic derecho que las demás gráficas) ════════════ */
@@ -727,20 +799,25 @@ function mostrarDisc() {
 function comoFunciona() {
   const old = $('cf-modal'); if (old) old.remove(); const es = S.lang === 'es';
   const cuerpo = es ? `
-    <p><b style="color:#eef4fb">Confluence</b> pone tres indicadores en tres tarjetas a la derecha de la gráfica, separadas por una línea divisoria. El analista vigila cuándo coinciden.</p>
-    <h4>Las tres tarjetas</h4><p>Por defecto MACD, RSI y Estocástico. Con el botón de intercambio (↔) de cada tarjeta pones CUALQUIERA de los 50 indicadores y lo configuras con la ruedita. El botón "I" agrega indicadores sobre el precio (EMA, VWAP, Bollinger...).</p>
-    <h4>Confluencia</h4><p>El analista habla en tiempo real. Con que <b>2 sistemas</b> apunten al mismo lado ya hay señal; los 3, más probabilidad. Siempre dice si es a favor o contra la tendencia.</p>
-    <h4>Entrada y export</h4><p>"Señálame la entrada" dibuja la posición con riesgo:beneficio 1 : ${RR}, el stop por fuera del swing. "Combinaciones recomendadas" prueba tríos que trabajan bien juntos. Clic derecho = Spot. El export guarda la imagen con el logo y, si hay posición, con Entry/Stop/Take Profit. Velas Heikin Ashi opcionales (HA).</p>
+    <p><b style="color:#eef4fb">Confluence</b> pone tres indicadores en tres tarjetas a la derecha de la gráfica, separadas por una línea divisoria. El analista "Jesús" vigila en tiempo real cuándo coinciden.</p>
+    <h4>La gráfica grande</h4><p>A la izquierda, con su barra de precios a la derecha. Haz zoom con la ruedita; la última vela queda anclada a la línea divisoria, así el precio nunca se mete detrás de las tarjetas.</p>
+    <h4>Las tres tarjetas</h4><p>Por defecto MACD, RSI y Estocástico. El botón de intercambio (↔) de cada tarjeta pone CUALQUIERA de los 50 indicadores; la ruedita de ajustes configura sus parámetros y los niveles de sobrecompra/sobreventa. Si pones un indicador de precio (Bollinger, VWAP, media) la tarjeta muestra una mini gráfica real de velas.</p>
+    <h4>Mover las tarjetas</h4><p>Cada tarjeta es su propia mini gráfica: arrastra el cuerpo para moverte en el tiempo, la franja de fechas (abajo) para acercar/alejar en el tiempo, y la franja de valores (derecha) para estirar/contraer el rango. El botón de sincronía (arriba) aplica el zoom a las 3 a la vez; apagado, solo a la tarjeta bajo el cursor. Nunca mueven la gráfica grande.</p>
+    <h4>Confluencia y entrada</h4><p>Con que <b>2 sistemas</b> apunten al mismo lado ya hay señal; los 3, más probabilidad. El analista dice si es a favor o contra la tendencia y marca niveles de soporte/resistencia. "Señálame la entrada" dibuja la posición larga/corta con riesgo:beneficio 1 : ${RR} y el stop por fuera del swing; se activa y desactiva con el mismo botón. "Combinaciones recomendadas" prueba tríos que trabajan bien juntos.</p>
+    <h4>Más</h4><p>Clic derecho = Spot. El botón "I" agrega indicadores sobre el precio. Velas Heikin Ashi (HA). El export guarda la imagen con el logo y, si hay posición, con Entry/Stop/Take Profit.</p>
     <div class="cf-modal-dis">Esto no es asesoría financiera. La confluencia sube las probabilidades, no garantiza ningún resultado.</div>`
   : `
-    <p><b style="color:#eef4fb">Confluence</b> puts three indicators in three cards to the right of the chart, split by a divider line. The analyst watches when they agree.</p>
-    <h4>The three cards</h4><p>MACD, RSI and Stochastic by default. Each card's swap button (↔) drops in any of the 50 indicators and the gear configures it. The "I" button adds indicators over price (EMA, VWAP, Bollinger...).</p>
-    <h4>Confluence</h4><p>The analyst talks in real time. Just <b>2 systems</b> agreeing is a signal; all 3 means higher odds. It always says whether it is with or against the trend.</p>
-    <h4>Entry and export</h4><p>"Show me the entry" draws the position at risk:reward 1 : ${RR}, stop beyond the swing. "Recommended combos" tries trios that work well together. Right-click = Spot. Export saves the image with the logo and, if a position is on the chart, with Entry/Stop/Take Profit. Optional Heikin Ashi candles (HA).</p>
+    <p><b style="color:#eef4fb">Confluence</b> puts three indicators in three cards to the right of the chart, split by a divider line. The analyst "Jesús" watches in real time when they agree.</p>
+    <h4>The main chart</h4><p>On the left, with its price axis on the right. Zoom with the wheel; the latest candle stays anchored to the divider line, so price never slips behind the cards.</p>
+    <h4>The three cards</h4><p>MACD, RSI and Stochastic by default. Each card's swap button (↔) drops in any of the 50 indicators; the gear sets its parameters and the overbought/oversold levels. Put a price indicator (Bollinger, VWAP, a moving average) and the card shows a real mini candlestick chart.</p>
+    <h4>Moving the cards</h4><p>Each card is its own mini chart: drag the body to move through time, the date strip (bottom) to zoom in/out in time, and the value strip (right) to stretch the range. The sync button (top) applies the zoom to all 3 at once; off, only to the card under the cursor. They never move the main chart.</p>
+    <h4>Confluence and entry</h4><p>Just <b>2 systems</b> agreeing is a signal; all 3 means higher odds. The analyst says whether it is with or against the trend and marks support/resistance levels. "Show me the entry" draws the long/short position at risk:reward 1 : ${RR} with the stop beyond the swing; the same button toggles it off. "Recommended combos" tries trios that work well together.</p>
+    <h4>More</h4><p>Right-click = Spot. The "I" button adds indicators over price. Heikin Ashi candles (HA). Export saves the image with the logo and, if a position is on the chart, with Entry/Stop/Take Profit.</p>
     <div class="cf-modal-dis">This is not financial advice. Confluence raises the odds, it does not guarantee any result.</div>`;
   const ov = document.createElement('div'); ov.className = 'cf-modal'; ov.id = 'cf-modal';
-  ov.innerHTML = `<div class="cf-modal-box"><div class="cf-modal-h"><b>Confluence · ${es ? 'cómo funciona' : 'how it works'}</b><button class="cf-modal-x" id="cf-modal-x">✕</button></div><div class="cf-modal-b">${cuerpo}</div></div>`;
+  ov.innerHTML = `<div class="cf-modal-box"><div class="cf-modal-h"><b>Confluence · ${es ? 'cómo funciona' : 'how it works'}</b><div style="display:flex;gap:7px"><button class="cf-modal-x" id="cf-modal-lang">${es ? 'EN' : 'ES'}</button><button class="cf-modal-x" id="cf-modal-x">✕</button></div></div><div class="cf-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov); ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); }); $('cf-modal-x').onclick = () => ov.remove();
+  $('cf-modal-lang').onclick = () => { S.lang = S.lang === 'es' ? 'en' : 'es'; const lg = $('cf-lang'); if (lg) lg.textContent = S.lang === 'es' ? 'EN' : 'ES'; pintarTf(); S._anKey = ''; renderAnalista(); comoFunciona(); };
 }
 
 /* ════════════ export (clon de S Trend Bot: lienzo completo + Share Signal) ════════════ */
