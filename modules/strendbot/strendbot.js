@@ -11,14 +11,14 @@
  * por default), señales BUY/SELL confirmadas a dos velas que disparan la campana, y "Show me the entry".
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=29';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=13';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=20';
+import * as EST from './estrategia.js?v=21';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -249,8 +249,11 @@ const IC_BELL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" str
 const IC_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="#06110b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
 
 /* ═══════════════ apertura ═══════════════ */
-export async function abrirSTrendBot() {
+/* abrirSTrendBot({ par, tf }): el Radar (y cualquier otra sección) abre directamente una moneda en una temporalidad. */
+export async function abrirSTrendBot(opts) {
   if ($('stb-overlay')) return;
+  if (opts && opts.par) { const id = String(opts.par).toUpperCase().replace(/USDT$/, ''), q = parDe(id) || (/^[A-Z0-9]{2,12}$/.test(id) ? { id, s: id + 'USDT', n: id } : null); if (q && q.s) { const obj = { id: q.id, s: q.s, n: q.n, grupo: 'cripto', ico: q.ico || '', cg: q.cg || '' }; S.slotCri = obj; S.activo = obj; S.velas = []; S._vistaSet = false; S._ST = null; } }
+  if (opts && opts.tf && TFS.some((t) => t.id === opts.tf)) S.tf = opts.tf;
   estilos(); cargarCfg();
   const ov = document.createElement('div'); ov.id = 'stb-overlay';
   ov.innerHTML = `

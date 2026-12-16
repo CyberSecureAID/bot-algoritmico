@@ -67,8 +67,10 @@ function emaPine(v, len) {
 const PCT = 0.025;
 function niveles(side, c) { const L = side === 'long', s = L ? -1 : 1; return { entry: c, lo2: c * (1 + s * PCT), lo3: c * (1 + s * 2 * PCT), sl3: c * (1 + s * 3 * PCT), tp1: c * (1 - s * PCT), tp2: c * (1 - s * 2 * PCT) }; }
 
-function evaluar(S) {
-  const v = S.velas, n = v.length, inp = (S.bot && S.bot.in) || DEFAULTS.in;
+function evaluar(S) { return evaluarVelas(S.velas, (S.bot && S.bot.in) || DEFAULTS.in); }
+/* Núcleo puro del sistema sobre un array de velas: lo usan la sección y el Radar (escáner de mercado). */
+export function evaluarVelas(v, inp) {
+  const n = v.length; inp = inp || DEFAULTS.in;
   const len = Math.max(1, Math.round(+inp.atrLen || 2)), mult = +inp.mult || 19;
   if (n < len + 2) return null;
   const atr = atrSerie(v, len, inp.adaptive !== false);
@@ -157,9 +159,16 @@ export function resetSenal() { _lastClosedTime = null; _pend = null; }
    Entrada: a MERCADO si el precio está dentro del rango, tocando o acaba de rechazar el umbral de reacción; si no, LÍMITE
    en el umbral. Stop TÉCNICO: un poco más allá (0.3 ATR14) del extremo de las últimas 5 velas y del umbral. Objetivo 1:2.
    El amarillo es la invalidación estructural del sesgo, no el stop de esta operación. */
-export function referencia(S, st) {
-  const v = S.velas, n = v.length; if (!st || !n) return { entry: null, stop: null, tgt: null };
-  const bear = st.trend === -1, px = v[n - 1].close, rx = st.rx[n - 1], yl = bear ? st.dn[n - 1] : st.up[n - 1], est = S._rxEst || 0;
+/* Estado del precio frente al umbral de reacción: 0 lejos · 1 cerca · 2 tocando · 3 dentro del rango · 4 señal recién nacida · 5 rechazo vigente */
+export function estadoDe(v, ST) {
+  const i = v.length - 1, r = ST && ST.rx ? ST.rx[i] : null, c = v[i]; let est = 0;
+  if (r != null && c) { const yl = ST.trend === -1 ? ST.dn[i] : ST.up[i], dentro = yl != null && (ST.trend === -1 ? (c.close >= r && c.close <= yl) : (c.close <= r && c.close >= yl)), toca = ST.trend === -1 ? c.high >= r : c.low <= r, cerca = Math.abs(c.close - r) / c.close <= 0.0035; est = dentro ? 3 : toca ? 2 : cerca ? 1 : 0; const tq = ST.toques || [], ult = tq.length ? tq[tq.length - 1] : -1; if (ult >= 0 && i - ult <= 3 && i > ult && (ST.trend === -1 ? c.close < r : c.close > r)) est = 5; if (ST.pos && i - ST.pos.i <= 2) est = 4; }
+  return est;
+}
+export function referencia(S, st) { return referenciaDe(S.velas, st, S._rxEst || 0); }
+export function referenciaDe(v, st, est) {
+  const n = v.length; if (!st || !n) return { entry: null, stop: null, tgt: null };
+  const bear = st.trend === -1, px = v[n - 1].close, rx = st.rx[n - 1], yl = bear ? st.dn[n - 1] : st.up[n - 1];
   if (rx == null || yl == null) return { entry: null, stop: null, tgt: null, bear, rx, yl };
   let t = 0, k = 0; for (let i = Math.max(1, n - 14); i < n; i++) { const pc = v[i - 1].close; t += Math.max(v[i].high - v[i].low, Math.abs(v[i].high - pc), Math.abs(v[i].low - pc)); k++; } const a14 = k ? t / k : 0;
   // Entrada: a MERCADO si el precio está dentro del rango, tocando o acaba de rechazar; si no, LÍMITE en el umbral de reacción.
@@ -362,8 +371,7 @@ function dibujar(g, W, H, S) {
     }
   }
   if (!ST) return;
-  { const i = v.length - 1, r = ST.rx[i], c = v[i]; let est = 0;   // 0 lejos · 1 cerca · 2 tocando
-    if (r != null && c) { const yl = ST.trend === -1 ? ST.dn[i] : ST.up[i], dentro = yl != null && (ST.trend === -1 ? (c.close >= r && c.close <= yl) : (c.close <= r && c.close >= yl)), toca = ST.trend === -1 ? c.high >= r : c.low <= r, cerca = Math.abs(c.close - r) / c.close <= 0.0035; est = dentro ? 3 : toca ? 2 : cerca ? 1 : 0; const tq = ST.toques || [], ult = tq.length ? tq[tq.length - 1] : -1; if (ult >= 0 && i - ult <= 3 && i > ult && (ST.trend === -1 ? c.close < r : c.close > r)) est = 5; if (ST.pos && i - ST.pos.i <= 2) est = 4; }
+  { const est = estadoDe(v, ST);
     if (est !== S._rxEst) { S._rxEst = est; try { narrar(S, ST); } catch (_) {} } }
   if (bot.oculto) { S._stHit = []; return; }
   const n = v.length, ts = S.chart.timeScale(), serie = S.serie, now = performance.now(), cur = S._cursor;

@@ -81,6 +81,11 @@ const HERRAMIENTAS = [
     lema:'Sweep the liquidity, enter on the gap',
     pitch:'A liquidity-sweep strategy for EUR/USD and any crypto: mark the 1h-4h range, wait for the sweep and its rejection, then enter on the fair value gap with a 1:2 target.',
     desc:'A session-based liquidity-sweep strategy, built for EUR/USD and usable on any crypto. Phase 1 marks the high and low of the 1h to 4h range as fixed, draggable reference levels. Phase 2 waits for price to sweep one of those levels and then reject it (close back inside), which is the signal to drop to a lower timeframe. Phase 3 finds the fair value gap (a three-candle imbalance) left by that move and projects a ready long or short position on it, with the stop beyond the swept extreme and a 1:2 target. Two session clocks (London and New York) show whether you are inside the active window, and a Confirmations checklist tracks each condition as it is met. Education and signals, never financial advice.' },
+  // "Radar" = escaner del mercado con S Trend Bot 2.0 (modules/radar/). Reutiliza el nucleo de estrategia.js y el shell aprobado.
+  { id:'radar', abre:'radar', nombre:'Radar', cat:'strategy', img:'assets/img/serv-radar.webp', activos:['Crypto'], spot:true, listo:true,
+    lema:'The whole market, scanned with S Trend Bot 2.0',
+    pitch:'A live scanner that runs S Trend Bot 2.0 on the top 50, top 100 or every USDT pair on Binance Spot and tells you which coins have a fresh BUY or SELL, a rejection or a premium-zone entry right now, on 45m to 1D.',
+    desc:'Radar applies the full S Trend Bot 2.0 system to the whole market at once. Pick the universe (Top 50, Top 100 or all USDT pairs by 24h volume, without leveraged tokens or stablecoins) and the timeframe (45m to 1D) and the radar scans every coin, ranks them by opportunity and refreshes every three minutes. Each row shows the bias and how old it is, the current status (fresh BUY or SELL, rejection of the reaction line, premium zone, touching, pullback near or waiting), the distance to the reaction line, the width of the band (the stop size), the projected ratio and a mini chart with the yellow and red/green lines. Filters, search and sortable columns narrow it down; the bell pings you with sound and a browser notification whenever a new BUY or SELL appears; the analyst summarizes where the market leans and lists his first looks; and one tap on any row opens that coin in S Trend Bot 2.0 on the same timeframe, with the entries ready. Export a shareable card of the current list. Education and signals, never financial advice.' },
   // "S Trend Bot" = modulo propio y aislado modules/strendbot/ (SuperTrend 2/19 + 6 EMAs + gestion; clon del shell de Sweep).
   { id:'strendbot', abre:'strendbot', nombre:'S Trend Bot 2.0', cat:'strategy', img:'assets/img/serv-strendbot.webp', activos:['Crypto'], spot:true, listo:true,
     lema:'Follow the trend threshold, trade the flip',
@@ -213,7 +218,8 @@ const PREFETCH = {
   obliq:    new URL('../orderblock/orderblock.js?v=53', import.meta.url).href,
   catalyst: new URL('../catalyst/catalyst.js?v=147', import.meta.url).href,
   sweep:    new URL('../sweep/sweep.js?v=36', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=20', import.meta.url).href
+  strendbot: new URL('../strendbot/strendbot.js?v=21', import.meta.url).href,
+  radar: new URL('../radar/radar.js?v=1', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -247,7 +253,8 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=53', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=147', import.meta.url).href)).abrirCatalyst();
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=36', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=20', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=21', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=1', import.meta.url).href)).abrirRadar();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
