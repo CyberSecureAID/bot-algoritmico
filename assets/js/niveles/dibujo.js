@@ -442,7 +442,7 @@ export function dibujarHerramientas(g, x1, y1) {
   // manuales (poslarga/poscorta) van en el EJE de precios, a la derecha de x1, igual
   // que Reaction Zones. Dentro del clip a x1 se borraban. Solo corre si hay posicion.
   { const W = (N._geo && N._geo.W) || (x1 + 66), mDer = Math.max(44, W - x1 - 4);
-    const conEje = (N.dibujos || []).concat(N.dib ? [N.dib] : []).filter((d) => (d.tipo === 'poslarga' || d.tipo === 'poscorta') && d._ejeTPSL);
+    const conEje = (N.dibujos || []).concat(N.dib ? [N.dib] : []).filter((d) => (d.tipo === 'poslarga' || d.tipo === 'poscorta') && d._ejeTPSL && !d.sinEje);
     if (conEje.length && (W - x1) > 10) {
       g.save(); g.beginPath(); g.rect(x1, 0, W - x1, y1); g.clip();
       g.font = '800 9px ui-monospace, monospace'; g.textAlign = 'left';

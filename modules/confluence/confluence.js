@@ -10,7 +10,7 @@
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=34';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd } from '../indicadores/libreria.js?v=7';
@@ -252,22 +252,39 @@ export async function abrirConfluence(opts) {
 function montarTarjetas() {
   const ow = $('cf-oscwrap'); if (!ow) return;
   ow.innerHTML = S.slots.map((_, i) => `<div class="cf-osc" id="cf-osc-${i}"><canvas id="cf-osc-cv-${i}"></canvas><div class="cf-osc-h"><span class="cf-osc-nm" id="cf-osc-nm-${i}"></span><span class="cf-osc-val" id="cf-osc-val-${i}"></span><span class="cf-osc-sp"></span><button class="cf-osc-b" id="cf-osc-cfg-${i}" title="Configure">${IC.gear}</button><button class="cf-osc-b" id="cf-osc-swap-${i}" title="Swap indicator">${IC.swap}</button></div></div>`).join('');
+  const AXV = 46, AXH = 22;   // ancho de la franja de valores (derecha) y alto de la franja de fechas (abajo)
   S.slots.forEach((sl, i) => { sl.canvas = $('cf-osc-cv-' + i); const g = $('cf-osc-cfg-' + i), sw = $('cf-osc-swap-' + i), cv = sl.canvas;
     if (g) g.onclick = (e) => { e.stopPropagation(); abrirConfig(i); };
     if (sw) sw.onclick = (e) => { e.stopPropagation(); pickerSlot(i); };
     if (cv) {
-      // Barra de valores de cada tarjeta (franja derecha): cursor ns-resize y arrastre para
-      // estirar/contraer el rango del indicador; ruedita para acercar/alejar; doble clic restablece.
-      cv.style.cursor = 'crosshair';
-      cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); cv.style.cursor = ((e.clientX - r.left) > r.width - 40) ? 'ns-resize' : 'crosshair'; });
-      cv.addEventListener('mousedown', (e) => { const r = cv.getBoundingClientRect(); if ((e.clientX - r.left) < r.width - 40) return; e.preventDefault(); e.stopPropagation(); _dragOsc = { sl, y0: e.clientY, lo: sl._lo, hi: sl._hi }; });
-      cv.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); sl.view = null; });
-      cv.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); const lo = sl._lo != null ? sl._lo : 0, hi = sl._hi != null ? sl._hi : 1, cc = (lo + hi) / 2, f = e.deltaY > 0 ? 1.12 : 1 / 1.12, half = Math.max(1e-9, (hi - lo) / 2 * f); sl.view = { lo: cc - half, hi: cc + half }; }, { passive: false });
+      // Tres zonas en cada tarjeta, como una gráfica de verdad:
+      //  · franja DERECHA (eje de valores): cursor ns-resize, arrastre vertical = estira/contrae el rango.
+      //  · franja ABAJO (eje de fechas): cursor ew-resize, arrastre horizontal = acerca/aleja en el tiempo.
+      //  · cuerpo: cursor grab, arrastre horizontal = mueve adelante/atrás (pan). Todo manda sobre la gráfica
+      //    principal, así las 3 tarjetas y las velas quedan SIEMPRE sincronizadas en el tiempo.
+      const zona = (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return (x > r.width - AXV) ? 'val' : (y > r.height - AXH) ? 'time' : 'body'; };
+      cv.style.cursor = 'grab';
+      cv.addEventListener('mousemove', (e) => { if (_dragOsc || _dragT) return; const z = zona(e); cv.style.cursor = z === 'val' ? 'ns-resize' : z === 'time' ? 'ew-resize' : 'grab'; });
+      cv.addEventListener('mousedown', (e) => { const z = zona(e); e.preventDefault(); e.stopPropagation();
+        if (z === 'val') { _dragOsc = { sl, y0: e.clientY, lo: sl._lo, hi: sl._hi }; }
+        else { let bs = 8, vr = null; try { const ts = S.chart.timeScale(); bs = ts.options().barSpacing || 8; vr = ts.getVisibleLogicalRange(); } catch (_) {} _dragT = { mode: z === 'time' ? 'zoom' : 'pan', x0: e.clientX, bs0: bs, vr0: vr }; document.body.style.cursor = z === 'time' ? 'ew-resize' : 'grabbing'; }
+      });
+      cv.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); if (zona(e) === 'val') sl.view = null; else irAlPresente(); });
+      cv.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation();
+        if (zona(e) === 'val') { const lo = sl._lo != null ? sl._lo : 0, hi = sl._hi != null ? sl._hi : 1, cc = (lo + hi) / 2, f = e.deltaY > 0 ? 1.12 : 1 / 1.12, half = Math.max(1e-9, (hi - lo) / 2 * f); sl.view = { lo: cc - half, hi: cc + half }; }
+        else { try { const ts = S.chart.timeScale(), bs = ts.options().barSpacing || 8; ts.applyOptions({ barSpacing: Math.max(ts.options().minBarSpacing || 0.5, Math.min(60, bs * (e.deltaY > 0 ? 0.9 : 1.1))) }); } catch (_) {} }
+      }, { passive: false });
     }
   });
   if (!S._oscDragWired) { S._oscDragWired = true;
-    window.addEventListener('mousemove', (e) => { if (!_dragOsc) return; const dy = e.clientY - _dragOsc.y0, f = Math.exp(dy * 0.006), cc = (_dragOsc.lo + _dragOsc.hi) / 2, half = Math.max(1e-9, (_dragOsc.hi - _dragOsc.lo) / 2 * f); _dragOsc.sl.view = { lo: cc - half, hi: cc + half }; });
-    window.addEventListener('mouseup', () => { _dragOsc = null; });
+    window.addEventListener('mousemove', (e) => {
+      if (_dragOsc) { const dy = e.clientY - _dragOsc.y0, f = Math.exp(dy * 0.006), cc = (_dragOsc.lo + _dragOsc.hi) / 2, half = Math.max(1e-9, (_dragOsc.hi - _dragOsc.lo) / 2 * f); _dragOsc.sl.view = { lo: cc - half, hi: cc + half }; return; }
+      if (_dragT && S.chart) { const dx = e.clientX - _dragT.x0; try { const ts = S.chart.timeScale();
+        if (_dragT.mode === 'zoom') { ts.applyOptions({ barSpacing: Math.max(ts.options().minBarSpacing || 0.5, Math.min(60, _dragT.bs0 * Math.exp(dx * 0.006))) }); }
+        else if (_dragT.vr0) { const bs = ts.options().barSpacing || 8, db = dx / bs; S._atLive = false; ts.setVisibleLogicalRange({ from: _dragT.vr0.from - db, to: _dragT.vr0.to - db }); }
+      } catch (_) {} }
+    });
+    window.addEventListener('mouseup', () => { _dragOsc = null; _dragT = null; document.body.style.cursor = ''; });
   }
 }
 function abrirConfig(i) {
@@ -304,7 +321,7 @@ function pintarPar() {
   const lg = $('cf-parlogo'); if (lg) { const url = S.activo.cg && S.logos[S.activo.cg]; if (url) { lg.style.backgroundImage = `url(${url})`; lg.textContent = ''; } else { lg.style.backgroundImage = ''; lg.textContent = (S.activo.id || '?')[0]; } }
 }
 function pintarTf() { const a = $('cf-tfn'); if (a) a.textContent = (TFS.find((t) => t.id === S.tf) || TFS[1]).n; }
-let _menu = null, _dragOsc = null;
+let _menu = null, _dragOsc = null, _dragT = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
 function menuTf(ancla) {
   cerrarMenu(); const m = document.createElement('div'); m.className = 'cf-menu-wrap'; _menu = m;
@@ -383,6 +400,9 @@ function fmtPrecio(p) { if (!isFinite(p)) return ''; const d = precisionDe(p); r
 function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d, minMove: Math.pow(10, -d) } }); } catch (_) {} }
 
 function onRango(r) {
+  // ¿El usuario está en el presente o husmeando el historial? Si está en el presente, layoutTarjetas mantiene
+  // la última vela en la divisoria (no detrás de las tarjetas); si se fue al historial, no lo forzamos.
+  if (!S._clamping) S._atLive = !r || r.to >= S.velas.length - 1.5;
   const gr = $('cf-goright'); if (gr && S.chart) { try { const vr = S.chart.timeScale().getVisibleLogicalRange(); gr.style.display = (vr && vr.to < S.velas.length - 2) ? 'grid' : 'none'; } catch (_) {} }
   if (!r || r.from > 12 || S._histLoading || !S._hayMas || !S.velas.length) return;
   S._histLoading = true; const hb = $('cf-hist'); if (hb) hb.style.display = 'block';
@@ -398,7 +418,7 @@ function onRango(r) {
     recalcular();
   }).catch(() => {}).finally(() => { if (gen === S._loadGen) { S._histLoading = false; const h = $('cf-hist'); if (h) h.style.display = 'none'; } });
 }
-function irAlPresente() { try { S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, S.velas.length - 150), to: S.velas.length + 8 }); } catch (_) {} }
+function irAlPresente() { S._atLive = true; const eb = S._eBars || 8; try { S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, S.velas.length - 150), to: S.velas.length - 1 + eb }); } catch (_) {} }
 
 function easeVela() {
   if (S._eRaf) return;
@@ -454,6 +474,17 @@ function layoutTarjetas() {
   S._divX = left;   // la barra de dibujo/posiciones usa este borde: todo queda a la izquierda de las tarjetas
   if (ow) { ow.style.left = left + 'px'; ow.style.width = (plotW - left) + 'px'; ow.style.top = '0px'; ow.style.height = h + 'px'; }
   if (dl) { dl.style.left = (left - 1) + 'px'; dl.style.top = '0px'; dl.style.height = h + 'px'; }
+  // El PRECIO no debe meterse detrás de las tarjetas: se parquea la última vela en la divisoria dejando el
+  // hueco bajo las tarjetas como espacio vacío. Solo cuando el usuario está en el PRESENTE (no husmeando el
+  // historial), para no sacarlo del historial al desplazarse.
+  try {
+    const ts = S.chart.timeScale(), L = S.velas.length - 1; if (L < 1) return;
+    const bs = ts.options().barSpacing || 8; const eb = Math.max(2, (plotW - left) / bs); S._eBars = eb;
+    if (S._atLive !== false) {
+      const xNew = ts.logicalToCoordinate(L);
+      if (xNew == null || Math.abs(xNew - left) > 4) { S._clamping = true; ts.applyOptions({ rightOffset: eb }); S._clamping = false; }
+    }
+  } catch (_) {}
 }
 
 /* ════════════ loop ════════════ */
@@ -499,12 +530,24 @@ function recalcular() { try { S.conf = leerConfluencia(S.slots.map((s) => ({ def
 function refLine(g, x0, x1, y, col, label) { g.save(); g.strokeStyle = col; g.globalAlpha = .5; g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.restore(); if (label != null) { g.save(); g.fillStyle = col; g.globalAlpha = .92; g.font = "700 9px 'IBM Plex Mono',monospace"; g.textAlign = 'left'; g.fillText(String(label), x0 + 3, y - 2.5); g.restore(); } }
 function lineaLuz(g, pts, col, gr, now, seed) {
   if (pts.length < 2) return;
-  g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = col; g.lineWidth = gr; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
-  const period = 4200, span = pts[pts.length - 1][0] - pts[0][0] + 160, head = pts[0][0] - 80 + ((now + seed * 760) % period) / period * span, tail = 110;
+  // Línea NÍTIDA (sin halo): se entiende el indicador. El brillo es solo un cometa pequeño que viaja por la
+  // línea, no un glow sobre todo el trazo (eso la volvía borrosa).
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowBlur = 0; g.strokeStyle = col; g.lineWidth = gr; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+  const period = 4200, span = pts[pts.length - 1][0] - pts[0][0] + 160, head = pts[0][0] - 80 + ((now + seed * 760) % period) / period * span, tail = 90;
   for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k], mx = (a[0] + b[0]) / 2, dd = Math.abs(mx - head); if (dd > tail) continue; const al = 1 - dd / tail;
-    g.shadowColor = col; g.shadowBlur = 7; g.strokeStyle = col; g.lineWidth = gr + 0.6; g.globalAlpha = 0.55 * al; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
-    g.shadowBlur = 0; g.strokeStyle = '#ffffff'; g.lineWidth = 1.1; g.globalAlpha = 0.45 * al * al; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
-  g.restore();
+    g.shadowColor = col; g.shadowBlur = 4; g.strokeStyle = '#ffffff'; g.lineWidth = gr; g.globalAlpha = 0.5 * al * al; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  g.shadowBlur = 0; g.globalAlpha = 1; g.restore();
+}
+/* Franja horizontal de fechas al pie de cada tarjeta: muestra la hora y marca la zona donde el cursor pasa a
+   ew-resize para estirar/contraer y mover en el tiempo (arrastrando esa franja o el cuerpo). */
+function ejeFechasCard(g, W, H, from, to, xAt) {
+  const AXH = 18, y = H - AXH;
+  g.save();
+  g.fillStyle = 'rgba(8,11,16,.72)'; g.fillRect(0, y, W, AXH);
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke();
+  g.fillStyle = 'rgba(175,190,205,.78)'; g.font = "8px 'IBM Plex Mono',monospace"; g.textBaseline = 'middle';
+  for (let k = 0; k <= 3; k++) { const i = Math.round(from + (to - from) * k / 3), c = S.velas[i]; if (!c) continue; const x = xAt(i); if (x < 14 || x > W - 44) continue; g.textAlign = 'center'; g.fillText(new Date(c.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), x, y + AXH / 2 + .5); }
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
 }
 function pintarOsciladores() {
   if (!S.chart || !S.velas.length) return;
@@ -517,10 +560,11 @@ function pintarOsciladores() {
     if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const def = sl.def;
-    const padT = 24, padB = 12, padL = 8, padR = 38, plotW = W - padL - padR, plotH = H - padT - padB;
+    const padT = 24, padB = 20, padL = 8, padR = 38, plotW = W - padL - padR, plotH = H - padT - padB;
     const xAt = (i) => padL + plotW * (i - vr.from) / (vr.to - vr.from);
     const fmtN = (val) => (Math.abs(val) >= 1000 ? val.toFixed(0) : Math.abs(val) >= 1 ? val.toFixed(2) : val.toFixed(5));
     const r = calcular(def, S.velas, sl.cfg);
+    ejeFechasCard(g, W, H, from, to, xAt);
 
     // ── OVERLAY (Bollinger, VWAP, medias…): mini gráfica REAL de velas de la temporalidad + sus líneas encima ──
     if (def.tipo === 'ovl') {
@@ -555,7 +599,7 @@ function pintarOsciladores() {
     const Yo = (val) => padT + plotH - plotH * ((val - lo) / Math.max(1e-12, hi - lo));
     if (def.rango && ref.length >= 2) { const o1 = Math.max(ref[0], ref[1]), o2 = Math.min(ref[0], ref[1]); refLine(g, padL, padL + plotW, Yo(o1), C.ob, o1); refLine(g, padL, padL + plotW, Yo(o2), C.os, o2); refLine(g, padL, padL + plotW, Yo((o1 + o2) / 2), C.ref, null); }
     else (ref.length ? ref : [0]).forEach((rv) => { if (rv >= lo && rv <= hi) refLine(g, padL, padL + plotW, Yo(rv), C.ref, null); });
-    if (r.hist) { const y0 = Yo(0), bw = Math.max(1.4, plotW / (to - from + 1) * 0.6); for (let i = from; i <= to; i++) { const hv = r.hist[i]; if (hv == null) continue; const x = xAt(i), y = Yo(hv), col = hv >= 0 ? C.bull : C.bear; g.save(); g.fillStyle = col; g.globalAlpha = .5; g.shadowColor = col; g.shadowBlur = 5; g.fillRect(x - bw / 2, Math.min(y, y0), bw, Math.abs(y - y0) || 1); g.restore(); } }
+    if (r.hist) { const y0 = Yo(0), bw = Math.max(1.4, plotW / (to - from + 1) * 0.62); for (let i = from; i <= to; i++) { const hv = r.hist[i]; if (hv == null) continue; const x = xAt(i), y = Yo(hv), col = hv >= 0 ? C.bull : C.bear; g.fillStyle = col; g.globalAlpha = .6; g.fillRect(x - bw / 2, Math.min(y, y0), bw, Math.abs(y - y0) || 1); } g.globalAlpha = 1; }
     g.fillStyle = 'rgba(255,255,255,.5)'; g.font = "9px 'IBM Plex Mono',monospace"; g.textAlign = 'left';
     [hi, (hi + lo) / 2, lo].forEach((val) => { let y = Yo(val); y = Math.max(padT + 8, Math.min(H - padB, y)); g.fillText(fmtN(val), padL + plotW + 4, y + 3); });
     const serie = (arr) => { if (!arr) return null; const pts = []; for (let i = from; i <= to; i++) { const v = arr[i]; if (v == null) continue; pts.push([xAt(i), Yo(v)]); } return pts.length > 1 ? pts : null; };
@@ -624,15 +668,15 @@ function senalarEntrada() {
   const stop = largo ? (sl - buf) : (sh + buf), riesgo = Math.abs(px - stop) || px * 0.004, tp = largo ? (px + riesgo * RR) : (px - riesgo * RR);
   NIV.dibujos = (NIV.dibujos || []).filter((d) => !(d && (d.tipo === 'poslarga' || d.tipo === 'poscorta')));
   let paso = 900; try { paso = (v[n].time - v[n - 1].time) || 900; } catch (_) {}
-  // Proyecta la posición DELANTE del precio, dentro del área visible (a la izquierda de las tarjetas).
-  // oculto:true → en vez de la tarjeta grande que tapaba todo, un botón L/S pequeño; los niveles siguen
-  // con su botón de copiar precio (que, con geoBar recortado a la divisoria, queda delante de las tarjetas
-  // y NO sobre la barra de precios). Luego desplaza la vista para que la proyección quede a la vista.
-  let bs = 8, plotW = 600; try { const ts = S.chart.timeScale(); bs = (ts.options().barSpacing) || 8; plotW = ts.width() || plotW; } catch (_) {}
-  const divX = (S._divX && S._divX > 40 && S._divX < plotW) ? S._divX : plotW;
-  const fwd = Math.max(6, Math.round((divX * 0.4) / bs));
-  NIV.dibujos.push({ tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: v[n].time, p: px }, { t: v[n].time + paso * fwd, p: tp }], pTarget: tp, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true });
-  try { S.chart.timeScale().scrollToPosition(Math.round((plotW - divX) / bs) + fwd + 2, true); } catch (_) {}
+  // La posición se dibuja en el ÁREA VISIBLE de velas (a la izquierda de la divisoria). La última vela ya
+  // queda parqueada en la divisoria (ver layoutTarjetas), así que NO se proyecta hacia adelante (eso caería
+  // detrás de las tarjetas). La caja cubre las últimas velas; la entrada queda en la vela actual.
+  // sinEje:true → NO pinta la banda de etiqueta TP/EN/SL que cruzaba las tarjetas y tapaba los precios.
+  // oculto:true → botón L/S pequeño en vez de la tarjeta grande. Los botones de copiar precio quedan en la
+  // gráfica, pegados a la divisoria (geoBar está recortado ahí), sin tocar la barra de precios.
+  let span = 34; try { const vr = S.chart.timeScale().getVisibleLogicalRange(); if (vr) span = Math.max(12, Math.min(60, Math.round((vr.to - vr.from) * 0.5))); } catch (_) {}
+  const iA = Math.max(0, n - span);
+  NIV.dibujos.push({ tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: v[n].time, p: px }, { t: v[iA].time, p: tp }], pTarget: tp, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true, sinEje: true });
   escribir((es ? (largo ? 'Entrada en LARGO marcada.' : 'Entrada en CORTO marcada.') : (largo ? 'LONG entry marked.' : 'SHORT entry marked.')) + '\n\n' +
     (es ? `Entrada ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (por fuera del swing), objetivo ${fmtPrecio(tp)}. Riesgo:beneficio 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Ojo: sin confluencia clara, es a discreción.' : (largo === (c.tend >= 0) ? 'A favor de la tendencia.' : 'A contratendencia: solo rebote, cuida el stop.'))
        : `Entry ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (beyond the swing), target ${fmtPrecio(tp)}. Risk:reward 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Note: no clear confluence, discretionary.' : (largo === (c.tend >= 0) ? 'With the trend.' : 'Countertrend: a bounce only, mind the stop.'))));
