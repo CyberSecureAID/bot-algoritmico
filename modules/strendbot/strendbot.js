@@ -12,7 +12,7 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=29';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=30';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=13';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
@@ -124,7 +124,11 @@ function estilos() {
   .stb-an-id{flex:1 1 auto;min-width:0}
   .stb-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
   .stb-lang:hover{border-color:#E8B84B}
-  .stb-an-verdict{font:800 26px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;padding:4px 14px 0;text-align:center;text-transform:uppercase}
+  .stb-an-verdict{font:800 24px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.06em;padding:0 10px;text-align:center;text-transform:uppercase;white-space:nowrap;line-height:34px;flex:0 0 auto}
+  .stb-radar{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:9px;border:1px solid rgba(232,184,75,.5);background:linear-gradient(180deg,rgba(232,184,75,.16),rgba(232,184,75,.06));color:#E8B84B;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;flex:0 0 auto}
+  .stb-radar:hover{border-color:#E8B84B;background:rgba(232,184,75,.22)}
+  .stb-an-radar{margin:10px 0 0;padding:9px 10px;border-radius:8px;background:rgba(232,184,75,.07);border:1px solid rgba(232,184,75,.28);color:#e9d6a3;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.45;cursor:pointer}
+  .stb-an-radar:hover{background:rgba(232,184,75,.13)}
   .stb-an-verdict.bear{color:#ff0000;text-shadow:0 0 6px rgba(255,0,0,.55),0 0 14px rgba(255,0,0,.25);animation:stbNeonR 2.4s ease-in-out infinite}
   .stb-an-verdict.bull{color:#01fe0a;text-shadow:0 0 6px rgba(1,254,10,.55),0 0 14px rgba(1,254,10,.25);animation:stbNeonG 2.4s ease-in-out infinite}
   @keyframes stbNeonR{0%,100%{text-shadow:0 0 6px rgba(255,0,0,.5),0 0 14px rgba(255,0,0,.2)}50%{text-shadow:0 0 9px rgba(255,0,0,.85),0 0 22px rgba(255,0,0,.4)}}
@@ -245,6 +249,7 @@ const CHEV = '<svg class="stb-chev" width="12" height="12" viewBox="0 0 24 24" f
 const IC_BACK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
 const IC_EXP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>';
 const IC_HELP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.2-2.6 3.9"/><path d="M12 17.3h.01"/></svg>';
+const IC_RADAR = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg>';
 const IC_BELL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
 const IC_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="#06110b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
 
@@ -265,6 +270,8 @@ export async function abrirSTrendBot(opts) {
       <button class="stb-tfsel" id="stb-tfsel"><b id="stb-tfsel-n">45m</b>${CHEV}</button>
       <div class="stb-pxbox"><b class="stb-px" id="stb-px"></b><span class="stb-chg" id="stb-chg"></span></div>
       <div class="stb-spacer"></div>
+      <div class="stb-an-verdict" id="stb-an-verdict">Analyzing</div>
+      <button class="stb-radar" id="stb-radar" title="Radar: scan the whole market with this system">${IC_RADAR}<b>Radar</b></button>
       <button class="stb-ico" id="stb-bell" title="Signal alerts (BUY / SELL)">${IC_BELL}</button>
       <div class="stb-cd" id="stb-cd" title="Next candle"><span class="stb-cd-ring" id="stb-cd-ring"></span><b id="stb-cd-v">--:--</b></div>
       <button class="stb-ico ob-indbtn" id="stb-ind" data-ind title="Indicators">I</button>
@@ -283,7 +290,6 @@ export async function abrirSTrendBot(opts) {
       </div>
       <aside class="stb-side" id="stb-side">
         <div class="stb-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="stb-an-id"><b>Jesús</b><span id="stb-an-sub">Support only · not financial advice</span></div><button class="stb-lang" id="stb-an-lang" title="Idioma / Language">ES</button></div>
-        <div class="stb-an-verdict" id="stb-an-verdict">Analyzing</div>
         <button class="stb-showme" id="stb-showme">Show me the entry</button>
         <button class="stb-showme stb-split" id="stb-split">Split entries</button>
         <div class="stb-an-text" id="stb-an-text">Open the chart and the analyst follows the system with you in real time.</div>
@@ -296,6 +302,7 @@ export async function abrirSTrendBot(opts) {
   $('stb-tfsel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuTfs($('stb-tfsel')); };
   $('stb-an').onclick = () => { renderAnalista({ typ: true }); };
   { const bl = $('stb-bell'); if (bl) { bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; } }
+  { const rb = $('stb-radar'); if (rb) rb.onclick = (e) => { e.stopPropagation(); irARadar(); }; }
   { const lb = $('stb-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); renderPanel(true); }; }
   { const hb = $('stb-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   { const mb = $('stb-showme'); if (mb) mb.onclick = (e) => { e.stopPropagation(); if (S._modoPos === 'una') { apagarPos(); return; } mostrarEntrada(); }; }
@@ -346,6 +353,23 @@ function mostrarDisc() {
   ok.onclick = () => { if (!chk.checked) return; try { localStorage.setItem('strendbot_disc_ok', '1'); } catch (_) {} m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
 }
 
+/* Ir a Radar desde el bot. El overlay del bot NO se elimina mientras el radar está abierto (analisis.js barrería el overlay nuevo
+ * al desaparecer el de la herramienta abierta): se oculta y vuelve a aparecer al cerrar el radar. Si el radar ya existe (venimos de
+ * él), con cerrar el bot basta: el radar se muestra solo. */
+async function irARadar() {
+  if (S._radarAbriendo) return;
+  if (document.getElementById('rd-overlay')) { cerrar(); return; }
+  S._radarAbriendo = true; const ov = $('stb-overlay');
+  try {
+    const m = await import(new URL('../radar/radar.js?v=4', import.meta.url).href);
+    if (ov) ov.style.display = 'none';
+    await m.abrirRadar();
+    if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
+    const volver = () => { if (document.getElementById('rd-overlay')) return; clearInterval(t); try { obs.disconnect(); } catch (_) {} const o = $('stb-overlay'); if (o) o.style.display = ''; };
+    const obs = new MutationObserver(volver); obs.observe(document.body, { childList: true }); const t = setInterval(volver, 500);
+  } catch (e) { if (ov) ov.style.display = ''; try { console.warn('[stb] radar', e); } catch (_) {} }
+  finally { S._radarAbriendo = false; }
+}
 function cerrar() {
   cerrarStream();
   try { cerrarBarraInd(); } catch (_) {} try { cerrarCfg(); } catch (_) {} try { cerrarComoFunciona(); } catch (_) {}
@@ -770,7 +794,18 @@ let _dibEstrategia = null;
 function registrarEstrategia(fn) { _dibEstrategia = fn; }
 function analista(data) { if (data && (data.es || data.en)) S._anData = data; renderAnalista(); }
 function _esc(s) { return String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
-function _pasosHtml(r) { let h = ''; if (r.steps && r.steps.length) h += '<ol class="stb-an-steps">' + r.steps.map((s) => '<li>' + _esc(s) + '</li>').join('') + '</ol>'; if (r.risk) h += '<p class="stb-an-risk">' + _esc(r.risk) + '</p>'; return h; }
+const RADAR_TIPS = {
+  en: ['Tip: open Radar (top bar) and let it scan the whole market with this same system; it tells you which coins have a fresh BUY or SELL, a rejection or a premium-zone entry right now, so you do not have to check them one by one.',
+       'If nothing is happening here, do not wait staring at one chart: Radar watches all the coins on this timeframe and pings you when one of them reaches its entry point.',
+       'Radar runs this exact strategy on every coin at once and ranks them by opportunity. Use it to find the next trade, then come back here to execute it with the entries drawn.',
+       'While this coin sets up, Radar can keep an eye on the rest of the market for you: fresh signals, rejections of the reaction line and premium zones, all in one list, one tap away from this chart.'],
+  es: ['Consejo: abre Radar (barra superior) y deja que escanee todo el mercado con este mismo sistema; te dice qué monedas tienen BUY o SELL nueva, rechazo o entrada en zona premium ahora mismo, sin revisarlas una a una.',
+       'Si aquí no pasa nada, no te quedes mirando una sola gráfica: Radar vigila todas las monedas en esta temporalidad y te avisa cuando una llega a su punto de entrada.',
+       'Radar aplica exactamente esta estrategia a todas las monedas a la vez y las ordena por oportunidad. Úsalo para encontrar la siguiente operación y vuelve aquí para ejecutarla con las entradas dibujadas.',
+       'Mientras esta moneda se prepara, Radar puede vigilarte el resto del mercado: señales nuevas, rechazos de la línea de reacción y zonas premium, todo en una lista, a un toque de esta gráfica.']
+};
+function _radarTipHtml() { const L = (S.lang === 'en') ? 'en' : 'es', arr = RADAR_TIPS[L]; if (S._radarTipKey !== S._anV) { S._radarTipKey = S._anV; S._radarTipIdx = ((S._radarTipIdx == null ? -1 : S._radarTipIdx) + 1) % arr.length; } return '<p class="stb-an-radar" data-radar>' + _esc(arr[S._radarTipIdx || 0]) + '</p>'; }
+function _pasosHtml(r) { let h = ''; if (r.steps && r.steps.length) h += '<ol class="stb-an-steps">' + r.steps.map((s) => '<li>' + _esc(s) + '</li>').join('') + '</ol>'; if (r.risk) h += '<p class="stb-an-risk">' + _esc(r.risk) + '</p>'; h += _radarTipHtml(); return h; }
 function _escribirAnalista(t, r) {
   try { clearInterval(S._anTyp); } catch (_) {}
   const lead = r.lead || ''; t.innerHTML = '<p class="stb-an-lead"></p>'; const p = t.querySelector('.stb-an-lead'); let i = 0;
@@ -782,6 +817,7 @@ function renderAnalista(opts) {
   if (d && d[L]) { const r = d[L]; const cambio = S._anV !== (L + '|' + (r.v || '')); S._anV = L + '|' + (r.v || '');
     if (v) { v.textContent = r.v || ''; const bull = /BULL|ALCISTA|BUY|LONG/.test(r.v || '') && !/BEAR|BAJISTA|SELL|SHORT/.test(r.v || ''), bear = /BEAR|BAJISTA|SELL|SHORT/.test(r.v || ''); v.classList.toggle('bull', bull); v.classList.toggle('bear', bear); v.style.color = (bull || bear) ? '' : '#eef4fb'; }
     if (t) { if ((opts && opts.typ) || cambio) _escribirAnalista(t, r); else t.innerHTML = (r.lead ? '<p class="stb-an-lead">' + _esc(r.lead) + '</p>' : '') + _pasosHtml(r); } }
+  if (t && !t._radarClick) { t._radarClick = true; t.addEventListener('click', (e) => { if (e.target.closest('[data-radar]')) irARadar(); }); }
   const sub = $('stb-an-sub'); if (sub) sub.textContent = (L === 'en') ? 'Support only · not financial advice' : 'Solo apoyo · no es asesoría financiera';
   const dis = $('stb-an-dis'); if (dis) dis.textContent = (L === 'en') ? 'This is not financial advice. The analyst only helps you follow the system correctly and guarantees no result.' : 'Esto no es asesoría financiera. El analista solo te acompaña para seguir bien el sistema; no garantiza ningún resultado.';
   const lb = $('stb-an-lang'); if (lb) lb.textContent = (L === 'en') ? 'ES' : 'EN';

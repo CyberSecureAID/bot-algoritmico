@@ -24,21 +24,21 @@ const TFS = [{ id: '45m', n: '45m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H'
 const TF_IDEAL = { '45m': 1, '1h': 1 };
 const BIN_NATIVO = { '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '8h': '8h', '12h': '12h', '1d': '1d' };
 const BIN_EXTRA = { '45m': { base: '15m', sec: 2700 }, '3h': { base: '1h', sec: 10800 } };
-const UNIVERSOS = [{ id: 30, n: 'Top 30' }, { id: 50, n: 'Top 50' }, { id: 0, n: 'All coins' }];
+const UNIVERSOS = [{ id: 0, n: 'Spot coins' }];
 const NO_CRIPTO = new Set(['PAXG', 'XAUT', 'USDT', 'USDC', 'EUR', 'GBP', 'JPY']);
 const ESTABLES = new Set(['USDC', 'FDUSD', 'TUSD', 'BUSD', 'DAI', 'USDP', 'EUR', 'EURI', 'AEUR', 'USD1', 'USDE', 'XUSD', 'BFUSD', 'FRAX', 'LUSD', 'USTC', 'UST', 'GUSD', 'PYUSD', 'RLUSD']);
 const ESCANEO_MS = 180000;   // nuevo escaneo cada 3 min
 const FRESH_BARS = 6;   // una señal se considera "nueva" hasta 6 velas después de confirmarse (4.5 h en 45m)
 function estTxt(f, es) {
   const L = !f.bear, dir = es ? (L ? 'largo' : 'corto') : (L ? 'long' : 'short'), sig = L ? 'BUY' : 'SELL';
-  if (es) return ({ 4: sig + ' ahora · plan base', 5: 'Rechazo · entrar en ' + dir, 3: 'Zona premium · ' + dir + ' a límite', 2: 'Tocando la línea · espera el cierre', 1: 'Cerca de la línea · prepárate', 0: 'Sin entrada · espera el retroceso' })[f.est];
-  return ({ 4: sig + ' now · base plan', 5: 'Rejection · enter ' + dir, 3: 'Premium zone · ' + dir + ' at limit', 2: 'Touching the line · wait for close', 1: 'Near the line · get ready', 0: 'No trade · wait for pullback' })[f.est];
+  if (es) return ({ 4: sig + ' ahora', 5: 'Rechazo', 3: 'Zona premium', 2: 'Tocando', 1: 'Cerca', 0: 'Sin entrada' })[f.est];
+  return ({ 4: sig + ' now', 5: 'Rejection', 3: 'Premium zone', 2: 'Touching', 1: 'Near', 0: 'No trade' })[f.est];
 }
 function estCorto(f, es) { return ({ en: { 4: 'fresh ' + (f.bear ? 'SELL' : 'BUY'), 5: 'rejection', 3: 'premium zone', 2: 'touching', 1: 'near the line', 0: 'waiting' }, es: { 4: (f.bear ? 'SELL' : 'BUY') + ' nueva', 5: 'rechazo', 3: 'zona premium', 2: 'tocando', 1: 'cerca de la línea', 0: 'esperando' } })[es ? 'es' : 'en'][f.est]; }
 const FILTROS = [['all', 'All', 'Todas'], ['fresh', 'New BUY / SELL', 'BUY / SELL nuevas'], ['premium', 'Premium zone', 'Zona premium'], ['setup', 'Rejection', 'Rechazo'], ['near', 'Pullback near', 'Retroceso cerca'], ['bull', 'Bullish', 'Alcistas'], ['bear', 'Bearish', 'Bajistas']];
 
 const S = {
-  tf: '45m', uni: 50, filtro: 'all', q: '', orden: { k: 'score', dir: -1 }, lang: 'en',
+  tf: '45m', uni: 0, filtro: 'all', q: '', orden: { k: 'score', dir: -1 }, lang: 'en',
   filas: new Map(), universo: [], ticker: new Map(), escaneando: false, progreso: 0, total: 0, ultimo: 0, proximo: 0,
   alertOn: 0, ops: new Set(), _audioCtx: null, _timer: null, _clk: null, _gen: 0, _err: '', _prevFresh: new Set(), velasCache: new Map()
 };
@@ -58,6 +58,7 @@ function estilos() {
   .rd-sep{width:1px;height:22px;background:#232c38;flex:0 0 auto}
   .rd-sel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;white-space:nowrap;flex:0 0 auto}
   .rd-sel:hover{border-color:#C9A84B}
+  .rd-sel-static{cursor:default;color:#E8B84B}.rd-sel-static:hover{border-color:#2b3139}
   .rd-chev{opacity:.7;display:inline-flex}
   .rd-title{display:inline-flex;align-items:baseline;gap:8px;flex:0 0 auto}
   .rd-title b{font:800 17px 'Chakra Petch',system-ui,sans-serif;color:#E8B84B;letter-spacing:.03em}
@@ -91,14 +92,14 @@ function estilos() {
   .rd-prog>i{position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:linear-gradient(90deg,#c79426,#E8B84B);transition:width .3s}
   .rd-wrap{flex:1 1 auto;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .rd-wrap::-webkit-scrollbar{width:8px;height:8px}.rd-wrap::-webkit-scrollbar-track{background:transparent}.rd-wrap::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
-  table.rd-t{width:100%;border-collapse:separate;border-spacing:0;min-width:980px;margin-bottom:64px}
-  .rd-t thead th{position:sticky;top:0;z-index:2;background:#090c11;color:#7d8794;font:700 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:10px 12px;border-bottom:1px solid #1b222c;white-space:nowrap;cursor:pointer;user-select:none}
+  table.rd-t{width:100%;border-collapse:separate;border-spacing:0;min-width:860px;margin-bottom:64px}
+  .rd-t thead th{position:sticky;top:0;z-index:2;background:#090c11;color:#7d8794;font:700 10.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:10px 9px;border-bottom:1px solid #1b222c;white-space:nowrap;cursor:pointer;user-select:none}
   .rd-t thead th:hover{color:#eaf0f6}
   .rd-t thead th.on{color:#E8B84B}
   .rd-t thead th.r,.rd-t td.r{text-align:right}
   .rd-t tbody tr{cursor:pointer}
   .rd-t tbody tr:hover td{background:rgba(232,184,75,.05)}
-  .rd-t td{padding:8px 11px;border-bottom:1px solid #12171f;font:600 12.5px 'IBM Plex Mono',monospace;color:#d4dae1;white-space:nowrap;vertical-align:middle}
+  .rd-t td{padding:7px 9px;border-bottom:1px solid #12171f;font:600 12.5px 'IBM Plex Mono',monospace;color:#d4dae1;white-space:nowrap;vertical-align:middle}
   .rd-coin{display:flex;align-items:center;gap:9px}
   .rd-coin i.psel-logo{width:24px;height:24px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:inline-block;flex:0 0 auto;font-size:12px;line-height:24px;text-align:center}
   .rd-coin i.psel-logo svg{width:100%;height:100%;border-radius:50%;display:block}
@@ -111,7 +112,7 @@ function estilos() {
   .rd-bias::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
   .rd-bias.bull{color:#01fe0a}.rd-bias.bear{color:#ff2a2a}
   .rd-bias small{font:600 11px 'IBM Plex Mono',monospace;color:#7d8794;letter-spacing:0}
-  .rd-st{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:7px;font:700 11px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;border:1px solid transparent}
+  .rd-st{display:inline-flex;align-items:center;height:24px;padding:0 8px;white-space:nowrap;border-radius:7px;font:700 11px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;border:1px solid transparent}
   .rd-st.e4{background:rgba(232,184,75,.16);color:#E8B84B;border-color:rgba(232,184,75,.5);animation:rdPulse 1.6s ease-in-out infinite}
   .rd-st.e5{background:rgba(46,232,106,.14);color:#2ee86a;border-color:rgba(46,232,106,.45)}
   .rd-st.e3{background:rgba(1,254,10,.1);color:#9dffa3;border-color:rgba(1,254,10,.35)}
@@ -202,7 +203,7 @@ export async function abrirRadar() {
       <div class="rd-title"><b>RADAR</b><span>S Trend Bot 2.0 · Binance Spot</span></div>
       <div class="rd-sep"></div>
       <button class="rd-sel" id="rd-tfsel"><b id="rd-tfsel-n">45m</b>${CHEV}</button>
-      <button class="rd-sel" id="rd-unisel"><b id="rd-unisel-n">Top 50</b>${CHEV}</button>
+      <span class="rd-sel rd-sel-static" id="rd-unisel" title="Only coins you can trade in Spot on chain from the chart (BSC contract)"><b id="rd-unisel-n">Spot coins</b></span>
       <input class="rd-search" id="rd-q" placeholder="Search coin…" autocomplete="off">
       <div class="rd-spacer"></div>
       <button class="rd-ico" id="rd-bell" title="Alert me on new BUY / SELL">${IC_BELL}</button>
@@ -228,7 +229,6 @@ export async function abrirRadar() {
   $('rd-back').onclick = cerrar;
   $('rd-help').onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); };
   $('rd-tfsel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuTfs($('rd-tfsel')); };
-  $('rd-unisel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuUni($('rd-unisel')); };
   $('rd-q').oninput = () => { S.q = $('rd-q').value.trim().toUpperCase(); renderTabla(); };
   $('rd-cd').onclick = () => { if (!S.escaneando) escanear(); };
   $('rd-exp').onclick = exportar;
@@ -236,7 +236,6 @@ export async function abrirRadar() {
   { const bl = $('rd-bell'); bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; }
   { const lb = $('rd-lang'); lb.onclick = (e) => { e.stopPropagation(); S.lang = S.lang === 'en' ? 'es' : 'en'; renderTodo(); }; }
   pintarFiltros(); pintarTfs(); renderKpis(); renderAnalista();
-  try { operables().then((o) => { S.ops = o || new Set(); renderTabla(); }).catch(() => {}); } catch (_) {}
   tick1s(); if (!S._clk) S._clk = setInterval(tick1s, 1000);
   escanear();
   if (!discOK()) mostrarDisc();
@@ -293,7 +292,9 @@ async function fetchJSON(u, ms) { const ctl = new AbortController(), to = setTim
 async function cargarUniverso() {
   const j = await fetchJSON('https://api.binance.com/api/v3/ticker/24hr', 25000); if (!Array.isArray(j)) return null;
   // Solo monedas de NUESTRO catálogo cripto (con logo y id de CoinGecko): nunca acciones, tokenizados, oro ni estables. Datos únicamente de Binance Spot (sin API keys).
-  const porId = new Map(PARES.filter((p) => p.s && /USDT$/.test(p.s) && p.cg && (!p.grupo || p.grupo === 'cripto') && !NO_CRIPTO.has(p.id) && !ESTABLES.has(p.id)).map((p) => [p.s, p]));
+  let ops = S.ops; if (!ops || !ops.size) { try { ops = S.ops = (await operables()) || new Set(); } catch (_) { ops = new Set(); } }
+  // SOLO las que se pueden operar en Spot on chain desde la gráfica del bot (contrato en BSC): nunca monedas sin liquidez
+  const porId = new Map(PARES.filter((p) => p.s && /USDT$/.test(p.s) && p.cg && (!p.grupo || p.grupo === 'cripto') && !NO_CRIPTO.has(p.id) && !ESTABLES.has(p.id) && ops.has(p.id)).map((p) => [p.s, p]));
   const lista = j.filter((t) => porId.has(t.symbol) && +t.quoteVolume > 0 && +t.lastPrice > 0)
     .map((t) => ({ s: t.symbol, id: t.symbol.replace(/USDT$/, ''), px: +t.lastPrice, chg: +t.priceChangePercent, vol: +t.quoteVolume, cat: porId.get(t.symbol) }))
     .sort((a, b) => b.vol - a.vol);
@@ -354,8 +355,8 @@ function renderTabla() {
   if (!arr.length) { mostrarVacio(S.escaneando ? (es ? 'Escaneando el mercado…' : 'Scanning the market…') : (es ? 'Ninguna moneda cumple este filtro ahora mismo.' : 'No coin matches this filter right now.')); return; }
   const H = [['id', es ? 'Moneda' : 'Coin', ''], ['px', es ? 'Precio' : 'Price', 'r'], ['chg', '24h', 'r'], ['bias', es ? 'Sesgo · desde' : 'Bias · since', ''], ['score', es ? 'Estado' : 'Status', ''], ['entry', es ? 'Entrada' : 'Entry', 'r'], ['stop', 'Stop', 'r'], ['tgt', es ? 'Objetivo' : 'Target', 'r'], ['rr', 'R:R', 'r'], ['spark', '', '']];
   const th = H.map(([k, t, cls]) => `<th class="${cls} ${S.orden.k === k ? 'on' : ''}" data-k="${k}">${t}${S.orden.k === k ? (S.orden.dir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('');
-  const rows = arr.map((f) => { const stTxt = estTxt(f, es) + (f.rechazoReciente && f.est !== 5 && f.est !== 4 ? (es ? ' · rechazo de la amarilla' : ' · yellow rejected') : '');
-    return `<tr data-s="${f.s}" data-id="${f.id}"><td><div class="rd-coin"><i class="psel-logo" data-cg="${esc(f.cg)}" data-ico=""></i><div><b>${esc(f.id)}/USDT${S.ops.has(f.id) ? '<em class="rd-spot" title="Spot on chain available">SPOT</em>' : ''}</b><small>${esc(f.nom)}</small></div></div></td><td class="r">${fmt(f.px)}</td><td class="r ${f.chg >= 0 ? 'rd-up' : 'rd-dn'}">${pct(f.chg, true)}</td><td><span class="rd-bias ${f.bear ? 'bear' : 'bull'}">${f.bear ? (es ? 'BAJISTA' : 'BEARISH') : (es ? 'ALCISTA' : 'BULLISH')}<small>${(f.edadMin ? '> ' : '') + hace(f.edadSec, es)}</small></span></td><td><span class="rd-st e${f.est} ${f.bear ? 'bear' : 'bull'}">${stTxt}</span></td><td class="r">${fmt(f.entry)}<small class="rd-mk">${f.est >= 2 ? (es ? 'mercado' : 'market') : (es ? 'límite' : 'limit')}</small></td><td class="r rd-dn">${fmt(f.stop)}</td><td class="r rd-up">${fmt(f.tgt)}</td><td class="r">1:${f.rr || 2}<small class="rd-mk">${es ? 'stop ' : 'stop '}${pct(f.banda)}</small></td><td><canvas class="rd-spark" width="192" height="56" data-s="${f.s}"></canvas></td></tr>`; }).join('');
+  const rows = arr.map((f) => { const stTxt = estTxt(f, es) + (f.rechazoReciente && f.est !== 5 && f.est !== 4 ? ' ★' : '');
+    return `<tr data-s="${f.s}" data-id="${f.id}"><td><div class="rd-coin"><i class="psel-logo" data-cg="${esc(f.cg)}" data-ico=""></i><div><b>${esc(f.id)}/USDT</b><small>${esc(f.nom)}</small></div></div></td><td class="r">${fmt(f.px)}</td><td class="r ${f.chg >= 0 ? 'rd-up' : 'rd-dn'}">${pct(f.chg, true)}</td><td><span class="rd-bias ${f.bear ? 'bear' : 'bull'}">${f.bear ? (es ? 'BAJISTA' : 'BEARISH') : (es ? 'ALCISTA' : 'BULLISH')}<small>${(f.edadMin ? '> ' : '') + hace(f.edadSec, es)}</small></span></td><td><span class="rd-st e${f.est} ${f.bear ? 'bear' : 'bull'}">${stTxt}</span></td><td class="r">${fmt(f.entry)}<small class="rd-mk">${f.est >= 2 ? (es ? 'mercado' : 'market') : (es ? 'límite' : 'limit')}</small></td><td class="r rd-dn">${fmt(f.stop)}</td><td class="r rd-up">${fmt(f.tgt)}</td><td class="r">1:${f.rr || 2}<small class="rd-mk">${es ? 'stop ' : 'stop '}${pct(f.banda)}</small></td><td><canvas class="rd-spark" width="192" height="56" data-s="${f.s}"></canvas></td></tr>`; }).join('');
   w.innerHTML = `<table class="rd-t"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table>`;
   w.querySelectorAll('th[data-k]').forEach((h) => h.onclick = () => { const k = h.dataset.k; if (k === 'spark') return; if (S.orden.k === k) S.orden.dir = -S.orden.dir; else S.orden = { k, dir: (k === 'id') ? 1 : -1 }; renderTabla(); });
   w.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => abrirEnBot(tr.dataset.id));
@@ -375,7 +376,7 @@ function sparkline(cv, f) {
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=22', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=23', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');
@@ -471,16 +472,16 @@ function abrirComoFunciona() {
   cerrarComoFunciona(); const es = S.lang === 'es';
   const cuerpo = es ? `
     <p><b style="color:#eef4fb">Radar</b> vigila los pares USDT de Binance Spot y aplica <b>S Trend Bot 2.0</b> a cada uno en la temporalidad elegida. En vez de mirar moneda por moneda, el radar te dice dónde está pasando algo ahora mismo.</p>
-    <h4>Estados</h4><p><b>Señal nueva</b>: BUY o SELL confirmada en las últimas velas (se opera con el plan base: Entrada 1 a mercado, 2 y 3 en contra). <b>Rechazo</b>: el precio tocó la línea roja/verde y cerró de vuelta (entrada de continuación). <b>Zona premium</b>: el precio está entre la línea roja/verde y la amarilla (territorio de short o long a favor del sesgo). <b>Tocando</b> y <b>retroceso cerca</b>: prepárate. <b>Esperando</b>: nada que hacer.</p>
+    <h4>Estados</h4><p><b>Señal nueva</b>: BUY o SELL confirmada en las últimas velas (se opera con el plan base: Entrada 1 a mercado, 2 y 3 en contra). <b>Rechazo</b>: el precio tocó la línea roja/verde y cerró de vuelta (entrada de continuación). <b>Zona premium</b>: el precio está entre la línea roja/verde y la amarilla (territorio de short o long a favor del sesgo). <b>Tocando</b> y <b>Cerca</b>: prepárate. <b>Sin entrada</b>: nada que hacer. La ★ marca que además rechazó la amarilla hace poco (continuación).</p>
     <h4>Columnas</h4><p><b>Sesgo · desde</b>: ciclo alcista o bajista según la amarilla y hace cuánto salió la señal que lo abrió. <b>Entrada</b>: a mercado si el precio ya está en la zona, o límite en la línea de reacción si hay que esperarlo. <b>Stop</b>: siempre al otro lado de la amarilla. <b>Objetivo</b> y <b>R:R</b>: según el tamaño del stop (1:2 si es menor del 4%, 1:1.5 hasta el 8%, 1:1 si es mayor). La mini gráfica muestra las últimas 60 velas.</p>
-    <h4>Universo y escaneo</h4><p>Top 30, Top 50 o todas las monedas de nuestro catálogo cripto, ordenadas por volumen de 24 h en Binance Spot (solo cripto: nunca acciones, oro ni estables; sin consumir ninguna API key). Se vuelve a escanear cada 3 minutos; el reloj lo muestra y un toque escanea ya. Con la <b>campana</b> te aviso con sonido y notificación cuando aparece una BUY o SELL nueva.</p>
+    <h4>Monedas y escaneo</h4><p>Solo las monedas que se pueden operar en Spot on chain desde la gráfica del bot (las que tienen contrato en BSC), ordenadas por volumen de 24 h en Binance Spot. Nunca acciones, oro, estables ni monedas sin liquidez; no se consume ninguna API key. Se vuelve a escanear cada 3 minutos; el reloj lo muestra y un toque escanea ya. Con la <b>campana</b> te aviso con sonido y notificación cuando aparece una BUY o SELL nueva.</p>
     <h4>Abrir una moneda</h4><p>Toca cualquier fila y la abro en S Trend Bot 2.0 en esta temporalidad, con el analista, Señálame la entrada y Entradas escalonadas.</p>
     <div class="rd-modal-dis">Esto no es asesoría financiera y no garantiza ningún beneficio. Operar con apalancamiento puede hacerte perder todo tu capital. Cada decisión es tuya.</div>`
   : `
     <p><b style="color:#eef4fb">Radar</b> watches the USDT pairs on Binance Spot and applies <b>S Trend Bot 2.0</b> to each of them on the chosen timeframe. Instead of checking coin by coin, the radar tells you where something is happening right now.</p>
-    <h4>Statuses</h4><p><b>Fresh signal</b>: a BUY or SELL confirmed in the last candles (traded with the base plan: Entry 1 at market, 2 and 3 against). <b>Rejection</b>: price touched the red/green line and closed back (continuation entry). <b>Premium zone</b>: price is between the red/green line and the yellow one (short or long territory in favour of the bias). <b>Touching</b> and <b>pullback near</b>: get ready. <b>Waiting</b>: nothing to do.</p>
+    <h4>Statuses</h4><p><b>Fresh signal</b>: a BUY or SELL confirmed in the last candles (traded with the base plan: Entry 1 at market, 2 and 3 against). <b>Rejection</b>: price touched the red/green line and closed back (continuation entry). <b>Premium zone</b>: price is between the red/green line and the yellow one (short or long territory in favour of the bias). <b>Touching</b> and <b>Near</b>: get ready. <b>No trade</b>: nothing to do. The ★ marks a recent rejection of the yellow line as well (continuation).</p>
     <h4>Columns</h4><p><b>Bias · since</b>: bullish or bearish cycle by the yellow line and how long ago the signal that opened it printed. <b>Entry</b>: at market if price is already in the zone, or a limit at the reaction line if it has to come to it. <b>Stop</b>: always beyond the yellow line. <b>Target</b> and <b>R:R</b>: by the stop size (1:2 under 4%, 1:1.5 up to 8%, 1:1 above). The mini chart shows the last 60 candles.</p>
-    <h4>Universe and scanning</h4><p>Top 30, Top 50 or every coin in our crypto catalog, ranked by 24h volume on Binance Spot (crypto only: never stocks, gold or stablecoins; no API key is used). It rescans every 3 minutes; the clock shows it and a tap scans now. With the <b>bell</b> I ping you with sound and a notification when a new BUY or SELL appears.</p>
+    <h4>Coins and scanning</h4><p>Only the coins you can trade in Spot on chain from the bot's chart (the ones with a BSC contract), ranked by 24h volume on Binance Spot. Never stocks, gold, stablecoins or illiquid coins; no API key is used. It rescans every 3 minutes; the clock shows it and a tap scans now. With the <b>bell</b> I ping you with sound and a notification when a new BUY or SELL appears.</p>
     <h4>Open a coin</h4><p>Tap any row and I open it in S Trend Bot 2.0 on this timeframe, with the analyst, Show me the entry and Split entries.</p>
     <div class="rd-modal-dis">This is not financial advice and guarantees no profit. Trading with leverage can cost you all of your capital. Every decision is yours.</div>`;
   const ov = document.createElement('div'); ov.className = 'rd-modal'; ov.id = 'rd-modal';
