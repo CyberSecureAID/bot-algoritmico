@@ -4,6 +4,7 @@
    para no crear dependencias circulares. Sin cambios de lógica. */
 
 import { N } from './estado.js?v=1';
+import { montarCesto, cerrarCesto } from './cesto.js?v=1';
 import { T } from './i18n.js?v=1';
 import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=7';
 
@@ -138,7 +139,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   /* [FIX barra] Mientras hay un popup abierto (líneas, cursores, color, fib,
      limpiar) la barra NO se oculta: se marca tools.dataset.pop y todos los
      caminos de auto-ocultado lo respetan (aquí y en barra.js). */
-  const cerrarPopups = () => { if (grafEl) grafEl.querySelectorAll('.nv-pop').forEach((p) => p.remove()); popActual = null; if (tools) delete tools.dataset.pop; };
+  const cerrarPopups = () => { if (grafEl) grafEl.querySelectorAll('.nv-pop').forEach((p) => p.remove()); popActual = null; if (tools) delete tools.dataset.pop; try { cerrarCesto(); } catch (_) {} };
   const crearPop = (anchor, abajo, src) => {
     cerrarPopups();
     popActual = src || null;
@@ -228,19 +229,12 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     });
     const bIman = tools.querySelector('.nv-tool-iman') || document.getElementById('nv-iman');
     if (bIman) { bIman.classList.toggle('on', !!N.imant); bIman.addEventListener('click', () => { N.imant = !N.imant; bIman.classList.toggle('on', N.imant); }); }
-    const bLimp = tools.querySelector('.nv-tool-limpiar') || document.getElementById('nv-limpiar');
-    if (bLimp) bLimp.addEventListener('click', () => {
-      if (popActual === 'limpiar') { cerrarPopups(); return; }
-      const pop = crearPop(bLimp, false, 'limpiar'); pop.classList.add('nv-pop-menu');
-      pop.innerHTML =
-        `<button class="nv-pm" data-lim="dib"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Clear drawings</button>` +
-        `<button class="nv-pm" data-lim="ind"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Clear indicators</button>`;
-      pop.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-lim]'); if (!b) return;
-        if (b.dataset.lim === 'dib') { N.dibujos = []; N.dib = null; N.sel = -1; guardarDib(); }
-        else { N.verMarea = false; N.verEstructura = false; const pm = document.querySelectorAll('#nv-herr-panel .nv-ind-row.on'); pm.forEach((r) => { if (r.dataset.h === 'marea' || r.dataset.h === 'estructura') r.classList.remove('on'); }); }
-        cerrarPopups(); construirTopbar(); dibujar();
-      });
+    /* El cestico vive en su propio módulo (cesto.js): menú en <body> con position:fixed, clic en fase de captura,
+       barra sin auto-ocultar mientras está abierto. Aquí solo se le pasan las acciones de esta sección. */
+    montarCesto(tools, {
+      limpiarDib: () => { guardarDib(); },
+      limpiarInd: () => { N.verMarea = false; N.verEstructura = false; const pm = document.querySelectorAll('#nv-herr-panel .nv-ind-row.on'); pm.forEach((r) => { if (r.dataset.h === 'marea' || r.dataset.h === 'estructura') r.classList.remove('on'); }); },
+      despues: () => { cerrarPopups(); construirTopbar(); dibujar(); }
     });
     /* [cestico] La barra nunca debe desbordar por abajo (el scroll interno es invisible y el cestico, el último botón,
        quedaba fuera de la vista en pantallas bajas o con zoom: parecía roto en todas las secciones). Se calcula el
