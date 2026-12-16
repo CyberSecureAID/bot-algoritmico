@@ -1425,8 +1425,9 @@ function pintarAnalista() {
      vivo y deja terminar la escritura del mensaje). Mientras se teclea el de arriba y no llega uno
      nuevo, tampoco se toca; asi la animacion corre entera. */
   const sig = [lang, S.senalar ? 1 : 0, e.id, e.corto, ladoLabel(esRebote() && REB.lado ? REB.lado : esIman() && IMAN.lado ? IMAN.lado : e.lado, S.activo && S.activo.cripto), S.feed.map((m) => m.seq + m.escena).join(','), notasHtml].join('|');
-  if (S._typing && topSeq === S._typingSeq) return;
-  if (sig === S._anSig) return;
+  const vacio = !col.querySelector('.cat-anc-head');   // columna vacía (recién creada o limpiada): se pinta SIEMPRE, aunque la firma no cambie
+  if (!vacio && S._typing && topSeq === S._typingSeq) return;
+  if (!vacio && sig === S._anSig) return;
   S._anSig = sig;
   col.innerHTML = `
     <div class="cat-anc-head">

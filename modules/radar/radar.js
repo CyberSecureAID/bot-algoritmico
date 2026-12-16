@@ -12,7 +12,7 @@
  */
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { pintarLogoPar } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=21';
+import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=22';
 
 const $ = (id) => document.getElementById(id);
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
@@ -24,17 +24,21 @@ const TFS = [{ id: '45m', n: '45m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H'
 const TF_IDEAL = { '45m': 1, '1h': 1 };
 const BIN_NATIVO = { '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '8h': '8h', '12h': '12h', '1d': '1d' };
 const BIN_EXTRA = { '45m': { base: '15m', sec: 2700 }, '3h': { base: '1h', sec: 10800 } };
-const UNIVERSOS = [{ id: 50, n: 'Top 50' }, { id: 100, n: 'Top 100' }, { id: 0, n: 'All USDT' }];
+const UNIVERSOS = [{ id: 30, n: 'Top 30' }, { id: 50, n: 'Top 50' }, { id: 0, n: 'All coins' }];
+const NO_CRIPTO = new Set(['PAXG', 'XAUT', 'USDT', 'USDC', 'EUR', 'GBP', 'JPY']);
 const ESTABLES = new Set(['USDC', 'FDUSD', 'TUSD', 'BUSD', 'DAI', 'USDP', 'EUR', 'EURI', 'AEUR', 'USD1', 'USDE', 'XUSD', 'BFUSD', 'FRAX', 'LUSD', 'USTC', 'UST', 'GUSD', 'PYUSD', 'RLUSD']);
 const ESCANEO_MS = 180000;   // nuevo escaneo cada 3 min
-const EST_TXT = {
-  en: { 4: 'Fresh signal', 5: 'Rejection: enter', 3: 'Premium zone', 2: 'Touching the line', 1: 'Pullback near', 0: 'Waiting pullback' },
-  es: { 4: 'Señal nueva', 5: 'Rechazo: entrar', 3: 'Zona premium', 2: 'Tocando la línea', 1: 'Retroceso cerca', 0: 'Esperando retroceso' }
-};
+const FRESH_BARS = 6;   // una señal se considera "nueva" hasta 6 velas después de confirmarse (4.5 h en 45m)
+function estTxt(f, es) {
+  const L = !f.bear, dir = es ? (L ? 'largo' : 'corto') : (L ? 'long' : 'short'), sig = L ? 'BUY' : 'SELL';
+  if (es) return ({ 4: sig + ' ahora · plan base', 5: 'Rechazo · entrar en ' + dir, 3: 'Zona premium · ' + dir + ' a límite', 2: 'Tocando la línea · espera el cierre', 1: 'Cerca de la línea · prepárate', 0: 'Sin entrada · espera el retroceso' })[f.est];
+  return ({ 4: sig + ' now · base plan', 5: 'Rejection · enter ' + dir, 3: 'Premium zone · ' + dir + ' at limit', 2: 'Touching the line · wait for close', 1: 'Near the line · get ready', 0: 'No trade · wait for pullback' })[f.est];
+}
+function estCorto(f, es) { return ({ en: { 4: 'fresh ' + (f.bear ? 'SELL' : 'BUY'), 5: 'rejection', 3: 'premium zone', 2: 'touching', 1: 'near the line', 0: 'waiting' }, es: { 4: (f.bear ? 'SELL' : 'BUY') + ' nueva', 5: 'rechazo', 3: 'zona premium', 2: 'tocando', 1: 'cerca de la línea', 0: 'esperando' } })[es ? 'es' : 'en'][f.est]; }
 const FILTROS = [['all', 'All', 'Todas'], ['fresh', 'New BUY / SELL', 'BUY / SELL nuevas'], ['premium', 'Premium zone', 'Zona premium'], ['setup', 'Rejection', 'Rechazo'], ['near', 'Pullback near', 'Retroceso cerca'], ['bull', 'Bullish', 'Alcistas'], ['bear', 'Bearish', 'Bajistas']];
 
 const S = {
-  tf: '45m', uni: 100, filtro: 'all', q: '', orden: { k: 'score', dir: -1 }, lang: 'en',
+  tf: '45m', uni: 50, filtro: 'all', q: '', orden: { k: 'score', dir: -1 }, lang: 'en',
   filas: new Map(), universo: [], ticker: new Map(), escaneando: false, progreso: 0, total: 0, ultimo: 0, proximo: 0,
   alertOn: 0, _audioCtx: null, _timer: null, _clk: null, _gen: 0, _err: '', _prevFresh: new Set(), velasCache: new Map()
 };
@@ -43,23 +47,22 @@ const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': 
 
 /* ═══════════════ CSS (misma paleta y componentes que S Trend Bot, prefijo rd-) ═══════════════ */
 function estilos() {
-  if (!document.getElementById('obliq-font') && !document.getElementById('rd-font')) { const l = document.createElement('link'); l.id = 'rd-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap'; document.head.appendChild(l); }
   if ($('rd-css')) return;
   const s = document.createElement('style'); s.id = 'rd-css';
   s.textContent = `
-  #rd-overlay{position:fixed;inset:0;z-index:4000;background:#05070a;color:#e8ecf1;display:flex;flex-direction:column;font-family:'Saira Condensed','IBM Plex Mono',system-ui,sans-serif}
+  #rd-overlay{position:fixed;inset:0;z-index:4000;background:#05070a;color:#e8ecf1;display:flex;flex-direction:column;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   .rd-top{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid #1b222c;flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .rd-top::-webkit-scrollbar{display:none}
-  .rd-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;font:700 13px 'Saira Condensed',sans-serif;cursor:pointer;flex:0 0 auto}
+  .rd-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;flex:0 0 auto}
   .rd-back:hover{color:#E8B84B;border-color:#C9A84B}
   .rd-sep{width:1px;height:22px;background:#232c38;flex:0 0 auto}
-  .rd-sel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'Saira Condensed',sans-serif;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+  .rd-sel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;white-space:nowrap;flex:0 0 auto}
   .rd-sel:hover{border-color:#C9A84B}
   .rd-chev{opacity:.7;display:inline-flex}
   .rd-title{display:inline-flex;align-items:baseline;gap:8px;flex:0 0 auto}
-  .rd-title b{font:800 17px 'Saira Condensed',sans-serif;color:#E8B84B;letter-spacing:.03em}
+  .rd-title b{font:800 17px 'Chakra Petch',system-ui,sans-serif;color:#E8B84B;letter-spacing:.03em}
   .rd-title span{font:600 11px 'IBM Plex Mono',monospace;color:#7d8794}
-  .rd-search{height:34px;width:170px;box-sizing:border-box;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#0d1117;color:#eaf0f6;font:600 13px 'Saira Condensed',sans-serif;outline:0;flex:0 0 auto}
+  .rd-search{height:34px;width:170px;box-sizing:border-box;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#0d1117;color:#eaf0f6;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;outline:0;flex:0 0 auto}
   .rd-search:focus{border-color:#C9A84B}
   .rd-spacer{flex:1 1 auto}
   .rd-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
@@ -78,11 +81,12 @@ function estilos() {
   .rd-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;position:relative}
   .rd-filters{display:flex;align-items:center;gap:6px;padding:9px 13px;border-bottom:1px solid #1b222c;flex:0 0 auto;overflow-x:auto;scrollbar-width:none}
   .rd-filters::-webkit-scrollbar{display:none}
-  .rd-chip{height:28px;padding:0 11px;border-radius:999px;border:1px solid #2b3139;background:#0d1117;color:#aeb9c6;font:700 12px 'Saira Condensed',sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+  .rd-chip{height:28px;padding:0 11px;border-radius:999px;border:1px solid #2b3139;background:#0d1117;color:#aeb9c6;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
   .rd-chip:hover{border-color:#3a4654;color:#eaf0f6}
   .rd-chip.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
   .rd-chip i{font:700 11px 'IBM Plex Mono',monospace;opacity:.8}
   .rd-chip.on i{opacity:.9}
+  .rd-hint{margin-left:auto;padding-left:12px;font:500 11.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
   .rd-prog{height:2px;background:#12161c;flex:0 0 auto;position:relative;overflow:hidden}
   .rd-prog>i{position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:linear-gradient(90deg,#c79426,#E8B84B);transition:width .3s}
   .rd-wrap{flex:1 1 auto;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
@@ -94,18 +98,19 @@ function estilos() {
   .rd-t thead th.r,.rd-t td.r{text-align:right}
   .rd-t tbody tr{cursor:pointer}
   .rd-t tbody tr:hover td{background:rgba(232,184,75,.05)}
-  .rd-t td{padding:9px 12px;border-bottom:1px solid #12171f;font:600 13px 'IBM Plex Mono',monospace;color:#d4dae1;white-space:nowrap;vertical-align:middle}
+  .rd-t td{padding:8px 11px;border-bottom:1px solid #12171f;font:600 12.5px 'IBM Plex Mono',monospace;color:#d4dae1;white-space:nowrap;vertical-align:middle}
   .rd-coin{display:flex;align-items:center;gap:9px}
   .rd-coin i.psel-logo{width:24px;height:24px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:inline-block;flex:0 0 auto;font-size:12px;line-height:24px;text-align:center}
   .rd-coin i.psel-logo svg{width:100%;height:100%;border-radius:50%;display:block}
-  .rd-coin b{font:800 14px 'Saira Condensed',sans-serif;color:#eef4fb;letter-spacing:.02em}
-  .rd-coin small{font:600 11px 'Saira Condensed',sans-serif;color:#7d8794;display:block;margin-top:-2px}
+  .rd-coin b{font:700 13.5px 'Chakra Petch',system-ui,sans-serif;color:#eef4fb;letter-spacing:.02em}
+  .rd-coin small{font:600 11px 'Plus Jakarta Sans',system-ui,sans-serif;color:#7d8794;display:block;margin-top:-2px}
   .rd-up{color:#2ee86a}.rd-dn{color:#ff5b6e}
-  .rd-bias{display:inline-flex;align-items:center;gap:6px;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.05em}
+  .rd-mk{display:block;font:500 10px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;margin-top:-1px}
+  .rd-bias{display:inline-flex;align-items:center;gap:6px;font:800 12px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.05em}
   .rd-bias::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
   .rd-bias.bull{color:#01fe0a}.rd-bias.bear{color:#ff2a2a}
   .rd-bias small{font:600 11px 'IBM Plex Mono',monospace;color:#7d8794;letter-spacing:0}
-  .rd-st{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:7px;font:800 11px 'Saira Condensed',sans-serif;letter-spacing:.04em;border:1px solid transparent}
+  .rd-st{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:7px;font:700 11px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;border:1px solid transparent}
   .rd-st.e4{background:rgba(232,184,75,.16);color:#E8B84B;border-color:rgba(232,184,75,.5);animation:rdPulse 1.6s ease-in-out infinite}
   .rd-st.e5{background:rgba(46,232,106,.14);color:#2ee86a;border-color:rgba(46,232,106,.45)}
   .rd-st.e3{background:rgba(1,254,10,.1);color:#9dffa3;border-color:rgba(1,254,10,.35)}
@@ -114,32 +119,33 @@ function estilos() {
   .rd-st.e0{background:transparent;color:#6b7580;border-color:#232c38}
   .rd-st.bear.e3,.rd-st.bear.e5{background:rgba(255,42,42,.12);color:#ff8a8a;border-color:rgba(255,42,42,.4)}
   @keyframes rdPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,184,75,.0)}50%{box-shadow:0 0 0 4px rgba(232,184,75,.18)}}
-  .rd-spark{width:96px;height:28px;display:block}
-  .rd-empty{padding:60px 20px;text-align:center;color:#7d8794;font:600 14px 'Saira Condensed',sans-serif}
+  .rd-spark{width:96px;height:28px;display:block;margin-left:auto}
+  .rd-t td:last-child{width:110px}
+  .rd-empty{padding:60px 20px;text-align:center;color:#7d8794;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif}
   .rd-wm{position:absolute;left:18px;bottom:14px;z-index:1;opacity:.72;pointer-events:none}
   .rd-wm img{height:36px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
   .rd-side{flex:0 0 auto;width:258px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0}
   .rd-an-top{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
   .rd-an-top img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid #2b3139}
-  .rd-an-top b{font:800 15px 'Saira Condensed',sans-serif;color:#eef4fb;display:block}
-  .rd-an-top span{font:600 11px 'Saira Condensed',sans-serif;color:#7d8794}
+  .rd-an-top b{font:800 15px 'Chakra Petch',system-ui,sans-serif;color:#eef4fb;display:block}
+  .rd-an-top span{font:600 11px 'Plus Jakarta Sans',system-ui,sans-serif;color:#7d8794}
   .rd-an-id{flex:1 1 auto;min-width:0}
-  .rd-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Saira Condensed',sans-serif;letter-spacing:.04em;cursor:pointer}
+  .rd-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
   .rd-lang:hover{border-color:#E8B84B}
   .rd-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 14px 10px}
   .rd-kpi{border:1px solid #2b3139;border-radius:10px;background:#0d1117;padding:9px 10px}
-  .rd-kpi b{display:block;font:800 22px 'Saira Condensed',sans-serif;line-height:1;color:#eef4fb}
-  .rd-kpi span{display:block;margin-top:3px;font:600 10.5px 'Saira Condensed',sans-serif;color:#7d8794;letter-spacing:.04em;text-transform:uppercase}
+  .rd-kpi b{display:block;font:800 22px 'Chakra Petch',system-ui,sans-serif;line-height:1;color:#eef4fb}
+  .rd-kpi span{display:block;margin-top:3px;font:600 10.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#7d8794;letter-spacing:.04em;text-transform:uppercase}
   .rd-kpi.bull b{color:#01fe0a}.rd-kpi.bear b{color:#ff2a2a}.rd-kpi.gold b{color:#E8B84B}.rd-kpi.prem b{color:#9dffa3}
-  .rd-an-text{padding:4px 14px 14px;font:500 13px 'Saira Condensed',sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
+  .rd-an-text{padding:4px 14px 14px;font:500 13px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .rd-an-text::-webkit-scrollbar{width:8px}.rd-an-text::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
   .rd-an-text p{margin:0 0 10px}
   .rd-an-text ul{margin:0 0 10px;padding:0;list-style:none}
   .rd-an-text li{padding:6px 0;border-top:1px solid #12171f;display:flex;align-items:center;gap:8px;cursor:pointer}
   .rd-an-text li:hover b{color:#E8B84B}
-  .rd-an-text li b{font:800 13px 'Saira Condensed',sans-serif;color:#eef4fb;min-width:46px}
+  .rd-an-text li b{font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb;min-width:46px}
   .rd-an-text li span{font:600 11px 'IBM Plex Mono',monospace;color:#9fb0c2;flex:1}
-  .rd-an-dis{padding:8px 14px 14px;font:600 10px 'Saira Condensed',sans-serif;color:#6b7580;border-top:1px solid #1b222c}
+  .rd-an-dis{padding:8px 14px 14px;font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;border-top:1px solid #1b222c}
   .rd-menu-wrap{position:fixed;z-index:4200;background:#0d1117;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
   .rd-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:200px}
   .rd-menu.one{grid-template-columns:1fr;min-width:150px}
@@ -153,21 +159,21 @@ function estilos() {
   .rd-discov.on .rd-disc-card{transform:none}
   .rd-disc-fl{float:right;width:130px;height:130px;margin:0 0 8px 18px;shape-outside:margin-box;user-select:none;pointer-events:none}
   .rd-disc-fl img{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 15px rgba(0,0,0,.55))}
-  .rd-disc-h{font:700 16px 'Saira Condensed',system-ui,sans-serif;letter-spacing:.02em;color:#E8B84B;margin:0 0 10px}
+  .rd-disc-h{font:700 16px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.02em;color:#E8B84B;margin:0 0 10px}
   .rd-disc-card p{font-size:12.7px;line-height:1.6;color:#c4ccd4;margin:0 0 9px}
   .rd-disc-chk{display:flex;align-items:flex-start;gap:10px;clear:both;margin:12px 0 0;cursor:pointer;font-size:12.3px;line-height:1.5;color:#d4dae1}
   .rd-disc-chk input{flex:none;width:19px;height:19px;margin:1px 0 0;accent-color:#E8B84B;cursor:pointer}
-  .rd-disc-ok{clear:both;display:block;width:100%;margin-top:16px;height:46px;border:1px solid #C9A84B;border-radius:12px;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 14px 'Saira Condensed',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer}
+  .rd-disc-ok{clear:both;display:block;width:100%;margin-top:16px;height:46px;border:1px solid #C9A84B;border-radius:12px;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 14px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer}
   .rd-disc-ok:disabled{opacity:.45;cursor:not-allowed}
   .rd-modal{position:fixed;inset:0;z-index:10050;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
   .rd-modal-box{width:min(560px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6);scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .rd-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #1b222c;position:sticky;top:0;background:#0b0f15;z-index:1}
-  .rd-modal-h b{font:800 17px 'Saira Condensed',sans-serif;color:#E8B84B;letter-spacing:.02em;flex:1}
+  .rd-modal-h b{font:800 17px 'Chakra Petch',system-ui,sans-serif;color:#E8B84B;letter-spacing:.02em;flex:1}
   .rd-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;cursor:pointer;font-size:16px}
-  .rd-modal-b{padding:16px 18px;color:#c4ccd4;font:500 13.5px 'Saira Condensed',sans-serif;line-height:1.55}
+  .rd-modal-b{padding:16px 18px;color:#c4ccd4;font:500 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.55}
   .rd-modal-b p{margin:0 0 10px}
-  .rd-modal-b h4{margin:14px 0 7px;font:800 12px 'Saira Condensed',sans-serif;color:#eef4fb;letter-spacing:.06em;text-transform:uppercase}
-  .rd-modal-dis{margin-top:14px;padding:10px 12px;border-radius:9px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.3);color:#ffd79a;font:600 12px 'Saira Condensed',sans-serif;line-height:1.5}
+  .rd-modal-b h4{margin:14px 0 7px;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb;letter-spacing:.06em;text-transform:uppercase}
+  .rd-modal-dis{margin-top:14px;padding:10px 12px;border-radius:9px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.3);color:#ffd79a;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5}
   @media(max-width:900px){.rd-side{display:none}}
   `;
   document.head.appendChild(s);
@@ -192,7 +198,7 @@ export async function abrirRadar() {
       <div class="rd-title"><b>RADAR</b><span>S Trend Bot 2.0 · Binance Spot</span></div>
       <div class="rd-sep"></div>
       <button class="rd-sel" id="rd-tfsel"><b id="rd-tfsel-n">45m</b>${CHEV}</button>
-      <button class="rd-sel" id="rd-unisel"><b id="rd-unisel-n">Top 100</b>${CHEV}</button>
+      <button class="rd-sel" id="rd-unisel"><b id="rd-unisel-n">Top 50</b>${CHEV}</button>
       <input class="rd-search" id="rd-q" placeholder="Search coin…" autocomplete="off">
       <div class="rd-spacer"></div>
       <button class="rd-ico" id="rd-bell" title="Alert me on new BUY / SELL">${IC_BELL}</button>
@@ -273,7 +279,7 @@ function menuUni(ancla) {
 function pintarTfs() { const a = $('rd-tfsel-n'); if (a) a.textContent = (TFS.find((t) => t.id === S.tf) || TFS[0]).n; const b = $('rd-unisel-n'); if (b) b.textContent = (UNIVERSOS.find((u) => u.id === S.uni) || UNIVERSOS[1]).n; }
 function pintarFiltros() {
   const el = $('rd-filters'); if (!el) return; const es = S.lang === 'es', c = contar();
-  el.innerHTML = FILTROS.map(([id, en, esn]) => `<button class="rd-chip ${S.filtro === id ? 'on' : ''}" data-f="${id}">${es ? esn : en}<i>${c[id] != null ? c[id] : ''}</i></button>`).join('');
+  el.innerHTML = FILTROS.map(([id, en, esn]) => `<button class="rd-chip ${S.filtro === id ? 'on' : ''}" data-f="${id}">${es ? esn : en}<i>${c[id] != null ? c[id] : ''}</i></button>`).join('') + `<span class="rd-hint">${es ? 'Toca una moneda: se abre en S Trend Bot 2.0' : 'Tap a coin: it opens in S Trend Bot 2.0'}</span>`;
   el.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { S.filtro = b.dataset.f; pintarFiltros(); renderTabla(); });
 }
 
@@ -281,9 +287,10 @@ function pintarFiltros() {
 async function fetchJSON(u, ms) { const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 20000); try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) { S._err = 'HTTP ' + r.status; return null; } const j = await r.json(); return j; } catch (e) { S._err = (e && e.name === 'AbortError') ? 'timeout' : 'network'; return null; } finally { clearTimeout(to); } }
 async function cargarUniverso() {
   const j = await fetchJSON('https://api.binance.com/api/v3/ticker/24hr', 25000); if (!Array.isArray(j)) return null;
-  const porId = new Map(PARES.filter((p) => p.s && /USDT$/.test(p.s)).map((p) => [p.s, p]));
-  const lista = j.filter((t) => /USDT$/.test(t.symbol) && !/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol) && !ESTABLES.has(t.symbol.replace(/USDT$/, '')) && +t.quoteVolume > 0 && +t.lastPrice > 0)
-    .map((t) => ({ s: t.symbol, id: t.symbol.replace(/USDT$/, ''), px: +t.lastPrice, chg: +t.priceChangePercent, vol: +t.quoteVolume, cat: porId.get(t.symbol) || null }))
+  // Solo monedas de NUESTRO catálogo cripto (con logo y id de CoinGecko): nunca acciones, tokenizados, oro ni estables. Datos únicamente de Binance Spot (sin API keys).
+  const porId = new Map(PARES.filter((p) => p.s && /USDT$/.test(p.s) && p.cg && (!p.grupo || p.grupo === 'cripto') && !NO_CRIPTO.has(p.id) && !ESTABLES.has(p.id)).map((p) => [p.s, p]));
+  const lista = j.filter((t) => porId.has(t.symbol) && +t.quoteVolume > 0 && +t.lastPrice > 0)
+    .map((t) => ({ s: t.symbol, id: t.symbol.replace(/USDT$/, ''), px: +t.lastPrice, chg: +t.priceChangePercent, vol: +t.quoteVolume, cat: porId.get(t.symbol) }))
     .sort((a, b) => b.vol - a.vol);
   S.ticker = new Map(lista.map((x) => [x.s, x]));
   return S.uni ? lista.slice(0, S.uni) : lista;
@@ -299,7 +306,7 @@ async function velasPar(sym, tf) {
 /* Analiza un par con el núcleo de S Trend Bot y devuelve la fila del radar. */
 function analizar(u, v) {
   const ST = evaluarVelas(v, DEFAULTS.in); if (!ST) return null;
-  const n = v.length, est = estadoDe(v, ST), REF = referenciaDe(v, ST, est), bear = ST.trend === -1, p = ST.pos, c = v[n - 1];
+  const n = v.length; let est = estadoDe(v, ST); if (ST.pos && n - 1 - ST.pos.i <= FRESH_BARS) est = 4; const REF = referenciaDe(v, ST, est), bear = ST.trend === -1, p = ST.pos, c = v[n - 1];
   const barSec = n > 1 ? v[n - 1].time - v[n - 2].time : 3600, edadBars = p ? (n - 1 - p.i) : n, edadSec = edadBars * barSec, edadMin = !p;
   const rx = ST.rx[n - 1], yl = bear ? ST.dn[n - 1] : ST.up[n - 1], dRx = rx != null ? Math.abs(c.close - rx) / c.close * 100 : null;
   const rz = (ST.rechazos || []).length ? ST.rechazos[ST.rechazos.length - 1] : -1, rechazoReciente = rz >= 0 && n - 1 - rz <= 2 && (!p || rz > p.i);
@@ -340,10 +347,10 @@ const pct = (x, sg) => x == null ? '--' : ((sg && x >= 0 ? '+' : '') + x.toFixed
 function renderTabla() {
   const w = $('rd-wrap'); if (!w) return; const es = S.lang === 'es', arr = filasVisibles();
   if (!arr.length) { mostrarVacio(S.escaneando ? (es ? 'Escaneando el mercado…' : 'Scanning the market…') : (es ? 'Ninguna moneda cumple este filtro ahora mismo.' : 'No coin matches this filter right now.')); return; }
-  const H = [['id', es ? 'Moneda' : 'Coin', ''], ['px', es ? 'Precio' : 'Price', 'r'], ['chg', '24h', 'r'], ['bias', es ? 'Sesgo · desde' : 'Bias · since', ''], ['score', es ? 'Estado' : 'Status', ''], ['dRx', es ? 'Dist. línea' : 'Dist. line', 'r'], ['banda', es ? 'Franja' : 'Band', 'r'], ['rr', es ? 'Objetivo' : 'Target', 'r'], ['vol', es ? 'Vol 24h' : 'Vol 24h', 'r'], ['spark', '', '']];
+  const H = [['id', es ? 'Moneda' : 'Coin', ''], ['px', es ? 'Precio' : 'Price', 'r'], ['chg', '24h', 'r'], ['bias', es ? 'Sesgo · desde' : 'Bias · since', ''], ['score', es ? 'Estado' : 'Status', ''], ['entry', es ? 'Entrada' : 'Entry', 'r'], ['stop', 'Stop', 'r'], ['tgt', es ? 'Objetivo' : 'Target', 'r'], ['rr', 'R:R', 'r'], ['spark', '', '']];
   const th = H.map(([k, t, cls]) => `<th class="${cls} ${S.orden.k === k ? 'on' : ''}" data-k="${k}">${t}${S.orden.k === k ? (S.orden.dir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('');
-  const rows = arr.map((f) => { const T = EST_TXT[es ? 'es' : 'en'], stTxt = f.est === 4 ? (f.bear ? 'SELL' : 'BUY') + ' · ' + T[4] : T[f.est] + (f.rechazoReciente && f.est !== 5 ? (es ? ' · rechazo amarilla' : ' · yellow rejected') : '');
-    return `<tr data-s="${f.s}" data-id="${f.id}"><td><div class="rd-coin"><i class="psel-logo" data-cg="${esc(f.cg)}" data-ico=""></i><div><b>${esc(f.id)}/USDT</b><small>${esc(f.nom)}</small></div></div></td><td class="r">${fmt(f.px)}</td><td class="r ${f.chg >= 0 ? 'rd-up' : 'rd-dn'}">${pct(f.chg, true)}</td><td><span class="rd-bias ${f.bear ? 'bear' : 'bull'}">${f.bear ? (es ? 'BAJISTA' : 'BEARISH') : (es ? 'ALCISTA' : 'BULLISH')}<small>${(f.edadMin ? '> ' : '') + hace(f.edadSec, es)}</small></span></td><td><span class="rd-st e${f.est} ${f.bear ? 'bear' : 'bull'}">${stTxt}</span></td><td class="r">${pct(f.dRx)}</td><td class="r">${pct(f.banda)}</td><td class="r">1:${f.rr || 2}</td><td class="r">${volTxt(f.vol)}</td><td><canvas class="rd-spark" width="192" height="56" data-s="${f.s}"></canvas></td></tr>`; }).join('');
+  const rows = arr.map((f) => { const stTxt = estTxt(f, es) + (f.rechazoReciente && f.est !== 5 && f.est !== 4 ? (es ? ' · rechazo de la amarilla' : ' · yellow rejected') : '');
+    return `<tr data-s="${f.s}" data-id="${f.id}"><td><div class="rd-coin"><i class="psel-logo" data-cg="${esc(f.cg)}" data-ico=""></i><div><b>${esc(f.id)}/USDT</b><small>${esc(f.nom)}</small></div></div></td><td class="r">${fmt(f.px)}</td><td class="r ${f.chg >= 0 ? 'rd-up' : 'rd-dn'}">${pct(f.chg, true)}</td><td><span class="rd-bias ${f.bear ? 'bear' : 'bull'}">${f.bear ? (es ? 'BAJISTA' : 'BEARISH') : (es ? 'ALCISTA' : 'BULLISH')}<small>${(f.edadMin ? '> ' : '') + hace(f.edadSec, es)}</small></span></td><td><span class="rd-st e${f.est} ${f.bear ? 'bear' : 'bull'}">${stTxt}</span></td><td class="r">${fmt(f.entry)}<small class="rd-mk">${f.est >= 2 ? (es ? 'mercado' : 'market') : (es ? 'límite' : 'limit')}</small></td><td class="r rd-dn">${fmt(f.stop)}</td><td class="r rd-up">${fmt(f.tgt)}</td><td class="r">1:${f.rr || 2}<small class="rd-mk">${es ? 'stop ' : 'stop '}${pct(f.banda)}</small></td><td><canvas class="rd-spark" width="192" height="56" data-s="${f.s}"></canvas></td></tr>`; }).join('');
   w.innerHTML = `<table class="rd-t"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table>`;
   w.querySelectorAll('th[data-k]').forEach((h) => h.onclick = () => { const k = h.dataset.k; if (k === 'spark') return; if (S.orden.k === k) S.orden.dir = -S.orden.dir; else S.orden = { k, dir: (k === 'id') ? 1 : -1 }; renderTabla(); });
   w.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => abrirEnBot(tr.dataset.id));
@@ -353,14 +360,15 @@ function renderTabla() {
 function volTxt(v) { if (v == null) return '--'; return v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : v.toFixed(0); }
 function sparkline(cv, f) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, c = f.closes; if (!c || c.length < 2) return; g.clearRect(0, 0, W, H);
-  const mn = Math.min(...c, f.rxUlt || Infinity, f.ylUlt || Infinity), mx = Math.max(...c, f.rxUlt || -Infinity, f.ylUlt || -Infinity), sp = (mx - mn) || 1, Y = (p) => H - 4 - (p - mn) / sp * (H - 8), X = (i) => 4 + i / (c.length - 1) * (W - 8);
-  if (f.ylUlt != null) { g.strokeStyle = '#fbff00'; g.lineWidth = 2; g.setLineDash([]); g.beginPath(); g.moveTo(W * 0.55, Y(f.ylUlt)); g.lineTo(W - 4, Y(f.ylUlt)); g.stroke(); }
-  if (f.rxUlt != null) { g.strokeStyle = f.bear ? '#ff0000' : '#00e676'; g.lineWidth = 2; g.beginPath(); g.moveTo(W * 0.55, Y(f.rxUlt)); g.lineTo(W - 4, Y(f.rxUlt)); g.stroke(); }
+  const mn = Math.min(...c), mx = Math.max(...c), sp = (mx - mn) || 1, Y = (p) => H - 4 - (p - mn) / sp * (H - 8), X = (i) => 4 + i / (c.length - 1) * (W - 8);
   const up = c[c.length - 1] >= c[0]; g.strokeStyle = up ? '#2ee86a' : '#ff5b6e'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath(); c.forEach((p, i) => i ? g.lineTo(X(i), Y(p)) : g.moveTo(X(i), Y(p))); g.stroke();
   g.fillStyle = up ? '#2ee86a' : '#ff5b6e'; g.beginPath(); g.arc(X(c.length - 1), Y(c[c.length - 1]), 3.2, 0, 7); g.fill();
 }
 async function abrirEnBot(id) {
-  try { const m = await import(new URL('../strendbot/strendbot.js?v=21', import.meta.url).href); cerrar(); await m.abrirSTrendBot({ par: id, tf: S.tf }); } catch (e) { try { console.warn('[radar] abrir en S Trend Bot', e); } catch (_) {} }
+  if (S._abriendo) return; S._abriendo = true;
+  try { const m = await import(new URL('../strendbot/strendbot.js?v=22', import.meta.url).href); const ov = $('rd-overlay'); if (ov) ov.style.display = 'none'; try { await m.abrirSTrendBot({ par: id, tf: S.tf }); cerrar(); } catch (e) { if (ov) ov.style.display = ''; throw e; } }
+  catch (e) { try { console.warn('[radar] abrir en S Trend Bot', e); } catch (_) {} toast({ accent: 'info', title: S.lang === 'es' ? 'No pude abrir ' + id : 'Could not open ' + id, body: S.lang === 'es' ? 'Vuelve a intentarlo en un momento.' : 'Please try again in a moment.', dur: 6000 }); }
+  finally { S._abriendo = false; }
 }
 
 /* ═══════════════ KPIs + analista del radar ═══════════════ */
@@ -373,13 +381,34 @@ function renderAnalista() {
   const sub = $('rd-an-sub'); if (sub) sub.textContent = es ? 'Solo apoyo · no es asesoría financiera' : 'Support only · not financial advice';
   const dis = $('rd-an-dis'); if (dis) dis.textContent = es ? 'Esto no es asesoría financiera. El radar solo aplica las reglas del sistema al mercado y no garantiza ningún resultado.' : 'This is not financial advice. The radar only applies the system\'s rules to the market and guarantees no result.';
   const lb = $('rd-lang'); if (lb) lb.textContent = es ? 'EN' : 'ES';
-  if (!c.all) { t.innerHTML = `<p>${es ? 'Estoy escaneando el mercado. En cuanto termine te digo dónde están las oportunidades.' : 'I am scanning the market. As soon as it finishes I will tell you where the opportunities are.'}</p>`; return; }
-  const top = filasVisiblesPara(['fresh', 'setup', 'premium'], 6);
-  const pBull = Math.round(100 * c.bull / c.all);
-  let html = `<p>${es ? `${c.all} monedas escaneadas en ${tfTxt}. El ${pBull}% está en ciclo alcista y el ${100 - pBull}% en bajista: ${pBull >= 65 ? 'el mercado empuja hacia arriba, busca longs en retroceso.' : pBull <= 35 ? 'el mercado empuja hacia abajo, busca shorts en retroceso.' : 'mercado mixto, selecciona por moneda y no por sentimiento.'}` : `${c.all} coins scanned on ${tfTxt}. ${pBull}% are in a bullish cycle and ${100 - pBull}% bearish: ${pBull >= 65 ? 'the market pushes up, look for longs on pullbacks.' : pBull <= 35 ? 'the market pushes down, look for shorts on pullbacks.' : 'mixed market, pick by coin, not by mood.'}`}</p>`;
-  html += `<p>${es ? `Ahora mismo: ${c.fresh} señal${c.fresh === 1 ? '' : 'es'} nueva${c.fresh === 1 ? '' : 's'}, ${c.setup} rechazo${c.setup === 1 ? '' : 's'} y ${c.premium} en zona premium. Las señales nuevas se operan con el plan base; la zona premium y los rechazos, con la operativa de continuación (stop sobre la amarilla, objetivo según la franja).` : `Right now: ${c.fresh} fresh signal${c.fresh === 1 ? '' : 's'}, ${c.setup} rejection${c.setup === 1 ? '' : 's'} and ${c.premium} in the premium zone. Fresh signals are traded with the base plan; the premium zone and rejections with the continuation setup (stop beyond the yellow line, target by band width).`}</p>`;
-  if (top.length) html += `<p><b style="color:#eef4fb">${es ? 'Mis primeras miradas' : 'My first looks'}</b></p><ul>` + top.map((f) => `<li data-id="${f.id}"><b>${esc(f.id)}</b><span>${f.bear ? (es ? 'short' : 'short') : 'long'} · ${EST_TXT[es ? 'es' : 'en'][f.est]}${f.est !== 4 ? ' · 1:' + (f.rr || 2) : ''}</span></li>`).join('') + '</ul>';
-  html += `<p style="color:#9fb0c2">${es ? 'Toca una moneda y la abro en S Trend Bot 2.0 en esta misma temporalidad, con el analista y las entradas.' : 'Tap a coin and I open it in S Trend Bot 2.0 on this same timeframe, with the analyst and the entries.'}</p>`;
+  if (!c.all) { t.innerHTML = `<p>${es ? 'Estoy escaneando el mercado con S Trend Bot 2.0. En cuanto termine te digo qué monedas tienen entrada ahora mismo y cuáles hay que esperar.' : 'I am scanning the market with S Trend Bot 2.0. As soon as it finishes I will tell you which coins have an entry right now and which ones to wait for.'}</p>`; return; }
+  const filas = Array.from(S.filas.values()), rojas = filas.filter((f) => f.chg < 0).length, pRojas = Math.round(100 * rojas / c.all), pBull = Math.round(100 * c.bull / c.all);
+  const accion = c.fresh + c.setup + c.premium, top = filasVisiblesPara(['fresh', 'setup', 'premium'], 6), cerca = filasVisiblesPara(['near'], 4);
+  // 1) lectura del mercado: ciclo del sistema (amarilla) frente a lo que hace el precio hoy (24h)
+  let mercado;
+  if (es) {
+    mercado = `${c.all} monedas escaneadas en ${tfTxt}. Por sistema, ${c.bull} (${pBull}%) siguen en ciclo alcista y ${c.bear} en bajista. `;
+    if (pRojas >= 65 && pBull >= 50) mercado += `Pero el ${pRojas}% está en rojo en 24 h: el mercado está corrigiendo dentro de ciclos que todavía no se han roto. En este sistema eso es el retroceso que se espera: la oportunidad de largo aparece cuando el precio toca la línea verde y la rechaza, no antes. Si la amarilla se rompe, el ciclo cambia y saldrá la SELL.`;
+    else if (pRojas >= 65) mercado += `El ${pRojas}% está en rojo en 24 h: el mercado empuja hacia abajo y los ciclos bajistas mandan. Busca cortos en el retroceso a la línea roja.`;
+    else if (pRojas <= 35 && pBull <= 50) mercado += `Pero el ${100 - pRojas}% está en verde en 24 h: rebote dentro de ciclos bajistas. El corto llega cuando el precio toca la roja y la rechaza; si rompe la amarilla, vendrá la BUY.`;
+    else if (pRojas <= 35) mercado += `El ${100 - pRojas}% está en verde en 24 h: el mercado empuja hacia arriba. Busca largos en el retroceso a la línea verde.`;
+    else mercado += `En 24 h el mercado está mixto (${pRojas}% en rojo). Elige por moneda, no por el ambiente general.`;
+  } else {
+    mercado = `${c.all} coins scanned on ${tfTxt}. By the system, ${c.bull} (${pBull}%) are still in a bullish cycle and ${c.bear} in a bearish one. `;
+    if (pRojas >= 65 && pBull >= 50) mercado += `But ${pRojas}% are red on 24h: the market is correcting inside cycles that have not broken yet. In this system that is the pullback we wait for: the long opportunity shows up when price touches the green line and rejects it, not before. If the yellow line breaks, the cycle flips and the SELL prints.`;
+    else if (pRojas >= 65) mercado += `${pRojas}% are red on 24h: the market pushes down and bearish cycles lead. Look for shorts on the pullback to the red line.`;
+    else if (pRojas <= 35 && pBull <= 50) mercado += `But ${100 - pRojas}% are green on 24h: a bounce inside bearish cycles. The short comes when price touches the red line and rejects it; if the yellow line breaks, the BUY will print.`;
+    else if (pRojas <= 35) mercado += `${100 - pRojas}% are green on 24h: the market pushes up. Look for longs on the pullback to the green line.`;
+    else mercado += `On 24h the market is mixed (${pRojas}% red). Pick by coin, not by the general mood.`;
+  }
+  let html = `<p>${mercado}</p>`;
+  // 2) qué hay operable ahora mismo, con los mismos números que la tabla
+  if (accion) html += `<p>${es ? `Operable ahora: ${c.fresh} señal${c.fresh === 1 ? '' : 'es'} nueva${c.fresh === 1 ? '' : 's'} (plan base), ${c.setup} rechazo${c.setup === 1 ? '' : 's'} (entrada de continuación) y ${c.premium} en zona premium (orden límite en la línea de reacción, stop al otro lado de la amarilla).` : `Tradeable now: ${c.fresh} fresh signal${c.fresh === 1 ? '' : 's'} (base plan), ${c.setup} rejection${c.setup === 1 ? '' : 's'} (continuation entry) and ${c.premium} in the premium zone (limit order at the reaction line, stop beyond the yellow line).`}</p>`;
+  else html += `<p>${es ? `Ahora mismo ninguna moneda está en punto de entrada: ${c.near} se acercan a su línea de reacción y el resto están lejos. Lo correcto es esperar; el radar vuelve a escanear cada 3 minutos y la campana te avisa.` : `Right now no coin is at an entry point: ${c.near} are approaching their reaction line and the rest are far. The right move is to wait; the radar rescans every 3 minutes and the bell pings you.`}</p>`;
+  if (top.length) html += `<p><b style="color:#eef4fb">${es ? 'Mis primeras miradas' : 'My first looks'}</b></p><ul>` + top.map((f) => `<li data-id="${f.id}"><b>${esc(f.id)}</b><span>${f.bear ? 'short' : 'long'} · ${estCorto(f, es)} · 1:${f.rr || 2}</span></li>`).join('') + '</ul>';
+  if (cerca.length) html += `<p><b style="color:#eef4fb">${es ? 'A vigilar' : 'Watch list'}</b></p><ul>` + cerca.map((f) => `<li data-id="${f.id}"><b>${esc(f.id)}</b><span>${f.bear ? 'short' : 'long'} · ${estCorto(f, es)} · ${pct(f.dRx)}</span></li>`).join('') + '</ul>';
+  // 3) cómo se usa
+  html += `<p style="color:#9fb0c2">${es ? 'Cómo se usa: 1) elige la temporalidad, 2) mira solo los filtros BUY / SELL nuevas, Rechazo y Zona premium, 3) toca la moneda y la abro en S Trend Bot 2.0 con la entrada, el stop y el objetivo dibujados. Lo demás es espera.' : 'How to use it: 1) pick the timeframe, 2) look only at the New BUY / SELL, Rejection and Premium zone filters, 3) tap the coin and I open it in S Trend Bot 2.0 with the entry, stop and target drawn. Everything else is waiting.'}</p>`;
   t.innerHTML = html; t.querySelectorAll('li[data-id]').forEach((li) => li.onclick = () => abrirEnBot(li.dataset.id));
 }
 function filasVisiblesPara(filtros, max) { const prev = S.filtro, out = []; for (const f of filtros) { S.filtro = f; filasVisibles().forEach((x) => { if (out.length < max && !out.find((y) => y.s === x.s)) out.push(x); }); } S.filtro = prev; return out; }
@@ -392,7 +421,7 @@ function tick1s() { const el = $('rd-cd-v'), ring = $('rd-cd-ring'); if (!el) re
 function pedirPermisoNotif(cb) { if (!('Notification' in window)) { cb('unsupported'); return; } if (Notification.permission !== 'default') { cb(Notification.permission); return; } let hecho = false; const fin = (p) => { if (hecho) return; hecho = true; cb(p || Notification.permission || 'default'); }; try { const r = Notification.requestPermission(fin); if (r && typeof r.then === 'function') r.then(fin).catch(() => fin('default')); } catch (_) { fin('default'); } }
 function toggleAlerta(btn) {
   S.alertOn = S.alertOn ? 0 : 1; if (btn) btn.classList.toggle('on', !!S.alertOn); if (!S.alertOn) return; const es = S.lang === 'es';
-  pedirPermisoNotif((estado) => { const granted = estado === 'granted'; const body = granted ? (es ? 'Acabas de oír el sonido de la alerta. Te avisaré así, y con notificación del navegador, cada vez que el radar detecte una BUY o SELL nueva en esta temporalidad.' : 'You just heard the alert sound. I will ping you like this, plus a browser notification, every time the radar detects a new BUY or SELL on this timeframe.') : estado === 'denied' ? (es ? 'El navegador tiene las notificaciones bloqueadas para este sitio (en incógnito Chrome las bloquea siempre). Actívalas en el candado junto a la dirección. Mientras, cada señal sonará y saldrá aquí.' : 'The browser has notifications blocked for this site (Chrome always blocks them in Incognito). Allow them from the lock icon next to the address. Meanwhile every signal will sound and show here.') : (es ? 'Cada señal sonará y saldrá aquí mientras el radar esté abierto.' : 'Every signal will sound and show here while the radar is open.'); toast({ accent: 'info', title: es ? 'Alertas activadas' : 'Alerts on', body, dur: 8000 }); });
+  pedirPermisoNotif((estado) => { const granted = estado === 'granted'; const body = granted ? (es ? 'Las notificaciones de este sitio ya están permitidas en tu navegador, por eso no te volvió a preguntar. Acabas de oír el sonido: te avisaré así y con notificación cada vez que el radar detecte una BUY o SELL nueva en esta temporalidad.' : 'Notifications for this site are already allowed in your browser, that is why it did not ask again. You just heard the sound: I will ping you like this plus a notification every time the radar detects a new BUY or SELL on this timeframe.') : estado === 'denied' ? (es ? 'El navegador tiene las notificaciones bloqueadas para este sitio (en incógnito Chrome las bloquea siempre). Actívalas en el candado junto a la dirección. Mientras, cada señal sonará y saldrá aquí.' : 'The browser has notifications blocked for this site (Chrome always blocks them in Incognito). Allow them from the lock icon next to the address. Meanwhile every signal will sound and show here.') : (es ? 'Cada señal sonará y saldrá aquí mientras el radar esté abierto.' : 'Every signal will sound and show here while the radar is open.'); toast({ accent: 'info', title: es ? 'Alertas activadas' : 'Alerts on', body, dur: 8000 }); });
   try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { S._audioCtx = S._audioCtx || new AC(); if (S._audioCtx.state === 'suspended') S._audioCtx.resume().catch(() => {}); } } catch (_) {}
   try { sonar(); } catch (_) {}
 }
@@ -415,9 +444,9 @@ function estiloAlerta() {
   .rd-alert{position:relative;overflow:hidden;display:flex;gap:11px;padding:13px 13px 15px;border-radius:15px;background:linear-gradient(180deg,#121823,#0c1017);border:1px solid #273142;box-shadow:0 18px 44px rgba(0,0,0,.55);color:#eaf1fb;pointer-events:auto;opacity:0;transform:translateY(-14px) scale(.98);transition:opacity .3s ease,transform .3s cubic-bezier(.2,.9,.3,1.2)}
   .rd-alert.in{opacity:1;transform:none}.rd-alert-ic{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(232,184,75,.14);color:#E8B84B;border:1px solid rgba(232,184,75,.3)}
   .rd-alert-short .rd-alert-ic{background:rgba(255,91,110,.14);color:#ff7b89;border-color:rgba(255,91,110,.32)}.rd-alert-long .rd-alert-ic{background:rgba(46,232,106,.14);color:#2ee86a;border-color:rgba(46,232,106,.32)}
-  .rd-alert-bd{flex:1 1 auto;min-width:0}.rd-alert-badge{display:inline-block;font:800 10px 'Saira Condensed',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#06110b;background:#E8B84B;padding:2px 8px;border-radius:999px;margin-bottom:5px}
+  .rd-alert-bd{flex:1 1 auto;min-width:0}.rd-alert-badge{display:inline-block;font:800 10px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#06110b;background:#E8B84B;padding:2px 8px;border-radius:999px;margin-bottom:5px}
   .rd-alert-short .rd-alert-badge{background:#ff5b6e;color:#1a0608}.rd-alert-long .rd-alert-badge{background:#2ee86a;color:#04120a}
-  .rd-alert-ti{font:800 14px 'Saira Condensed',sans-serif;letter-spacing:.02em;color:#fff;margin-bottom:3px}.rd-alert-tx{font:500 12.5px/1.45 'Inter',system-ui,sans-serif;color:#c3cedb}
+  .rd-alert-ti{font:800 14px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.02em;color:#fff;margin-bottom:3px}.rd-alert-tx{font:500 12.5px/1.45 'Inter',system-ui,sans-serif;color:#c3cedb}
   .rd-alert-x{position:absolute;top:8px;right:9px;width:20px;height:20px;border:none;background:transparent;color:#8794a3;font-size:18px;line-height:1;cursor:pointer;border-radius:6px}.rd-alert-x:hover{color:#fff;background:rgba(255,255,255,.08)}
   .rd-alert-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;transform:scaleX(1);background:#E8B84B}.rd-alert-short .rd-alert-bar{background:#ff5b6e}.rd-alert-long .rd-alert-bar{background:#2ee86a}`;
   document.head.appendChild(s);
@@ -430,15 +459,15 @@ function abrirComoFunciona() {
   const cuerpo = es ? `
     <p><b style="color:#eef4fb">Radar</b> vigila los pares USDT de Binance Spot y aplica <b>S Trend Bot 2.0</b> a cada uno en la temporalidad elegida. En vez de mirar moneda por moneda, el radar te dice dónde está pasando algo ahora mismo.</p>
     <h4>Estados</h4><p><b>Señal nueva</b>: BUY o SELL confirmada en las últimas velas (se opera con el plan base: Entrada 1 a mercado, 2 y 3 en contra). <b>Rechazo</b>: el precio tocó la línea roja/verde y cerró de vuelta (entrada de continuación). <b>Zona premium</b>: el precio está entre la línea roja/verde y la amarilla (territorio de short o long a favor del sesgo). <b>Tocando</b> y <b>retroceso cerca</b>: prepárate. <b>Esperando</b>: nada que hacer.</p>
-    <h4>Columnas</h4><p><b>Sesgo · desde</b>: ciclo alcista o bajista y hace cuánto salió la señal que lo abrió. <b>Dist. línea</b>: distancia del precio a la línea de reacción. <b>Franja</b>: ancho entre la línea de reacción y la amarilla (es el tamaño del stop). <b>Objetivo</b>: relación proyectada según ese tamaño (1:2, 1:1.5 o 1:1). La mini gráfica muestra las últimas 60 velas con la amarilla y la roja/verde.</p>
-    <h4>Universo y escaneo</h4><p>Top 50, Top 100 o todos los pares USDT por volumen de 24 h (sin tokens apalancados ni estables). Se vuelve a escanear cada 3 minutos; el reloj lo muestra y un toque escanea ya. Con la <b>campana</b> te aviso con sonido y notificación cuando aparece una BUY o SELL nueva.</p>
+    <h4>Columnas</h4><p><b>Sesgo · desde</b>: ciclo alcista o bajista según la amarilla y hace cuánto salió la señal que lo abrió. <b>Entrada</b>: a mercado si el precio ya está en la zona, o límite en la línea de reacción si hay que esperarlo. <b>Stop</b>: siempre al otro lado de la amarilla. <b>Objetivo</b> y <b>R:R</b>: según el tamaño del stop (1:2 si es menor del 4%, 1:1.5 hasta el 8%, 1:1 si es mayor). La mini gráfica muestra las últimas 60 velas.</p>
+    <h4>Universo y escaneo</h4><p>Top 30, Top 50 o todas las monedas de nuestro catálogo cripto, ordenadas por volumen de 24 h en Binance Spot (solo cripto: nunca acciones, oro ni estables; sin consumir ninguna API key). Se vuelve a escanear cada 3 minutos; el reloj lo muestra y un toque escanea ya. Con la <b>campana</b> te aviso con sonido y notificación cuando aparece una BUY o SELL nueva.</p>
     <h4>Abrir una moneda</h4><p>Toca cualquier fila y la abro en S Trend Bot 2.0 en esta temporalidad, con el analista, Señálame la entrada y Entradas escalonadas.</p>
     <div class="rd-modal-dis">Esto no es asesoría financiera y no garantiza ningún beneficio. Operar con apalancamiento puede hacerte perder todo tu capital. Cada decisión es tuya.</div>`
   : `
     <p><b style="color:#eef4fb">Radar</b> watches the USDT pairs on Binance Spot and applies <b>S Trend Bot 2.0</b> to each of them on the chosen timeframe. Instead of checking coin by coin, the radar tells you where something is happening right now.</p>
     <h4>Statuses</h4><p><b>Fresh signal</b>: a BUY or SELL confirmed in the last candles (traded with the base plan: Entry 1 at market, 2 and 3 against). <b>Rejection</b>: price touched the red/green line and closed back (continuation entry). <b>Premium zone</b>: price is between the red/green line and the yellow one (short or long territory in favour of the bias). <b>Touching</b> and <b>pullback near</b>: get ready. <b>Waiting</b>: nothing to do.</p>
-    <h4>Columns</h4><p><b>Bias · since</b>: bullish or bearish cycle and how long ago the signal that opened it printed. <b>Dist. line</b>: distance from price to the reaction line. <b>Band</b>: width between the reaction line and the yellow one (that is the stop size). <b>Target</b>: projected ratio for that size (1:2, 1:1.5 or 1:1). The mini chart shows the last 60 candles with the yellow and the red/green lines.</p>
-    <h4>Universe and scanning</h4><p>Top 50, Top 100 or all USDT pairs by 24h volume (no leveraged tokens, no stablecoins). It rescans every 3 minutes; the clock shows it and a tap scans now. With the <b>bell</b> I ping you with sound and a notification when a new BUY or SELL appears.</p>
+    <h4>Columns</h4><p><b>Bias · since</b>: bullish or bearish cycle by the yellow line and how long ago the signal that opened it printed. <b>Entry</b>: at market if price is already in the zone, or a limit at the reaction line if it has to come to it. <b>Stop</b>: always beyond the yellow line. <b>Target</b> and <b>R:R</b>: by the stop size (1:2 under 4%, 1:1.5 up to 8%, 1:1 above). The mini chart shows the last 60 candles.</p>
+    <h4>Universe and scanning</h4><p>Top 30, Top 50 or every coin in our crypto catalog, ranked by 24h volume on Binance Spot (crypto only: never stocks, gold or stablecoins; no API key is used). It rescans every 3 minutes; the clock shows it and a tap scans now. With the <b>bell</b> I ping you with sound and a notification when a new BUY or SELL appears.</p>
     <h4>Open a coin</h4><p>Tap any row and I open it in S Trend Bot 2.0 on this timeframe, with the analyst, Show me the entry and Split entries.</p>
     <div class="rd-modal-dis">This is not financial advice and guarantees no profit. Trading with leverage can cost you all of your capital. Every decision is yours.</div>`;
   const ov = document.createElement('div'); ov.className = 'rd-modal'; ov.id = 'rd-modal';
@@ -450,23 +479,22 @@ function abrirComoFunciona() {
 function imgLista(im) { return new Promise((res) => { if (!im) return res(null); if (im.complete && im.naturalWidth) return res(im); im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null); }); }
 async function exportar() {
   const arr = filasVisibles().slice(0, 25); if (!arr.length) return; const es = S.lang === 'es', tf = (TFS.find((x) => x.id === S.tf) || {}).n || S.tf;
-  const W = 1180, top = 118, rowH = 44, foot = 70, H = top + 40 + arr.length * rowH + foot, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const W = 1200, top = 118, rowH = 44, foot = 70, H = top + 40 + arr.length * rowH + foot, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const marca = await imgLista(BRAND_IMG);
   g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H); g.fillStyle = '#0b1118'; g.fillRect(0, 0, W, top); g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
-  g.fillStyle = '#E8B84B'; g.font = '800 34px "Saira Condensed",sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('RADAR', 40, 52); const wT = g.measureText('RADAR').width; g.fillStyle = '#e8ecf2'; g.font = '800 20px "Saira Condensed",sans-serif'; g.fillText('S Trend Bot 2.0 · Binance Spot · ' + tf, 40 + wT + 18, 52);
+  g.fillStyle = '#E8B84B'; g.font = '800 34px "Plus Jakarta Sans",system-ui,sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('RADAR', 40, 52); const wT = g.measureText('RADAR').width; g.fillStyle = '#e8ecf2'; g.font = '800 20px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('S Trend Bot 2.0 · Binance Spot · ' + tf, 40 + wT + 18, 52);
   g.fillStyle = '#8b96a3'; g.font = '600 15px "IBM Plex Mono",monospace'; const fTxt = (FILTROS.find((f) => f[0] === S.filtro) || FILTROS[0])[es ? 2 : 1]; g.fillText((UNIVERSOS.find((u) => u.id === S.uni) || {}).n + '  ·  ' + fTxt + '  ·  ' + new Date().toLocaleString('en-GB') + ' UTC', 40, 84);
-  const cols = [[40, es ? 'MONEDA' : 'COIN', 'left'], [330, es ? 'PRECIO' : 'PRICE', 'right'], [420, '24H', 'right'], [470, es ? 'SESGO' : 'BIAS', 'left'], [640, es ? 'ESTADO' : 'STATUS', 'left'], [900, es ? 'DIST.' : 'DIST.', 'right'], [990, es ? 'FRANJA' : 'BAND', 'right'], [1060, es ? 'OBJ.' : 'TGT', 'right']];
+  const cols = [[40, es ? 'MONEDA' : 'COIN', 'left'], [330, es ? 'PRECIO' : 'PRICE', 'right'], [420, '24H', 'right'], [470, es ? 'SESGO' : 'BIAS', 'left'], [640, es ? 'ESTADO' : 'STATUS', 'left'], [930, es ? 'ENTRADA' : 'ENTRY', 'right'], [1030, 'STOP', 'right'], [1130, es ? 'OBJETIVO' : 'TARGET', 'right']];
   g.font = '700 12px "IBM Plex Mono",monospace'; g.fillStyle = '#7d8794'; cols.forEach(([x, t, al]) => { g.textAlign = al; g.fillText(t, x, top + 26); }); g.strokeStyle = '#1b222c'; g.beginPath(); g.moveTo(40, top + 34); g.lineTo(W - 40, top + 34); g.stroke();
-  const T = EST_TXT[es ? 'es' : 'en'];
   arr.forEach((f, i) => { const y = top + 40 + i * rowH + 28; if (i) { g.strokeStyle = '#12171f'; g.beginPath(); g.moveTo(40, y - 30); g.lineTo(W - 40, y - 30); g.stroke(); }
-    g.textAlign = 'left'; g.fillStyle = '#eef4fb'; g.font = '800 18px "Saira Condensed",sans-serif'; g.fillText(f.id + '/USDT', 40, y); const wN = g.measureText(f.id + '/USDT').width; g.fillStyle = '#7d8794'; g.font = '600 12px "Saira Condensed",sans-serif'; if (f.nom !== f.id) g.fillText(f.nom, 40 + wN + 10, y);
+    g.textAlign = 'left'; g.fillStyle = '#eef4fb'; g.font = '800 18px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText(f.id + '/USDT', 40, y); const wN = g.measureText(f.id + '/USDT').width; g.fillStyle = '#7d8794'; g.font = '600 12px "Plus Jakarta Sans",system-ui,sans-serif'; if (f.nom !== f.id) g.fillText(f.nom, 40 + wN + 10, y);
     g.textAlign = 'right'; g.fillStyle = '#eef4fb'; g.font = '700 15px "IBM Plex Mono",monospace'; g.fillText(fmt(f.px), 330, y); g.fillStyle = f.chg >= 0 ? '#2ee86a' : '#ff5b6e'; g.fillText(pct(f.chg, true), 420, y);
-    g.textAlign = 'left'; g.fillStyle = f.bear ? '#ff2a2a' : '#01fe0a'; g.font = '800 14px "Saira Condensed",sans-serif'; g.fillText((f.bear ? (es ? 'BAJISTA' : 'BEARISH') : (es ? 'ALCISTA' : 'BULLISH')) + '  ' + (f.edadMin ? '> ' : '') + hace(f.edadSec, es), 470, y);
-    g.fillStyle = f.est >= 3 ? '#E8B84B' : '#cdd7e2'; g.font = '700 14px "Saira Condensed",sans-serif'; g.fillText(f.est === 4 ? (f.bear ? 'SELL' : 'BUY') + ' · ' + T[4] : T[f.est], 640, y);
-    g.textAlign = 'right'; g.fillStyle = '#d4dae1'; g.font = '700 14px "IBM Plex Mono",monospace'; g.fillText(pct(f.dRx), 900, y); g.fillText(pct(f.banda), 990, y); g.fillText('1:' + (f.rr || 2), 1060, y); });
+    g.textAlign = 'left'; g.fillStyle = f.bear ? '#ff2a2a' : '#01fe0a'; g.font = '800 14px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText((f.bear ? (es ? 'BAJISTA' : 'BEARISH') : (es ? 'ALCISTA' : 'BULLISH')) + '  ' + (f.edadMin ? '> ' : '') + hace(f.edadSec, es), 470, y);
+    g.fillStyle = f.est >= 3 ? '#E8B84B' : '#cdd7e2'; g.font = '700 14px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText(estTxt(f, es), 640, y);
+    g.textAlign = 'right'; g.fillStyle = '#d4dae1'; g.font = '700 14px "IBM Plex Mono",monospace'; g.fillText(fmt(f.entry), 930, y); g.fillStyle = '#ff5b6e'; g.fillText(fmt(f.stop), 1030, y); g.fillStyle = '#2ee86a'; g.fillText(fmt(f.tgt) + '  1:' + (f.rr || 2), 1130, y); });
   const fy = H - foot; g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(0, fy, W, foot); g.strokeStyle = 'rgba(232,184,75,.35)'; g.beginPath(); g.moveTo(0, fy + 0.5); g.lineTo(W, fy + 0.5); g.stroke();
   g.textAlign = 'left'; g.textBaseline = 'middle'; let dx = 40; if (marca && marca.naturalWidth) { const mh = 40, mw = marca.naturalWidth * (mh / marca.naturalHeight); try { g.drawImage(marca, 40, fy + (foot - mh) / 2, mw, mh); } catch (_) {} dx = 40 + mw + 16; }
-  g.fillStyle = '#dfe5ec'; g.font = '700 17px "Saira Condensed",sans-serif'; g.fillText('decfreedom.com', dx, fy + foot / 2 + 1); g.textAlign = 'right'; g.fillStyle = '#E8B84B'; g.font = '800 17px "Saira Condensed",sans-serif'; g.fillText('Radar · S Trend Bot 2.0', W - 40, fy + foot / 2 + 1);
+  g.fillStyle = '#dfe5ec'; g.font = '700 17px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('decfreedom.com', dx, fy + foot / 2 + 1); g.textAlign = 'right'; g.fillStyle = '#E8B84B'; g.font = '800 17px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('Radar · S Trend Bot 2.0', W - 40, fy + foot / 2 + 1);
   try { const a = document.createElement('a'); a.download = 'DecFreedom-Radar-' + S.tf + '.png'; a.href = cv.toDataURL('image/png'); a.click(); } catch (_) {}
 }
 

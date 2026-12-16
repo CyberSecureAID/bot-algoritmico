@@ -249,7 +249,7 @@ function nivel(g, W, H, S, price, t, etq, hex, kind, opts) {
   const ly = Math.max(3, Math.min(H - ph - 3, yP - ph / 2));
   rr(g, lx, ly, pw, ph, 7); g.fillStyle = 'rgba(13,18,25,.96)'; g.fill();
   rr(g, lx + 1, ly + 1, pw - 2, ph - 2, 6); g.strokeStyle = sel ? '#ffffff' : `rgba(${rgb},.6)`; g.lineWidth = sel ? 1.8 : 1.2; g.stroke();
-  g.fillStyle = `rgba(${rgb},1)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(etq, lx + 10, ly + 12);
+  g.fillStyle = `rgba(${rgb},1)`; g.font = '800 8px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(etq, lx + 10, ly + 12);
   g.fillStyle = '#eef3f8'; g.font = '800 12px "IBM Plex Mono",monospace'; g.fillText(fmt(price), lx + 10, ly + 25);
   const rpw = g.measureText(txt).width + 14, rph = 18, rpx = W - rpw - 3, rpy = Math.max(3, Math.min(H - rph - 3, yP - rph / 2));
   rr(g, rpx, rpy, rpw, rph, 5); g.fillStyle = `rgba(${rgb},1)`; g.fill();
@@ -270,7 +270,7 @@ let _fvg = null, _fvgAt = -1, _fvgLast = null;
    Además se descartan los FVG demasiado ESTRECHOS (poco fiables), según el rango típico de vela. */
 function detectarFVG(v) {
   const n = v.length, out = { bull: [], bear: [] };
-  const desde = Math.max(1, n - 90);   // solo los recientes
+  const desde = Math.max(1, n - 500);  // toda la historia cargada: un FVG antiguo que el precio sigue respetando vale igual que uno nuevo
   let avgR = 0, cR = 0; for (let i = Math.max(0, n - 40); i < n; i++) { const r = v[i].high - v[i].low; if (r > 0) { avgR += r; cR++; } }
   const minAncho = (cR ? avgR / cR : 0) * 0.22;   // ancho mínimo del hueco: filtra los "muy estrechitos"
   for (let i = desde; i < n - 1; i++) {
@@ -287,7 +287,7 @@ function detectarFVG(v) {
       if (!roto) out.bear.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });
     }
   }
-  return { bull: out.bull.slice(-6), bear: out.bear.slice(-6) };   // los más recientes, sin saturar
+  return { bull: out.bull.slice(-10), bear: out.bear.slice(-10) };   // los más recientes sin mitigar, sin saturar
 }
 function banda(g, W, H, S, z, bull) {
   const serie = S.serie, chart = S.chart; let ts; try { ts = chart.timeScale(); } catch (_) { return; }
@@ -307,7 +307,7 @@ function banda(g, W, H, S, z, bull) {
   g.strokeStyle = `rgba(${rgb},${(0.4 + 0.22 * pulso).toFixed(3)})`; g.lineWidth = 1;
   g.beginPath(); g.moveTo(start, y); g.lineTo(fin, y); g.moveTo(start, y + h); g.lineTo(fin, y + h); g.stroke();
   g.shadowBlur = 0;
-  g.fillStyle = `rgba(${rgb},.9)`; g.font = '800 8px "Saira Condensed",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = `rgba(${rgb},.9)`; g.font = '800 8px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText('FVG', start + 4, y + h / 2);
   g.textBaseline = 'alphabetic'; g.restore();
 }

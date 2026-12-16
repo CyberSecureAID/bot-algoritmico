@@ -313,7 +313,7 @@ function leerIndicadores(IND, bear, px) {
 
 /* ───────────── dibujo ───────────── */
 function etiquetaDer(g, x1, y, txt, bg, fg) {   // etiqueta SÓLIDA en el borde derecho con punta a la izquierda; devuelve la x de la punta
-  g.save(); g.font = '700 10.5px "Saira Condensed",sans-serif'; const tw = g.measureText(txt).width, w = tw + 14, h = 18, x = x1 - w - 6, tip = x - 7;
+  g.save(); g.font = '700 10.5px "Plus Jakarta Sans",system-ui,sans-serif'; const tw = g.measureText(txt).width, w = tw + 14, h = 18, x = x1 - w - 6, tip = x - 7;
   g.fillStyle = bg; g.beginPath(); g.moveTo(tip, y); g.lineTo(x, y - h / 2); g.lineTo(x + w, y - h / 2); g.lineTo(x + w, y + h / 2); g.lineTo(x, y + h / 2); g.closePath(); g.fill();
   g.fillStyle = fg; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x + 7, y + 0.5); g.restore();
   return { tip, x, w, h };
@@ -323,7 +323,7 @@ function trazo(g, o) { g.lineWidth = Math.max(1, o.w || 1); g.setLineDash(DASH[o
 function lineaGestion(g, X, Y, i0, x1, price, o, txt, bg, fg, id, hit) {
   const y = Y(price); if (y == null || !isFinite(y)) return;
   const xa = Math.max(0, X(i0) ?? 0);
-  g.save(); g.font = '700 10.5px "Saira Condensed",sans-serif'; const tip = x1 - (g.measureText(txt).width + 14) - 6 - 7; g.restore();
+  g.save(); g.font = '700 10.5px "Plus Jakarta Sans",system-ui,sans-serif'; const tip = x1 - (g.measureText(txt).width + 14) - 6 - 7; g.restore();
   g.save(); g.strokeStyle = o.col; trazo(g, o); g.beginPath(); g.moveTo(xa, y + 0.5); g.lineTo(tip, y + 0.5); g.stroke(); g.restore();   // la línea TERMINA en la punta de la etiqueta
   const e = etiquetaDer(g, x1, y, txt, bg, fg);
   hit.push({ id, pts: [[xa, y], [tip, y]] }); hit.push({ id, rect: [e.tip, y - e.h / 2, e.w + 7, e.h] });
@@ -333,7 +333,7 @@ function spriteSenal(txt, col, arriba, sc, dpr) {   // etiqueta pre-pintada (tex
   const key = txt + '|' + col + '|' + (arriba ? 1 : 0) + '|' + sc.toFixed(2) + '|' + dpr; let c = _spr.get(key); if (c) return c;
   const pad = 12, fs = 10 * sc, w0 = Math.ceil(txt.length * fs * 0.62 + 12 * sc), h0 = Math.ceil(16 * sc), W = w0 + pad * 2, H = h0 + 6 + pad * 2;
   const cv = document.createElement('canvas'); cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr); const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  g.font = '800 ' + fs.toFixed(1) + 'px "Saira Condensed",sans-serif'; const w = Math.ceil(g.measureText(txt).width + 12 * sc), h = h0, bx = (W - w) / 2, by = arriba ? pad : pad + 6, x = W / 2;
+  g.font = '800 ' + fs.toFixed(1) + 'px "Plus Jakarta Sans",system-ui,sans-serif'; const w = Math.ceil(g.measureText(txt).width + 12 * sc), h = h0, bx = (W - w) / 2, by = arriba ? pad : pad + 6, x = W / 2;
   g.shadowColor = rgba(col, .6); g.shadowBlur = 9; g.fillStyle = col; rr(g, bx, by, w, h, 4); g.fill();
   g.beginPath(); if (arriba) { g.moveTo(x - 4, by + h); g.lineTo(x + 4, by + h); g.lineTo(x, by + h + 5); } else { g.moveTo(x - 4, by); g.lineTo(x + 4, by); g.lineTo(x, by - 5); } g.closePath(); g.fill();
   g.shadowBlur = 0; g.fillStyle = '#eeff03'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, by + h / 2 + 0.5);
