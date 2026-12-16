@@ -37,7 +37,7 @@ function css() {
 export function cerrarCesto() {
   if (_menu) { try { _menu.remove(); } catch (_) {} }
   _menu = null;
-  if (_cierra) { document.removeEventListener('pointerdown', _cierra, true); window.removeEventListener('resize', _cierra); window.removeEventListener('scroll', _cierra, true); _cierra = null; }
+  if (_cierra) { document.removeEventListener('pointerdown', _cierra, true); _cierra = null; }
   document.querySelectorAll('.nv-tools[data-pop="cesto"]').forEach((t) => { delete t.dataset.pop; });
 }
 
@@ -72,8 +72,11 @@ function abrir(btn, tools, acciones) {
     try { if (acciones.despues) acciones.despues(); } catch (err) { LOG('error al repintar', err); }
     try { window.dispatchEvent(new CustomEvent('nv-cesto', { detail: { que } })); } catch (_) {}
   });
-  _cierra = (e) => { if (e && e.type === 'pointerdown' && (m.contains(e.target) || btn.contains(e.target))) return; cerrarCesto(); };
-  setTimeout(() => { document.addEventListener('pointerdown', _cierra, true); window.addEventListener('resize', _cierra); window.addEventListener('scroll', _cierra, true); }, 0);
+  // Cierre SOLO al tocar fuera del menú y del botón. NO se cierra con scroll ni resize: la gráfica en vivo emite
+  // eventos de scroll en sus contenedores internos con cada tick de precio, y un listener de scroll en captura
+  // cerraba el menú al instante (parecía que "nunca abría"). Esa era la causa real del cestico "roto".
+  _cierra = (e) => { if (m.contains(e.target) || btn.contains(e.target)) return; cerrarCesto(); };
+  setTimeout(() => { document.addEventListener('pointerdown', _cierra, true); }, 0);
   LOG('menú abierto en', Math.round(x), Math.round(y));
 }
 

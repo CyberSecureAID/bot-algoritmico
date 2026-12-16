@@ -32,7 +32,7 @@ const esIman = () => !!(S.estr && S.estr.id === 'iman');   // EFECTO IMÁN: UNA 
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=20';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=32';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
 

@@ -4,7 +4,7 @@
    para no crear dependencias circulares. Sin cambios de lógica. */
 
 import { N } from './estado.js?v=1';
-import { montarCesto, cerrarCesto } from './cesto.js?v=1';
+import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
 import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=7';
 

@@ -20,7 +20,7 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=24';
+import { gestos } from './interaccion.js?v=25';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=13';
 import { estilos } from './estilos.js?v=5';
 
