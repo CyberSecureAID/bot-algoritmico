@@ -97,7 +97,7 @@ function estilos() {
   .cf-divline{position:absolute;width:2px;z-index:5;pointer-events:none;background:repeating-linear-gradient(180deg,#E8B84B 0 6px,transparent 6px 13px);background-size:2px 13px;animation:cfDash .7s linear infinite;box-shadow:0 0 8px rgba(232,184,75,.75),0 0 18px rgba(232,184,75,.4)}
   @keyframes cfDash{to{background-position:0 13px}}
   /* panel OPACO de las 3 tarjetas: la gráfica no pasa por detrás */
-  .cf-oscwrap{position:absolute;z-index:5;display:flex;flex-direction:column;gap:7px;padding:7px;box-sizing:border-box;background:rgba(5,7,10,.98);overflow:hidden}
+  .cf-oscwrap{position:absolute;z-index:5;display:flex;flex-direction:column;gap:7px;padding:7px;box-sizing:border-box;background:#05070a;overflow:hidden}
   .cf-osc{flex:1 1 0;min-height:0;position:relative;border-radius:13px;overflow:hidden;background:linear-gradient(180deg,#0e141c,#0a0e14);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.4);transition:transform .16s ease,border-color .16s ease}
   .cf-osc:hover{transform:scale(1.02);border-color:rgba(201,168,75,.5);z-index:3}
   .cf-osc canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -252,10 +252,36 @@ export async function abrirConfluence(opts) {
 function montarTarjetas() {
   const ow = $('cf-oscwrap'); if (!ow) return;
   ow.innerHTML = S.slots.map((_, i) => `<div class="cf-osc" id="cf-osc-${i}"><canvas id="cf-osc-cv-${i}"></canvas><div class="cf-osc-h"><span class="cf-osc-nm" id="cf-osc-nm-${i}"></span><span class="cf-osc-val" id="cf-osc-val-${i}"></span><span class="cf-osc-sp"></span><button class="cf-osc-b" id="cf-osc-cfg-${i}" title="Configure">${IC.gear}</button><button class="cf-osc-b" id="cf-osc-swap-${i}" title="Swap indicator">${IC.swap}</button></div></div>`).join('');
-  S.slots.forEach((sl, i) => { sl.canvas = $('cf-osc-cv-' + i); const g = $('cf-osc-cfg-' + i), sw = $('cf-osc-swap-' + i);
-    if (g) g.onclick = (e) => { e.stopPropagation(); const s2 = S.slots[i], r = $('cf-osc-' + i).getBoundingClientRect(); abrirBarraInd({ cfg: s2.cfg, params: s2.def.params || [], opc: s2.def.op || [], tipo: s2.def.tipo, nombre: s2.def.nom, nombreDe: () => s2.def.nom, cx: r.left + r.width / 2, cy: r.top + 8, onCambio: () => { recalcular(); renderAnalista(); } }); };
+  S.slots.forEach((sl, i) => { sl.canvas = $('cf-osc-cv-' + i); const g = $('cf-osc-cfg-' + i), sw = $('cf-osc-swap-' + i), cv = sl.canvas;
+    if (g) g.onclick = (e) => { e.stopPropagation(); abrirConfig(i); };
     if (sw) sw.onclick = (e) => { e.stopPropagation(); pickerSlot(i); };
+    if (cv) {
+      // Barra de valores de cada tarjeta (franja derecha): cursor ns-resize y arrastre para
+      // estirar/contraer el rango del indicador; ruedita para acercar/alejar; doble clic restablece.
+      cv.style.cursor = 'crosshair';
+      cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); cv.style.cursor = ((e.clientX - r.left) > r.width - 40) ? 'ns-resize' : 'crosshair'; });
+      cv.addEventListener('mousedown', (e) => { const r = cv.getBoundingClientRect(); if ((e.clientX - r.left) < r.width - 40) return; e.preventDefault(); e.stopPropagation(); _dragOsc = { sl, y0: e.clientY, lo: sl._lo, hi: sl._hi }; });
+      cv.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); sl.view = null; });
+      cv.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); const lo = sl._lo != null ? sl._lo : 0, hi = sl._hi != null ? sl._hi : 1, cc = (lo + hi) / 2, f = e.deltaY > 0 ? 1.12 : 1 / 1.12, half = Math.max(1e-9, (hi - lo) / 2 * f); sl.view = { lo: cc - half, hi: cc + half }; }, { passive: false });
+    }
   });
+  if (!S._oscDragWired) { S._oscDragWired = true;
+    window.addEventListener('mousemove', (e) => { if (!_dragOsc) return; const dy = e.clientY - _dragOsc.y0, f = Math.exp(dy * 0.006), cc = (_dragOsc.lo + _dragOsc.hi) / 2, half = Math.max(1e-9, (_dragOsc.hi - _dragOsc.lo) / 2 * f); _dragOsc.sl.view = { lo: cc - half, hi: cc + half }; });
+    window.addEventListener('mouseup', () => { _dragOsc = null; });
+  }
+}
+function abrirConfig(i) {
+  const s2 = S.slots[i], el = $('cf-osc-' + i); if (!s2 || !el) return; const r = el.getBoundingClientRect(), es = S.lang === 'es';
+  const params = (s2.def.params || []).slice(), ref = s2.def.ref || [];
+  // OB/OS editables (RSI 30/70, Estocástico 20/80, etc.): se añaden como parámetros numéricos sintéticos.
+  if (s2.def.rango && ref.length >= 2) {
+    const rlo = s2.def.rango[0], rhi = s2.def.rango[1];
+    if (s2.cfg._os == null) s2.cfg._os = Math.min(ref[0], ref[1]);
+    if (s2.cfg._ob == null) s2.cfg._ob = Math.max(ref[0], ref[1]);
+    params.push({ k: '_os', lbl: es ? 'Sobreventa' : 'Oversold', min: rlo, max: rhi, step: 1 });
+    params.push({ k: '_ob', lbl: es ? 'Sobrecompra' : 'Overbought', min: rlo, max: rhi, step: 1 });
+  }
+  abrirBarraInd({ cfg: s2.cfg, params, opc: s2.def.op || [], tipo: s2.def.tipo, nombre: s2.def.nom, nombreDe: () => s2.def.nom, cx: r.left + r.width / 2, cy: r.top + 8, onCambio: () => { recalcular(); renderAnalista(); } });
 }
 function cerrar() {
   S._loadGen++; try { if (S._stream) S._stream.cerrar(); } catch (_) {} S._stream = null; S._streamKey = '';
@@ -278,7 +304,7 @@ function pintarPar() {
   const lg = $('cf-parlogo'); if (lg) { const url = S.activo.cg && S.logos[S.activo.cg]; if (url) { lg.style.backgroundImage = `url(${url})`; lg.textContent = ''; } else { lg.style.backgroundImage = ''; lg.textContent = (S.activo.id || '?')[0]; } }
 }
 function pintarTf() { const a = $('cf-tfn'); if (a) a.textContent = (TFS.find((t) => t.id === S.tf) || TFS[1]).n; }
-let _menu = null;
+let _menu = null, _dragOsc = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
 function menuTf(ancla) {
   cerrarMenu(); const m = document.createElement('div'); m.className = 'cf-menu-wrap'; _menu = m;
@@ -405,7 +431,8 @@ function onKline(k) {
 function geoBar() {
   const chart = S.chart, serie = S.serie, body = $('cf-cvwrap'); if (!chart || !serie || !body || !S.velas.length) return null;
   let ts; try { ts = chart.timeScale(); } catch (_) { return null; }
-  const W = body.clientWidth, H = body.clientHeight; let x1; try { x1 = ts.width(); } catch (_) { x1 = W; } if (!(x1 > 0)) x1 = W;
+  const W = body.clientWidth, H = body.clientHeight; let x1f; try { x1f = ts.width(); } catch (_) { x1f = W; } if (!(x1f > 0)) x1f = W;
+  const x1 = (S._divX && S._divX > 40 && S._divX < x1f) ? S._divX : x1f;   // borde = línea divisoria: posiciones/copiar quedan DELANTE de las tarjetas, sin tocar el eje
   let y1 = H; try { const pn = chart.panes(); y1 = (pn && pn[0]) ? pn[0].getHeight() : H; } catch (_) { y1 = H; } if (!(y1 > 0)) y1 = H;
   let vr; try { vr = ts.getVisibleLogicalRange(); } catch (_) { vr = null; } if (!vr) return null;
   const nV = S.velas.length, iA = Math.max(0, Math.min(nV - 1, Math.ceil(vr.from))), iB = Math.max(0, Math.min(nV - 1, iA + 1));
@@ -424,6 +451,7 @@ function layoutTarjetas() {
   let plotW = wrap.clientWidth; try { plotW = S.chart.timeScale().width() || plotW; } catch (_) {}
   let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
   const H = wrap.clientHeight, cardsW = Math.max(230, Math.min(380, plotW * 0.4)), left = Math.max(90, plotW - cardsW), h = Math.max(60, H - tsH);
+  S._divX = left;   // la barra de dibujo/posiciones usa este borde: todo queda a la izquierda de las tarjetas
   if (ow) { ow.style.left = left + 'px'; ow.style.width = (plotW - left) + 'px'; ow.style.top = '0px'; ow.style.height = h + 'px'; }
   if (dl) { dl.style.left = (left - 1) + 'px'; dl.style.top = '0px'; dl.style.height = h + 'px'; }
 }
@@ -466,7 +494,8 @@ function cursorTracking() {
 }
 
 /* ════════════ osciladores (3 tarjetas, desde la librería, con iluminación cometa) ════════════ */
-function recalcular() { try { S.conf = leerConfluencia(S.slots.map((s) => ({ def: s.def, cfg: s.cfg })), S.velas, S.lang); } catch (_) { S.conf = null; } }
+function efDef(s) { const d = s.def; if (d.rango && s.cfg && s.cfg._ob != null && s.cfg._os != null) return Object.assign({}, d, { ref: [s.cfg._os, s.cfg._ob] }); return d; }
+function recalcular() { try { S.conf = leerConfluencia(S.slots.map((s) => ({ def: efDef(s), cfg: s.cfg })), S.velas, S.lang); } catch (_) { S.conf = null; } }
 function refLine(g, x0, x1, y, col, label) { g.save(); g.strokeStyle = col; g.globalAlpha = .5; g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.restore(); if (label != null) { g.save(); g.fillStyle = col; g.globalAlpha = .92; g.font = "700 9px 'IBM Plex Mono',monospace"; g.textAlign = 'left'; g.fillText(String(label), x0 + 3, y - 2.5); g.restore(); } }
 function lineaLuz(g, pts, col, gr, now, seed) {
   if (pts.length < 2) return;
@@ -487,26 +516,55 @@ function pintarOsciladores() {
     const d = Math.min(2, window.devicePixelRatio || 1);
     if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-    const def = sl.def; let r = calcular(def, S.velas, sl.cfg);
-    if (def.tipo === 'ovl') { const L = r.lineas || []; r = { serie: (L[0] && L[0].data) || null, serie2: (L[1] && L[1].data) || null, serie3: (L[2] && L[2].data) || null }; }
+    const def = sl.def;
     const padT = 24, padB = 12, padL = 8, padR = 38, plotW = W - padL - padR, plotH = H - padT - padB;
     const xAt = (i) => padL + plotW * (i - vr.from) / (vr.to - vr.from);
-    let lo, hi; const ref = def.ref || [];
+    const fmtN = (val) => (Math.abs(val) >= 1000 ? val.toFixed(0) : Math.abs(val) >= 1 ? val.toFixed(2) : val.toFixed(5));
+    const r = calcular(def, S.velas, sl.cfg);
+
+    // ── OVERLAY (Bollinger, VWAP, medias…): mini gráfica REAL de velas de la temporalidad + sus líneas encima ──
+    if (def.tipo === 'ovl') {
+      const L = r.lineas || [];
+      let plo = Infinity, phi = -Infinity;
+      for (let i = from; i <= to; i++) { const c = S.velas[i]; if (c) { if (c.low < plo) plo = c.low; if (c.high > phi) phi = c.high; } }
+      L.forEach((ln) => { const a = ln && ln.data; if (a) for (let i = from; i <= to; i++) { const x = a[i]; if (x != null && isFinite(x)) { if (x < plo) plo = x; if (x > phi) phi = x; } } });
+      if (!(phi > plo)) { plo = 0; phi = 1; }
+      const pd = (phi - plo) * 0.06 || 1; let Lo = plo - pd, Hi = phi + pd;
+      if (sl.view) { Lo = sl.view.lo; Hi = sl.view.hi; }
+      sl._lo = Lo; sl._hi = Hi;
+      const Yp = (val) => padT + plotH - plotH * ((val - Lo) / Math.max(1e-12, Hi - Lo));
+      const bw = Math.max(1.2, plotW / (to - from + 1) * 0.6);
+      for (let i = from; i <= to; i++) { const c = S.velas[i]; if (!c) continue; const x = xAt(i), up = c.close >= c.open, col = up ? C.bull : C.bear; g.globalAlpha = .9; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Yp(c.high)); g.lineTo(x, Yp(c.low)); g.stroke(); g.fillStyle = col; const yo = Yp(c.open), yc = Yp(c.close); g.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo))); }
+      g.globalAlpha = 1;
+      const colsO = [sl.cfg.col || def.estilo.col || C.l1, C.l2, C.l3];
+      for (let li = L.length - 1; li >= 0; li--) { const a = L[li] && L[li].data; if (!a) continue; const pts = []; for (let i = from; i <= to; i++) { const vv = a[i]; if (vv == null) continue; pts.push([xAt(i), Yp(vv)]); } if (pts.length > 1) lineaLuz(g, pts, (L[li] && L[li].col) || colsO[li] || C.l1, (sl.cfg.gr || 2), now, idx * 3 + li); }
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.font = "9px 'IBM Plex Mono',monospace"; g.textAlign = 'left';
+      [Hi, (Hi + Lo) / 2, Lo].forEach((val) => { let y = Yp(val); y = Math.max(padT + 8, Math.min(H - padB, y)); g.fillText(fmtN(val), padL + plotW + 4, y + 3); });
+      const nmO = $('cf-osc-nm-' + idx); if (nmO) { nmO.textContent = nombreInd(def, sl.cfg); nmO.style.color = colsO[0]; }
+      const vElO = $('cf-osc-val-' + idx); if (vElO) { const c = S.velas[to] || S.velas[S.velas.length - 1]; vElO.textContent = c ? fmtN(c.close) : ''; }
+      return;
+    }
+
+    // ── OSCILADOR (RSI, MACD, Estocástico…) ──
+    let lo, hi; let ref = def.ref || [];
+    if (def.rango && sl.cfg._ob != null && sl.cfg._os != null) ref = [sl.cfg._os, sl.cfg._ob];   // OB/OS editables
     if (def.rango) { lo = def.rango[0]; hi = def.rango[1]; }
     else { lo = Infinity; hi = -Infinity; const scan = (a) => { if (!a) return; for (let i = from; i <= to; i++) { const x = a[i]; if (x != null && isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x; } } }; scan(r.serie); scan(r.serie2); scan(r.serie3); scan(r.hist); if (!(hi > lo)) { lo = 0; hi = 1; } const pd = (hi - lo) * 0.14 || 1; lo -= pd; hi += pd; }
+    if (sl.view) { lo = sl.view.lo; hi = sl.view.hi; }
+    sl._lo = lo; sl._hi = hi;
     const Yo = (val) => padT + plotH - plotH * ((val - lo) / Math.max(1e-12, hi - lo));
     if (def.rango && ref.length >= 2) { const o1 = Math.max(ref[0], ref[1]), o2 = Math.min(ref[0], ref[1]); refLine(g, padL, padL + plotW, Yo(o1), C.ob, o1); refLine(g, padL, padL + plotW, Yo(o2), C.os, o2); refLine(g, padL, padL + plotW, Yo((o1 + o2) / 2), C.ref, null); }
     else (ref.length ? ref : [0]).forEach((rv) => { if (rv >= lo && rv <= hi) refLine(g, padL, padL + plotW, Yo(rv), C.ref, null); });
     if (r.hist) { const y0 = Yo(0), bw = Math.max(1.4, plotW / (to - from + 1) * 0.6); for (let i = from; i <= to; i++) { const hv = r.hist[i]; if (hv == null) continue; const x = xAt(i), y = Yo(hv), col = hv >= 0 ? C.bull : C.bear; g.save(); g.fillStyle = col; g.globalAlpha = .5; g.shadowColor = col; g.shadowBlur = 5; g.fillRect(x - bw / 2, Math.min(y, y0), bw, Math.abs(y - y0) || 1); g.restore(); } }
     g.fillStyle = 'rgba(255,255,255,.5)'; g.font = "9px 'IBM Plex Mono',monospace"; g.textAlign = 'left';
-    [hi, (hi + lo) / 2, lo].forEach((val) => { let y = Yo(val); y = Math.max(padT + 8, Math.min(H - padB, y)); g.fillText(String(+(Math.abs(val) >= 1000 ? val.toFixed(0) : Math.abs(val) >= 1 ? val.toFixed(1) : val.toFixed(3))), padL + plotW + 4, y + 3); });
+    [hi, (hi + lo) / 2, lo].forEach((val) => { let y = Yo(val); y = Math.max(padT + 8, Math.min(H - padB, y)); g.fillText(fmtN(val), padL + plotW + 4, y + 3); });
     const serie = (arr) => { if (!arr) return null; const pts = []; for (let i = from; i <= to; i++) { const v = arr[i]; if (v == null) continue; pts.push([xAt(i), Yo(v)]); } return pts.length > 1 ? pts : null; };
     const cols = [sl.cfg.col || def.estilo.col || C.l1, r.col2 || C.l2, r.col3 || C.l3];
     const p3 = serie(r.serie3); if (p3) lineaLuz(g, p3, cols[2], (sl.cfg.gr || 2) - 0.4, now, idx * 3 + 2);
     const p2 = serie(r.serie2); if (p2) lineaLuz(g, p2, cols[1], (sl.cfg.gr || 2) - 0.2, now, idx * 3 + 1);
     const p1 = serie(r.serie); if (p1) lineaLuz(g, p1, cols[0], (sl.cfg.gr || 2) + 0.4, now, idx * 3);
     const nm = $('cf-osc-nm-' + idx); if (nm) { nm.textContent = nombreInd(def, sl.cfg); nm.style.color = cols[0]; }
-    const vEl = $('cf-osc-val-' + idx); if (vEl) { const src = r.serie || r.hist; let lv = null; if (src) for (let i = src.length - 1; i >= 0; i--) { if (src[i] != null) { lv = src[i]; break; } } vEl.textContent = lv != null ? (Math.abs(lv) >= 1000 ? lv.toFixed(0) : Math.abs(lv) >= 1 ? lv.toFixed(2) : lv.toFixed(4)) : ''; }
+    const vEl = $('cf-osc-val-' + idx); if (vEl) { const src = r.serie || r.hist; let lv = null; if (src) for (let i = src.length - 1; i >= 0; i--) { if (src[i] != null) { lv = src[i]; break; } } vEl.textContent = lv != null ? fmtN(lv) : ''; }
   });
 }
 
@@ -515,9 +573,21 @@ function textoConf() {
   const es = S.lang === 'es', c = S.conf; if (!c) return { ver: 'neutral', body: es ? 'Cargando lecturas…' : 'Loading readings…' };
   const partes = c.lecturas.map((l) => l.texto);
   const tendTxt = c.tend > 0 ? (es ? 'La tendencia manda al alza' : 'The trend is up') : c.tend < 0 ? (es ? 'La tendencia manda a la baja' : 'The trend is down') : (es ? 'La tendencia está plana' : 'The trend is flat');
+  // Capa de COMBINACIÓN por zonas: lo que un operador ve aunque la dirección aún no haya girado.
+  // Doble sobreventa/sobrecompra, u oscilador en zona apoyado en un overlay (ej. precio en la media de
+  // Bollinger con estocástico y CCI en sobreventa) = patrón concreto, no "zona muerta".
+  const enOS = c.lecturas.filter((l) => l.zona === 'os'), enOB = c.lecturas.filter((l) => l.zona === 'ob');
+  const ovls = c.lecturas.filter((l) => l.def && l.def.tipo === 'ovl');
+  const nmL = (arr) => arr.map((l) => l.nom).join(' + ');
+  let setup = '';
+  if (enOS.length >= 2) setup = es ? `Doble sobreventa (${nmL(enOS)}): vendedores agotados, reversión a la media. Compra en el primer giro verde, stop bajo el mínimo reciente${c.tend < 0 ? '; a contratendencia, parcial y rápido' : ', a favor de la tendencia'}.` : `Double oversold (${nmL(enOS)}): sellers exhausted, mean-reversion setup. Buy on the first green turn, stop below the recent low${c.tend < 0 ? '; countertrend, keep it partial and quick' : ', with the trend'}.`;
+  else if (enOB.length >= 2) setup = es ? `Doble sobrecompra (${nmL(enOB)}): compradores agotados. Vende en el primer giro rojo, stop sobre el máximo reciente${c.tend > 0 ? '; a contratendencia, parcial y rápido' : ', a favor de la tendencia'}.` : `Double overbought (${nmL(enOB)}): buyers exhausted. Sell on the first red turn, stop above the recent high${c.tend > 0 ? '; countertrend, keep it partial and quick' : ', with the trend'}.`;
+  else if (enOS.length === 1 && ovls.length) setup = es ? `${enOS[0].nom} en sobreventa con el precio apoyado en ${ovls[0].nom}: rebote probable hacia la media; entra en el giro, objetivo la media o la banda alta.` : `${enOS[0].nom} oversold with price leaning on ${ovls[0].nom}: a bounce toward the mean is likely; enter on the turn, target the mean or upper band.`;
+  else if (enOB.length === 1 && ovls.length) setup = es ? `${enOB[0].nom} en sobrecompra con el precio pegado a ${ovls[0].nom}: corrección probable hacia la media; entra en el giro, objetivo la media o la banda baja.` : `${enOB[0].nom} overbought with price stretched from ${ovls[0].nom}: a pullback toward the mean is likely; enter on the turn, target the mean or lower band.`;
   let head, tail;
-  if (c.veredicto === 'bull') { head = es ? `Confluencia ALCISTA: ${c.bull} de ${c.total} sistemas apuntan arriba.` : `BULLISH confluence: ${c.bull} of ${c.total} systems point up.`; tail = c.tend >= 0 ? (es ? 'A favor de la tendencia: es momento de comprar, entrada clara en largo.' : 'With the trend: it is time to buy, a clean long.') : (es ? 'Pero a CONTRATENDENCIA: solo un rebote. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a bounce. Wait for them to turn and aim for the next level, tight stop.'); }
-  else if (c.veredicto === 'bear') { head = es ? `Confluencia BAJISTA: ${c.bear} de ${c.total} sistemas apuntan abajo.` : `BEARISH confluence: ${c.bear} of ${c.total} systems point down.`; tail = c.tend <= 0 ? (es ? 'A favor de la tendencia: es momento de vender, entrada clara en corto.' : 'With the trend: it is time to sell, a clean short.') : (es ? 'Pero a CONTRATENDENCIA: solo una corrección. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a pullback. Wait for them to turn and aim for the next level, tight stop.'); }
+  if (c.veredicto === 'bull') { head = es ? `Confluencia ALCISTA: ${c.bull} de ${c.total} sistemas apuntan arriba.` : `BULLISH confluence: ${c.bull} of ${c.total} systems point up.`; tail = (c.tend >= 0 ? (es ? 'A favor de la tendencia: es momento de comprar, entrada clara en largo.' : 'With the trend: it is time to buy, a clean long.') : (es ? 'Pero a CONTRATENDENCIA: solo un rebote. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a bounce. Wait for them to turn and aim for the next level, tight stop.')) + (setup ? ' ' + setup : ''); }
+  else if (c.veredicto === 'bear') { head = es ? `Confluencia BAJISTA: ${c.bear} de ${c.total} sistemas apuntan abajo.` : `BEARISH confluence: ${c.bear} of ${c.total} systems point down.`; tail = (c.tend <= 0 ? (es ? 'A favor de la tendencia: es momento de vender, entrada clara en corto.' : 'With the trend: it is time to sell, a clean short.') : (es ? 'Pero a CONTRATENDENCIA: solo una corrección. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a pullback. Wait for them to turn and aim for the next level, tight stop.')) + (setup ? ' ' + setup : ''); }
+  else if (setup) { head = es ? 'Aún sin confluencia de dirección, pero hay un patrón claro.' : 'No directional confluence yet, but there is a clear pattern.'; tail = setup; }
   else { head = es ? 'Sin confluencia clara: los sistemas no se ponen de acuerdo.' : 'No clear confluence: the systems do not agree.'; tail = es ? 'Zona muerta: espera a que al menos dos se alineen.' : 'Dead zone: wait for at least two to line up.'; }
   return { ver: c.veredicto, body: head + '\n\n' + (es ? 'Ahora mismo, ' : 'Right now, ') + partes.join(es ? '; ' : '; ') + '. ' + tendTxt + '. ' + tail };
 }
@@ -554,7 +624,15 @@ function senalarEntrada() {
   const stop = largo ? (sl - buf) : (sh + buf), riesgo = Math.abs(px - stop) || px * 0.004, tp = largo ? (px + riesgo * RR) : (px - riesgo * RR);
   NIV.dibujos = (NIV.dibujos || []).filter((d) => !(d && (d.tipo === 'poslarga' || d.tipo === 'poscorta')));
   let paso = 900; try { paso = (v[n].time - v[n - 1].time) || 900; } catch (_) {}
-  NIV.dibujos.push({ tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: v[n].time, p: px }, { t: v[n].time + paso * 18, p: tp }], pTarget: tp, pStop: stop, grosor: 2, intensidad: 1 });
+  // Proyecta la posición DELANTE del precio, dentro del área visible (a la izquierda de las tarjetas).
+  // oculto:true → en vez de la tarjeta grande que tapaba todo, un botón L/S pequeño; los niveles siguen
+  // con su botón de copiar precio (que, con geoBar recortado a la divisoria, queda delante de las tarjetas
+  // y NO sobre la barra de precios). Luego desplaza la vista para que la proyección quede a la vista.
+  let bs = 8, plotW = 600; try { const ts = S.chart.timeScale(); bs = (ts.options().barSpacing) || 8; plotW = ts.width() || plotW; } catch (_) {}
+  const divX = (S._divX && S._divX > 40 && S._divX < plotW) ? S._divX : plotW;
+  const fwd = Math.max(6, Math.round((divX * 0.4) / bs));
+  NIV.dibujos.push({ tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: v[n].time, p: px }, { t: v[n].time + paso * fwd, p: tp }], pTarget: tp, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true });
+  try { S.chart.timeScale().scrollToPosition(Math.round((plotW - divX) / bs) + fwd + 2, true); } catch (_) {}
   escribir((es ? (largo ? 'Entrada en LARGO marcada.' : 'Entrada en CORTO marcada.') : (largo ? 'LONG entry marked.' : 'SHORT entry marked.')) + '\n\n' +
     (es ? `Entrada ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (por fuera del swing), objetivo ${fmtPrecio(tp)}. Riesgo:beneficio 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Ojo: sin confluencia clara, es a discreción.' : (largo === (c.tend >= 0) ? 'A favor de la tendencia.' : 'A contratendencia: solo rebote, cuida el stop.'))
        : `Entry ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (beyond the swing), target ${fmtPrecio(tp)}. Risk:reward 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Note: no clear confluence, discretionary.' : (largo === (c.tend >= 0) ? 'With the trend.' : 'Countertrend: a bounce only, mind the stop.'))));
