@@ -219,7 +219,7 @@ const PREFETCH = {
   catalyst: new URL('../catalyst/catalyst.js?v=148', import.meta.url).href,
   sweep:    new URL('../sweep/sweep.js?v=37', import.meta.url).href,
   strendbot: new URL('../strendbot/strendbot.js?v=22', import.meta.url).href,
-  radar: new URL('../radar/radar.js?v=2', import.meta.url).href
+  radar: new URL('../radar/radar.js?v=3', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -254,7 +254,7 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=148', import.meta.url).href)).abrirCatalyst();
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=37', import.meta.url).href)).abrirSweep();
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=22', import.meta.url).href)).abrirSTrendBot();
-    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=2', import.meta.url).href)).abrirRadar();
+    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=3', import.meta.url).href)).abrirRadar();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}

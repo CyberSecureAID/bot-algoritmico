@@ -11,7 +11,7 @@
  * Binance Spot por el espejo (el feed-shim reescribe el host), con cola de peticiones para respetar el peso de la API.
  */
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
-import { pintarLogoPar } from '../../assets/js/niveles/selector-pares.js?v=2';
+import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=22';
 
 const $ = (id) => document.getElementById(id);
@@ -40,7 +40,7 @@ const FILTROS = [['all', 'All', 'Todas'], ['fresh', 'New BUY / SELL', 'BUY / SEL
 const S = {
   tf: '45m', uni: 50, filtro: 'all', q: '', orden: { k: 'score', dir: -1 }, lang: 'en',
   filas: new Map(), universo: [], ticker: new Map(), escaneando: false, progreso: 0, total: 0, ultimo: 0, proximo: 0,
-  alertOn: 0, _audioCtx: null, _timer: null, _clk: null, _gen: 0, _err: '', _prevFresh: new Set(), velasCache: new Map()
+  alertOn: 0, ops: new Set(), _audioCtx: null, _timer: null, _clk: null, _gen: 0, _err: '', _prevFresh: new Set(), velasCache: new Map()
 };
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -103,6 +103,7 @@ function estilos() {
   .rd-coin i.psel-logo{width:24px;height:24px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:inline-block;flex:0 0 auto;font-size:12px;line-height:24px;text-align:center}
   .rd-coin i.psel-logo svg{width:100%;height:100%;border-radius:50%;display:block}
   .rd-coin b{font:700 13.5px 'Chakra Petch',system-ui,sans-serif;color:#eef4fb;letter-spacing:.02em}
+  .rd-spot{display:inline-block;margin-left:6px;vertical-align:1px;padding:1px 5px;border-radius:5px;font:700 9px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#E8B84B;border:1px solid rgba(232,184,75,.45);background:rgba(232,184,75,.1)}
   .rd-coin small{font:600 11px 'Plus Jakarta Sans',system-ui,sans-serif;color:#7d8794;display:block;margin-top:-2px}
   .rd-up{color:#2ee86a}.rd-dn{color:#ff5b6e}
   .rd-mk{display:block;font:500 10px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;margin-top:-1px}
@@ -140,11 +141,14 @@ function estilos() {
   .rd-an-text{padding:4px 14px 14px;font:500 13px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .rd-an-text::-webkit-scrollbar{width:8px}.rd-an-text::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
   .rd-an-text p{margin:0 0 10px}
+  .rd-an-h{font:700 11px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#E8B84B;margin:6px 0 4px !important}
+  .rd-an-ctx{color:#9fb0c2;font-size:12.5px;border-top:1px solid #12171f;padding-top:8px}
+  .rd-an-text li i{font-style:normal;font-weight:800}
   .rd-an-text ul{margin:0 0 10px;padding:0;list-style:none}
-  .rd-an-text li{padding:6px 0;border-top:1px solid #12171f;display:flex;align-items:center;gap:8px;cursor:pointer}
+  .rd-an-text li{padding:6px 0;border-top:1px solid #12171f;display:flex;align-items:flex-start;gap:8px;cursor:pointer}
   .rd-an-text li:hover b{color:#E8B84B}
   .rd-an-text li b{font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb;min-width:46px}
-  .rd-an-text li span{font:600 11px 'IBM Plex Mono',monospace;color:#9fb0c2;flex:1}
+  .rd-an-text li span{font:600 10.5px 'IBM Plex Mono',monospace;color:#9fb0c2;flex:1;line-height:1.5}
   .rd-an-dis{padding:8px 14px 14px;font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;border-top:1px solid #1b222c}
   .rd-menu-wrap{position:fixed;z-index:4200;background:#0d1117;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
   .rd-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:200px}
@@ -232,6 +236,7 @@ export async function abrirRadar() {
   { const bl = $('rd-bell'); bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; }
   { const lb = $('rd-lang'); lb.onclick = (e) => { e.stopPropagation(); S.lang = S.lang === 'en' ? 'es' : 'en'; renderTodo(); }; }
   pintarFiltros(); pintarTfs(); renderKpis(); renderAnalista();
+  try { operables().then((o) => { S.ops = o || new Set(); renderTabla(); }).catch(() => {}); } catch (_) {}
   tick1s(); if (!S._clk) S._clk = setInterval(tick1s, 1000);
   escanear();
   if (!discOK()) mostrarDisc();
@@ -350,7 +355,7 @@ function renderTabla() {
   const H = [['id', es ? 'Moneda' : 'Coin', ''], ['px', es ? 'Precio' : 'Price', 'r'], ['chg', '24h', 'r'], ['bias', es ? 'Sesgo · desde' : 'Bias · since', ''], ['score', es ? 'Estado' : 'Status', ''], ['entry', es ? 'Entrada' : 'Entry', 'r'], ['stop', 'Stop', 'r'], ['tgt', es ? 'Objetivo' : 'Target', 'r'], ['rr', 'R:R', 'r'], ['spark', '', '']];
   const th = H.map(([k, t, cls]) => `<th class="${cls} ${S.orden.k === k ? 'on' : ''}" data-k="${k}">${t}${S.orden.k === k ? (S.orden.dir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('');
   const rows = arr.map((f) => { const stTxt = estTxt(f, es) + (f.rechazoReciente && f.est !== 5 && f.est !== 4 ? (es ? ' · rechazo de la amarilla' : ' · yellow rejected') : '');
-    return `<tr data-s="${f.s}" data-id="${f.id}"><td><div class="rd-coin"><i class="psel-logo" data-cg="${esc(f.cg)}" data-ico=""></i><div><b>${esc(f.id)}/USDT</b><small>${esc(f.nom)}</small></div></div></td><td class="r">${fmt(f.px)}</td><td class="r ${f.chg >= 0 ? 'rd-up' : 'rd-dn'}">${pct(f.chg, true)}</td><td><span class="rd-bias ${f.bear ? 'bear' : 'bull'}">${f.bear ? (es ? 'BAJISTA' : 'BEARISH') : (es ? 'ALCISTA' : 'BULLISH')}<small>${(f.edadMin ? '> ' : '') + hace(f.edadSec, es)}</small></span></td><td><span class="rd-st e${f.est} ${f.bear ? 'bear' : 'bull'}">${stTxt}</span></td><td class="r">${fmt(f.entry)}<small class="rd-mk">${f.est >= 2 ? (es ? 'mercado' : 'market') : (es ? 'límite' : 'limit')}</small></td><td class="r rd-dn">${fmt(f.stop)}</td><td class="r rd-up">${fmt(f.tgt)}</td><td class="r">1:${f.rr || 2}<small class="rd-mk">${es ? 'stop ' : 'stop '}${pct(f.banda)}</small></td><td><canvas class="rd-spark" width="192" height="56" data-s="${f.s}"></canvas></td></tr>`; }).join('');
+    return `<tr data-s="${f.s}" data-id="${f.id}"><td><div class="rd-coin"><i class="psel-logo" data-cg="${esc(f.cg)}" data-ico=""></i><div><b>${esc(f.id)}/USDT${S.ops.has(f.id) ? '<em class="rd-spot" title="Spot on chain available">SPOT</em>' : ''}</b><small>${esc(f.nom)}</small></div></div></td><td class="r">${fmt(f.px)}</td><td class="r ${f.chg >= 0 ? 'rd-up' : 'rd-dn'}">${pct(f.chg, true)}</td><td><span class="rd-bias ${f.bear ? 'bear' : 'bull'}">${f.bear ? (es ? 'BAJISTA' : 'BEARISH') : (es ? 'ALCISTA' : 'BULLISH')}<small>${(f.edadMin ? '> ' : '') + hace(f.edadSec, es)}</small></span></td><td><span class="rd-st e${f.est} ${f.bear ? 'bear' : 'bull'}">${stTxt}</span></td><td class="r">${fmt(f.entry)}<small class="rd-mk">${f.est >= 2 ? (es ? 'mercado' : 'market') : (es ? 'límite' : 'limit')}</small></td><td class="r rd-dn">${fmt(f.stop)}</td><td class="r rd-up">${fmt(f.tgt)}</td><td class="r">1:${f.rr || 2}<small class="rd-mk">${es ? 'stop ' : 'stop '}${pct(f.banda)}</small></td><td><canvas class="rd-spark" width="192" height="56" data-s="${f.s}"></canvas></td></tr>`; }).join('');
   w.innerHTML = `<table class="rd-t"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table>`;
   w.querySelectorAll('th[data-k]').forEach((h) => h.onclick = () => { const k = h.dataset.k; if (k === 'spark') return; if (S.orden.k === k) S.orden.dir = -S.orden.dir; else S.orden = { k, dir: (k === 'id') ? 1 : -1 }; renderTabla(); });
   w.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => abrirEnBot(tr.dataset.id));
@@ -364,51 +369,59 @@ function sparkline(cv, f) {
   const up = c[c.length - 1] >= c[0]; g.strokeStyle = up ? '#2ee86a' : '#ff5b6e'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath(); c.forEach((p, i) => i ? g.lineTo(X(i), Y(p)) : g.moveTo(X(i), Y(p))); g.stroke();
   g.fillStyle = up ? '#2ee86a' : '#ff5b6e'; g.beginPath(); g.arc(X(c.length - 1), Y(c[c.length - 1]), 3.2, 0, 7); g.fill();
 }
+/* Abre la moneda en S Trend Bot 2.0. El overlay del radar NO se elimina: se oculta y se vuelve a mostrar cuando el usuario cierra el bot
+ * (Back del bot = vuelve al radar). Causa raíz del fallo anterior: analisis.js vigila los elementos que la herramienta añadió al body y,
+ * en cuanto el overlay del radar desaparecía, barría también el overlay recién creado del bot y reabría el selector de Análisis. */
 async function abrirEnBot(id) {
-  if (S._abriendo) return; S._abriendo = true;
-  try { const m = await import(new URL('../strendbot/strendbot.js?v=22', import.meta.url).href); const ov = $('rd-overlay'); if (ov) ov.style.display = 'none'; try { await m.abrirSTrendBot({ par: id, tf: S.tf }); cerrar(); } catch (e) { if (ov) ov.style.display = ''; throw e; } }
-  catch (e) { try { console.warn('[radar] abrir en S Trend Bot', e); } catch (_) {} toast({ accent: 'info', title: S.lang === 'es' ? 'No pude abrir ' + id : 'Could not open ' + id, body: S.lang === 'es' ? 'Vuelve a intentarlo en un momento.' : 'Please try again in a moment.', dur: 6000 }); }
-  finally { S._abriendo = false; }
+  if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
+  try {
+    const m = await import(new URL('../strendbot/strendbot.js?v=22', import.meta.url).href);
+    if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
+    await m.abrirSTrendBot({ par: id, tf: S.tf });
+    if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');
+    const volver = () => { if (document.getElementById('stb-overlay')) return; clearInterval(t); try { obs.disconnect(); } catch (_) {} const o = $('rd-overlay'); if (o) { o.style.display = ''; renderTodo(); } };
+    const obs = new MutationObserver(volver); obs.observe(document.body, { childList: true }); const t = setInterval(volver, 500);
+  } catch (e) {
+    if (ov) ov.style.display = '';
+    try { console.warn('[radar] abrir en S Trend Bot', e); } catch (_) {}
+    toast({ accent: 'info', title: S.lang === 'es' ? 'No pude abrir ' + id : 'Could not open ' + id, body: S.lang === 'es' ? 'Vuelve a intentarlo en un momento.' : 'Please try again in a moment.', dur: 6000 });
+  } finally { S._abriendo = false; }
 }
 
 /* ═══════════════ KPIs + analista del radar ═══════════════ */
 function renderKpis() {
-  const el = $('rd-kpis'); if (!el) return; const es = S.lang === 'es', c = contar();
-  el.innerHTML = `<div class="rd-kpi gold"><b>${c.fresh}</b><span>${es ? 'BUY / SELL nuevas' : 'New BUY / SELL'}</span></div><div class="rd-kpi prem"><b>${c.premium}</b><span>${es ? 'Zona premium' : 'Premium zone'}</span></div><div class="rd-kpi bull"><b>${c.bull}</b><span>${es ? 'Alcistas' : 'Bullish'}</span></div><div class="rd-kpi bear"><b>${c.bear}</b><span>${es ? 'Bajistas' : 'Bearish'}</span></div>`;
+  const el = $('rd-kpis'); if (!el) return; const es = S.lang === 'es', c = contar(), all = c.all || 1;
+  const filas = Array.from(S.filas.values()), rojas = filas.filter((f) => f.chg < 0).length, pRojas = Math.round(100 * rojas / all), pBull = Math.round(100 * c.bull / all);
+  const ya = c.fresh + c.setup + c.premium;
+  el.innerHTML = `<div class="rd-kpi gold"><b>${ya}</b><span>${es ? 'Operables ya' : 'Trade now'}</span></div><div class="rd-kpi prem"><b>${c.near}</b><span>${es ? 'Preparándose' : 'Setting up'}</span></div><div class="rd-kpi ${pBull >= 50 ? 'bull' : 'bear'}"><b>${pBull}%</b><span>${es ? 'Ciclos alcistas' : 'Bullish cycles'}</span></div><div class="rd-kpi ${pRojas >= 50 ? 'bear' : 'bull'}"><b>${pRojas}%</b><span>${es ? 'En rojo 24h' : 'Red on 24h'}</span></div>`;
 }
 function renderAnalista() {
-  const t = $('rd-an-text'); if (!t) return; const es = S.lang === 'es', c = contar(), tfTxt = (TFS.find((x) => x.id === S.tf) || {}).n || S.tf;
+  const t = $('rd-an-text'); if (!t) return; const es = S.lang === 'es', c = contar();
   const sub = $('rd-an-sub'); if (sub) sub.textContent = es ? 'Solo apoyo · no es asesoría financiera' : 'Support only · not financial advice';
   const dis = $('rd-an-dis'); if (dis) dis.textContent = es ? 'Esto no es asesoría financiera. El radar solo aplica las reglas del sistema al mercado y no garantiza ningún resultado.' : 'This is not financial advice. The radar only applies the system\'s rules to the market and guarantees no result.';
   const lb = $('rd-lang'); if (lb) lb.textContent = es ? 'EN' : 'ES';
-  if (!c.all) { t.innerHTML = `<p>${es ? 'Estoy escaneando el mercado con S Trend Bot 2.0. En cuanto termine te digo qué monedas tienen entrada ahora mismo y cuáles hay que esperar.' : 'I am scanning the market with S Trend Bot 2.0. As soon as it finishes I will tell you which coins have an entry right now and which ones to wait for.'}</p>`; return; }
-  const filas = Array.from(S.filas.values()), rojas = filas.filter((f) => f.chg < 0).length, pRojas = Math.round(100 * rojas / c.all), pBull = Math.round(100 * c.bull / c.all);
-  const accion = c.fresh + c.setup + c.premium, top = filasVisiblesPara(['fresh', 'setup', 'premium'], 6), cerca = filasVisiblesPara(['near'], 4);
-  // 1) lectura del mercado: ciclo del sistema (amarilla) frente a lo que hace el precio hoy (24h)
-  let mercado;
-  if (es) {
-    mercado = `${c.all} monedas escaneadas en ${tfTxt}. Por sistema, ${c.bull} (${pBull}%) siguen en ciclo alcista y ${c.bear} en bajista. `;
-    if (pRojas >= 65 && pBull >= 50) mercado += `Pero el ${pRojas}% está en rojo en 24 h: el mercado está corrigiendo dentro de ciclos que todavía no se han roto. En este sistema eso es el retroceso que se espera: la oportunidad de largo aparece cuando el precio toca la línea verde y la rechaza, no antes. Si la amarilla se rompe, el ciclo cambia y saldrá la SELL.`;
-    else if (pRojas >= 65) mercado += `El ${pRojas}% está en rojo en 24 h: el mercado empuja hacia abajo y los ciclos bajistas mandan. Busca cortos en el retroceso a la línea roja.`;
-    else if (pRojas <= 35 && pBull <= 50) mercado += `Pero el ${100 - pRojas}% está en verde en 24 h: rebote dentro de ciclos bajistas. El corto llega cuando el precio toca la roja y la rechaza; si rompe la amarilla, vendrá la BUY.`;
-    else if (pRojas <= 35) mercado += `El ${100 - pRojas}% está en verde en 24 h: el mercado empuja hacia arriba. Busca largos en el retroceso a la línea verde.`;
-    else mercado += `En 24 h el mercado está mixto (${pRojas}% en rojo). Elige por moneda, no por el ambiente general.`;
-  } else {
-    mercado = `${c.all} coins scanned on ${tfTxt}. By the system, ${c.bull} (${pBull}%) are still in a bullish cycle and ${c.bear} in a bearish one. `;
-    if (pRojas >= 65 && pBull >= 50) mercado += `But ${pRojas}% are red on 24h: the market is correcting inside cycles that have not broken yet. In this system that is the pullback we wait for: the long opportunity shows up when price touches the green line and rejects it, not before. If the yellow line breaks, the cycle flips and the SELL prints.`;
-    else if (pRojas >= 65) mercado += `${pRojas}% are red on 24h: the market pushes down and bearish cycles lead. Look for shorts on the pullback to the red line.`;
-    else if (pRojas <= 35 && pBull <= 50) mercado += `But ${100 - pRojas}% are green on 24h: a bounce inside bearish cycles. The short comes when price touches the red line and rejects it; if the yellow line breaks, the BUY will print.`;
-    else if (pRojas <= 35) mercado += `${100 - pRojas}% are green on 24h: the market pushes up. Look for longs on the pullback to the green line.`;
-    else mercado += `On 24h the market is mixed (${pRojas}% red). Pick by coin, not by the general mood.`;
-  }
-  let html = `<p>${mercado}</p>`;
-  // 2) qué hay operable ahora mismo, con los mismos números que la tabla
-  if (accion) html += `<p>${es ? `Operable ahora: ${c.fresh} señal${c.fresh === 1 ? '' : 'es'} nueva${c.fresh === 1 ? '' : 's'} (plan base), ${c.setup} rechazo${c.setup === 1 ? '' : 's'} (entrada de continuación) y ${c.premium} en zona premium (orden límite en la línea de reacción, stop al otro lado de la amarilla).` : `Tradeable now: ${c.fresh} fresh signal${c.fresh === 1 ? '' : 's'} (base plan), ${c.setup} rejection${c.setup === 1 ? '' : 's'} (continuation entry) and ${c.premium} in the premium zone (limit order at the reaction line, stop beyond the yellow line).`}</p>`;
-  else html += `<p>${es ? `Ahora mismo ninguna moneda está en punto de entrada: ${c.near} se acercan a su línea de reacción y el resto están lejos. Lo correcto es esperar; el radar vuelve a escanear cada 3 minutos y la campana te avisa.` : `Right now no coin is at an entry point: ${c.near} are approaching their reaction line and the rest are far. The right move is to wait; the radar rescans every 3 minutes and the bell pings you.`}</p>`;
-  if (top.length) html += `<p><b style="color:#eef4fb">${es ? 'Mis primeras miradas' : 'My first looks'}</b></p><ul>` + top.map((f) => `<li data-id="${f.id}"><b>${esc(f.id)}</b><span>${f.bear ? 'short' : 'long'} · ${estCorto(f, es)} · 1:${f.rr || 2}</span></li>`).join('') + '</ul>';
-  if (cerca.length) html += `<p><b style="color:#eef4fb">${es ? 'A vigilar' : 'Watch list'}</b></p><ul>` + cerca.map((f) => `<li data-id="${f.id}"><b>${esc(f.id)}</b><span>${f.bear ? 'short' : 'long'} · ${estCorto(f, es)} · ${pct(f.dRx)}</span></li>`).join('') + '</ul>';
-  // 3) cómo se usa
-  html += `<p style="color:#9fb0c2">${es ? 'Cómo se usa: 1) elige la temporalidad, 2) mira solo los filtros BUY / SELL nuevas, Rechazo y Zona premium, 3) toca la moneda y la abro en S Trend Bot 2.0 con la entrada, el stop y el objetivo dibujados. Lo demás es espera.' : 'How to use it: 1) pick the timeframe, 2) look only at the New BUY / SELL, Rejection and Premium zone filters, 3) tap the coin and I open it in S Trend Bot 2.0 with the entry, stop and target drawn. Everything else is waiting.'}</p>`;
+  if (!c.all) { t.innerHTML = `<p>${es ? 'Escaneando. En segundos te digo qué se puede operar ya y qué se está preparando.' : 'Scanning. In seconds I will tell you what can be traded now and what is setting up.'}</p>`; return; }
+  const filas = Array.from(S.filas.values()), all = c.all || 1, rojas = filas.filter((f) => f.chg < 0).length, pRojas = Math.round(100 * rojas / all), pBull = Math.round(100 * c.bull / all);
+  const ya = filasVisiblesPara(['fresh', 'setup', 'premium'], 6), prep = filasVisiblesPara(['near'], 5);
+  const fila = (f, extra) => `<li data-id="${f.id}"><b>${esc(f.id)}</b><span>${extra}</span></li>`;
+  const dirTxt = (f) => f.bear ? (es ? 'SHORT' : 'SHORT') : 'LONG';
+  let html = '';
+  // 1) lo operable ya, con los números de la operación (lo que importa)
+  html += `<p class="rd-an-h">${es ? 'Operables ya' : 'Trade now'}</p>`;
+  if (ya.length) html += '<ul>' + ya.map((f) => fila(f, `<i class="${f.bear ? 'rd-dn' : 'rd-up'}">${dirTxt(f)}</i> ${estCorto(f, es)}<br>${es ? 'entra' : 'in'} ${fmt(f.entry)} · stop ${fmt(f.stop)} · tp ${fmt(f.tgt)} · 1:${f.rr || 2}`)).join('') + '</ul>';
+  else html += `<p>${es ? 'Ninguna. No fuerces nada: el sistema entra solo en señal nueva, rechazo de la línea de reacción o zona premium.' : 'None. Do not force it: the system enters only on a fresh signal, a rejection of the reaction line or the premium zone.'}</p>`;
+  // 2) lo que se está preparando: a qué distancia está de su línea
+  html += `<p class="rd-an-h">${es ? 'Preparándose' : 'Setting up'}</p>`;
+  if (prep.length) html += '<ul>' + prep.map((f) => fila(f, `<i class="${f.bear ? 'rd-dn' : 'rd-up'}">${dirTxt(f)}</i> ${pct(f.dRx)} ${es ? 'de la línea' : 'from the line'} · ${f.est === 2 ? (es ? 'tocando' : 'touching') : (es ? 'cerca' : 'near')}`)).join('') + '</ul>';
+  else html += `<p>${es ? 'Nada cerca de su línea de reacción todavía.' : 'Nothing near its reaction line yet.'}</p>`;
+  // 3) una sola frase de contexto que cambia la decisión
+  let ctx;
+  if (pRojas >= 65 && pBull >= 50) ctx = es ? `Ojo: ${pBull}% de ciclos siguen alcistas pero ${pRojas}% cae hoy. Es retroceso dentro de ciclos vivos: el largo solo con rechazo de la verde; si rompe la amarilla, cambia a SELL.` : `Careful: ${pBull}% of cycles are still bullish but ${pRojas}% are falling today. That is a pullback inside live cycles: long only on a green-line rejection; if the yellow breaks, it flips to SELL.`;
+  else if (pRojas >= 65) ctx = es ? `Mercado vendedor (${pRojas}% en rojo, ${100 - pBull}% de ciclos bajistas): prioriza los cortos de la lista.` : `Seller's market (${pRojas}% red, ${100 - pBull}% bearish cycles): prioritise the shorts on the list.`;
+  else if (pRojas <= 35 && pBull <= 50) ctx = es ? `Ojo: ${100 - pBull}% de ciclos siguen bajistas pero ${100 - pRojas}% sube hoy. Es rebote: el corto solo con rechazo de la roja; si rompe la amarilla, cambia a BUY.` : `Careful: ${100 - pBull}% of cycles are still bearish but ${100 - pRojas}% are rising today. That is a bounce: short only on a red-line rejection; if the yellow breaks, it flips to BUY.`;
+  else if (pRojas <= 35) ctx = es ? `Mercado comprador (${100 - pRojas}% en verde, ${pBull}% de ciclos alcistas): prioriza los largos de la lista.` : `Buyer's market (${100 - pRojas}% green, ${pBull}% bullish cycles): prioritise the longs on the list.`;
+  else ctx = es ? `Mercado mixto hoy: decide moneda a moneda, no por el ambiente.` : `Mixed market today: decide coin by coin, not by the mood.`;
+  html += `<p class="rd-an-ctx">${ctx}</p>`;
   t.innerHTML = html; t.querySelectorAll('li[data-id]').forEach((li) => li.onclick = () => abrirEnBot(li.dataset.id));
 }
 function filasVisiblesPara(filtros, max) { const prev = S.filtro, out = []; for (const f of filtros) { S.filtro = f; filasVisibles().forEach((x) => { if (out.length < max && !out.find((y) => y.s === x.s)) out.push(x); }); } S.filtro = prev; return out; }
