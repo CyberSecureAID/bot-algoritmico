@@ -108,10 +108,10 @@ function estilos() {
   .cf-goright:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-goright svg{width:15px;height:15px}
   /* divisor animado entre gráfica y osciladores */
   .cf-divider{flex:0 0 auto;width:2px;position:relative;background:linear-gradient(180deg,rgba(201,168,75,.05),rgba(201,168,75,.35),rgba(201,168,75,.05));overflow:visible}
-  .cf-divider::before{content:"";position:absolute;left:-1px;right:-1px;top:0;bottom:0;background:linear-gradient(180deg,transparent,rgba(232,184,75,.9),transparent);background-size:100% 42%;background-repeat:no-repeat;animation:cfScan 3.2s linear infinite;opacity:.8}
+  .cf-divider::before{content:"";position:absolute;left:-1px;right:-1px;top:0;bottom:0;background:linear-gradient(180deg,transparent,rgba(232,184,75,.7),transparent);background-size:100% 36%;background-repeat:no-repeat;animation:cfScan 5.5s linear infinite;opacity:.4}
   @keyframes cfScan{0%{background-position:0 -45%}100%{background-position:0 145%}}
   /* columna de osciladores */
-  .cf-mid{flex:0 0 auto;width:36%;min-width:260px;max-width:460px;display:flex;flex-direction:column;gap:8px;padding:8px;box-sizing:border-box;background:#070a0e;overflow:hidden}
+  .cf-mid{flex:0 0 auto;width:30%;min-width:250px;max-width:380px;display:flex;flex-direction:column;gap:8px;padding:8px;box-sizing:border-box;background:#070a0e;overflow:hidden}
   .cf-osc{flex:1 1 0;min-height:0;position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,rgba(14,20,28,.66),rgba(9,13,19,.72));border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
   .cf-osc:hover{transform:scale(1.015);box-shadow:0 10px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);border-color:rgba(201,168,75,.4);z-index:3}
   .cf-osc canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -121,8 +121,13 @@ function estilos() {
   .cf-osc-sp{flex:1 1 auto}
   .cf-osc-b{width:24px;height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(10,14,20,.72);color:#aeb9c6;cursor:pointer;display:grid;place-items:center;pointer-events:auto;padding:0}
   .cf-osc-b:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-osc-b svg{width:13px;height:13px}
+  /* verdicto en la barra superior (como S Trend Bot 2.0) */
+  .cf-topver{font:800 20px 'Chakra Petch',sans-serif;letter-spacing:.05em;padding:0 10px;text-transform:uppercase;white-space:nowrap;flex:0 0 auto;color:#8b96a3;line-height:34px}
+  .cf-topver.bull{color:#01fe0a;text-shadow:0 0 7px rgba(1,254,10,.55),0 0 14px rgba(1,254,10,.25)}
+  .cf-topver.bear{color:#ff0000;text-shadow:0 0 7px rgba(255,0,0,.55),0 0 14px rgba(255,0,0,.25)}
   /* analista */
-  .cf-side{flex:0 0 auto;width:268px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0;background:#070a0e}
+  .cf-side{flex:0 0 auto;width:244px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0;background:#070a0e}
+  .cf-side.hidden{display:none}
   .cf-an-top{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
   .cf-an-top img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid #2b3139}
   .cf-an-top b{font:800 15px 'Chakra Petch',sans-serif;color:#eef4fb;display:block}
@@ -133,12 +138,15 @@ function estilos() {
   .cf-ver.bull{color:#01fe0a;border-color:rgba(1,254,10,.4);background:rgba(1,254,10,.07);text-shadow:0 0 14px rgba(1,254,10,.5)}
   .cf-ver.bear{color:#ff0000;border-color:rgba(255,0,0,.4);background:rgba(255,0,0,.08);text-shadow:0 0 14px rgba(255,0,0,.5)}
   .cf-ver small{display:block;font:700 10px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#7d8794;margin-top:3px}
+  .cf-an-btns{padding:8px 14px 2px;display:flex;flex-direction:column;gap:7px}
+  .cf-an-act{height:38px;border-radius:9px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 12.5px 'Plus Jakarta Sans',sans-serif;letter-spacing:.03em;cursor:pointer;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
+  .cf-an-act:hover{filter:brightness(1.07)}
+  .cf-an-act.ghost{background:#12161c;color:#E8B84B;border-color:#2b3139;box-shadow:none}
+  .cf-an-act.ghost:hover{border-color:#C9A84B;filter:none}
+  .cf-an-count{padding:6px 14px 2px;font:700 11px 'IBM Plex Mono',monospace;color:#7d8794}
   .cf-an-text{padding:6px 14px 10px;font:500 13.5px 'Plus Jakarta Sans';line-height:1.55;color:#c4ccd4;overflow:auto;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .cf-an-text::-webkit-scrollbar{width:8px}.cf-an-text::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
   .cf-an-text .cf-cur{color:#E8B84B}
-  .cf-an-btns{padding:0 14px 10px;display:flex;flex-direction:column;gap:7px}
-  .cf-an-act{height:38px;border-radius:10px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 12.5px 'Chakra Petch',sans-serif;cursor:pointer}
-  .cf-an-act.ghost{background:rgba(232,184,75,.08);color:#E8B84B;border-color:rgba(201,168,75,.5)}
   .cf-an-dis{padding:8px 14px 14px;font:600 10px 'Plus Jakarta Sans';color:#6b7580;border-top:1px solid #1b222c}
   .cf-menu-wrap{position:fixed;z-index:4200;background:#0d1117;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
   .cf-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:210px}
@@ -207,6 +215,7 @@ export async function abrirConfluence(opts) {
       <button class="cf-sel" id="cf-tfsel"><b id="cf-tfn">15m</b>${CHEV}</button>
       <div class="cf-px"><b id="cf-mark">—</b><i id="cf-chg"></i></div>
       <div class="cf-spacer"></div>
+      <div class="cf-topver" id="cf-ver-top">Analyzing</div>
       <button class="cf-ico" id="cf-ha" title="Heikin Ashi">HA</button>
       <button class="cf-ico" id="cf-ind" data-ind title="Indicators on price">I</button>
       <button class="cf-ico cf-anbtn on" id="cf-anbtn" title="Analyst"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
@@ -228,12 +237,12 @@ export async function abrirConfluence(opts) {
       <div class="cf-mid" id="cf-mid"></div>
       <aside class="cf-side" id="cf-side">
         <div class="cf-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="cf-an-id"><b>Jesús</b><span id="cf-an-sub">Confluence analyst · not financial advice</span></div><button class="cf-lang" id="cf-lang">ES</button></div>
-        <div class="cf-ver" id="cf-ver">—<small id="cf-ver-s"></small></div>
-        <div class="cf-an-text" id="cf-an-text"></div>
         <div class="cf-an-btns">
           <button class="cf-an-act" id="cf-an-entry">Show me the entry</button>
           <button class="cf-an-act ghost" id="cf-an-combo">Recommended combos</button>
         </div>
+        <div class="cf-an-count" id="cf-ver-s"></div>
+        <div class="cf-an-text" id="cf-an-text"></div>
         <div class="cf-an-dis" id="cf-an-dis">This is not financial advice. Confluence raises the odds, it does not guarantee any result.</div>
       </aside>
     </div>`;
@@ -552,8 +561,9 @@ function renderAnalista() {
   const dis = $('cf-an-dis'); if (dis) dis.textContent = es ? 'Esto no es asesoría financiera. La confluencia sube las probabilidades, no garantiza ningún resultado.' : 'This is not financial advice. Confluence raises the odds, it does not guarantee any result.';
   actualizarBtnsIdioma();
   const r = textoConf(), key = r.ver + '|' + r.body;
-  const vEl = $('cf-ver'), vS = $('cf-ver-s');
-  if (vEl) { vEl.className = 'cf-ver ' + (r.ver === 'bull' ? 'bull' : r.ver === 'bear' ? 'bear' : ''); if (vEl.childNodes[0]) vEl.childNodes[0].nodeValue = r.ver === 'bull' ? (es ? 'COMPRAR' : 'BUY') : r.ver === 'bear' ? (es ? 'VENDER' : 'SELL') : (es ? 'ESPERAR' : 'WAIT'); if (vS) vS.textContent = S.conf ? (S.conf.bull + '↑ / ' + S.conf.bear + '↓ ' + (es ? 'de ' + S.conf.total : 'of ' + S.conf.total)) : ''; }
+  const vEl = $('cf-ver-top'), vS = $('cf-ver-s');
+  if (vEl) { vEl.className = 'cf-topver ' + (r.ver === 'bull' ? 'bull' : r.ver === 'bear' ? 'bear' : ''); vEl.textContent = r.ver === 'bull' ? (es ? 'COMPRAR' : 'BUY') : r.ver === 'bear' ? (es ? 'VENDER' : 'SELL') : (es ? 'ESPERAR' : 'WAIT'); }
+  if (vS) vS.textContent = S.conf ? (S.conf.bull + '↑ / ' + S.conf.bear + '↓ ' + (es ? 'de ' + S.conf.total : 'of ' + S.conf.total)) : '';
   if (key === S._anKey) return;
   S._anKey = key; S._anFull = r.body; S._anShown = 0; try { clearInterval(S._anTimer); } catch (_) {} S._anTimer = null;
   const paint = () => { const shown = S._anFull.slice(0, S._anShown); t.innerHTML = esc(shown).replace(/\n\n/g, '<br><br>') + (S._anShown < S._anFull.length ? '<span class="cf-cur">▋</span>' : ''); };
