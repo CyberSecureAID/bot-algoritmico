@@ -225,7 +225,7 @@ const PREFETCH = {
   sweep:    new URL('../sweep/sweep.js?v=41', import.meta.url).href,
   strendbot: new URL('../strendbot/strendbot.js?v=26', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=7', import.meta.url).href,
-  confluence: new URL('../confluence/confluence.js?v=9', import.meta.url).href
+  confluence: new URL('../confluence/confluence.js?v=10', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -261,7 +261,7 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=41', import.meta.url).href)).abrirSweep();
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=26', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=7', import.meta.url).href)).abrirRadar();
-    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=9', import.meta.url).href)).abrirConfluence();
+    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=10', import.meta.url).href)).abrirConfluence();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}

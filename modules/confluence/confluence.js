@@ -487,7 +487,9 @@ function onKline(k) {
   if (nueva) { S._eDispC = c.open; S._eDispH = c.open; S._eDispL = c.open; } else if (S._eDispC == null) { S._eDispC = c.close; S._eDispH = c.high; S._eDispL = c.low; }
   S._eTarget = c; easeVela(); marcarPrecio();
   if (S.capa) { try { S.capa.recalc(); } catch (_) {} }
-  recalcular(); renderAnalista();   // la clave gruesa evita reescribir salvo que cambie el veredicto/indicadores
+  // El veredicto se basa en velas CERRADAS: solo se recalcula al cerrar una vela nueva, no en cada tick.
+  // Así el analista deja de cambiar su dictamen cada segundo.
+  if (nueva) { recalcular(); renderAnalista(); }
 }
 
 /* ════════════ geometría (idéntica a Catalyst: dibujos anclados) ════════════ */
@@ -517,16 +519,13 @@ function layoutTarjetas() {
   S._divX = left;   // la barra de dibujo/posiciones usa este borde: todo queda a la izquierda de las tarjetas
   if (ow) { ow.style.left = left + 'px'; ow.style.width = (plotW - left) + 'px'; ow.style.top = '0px'; ow.style.height = h + 'px'; }
   if (dl) { dl.style.left = (left - 1) + 'px'; dl.style.top = '0px'; dl.style.height = h + 'px'; }
-  // La gráfica grande NO puede pasar la divisoria: la última vela queda SIEMPRE anclada a la divisoria, así
-  // las velas nunca se meten detrás de las tarjetas. Se puede hacer ZOOM (cambia barSpacing); aquí solo se
-  // corrige la posición horizontal (scrollToPosition), nunca el zoom, por eso el zoom sigue funcionando.
-  try {
+  // Parqueo de UNA sola vez al abrir: deja la última vela junto a la divisoria para que el inicio esté limpio.
+  // NO se repite cada fotograma (eso la soldaba). Después la gráfica grande es LIBRE: se mueve y hace zoom con
+  // el cursor sobre las velas, con total normalidad.
+  if (!S._parkedOnce) { try {
     const ts = S.chart.timeScale(), L = S.velas.length - 1;
-    if (L > 2 && plotW > 10) {
-      const bs = ts.options().barSpacing || 8, eb = Math.max(1, (plotW - left) / bs), xNew = ts.logicalToCoordinate(L);
-      if (xNew == null || Math.abs(xNew - left) > 3) ts.scrollToPosition(eb, false);
-    }
-  } catch (_) {}
+    if (L > 2 && plotW > 10) { const bs = ts.options().barSpacing || 8, eb = Math.max(2, (plotW - left) / bs); ts.scrollToPosition(eb, false); S._parkedOnce = true; }
+  } catch (_) {} }
 }
 
 /* ════════════ loop ════════════ */
@@ -540,7 +539,6 @@ function rafLoop() {
     if (W && H) {
       if (fx.width !== Math.round(W * d) || fx.height !== Math.round(H * d)) { fx.width = Math.round(W * d); fx.height = Math.round(H * d); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
       const g = fx.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-      try { pintarSR(g, W, H); } catch (_) {}
       try { pintarOrdenes(g, W, H); } catch (_) {}
     }
   }
@@ -576,7 +574,7 @@ function cursorTracking() {
 
 /* ════════════ osciladores (3 tarjetas, desde la librería, con iluminación cometa) ════════════ */
 function efDef(s) { const d = s.def; if (d.rango && s.cfg && s.cfg._ob != null && s.cfg._os != null) return Object.assign({}, d, { ref: [s.cfg._os, s.cfg._ob] }); return d; }
-function recalcular() { try { S.conf = leerConfluencia(S.slots.map((s) => ({ def: efDef(s), cfg: s.cfg })), S.velas, S.lang); } catch (_) { S.conf = null; } }
+function recalcular() { try { const r = leerConfluencia(S.slots.map((s) => ({ def: efDef(s), cfg: s.cfg })), S.velas, S.lang); if (r) S.conf = r; } catch (_) {} }
 function refLine(g, x0, x1, y, col, label) { g.save(); g.strokeStyle = col; g.globalAlpha = .5; g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.restore(); if (label != null) { g.save(); g.fillStyle = col; g.globalAlpha = .92; g.font = "700 9px 'IBM Plex Mono',monospace"; g.textAlign = 'left'; g.fillText(String(label), x0 + 3, y - 2.5); g.restore(); } }
 function lineaLuz(g, pts, col, gr, now, seed) {
   if (pts.length < 2) return;
@@ -610,7 +608,8 @@ function pintarOsciladores() {
     if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const def = sl.def;
-    const er = sl.tv || vr;   // cada tarjeta tiene su PROPIA ventana de tiempo; independiente de la gráfica grande
+    if (!sl.tv && vr) sl.tv = { from: vr.from, to: vr.to };   // se fija UNA vez; desde ahí la tarjeta es independiente
+    const er = sl.tv || vr;   // cada tarjeta tiene su PROPIA ventana de tiempo; NO sigue a la gráfica grande
     const from = Math.max(0, Math.floor(er.from)), to = Math.min(nV - 1, Math.ceil(er.to)); if (to <= from) return;
     const padT = 24, padB = 20, padL = 8, padR = 38, plotW = W - padL - padR, plotH = H - padT - padB;
     const xAt = (i) => padL + plotW * (i - er.from) / (er.to - er.from);
@@ -742,27 +741,6 @@ function senalarEntrada() {
   escribir((es ? (largo ? 'Entrada en LARGO marcada.' : 'Entrada en CORTO marcada.') : (largo ? 'LONG entry marked.' : 'SHORT entry marked.')) + '\n\n' +
     (es ? `Entrada ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (por fuera del swing), objetivo ${fmtPrecio(tp)}. Riesgo:beneficio 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Ojo: sin confluencia clara, es a discreción.' : (largo === (c.tend >= 0) ? 'A favor de la tendencia.' : 'A contratendencia: solo rebote, cuida el stop.'))
        : `Entry ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (beyond the swing), target ${fmtPrecio(tp)}. Risk:reward 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Note: no clear confluence, discretionary.' : (largo === (c.tend >= 0) ? 'With the trend.' : 'Countertrend: a bounce only, mind the stop.'))));
-}
-
-/* ════════════ Zonas de soporte y resistencia (nacen en su vela y se PROYECTAN a la derecha, hasta la divisoria) ════════════ */
-function pintarSR(g, W, H) {
-  if (!S.serie || !S.velas.length || !S.chart) return;
-  const v = S.velas, n = v.length - 1, look = Math.min(80, n); if (look < 6) return;
-  let hi = -Infinity, lo = Infinity, hiI = n, loI = n;
-  for (let i = Math.max(0, n - look); i <= n; i++) { if (v[i].high > hi) { hi = v[i].high; hiI = i; } if (v[i].low < lo) { lo = v[i].low; loI = i; } }
-  let ts; try { ts = S.chart.timeScale(); } catch (_) { return; }
-  const divX = (S._divX && S._divX > 40 && S._divX < W) ? S._divX : W, es = S.lang === 'es';
-  const banda = (price, iOrig, rgb, lab) => {
-    let y; try { y = S.serie.priceToCoordinate(price); } catch (_) { return; } if (y == null || !isFinite(y)) return;
-    let x0 = 0; try { const c = ts.logicalToCoordinate(iOrig); if (c != null && isFinite(c)) x0 = Math.max(0, Math.min(c, divX - 24)); } catch (_) {}
-    g.save();
-    g.fillStyle = `rgba(${rgb},.10)`; g.fillRect(x0, y - 4, divX - x0, 8);
-    g.setLineDash([5, 4]); g.lineWidth = 1; g.strokeStyle = `rgba(${rgb},.6)`; g.beginPath(); g.moveTo(x0, y); g.lineTo(divX, y); g.stroke(); g.setLineDash([]);
-    g.fillStyle = `rgba(${rgb},.95)`; g.font = "700 9px 'IBM Plex Mono',monospace"; g.textAlign = 'left'; g.fillText(lab + ' ' + fmtPrecio(price), x0 + 4, y - 6);
-    g.restore();
-  };
-  banda(hi, hiI, '255,91,110', es ? 'Resistencia' : 'Resistance');
-  banda(lo, loI, '46,232,106', es ? 'Soporte' : 'Support');
 }
 
 /* ════════════ Spot / posiciones (orden.js, MISMO menú de clic derecho que las demás gráficas) ════════════ */
