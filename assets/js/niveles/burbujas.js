@@ -40,6 +40,11 @@ const UI = {
 
 const ic = { compra: '▲', venta: '▼', vigilar: '◆', aviso: '✱', tendencia: '➜', contexto: '·' };
 const etq = { compra: 'BUY', venta: 'SELL', vigilar: 'WATCH', aviso: 'WAIT', tendencia: 'TREND', contexto: 'CONTEXT' };
+// Cada analista (burbuja) tiene su PROPIO bot: 3 caras distintas que se alternan por índice, para que no
+// parezca el mismo con tres cabezas. Se nombran Bot 1, Bot 2, Bot 3.
+const BOT_AVA = ['assets/img/file_0-sellada.webp', 'assets/img/file_1-sellada.webp', 'assets/img/file_2-sellada.webp'];
+const botAva = (i) => BOT_AVA[((i % 3) + 3) % 3];
+const botNom = (i) => 'Bot ' + (((i % 3) + 3) % 3 + 1);
 
 export function burbujas() {
   const caja = $('nv-caps');
@@ -73,7 +78,7 @@ export function burbujas() {
     <div class="nv-cap t-${m.tipo} ${m.esPlan ? 'plan' : ''} avisa" data-nvm="${idx}" data-lang="${base}">
       <button class="nv-cap-b" type="button">
         <span class="nv-num">${idx + 1}</span>
-        <img class="nv-cap-ava" src="assets/img/jesus-avatar.webp" alt="">
+        <img class="nv-cap-ava" src="${botAva(idx)}" alt="">
         <span class="nv-cap-tx">${ic[m.tipo] || '✱'} ${esc(T(etq[m.tipo] || ''))}</span>
         <span class="nv-cap-fl">▾</span>
       </button>
@@ -115,8 +120,8 @@ function panelInner(m, idx, lang) {
   const u = UI[lang] || UI.en;
   return `
     <div class="nv-pm-cab">
-      <img class="nv-pm-ava" src="assets/img/jesus-avatar.webp" alt="">
-      <div class="nv-pm-quien"><b>Jesús</b><span>${esc(L(m.titulo, lang))}</span></div>
+      <img class="nv-pm-ava" src="${botAva(idx)}" alt="">
+      <div class="nv-pm-quien"><b>${botNom(idx)}</b><span>${esc(L(m.titulo, lang))}</span></div>
       <button class="nv-lang" type="button" title="${lang === 'en' ? 'Ver en español' : 'View in English'}">${lang === 'en' ? 'ES' : 'EN'}</button>
     </div>
     <div class="nv-pm-tx" data-escribir="${esc(L(m.txt, lang))}"></div>

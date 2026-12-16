@@ -212,7 +212,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
 const PREFETCH = {
   pools:    new URL('../../assets/js/liquidity.js?v=192', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=177', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=158', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=159', import.meta.url).href,
   inst:     new URL('../institutional/institutional.js?v=74', import.meta.url).href,
   react:    new URL('../reaction/reaction.js?v=62', import.meta.url).href,
   demo:     new URL('../trading-demo/trading-demo.js?v=49', import.meta.url).href,
@@ -248,7 +248,7 @@ async function abrirTool(abre, cardEl) {
   try {
     if (abre === 'pools')       await (await import(base + 'liquidity.js?v=192')).abrirPools();
     else if (abre === 'heat')   await (await import(base + 'muros.js?v=177')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=158')).abrirNiveles();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=159')).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=74', import.meta.url).href)).abrirInstitutional();
     else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=62', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=49', import.meta.url).href)).abrirDemo();
