@@ -100,11 +100,11 @@ const HERRAMIENTAS = [
     lema:'Where liquidity is flowing, live',
     pitch:'A live money-flow radar of the whole crypto market: see where liquidity enters, which coins it pushes and the key levels where price reacts.',
     desc:'A cinematic, market-wide liquidity radar. Real time flow from the main exchanges and DEXs runs through a central filter that splits the market into buying and selling pressure and into the coins moving the most right now. Every card carries the live price plus the strongest support (SELL) and resistance (BUY) read from the 4h/daily volume profile, with a fine internal profile and a neural web of connections you can trace on hover. Built to read the whole market at a glance, and made to be shared.' },
-  // "Pattern Hunter" = modulo propio y aislado modules/patterns/ (deteccion de figuras y patrones de vela en vivo).
-  { id:'patterns', abre:'patterns', nombre:'Pattern Hunter', cat:'analysis', img:'assets/img/serv-patterns.webp', activos:['Crypto'], spot:true, listo:true,
-    lema:'Every pattern on the chart, found for you',
-    pitch:'Detects and draws chart patterns (head & shoulders, double tops/bottoms, triangles, wedges, flags and pennants) live, as they form and across all history, with a library where you pick which figure to hunt.',
-    desc:'Pattern Hunter scans the chart by itself and draws the price figures that traders actually trade \u2014 head & shoulders and inverse, double top and bottom, ascending/descending/symmetrical triangles, rising/falling wedges, bull/bear flags and pennants, and rectangles \u2014 as they form (dashed, forming) and already formed across all the real history, which loads on its own as you scroll back. Each pattern carries its likely breakout direction from Bulkowski’s statistics, adjusted by the higher-timeframe trend, with its confirmation line and measured target. Open the library to see all patterns drawn and toggle exactly the one you want to hunt, removing the noise; a specialist analyst explains the active pattern and where to enter, with the stop and the target. Universal coin selector, the shared drawing tools, right-click Spot and positions, and image export with the coin logo and our brand (Entry/Stop/Take Profit when a position is on the chart). Education, never financial advice.' },
+  // "Confluence" = modulo propio y aislado modules/confluence/ (3 osciladores flotantes + analista de confluencia).
+  { id:'confluence', abre:'confluence', nombre:'Confluence', cat:'analysis', img:'assets/img/serv-confluence.webp', activos:['Crypto'], spot:true, listo:true,
+    lema:'When three signals agree, you listen',
+    pitch:'Three floating oscillators over the chart (MACD, RSI and Stochastic) and an analyst that calls the moment two or more of them line up for a long or a short.',
+    desc:'Confluence puts three floating oscillators right on the chart \u2014 MACD (12,26,9), RSI (14) and Stochastic (14,3,3), the configurations traders actually use \u2014 each in its own glass panel with a live glow, overbought and oversold lines drawn with their numbers (RSI 70/30, Stochastic 80/20) and a midline. A specialist analyst reads the three in real time and speaks in plain words, not numbers: when two or more agree it calls the signal without fear \u2014 RSI bouncing off the green while the MACD crosses up and the Stochastic turns up from below is a buy; the mirror is a sell. Works on every timeframe and every coin, with deep history that loads as you scroll back, the uniform crosshair, the shared drawing tools, right-click Spot and positions, and image export with the coin logo and our brand (Entry/Stop/Take Profit when a position is on the chart). Education, never financial advice.' },
   // "Cycles" = modulo propio y aislado modules/cycles/ (analisis de ciclos de Bitcoin).
   { id:'cycles', abre:'cycles', nombre:'Cycles', cat:'analysis', img:'assets/img/serv-cycles.webp', activos:['Crypto'], spot:true, listo:true,
     lema:'Where Bitcoin sits in its cycle',
@@ -225,7 +225,7 @@ const PREFETCH = {
   sweep:    new URL('../sweep/sweep.js?v=41', import.meta.url).href,
   strendbot: new URL('../strendbot/strendbot.js?v=26', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=7', import.meta.url).href,
-  patterns: new URL('../patterns/patterns.js?v=3', import.meta.url).href
+  confluence: new URL('../confluence/confluence.js?v=1', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -261,7 +261,7 @@ async function abrirTool(abre, cardEl) {
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=41', import.meta.url).href)).abrirSweep();
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=26', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=7', import.meta.url).href)).abrirRadar();
-    else if (abre === 'patterns') await (await import(new URL('../patterns/patterns.js?v=3', import.meta.url).href)).abrirPatternHunter();
+    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=1', import.meta.url).href)).abrirConfluence();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
