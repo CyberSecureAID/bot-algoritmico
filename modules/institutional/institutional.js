@@ -36,7 +36,7 @@ async function cargarBarra() {
   try {
     const base = new URL('../../assets/js/niveles/', import.meta.url).href;
     const [mb, est, dib] = await Promise.all([
-      import(base + 'barra.js?v=9'), import(base + 'estado.js?v=1'), import(base + 'dibujo.js?v=6')
+      import(base + 'barra.js?v=32'), import(base + 'estado.js?v=1'), import(base + 'dibujo.js?v=6')
     ]);
     _montarBarra = mb.montarBarra; _nivN = est.N; _cargarDib = dib.cargarDib;
   } catch (_) { _montarBarra = null; }

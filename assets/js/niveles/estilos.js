@@ -227,11 +227,16 @@ export function estilos() {
     display:flex;flex-direction:column;gap:3px;padding:5px;border-radius:13px;
     background:rgba(13,17,24,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 34px rgba(0,0,0,.55);
-    max-height:calc(100% - 20px);overflow-y:auto;scrollbar-width:none}
-  #nv-overlay .nv-tools::-webkit-scrollbar{display:none}
-  #nv-overlay .nv-tool{width:var(--nv-tsz,32px);height:var(--nv-tsz,32px);flex:0 0 auto;border-radius:9px;border:none;padding:0;
+    max-height:calc(100% - 20px);overflow:visible}
+  /* [cesto] El grupo inferior (goma, imán, CESTICO) va SIEMPRE visible, pegado abajo. Solo las herramientas de dibujo
+     de arriba hacen scroll si la gráfica es baja. Así, por más herramientas que se agreguen con el tiempo, el cestico
+     nunca cae fuera de la vista: era la causa de que "se rompiera" cada vez. */
+  #nv-overlay .nv-tools-scroll{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+  #nv-overlay .nv-tools-scroll::-webkit-scrollbar{display:none}
+  #nv-overlay .nv-tools-foot{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
+  #nv-overlay .nv-tool{width:32px;height:32px;flex:0 0 auto;border-radius:9px;border:none;padding:0;
     background:transparent;color:#98a2ad;cursor:pointer;display:grid;place-items:center;transition:background .14s,color .14s}
-  #nv-overlay .nv-tool svg{width:var(--nv-tsvg,18px);height:var(--nv-tsvg,18px);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #nv-overlay .nv-tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #nv-overlay .nv-tool:hover{background:rgba(255,255,255,.07);color:#eaecef}
   #nv-overlay .nv-tool.on{background:rgba(34,211,238,.16);color:#22d3ee;box-shadow:inset 0 0 0 1px rgba(34,211,238,.4)}
   #nv-overlay .nv-tool-tg.on{background:rgba(232,184,75,.16);color:var(--gold,#E8B84B);box-shadow:inset 0 0 0 1px rgba(232,184,75,.4)}

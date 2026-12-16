@@ -236,19 +236,6 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       limpiarInd: () => { N.verMarea = false; N.verEstructura = false; const pm = document.querySelectorAll('#nv-herr-panel .nv-ind-row.on'); pm.forEach((r) => { if (r.dataset.h === 'marea' || r.dataset.h === 'estructura') r.classList.remove('on'); }); },
       despues: () => { cerrarPopups(); construirTopbar(); dibujar(); }
     });
-    /* [cestico] La barra nunca debe desbordar por abajo (el scroll interno es invisible y el cestico, el último botón,
-       quedaba fuera de la vista en pantallas bajas o con zoom: parecía roto en todas las secciones). Se calcula el
-       tamaño de botón que cabe en la altura de la gráfica (entre 22 y 32 px) y se fija como variable CSS. */
-    const ajustarAlto = () => {
-      try {
-        const bs = tools.querySelectorAll('.nv-tool'), n = bs.length; if (!n) return;
-        const avail = (grafEl.clientHeight || 0) - 20 - 10 - 7; if (avail <= 0) return;   // margen vertical, padding de la caja, separador
-        const gap = 3, sz = Math.max(22, Math.min(32, Math.floor((avail - gap * (n - 1)) / n)));
-        tools.style.setProperty('--nv-tsz', sz + 'px'); tools.style.setProperty('--nv-tsvg', Math.max(13, Math.round(sz * 0.56)) + 'px');
-      } catch (_) {}
-    };
-    ajustarAlto(); window.addEventListener('resize', ajustarAlto); setTimeout(ajustarAlto, 400);
-    try { if (window.ResizeObserver) new ResizeObserver(ajustarAlto).observe(grafEl); } catch (_) {}
     // Auto-ocultar: la barra sale al acercar el cursor al borde izquierdo
     tools.classList.add('nv-oculta');
     const tab = document.createElement('div'); tab.className = 'nv-tools-tab'; if (!document.getElementById('nv-tools-tab')) tab.id = 'nv-tools-tab'; grafEl.appendChild(tab);

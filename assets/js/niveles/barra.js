@@ -20,14 +20,15 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=23';
+import { gestos } from './interaccion.js?v=24';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=13';
-import { estilos } from './estilos.js?v=4';
+import { estilos } from './estilos.js?v=5';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
    ids en los dos botones de acción para no duplicar ids en la página. */
 export const BARRA_HTML = `
   <div class="nv-tools">
+    <div class="nv-tools-scroll">
     <button class="nv-tool on nv-tool-fly" data-h="cursor" data-fly="cursores" title="Cursor"><svg viewBox="0 0 24 24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg><b class="nv-fly-mark"></b></button>
     <button class="nv-tool" data-h="marca" title="Marker (leaves points)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7"/></svg></button>
     <button class="nv-tool nv-tool-fly" data-h="linea" data-fly="lineas" title="Lines"><svg viewBox="0 0 24 24"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.8" fill="currentColor" stroke="none"/><circle cx="20" cy="5" r="1.8" fill="currentColor" stroke="none"/></svg><b class="nv-fly-mark"></b></button>
@@ -39,10 +40,13 @@ export const BARRA_HTML = `
     <button class="nv-tool" data-h="regla" title="Measure (ruler)"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1.2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></svg></button>
     <button class="nv-tool" data-h="poslarga" title="Long position"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="1.2"/><rect x="4" y="13" width="16" height="7" rx="1.2" opacity=".55"/><path d="M12 4V2"/></svg></button>
     <button class="nv-tool" data-h="poscorta" title="Short position"><svg viewBox="0 0 24 24"><rect x="4" y="13" width="16" height="7" rx="1.2"/><rect x="4" y="4" width="16" height="7" rx="1.2" opacity=".55"/><path d="M12 20v2"/></svg></button>
+    </div>
+    <div class="nv-tools-foot">
     <span class="nv-tool-sep"></span>
     <button class="nv-tool" data-h="borrar" title="Eraser (tap a drawing)"><svg viewBox="0 0 24 24"><path d="M4 15l7-7 7 7-4 4H8z"/><path d="M9 20h11"/></svg></button>
     <button class="nv-tool nv-tool-tg nv-tool-iman" title="Snap to candles"><svg viewBox="0 0 24 24"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4"/></svg></button>
     <button class="nv-tool nv-tool-limpiar" title="Clear all"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+    </div>
   </div>`;
 
 /* Distancia punto–segmento en píxeles (para saber si el cursor está sobre un dibujo). */
