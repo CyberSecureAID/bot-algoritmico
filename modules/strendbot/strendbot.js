@@ -18,7 +18,7 @@ import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=13';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import * as EST from './estrategia.js?v=19';
+import * as EST from './estrategia.js?v=20';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -843,8 +843,8 @@ const BIN_EXTRA = { '45m': { base: '15m', sec: 2700 }, '3h': { base: '1h', sec: 
 function agregarVelas(base, sec) { const out = [], m = new Map(); for (const c of base) { const b = Math.floor(c.time / sec) * sec; let g = m.get(b); if (!g) { g = { time: b, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 }; m.set(b, g); out.push(g); } else { g.high = Math.max(g.high, c.high); g.low = Math.min(g.low, c.low); g.close = c.close; g.volume += c.volume || 0; } } return out.sort((x, y) => x.time - y.time); }
 const SEC_BASE = { '15m': 900, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '8h': 28800, '12h': 43200, '1d': 86400 };
 let _ultErr = '';
-async function paginaBinance(sym, iv, endTime) {
-  const u = 'https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + iv + '&limit=1000' + (endTime ? '&endTime=' + endTime : '');
+async function paginaBinance(sym, iv, endTime, limit) {
+  const u = 'https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + iv + '&limit=' + (limit || 1000) + (endTime ? '&endTime=' + endTime : '');
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
   try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) { _ultErr = 'HTTP ' + r.status; return null; } const j = await r.json(); if (!Array.isArray(j)) { _ultErr = (j && j.msg) ? String(j.msg).slice(0, 60) : 'bad response'; return null; } return j; }
   catch (e) { _ultErr = (e && e.name === 'AbortError') ? 'timeout' : 'network'; return null; } finally { clearTimeout(to); }
@@ -853,10 +853,11 @@ const aVela = (j) => j.map((c) => ({ time: Math.floor(c[0] / 1000), open: +c[1],
 /* Devuelve { velas } de la primera página y, si paginas > 1, una promesa `resto` con el historial anterior (en paralelo). */
 async function velasBinance(sym, tf, paginas) {
   const ex = BIN_EXTRA[tf], iv = ex ? ex.base : (BIN_NATIVO[tf] || '1h'), sec = SEC_BASE[iv] || 3600, mult = ex ? Math.round(ex.sec / sec) : 1;
-  const j0 = await paginaBinance(sym, iv, null); if (!j0 || !j0.length) return { velas: [], resto: null };
+  let j0 = await paginaBinance(sym, iv, null, 400); if (!j0 || !j0.length) j0 = await paginaBinance(sym, iv, null, 150);   // segundo intento inmediato, más ligero
+  if (!j0 || !j0.length) return { velas: [], resto: null };
   const first = j0[0][0], total = Math.min(8, Math.max(1, paginas * mult));
   const arma = (base) => ex ? agregarVelas(base, ex.sec) : base;
-  if (total <= 1 || j0.length < 1000) return { velas: arma(aVela(j0)), resto: null };
+  if (total <= 1 || j0.length < 150) return { velas: arma(aVela(j0)), resto: null };
   const resto = Promise.all(Array.from({ length: total - 1 }, (_, k) => paginaBinance(sym, iv, first - 1 - k * 1000 * sec * 1000)))
     .then((pags) => { let todas = []; for (const j of pags) { if (!j || !j.length) break; todas = aVela(j).concat(todas); if (j.length < 1000) break; } return arma(todas.concat(aVela(j0))); });   // páginas contiguas; se corta en la primera que falte
   return { velas: arma(aVela(j0)), resto };
@@ -878,7 +879,7 @@ async function cargar(soft) {
   try {
     const R = await velasBinance(simboloDato(S.activo), S.tf, soft ? 1 : 4), velas = R.velas;
     if (gen !== S._gen || !S.serie) return;
-    if (!velas.length) { if (!soft) S._cargando = false; const sp = $('stb-spin'); if (sp) { sp.textContent = msgSinDatos(); sp.style.display = 'grid'; } if (!S._timer) S._timer = setInterval(() => cargar(true), 20000); if (!soft) setTimeout(() => { if (gen === S._gen && !S.velas.length) cargar(); }, 6000); return; }   // sin datos: reintento de carga completa a los 6 s
+    if (!velas.length) { if (!soft) S._cargando = false; avisoHist(false); const sp = $('stb-spin'); if (sp) { sp.textContent = msgSinDatos(); sp.style.display = 'grid'; } if (!S._timer) S._timer = setInterval(() => cargar(true), 20000); if (!soft) setTimeout(() => { if (gen === S._gen && !S.velas.length) cargar(); }, 6000); return; }   // sin datos: reintento de carga completa a los 6 s
     const wsVivo = !!S._ws && (Date.now() - (S._wsTickAt || 0)) < 60000;
     if (soft && S.velas.length) {
       const restLastT = velas[velas.length - 1].time, wsLastT = S.velas[S.velas.length - 1].time;
