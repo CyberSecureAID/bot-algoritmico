@@ -1452,9 +1452,12 @@ function prepararPanelOculto() {
   const z = document.createElement('div');
   z.id = 'adm-zona-previa';
   z.setAttribute('aria-hidden', 'true');
-  z.style.cssText = 'position:fixed;left:0;bottom:0;width:54px;height:54px;z-index:9999;background:transparent';
+  // Sin capa física (no intercepta el puntero): el gesto se cuenta desde el documento sobre zona vacía de la esquina.
+  z.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:0;pointer-events:none';
   document.body.appendChild(z);
   let clics = 0, t = null, cargando = false;
+  const enEsquina = (e) => e && e.clientX >= 0 && e.clientX <= 54 && e.clientY >= window.innerHeight - 54;
+  const interactivo = (e) => !!(e && e.target && e.target.closest && e.target.closest('button,a,input,select,textarea,label,[role="button"],.nv-tools,.nv-tools-tab,canvas,[contenteditable]'));
   const golpe = async () => {
     clics++; clearTimeout(t); t = setTimeout(() => { clics = 0; }, 2500);
     if (clics < 5 || cargando) return;
@@ -1469,8 +1472,8 @@ function prepararPanelOculto() {
       if (nueva) for (let i = 0; i < 5; i++) nueva.click();
     } catch (_) { cargando = false; }
   };
-  z.addEventListener('click', golpe);
-  z.addEventListener('touchend', (e) => { e.preventDefault(); golpe(); }, { passive: false });
+  document.addEventListener('click', (e) => { if (enEsquina(e) && !interactivo(e)) golpe(); }, true);
+  document.addEventListener('touchend', (e) => { const tt = e.changedTouches && e.changedTouches[0]; if (tt && enEsquina(tt) && !interactivo(e)) golpe(); }, { passive: true, capture: true });
 }
 
 /** Pide en lotes pequeños en vez de todo a la vez.
@@ -3260,7 +3263,7 @@ async function arrancar() {
   // funcionan (como el 11 de septiembre).
   if (_movil()) {
     try {
-      const m = await import('./movil/movil.js?v=107');
+      const m = await import('./movil/movil.js?v=108');
       await m.montarMovil({ conectarWallet });
       // El idioma en móvil: wireHeader() (que lo arranca en escritorio) nunca
       // se ejecuta aquí, así que se arranca explícitamente. Inglés por defecto.
