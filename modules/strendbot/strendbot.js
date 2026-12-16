@@ -27,7 +27,7 @@ const $ = (id) => document.getElementById(id);
 
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
 const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
-const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;
+const AVATAR = new URL('../../assets/img/file_7-sellada.webp', import.meta.url).href;
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;
 
 // Solo temporalidades donde el sistema funciona: de 45m en adelante (45m y 1H son las ideales). Las menores se quitaron.
@@ -289,7 +289,7 @@ export async function abrirSTrendBot(opts) {
         <div class="stb-spin" id="stb-spin">Loading market data…</div>
       </div>
       <aside class="stb-side" id="stb-side">
-        <div class="stb-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="stb-an-id"><b>Jesús</b><span id="stb-an-sub">Support only · not financial advice</span></div><button class="stb-lang" id="stb-an-lang" title="Idioma / Language">ES</button></div>
+        <div class="stb-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="stb-an-id"><b>Bot 8</b><span id="stb-an-sub">Support only · not financial advice</span></div><button class="stb-lang" id="stb-an-lang" title="Idioma / Language">ES</button></div>
         <button class="stb-showme" id="stb-showme">Show me the entry</button>
         <button class="stb-showme stb-split" id="stb-split">Split entries</button>
         <div class="stb-an-text" id="stb-an-text">Open the chart and the analyst follows the system with you in real time.</div>

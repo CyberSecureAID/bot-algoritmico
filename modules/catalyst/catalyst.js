@@ -38,7 +38,7 @@ import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cru
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;   // watermark DecFreedom (como Multichart)
-const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;
+const AVATAR = new URL('../../assets/img/file_4-sellada.webp', import.meta.url).href;
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;   // MISMA imagen del disclaimer de la plataforma
 const $ = (id) => document.getElementById(id);
 const anyTfOn = () => { try { return localStorage.getItem('catalyst_any_tf') === '1'; } catch (_) { return false; } };
@@ -127,7 +127,7 @@ export async function abrirCatalyst() {
       <div class="cat-strat" id="cat-strat"></div>
       <div class="cat-top-r">
         <button class="cat-s1ban" id="cat-s1ban" style="display:none" title="Go to 15m to complete the setup"><i></i>Go <em>15m</em></button>
-        <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Jesús (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
+        <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Bot 5 (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
         <button class="cat-tplus" id="cat-tplus" title="Second-opinion trend line (opposite direction)">Trend<i>+</i></button>
         <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
         <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
@@ -1432,7 +1432,7 @@ function pintarAnalista() {
   col.innerHTML = `
     <div class="cat-anc-head">
       <img class="cat-anc-ava" src="${AVATAR}" alt="Jesús" onerror="this.style.display='none'">
-      <div class="cat-anc-id"><b>Jesús</b><span>${lang === 'es' ? 'Soporte, no consejo' : 'Support, not advice'}</span></div>
+      <div class="cat-anc-id"><b>Bot 5</b><span>${lang === 'es' ? 'Soporte, no consejo' : 'Support, not advice'}</span></div>
       <button class="cat-anc-point ${S.senalar ? 'on' : ''}" id="cat-anc-point" title="${lang === 'es' ? 'Señalar la entrada en la gráfica' : 'Point to the entry on the chart'}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.5v3.2M12 19.3v3.2M1.5 12h3.2M19.3 12h3.2"/></svg></button>
       <button class="cat-anc-lang" id="cat-anc-lang">${lang === 'en' ? 'ES' : 'EN'}</button>
       <button class="cat-anc-min" id="cat-anc-min" title="${lang === 'es' ? 'Ocultar' : 'Hide'}">${IC.close}</button>

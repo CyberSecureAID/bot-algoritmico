@@ -25,7 +25,7 @@ try { import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).th
 
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const LOGO_ALT = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
-const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;
+const AVATAR = new URL('../../assets/img/file_3-sellada.webp', import.meta.url).href;
 /* Marcadores de absorción (opcionales): si subes estas imágenes se usan encima
    de la vela; si no existen, se dibuja un triángulo. Súbelas a assets/img/. */
 const IMG_BULL = new URL('../../assets/img/fp-alcista.webp', import.meta.url).href;
@@ -268,7 +268,7 @@ function helpHTML() {
       <div class="fp-help-cab"><h3>How Footprint Pro works</h3><button class="fp-help-x" id="fp-help-x" aria-label="Close">✕</button></div>
       <p class="fp-help-lead">A normal candle only tells you where price opened and closed. A footprint shows something no candle can: <b>exactly how much was bought and sold at each price</b> inside that candle. So you can see WHO pushed the price, the buyers or the sellers, and time your entry instead of guessing.</p>
       <div class="fp-help-steps"><b>New here? Use it in four steps</b><ol>
-        <li>Read <b>Jesús</b> on the right. He tells you in plain words who is in control and the exact price level that matters right now.</li>
+        <li>Read <b>Bot 4</b> on the right. He tells you in plain words who is in control and the exact price level that matters right now.</li>
         <li>Check the <b>pressure line (CVD)</b> at the bottom: rising means buyers are winning, falling means sellers are. If it disagrees with price, the move is weak.</li>
         <li>Wait for price to reach the <b>level he names</b> (or the gold box). The middle of the range is where accounts get bled, do not chase there.</li>
         <li>Act only when the <b>number under the candle agrees</b>: green ▲ to buy, red ▼ to sell. Step out if it flips against you.</li>
@@ -527,7 +527,7 @@ function renderAnalistaCol() {
     col.className = 'fp-an-col';
     col.innerHTML = `
       <div class="fp-anc-head"><img class="fp-anc-ava" src="${AVATAR}" alt="Jesús" onerror="this.style.display='none'">
-        <div class="fp-anc-id"><b>Jesús</b><span>${lang === 'es' ? 'No es consejo financiero' : 'Not financial advice'}</span></div></div>
+        <div class="fp-anc-id"><b>Bot 4</b><span>${lang === 'es' ? 'No es consejo financiero' : 'Not financial advice'}</span></div></div>
       <div class="fp-anc-wait"><i class="fp-anc-dot"></i>${lang === 'es' ? 'Leyendo el flujo de órdenes…' : 'Reading the order flow…'}</div>`;
     return;
   }
@@ -535,7 +535,7 @@ function renderAnalistaCol() {
   col.innerHTML = `
     <div class="fp-anc-head">
       <img class="fp-anc-ava" src="${AVATAR}" alt="Jesús" onerror="this.style.display='none'">
-      <div class="fp-anc-id"><b>Jesús</b><span>${lang === 'es' ? 'No es consejo financiero' : 'Not financial advice'}</span></div>
+      <div class="fp-anc-id"><b>Bot 4</b><span>${lang === 'es' ? 'No es consejo financiero' : 'Not financial advice'}</span></div>
       <button class="fp-anc-lang" type="button">${lang === 'en' ? 'ES' : 'EN'}</button>
     </div>
     <div class="fp-anc-live"><i class="fp-anc-dot"></i><span>${lang === 'es' ? 'EN VIVO' : 'LIVE'}</span><em class="fp-anc-tag c-${m.tipo}">${esc(anL(TAG[m.tipo] || { en: 'FLOW', es: 'FLUJO' }, lang))}</em></div>

@@ -25,7 +25,7 @@ const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': 
 
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
 const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
-const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;
+const AVATAR = new URL('../../assets/img/file_0-sellada.webp', import.meta.url).href;
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
@@ -225,7 +225,7 @@ export async function abrirConfluence(opts) {
         </div>
       </div>
       <aside class="cf-side" id="cf-side">
-        <div class="cf-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="cf-an-id"><b>Jesús</b><span id="cf-an-sub">Confluence analyst · not financial advice</span></div><button class="cf-lang" id="cf-lang">ES</button></div>
+        <div class="cf-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="cf-an-id"><b>Bot 9</b><span id="cf-an-sub">Confluence analyst · not financial advice</span></div><button class="cf-lang" id="cf-lang">ES</button></div>
         <div class="cf-an-btns">
           <button class="cf-an-act" id="cf-an-entry">Show me the entry</button>
           <button class="cf-an-act ghost" id="cf-an-combo">Recommended combos</button>
@@ -777,7 +777,7 @@ function mostrarDisc() {
 function comoFunciona() {
   const old = $('cf-modal'); if (old) old.remove(); const es = S.lang === 'es';
   const cuerpo = es ? `
-    <p><b style="color:#eef4fb">Confluence</b> pone tres indicadores en tres tarjetas a la derecha de la gráfica, separadas por una línea divisoria. El analista "Jesús" vigila en tiempo real cuándo coinciden.</p>
+    <p><b style="color:#eef4fb">Confluence</b> pone tres indicadores en tres tarjetas a la derecha de la gráfica, separadas por una línea divisoria. El analista "Bot 9" vigila en tiempo real cuándo coinciden.</p>
     <h4>La gráfica grande</h4><p>A la izquierda, con su barra de precios a la derecha. Haz zoom con la ruedita; la última vela queda anclada a la línea divisoria, así el precio nunca se mete detrás de las tarjetas.</p>
     <h4>Las tres tarjetas</h4><p>Por defecto MACD, RSI y Estocástico. El botón de intercambio (↔) de cada tarjeta pone CUALQUIERA de los 50 indicadores; la ruedita de ajustes configura sus parámetros y los niveles de sobrecompra/sobreventa. Si pones un indicador de precio (Bollinger, VWAP, media) la tarjeta muestra una mini gráfica real de velas.</p>
     <h4>Mover las tarjetas</h4><p>Cada tarjeta es su propia mini gráfica: arrastra el cuerpo para moverte en el tiempo, la franja de fechas (abajo) para acercar/alejar en el tiempo, y la franja de valores (derecha) para estirar/contraer el rango. El botón de sincronía (arriba) aplica el zoom a las 3 a la vez; apagado, solo a la tarjeta bajo el cursor. Nunca mueven la gráfica grande.</p>
@@ -785,7 +785,7 @@ function comoFunciona() {
     <h4>Más</h4><p>Clic derecho = Spot. El botón "I" agrega indicadores sobre el precio. Velas Heikin Ashi (HA). El export guarda la imagen con el logo y, si hay posición, con Entry/Stop/Take Profit.</p>
     <div class="cf-modal-dis">Esto no es asesoría financiera. La confluencia sube las probabilidades, no garantiza ningún resultado.</div>`
   : `
-    <p><b style="color:#eef4fb">Confluence</b> puts three indicators in three cards to the right of the chart, split by a divider line. The analyst "Jesús" watches in real time when they agree.</p>
+    <p><b style="color:#eef4fb">Confluence</b> puts three indicators in three cards to the right of the chart, split by a divider line. The analyst "Bot 9" watches in real time when they agree.</p>
     <h4>The main chart</h4><p>On the left, with its price axis on the right. Zoom with the wheel; the latest candle stays anchored to the divider line, so price never slips behind the cards.</p>
     <h4>The three cards</h4><p>MACD, RSI and Stochastic by default. Each card's swap button (↔) drops in any of the 50 indicators; the gear sets its parameters and the overbought/oversold levels. Put a price indicator (Bollinger, VWAP, a moving average) and the card shows a real mini candlestick chart.</p>
     <h4>Moving the cards</h4><p>Each card is its own mini chart: drag the body to move through time, the date strip (bottom) to zoom in/out in time, and the value strip (right) to stretch the range. The sync button (top) applies the zoom to all 3 at once; off, only to the card under the cursor. They never move the main chart.</p>

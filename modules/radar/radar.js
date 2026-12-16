@@ -17,7 +17,7 @@ import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbo
 const $ = (id) => document.getElementById(id);
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
 const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
-const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;
+const AVATAR = new URL('../../assets/img/file_6-sellada.webp', import.meta.url).href;
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;
 
 const TFS = [{ id: '45m', n: '45m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '3h', n: '3H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '8h', n: '8H' }, { id: '12h', n: '12H' }, { id: '1d', n: '1D' }];
@@ -219,7 +219,7 @@ export async function abrirRadar() {
         <div class="rd-wm"><img src="${LOGO}" alt=""></div>
       </div>
       <aside class="rd-side" id="rd-side">
-        <div class="rd-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="rd-an-id"><b>Jesús</b><span id="rd-an-sub">Support only · not financial advice</span></div><button class="rd-lang" id="rd-lang" title="Idioma / Language">ES</button></div>
+        <div class="rd-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="rd-an-id"><b>Bot 7</b><span id="rd-an-sub">Support only · not financial advice</span></div><button class="rd-lang" id="rd-lang" title="Idioma / Language">ES</button></div>
         <div class="rd-kpis" id="rd-kpis"></div>
         <div class="rd-an-text" id="rd-an-text"></div>
         <div class="rd-an-dis" id="rd-an-dis">This is not financial advice. The radar only applies the system's rules to the market and guarantees no result.</div>

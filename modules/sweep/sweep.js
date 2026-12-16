@@ -37,7 +37,7 @@ const $ = (id) => document.getElementById(id);
 
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
 const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
-const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;   // el MISMO analista que Catalyst
+const AVATAR = new URL('../../assets/img/file_5-sellada.webp', import.meta.url).href;   // el MISMO analista que Catalyst
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;   // MISMA imagen de disclaimer de la plataforma
 
 /* Las 12 temporalidades, en orden ASCENDENTE (1m primero → 4h), como pidió el usuario. Default 1h. */
@@ -293,7 +293,7 @@ export async function abrirSweep() {
           </ul>
         </div>
         <div class="sw-view" id="sw-an-view" hidden>
-          <div class="sw-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="sw-an-id"><b>Jesús</b><span id="sw-an-sub">Solo apoyo · no es asesoría financiera</span></div><button class="sw-lang" id="sw-an-lang" title="Idioma / Language">EN</button></div>
+          <div class="sw-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="sw-an-id"><b>Bot 6</b><span id="sw-an-sub">Solo apoyo · no es asesoría financiera</span></div><button class="sw-lang" id="sw-an-lang" title="Idioma / Language">EN</button></div>
           <div class="sw-an-verdict" id="sw-an-verdict">Analizando</div>
           <button class="sw-showme" id="sw-showme">Muéstrame la entrada</button>
           <div class="sw-an-text" id="sw-an-text">Abre la gráfica y el analista te acompaña en tiempo real.</div>
