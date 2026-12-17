@@ -227,8 +227,7 @@ export async function abrirConfluence(opts) {
       <aside class="cf-side" id="cf-side">
         <div class="cf-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="cf-an-id"><b>Bot 9</b><span id="cf-an-sub">Confluence analyst · not financial advice</span></div><button class="cf-lang" id="cf-lang">ES</button></div>
         <div class="cf-an-btns">
-          <button class="cf-an-act" id="cf-an-entry">Show me the entry</button>
-          <button class="cf-an-act ghost" id="cf-an-combo">Recommended combos</button>
+          <button class="cf-an-act" id="cf-an-combo">Recommended combos</button>
         </div>
         <div class="cf-an-text" id="cf-an-text"></div>
         <div class="cf-an-dis" id="cf-an-dis">This is not financial advice. Confluence raises the odds, it does not guarantee any result.</div>
@@ -248,7 +247,6 @@ export async function abrirConfluence(opts) {
   $('cf-goright').onclick = irAlPresente;
   $('cf-anbtn').onclick = () => { const sd = $('cf-side'); if (sd) sd.classList.toggle('hidden'); };
   $('cf-lang').onclick = (e) => { e.stopPropagation(); S.lang = S.lang === 'en' ? 'es' : 'en'; $('cf-lang').textContent = S.lang === 'es' ? 'EN' : 'ES'; pintarTf(); S._anKey = ''; renderAnalista(); };
-  $('cf-an-entry').onclick = senalarEntrada;
   $('cf-an-combo').onclick = combinacionRecomendada;
   actualizarBtnsIdioma();
   pintarPar(); pintarTf();
@@ -326,7 +324,6 @@ function cerrar() {
 }
 function actualizarBtnsIdioma() {
   const es = S.lang === 'es';
-  const e = $('cf-an-entry'); if (e) e.textContent = S._entryOn ? (es ? 'Ocultar entrada' : 'Hide entry') : (es ? 'Señálame la entrada' : 'Show me the entry');
   const c = $('cf-an-combo'); if (c) c.textContent = es ? 'Combinaciones recomendadas' : 'Recommended combos';
   const b = $('cf-back'); if (b) b.innerHTML = IC.back + (es ? 'Volver' : 'Back');
   const sy = $('cf-sync'); if (sy) sy.title = es ? 'Sincronizar el zoom de las 3 tarjetas' : "Sync the 3 cards' zoom";
@@ -339,7 +336,14 @@ function actualizarBtnsIdioma() {
 /* ════════════ par / tf ════════════ */
 function pintarPar() {
   const id = $('cf-parid'); if (id) id.textContent = S.activo.id;
-  const lg = $('cf-parlogo'); if (lg) { const url = S.activo.cg && S.logos[S.activo.cg]; if (url) { lg.style.backgroundImage = `url(${url})`; lg.textContent = ''; } else { lg.style.backgroundImage = ''; lg.textContent = (S.activo.id || '?')[0]; } }
+  const lg = $('cf-parlogo'); if (!lg) return;
+  let url = (S.activo.cg && S.logos && S.logos[S.activo.cg]) || null;
+  // Respaldo: la misma caché de logos que usa el selector de pares (CoinGecko, guardada un día). Así el logo
+  // del par SELECCIONADO aparece aunque el fetch propio falle.
+  if (!url && S.activo.cg) { try { const g = JSON.parse(localStorage.getItem('aurex-logos') || 'null'); if (g && g.datos) url = g.datos[S.activo.cg]; } catch (_) {} }
+  if (!url && S.activo.ico) url = S.activo.ico;
+  if (url) { lg.style.backgroundImage = `url(${url})`; lg.style.backgroundSize = 'cover'; lg.style.backgroundPosition = 'center'; lg.textContent = ''; }
+  else { lg.style.backgroundImage = ''; lg.textContent = (S.activo.id || '?')[0]; }
 }
 function pintarTf() { const a = $('cf-tfn'); if (a) a.textContent = (TFS.find((t) => t.id === S.tf) || TFS[1]).n; }
 let _menu = null, _dragOsc = null, _dragT = null;
@@ -393,6 +397,9 @@ async function cargar() {
     await lib(); const v = await klines(S.activo.s, S.tf, null, 1000); if (gen !== S._loadGen) return;
     if (!v || v.length < 40) { if (sp) sp.style.display = 'none'; return; }
     S.velas = v; S._hayMas = v.length >= 1000;
+    // Datos nuevos (cambio de par o temporalidad): las tarjetas vuelven a fijar su ventana a partir del nuevo
+    // rango. Si no, su ventana vieja apunta a índices que ya no existen y la tarjeta sale EN BLANCO.
+    S.slots.forEach((s) => { s.tv = null; s.view = null; }); S._lastEb = null;
     pintarChart(); conectarStream(); recalcular(); marcarPrecio(); S._anKey = ''; renderAnalista();
   } catch (_) {}
   if (gen === S._loadGen && sp) sp.style.display = 'none';
@@ -425,7 +432,11 @@ function pintarChart() {
     grid: { vertLines: { color: 'rgba(35,43,53,.4)' }, horzLines: { color: 'rgba(35,43,53,.4)' } },
     rightPriceScale: { borderColor: '#232b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: { borderColor: '#232b35', timeVisible: true, secondsVisible: false, barSpacing: 8, rightOffset: 8, minBarSpacing: 0.5 },
-    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
+    crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } },
+    // La gráfica NO se arrastra en horizontal (así nunca se mete detrás de las tarjetas); SÍ hace zoom con la
+    // ruedita/pinza. Para ver historial se aleja el zoom. El rightOffset se mantiene en la divisoria (layoutTarjetas).
+    handleScroll: { mouseWheel: false, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
+    handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true }
   });
   S.chart = chart;
   const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e' });
@@ -519,13 +530,17 @@ function layoutTarjetas() {
   S._divX = left;   // la barra de dibujo/posiciones usa este borde: todo queda a la izquierda de las tarjetas
   if (ow) { ow.style.left = left + 'px'; ow.style.width = (plotW - left) + 'px'; ow.style.top = '0px'; ow.style.height = h + 'px'; }
   if (dl) { dl.style.left = (left - 1) + 'px'; dl.style.top = '0px'; dl.style.height = h + 'px'; }
-  // Parqueo de UNA sola vez al abrir: deja la última vela junto a la divisoria para que el inicio esté limpio.
-  // NO se repite cada fotograma (eso la soldaba). Después la gráfica grande es LIBRE: se mueve y hace zoom con
-  // el cursor sobre las velas, con total normalidad.
-  if (!S._parkedOnce) { try {
+  // La última vela se mantiene SIEMPRE anclada a la divisoria con el rightOffset (opción de la gráfica), así el
+  // hueco bajo las tarjetas queda vacío y el precio nunca se mete detrás. Como el pan horizontal está desactivado,
+  // esto NO suelda nada: solo se reajusta cuando cambia el zoom (barSpacing) o el ancho; las velas nuevas ya no
+  // vuelven a esconderse detrás de las tarjetas.
+  try {
     const ts = S.chart.timeScale(), L = S.velas.length - 1;
-    if (L > 2 && plotW > 10) { const bs = ts.options().barSpacing || 8, eb = Math.max(2, (plotW - left) / bs); ts.scrollToPosition(eb, false); S._parkedOnce = true; }
-  } catch (_) {} }
+    if (L > 2 && plotW > 10) {
+      const bs = ts.options().barSpacing || 8, eb = Math.max(2, (plotW - left) / bs);
+      if (Math.abs(eb - (S._lastEb == null ? -1 : S._lastEb)) > 0.5) { S._lastEb = eb; ts.applyOptions({ rightOffset: eb }); }
+    }
+  } catch (_) {}
 }
 
 /* ════════════ loop ════════════ */
@@ -668,9 +683,6 @@ function textoConf() {
   const es = S.lang === 'es', c = S.conf; if (!c) return { ver: 'neutral', body: es ? 'Cargando lecturas…' : 'Loading readings…' };
   const partes = c.lecturas.map((l) => l.texto);
   const tendTxt = c.tend > 0 ? (es ? 'La tendencia manda al alza' : 'The trend is up') : c.tend < 0 ? (es ? 'La tendencia manda a la baja' : 'The trend is down') : (es ? 'La tendencia está plana' : 'The trend is flat');
-  // Niveles concretos: resistencia (máximo reciente) y soporte (mínimo reciente) con precios reales.
-  let niv = null; try { const v = S.velas, n = v.length - 1, look = Math.min(60, n); let hi = -Infinity, lo = Infinity; for (let i = Math.max(0, n - look); i <= n; i++) { if (v[i].high > hi) hi = v[i].high; if (v[i].low < lo) lo = v[i].low; } const px = v[n].close; niv = { res: hi, sop: lo, px, dRes: ((hi - px) / px * 100), dSop: ((px - lo) / px * 100) }; } catch (_) {}
-  const nivTxt = niv ? (es ? `Niveles: resistencia ${fmtPrecio(niv.res)} (${niv.dRes.toFixed(1)}% arriba) y soporte ${fmtPrecio(niv.sop)} (${niv.dSop.toFixed(1)}% abajo); ahora en ${fmtPrecio(niv.px)}.` : `Levels: resistance ${fmtPrecio(niv.res)} (${niv.dRes.toFixed(1)}% up) and support ${fmtPrecio(niv.sop)} (${niv.dSop.toFixed(1)}% down); now at ${fmtPrecio(niv.px)}.`) : '';
   // Capa de COMBINACIÓN por zonas: lo que un operador ve aunque la dirección aún no haya girado.
   // Doble sobreventa/sobrecompra, u oscilador en zona apoyado en un overlay (ej. precio en la media de
   // Bollinger con estocástico y CCI en sobreventa) = patrón concreto, no "zona muerta".
@@ -688,7 +700,6 @@ function textoConf() {
   else if (setup) { head = es ? 'Aún sin confluencia de dirección, pero hay un patrón claro.' : 'No directional confluence yet, but there is a clear pattern.'; tail = setup; }
   else { head = es ? 'Sin confluencia clara: los sistemas no se ponen de acuerdo.' : 'No clear confluence: the systems do not agree.'; tail = es ? 'Zona muerta: espera a que al menos dos se alineen.' : 'Dead zone: wait for at least two to line up.'; }
   const cuerpo = head + '\n\n' + (es ? 'Lectura: ' : 'Reading: ') + partes.join('; ') + '. ' + tendTxt + '.'
-    + (nivTxt ? '\n\n' + nivTxt : '')
     + '\n\n' + (es ? 'Plan: ' : 'Plan: ') + tail;
   return { ver: c.veredicto, body: cuerpo };
 }
