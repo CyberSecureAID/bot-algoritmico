@@ -11,7 +11,7 @@
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=34';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=35';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
@@ -36,6 +36,9 @@ function tfSegundos(tf) { return TF_SEG[tf] || 900; }
 function fmtDur(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60; return h > 0 ? (h + ':' + String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0')) : (String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0')); }
 const BTC = { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' };
 const MIRROR = 'https://api.binance.com/api/v3';
+// Icono de la moneda servido por GitHub (spothq) CON CORS, como en Multichart: así el logo SÍ se dibuja en el
+// canvas del export sin "contaminarlo" (CoinGecko a veces no manda CORS y el logo salía en blanco).
+const ICONO = (s) => 'https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/' + String(s || '').toLowerCase() + '.png';
 const RR = 1.5;
 const DEF_OSC = ['macd', 'rsi', 'stoch'];
 const COMBOS = [
@@ -289,16 +292,17 @@ function montarTarjetas() {
       // gráfica grande (esa se mueve sola con el cursor sobre las velas).
       //  · franja DERECHA (eje de valores): cursor ns-resize, arrastre vertical = estira/contrae el rango.
       //  · franja ABAJO (eje de fechas): cursor ew-resize, arrastre horizontal = acerca/aleja en el tiempo.
-      //  · cuerpo: cursor grab, arrastre horizontal = mueve adelante/atrás.
+      //  · cuerpo: cursor grab, arrastre horizontal = mueve en el tiempo, arrastre VERTICAL = sube/baja el valor
+      //    (igual que se puede agarrar y subir/bajar la gráfica grande). Todo LOCAL a la tarjeta.
       //  El botón de sincronía (arriba) decide si el tiempo afecta a LAS 3 tarjetas o solo a la de abajo del cursor.
       const zona = (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return (x > r.width - AXV) ? 'val' : (y > r.height - AXH) ? 'time' : 'body'; };
       cv.style.cursor = 'grab';
       cv.addEventListener('mousemove', (e) => { if (_dragOsc || _dragT) return; const z = zona(e); cv.style.cursor = z === 'val' ? 'ns-resize' : z === 'time' ? 'ew-resize' : 'grab'; });
       cv.addEventListener('mousedown', (e) => { const z = zona(e); e.preventDefault(); e.stopPropagation();
         if (z === 'val') { _dragOsc = { sl, y0: e.clientY, lo: sl._lo, hi: sl._hi }; }
-        else { const b = cardRango(sl); _dragT = { sl, mode: z === 'time' ? 'zoom' : 'pan', x0: e.clientX, from0: b.from, to0: b.to, plotW: Math.max(40, cv.clientWidth - 46) }; document.body.style.cursor = z === 'time' ? 'ew-resize' : 'grabbing'; }
+        else { const b = cardRango(sl); _dragT = { sl, mode: z === 'time' ? 'zoom' : 'pan', x0: e.clientX, y0: e.clientY, from0: b.from, to0: b.to, lo0: sl._lo, hi0: sl._hi, plotW: Math.max(40, cv.clientWidth - 46), plotH: Math.max(40, cv.clientHeight - 44), vmoved: false }; document.body.style.cursor = z === 'time' ? 'ew-resize' : 'grabbing'; }
       });
-      cv.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); if (zona(e) === 'val') { if (S.sync) S.slots.forEach((s) => s.view = null); else sl.view = null; } else setTv(sl, null, null); });
+      cv.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); if (zona(e) === 'val') { if (S.sync) S.slots.forEach((s) => s.view = null); else sl.view = null; } else { setTv(sl, null, null); sl.view = null; } });
       cv.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation();
         if (zona(e) === 'val') { const lo = sl._lo != null ? sl._lo : 0, hi = sl._hi != null ? sl._hi : 1, cc = (lo + hi) / 2, f = e.deltaY > 0 ? 1.12 : 1 / 1.12, half = Math.max(1e-9, (hi - lo) / 2 * f); sl.view = { lo: cc - half, hi: cc + half }; }
         else { const b = cardRango(sl), c = (b.from + b.to) / 2, f = e.deltaY > 0 ? 1.12 : 1 / 1.12, half = Math.max(2, (b.to - b.from) / 2 * f); setTv(sl, c - half, c + half); }
@@ -310,7 +314,13 @@ function montarTarjetas() {
       if (_dragOsc) { const dy = e.clientY - _dragOsc.y0, f = Math.exp(dy * 0.006), cc = (_dragOsc.lo + _dragOsc.hi) / 2, half = Math.max(1e-9, (_dragOsc.hi - _dragOsc.lo) / 2 * f); _dragOsc.sl.view = { lo: cc - half, hi: cc + half }; return; }
       if (_dragT) { const dx = e.clientX - _dragT.x0, span = _dragT.to0 - _dragT.from0;
         if (_dragT.mode === 'zoom') { const f = Math.exp(-dx * 0.006), c = (_dragT.from0 + _dragT.to0) / 2, half = Math.max(2, span / 2 * f); setTv(_dragT.sl, c - half, c + half); }
-        else { const bs = _dragT.plotW / Math.max(1, span), db = dx / bs; setTv(_dragT.sl, _dragT.from0 - db, _dragT.to0 - db); }
+        else { const bs = _dragT.plotW / Math.max(1, span), db = dx / bs; setTv(_dragT.sl, _dragT.from0 - db, _dragT.to0 - db);
+          // Pan VERTICAL del cuerpo: subir/bajar mueve el rango de valores de ESA tarjeta (como la gráfica grande).
+          // Solo se activa con movimiento vertical real (>2px) para no congelar el autoajuste en un arrastre horizontal.
+          const dy = e.clientY - _dragT.y0;
+          if (_dragT.vmoved || Math.abs(dy) > 2) { _dragT.vmoved = true; const lo0 = _dragT.lo0, hi0 = _dragT.hi0;
+            if (lo0 != null && hi0 != null && isFinite(lo0) && isFinite(hi0) && hi0 > lo0) { const dv = dy / Math.max(1, _dragT.plotH) * (hi0 - lo0); _dragT.sl.view = { lo: lo0 + dv, hi: hi0 + dv }; } }
+        }
       }
     });
     window.addEventListener('mouseup', () => { _dragOsc = null; _dragT = null; document.body.style.cursor = ''; });
@@ -932,7 +942,14 @@ function logoUrlActivo() {
   if (!url && S.activo.ico) url = S.activo.ico;
   return url || null;
 }
-async function logoActivo() { const url = logoUrlActivo(); return url ? await cargarImgCORS(url) : null; }
+async function logoActivo() {
+  // 1) spothq en GitHub (CORS) por el símbolo → el canvas queda limpio para descargar. 2) respaldo: CoinGecko / ico.
+  const repo = S.activo.id ? ICONO(S.activo.id) : null;
+  const img = repo ? await cargarImgCORS(repo) : null;
+  if (img) return img;
+  const url = logoUrlActivo();
+  return url ? await cargarImgCORS(url) : null;
+}
 function posicionesActivas() { return (NIV.dibujos || []).filter((d) => d && (d.tipo === 'poslarga' || d.tipo === 'poscorta')); }
 // Compone la imagen al TAMAÑO REAL del contenedor (no al de la captura de la gráfica, que ahora termina en la
 // divisoria). Así la gráfica queda en SU zona (hasta la divisoria) y las tarjetas a la derecha, sin cortes ni
@@ -971,10 +988,11 @@ async function exportar() {
   else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Plus Jakarta Sans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((sym || '?')[0], cx, cy + 1); g.textBaseline = 'alphabetic'; }
   const tx = cx + r + 12; g.textAlign = 'left'; g.font = '800 18px "Plus Jakarta Sans",sans-serif'; g.fillStyle = '#eaecef'; g.fillText(sym + '/USDT', tx, cy - 3);
   g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText(String((TFS.find((t) => t.id === S.tf) || {}).n || S.tf).toUpperCase() + '  ·  Confluence', tx, cy + 15);
-  g.textAlign = 'right'; g.font = '800 15px "Plus Jakarta Sans",sans-serif'; g.fillStyle = '#E8B84B'; g.fillText('decfreedom.com', W - 18, cy - 3);
-  const c = S.conf; if (c) { g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = c.veredicto === 'bull' ? '#01fe0a' : c.veredicto === 'bear' ? '#ff0000' : '#8b96a3'; g.fillText(c.veredicto === 'bull' ? 'BUY' : c.veredicto === 'bear' ? 'SELL' : 'WAIT', W - 18, cy + 15); }
+  // Marca en la esquina superior derecha, centrada verticalmente en la banda. Sin BUY/SELL/WAIT.
+  g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '800 16px "Plus Jakarta Sans",sans-serif'; g.fillStyle = '#E8B84B'; g.fillText('decfreedom.com', W - 20, cy + 1); g.textBaseline = 'alphabetic';
   try { g.drawImage(base, 0, top); } catch (_) {}
-  if (wm && wm.naturalWidth) { const h = 24, w = wm.naturalWidth * (h / wm.naturalHeight); g.save(); g.globalAlpha = .82; g.drawImage(wm, 18, out.height - h - 30, w, h); g.restore(); }
+  // Logotipo (publicidad) en la esquina inferior IZQUIERDA, más grande.
+  if (wm && wm.naturalWidth) { const h = 48, w = wm.naturalWidth * (h / wm.naturalHeight); g.save(); g.globalAlpha = .95; g.drawImage(wm, 22, out.height - h - 24, w, h); g.restore(); }
   try { const a = document.createElement('a'); a.download = 'DecFreedom-Confluence-' + sym + '-' + S.tf + '.png'; a.href = out.toDataURL('image/png'); a.click(); } catch (_) {}
 }
 function efSenal(d) {

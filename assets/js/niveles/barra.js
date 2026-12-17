@@ -209,7 +209,20 @@ export function montarBarra(host, opciones = {}) {
     })) return true;
     return (x != null) ? cercaDeDibujo(x, y) : false;
   };
-  const aplicarCaptura = (x, y) => { cv.style.pointerEvents = modoCaptura(x, y) ? 'auto' : 'none'; };
+  const aplicarCaptura = (x, y) => {
+    const cap = modoCaptura(x, y);
+    cv.style.pointerEvents = cap ? 'auto' : 'none';
+    // Manito INMEDIATA al entrar sobre un dibujo (p. ej. las zonas verde/roja de una posición): el host siempre
+    // recibe este mousemove aunque el canvas aún no capturaba, así que al activar la captura ponemos ya 'grab'
+    // en vez de esperar a que el canvas reciba su PROPIO mousemove (eso dejaba un frame con la cruz y parecía que
+    // sólo la línea central servía). interaccion.js la afina (ns/ew-resize) sobre las líneas y bordes.
+    if (cap && x != null && N.herr === 'cursor' && N.sel < 0 && !N.dib &&
+        !(N._copyHits && N._copyHits.some((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)) &&
+        cercaDeDibujo(x, y)) {
+      const c = cv.style.cursor;
+      if (c !== 'ns-resize' && c !== 'ew-resize' && c !== 'nwse-resize' && c !== 'grab' && c !== 'grabbing') cv.style.cursor = 'grab';
+    }
+  };
 
   /* Apertura de la barra al acercarse al borde izquierdo (como en Smart Pools,
      donde lo hace el propio canvas; aquí el canvas no recibe el movimiento). */
