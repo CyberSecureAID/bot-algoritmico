@@ -1,12 +1,13 @@
 /* confluence.js · Confluence — sección de Análisis.
  *
- * Una sola gráfica grande. Los TRES indicadores de confluencia (MACD, RSI, Estocástico por defecto) van en
- * TRES TARJETAS flotantes a la DERECHA, sobre la gráfica, separadas del precio por una LÍNEA DIVISORIA
- * punteada, animada e iluminada (estilo Liquidity Pulse): las velas no pasan por detrás de las tarjetas. El
- * eje de precios queda a la derecha de las tarjetas (no es el divisor). El usuario intercambia cualquiera de
- * las tres por cualquiera de los 50 indicadores y las configura. El analista lee la confluencia y canta la
- * entrada. Reutiliza todo lo aprobado: lightweight-charts, cruceta uniforme, barra de dibujo, la librería de
- * indicadores, stream de Trading Demo, Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
+ * Una sola gráfica grande que TERMINA en una LÍNEA DIVISORIA punteada, animada e iluminada (estilo Liquidity
+ * Pulse): es un muro, las velas nunca pasan detrás de las tarjetas, pero se mueven y hacen zoom libres a la
+ * izquierda (historial). Los TRES indicadores de confluencia (MACD, RSI, Estocástico por defecto) van en TRES
+ * TARJETAS a la DERECHA de la divisoria. El usuario intercambia cualquiera por cualquiera de los 50 indicadores,
+ * los configura y le pone a CADA tarjeta su propia temporalidad (botón junto a la tuerca). El veredicto de
+ * confluencia es una CÁPSULA contadora en la barra superior (sin analista). Reutiliza todo lo aprobado:
+ * lightweight-charts, cruceta uniforme, barra de dibujo, la librería de indicadores, stream de Trading Demo,
+ * Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
@@ -25,7 +26,6 @@ const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': 
 
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
 const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
-const AVATAR = new URL('../../assets/img/file_0-sellada.webp', import.meta.url).href;
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 
@@ -86,12 +86,13 @@ function estilos() {
   .cf-topver{font:800 20px 'Chakra Petch',sans-serif;letter-spacing:.05em;padding:0 10px;text-transform:uppercase;white-space:nowrap;flex:0 0 auto;color:#8b96a3;line-height:34px}
   .cf-topver.bull{color:#01fe0a;text-shadow:0 0 7px rgba(1,254,10,.55),0 0 14px rgba(1,254,10,.25)}
   .cf-topver.bear{color:#ff0000;text-shadow:0 0 7px rgba(255,0,0,.55),0 0 14px rgba(255,0,0,.25)}
-  .cf-verbox{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:0 4px 0 10px}
-  .cf-verbox .cf-topver{padding:0}
-  .cf-vercount{font:700 11px 'IBM Plex Mono',monospace;color:#c7d0da;background:#12161c;border:1px solid #2b3139;border-radius:8px;padding:5px 9px;line-height:1;white-space:nowrap;letter-spacing:.02em}
+  .cf-verbox{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:140px;height:34px;padding:0 16px;border-radius:9px;background:#12161c;border:1px solid #2b3139;box-sizing:border-box;margin-right:2px}
+  .cf-verbox.bull{border-color:rgba(1,254,10,.45);background:rgba(1,254,10,.09)}
+  .cf-verbox.bear{border-color:rgba(255,0,0,.45);background:rgba(255,0,0,.09)}
+  .cf-vercount{font:800 12px 'IBM Plex Mono',monospace;color:#cfd8e3;line-height:1;white-space:nowrap;letter-spacing:.04em}
+  .cf-verbox.bull .cf-vercount{color:#01fe0a}.cf-verbox.bear .cf-vercount{color:#ff5b6e}
   .cf-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto;font:800 14px 'IBM Plex Mono',monospace}
   .cf-ico:hover{color:#fff;border-color:#C9A84B}.cf-ico.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}
-  .cf-anbtn{border-radius:50%;overflow:hidden;padding:0}.cf-anbtn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
   .cf-stage{flex:1 1 auto;display:flex;min-height:0}
   .cf-main{flex:1 1 auto;min-width:0;position:relative;display:flex;flex-direction:column}
   .cf-cvwrap{flex:1 1 auto;min-height:0;position:relative;cursor:crosshair}
@@ -112,6 +113,8 @@ function estilos() {
   .cf-osc-sp{flex:1 1 auto}
   .cf-osc-b{width:23px;height:23px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(10,14,20,.85);color:#aeb9c6;cursor:pointer;display:grid;place-items:center;pointer-events:auto;padding:0}
   .cf-osc-b:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-osc-b svg{width:13px;height:13px}
+  .cf-osc-tfb{width:auto;min-width:31px;padding:0 6px;font:800 9px 'IBM Plex Mono',monospace;color:#9aa6b3;letter-spacing:.02em}
+  .cf-osc-tfb.own{color:#E8B84B;border-color:rgba(232,184,75,.55);background:rgba(232,184,75,.1)}
   .cf-spin{position:absolute;inset:0;display:none;place-items:center;z-index:7;background:rgba(5,7,10,.4)}
   .cf-spin i{width:34px;height:34px;border-radius:50%;border:3px solid #2b3139;border-top-color:#E8B84B;animation:cfsp 1s linear infinite;display:block}
   @keyframes cfsp{to{transform:rotate(1turn)}}
@@ -120,24 +123,8 @@ function estilos() {
   .cf-wm{position:absolute;left:56px;bottom:30px;z-index:2;opacity:.72;pointer-events:none}.cf-wm img{height:40px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
   .cf-goright{position:absolute;right:12px;bottom:30px;z-index:8;width:30px;height:30px;border-radius:50%;border:1px solid #2b3139;background:rgba(13,17,24,.92);color:#aeb9c6;cursor:pointer;display:none;place-items:center}
   .cf-goright:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-goright svg{width:15px;height:15px}
-  .cf-side{flex:0 0 auto;width:252px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0;background:#070a0e}
-  .cf-side.hidden{display:none}
-  .cf-an-top{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
-  .cf-an-top img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid #2b3139}
-  .cf-an-top b{font:800 15px 'Chakra Petch',sans-serif;color:#eef4fb;display:block}
-  .cf-an-top span{font:600 11px 'Plus Jakarta Sans';color:#7d8794}
-  .cf-an-id{flex:1 1 auto;min-width:0}
-  .cf-lang{flex:0 0 auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Chakra Petch',sans-serif;cursor:pointer}
-  .cf-an-btns{padding:8px 14px 2px;display:flex;flex-direction:column;gap:7px}
-  .cf-an-act{height:38px;border-radius:9px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 12.5px 'Plus Jakarta Sans',sans-serif;letter-spacing:.03em;cursor:pointer;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
-  .cf-an-act:hover{filter:brightness(1.07)}
-  .cf-an-act.ghost{background:#12161c;color:#E8B84B;border-color:#2b3139;box-shadow:none}
-  .cf-an-act.ghost:hover{border-color:#C9A84B;filter:none}
-  .cf-an-count{padding:6px 14px 2px;font:700 11px 'IBM Plex Mono',monospace;color:#7d8794}
-  .cf-an-text{padding:6px 14px 10px;font:500 13.5px 'Plus Jakarta Sans';line-height:1.55;color:#c4ccd4;overflow:auto;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
-  .cf-an-text::-webkit-scrollbar{width:8px}.cf-an-text::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
-  .cf-an-text .cf-cur{color:#E8B84B}
-  .cf-an-dis{padding:8px 14px 14px;font:600 10px 'Plus Jakarta Sans';color:#6b7580;border-top:1px solid #1b222c}
+  .cf-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);z-index:4300;max-width:min(520px,90vw);background:rgba(13,17,24,.97);border:1px solid #C9A84B;border-radius:12px;padding:11px 16px;color:#e8ecf1;font:600 12.5px 'Plus Jakarta Sans',sans-serif;line-height:1.45;box-shadow:0 16px 40px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+  .cf-toast.on{opacity:1;transform:translate(-50%,0)}
   .cf-menu-wrap{position:fixed;z-index:4200;background:#0d1117;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
   .cf-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:210px}
   .cf-mi{height:30px;border-radius:7px;border:1px solid #232c38;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer;padding:0 10px}
@@ -172,7 +159,6 @@ function estilos() {
   .cf-disc-chk input{flex:none;width:19px;height:19px;margin:1px 0 0;accent-color:#E8B84B;cursor:pointer}
   .cf-disc-ok{clear:both;display:block;width:100%;margin-top:16px;height:46px;border:1px solid #C9A84B;border-radius:12px;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 14px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
   .cf-disc-ok:disabled{opacity:.45;cursor:not-allowed}
-  @media(max-width:820px){.cf-side{display:none}}
   `;
   document.head.appendChild(s);
 }
@@ -203,11 +189,11 @@ export async function abrirConfluence(opts) {
       <button class="cf-sel" id="cf-tfsel"><b id="cf-tfn">15m</b>${CHEV}</button>
       <div class="cf-px"><b id="cf-mark">—</b><i id="cf-chg"></i></div>
       <div class="cf-spacer"></div>
-      <div class="cf-verbox"><span class="cf-topver" id="cf-ver-top">Analyzing</span><span class="cf-vercount" id="cf-ver-s"></span></div>
+      <div class="cf-verbox" id="cf-verbox"><span class="cf-vercount" id="cf-ver-s">—</span></div>
       <button class="cf-ico cf-sync" id="cf-sync" title="Sync the 3 cards' zoom"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
       <button class="cf-ico" id="cf-ha" title="Heikin Ashi">HA</button>
       <button class="cf-ico" id="cf-ind" data-ind title="Indicators on price">I</button>
-      <button class="cf-ico cf-anbtn on" id="cf-anbtn" title="Analyst"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
+      <button class="cf-ico" id="cf-combo-btn" title="Recommended combos"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M21 3 9 15"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M3 4l6 6"/></svg></button>
       <button class="cf-ico" id="cf-exp" title="Export image">${IC.exp}</button>
     </div>
     <div class="cf-stage">
@@ -224,14 +210,6 @@ export async function abrirConfluence(opts) {
           <button class="cf-goright" id="cf-goright" title="Go to current price">${IC.go}</button>
         </div>
       </div>
-      <aside class="cf-side" id="cf-side">
-        <div class="cf-an-top"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"><div class="cf-an-id"><b>Bot 9</b><span id="cf-an-sub">Confluence analyst · not financial advice</span></div><button class="cf-lang" id="cf-lang">ES</button></div>
-        <div class="cf-an-btns">
-          <button class="cf-an-act" id="cf-an-combo">Recommended combos</button>
-        </div>
-        <div class="cf-an-text" id="cf-an-text"></div>
-        <div class="cf-an-dis" id="cf-an-dis">This is not financial advice. Confluence raises the odds, it does not guarantee any result.</div>
-      </aside>
     </div>`;
   document.body.appendChild(ov);
   montarTarjetas();
@@ -245,9 +223,7 @@ export async function abrirConfluence(opts) {
   $('cf-sync').onclick = () => { S.sync = !S.sync; $('cf-sync').classList.toggle('on', S.sync); };
   $('cf-exp').onclick = exportar;
   $('cf-goright').onclick = irAlPresente;
-  $('cf-anbtn').onclick = () => { const sd = $('cf-side'); if (sd) sd.classList.toggle('hidden'); };
-  $('cf-lang').onclick = (e) => { e.stopPropagation(); S.lang = S.lang === 'en' ? 'es' : 'en'; $('cf-lang').textContent = S.lang === 'es' ? 'EN' : 'ES'; pintarTf(); S._anKey = ''; renderAnalista(); };
-  $('cf-an-combo').onclick = combinacionRecomendada;
+  $('cf-combo-btn').onclick = combinacionRecomendada;
   actualizarBtnsIdioma();
   pintarPar(); pintarTf();
   try { cargarLogos().then((g) => { S.logos = g || {}; pintarPar(); }).catch(() => {}); } catch (_) {}
@@ -257,11 +233,13 @@ export async function abrirConfluence(opts) {
 }
 function montarTarjetas() {
   const ow = $('cf-oscwrap'); if (!ow) return;
-  ow.innerHTML = S.slots.map((_, i) => `<div class="cf-osc" id="cf-osc-${i}"><canvas id="cf-osc-cv-${i}"></canvas><div class="cf-osc-h"><span class="cf-osc-nm" id="cf-osc-nm-${i}"></span><span class="cf-osc-val" id="cf-osc-val-${i}"></span><span class="cf-osc-sp"></span><button class="cf-osc-b" id="cf-osc-cfg-${i}" title="Configure">${IC.gear}</button><button class="cf-osc-b" id="cf-osc-swap-${i}" title="Swap indicator">${IC.swap}</button></div></div>`).join('');
+  const tfLbl = (id) => (TFS.find((t) => t.id === id) || { n: id }).n;
+  ow.innerHTML = S.slots.map((_, i) => `<div class="cf-osc" id="cf-osc-${i}"><canvas id="cf-osc-cv-${i}"></canvas><div class="cf-osc-h"><span class="cf-osc-nm" id="cf-osc-nm-${i}"></span><span class="cf-osc-val" id="cf-osc-val-${i}"></span><span class="cf-osc-sp"></span><button class="cf-osc-b cf-osc-tfb${(S.slots[i].tf && S.slots[i].tf !== S.tf) ? ' own' : ''}" id="cf-osc-tf-${i}" title="Card timeframe">${tfLbl(S.slots[i].tf || S.tf)}</button><button class="cf-osc-b" id="cf-osc-cfg-${i}" title="Configure">${IC.gear}</button><button class="cf-osc-b" id="cf-osc-swap-${i}" title="Swap indicator">${IC.swap}</button></div></div>`).join('');
   const AXV = 46, AXH = 22;   // ancho de la franja de valores (derecha) y alto de la franja de fechas (abajo)
   S.slots.forEach((sl, i) => { sl.canvas = $('cf-osc-cv-' + i); const g = $('cf-osc-cfg-' + i), sw = $('cf-osc-swap-' + i), cv = sl.canvas;
     if (g) g.onclick = (e) => { e.stopPropagation(); abrirConfig(i); };
     if (sw) sw.onclick = (e) => { e.stopPropagation(); pickerSlot(i); };
+    const tb = $('cf-osc-tf-' + i); if (tb) tb.onclick = (e) => { e.stopPropagation(); menuTfCard(i, tb); };
     if (cv) {
       // Tres zonas en cada tarjeta, como una gráfica de verdad. TODO es LOCAL a las tarjetas: NUNCA tocan la
       // gráfica grande (esa se mueve sola con el cursor sobre las velas).
@@ -294,12 +272,20 @@ function montarTarjetas() {
     window.addEventListener('mouseup', () => { _dragOsc = null; _dragT = null; document.body.style.cursor = ''; });
   }
 }
-// Ventana de tiempo de una tarjeta: la suya propia (sl.tv) o, si no la ha tocado, la de la gráfica grande.
-function cardRango(sl) { if (sl.tv) return { from: sl.tv.from, to: sl.tv.to }; const v = S._vr; return v ? { from: v.from, to: v.to } : { from: 0, to: Math.max(1, S.velas.length - 1) }; }
-// Fija la ventana de una tarjeta. Con sincronía ON afecta a las 3; OFF solo a la del cursor. null = volver a seguir a la grande.
+// Velas que dibuja una tarjeta: las suyas propias (temporalidad distinta) o, si sigue a la grande, S.velas.
+function cardVelas(sl) { return (sl && sl.tf && sl.tf !== S.tf && sl.velasTf && sl.velasTf.length) ? sl.velasTf : S.velas; }
+// ¿La tarjeta tiene temporalidad propia (otro espacio de índices que la gráfica grande)?
+function cardPropia(sl) { return !!(sl && sl.tf && sl.tf !== S.tf); }
+// Dos tarjetas comparten espacio de tiempo solo si su temporalidad efectiva coincide (para la sincronía).
+function mismoEspacio(a, b) { return (a.tf || S.tf) === (b.tf || S.tf); }
+// Ventana de tiempo de una tarjeta: la suya propia (sl.tv) o, si no la ha tocado, la de la gráfica grande
+// (o sus últimas velas, si usa temporalidad propia: ahí los índices de la grande no valen).
+function cardRango(sl) { if (sl.tv) return { from: sl.tv.from, to: sl.tv.to }; if (cardPropia(sl)) { const vs = cardVelas(sl); return { from: Math.max(0, vs.length - 150), to: Math.max(1, vs.length - 1) }; } const v = S._vr; return v ? { from: v.from, to: v.to } : { from: 0, to: Math.max(1, S.velas.length - 1) }; }
+// Fija la ventana de una tarjeta. Con sincronía ON afecta a las que comparten temporalidad; OFF solo a la del
+// cursor. null = volver a seguir a la grande (o a sus propias últimas velas).
 function setTv(sl, from, to) {
-  if (from == null) { if (S.sync) S.slots.forEach((s) => { s.tv = null; }); else sl.tv = null; return; }
-  if (S.sync) S.slots.forEach((s) => { s.tv = { from, to }; }); else sl.tv = { from, to };
+  if (from == null) { if (S.sync) S.slots.forEach((s) => { if (mismoEspacio(s, sl)) s.tv = null; }); else sl.tv = null; return; }
+  if (S.sync) S.slots.forEach((s) => { if (mismoEspacio(s, sl)) s.tv = { from, to }; }); else sl.tv = { from, to };
 }
 function abrirConfig(i) {
   const s2 = S.slots[i], el = $('cf-osc-' + i); if (!s2 || !el) return; const r = el.getBoundingClientRect(), es = S.lang === 'es';
@@ -324,12 +310,12 @@ function cerrar() {
 }
 function actualizarBtnsIdioma() {
   const es = S.lang === 'es';
-  const c = $('cf-an-combo'); if (c) c.textContent = es ? 'Combinaciones recomendadas' : 'Recommended combos';
   const b = $('cf-back'); if (b) b.innerHTML = IC.back + (es ? 'Volver' : 'Back');
-  const sy = $('cf-sync'); if (sy) sy.title = es ? 'Sincronizar el zoom de las 3 tarjetas' : "Sync the 3 cards' zoom";
+  const sy = $('cf-sync'); if (sy) sy.title = es ? 'Sincronizar el zoom de las tarjetas' : "Sync the cards' zoom";
   const hp = $('cf-help'); if (hp) hp.title = es ? 'Cómo funciona' : 'How it works';
   const hv = $('cf-ha'); if (hv) hv.title = es ? 'Velas Heikin Ashi' : 'Heikin Ashi';
   const ii = $('cf-ind'); if (ii) ii.title = es ? 'Indicadores sobre el precio' : 'Indicators on price';
+  const cb = $('cf-combo-btn'); if (cb) cb.title = es ? 'Combinaciones recomendadas' : 'Recommended combos';
   const ex = $('cf-exp'); if (ex) ex.title = es ? 'Exportar imagen' : 'Export image';
 }
 
@@ -356,6 +342,30 @@ function menuTf(ancla) {
   m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; cerrarMenu(); pintarTf(); S._hayMas = true; S._vistaSet = false; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
+// Menú de temporalidad de UNA tarjeta: idéntico menú (1m..1w) pero afecta solo a esa tarjeta, no a la gráfica.
+function menuTfCard(i, ancla) {
+  cerrarMenu(); const sl = S.slots[i]; if (!sl) return; const m = document.createElement('div'); m.className = 'cf-menu-wrap'; _menu = m;
+  const cur = sl.tf || S.tf;
+  m.innerHTML = `<div class="cf-menu">${TFS.map((t) => `<button class="cf-mi ${t.id === cur ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('')}</div>`;
+  document.body.appendChild(m); const r = ancla.getBoundingClientRect();
+  // Las tarjetas están a la derecha: alinea el menú por su borde derecho para que no se salga de la pantalla.
+  m.style.left = Math.max(8, Math.min(r.right - 214, window.innerWidth - 224)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.addEventListener('click', (e) => e.stopPropagation());
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { setCardTf(i, b.dataset.tf); cerrarMenu(); });
+  setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
+}
+function setCardTf(i, tf) {
+  const sl = S.slots[i]; if (!sl) return;
+  sl.tf = tf; sl.tv = null; sl.view = null; sl.velasTf = null;   // reinicia la ventana al nuevo espacio de índices
+  const b = $('cf-osc-tf-' + i); if (b) { b.textContent = (TFS.find((t) => t.id === tf) || { n: tf }).n; b.classList.toggle('own', !!(tf && tf !== S.tf)); }
+  if (tf && tf !== S.tf) cargarCardTf(sl);
+}
+// Descarga las velas de la temporalidad propia de una tarjeta (solo datos: mismo espejo que la gráfica grande).
+async function cargarCardTf(sl) {
+  if (!sl || !sl.tf || sl.tf === S.tf) { sl.velasTf = null; return; }
+  const gen = S._loadGen, sym = S.activo.s, tf = sl.tf;
+  try { const v = await klines(sym, tf, null, 1000); if (gen !== S._loadGen || sl.tf !== tf) return; if (v && v.length > 5) { sl.velasTf = v; sl.tv = null; sl.view = null; } } catch (_) {}
+}
 function pickerSlot(i) {
   const old = $('cf-pick'); if (old) old.remove();
   const es = S.lang === 'es', actual = S.slots[i].def.id;
@@ -366,7 +376,7 @@ function pickerSlot(i) {
   ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
   $('cf-pick-x').onclick = () => ov.remove();
   const q = $('cf-pick-q'); if (q) { q.oninput = () => { const t = q.value.trim().toLowerCase(); ov.querySelectorAll('.cf-pi').forEach((b) => { const d = buscarInd(b.dataset.id); b.style.display = (!t || (d && d.nom.toLowerCase().indexOf(t) >= 0)) ? '' : 'none'; }); }; setTimeout(() => { try { q.focus(); } catch (_) {} }, 40); }
-  ov.querySelectorAll('.cf-pi').forEach((b) => b.onclick = () => { S.slots[i] = nuevoSlot(b.dataset.id); ov.remove(); montarTarjetas(); recalcular(); S._anKey = ''; renderAnalista(); });
+  ov.querySelectorAll('.cf-pi').forEach((b) => b.onclick = () => { const oldTf = S.slots[i].tf; S.slots[i] = nuevoSlot(b.dataset.id); S.slots[i].tf = oldTf; ov.remove(); montarTarjetas(); if (oldTf && oldTf !== S.tf) cargarCardTf(S.slots[i]); recalcular(); S._anKey = ''; renderAnalista(); });
 }
 
 /* ════════════ datos ════════════ */
@@ -399,7 +409,9 @@ async function cargar() {
     S.velas = v; S._hayMas = v.length >= 1000;
     // Datos nuevos (cambio de par o temporalidad): las tarjetas vuelven a fijar su ventana a partir del nuevo
     // rango. Si no, su ventana vieja apunta a índices que ya no existen y la tarjeta sale EN BLANCO.
-    S.slots.forEach((s) => { s.tv = null; s.view = null; }); S._lastEb = null;
+    S.slots.forEach((s) => { s.tv = null; s.view = null; s.velasTf = null; }); S._lastEb = null;
+    // Las tarjetas con temporalidad propia descargan sus velas aparte (par o tf grande cambiaron).
+    S.slots.forEach((s) => { if (s.tf && s.tf !== S.tf) cargarCardTf(s); });
     pintarChart(); conectarStream(); recalcular(); marcarPrecio(); S._anKey = ''; renderAnalista();
   } catch (_) {}
   if (gen === S._loadGen && sp) sp.style.display = 'none';
@@ -433,9 +445,9 @@ function pintarChart() {
     rightPriceScale: { borderColor: '#232b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: { borderColor: '#232b35', timeVisible: true, secondsVisible: false, barSpacing: 8, rightOffset: 8, minBarSpacing: 0.5 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } },
-    // La gráfica NO se arrastra en horizontal (así nunca se mete detrás de las tarjetas); SÍ hace zoom con la
-    // ruedita/pinza. Para ver historial se aleja el zoom. El rightOffset se mantiene en la divisoria (layoutTarjetas).
-    handleScroll: { mouseWheel: false, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
+    // La gráfica TERMINA en la divisoria (ver layoutTarjetas), así que el arrastre es LIBRE sin que las velas se
+    // metan detrás de las tarjetas: se mueve a la izquierda cuanto quiera (historial). La ruedita hace zoom.
+    handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
     handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true }
   });
   S.chart = chart;
@@ -465,7 +477,9 @@ function onRango(r) {
     const ts0 = new Set(S.velas.map((c) => c.time)), nuevas = mas.filter((c) => !ts0.has(c.time)); if (!nuevas.length) { S._hayMas = false; return; }
     let vis = null; try { vis = S.chart.timeScale().getVisibleRange(); } catch (_) {}
     S.velas = nuevas.concat(S.velas); if (mas.length < 1000) S._hayMas = false;
-    S.slots.forEach((s) => { if (s.tv) { s.tv.from += nuevas.length; s.tv.to += nuevas.length; } });   // mantener la ventana de cada tarjeta sobre sus mismas velas
+    // Mantener la ventana de cada tarjeta sobre sus mismas velas. Las de temporalidad propia NO se desplazan:
+    // sus índices apuntan a su propio array (sl.velasTf), no a S.velas.
+    S.slots.forEach((s) => { if (s.tv && !cardPropia(s)) { s.tv.from += nuevas.length; s.tv.to += nuevas.length; } });
     try { S.serie.setData(datosVela()); } catch (_) {}
     try { if (vis) S.chart.timeScale().setVisibleRange(vis); } catch (_) {}
     if (S.capa) try { S.capa.recalc(); } catch (_) {}
@@ -508,7 +522,7 @@ function geoBar() {
   const chart = S.chart, serie = S.serie, body = $('cf-cvwrap'); if (!chart || !serie || !body || !S.velas.length) return null;
   let ts; try { ts = chart.timeScale(); } catch (_) { return null; }
   const W = body.clientWidth, H = body.clientHeight; let x1f; try { x1f = ts.width(); } catch (_) { x1f = W; } if (!(x1f > 0)) x1f = W;
-  const x1 = (S._divX && S._divX > 40 && S._divX < x1f) ? S._divX : x1f;   // borde = línea divisoria: posiciones/copiar quedan DELANTE de las tarjetas, sin tocar el eje
+  const x1 = x1f;   // la gráfica termina en la divisoria; los dibujos usan el ancho real del plot (con su eje)
   let y1 = H; try { const pn = chart.panes(); y1 = (pn && pn[0]) ? pn[0].getHeight() : H; } catch (_) { y1 = H; } if (!(y1 > 0)) y1 = H;
   let vr; try { vr = ts.getVisibleLogicalRange(); } catch (_) { vr = null; } if (!vr) return null;
   const nV = S.velas.length, iA = Math.max(0, Math.min(nV - 1, Math.ceil(vr.from))), iB = Math.max(0, Math.min(nV - 1, iA + 1));
@@ -523,24 +537,17 @@ function geoBar() {
 
 /* ════════════ layout de las tarjetas (sobre la derecha de la gráfica, antes del eje) ════════════ */
 function layoutTarjetas() {
-  const wrap = $('cf-cvwrap'), ow = $('cf-oscwrap'), dl = $('cf-divline'); if (!wrap || !S.chart) return;
-  let plotW = wrap.clientWidth; try { plotW = S.chart.timeScale().width() || plotW; } catch (_) {}
+  const wrap = $('cf-cvwrap'), ow = $('cf-oscwrap'), dl = $('cf-divline'), cv = $('cf-cv'); if (!wrap || !S.chart) return;
+  // El ancho se toma del CONTENEDOR (fijo), no de la gráfica, para no crear un bucle al reencoger la gráfica.
+  const wrapW = wrap.clientWidth, H = wrap.clientHeight;
   let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
-  const H = wrap.clientHeight, cardsW = Math.max(230, Math.min(380, plotW * 0.4)), left = Math.max(90, plotW - cardsW), h = Math.max(60, H - tsH);
-  S._divX = left;   // la barra de dibujo/posiciones usa este borde: todo queda a la izquierda de las tarjetas
-  if (ow) { ow.style.left = left + 'px'; ow.style.width = (plotW - left) + 'px'; ow.style.top = '0px'; ow.style.height = h + 'px'; }
+  const cardsW = Math.max(230, Math.min(380, wrapW * 0.4)), left = Math.max(140, wrapW - cardsW), h = Math.max(60, H - tsH);
+  S._divX = left;
+  // TOPE REAL: la gráfica grande TERMINA en la línea divisoria (su ancho = divisoria). Así las velas nunca pueden
+  // pasar al lado de las tarjetas; se mueven y hacen zoom libres a la izquierda, pero hay un muro a la derecha.
+  if (cv) { cv.style.left = '0px'; cv.style.right = 'auto'; cv.style.width = left + 'px'; }
+  if (ow) { ow.style.left = left + 'px'; ow.style.width = (wrapW - left) + 'px'; ow.style.top = '0px'; ow.style.height = h + 'px'; }
   if (dl) { dl.style.left = (left - 1) + 'px'; dl.style.top = '0px'; dl.style.height = h + 'px'; }
-  // La última vela se mantiene SIEMPRE anclada a la divisoria con el rightOffset (opción de la gráfica), así el
-  // hueco bajo las tarjetas queda vacío y el precio nunca se mete detrás. Como el pan horizontal está desactivado,
-  // esto NO suelda nada: solo se reajusta cuando cambia el zoom (barSpacing) o el ancho; las velas nuevas ya no
-  // vuelven a esconderse detrás de las tarjetas.
-  try {
-    const ts = S.chart.timeScale(), L = S.velas.length - 1;
-    if (L > 2 && plotW > 10) {
-      const bs = ts.options().barSpacing || 8, eb = Math.max(2, (plotW - left) / bs);
-      if (Math.abs(eb - (S._lastEb == null ? -1 : S._lastEb)) > 0.5) { S._lastEb = eb; ts.applyOptions({ rightOffset: eb }); }
-    }
-  } catch (_) {}
 }
 
 /* ════════════ loop ════════════ */
@@ -603,40 +610,45 @@ function lineaLuz(g, pts, col, gr, now, seed) {
 }
 /* Franja horizontal de fechas al pie de cada tarjeta: muestra la hora y marca la zona donde el cursor pasa a
    ew-resize para estirar/contraer y mover en el tiempo (arrastrando esa franja o el cuerpo). */
-function ejeFechasCard(g, W, H, from, to, xAt) {
-  const AXH = 18, y = H - AXH;
+function ejeFechasCard(g, W, H, from, to, xAt, velas) {
+  const AXH = 18, y = H - AXH, vs = velas || S.velas;
   g.save();
   g.fillStyle = 'rgba(8,11,16,.72)'; g.fillRect(0, y, W, AXH);
   g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke();
   g.fillStyle = 'rgba(175,190,205,.78)'; g.font = "8px 'IBM Plex Mono',monospace"; g.textBaseline = 'middle';
-  for (let k = 0; k <= 3; k++) { const i = Math.round(from + (to - from) * k / 3), c = S.velas[i]; if (!c) continue; const x = xAt(i); if (x < 14 || x > W - 44) continue; g.textAlign = 'center'; g.fillText(new Date(c.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), x, y + AXH / 2 + .5); }
+  // Si el paso entre velas es de ~un día o más (tarjeta en diario/semanal) se muestra la fecha, no la hora.
+  const dz = (vs[from] && vs[to]) ? (vs[to].time - vs[from].time) / Math.max(1, to - from) : 0, diario = dz >= 82800;
+  for (let k = 0; k <= 3; k++) { const i = Math.round(from + (to - from) * k / 3), c = vs[i]; if (!c) continue; const x = xAt(i); if (x < 14 || x > W - 44) continue; g.textAlign = 'center'; const dt = new Date(c.time * 1000); g.fillText(diario ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), x, y + AXH / 2 + .5); }
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
 }
 function pintarOsciladores() {
   if (!S.chart || !S.velas.length) return;
   let vr; try { vr = S.chart.timeScale().getVisibleLogicalRange(); } catch (_) { vr = null; } if (!vr) return;
   const now = performance.now();
-  const nV = S.velas.length; S._vr = vr;   // rango de la gráfica grande, por si alguna tarjeta la sigue
+  S._vr = vr;   // rango de la gráfica grande, por si alguna tarjeta la sigue
   S.slots.forEach((sl, idx) => {
     const cv = sl.canvas; if (!cv) return; const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
     const d = Math.min(2, window.devicePixelRatio || 1);
     if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const def = sl.def;
-    if (!sl.tv && vr) sl.tv = { from: vr.from, to: vr.to };   // se fija UNA vez; desde ahí la tarjeta es independiente
-    const er = sl.tv || vr;   // cada tarjeta tiene su PROPIA ventana de tiempo; NO sigue a la gráfica grande
+    const velas = cardVelas(sl), propia = velas !== S.velas, nV = velas.length; if (!nV) return;   // velas de la tarjeta (su tf o la grande)
+    // La ventana se fija UNA vez; desde ahí la tarjeta es independiente. Con temporalidad propia arranca en sus
+    // últimas velas (otro espacio de índices que la grande); si sigue a la grande, copia su rango visible.
+    if (!sl.tv) { if (propia) sl.tv = { from: Math.max(0, nV - 150), to: nV - 1 }; else if (vr) sl.tv = { from: vr.from, to: vr.to }; }
+    const er = sl.tv || vr; if (!er) return;
     const from = Math.max(0, Math.floor(er.from)), to = Math.min(nV - 1, Math.ceil(er.to)); if (to <= from) return;
     const padT = 24, padB = 20, padL = 8, padR = 38, plotW = W - padL - padR, plotH = H - padT - padB;
     const xAt = (i) => padL + plotW * (i - er.from) / (er.to - er.from);
     const fmtN = (val) => (Math.abs(val) >= 1000 ? val.toFixed(0) : Math.abs(val) >= 1 ? val.toFixed(2) : val.toFixed(5));
-    const r = calcular(def, S.velas, sl.cfg);
-    ejeFechasCard(g, W, H, from, to, xAt);
+    const r = calcular(def, velas, sl.cfg);
+    ejeFechasCard(g, W, H, from, to, xAt, velas);
 
     // ── OVERLAY (Bollinger, VWAP, medias…): mini gráfica REAL de velas de la temporalidad + sus líneas encima ──
     if (def.tipo === 'ovl') {
       const L = r.lineas || [];
       let plo = Infinity, phi = -Infinity;
-      for (let i = from; i <= to; i++) { const c = S.velas[i]; if (c) { if (c.low < plo) plo = c.low; if (c.high > phi) phi = c.high; } }
+      for (let i = from; i <= to; i++) { const c = velas[i]; if (c) { if (c.low < plo) plo = c.low; if (c.high > phi) phi = c.high; } }
       L.forEach((ln) => { const a = ln && ln.data; if (a) for (let i = from; i <= to; i++) { const x = a[i]; if (x != null && isFinite(x)) { if (x < plo) plo = x; if (x > phi) phi = x; } } });
       if (!(phi > plo)) { plo = 0; phi = 1; }
       const pd = (phi - plo) * 0.06 || 1; let Lo = plo - pd, Hi = phi + pd;
@@ -644,14 +656,14 @@ function pintarOsciladores() {
       sl._lo = Lo; sl._hi = Hi;
       const Yp = (val) => padT + plotH - plotH * ((val - Lo) / Math.max(1e-12, Hi - Lo));
       const bw = Math.max(1.2, plotW / (to - from + 1) * 0.6);
-      for (let i = from; i <= to; i++) { const c = S.velas[i]; if (!c) continue; const x = xAt(i), up = c.close >= c.open, col = up ? C.bull : C.bear; g.globalAlpha = .9; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Yp(c.high)); g.lineTo(x, Yp(c.low)); g.stroke(); g.fillStyle = col; const yo = Yp(c.open), yc = Yp(c.close); g.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo))); }
+      for (let i = from; i <= to; i++) { const c = velas[i]; if (!c) continue; const x = xAt(i), up = c.close >= c.open, col = up ? C.bull : C.bear; g.globalAlpha = .9; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Yp(c.high)); g.lineTo(x, Yp(c.low)); g.stroke(); g.fillStyle = col; const yo = Yp(c.open), yc = Yp(c.close); g.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo))); }
       g.globalAlpha = 1;
       const colsO = [sl.cfg.col || def.estilo.col || C.l1, C.l2, C.l3];
       for (let li = L.length - 1; li >= 0; li--) { const a = L[li] && L[li].data; if (!a) continue; const pts = []; for (let i = from; i <= to; i++) { const vv = a[i]; if (vv == null) continue; pts.push([xAt(i), Yp(vv)]); } if (pts.length > 1) lineaLuz(g, pts, (L[li] && L[li].col) || colsO[li] || C.l1, (sl.cfg.gr || 2), now, idx * 3 + li); }
       g.fillStyle = 'rgba(255,255,255,.5)'; g.font = "9px 'IBM Plex Mono',monospace"; g.textAlign = 'left';
       [Hi, (Hi + Lo) / 2, Lo].forEach((val) => { let y = Yp(val); y = Math.max(padT + 8, Math.min(H - padB, y)); g.fillText(fmtN(val), padL + plotW + 4, y + 3); });
       const nmO = $('cf-osc-nm-' + idx); if (nmO) { nmO.textContent = nombreInd(def, sl.cfg); nmO.style.color = colsO[0]; }
-      const vElO = $('cf-osc-val-' + idx); if (vElO) { const c = S.velas[to] || S.velas[S.velas.length - 1]; vElO.textContent = c ? fmtN(c.close) : ''; }
+      const vElO = $('cf-osc-val-' + idx); if (vElO) { const c = velas[to] || velas[velas.length - 1]; vElO.textContent = c ? fmtN(c.close) : ''; }
       return;
     }
 
@@ -678,80 +690,27 @@ function pintarOsciladores() {
   });
 }
 
-/* ════════════ analista ════════════ */
-function textoConf() {
-  const es = S.lang === 'es', c = S.conf; if (!c) return { ver: 'neutral', body: es ? 'Cargando lecturas…' : 'Loading readings…' };
-  const partes = c.lecturas.map((l) => l.texto);
-  const tendTxt = c.tend > 0 ? (es ? 'La tendencia manda al alza' : 'The trend is up') : c.tend < 0 ? (es ? 'La tendencia manda a la baja' : 'The trend is down') : (es ? 'La tendencia está plana' : 'The trend is flat');
-  // Capa de COMBINACIÓN por zonas: lo que un operador ve aunque la dirección aún no haya girado.
-  // Doble sobreventa/sobrecompra, u oscilador en zona apoyado en un overlay (ej. precio en la media de
-  // Bollinger con estocástico y CCI en sobreventa) = patrón concreto, no "zona muerta".
-  const enOS = c.lecturas.filter((l) => l.zona === 'os'), enOB = c.lecturas.filter((l) => l.zona === 'ob');
-  const ovls = c.lecturas.filter((l) => l.def && l.def.tipo === 'ovl');
-  const nmL = (arr) => arr.map((l) => l.nom).join(' + ');
-  let setup = '';
-  if (enOS.length >= 2) setup = es ? `Doble sobreventa (${nmL(enOS)}): vendedores agotados, reversión a la media. Compra en el primer giro verde, stop bajo el mínimo reciente${c.tend < 0 ? '; a contratendencia, parcial y rápido' : ', a favor de la tendencia'}.` : `Double oversold (${nmL(enOS)}): sellers exhausted, mean-reversion setup. Buy on the first green turn, stop below the recent low${c.tend < 0 ? '; countertrend, keep it partial and quick' : ', with the trend'}.`;
-  else if (enOB.length >= 2) setup = es ? `Doble sobrecompra (${nmL(enOB)}): compradores agotados. Vende en el primer giro rojo, stop sobre el máximo reciente${c.tend > 0 ? '; a contratendencia, parcial y rápido' : ', a favor de la tendencia'}.` : `Double overbought (${nmL(enOB)}): buyers exhausted. Sell on the first red turn, stop above the recent high${c.tend > 0 ? '; countertrend, keep it partial and quick' : ', with the trend'}.`;
-  else if (enOS.length === 1 && ovls.length) setup = es ? `${enOS[0].nom} en sobreventa con el precio apoyado en ${ovls[0].nom}: rebote probable hacia la media; entra en el giro, objetivo la media o la banda alta.` : `${enOS[0].nom} oversold with price leaning on ${ovls[0].nom}: a bounce toward the mean is likely; enter on the turn, target the mean or upper band.`;
-  else if (enOB.length === 1 && ovls.length) setup = es ? `${enOB[0].nom} en sobrecompra con el precio pegado a ${ovls[0].nom}: corrección probable hacia la media; entra en el giro, objetivo la media o la banda baja.` : `${enOB[0].nom} overbought with price stretched from ${ovls[0].nom}: a pullback toward the mean is likely; enter on the turn, target the mean or lower band.`;
-  let head, tail;
-  if (c.veredicto === 'bull') { head = es ? `Confluencia ALCISTA: ${c.bull} de ${c.total} sistemas apuntan arriba.` : `BULLISH confluence: ${c.bull} of ${c.total} systems point up.`; tail = (c.tend >= 0 ? (es ? 'A favor de la tendencia: es momento de comprar, entrada clara en largo.' : 'With the trend: it is time to buy, a clean long.') : (es ? 'Pero a CONTRATENDENCIA: solo un rebote. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a bounce. Wait for them to turn and aim for the next level, tight stop.')) + (setup ? ' ' + setup : ''); }
-  else if (c.veredicto === 'bear') { head = es ? `Confluencia BAJISTA: ${c.bear} de ${c.total} sistemas apuntan abajo.` : `BEARISH confluence: ${c.bear} of ${c.total} systems point down.`; tail = (c.tend <= 0 ? (es ? 'A favor de la tendencia: es momento de vender, entrada clara en corto.' : 'With the trend: it is time to sell, a clean short.') : (es ? 'Pero a CONTRATENDENCIA: solo una corrección. Espera a que giren ya y apunta al próximo nivel, con stop corto.' : 'But COUNTERTREND: only a pullback. Wait for them to turn and aim for the next level, tight stop.')) + (setup ? ' ' + setup : ''); }
-  else if (setup) { head = es ? 'Aún sin confluencia de dirección, pero hay un patrón claro.' : 'No directional confluence yet, but there is a clear pattern.'; tail = setup; }
-  else { head = es ? 'Sin confluencia clara: los sistemas no se ponen de acuerdo.' : 'No clear confluence: the systems do not agree.'; tail = es ? 'Zona muerta: espera a que al menos dos se alineen.' : 'Dead zone: wait for at least two to line up.'; }
-  const cuerpo = head + '\n\n' + (es ? 'Lectura: ' : 'Reading: ') + partes.join('; ') + '. ' + tendTxt + '.'
-    + '\n\n' + (es ? 'Plan: ' : 'Plan: ') + tail;
-  return { ver: c.veredicto, body: cuerpo };
-}
+/* ════════════ veredicto (cápsula) ════════════ */
+// Analista eliminado por completo: solo queda la CÁPSULA de veredicto (contador de confluencia) en la barra superior.
 function renderAnalista() {
-  const t = $('cf-an-text'); if (!t) return; const es = S.lang === 'es';
-  const sub = $('cf-an-sub'); if (sub) sub.textContent = es ? 'Analista de confluencia · no es asesoría' : 'Confluence analyst · not financial advice';
-  const dis = $('cf-an-dis'); if (dis) dis.textContent = es ? 'Esto no es asesoría financiera. La confluencia sube las probabilidades, no garantiza ningún resultado.' : 'This is not financial advice. Confluence raises the odds, it does not guarantee any result.';
   actualizarBtnsIdioma();
-  const r = textoConf();
-  // Clave GRUESA: el analista solo vuelve a escribir cuando cambia el veredicto, los indicadores, el idioma o
-  // pasa de "cargando" a "listo". Así deja de escribir sin parar en cada tick y SÍ da tiempo a leerlo.
-  const key = r.ver + '|' + S.slots.map((s) => s.def.id).join(',') + '|' + S.lang + '|' + (S.conf ? '1' : '0');
-  const vEl = $('cf-ver-top'); if (vEl) { vEl.className = 'cf-topver ' + (r.ver === 'bull' ? 'bull' : r.ver === 'bear' ? 'bear' : ''); vEl.textContent = r.ver === 'bull' ? (es ? 'COMPRAR' : 'BUY') : r.ver === 'bear' ? (es ? 'VENDER' : 'SELL') : (es ? 'ESPERAR' : 'WAIT'); }
-  const vS = $('cf-ver-s'); if (vS) vS.textContent = S.conf ? (S.conf.bull + '↑ / ' + S.conf.bear + '↓ ' + (es ? 'de ' + S.conf.total : 'of ' + S.conf.total)) : '';
-  if (key === S._anKey) return;
-  S._anKey = key; S._anFull = r.body; S._anShown = 0; try { clearInterval(S._anTimer); } catch (_) {} S._anTimer = null;
-  const paint = () => { t.innerHTML = esc(S._anFull.slice(0, S._anShown)).replace(/\n\n/g, '<br><br>') + (S._anShown < S._anFull.length ? '<span class="cf-cur">▋</span>' : ''); };
-  paint(); S._anTimer = setInterval(() => { S._anShown = Math.min(S._anFull.length, S._anShown + 4); paint(); if (S._anShown >= S._anFull.length) { try { clearInterval(S._anTimer); } catch (_) {} S._anTimer = null; } }, 14);
+  const es = S.lang === 'es', vS = $('cf-ver-s'); if (!vS) return;
+  if (!S.conf) { vS.textContent = '—'; return; }
+  const r = S.conf;
+  vS.textContent = r.bull + ' ↑  ·  ' + r.bear + ' ↓  ·  ' + (es ? 'de ' : 'of ') + r.total;
+  const box = $('cf-verbox'); if (box) box.className = 'cf-verbox ' + (r.veredicto === 'bull' ? 'bull' : r.veredicto === 'bear' ? 'bear' : '');
 }
-function escribir(full) {
-  const t = $('cf-an-text'); if (!t) return; try { clearInterval(S._anTimer); } catch (_) {} S._anTimer = null;
-  S._anKey = 'manual' + Date.now(); S._anFull = full; S._anShown = 0;
-  const paint = () => { t.innerHTML = esc(S._anFull.slice(0, S._anShown)).replace(/\n\n/g, '<br><br>') + (S._anShown < S._anFull.length ? '<span class="cf-cur">▋</span>' : ''); };
-  paint(); S._anTimer = setInterval(() => { S._anShown = Math.min(S._anFull.length, S._anShown + 2); paint(); if (S._anShown >= S._anFull.length) { clearInterval(S._anTimer); S._anTimer = null; } }, 16);
+// Toast breve (abajo, centrado): feedback efímero, p. ej. qué combinación de indicadores se acaba de aplicar.
+let _toastT = null;
+function cfToast(msg) {
+  let el = $('cf-toast'); if (!el) { el = document.createElement('div'); el.id = 'cf-toast'; el.className = 'cf-toast'; ($('cf-overlay') || document.body).appendChild(el); }
+  el.textContent = msg; requestAnimationFrame(() => el.classList.add('on'));
+  try { clearTimeout(_toastT); } catch (_) {} _toastT = setTimeout(() => { const e = $('cf-toast'); if (e) e.classList.remove('on'); }, 4600);
 }
 function combinacionRecomendada() {
   S._comboIx = (S._comboIx + 1) % COMBOS.length; const combo = COMBOS[S._comboIx], es = S.lang === 'es';
-  resetSlots(combo.ids); montarTarjetas(); recalcular();
-  escribir((es ? 'Combinación: ' : 'Combo: ') + combo.ids.map((id) => (buscarInd(id) || {}).nom).join(' + ') + '.\n\n' + (es ? combo.es : combo.en));
-}
-function senalarEntrada() {
-  const btn = $('cf-an-entry'), es0 = S.lang === 'es';
-  // TOGGLE: si ya hay una entrada puesta, este botón la QUITA (y se apaga).
-  const hay = (NIV.dibujos || []).some((d) => d && (d.tipo === 'poslarga' || d.tipo === 'poscorta'));
-  if (hay) { NIV.dibujos = (NIV.dibujos || []).filter((d) => !(d && (d.tipo === 'poslarga' || d.tipo === 'poscorta'))); S._entryOn = false; if (btn) { btn.classList.remove('on'); btn.textContent = es0 ? 'Señálame la entrada' : 'Show me the entry'; } return; }
-  if (!S.velas.length) return; recalcular(); const c = S.conf; if (!c) return;
-  const v = S.velas, n = v.length - 1, px = v[n].close, es = S.lang === 'es';
-  let largo; if (c.veredicto === 'bull') largo = true; else if (c.veredicto === 'bear') largo = false; else largo = c.tend >= 0;
-  const look = Math.min(24, n); let sl = Infinity, sh = -Infinity; for (let i = n - look; i <= n; i++) { if (i < 0) continue; sl = Math.min(sl, v[i].low); sh = Math.max(sh, v[i].high); }
-  const buf = (sh - sl) * 0.06 || px * 0.001;
-  const stop = largo ? (sl - buf) : (sh + buf), riesgo = Math.abs(px - stop) || px * 0.004, tp = largo ? (px + riesgo * RR) : (px - riesgo * RR);
-  NIV.dibujos = (NIV.dibujos || []).filter((d) => !(d && (d.tipo === 'poslarga' || d.tipo === 'poscorta')));
-  // La posición NACE a la izquierda (en la entrada) y se PROYECTA hacia la derecha hasta la divisoria (la última
-  // vela). sinEje:true → sin la banda de etiquetas que cruzaba las tarjetas. oculto:true → sin la tarjeta grande
-  // que tapaba; se ven las zonas de riesgo/beneficio, los niveles y los botones de copiar, pegados a la divisoria.
-  let span = 30; try { const vr = S.chart.timeScale().getVisibleLogicalRange(); if (vr) span = Math.max(12, Math.min(70, Math.round((vr.to - vr.from) * 0.55))); } catch (_) {}
-  const iA = Math.max(0, n - span);
-  NIV.dibujos.push({ tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: v[iA].time, p: px }, { t: v[n].time, p: tp }], pTarget: tp, pStop: stop, grosor: 2, intensidad: 1.6, oculto: true, _auto: true, sinEje: true });
-  S._entryOn = true; if (btn) { btn.classList.add('on'); btn.textContent = es ? 'Ocultar entrada' : 'Hide entry'; }
-  escribir((es ? (largo ? 'Entrada en LARGO marcada.' : 'Entrada en CORTO marcada.') : (largo ? 'LONG entry marked.' : 'SHORT entry marked.')) + '\n\n' +
-    (es ? `Entrada ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (por fuera del swing), objetivo ${fmtPrecio(tp)}. Riesgo:beneficio 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Ojo: sin confluencia clara, es a discreción.' : (largo === (c.tend >= 0) ? 'A favor de la tendencia.' : 'A contratendencia: solo rebote, cuida el stop.'))
-       : `Entry ${fmtPrecio(px)}, stop ${fmtPrecio(stop)} (beyond the swing), target ${fmtPrecio(tp)}. Risk:reward 1 : ${RR}. ` + (c.veredicto === 'neutral' ? 'Note: no clear confluence, discretionary.' : (largo === (c.tend >= 0) ? 'With the trend.' : 'Countertrend: a bounce only, mind the stop.'))));
+  resetSlots(combo.ids); montarTarjetas(); recalcular(); renderAnalista();
+  cfToast((es ? 'Combinación: ' : 'Combo: ') + combo.ids.map((id) => (buscarInd(id) || {}).nom).join(' + ') + '. ' + (es ? combo.es : combo.en));
 }
 
 /* ════════════ Spot / posiciones (orden.js, MISMO menú de clic derecho que las demás gráficas) ════════════ */
@@ -788,25 +747,27 @@ function mostrarDisc() {
 function comoFunciona() {
   const old = $('cf-modal'); if (old) old.remove(); const es = S.lang === 'es';
   const cuerpo = es ? `
-    <p><b style="color:#eef4fb">Confluence</b> pone tres indicadores en tres tarjetas a la derecha de la gráfica, separadas por una línea divisoria. El analista "Bot 9" vigila en tiempo real cuándo coinciden.</p>
-    <h4>La gráfica grande</h4><p>A la izquierda, con su barra de precios a la derecha. Haz zoom con la ruedita; la última vela queda anclada a la línea divisoria, así el precio nunca se mete detrás de las tarjetas.</p>
-    <h4>Las tres tarjetas</h4><p>Por defecto MACD, RSI y Estocástico. El botón de intercambio (↔) de cada tarjeta pone CUALQUIERA de los 50 indicadores; la ruedita de ajustes configura sus parámetros y los niveles de sobrecompra/sobreventa. Si pones un indicador de precio (Bollinger, VWAP, media) la tarjeta muestra una mini gráfica real de velas.</p>
-    <h4>Mover las tarjetas</h4><p>Cada tarjeta es su propia mini gráfica: arrastra el cuerpo para moverte en el tiempo, la franja de fechas (abajo) para acercar/alejar en el tiempo, y la franja de valores (derecha) para estirar/contraer el rango. El botón de sincronía (arriba) aplica el zoom a las 3 a la vez; apagado, solo a la tarjeta bajo el cursor. Nunca mueven la gráfica grande.</p>
-    <h4>Confluencia y entrada</h4><p>Con que <b>2 sistemas</b> apunten al mismo lado ya hay señal; los 3, más probabilidad. El analista dice si es a favor o contra la tendencia y marca niveles de soporte/resistencia. "Señálame la entrada" dibuja la posición larga/corta con riesgo:beneficio 1 : ${RR} y el stop por fuera del swing; se activa y desactiva con el mismo botón. "Combinaciones recomendadas" prueba tríos que trabajan bien juntos.</p>
-    <h4>Más</h4><p>Clic derecho = Spot. El botón "I" agrega indicadores sobre el precio. Velas Heikin Ashi (HA). El export guarda la imagen con el logo y, si hay posición, con Entry/Stop/Take Profit.</p>
+    <p><b style="color:#eef4fb">Confluence</b> pone tres indicadores en tres tarjetas a la derecha de la gráfica, separadas por una línea divisoria. La idea es simple: cuando varios sistemas distintos apuntan al mismo lado a la vez, la señal pesa más que la de uno solo.</p>
+    <h4>La gráfica grande</h4><p>A la izquierda, con su eje de precios pegado a la divisoria. Arrástrala a la izquierda cuanto quieras para ver el historial; la ruedita hace zoom. La gráfica TERMINA en la divisoria: las velas nunca se meten detrás de las tarjetas, hay un tope ahí.</p>
+    <h4>Las tres tarjetas</h4><p>Por defecto MACD, RSI y Estocástico. El botón de intercambio (↔) de cada tarjeta pone CUALQUIERA de los 50 indicadores; la ruedita configura sus parámetros y los niveles de sobrecompra/sobreventa. Si pones un indicador de precio (Bollinger, VWAP, media) la tarjeta muestra una mini gráfica real de velas.</p>
+    <h4>Temporalidad por tarjeta</h4><p>El botoncito cuadrado junto a la ruedita (1m, 15m, 1D…) cambia la temporalidad de ESA tarjeta sola, sin tocar la gráfica grande. Así puedes operar en 15m mientras el MACD de una tarjeta vigila el diario. Se pone dorado cuando la tarjeta va en su propia temporalidad.</p>
+    <h4>Mover las tarjetas</h4><p>Cada tarjeta es su propia mini gráfica: arrastra el cuerpo para moverte en el tiempo, la franja de fechas (abajo) para acercar/alejar, y la franja de valores (derecha) para estirar/contraer el rango. El botón de sincronía (arriba) aplica el zoom a las tarjetas que comparten temporalidad; apagado, solo a la tarjeta bajo el cursor. Nunca mueven la gráfica grande.</p>
+    <h4>El veredicto</h4><p>Con que <b>2 sistemas</b> apunten al mismo lado ya hay señal; los 3, más probabilidad. La cápsula de arriba (junto al botón de sincronía) lleva la cuenta: cuántos apuntan arriba (↑), cuántos abajo (↓) y de cuántos en total, y se tiñe de verde o rojo con el veredicto. Cuenta sobre la temporalidad de la gráfica grande.</p>
+    <h4>Más</h4><p>El botón de combos (arriba) va rotando tríos de indicadores que trabajan bien juntos. Clic derecho = Spot. El botón "I" agrega indicadores sobre el precio. Velas Heikin Ashi (HA). El export guarda la imagen con el logo y, si dibujas una posición, con Entry/Stop/Take Profit.</p>
     <div class="cf-modal-dis">Esto no es asesoría financiera. La confluencia sube las probabilidades, no garantiza ningún resultado.</div>`
   : `
-    <p><b style="color:#eef4fb">Confluence</b> puts three indicators in three cards to the right of the chart, split by a divider line. The analyst "Bot 9" watches in real time when they agree.</p>
-    <h4>The main chart</h4><p>On the left, with its price axis on the right. Zoom with the wheel; the latest candle stays anchored to the divider line, so price never slips behind the cards.</p>
+    <p><b style="color:#eef4fb">Confluence</b> puts three indicators in three cards to the right of the chart, split by a divider line. The idea is simple: when several different systems point the same way at once, the signal carries more weight than any one alone.</p>
+    <h4>The main chart</h4><p>On the left, with its price axis against the divider. Drag it left as far as you like to read the history; the wheel zooms. The chart ENDS at the divider: candles never slip behind the cards, there is a hard stop there.</p>
     <h4>The three cards</h4><p>MACD, RSI and Stochastic by default. Each card's swap button (↔) drops in any of the 50 indicators; the gear sets its parameters and the overbought/oversold levels. Put a price indicator (Bollinger, VWAP, a moving average) and the card shows a real mini candlestick chart.</p>
-    <h4>Moving the cards</h4><p>Each card is its own mini chart: drag the body to move through time, the date strip (bottom) to zoom in/out in time, and the value strip (right) to stretch the range. The sync button (top) applies the zoom to all 3 at once; off, only to the card under the cursor. They never move the main chart.</p>
-    <h4>Confluence and entry</h4><p>Just <b>2 systems</b> agreeing is a signal; all 3 means higher odds. The analyst says whether it is with or against the trend and marks support/resistance levels. "Show me the entry" draws the long/short position at risk:reward 1 : ${RR} with the stop beyond the swing; the same button toggles it off. "Recommended combos" tries trios that work well together.</p>
-    <h4>More</h4><p>Right-click = Spot. The "I" button adds indicators over price. Heikin Ashi candles (HA). Export saves the image with the logo and, if a position is on the chart, with Entry/Stop/Take Profit.</p>
+    <h4>Per-card timeframe</h4><p>The small square button next to the gear (1m, 15m, 1D…) changes THAT card's timeframe alone, without touching the main chart. So you can trade on 15m while one card's MACD watches the daily. It turns gold when the card is on its own timeframe.</p>
+    <h4>Moving the cards</h4><p>Each card is its own mini chart: drag the body to move through time, the date strip (bottom) to zoom in/out, and the value strip (right) to stretch the range. The sync button (top) applies the zoom to the cards that share a timeframe; off, only to the card under the cursor. They never move the main chart.</p>
+    <h4>The verdict</h4><p>Just <b>2 systems</b> agreeing is a signal; all 3 means higher odds. The capsule at the top (next to the sync button) keeps the count: how many point up (↑), how many down (↓) and out of how many, and it turns green or red with the verdict. It counts on the main chart's timeframe.</p>
+    <h4>More</h4><p>The combos button (top) cycles trios of indicators that work well together. Right-click = Spot. The "I" button adds indicators over price. Heikin Ashi candles (HA). Export saves the image with the logo and, if you draw a position, with Entry/Stop/Take Profit.</p>
     <div class="cf-modal-dis">This is not financial advice. Confluence raises the odds, it does not guarantee any result.</div>`;
   const ov = document.createElement('div'); ov.className = 'cf-modal'; ov.id = 'cf-modal';
   ov.innerHTML = `<div class="cf-modal-box"><div class="cf-modal-h"><b>Confluence · ${es ? 'cómo funciona' : 'how it works'}</b><div style="display:flex;gap:7px"><button class="cf-modal-x" id="cf-modal-lang">${es ? 'EN' : 'ES'}</button><button class="cf-modal-x" id="cf-modal-x">✕</button></div></div><div class="cf-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov); ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); }); $('cf-modal-x').onclick = () => ov.remove();
-  $('cf-modal-lang').onclick = () => { S.lang = S.lang === 'es' ? 'en' : 'es'; const lg = $('cf-lang'); if (lg) lg.textContent = S.lang === 'es' ? 'EN' : 'ES'; pintarTf(); S._anKey = ''; renderAnalista(); comoFunciona(); };
+  $('cf-modal-lang').onclick = () => { S.lang = S.lang === 'es' ? 'en' : 'es'; pintarTf(); S._anKey = ''; renderAnalista(); comoFunciona(); };
 }
 
 /* ════════════ export (clon de S Trend Bot: lienzo completo + Share Signal) ════════════ */
