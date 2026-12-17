@@ -39,7 +39,9 @@ export function dirInd(def, r, velas, lang) {
   const i = ultIdx(S != null ? S : H); if (i < 1) return vacio(nom, es);
   const rango = def.rango, ref = def.ref || [];
   let zona = null, obNivel = null, osNivel = null;
-  if (rango && ref.length >= 2) { osNivel = Math.min(ref[0], ref[1]); obNivel = Math.max(ref[0], ref[1]); const v = S[i]; zona = v >= obNivel ? 'ob' : v <= osNivel ? 'os' : 'mid'; }
+  // Dos o más niveles (líneas paralelas) = zonas de sobreventa/sobrecompra, tengan rango acotado (RSI, Estocástico)
+  // o no (CCI, CMO…). Así, ajustar esas líneas hace al indicador más o menos sensible y eso SÍ cambia la lectura.
+  if (ref.length >= 2) { osNivel = Math.min(ref[0], ref[1]); obNivel = Math.max(ref[0], ref[1]); const v = S[i]; zona = v >= obNivel ? 'ob' : v <= osNivel ? 'os' : 'mid'; }
   const cUp = cruzaArriba(S, S2, i), cDn = cruzaAbajo(S, S2, i);
   const sSube = sube(S, i), sBaja = baja(S, i);
   const hSube = sube(H, i), hPos = H && H[i] != null && H[i] > 0, hNeg = H && H[i] != null && H[i] < 0;
@@ -77,8 +79,16 @@ export function tendencia(velas) {
 /* Lee TODAS las ranuras activas y arma el veredicto de confluencia.
    slots = [{ def, cfg }]  (2 o 3).  Devuelve el estado para el analista y los paneles. */
 export function leerConfluencia(slots, velas, lang) {
-  if (!velas || velas.length < 40 || !slots || !slots.length) return null;
-  const lecturas = slots.map((s) => { const r = calcular(s.def, velas, s.cfg); const d = dirInd(s.def, r, velas, lang); return { id: s.def.id, nom: s.def.nom, def: s.def, r, dir: d.dir, fuerte: d.fuerte, zona: d.zona, texto: d.texto }; });
+  if (!slots || !slots.length) return null;
+  // Cada ranura puede traer SUS PROPIAS velas (su temporalidad). Si no, se usa 'velas' (la gráfica grande).
+  const lecturas = [];
+  for (const s of slots) {
+    const vv = (s.velas && s.velas.length >= 40) ? s.velas : velas;
+    if (!vv || vv.length < 40) continue;
+    const r = calcular(s.def, vv, s.cfg); const d = dirInd(s.def, r, vv, lang);
+    lecturas.push({ id: s.def.id, nom: s.def.nom, def: s.def, r, dir: d.dir, fuerte: d.fuerte, zona: d.zona, texto: d.texto });
+  }
+  if (!lecturas.length) return null;
   const bull = lecturas.filter((l) => l.dir > 0).length;
   const bear = lecturas.filter((l) => l.dir < 0).length;
   const fuertesBull = lecturas.filter((l) => l.dir > 0 && l.fuerte).length;
@@ -87,6 +97,6 @@ export function leerConfluencia(slots, velas, lang) {
   let veredicto = 'neutral';
   if (bull >= 2 && bull > bear) veredicto = 'bull';
   else if (bear >= 2 && bear > bull) veredicto = 'bear';
-  const tend = tendencia(velas);
+  const tend = tendencia((velas && velas.length >= 40) ? velas : ((slots[0] && slots[0].velas) || []));
   return { lecturas, bull, bear, fuertesBull, fuertesBear, veredicto, fuerza: Math.max(bull, bear), tend, total: slots.length };
 }
