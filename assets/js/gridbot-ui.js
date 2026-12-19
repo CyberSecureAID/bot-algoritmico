@@ -519,7 +519,7 @@ function wireHeader() {
   // Liquidity Pools: se carga solo al pedirlo.
   if ($('c-liq')) $('c-liq').onclick = async () => {
     try {
-      const lq = await import('./liquidity.js?v=198');
+      const lq = await import('./liquidity.js?v=199');
       lq.abrirLiquidity();
     } catch (e) { console.warn('[Aurex] liquidity:', e); }
   };
@@ -2309,7 +2309,7 @@ async function abrirMisOrdenes(cuenta) {
 
   const body = d.querySelector('#ord-body');
   let od;
-  try { od = await import('./orden.js?v=147'); } catch (_) { body.innerHTML = `<div class="ord-vacio"><div class="ord-vacio-t">No se pudo cargar</div></div>`; return; }
+  try { od = await import('./orden.js?v=148'); } catch (_) { body.innerHTML = `<div class="ord-vacio"><div class="ord-vacio-t">No se pudo cargar</div></div>`; return; }
   try { if (od.sincronizarOrdenes) await od.sincronizarOrdenes(cuenta); } catch (_) {}
   const lista = (od.ordenesPuestas ? od.ordenesPuestas() : []).filter((o) => o.modo !== 'aviso');
 
@@ -2371,7 +2371,7 @@ function wireMinCancel(cont) {
 
 async function refrescarRejillas() {
   const cuenta = wallet.cuentaActual(); const cont = $('c-rejillas'); if (!cuenta || !cont) return;
-  try { const _o = await import('./orden.js?v=147'); if (_o.sincronizarOrdenes) await _o.sincronizarOrdenes(cuenta); } catch (_) {}
+  try { const _o = await import('./orden.js?v=148'); if (_o.sincronizarOrdenes) await _o.sincronizarOrdenes(cuenta); } catch (_) {}
   pararTrails();
   try {
     const claves = await gb.misRejillas(cuenta);
@@ -2517,7 +2517,7 @@ async function refrescarRejillas() {
         bOrd.onclick = () => abrirMisOrdenes(cuenta);
         (async () => {
           try {
-            const od = await import('./orden.js?v=147');
+            const od = await import('./orden.js?v=148');
             try { if (od.sincronizarOrdenes) await od.sincronizarOrdenes(cuenta); } catch (_) {}
             const n = (od.ordenesPuestas ? od.ordenesPuestas() : []).filter((o) => o.modo !== 'aviso').length;
             if (n > 0) { nOrd.textContent = String(n); nOrd.style.display = ''; }
@@ -3263,7 +3263,7 @@ async function arrancar() {
   // funcionan (como el 11 de septiembre).
   if (_movil()) {
     try {
-      const m = await import('./movil/movil.js?v=111');
+      const m = await import('./movil/movil.js?v=112');
       await m.montarMovil({ conectarWallet });
       // El idioma en móvil: wireHeader() (que lo arranca en escritorio) nunca
       // se ejecuta aquí, así que se arranca explícitamente. Inglés por defecto.

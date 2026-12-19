@@ -117,7 +117,9 @@ async function rutasPara(ethers, from, to, amountIn) {
   const v2 = candidatasV2(from, to), v3 = candidatasV3(ethers, from, to);
   const calls = v2.map((path) => ({ target: ROUTER_V2, callData: iV2.encodeFunctionData('getAmountsOut', [amountIn, path]) }))
     .concat(v3.map((c) => ({ target: QUOTER_V3, callData: iV3.encodeFunctionData('quoteExactInput', [c.path, amountIn]) })));
-  const res = await multicall(ethers, calls);
+  let res;
+  try { res = await multicall(ethers, calls); }
+  catch (e) { try { console.error('[spot] cotización de rutas (RPC):', e); } catch (_) {} const er = new Error('Could not quote the swap routes right now (BSC RPC). Try again in a moment.'); er.causa = e; throw er; }
   let mejorV2 = null; const outsV3 = [];
   res.forEach((rd, i) => {
     if (!rd) return;

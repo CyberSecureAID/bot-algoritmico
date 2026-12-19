@@ -840,11 +840,11 @@ async function arrancarWallet() {
 
 /* Carga perezosa del cableado on chain (no trae ethers hasta que de verdad se opera). */
 let _spC = null;
-async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v=14'); return _spC; }
+async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v=15'); return _spC; }
 
 /* ── Puente al KEEPER (Worker de Cloudflare) para TP/SL/limite automaticos ── */
 let _spK = null;
-async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=10'); return _spK; }
+async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=11'); return _spK; }
 /* Sin keeper (diciembre 2026): el TP y el SL son ALERTAS locales (suenan, notifican y marcan la
    posicion); el cierre lo firma el usuario. Aqui solo quedan lecturas on chain con throttle. */
 let _reconKT = 0;
@@ -904,10 +904,16 @@ function refrescarIndicadores() { try { if (_indMod && _indInit) _indMod.refresc
 /* ¿El cursor está sobre un indicador? Si sí, el clic en la gráfica abre su config, no marca entry. */
 function _indBajoCursor() { try { return _indMod && _indMod.bajoCursor && _indMod.bajoCursor(); } catch (_) { return null; } }
 function _errSpot(e) {
-  const m = String((e && (e.reason || e.shortMessage || e.message)) || e);
+  try { console.error('[spot] operación fallida:', e, e && e.info); window.__spotUltimoError = e; } catch (_) {}
+  let m = String((e && (e.reason || e.shortMessage || e.message)) || e);
   if (/user rejected|rejected the request|denied/i.test(m)) return 'You cancelled the transaction.';
   if (/insufficient/i.test(m)) return 'Not enough balance or allowance for that amount.';
-  return m.slice(0, 140);
+  // Mensajes inútiles ("error"): añadir el código y el detalle del RPC/wallet para poder diagnosticar desde la captura.
+  if (m.length < 16) {
+    const det = (e && e.info && e.info.error && (e.info.error.message || e.info.error.data && e.info.error.data.message)) || (e && e.data && e.data.message) || '';
+    m = `${m}${e && e.code ? ' (' + e.code + ')' : ''}${det ? ': ' + det : ''}`;
+  }
+  return m.slice(0, 200);
 }
 
 async function operar(lado) {
@@ -1519,7 +1525,7 @@ function _colocarSpotReal({ precio, cant, vender, modo, lado }) {
 }
 async function abrirSetPosDemo(px, cx, cy) {
   try {
-    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=147', import.meta.url).href);
+    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=148', import.meta.url).href);
     const cfg = {
       canvas: $('sp-cv'),
       par: () => (S.par && (S.par.coin || S.par.id)) || '',

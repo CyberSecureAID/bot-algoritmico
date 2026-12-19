@@ -22,7 +22,7 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */
-try { import(new URL('../../assets/js/orden.js?v=147', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
+try { import(new URL('../../assets/js/orden.js?v=148', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
 
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const LOGO_ALT = new URL('../../assets/img/cco-full.webp', import.meta.url).href;

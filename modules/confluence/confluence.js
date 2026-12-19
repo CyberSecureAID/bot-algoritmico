@@ -883,7 +883,7 @@ function combinacionRecomendada() {
 let _od = null, _zonasOd = [];
 function conectarOrdenes() {
   const cv = $('cf-cvwrap'); if (!cv || cv.dataset.ordChart || cv.dataset.ordLoading) return; cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=147', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=148', import.meta.url).href).then((od) => {
     _od = od; od.conectar({ canvas: cv, capturaDoc: true, precioEn: (yy) => { try { const p = S.serie && S.serie.coordinateToPrice(yy); return (p != null && isFinite(p) && p > 0) ? p : 0; } catch (_) { return 0; } }, precioActual: () => { const v = S.velas; return (v && v.length) ? v[v.length - 1].close : 0; }, par: () => S.activo.id, simbolo: () => S.activo.s, repintar: () => {} });
     od.clicCancelar(cv, () => _zonasOd, () => {}); cv.dataset.ordChart = '1'; delete cv.dataset.ordLoading;
   }).catch(() => { delete cv.dataset.ordLoading; });
