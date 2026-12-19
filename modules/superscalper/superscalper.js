@@ -27,6 +27,7 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=6';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=8';
+import { montarAjustes, pintarVela, pintarGrid, colVela } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -42,7 +43,7 @@ const M = {
   _geo: null, _cursor: null, cargando: true, error: null
 };
 const FUT = 0.38;                                     // fracción derecha del gráfico reservada a la proyección futura
-const COL = { bull: '58,214,128', bear: '255,90,104', gold: '232,184,75' };   // verde / rojo de las velas fantasma + dorado de marca
+const COL = { gold: '232,184,75' };   // dorado de marca. El verde/rojo de las velas proyectadas es el MISMO de las reales: colVela() (Ajustes de grafica)
 // Temporalidades (las normales); el indicador se calcula sobre la elegida. Default 1H.
 const SS_TFS = [
   { id: '1s', n: '1s', sec: 1 }, { id: '5s', n: '5s', sec: 5 }, { id: '15s', n: '15s', sec: 15 }, { id: '30s', n: '30s', sec: 30 },
@@ -526,6 +527,7 @@ function dibujar() {
   const W = zona.clientWidth, H = zona.clientHeight; if (W < 50 || H < 50) return;
   if (!cv.dataset.listo) {
     engancharGestos(cv); cv.dataset.listo = '1'; _barra = montarBarra(zona);
+    try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel), sobre canvas propio
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('ss-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => G.Xc(i), Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.x1, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     try { N.seccion = 'superscalper'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
@@ -588,8 +590,10 @@ function dibujar() {
   M._geo = { pMin, pMax, y1, xVelas: xNow, x1, n: vis.length, vis, paso, pri, fin: der + 1, ancho, Xc, der, Nv, oscTop: y1, oscBot: yTime };
 
   if (_od) _zonasOd = _od.pintar(g, { x1, Y, pMin, pMax, simbolo: (PARES.find((p) => p.id === _par) || {}).s || '' });
-  g.strokeStyle = P.rejilla; g.lineWidth = 1;
-  for (let i = 1; i < 6; i++) { const y = (y1 / 6) * i; g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke(); }
+  // rejilla compartida (cuadricula como Confluence; verticales alineadas con las fechas del eje)
+  { const cadaG = Math.max(1, Math.floor(vis.length / 7)), xsG = [];
+    vis.forEach((v, i) => { if (i % cadaG === 0) xsG.push(Xc(pri + i)); });
+    pintarGrid(g, x1, y1, { nH: 6, xs: xsG }); }
 
   dibujarVelas(g, vis, Y, paso, Xc, pri);
   if (xNow > 2 && xNow < x1 + 1) { g.save(); g.strokeStyle = 'rgba(232,184,75,.55)'; g.lineWidth = 1.5; g.setLineDash([5, 4]);   // divisoria "ahora": separa lo real de la proyección, más visible
@@ -652,9 +656,7 @@ function dibujarVelas(g, vis, Y, paso, Xc, pri) {
   const w = Math.max(1, paso * 0.62);
   for (let i = 0; i < vis.length; i++) {
     const c = vis[i], x = Xc(pri + i); if (x < -paso || x > 1e5) continue;
-    const sube = c.c >= c.o, col = sube ? '#26d46a' : '#ff5162';
-    g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y(c.h)); g.lineTo(x, Y(c.l)); g.stroke();
-    const yO = Y(c.o), yC = Y(c.c); g.fillStyle = col; g.fillRect(x - w / 2, Math.min(yO, yC), w, Math.max(1, Math.abs(yC - yO)));
+    pintarVela(g, x, w, Y(c.o), Y(c.c), Y(c.h), Y(c.l), c.c >= c.o, 1);   // colores: Ajustes de grafica (iguales a Confluence)
   }
 }
 
@@ -666,11 +668,10 @@ function dibujarRuta(g, Y, xF, ruta, w, now, gA, conSombra, px, x1) {
   g.save();
   if (conSombra) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 9; g.shadowOffsetY = 4; g.globalAlpha = 0.92 * gA; } else g.globalAlpha = gA;
   for (let j = 0; j < vel.length; j++) { const x = xF(j); if (x > x1 + 2) break; if (x < -w) continue;
-    const v = vel[j], col = v.c >= v.o ? COL.bull : COL.bear;
-    g.strokeStyle = `rgb(${col})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y(v.h)); g.lineTo(x, Y(v.l)); g.stroke();
-    const yO = Y(v.o), yC = Y(v.c); g.fillStyle = `rgb(${col})`; g.fillRect(x - w / 2, Math.min(yO, yC), w, Math.max(1, Math.abs(yC - yO))); }
+    const v = vel[j];
+    pintarVela(g, x, w, Y(v.o), Y(v.c), Y(v.h), Y(v.l), v.c >= v.o, 1); }   // EXACTAMENTE la misma vela que las reales (y sigue los Ajustes)
   g.restore();
-  const col = ruta.fin >= px ? COL.bull : COL.bear, pts = [[xF(-0.5), Y(px)]];
+  const CV = colVela(), col = ruta.fin >= px ? CV.upRgb : CV.dnRgb, pts = [[xF(-0.5), Y(px)]];
   for (let j = 0; j < vel.length; j++) { const x = xF(j); if (x > x1 + 2) break; pts.push([x, Y(vel[j].c)]); }
   luzTrayectoria(g, pts, col, now, gA);
 }

@@ -18,6 +18,7 @@ import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=6';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=8';
+import { montarAjustes, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 
 const WEB = 'decfreedom.com';
 /* Ruta del logo resuelta contra la URL del script (no del documento): así
@@ -254,6 +255,7 @@ function dibujar() {
     engancharGestos(cv);
     cv.dataset.listo = '1';
     _barra = montarBarra(zona);
+    try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('rz-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     // barra.js solo carga los dibujos cuando el par CAMBIA (par !== N.par). Como
@@ -318,9 +320,10 @@ function dibujar() {
   // órdenes/alertas del usuario (mismo estilo que las pools)
   if (_od) _zonasOd = _od.pintar(g, { x1, Y, pMin, pMax, simbolo: (PARES.find((p) => p.id === _par) || {}).s || '' });
 
-  // rejilla
-  g.strokeStyle = P.rejilla; g.lineWidth = 1;
-  for (let i = 1; i < 6; i++) { const y = (y1 / 6) * i; g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke(); }
+  // rejilla (compartida: cuadricula como Confluence; verticales alineadas con las fechas del eje)
+  { const cadaG = Math.max(1, Math.floor(vis.length / 7)), xsG = [];
+    vis.forEach((v, i) => { if (i % cadaG === 0) xsG.push(i * paso + paso / 2); });
+    pintarGrid(g, x1, y1, { nH: 6, xs: xsG }); }
 
   const now = Date.now();
   const pulso = 0.5 + 0.5 * Math.sin(now / 420);          // latido lento de zonas
@@ -407,12 +410,7 @@ function dibujarVelas(g, vis, Y, paso) {
     if (c === ult && M._eDispC != null) {    // se dibuja con el valor suavizado (crece fluido)
       c = { o: c.o, c: M._eDispC, h: Math.max(M._eDispH, c.o, M._eDispC), l: Math.min(M._eDispL, c.o, M._eDispC) };
     }
-    const sube = c.c >= c.o;
-    const col = sube ? '#26d46a' : '#ff5162';
-    g.strokeStyle = col; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(x, Y(c.h)); g.lineTo(x, Y(c.l)); g.stroke();
-    const yO = Y(c.o), yC = Y(c.c); const top = Math.min(yO, yC), hgt = Math.max(1, Math.abs(yC - yO));
-    g.fillStyle = col; g.fillRect(x - w / 2, top, w, hgt);
+    pintarVela(g, x, w, Y(c.o), Y(c.c), Y(c.h), Y(c.l), c.c >= c.o, 1);   // colores: Ajustes de grafica (iguales a Confluence)
   }
 }
 

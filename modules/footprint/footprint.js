@@ -13,7 +13,8 @@
    apilados como S/R, CVD con divergencias, absorción y su analista propio. */
 
 import { PARES, TFS, velas, ticker, tickSize, aggTradesHist, streamTrades, logos, tfMs, subVelas } from './datos-trades.js?v=7';
-import { crearRender } from './render.js?v=10';
+import { crearRender } from './render.js?v=11';
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
@@ -165,6 +166,9 @@ function discFootprint(reView) {
   };
 }
 const MAX_TRADES = 30000;
+// ⚙ Ajustes de grafica compartidos. El host #fp-cv se vacia al cambiar de moneda (se recrean sus canvas), por eso
+// se vuelve a montar ahi; montarAjustes es idempotente por host. Sin cuadricula: las celdas del footprint no lo son.
+function montarGear() { try { montarAjustes({ host: $('fp-cv'), caps: { grid: false }, onCambio: () => { try { S.render && S.render.render(); } catch (_) {} } }); } catch (_) {} }
 
 export async function abrirFootprint() {
   estilosFootprint();
@@ -175,6 +179,7 @@ export async function abrirFootprint() {
   document.body.appendChild(ov);
 
   S.render = crearRender($('fp-cv'), OPTS_RENDER());
+  montarGear();
   cablearOrdenFp();
   window.addEventListener('resize', onResize);
   S.timerT = setInterval(tickTimer, 1000); tickTimer();
@@ -345,7 +350,7 @@ async function cargar() {
   S.meta = { par: S.par.id, tf: S.tf, last: tkr ? tkr.last : (vls.length ? vls[vls.length - 1].c : 0), binSize: S.binSize };
   if (tkr) pintarPrecio(tkr);
   // recrea el canvas limpio
-  const host = $('fp-cv'); if (host) { host.innerHTML = ''; S.render = crearRender(host, OPTS_RENDER()); S.render.setMode(S.modo); requestAnimationFrame(() => { S.render.resize(); posMarca(); }); }
+  const host = $('fp-cv'); if (host) { host.innerHTML = ''; S.render = crearRender(host, OPTS_RENDER()); S.render.setMode(S.modo); requestAnimationFrame(() => { S.render.resize(); posMarca(); }); montarGear(); }
 
   rebuild(true);
   S.stream = streamTrades(sym, onTrade);

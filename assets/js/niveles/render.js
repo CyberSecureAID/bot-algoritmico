@@ -12,7 +12,8 @@ import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from
 import { gestos } from './interaccion.js?v=14';
 import { burbujas } from './burbujas.js?v=1';
 import { PARES } from './config.js?v=2';
-import { pintarCruceta } from './cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from './cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarVela, pintarGrid } from '../ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
 
 const $ = (id) => document.getElementById(id);
 function velaEn(i) { return N.velas[i] || null; }
@@ -140,13 +141,10 @@ export function dibujar() {
      limpia" apaga todo de golpe. */
   const _verBase = !N.limpia && N.verEstructura === true;
 
-  /* ── Rejilla suave ── */
-  g.strokeStyle = 'rgba(255,255,255,.028)';
-  g.lineWidth = 1;
-  for (let i = 1; i < 6; i++) {
-    const y = (y1 / 6) * i;
-    g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke();
-  }
+  /* ── Rejilla (compartida: cuadricula como Confluence; verticales alineadas con las horas del eje) ── */
+  { const pasoG = x1 / ancho, cadaG = Math.max(1, Math.floor(vis.length / 7)), xsG = [];
+    vis.forEach((v, i) => { if (!(i % cadaG)) xsG.push(i * pasoG + pasoG / 2); });
+    pintarGrid(g, x1, y1, { nH: 6, xs: xsG }); }
 
   /* ══ LOS NIVELES ══
      Lo primero que se dibuja, para que las velas queden encima. */
@@ -197,15 +195,11 @@ export function dibujar() {
   const paso = x1 / ancho;
   const cuerpo = Math.max(1.4, paso * 0.66);
   N._geo = { W, H, x1, y1, pMax, pMin, Y, vis, ancho, paso, fin };
+  const lwM = Math.max(1, paso * 0.11);   // colores: Ajustes de grafica (iguales a Confluence)
   vis.forEach((v, i) => {
     const x = i * paso + paso / 2;
-    const sube = v.c >= v.o;
-    const col = sube ? '#26a69a' : '#ef5350';
-    g.strokeStyle = col; g.fillStyle = col;
-    g.lineWidth = Math.max(1, paso * 0.11);
-    g.beginPath(); g.moveTo(x, Y(v.h)); g.lineTo(x, Y(v.l)); g.stroke();
     const yA = Y(Math.max(v.o, v.c)), yB = Y(Math.min(v.o, v.c));
-    g.fillRect(x - cuerpo / 2, yA, cuerpo, Math.max(1.2, yB - yA));
+    pintarVela(g, x, cuerpo, yA, Math.max(yA + 1.2, yB), Y(v.h), Y(v.l), v.c >= v.o, lwM);
   });
 
   /* ══ LIQUIDITY POOLS — barras de liquidez por precio ══

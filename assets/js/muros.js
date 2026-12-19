@@ -26,7 +26,8 @@ import { montarBarra } from './niveles/barra.js?v=33';   // barra de dibujo comp
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from './niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarAjustes, pintarVela, pintarGrid } from './ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
 const $ = (id) => document.getElementById(id);
@@ -1856,6 +1857,7 @@ function dibujar() {
        _barra.redibujar). N.seccion aísla sus dibujos de las demás secciones. */
     N.seccion = 'heat';
     _barra = montarBarra(zona);
+    try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('mu-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.vol })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-9, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
@@ -1986,13 +1988,10 @@ function dibujar() {
     });
   }
 
-  /* ── Rejilla ── */
-  g.strokeStyle = P.rejilla;
-  g.lineWidth = 1;
-  for (let i = 1; i < 6; i++) {
-    const y = (y1 / 6) * i;
-    g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke();
-  }
+  /* ── Rejilla (compartida: misma cuadricula que Confluence; verticales alineadas con las horas del eje) ── */
+  { const pasoG = xVelas / (ancho || vis.length), cadaG = Math.max(1, Math.floor(vis.length / 5)), xsG = [];   // mismo paso que las velas (se declara mas abajo)
+    vis.forEach((v, i) => { if (i % cadaG === 0) xsG.push(i * pasoG + pasoG / 2); });
+    pintarGrid(g, x1, y1, { nH: 6, xs: xsG }); }
 
   /* (El perfil de volumen se ha eliminado por completo: no se dibuja ni el
      mapa de calor de fondo ni la silueta lateral. Solo se conserva el cálculo
@@ -2132,15 +2131,11 @@ function dibujar() {
 
 
   /* ── LAS VELAS ── */
-  const cuerpo = Math.max(1.6, paso * 0.6);
+  const cuerpo = Math.max(1.6, paso * 0.6), lwM = Math.max(1, paso * 0.12);   // colores: Ajustes de grafica (iguales a Confluence)
   vis.forEach((v, i) => {
     const x = i * paso + paso / 2;
-    const col = v.c >= v.o ? P.velaUp : P.velaDown;
-    g.strokeStyle = col; g.fillStyle = col;
-    g.lineWidth = Math.max(1, paso * 0.12);
-    g.beginPath(); g.moveTo(x, Y(v.h)); g.lineTo(x, Y(v.l)); g.stroke();
     const yA = Y(Math.max(v.o, v.c)), yB = Y(Math.min(v.o, v.c));
-    g.fillRect(x - cuerpo / 2, yA, cuerpo, Math.max(1.4, yB - yA));
+    pintarVela(g, x, cuerpo, yA, Math.max(yA + 1.4, yB), Y(v.h), Y(v.l), v.c >= v.o, lwM);
   });
 
   /* (PERFIL DE VOLUMEN eliminado: la silueta lateral ya no se dibuja.) */

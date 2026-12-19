@@ -14,6 +14,8 @@
    Tres vistas de celda: 'bidask', 'delta', 'profile'. Zoom rueda, pan arrastre,
    tooltip por celda, ajuste automático de precio. Sin librerías. */
 
+import { colVela } from '../../assets/js/ajustes-grafica.js?v=1';   // la vela superpuesta usa los colores compartidos (iguales a Confluence)
+
 const C = {
   bg: '#0a0e14', grid: 'rgba(255,255,255,.045)', eje: '#6b7681',
   buy: '#26c281', sell: '#e8445d', buyTx: '#7ff0b0', sellTx: '#ff8a9a',
@@ -265,14 +267,14 @@ export function crearRender(host, opts = {}) {
   // centro en Profile. Nunca encima de los numeros: su sitio queda libre para ella.
   function dibujarVela(c, cx, A, bw) {
     const o = c.o != null ? c.o : c.c, cl = c.c != null ? c.c : o;
-    const sube = cl >= o, col = sube ? C.up : C.down;
+    const sube = cl >= o, CV = colVela();   // colores de Ajustes de grafica (mecha / cuerpo / borde, iguales a Confluence)
     const yH = yP(c.h, A), yL = yP(c.l, A), yO = yP(o, A), yC = yP(cl, A);
     const w = bw || Math.max(3, Math.min(9, st.colW * 0.11));
-    ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = .9; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(cx, yH); ctx.lineTo(cx, yL); ctx.stroke();            // mecha
-    ctx.globalAlpha = .9; ctx.fillStyle = col;
+    ctx.save(); ctx.globalAlpha = .9;
+    if (CV.mechaOn) { ctx.strokeStyle = sube ? CV.mechaUp : CV.mechaDn; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, yH); ctx.lineTo(cx, yL); ctx.stroke(); }   // mecha
     const top = Math.min(yO, yC), hh = Math.max(1.6, Math.abs(yC - yO));
-    ctx.fillRect(cx - w / 2, top, w, hh);                                              // cuerpo
+    if (CV.cuerpoOn) { ctx.fillStyle = sube ? CV.up : CV.dn; ctx.fillRect(cx - w / 2, top, w, hh); }                                              // cuerpo
+    if (CV.bordeOn && w >= 2) { ctx.strokeStyle = sube ? CV.bordeUp : CV.bordeDn; ctx.lineWidth = 1; ctx.strokeRect(cx - w / 2 + .5, top + .5, Math.max(0, w - 1), Math.max(0, hh - 1)); }   // borde
     ctx.restore();
   }
 

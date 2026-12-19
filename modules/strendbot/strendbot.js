@@ -10,7 +10,8 @@
  * Lo propio del bot: umbral amarillo, 6 EMAs, Limit 1/2/3 + TP1/TP2, dashboard (abajo a la DERECHA, apagado
  * por default), señales BUY/SELL confirmadas a dos velas que disparan la campana, y "Show me the entry".
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=2';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -400,6 +401,7 @@ async function montarChart() {
   });
   S.chart = chart;
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
+  try { S._aj = montarAjustes({ host: $('stb-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   // Umbral de la tendencia como DOS series nativas (alcista / bajista), igual que los dos plot del Pine: participan
   // en el autoescalado, así el gráfico se abre para mostrar la línea como en TradingView.
   // Sin línea propia (lineVisible:false): la pinta la estrategia tramo a tramo, porque LC une un tramo con el siguiente

@@ -22,7 +22,8 @@ import { leerVWAP } from './vwap-analista.js?v=5';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=6';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=12';
@@ -568,6 +569,7 @@ function pintarChart() {
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
   // Capa de indicadores (los 50 de Multichart), montada sobre este chart.
   try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: document.getElementById('it-cv'), el: document.getElementById('it-ind'), getVelas: () => S.velas, estado: est }); } catch (_) { S._capa = null; }
+  try { S._aj = montarAjustes({ host: document.getElementById('it-cv'), getChart: () => S.chart, getSeries: () => [S.serieVela], caps: { cursor: false } }); } catch (_) {}
   S._eDispC = null; S._eTarget = null; if (S._eRaf) { cancelAnimationFrame(S._eRaf); S._eRaf = null; }   // reinicia el easing de la vela en vivo al reconstruir
   const vol = chart.addSeries(LC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
   vol.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });

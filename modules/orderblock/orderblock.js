@@ -13,7 +13,8 @@ import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=2';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
 import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -1418,8 +1419,9 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
     rightPriceScale:{borderColor:'#1d242d',scaleMargins:{top:0.08,bottom:0.08}}, timeScale:{borderColor:'#1d242d',timeVisible:true,secondsVisible:false},
     grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:(LC.CrosshairMode?LC.CrosshairMode.Hidden:2),vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},
     width:host.clientWidth, height:host.clientHeight });
-  const opt={ upColor:'#2BF59E',downColor:'#FF4D6E',borderVisible:false,wickUpColor:'#2BF59E',wickDownColor:'#FF4D6E' };
+  const opt={ upColor:'#2ee86a',downColor:'#ff5b6e',borderVisible:false,wickUpColor:'#2ee86a',wickDownColor:'#ff5b6e' };   // misma vela que Confluence
   mSeries = mChart.addCandlestickSeries ? mChart.addCandlestickSeries(opt) : mChart.addSeries(LC.CandlestickSeries,opt);
+  try{ montarAjustes({ host, getChart:()=>mChart, getSeries:()=>[mSeries], caps:{ cursor:false } }); }catch(_){}
   cablearOrden(host);
   // Cruceta UNIFORME (misma que el resto de graficas): se dibuja de forma SINCRONA en
   // cada mousemove sobre su propia capa, por eso NO se retrasa respecto al cursor aunque

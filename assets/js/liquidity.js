@@ -16,7 +16,8 @@ import { montarBarra } from './niveles/barra.js?v=33';   // la misma barra de he
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from './niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarAjustes, pintarVela } from './ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -1340,6 +1341,7 @@ function dibujar() {
     cv = caja.querySelector('.lq-cv');
     engancharGestos(cv);
     _barra = montarBarra(caja);
+    try { montarAjustes({ host: caja, caps: { grid: false }, onCambio: () => dibujar() }); } catch (_) {}
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { V._capa = montarCapaCanvas({ body: caja, el: document.getElementById('lq-ind'), getVelas: () => ((V.mapa && V.mapa.velas) || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = V._geo; if (!G || G.paso == null) return null; return { XL: (i) => (i - G.desde) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { V._capa = null; }
   }
@@ -1608,17 +1610,12 @@ function dibujar() {
     }
   }
 
-  /* ── LAS VELAS, con los colores de siempre ── */
-  const VERDE = '#26a69a', ROJO = '#ef5350';
-  const cuerpo = Math.max(1, paso * 0.68);
+  /* ── LAS VELAS, con los colores compartidos de Ajustes de grafica (iguales a Confluence) ── */
+  const cuerpo = Math.max(1, paso * 0.68), lwM = Math.max(0.8, paso * 0.12);
   vis.forEach((v, i) => {
     const x = i * paso + paso / 2;
-    const col = v.c >= v.o ? VERDE : ROJO;
-    g.strokeStyle = col; g.fillStyle = col;
-    g.lineWidth = Math.max(0.8, paso * 0.12);
-    g.beginPath(); g.moveTo(x, Y(v.h)); g.lineTo(x, Y(v.l)); g.stroke();
     const yA = Y(Math.max(v.o, v.c)), yB = Y(Math.min(v.o, v.c));
-    g.fillRect(x - cuerpo / 2, yA, cuerpo, Math.max(1.2, yB - yA));
+    pintarVela(g, x, cuerpo, yA, Math.max(yA + 1.2, yB), Y(v.h), Y(v.l), v.c >= v.o, lwM);
   });
 
   /* ── LA LÍNEA DEL PRECIO, de borde a borde ── */

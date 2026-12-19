@@ -37,7 +37,8 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools �
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=3';
 import { gestos } from './niveles/interaccion.js?v=10';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=3';
-import { dibujar, initRender } from './niveles/render.js?v=26';
+import { dibujar, initRender } from './niveles/render.js?v=27';
+import { montarAjustes } from './ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -200,6 +201,7 @@ export async function abrirNiveles() {
     const bw = $('nv-widget');
     const nvc = d.querySelector('.nv-c');
     const redib = () => { if ($('nv-cv')) { dibujar(); burbujas(); } };
+    try { const cvh = $('nv-cv') && $('nv-cv').parentElement; if (cvh) montarAjustes({ host: cvh, onCambio: redib }); } catch (_) {}
     const PASO_W = 90, PASO_H = 70;
     let rObs = null, zoomBtns = null;
     const guardarFlot = () => {

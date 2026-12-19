@@ -26,6 +26,10 @@
  *     precios, horizontal sobre el eje de fecha, cruceta en el area de ploteo.
  */
 
+// Color de la linea del cursor: lo decide el usuario en los Ajustes de grafica (compartidos). Por defecto, el
+// blanco al 72 % de siempre, asi que sin tocar nada se ve igual que antes.
+import { colGrid } from '../ajustes-grafica.js?v=1';
+
 function redondeado(g, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
@@ -42,8 +46,9 @@ export function pintarCruceta(cross, mainCv, geo, cursor) {
   const cx = cursor.x, cy = cursor.y;
   if (!(cx < x1 && cy < y1 && cx > 0 && cy > 0)) return;
   const pCur = geo.priceAt ? geo.priceAt(cy) : (geo.pMin + (geo.pMax - geo.pMin) * ((y1 - cy) / y1));
-  // X punteada BLANCA
-  g.save(); g.strokeStyle = 'rgba(255,255,255,.72)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+  // X punteada (color/intensidad del usuario; por defecto blanca al 72 %)
+  let colCur = 'rgba(255,255,255,.72)'; try { colCur = colGrid().cursor || colCur; } catch (_) {}
+  g.save(); g.strokeStyle = colCur; g.lineWidth = 1; g.setLineDash([4, 4]);
   g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, yTime); g.stroke();
   g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
   // etiqueta de PRECIO (derecha) amarilla

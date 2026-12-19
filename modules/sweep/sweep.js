@@ -10,7 +10,8 @@
  *   - analista con la MISMA dinámica que Catalyst (botón redondo con el avatar de Jesús; panel que aparece
  *     a la derecha con la lectura en vivo).
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=1';
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=2';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -422,6 +423,7 @@ async function montarChart() {
   });
   S.chart = chart;
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
+  try { S._aj = montarAjustes({ host: $('sw-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   const wrap = $('sw-cvwrap'), cvEl = $('sw-cv');
   wrap.addEventListener('mousemove', (e) => {
     // Reveal de la barra de herramientas: al acercar el cursor al borde IZQUIERDO se despliega; al alejarse,

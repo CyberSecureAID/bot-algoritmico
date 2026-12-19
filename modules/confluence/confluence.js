@@ -9,13 +9,14 @@
  * lightweight-charts, cruceta uniforme, barra de dibujo, la librería de indicadores, stream de Trading Demo,
  * Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=35';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
+import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=1';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -263,7 +264,7 @@ export async function abrirConfluence(opts) {
   $('cf-help').onclick = (e) => { e.stopPropagation(); comoFunciona(); };
   $('cf-parsel').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('cf-parsel'), { actual: S.activo.id, soloCripto: true, alSeleccionar: (id, p) => { S.activo = { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' }; S._hayMas = true; S._vistaSet = false; pintarPar(); cargar(); } }); };
   $('cf-tfsel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuTf($('cf-tfsel')); };
-  $('cf-ha').onclick = () => { S.heikin = !S.heikin; $('cf-ha').classList.toggle('on', S.heikin); if (S.serie) { try { S.serie.setData(datosVela()); aplicarPrecision(S.velas); } catch (_) {} } };
+  $('cf-ha').onclick = () => { S.heikin = !S.heikin; $('cf-ha').classList.toggle('on', S.heikin); if (S.serie) { try { S.serie.setData(datosVela()); aplicarPrecision(S.velas); } catch (_) {} } try { setTipo(S.heikin ? 'ha' : 'velas'); } catch (_) {} };   // y lo refleja en los Ajustes de gráfica (⚙)
   if (S.sync == null) S.sync = false;   // desactivado por defecto
   $('cf-sync').classList.toggle('on', S.sync);
   $('cf-sync').onclick = () => { S.sync = !S.sync; $('cf-sync').classList.toggle('on', S.sync); };
@@ -573,6 +574,10 @@ function pintarChart() {
   NIV.seccion = 'confluence';
   try { S.barra = montarBarra($('cf-cvwrap')); } catch (_) { S.barra = null; }
   try { S.capa = montarCapaInd({ chart, serie: vela, body: $('cf-cvwrap'), el: $('cf-ind'), getVelas: () => S.velas, maxOsc: 0, lang: () => S.lang }); } catch (_) { S.capa = null; }
+  // Ajustes de gráfica compartidos (⚙): velas, cuadrícula, cursor. Aquí además el tipo Velas / Heikin Ashi, que
+  // Confluence ya soporta con S.heikin + datosVela(). El botón se coloca junto a la divisoria en layoutTarjetas.
+  try { S._aj = montarAjustes({ host: $('cf-cvwrap'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false }, getLang: () => S.lang,
+    tipos: ['velas', 'ha'], onTipo: (t) => { S.heikin = (t === 'ha'); const b = $('cf-ha'); if (b) b.classList.toggle('on', S.heikin); if (S.serie) { try { S.serie.setData(datosVela()); aplicarPrecision(S.velas); } catch (_) {} } } }); } catch (_) {}
   conectarOrdenes();
   if (!S._raf) rafLoop();
 }
@@ -678,6 +683,8 @@ function layoutTarjetas() {
   // Botón "volver al presente" pegado a la esquina inferior DERECHA de la gráfica (justo antes de la divisoria),
   // sobre el eje de tiempo, no detrás de las tarjetas.
   const gr = $('cf-goright'); if (gr) { gr.style.left = (left - 42) + 'px'; gr.style.right = 'auto'; gr.style.bottom = (tsH + 10) + 'px'; }
+  // Botón ⚙ de ajustes: esquina superior derecha de la GRÁFICA (justo antes de la divisoria), no sobre las tarjetas.
+  const aj = wrap.querySelector(':scope > .ajg-btn'); if (aj) { aj.style.left = (left - 40) + 'px'; aj.style.right = 'auto'; }
 }
 
 /* ════════════ loop ════════════ */

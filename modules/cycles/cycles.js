@@ -13,7 +13,8 @@
 
 import { PARES, TFS, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -323,7 +324,8 @@ function montarChart() {
   const soloRainbowEscala = () => null;   // la escala SIEMPRE se ajusta a las velas; las bandas del rainbow se dibujan alrededor del precio (se ve bien en toda TF y deja escrollar infinito a la derecha)
   C.scaffT = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: soloRainbowEscala });
   C.scaffB = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: soloRainbowEscala });
-  C.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#9ff5c0', wickDownColor: '#ffb0ba', priceLineVisible: true, lastValueVisible: true });
+  C.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });   // misma vela que Confluence (mecha del mismo color)
+  try { C._aj = montarAjustes({ host: mount, getChart: () => C.chart, getSeries: () => [C.serie], caps: { cursor: false }, getLang: () => _lang }); } catch (_) {}
   C._eDispC = null; C._eTarget = null; if (C._eRaf) { cancelAnimationFrame(C._eRaf); C._eRaf = null; }   // reinicia el easing al reconstruir
   C.fx = $('cy-fx'); C.body = $('cy-graf');
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => dibujarFx());

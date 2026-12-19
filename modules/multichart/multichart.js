@@ -14,6 +14,7 @@ import { estilos } from './estilos.js?v=19';
 import * as D from '../trading-demo/datos.js?v=3';
 import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos (uno por panel)
 import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=7';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
@@ -252,6 +253,7 @@ async function crearPanel(parId, tf, flotante, pos) {
   const serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   pane.chart = chart; pane.serie = serie;
   S.paneles.push(pane);
+  try { pane.aj = montarAjustes({ host: mount, getChart: () => pane.chart, getSeries: () => [pane.serie] }); } catch (_) {}
   pintarLogoHead(pane);
   wirePane(pane);
   // barra de dibujo (la MISMA de Smart Pools / Demo), una por panel

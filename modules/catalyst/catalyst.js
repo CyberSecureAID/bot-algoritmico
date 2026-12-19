@@ -34,7 +34,8 @@ import * as D from './datos.js?v=20';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=1';   // cruceta UNIFORME de toda la seccion
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;   // watermark DecFreedom (como Multichart)
@@ -281,6 +282,7 @@ async function montarChart() {
   });
   S.chart = chart;
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
+  try { S._aj = montarAjustes({ host: $('cat-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   const linea = (color, w) => chart.addSeries(LC.LineSeries, { color, lineWidth: w, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   // Grosor 2 y colores OPACOS, como dibuja Multichart sus medias (antes 100/200 iban a
   // grosor 1 y translucidas: "hilos" que apenas se definian).
@@ -696,6 +698,7 @@ async function actualizarPip() {
       const LC = S.LC;
       _pip.chart = LC.createChart($('cat-pip-cv'), { width: 238, height: 126, layout: { background: { type: 'solid', color: '#0a0e13' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 8, attributionLogo: false }, rightPriceScale: { visible: false, borderVisible: false }, leftPriceScale: { visible: false }, timeScale: { visible: false, borderVisible: false }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, crosshair: { mode: 0, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }, handleScroll: false, handleScale: false });
       _pip.velas = _pip.chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: false, lastValueVisible: false });
+      try { aplicarLC(null, _pip.velas); } catch (_) {}   // misma vela que la gráfica grande (la miniatura no lleva cuadrícula ni ⚙)
       _pip.ma = _pip.chart.addSeries(LC.LineSeries, { color: '#E8B84B', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
       _pip.linea = _pip.chart.addSeries(LC.LineSeries, { color: '#f4d089', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     } catch (_) {}
