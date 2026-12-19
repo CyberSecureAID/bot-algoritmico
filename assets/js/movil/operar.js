@@ -201,9 +201,9 @@ async function pintarPanel(t) {
   if (t === 'ord') {
     if (!con) { el.innerHTML = `<div class="op-empty">Conecta tu wallet para ver tus órdenes.</div>`; return; }
     inyectarSpotOrdCss();
-    // 1) Órdenes límite REALES de SpotDF (nuevas; las dispara el keeper). Misma lógica que Spot web.
-    let lims = [];
-    try { const K = await _spotKeeper(); lims = await K.reconciliarLimites(); } catch (_) {}
+    // 1) Órdenes límite de SpotDF: RETIRADAS en Spot 2.0 (sin keeper). Ya no se consulta nada; la lista queda vacía
+    //    y solo se muestran las órdenes de gridbot (1 nivel) que el usuario aún tenga puestas.
+    const lims = [];
     // 2) Órdenes de gridbot (1 nivel) que ya tuvieras: se siguen mostrando hasta que se llenen/cancelen.
     let ordenes = [];
     try {
@@ -213,7 +213,7 @@ async function pintarPanel(t) {
       if (o.sincronizarOrdenes && cuenta) await o.sincronizarOrdenes(cuenta);
       if (o.ordenesPuestas) ordenes = (o.ordenesPuestas() || []).filter((x) => x.modo !== 'aviso' && x.botId != null);
     } catch (_) {}
-    if (!lims.length && !ordenes.length) { el.innerHTML = `<div class="op-empty">You have no open limit orders.<br><span style="font-size:12px">Place one from the Limit tab.</span></div>`; return; }
+    if (!lims.length && !ordenes.length) { el.innerHTML = `<div class="op-empty">You have no open orders.<br><span style="font-size:12px">Spot 2.0 executes market orders only, signed by you. Set a price alert from the chart if you want to be warned at a level.</span></div>`; return; }
     const cache = (() => { try { const c = JSON.parse(localStorage.getItem('mv-cg') || 'null'); return (c && c.d) || {}; } catch (_) { return {}; } })();
     // Tarjeta SpotDF: reusa EXACTAMENTE tu mismo diseño .spot-ord del móvil.
     const cardSpot = (l) => {
