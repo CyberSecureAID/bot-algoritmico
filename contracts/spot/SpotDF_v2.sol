@@ -1510,7 +1510,7 @@ library SafeERC20 {
    oraculo, comisionBNB, cierresGanadores) NO se pueden borrar del layout: quedan
    como LEGADO sin uso. Lo nuevo (routerV3, quoterV3, v3Apagado) ocupa 2 slots del __gap
    (35 -> 33). Verificado con el storageLayout del compilador contra las dos versiones que
-   pueden estar en el proxy (SpotDF_v1_desplegado.sol con limites, __gap[35]; y la "plano"
+   pueden estar en el proxy (pruebas/SpotDF_v1_desplegado.sol con limites, __gap[35]; y la "plano"
    sin limites, __gap[38]): todo termina en el slot 163. Si el proxy corre la "plano", los
    slots 126-128 nacen vacios. Probado en EVM local desde ambas (contracts/spot/pruebas).
 
