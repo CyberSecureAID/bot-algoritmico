@@ -109,7 +109,9 @@ Sirven los mismos datos y el mismo formato. La solución es **`assets/js/feed-sh
 - Proxy **UUPS** (OpenZeppelin **4.9.6**, solc **0.8.24**).
 - **Storage append only:** nunca reordenar ni cambiar el tipo de variables existentes; lo nuevo se agrega AL FINAL consumiendo el `__gap`. Mezclar layouts de OZ4 y OZ5 es catastrófico.
 - **Upgrade en Remix:** desplegar la nueva implementación (Deploy with Proxy DESMARCADO, sin inicializar), luego proxy → *Write as Proxy* → `upgradeToAndCall(nuevaImpl, 0x)`.
-- **Config de compilación:** 0.8.24, optimizer runs=1, evmVersion `shanghai`, bytecodeHash `none`.
+- **Config de compilación:** 0.8.24, optimizer runs=1, evmVersion `shanghai`, bytecodeHash `none`. **Spot 2.0 además necesita `viaIR: true`** (sin IR pasa de 24 KB y no se puede desplegar): en Remix, Advanced Configurations → "Use configuration file" → `contracts/spot/remix-compiler-config.json`.
+- **OJO con `upgradeToAndCall(impl, 0x)`:** en OZ 4.9 SIEMPRE hace un delegatecall vacío a la nueva implementación. Si el contrato tiene un `receive()` que revierte (Spot 1.x lo tenía), el upgrade falla con `Cantidad()`. Spot 2.0 lo tolera (`msg.value == 0`). Alternativa válida: `upgradeTo(impl)`.
+- **Antes de un upgrade de Spot:** correr `contracts/spot/pruebas/` (EVM local, sin red): debe terminar en `TODO OK`.
 - **Direcciones públicas de referencia:** proxy Spot `0xfC3c9516665Ab36D8E56e0797F4392FbFc073c11`. (La dirección de la *implementación* cambia en cada upgrade; no fijarla como regla.)
 - Antes de un upgrade: verificar que el storage de la nueva versión preserva el layout anterior (diff de `storageLayout` del compilador y, si se puede, prueba de que una posición vieja sobrevive al upgrade).
 

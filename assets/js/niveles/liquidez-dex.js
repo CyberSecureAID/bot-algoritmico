@@ -99,4 +99,4 @@ export function nivelDe(info) {
   if (!info.ok) return 'no';
   if (info.impacto < 0.005) return 'alta'; if (info.impacto < 0.02) return 'media'; return 'baja';
 }
-export const fmtImpacto = (f) => (f == null ? '—' : (f < 0.0005 ? '<0.05%' : (f * 100).toFixed(f < 0.1 ? 2 : 1) + '%'));
+export const fmtImpacto = (f) => (f == null ? '—' : (f * 100).toFixed(f < 0.1 ? 2 : 1) + '%');   // siempre el numero tal cual, sin simbolos delante

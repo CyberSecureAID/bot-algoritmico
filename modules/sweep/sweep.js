@@ -12,7 +12,7 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=3';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=3';
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=4';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';

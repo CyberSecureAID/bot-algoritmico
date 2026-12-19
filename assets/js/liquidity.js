@@ -17,7 +17,7 @@ import { N } from './niveles/estado.js?v=1';            // estado compartido del
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=3';
-import { abrirSelectorPares } from './niveles/selector-pares.js?v=3';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=4';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela } from './ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 
 /* ══════════════════════════════════════════════════════════════

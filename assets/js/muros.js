@@ -27,7 +27,7 @@ import { N } from './niveles/estado.js?v=1';             // estado del dibujo: a
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=3';
-import { abrirSelectorPares } from './niveles/selector-pares.js?v=3';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=4';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, pintarGrid } from './ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 

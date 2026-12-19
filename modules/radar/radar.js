@@ -11,7 +11,7 @@
  * Binance Spot por el espejo (el feed-shim reescribe el host), con cola de peticiones para respetar el peso de la API.
  */
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
-import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=3';
+import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=4';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=22';
 
 const $ = (id) => document.getElementById(id);
