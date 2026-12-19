@@ -10,7 +10,7 @@
  * Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';
-import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=5';
+import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=7';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';

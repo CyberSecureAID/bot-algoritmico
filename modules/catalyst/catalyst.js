@@ -32,7 +32,7 @@ const esIman = () => !!(S.estr && S.estr.id === 'iman');   // EFECTO IMÁN: UNA 
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=20';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // kline WebSocket de Binance (el shim lo enruta al espejo): VELA EN STREAM para cripto, como en Sweep/Multichart
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=5';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=7';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion

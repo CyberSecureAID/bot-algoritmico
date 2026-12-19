@@ -23,7 +23,7 @@
 
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=5';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=7';   // selector de monedas compartido (el de Liquidity Pools)
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=15';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=8';

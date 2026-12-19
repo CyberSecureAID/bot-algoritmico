@@ -130,6 +130,7 @@ async function tickers(simbolos) {
   return _tkProm;
 }
 const fmtPx = (p) => { if (!(p > 0)) return '—'; const a = Math.abs(p); const d = a >= 1000 ? 2 : a >= 1 ? 3 : a >= 0.01 ? 5 : 7; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+const DESV_POOL = 0.05;   // misma tolerancia que la guarda POOL_MALO de contrato.js
 const fmtChg = (c) => (c == null || !isFinite(c)) ? '' : (c >= 0 ? '+' : '') + c.toFixed(2) + '%';
 
 /* ── Estado del menú abierto (para que tocar el botón otra vez lo CIERRE) ── */
@@ -229,6 +230,18 @@ export function abrirSelectorPares(anclaje, opts = {}) {
       const t = T[x.dataset.sym]; const px = x.querySelector('.psel-px'), ch = x.querySelector('.psel-chg');
       if (!t) return; if (px) px.textContent = fmtPx(t.px); if (ch) { ch.textContent = fmtChg(t.chg); ch.className = 'psel-chg ' + (t.chg > 0 ? 'up' : t.chg < 0 ? 'dn' : ''); }
     });
+  });
+  // 4) VALORACION del pool: si el precio marginal on chain se aleja mas de DESV_POOL del precio real de mercado
+  //    (Binance), el token pegged esta abandonado o manipulado (caso real: Binance-Peg EOS a 0.058 con EOS a 0.78).
+  //    contrato.js bloquearia la operacion de todas formas (POOL_MALO), asi que no se ofrece: comprarlo es perder.
+  Promise.all([liquidez().catch(() => null), tickers(syms)]).then(([L, T]) => {
+    if (!m.isConnected || !L) return; let toco = false;
+    criptoRows.forEach((x) => {
+      const info = L[x.dataset.val], t = T && T[x.dataset.sym];
+      if (!info || !(info.precioUsdt > 0) || !t || !(t.px > 0)) return;
+      if (Math.abs(info.precioUsdt - t.px) / t.px > DESV_POOL) { x.dataset.op = '0'; toco = true; }
+    });
+    if (toco) aplicar();
   });
   ponerLogos(m); aplicar();
   setTimeout(() => { try { bus.focus(); } catch (_) {} }, 60);

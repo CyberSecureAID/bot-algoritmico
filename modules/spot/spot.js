@@ -1998,11 +1998,34 @@ function montarBarraDemo() {
   try { NIV.seccion = 'demo'; S.barra = montarBarra(host); if (S.barra && S.barra._tools) S.barra._tools.classList.add('nv-oculta'); S.dibMontada = true; if (window.ResizeObserver && !S.cvObs) { S.cvObs = new ResizeObserver(() => sincronizarDib()); S.cvObs.observe($('sp-cv')); } sincronizarDib(); } catch (_) { S.barra = null; }
 }
 
-/* Operable on chain = tiene contrato verificado en BSC (tokens.js). BTC se opera como BTCB. */
+/* Operable on chain = tiene contrato verificado en BSC (tokens.js + tokens-bsc-extra.js). BTC se opera como BTCB.
+   El conjunto es el MISMO que usa el selector unificado de Analisis (selector-pares.operables), asi las dos listas coinciden. */
 let _opSet = null;
 function _spotOperable(p) {
   if (!_opSet) { _opSet = new Set(Object.values(MONEDAS).filter((x) => x.address !== undefined).map((x) => x.simbolo)); if (_opSet.has('BTCB')) _opSet.add('BTC'); }
   return _opSet.has(p.id);
+}
+async function _cargarOperables() {
+  try { const S2 = await import('../../assets/js/niveles/selector-pares.js?v=7'); const set = await S2.operables(); if (set && set.size) _opSet = set; } catch (_) {}
+}
+/* Pools muertos o mal valorados: misma regla que la guarda POOL_MALO de contrato.js (5 % entre el precio marginal del
+   pool y el precio real de Binance) y que el selector de Analisis. Caso real: Binance-Peg EOS a 0.058 con EOS a 0.78:
+   la operacion se bloquearia igual, asi que no se ofrece. Devuelve el Set de ids a ocultar. */
+const DESV_POOL = 0.05;
+async function _idsNoOperables(lista) {
+  const fuera = new Set();
+  try {
+    const L = await (await import('../../assets/js/niveles/liquidez-dex.js?v=4')).liquidez();
+    const syms = lista.filter((p) => p.s && !/^0x/.test(p.s)).map((p) => p.s);
+    let T = {};
+    try { const r = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(syms))}`); const j = await r.json(); if (Array.isArray(j)) j.forEach((t) => { T[t.symbol] = +t.price; }); } catch (_) {}
+    lista.forEach((p) => {
+      const info = L[p.id]; if (!info) return;
+      if (!info.ok) { fuera.add(p.id); return; }                                   // sin ruta o impacto absurdo
+      const px = T[p.s]; if (info.precioUsdt > 0 && px > 0 && Math.abs(info.precioUsdt - px) / px > DESV_POOL) fuera.add(p.id);
+    });
+  } catch (_) {}
+  return fuera;
 }
 /* ── Menú de monedas ── */
 function menuMonedas() {
@@ -2010,10 +2033,15 @@ function menuMonedas() {
   const anc = $('sp-coin'), r = anc.getBoundingClientRect();
   const m = document.createElement('div'); m.className = 'sp-pop'; m.id = 'sp-coinmenu';
   m.style.left = Math.max(8, r.left) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  let inp = null;
   // SOLO monedas operables on chain con liquidez en BSC (contrato en tokens.js: BTC como BTCB, ETH,
   // BNB, SOL, XRP...). Las demas del catalogo son solo de analisis: aqui no se ofrecen, para que nadie
   // compre algo que no pueda vender bien. (Spot ademas bloquea cualquier pool que se desvie > 5%.)
-  const lista = D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia' && _spotOperable(p));
+  let lista = D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia' && _spotOperable(p));
+  _cargarOperables().then(() => { if (!m.isConnected) return; lista = D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia' && _spotOperable(p)); pintar(inp.value.trim()); aplicarOcultos(); });
+  let _ocultos = null;
+  const aplicarOcultos = () => { if (!_ocultos) return; m.querySelectorAll('.sp-lst .it[data-id]').forEach((b) => { if (_ocultos.has(b.dataset.id)) b.remove(); }); };
+  _idsNoOperables(D.PARES.filter((p) => p.grupo !== 'divisa' && p.grupo !== 'materia')).then((f) => { if (!m.isConnected) return; _ocultos = f; aplicarOcultos(); });   // sobre TODO el catalogo cripto (la lista puede crecer al cargar los operables)
   const esCT = (s) => /^0x[0-9a-fA-F]{40}$/.test(String(s || '').trim());
   const pintar = (q) => {
     const lst = m.querySelector('.sp-lst');
@@ -2025,10 +2053,11 @@ function menuMonedas() {
     const f = !q ? lista : lista.filter((p) => (p.id + ' ' + (p.n || '')).toLowerCase().includes(q.toLowerCase()));
     lst.innerHTML = f.slice(0, 60).map((p) => { const url = urlCssSeguro(p.cg && S.logos[p.cg]); return `<button class="it ${p.id === S.par.id ? 'on' : ''}" data-id="${esc(p.id)}">${url ? `<i class="con" style="background-image:url(${esc(url)})"></i>` : `<i>${esc(p.id[0])}</i>`}<b>${esc(p.id)}</b><span>${esc(p.n || '')}</span></button>`; }).join('');
     lst.querySelectorAll('.it').forEach((b) => b.onclick = async () => { await seleccionarMoneda(b.dataset.id); montarBarraDemo(); });
+    aplicarOcultos();
   };
   m.innerHTML = `<input type="text" placeholder="Paste contract or search symbol" id="sp-cm-q"><div class="sp-lst"></div>`;
-  document.body.appendChild(m); pintar('');
-  const inp = m.querySelector('#sp-cm-q'); inp.oninput = () => pintar(inp.value.trim());
+  document.body.appendChild(m);
+  inp = m.querySelector('#sp-cm-q'); pintar(''); inp.oninput = () => pintar(inp.value.trim());
   inp.onkeydown = (e) => { if (e.key === 'Enter' && esCT(inp.value.trim())) cargarContrato(inp.value.trim()); };
   setTimeout(() => inp.focus(), 0);
   m.onclick = (e) => e.stopPropagation();
