@@ -150,10 +150,10 @@ const CSS = `
   .mc-cap.ftgrab{pointer-events:auto; cursor:grabbing}
   .mc-cap.ftdraw{pointer-events:auto; cursor:crosshair}
   /* marca de agua: misma ubicación que las demás secciones (libre de barra y de las fechas) */
-  .mc-wm{position:absolute; left:60px; bottom:36px; z-index:7; opacity:.72; pointer-events:none}
-  .mc-wm img{height:21px; width:auto; filter:drop-shadow(0 2px 8px rgba(0,0,0,.98))}
-  .mc-pane.mc-max .mc-wm, .mc-float.mc-max .mc-wm{left:64px; bottom:46px}
-  .mc-pane.mc-max .mc-wm img, .mc-float.mc-max .mc-wm img{height:38px}
+  .mc-wm{position:absolute; left:64px; bottom:40px; z-index:7; opacity:.85; pointer-events:none}
+  .mc-wm img{height:42px; width:auto; filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
+  .mc-pane.mc-max .mc-wm, .mc-float.mc-max .mc-wm{left:64px; bottom:40px}
+  .mc-pane.mc-max .mc-wm img, .mc-float.mc-max .mc-wm img{height:42px}
   .mc-grip{position:absolute; right:3px; bottom:3px; z-index:7; width:13px; height:13px; pointer-events:none; opacity:.45}
   .mc-grip::before,.mc-grip::after{content:""; position:absolute; right:0; background:var(--mc-ink3)}
   .mc-grip::before{bottom:0; width:11px; height:2px} .mc-grip::after{bottom:0; right:0; width:2px; height:11px}

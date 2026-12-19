@@ -12,7 +12,7 @@
  * Todo es REAL: cada control cambia la gráfica al instante y queda guardado.
  *
  * Cómo lo usa un módulo (sin tocar su lógica de datos):
- *   import { montarAjustes, colVela, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=1';
+ *   import { montarAjustes, colVela, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=2';
  *   · lightweight-charts:  const aj = montarAjustes({ host, getChart: () => S.chart, getSeries: () => [S.serie] });
  *       y después de (re)crear la serie llama aj.aplicar(). Usa applyOptions: NO toca los datos ni el stream.
  *   · canvas propio:       montarAjustes({ host, onCambio: () => dibujar() }); y al pintar usa pintarVela()/pintarGrid()
@@ -51,7 +51,7 @@ const IC_LIENZO = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" s
 /* ───────────────────────── estado ───────────────────────── */
 let _pref = cargar(), _res = null, _seq = 0;
 const _reg = new Map(), _byHost = new WeakMap();
-let _pop = null, _entryAbierta = null, _tab = 'velas', _paleta = null;
+let _pop = null, _entryAbierta = null, _tab = 'velas', _paleta = null, _grabHost = null, _grabWin = false;
 
 function mezclar(base, extra) {
   if (!extra || typeof extra !== 'object') return base;
@@ -145,6 +145,20 @@ export function montarAjustes(o) {
   if (o.estilo) Object.assign(btn.style, o.estilo);   // p. ej. Confluence lo mueve a la divisoria
   ['mousedown', 'pointerdown', 'touchstart', 'dblclick', 'contextmenu'].forEach((ev) => btn.addEventListener(ev, (x) => { x.stopPropagation(); }));
   btn.onclick = (x) => { x.stopPropagation(); x.preventDefault(); abrir(e); };
+  // Puño cerrado (grabbing) mientras se arrastra la grafica, igual en TODAS las secciones (Smart Pools, Liquidity y
+  // Footprint ya lo hacen por su cuenta: caps.grabbing:false). Solo cuando el cursor era la cruz/por defecto: no pisa
+  // los ejes (ns/ew-resize), los dibujos (grab) ni el lienzo de la barra de dibujo (.nv-cvh) mientras se traza.
+  if (e.caps.grabbing !== false && !host.dataset.ajgGrab) {
+    host.dataset.ajgGrab = '1';
+    host.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0) return; const t = ev.target; if (!t || !t.closest) return;
+      if (t.closest('.ajg-btn,button,input,select,textarea,a,[contenteditable]') || (t.classList && t.classList.contains('nv-cvh'))) return;
+      let c = ''; try { c = getComputedStyle(t).cursor; } catch (_) {}
+      if (c && c !== 'crosshair' && c !== 'default' && c !== 'auto' && c !== 'none') return;
+      host.classList.add('ajg-grabbing'); _grabHost = host;
+    });
+    if (!_grabWin) { _grabWin = true; const fin = () => { if (_grabHost) { _grabHost.classList.remove('ajg-grabbing'); _grabHost = null; } }; window.addEventListener('pointerup', fin, true); window.addEventListener('pointercancel', fin, true); window.addEventListener('blur', fin); }
+  }
   aplicarEntry(e);
   if (e.onTipo && tipoEfectivo(e) !== 'velas') setTimeout(() => { try { e.onTipo(tipoEfectivo(e)); } catch (_) {} }, 0);
   return { aplicar: () => aplicarEntry(e), destruir: () => { _reg.delete(e.id); try { btn.remove(); } catch (_) {} }, entry: e };
@@ -254,6 +268,7 @@ function inyectarCSS() {
   st.textContent = `
   .ajg-btn{position:absolute;top:8px;right:8px;z-index:30;width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(13,17,24,.86);color:#aeb9c6;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.45);transition:color .15s,border-color .15s,transform .15s;backdrop-filter:blur(2px)}
   .ajg-btn:hover{color:#E8B84B;border-color:rgba(232,184,75,.6);transform:rotate(25deg)}
+  .ajg-grabbing, .ajg-grabbing *{cursor:grabbing !important}
   .ajg-bd{position:fixed;inset:0;z-index:10060;background:rgba(3,5,8,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:ajgIn .16s ease}
   @keyframes ajgIn{from{opacity:0}to{opacity:1}}
   .ajg-pop{width:min(620px,96vw);max-height:min(82vh,640px);display:flex;flex-direction:column;border-radius:18px;border:1px solid #2b3139;background:linear-gradient(180deg,#0f151d,#090d13);box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.05);color:#e8ecf1;font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden;transform:translateY(6px);animation:ajgUp .18s ease forwards}

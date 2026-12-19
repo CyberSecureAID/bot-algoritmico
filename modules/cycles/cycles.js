@@ -13,8 +13,8 @@
 
 import { PARES, TFS, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -997,7 +997,7 @@ const CSS = `
   .cy-leyenda{position:absolute;left:16px;top:12px;z-index:4;display:flex;flex-wrap:wrap;gap:6px 12px;max-width:66%;pointer-events:none}
   .cy-lz{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#c3cbd4;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.85)}
   .cy-lz i{width:11px;height:11px;border-radius:3px;display:inline-block}
-  .cy-marca{position:absolute;left:64px;bottom:40px;height:42px;width:auto;opacity:.8;pointer-events:none;z-index:4;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
+  .cy-marca{position:absolute;left:64px;bottom:40px;height:42px;width:auto;opacity:.85;pointer-events:none;z-index:4;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .cy-esperando{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,14,20,.72);color:#cbd3dc;font-weight:700}
   .cy-spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,184,75,.22);border-top-color:#E8B84B;animation:cyspin .7s linear infinite}
   @keyframes cyspin{to{transform:rotate(360deg)}}

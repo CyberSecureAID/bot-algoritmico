@@ -257,10 +257,14 @@ function dibujarUno(g, d, x1, y1, sel) {
        a entrar con la vista por defecto): antes se extendían las líneas a TODO lo ancho y la gráfica quedaba rayada de lado
        a lado. Ahora se dibuja solo un tramo corto pegado al borde derecho (los niveles siguen visibles ahí y en el eje).
        Caja fuera por la IZQUIERDA (ya quedó atrás en el tiempo): se mantiene el comportamiento de siempre. */
-    const _fueraIzq = (x + w < 2), _fueraDer = (x > x1 - 2), _fuera = _fueraIzq || _fueraDer;
-    const _stub = Math.min(64, Math.max(28, Math.round(x1 * 0.06)));
-    const bxL = _fueraDer ? Math.max(0, x1 - _stub) : (_fueraIzq ? 0 : Math.max(0, Math.min(x, x1)));
-    const bxR = _fuera ? x1 : Math.max(0, Math.min(x + w, x1));
+    /* [CAMBIO] Caja fuera por la DERECHA: antes solo quedaba un tramo corto con las 3 rayas y los botones de copiar,
+       sin relleno ni tiradores: parecia una herramienta rota ("tres rayas de colores", no se podia editar). Ahora la
+       caja se PEGA al borde derecho con su ancho completo, con zonas y tiradores, y se edita como cualquier otra
+       (la geometria real queda en d._pos, que es lo que usa interaccion.js para agarrarla). */
+    const _fueraIzq = (x + w < 2), _fueraDer = (x > x1 - 2), _fuera = _fueraIzq;
+    const _wVis = Math.max(40, Math.min(w, Math.round(x1 * 0.6)));
+    const bxL = _fueraDer ? Math.max(0, x1 - _wVis) : (_fueraIzq ? 0 : Math.max(0, Math.min(x, x1)));
+    const bxR = _fueraIzq ? x1 : (_fueraDer ? x1 : Math.max(0, Math.min(x + w, x1)));
     const bw = bxR - bxL;
     const gr = d.grosor || 2, inten = d.intensidad != null ? d.intensidad : 1;
     const cT = d.cTarget || '#2ee86a', cE = d.cEntry || '#eaecef', cS = d.cStop || '#ff3b52';
@@ -292,7 +296,7 @@ function dibujarUno(g, d, x1, y1, sel) {
       N._copyHits.push({ x: x1 - 22, y: yy - 9, w: 21, h: 18, p: fmt(pr).replace(/,/g, '') });
     });
     d._ejeTPSL = [['TP', pT, yt, cT], ['EN', pe, ye, cE], ['SL', pS, ys, cS]];
-    d._pos = { x, w, yt, ye, ys };   // referencia para editar bordes (arrastre horizontal)
+    d._pos = { x: bxL, w: bw, yt, ye, ys };   // geometria DIBUJADA (recortada al plot): es la que usa interaccion.js para agarrar lineas, zonas y bordes
     const gPct = ((pT - pe) / pe) * 100, rPct = ((pS - pe) / pe) * 100;
     const rr = Math.abs(rPct) > 0 ? Math.abs(gPct / rPct) : 0;
     const acc = largo ? '#2ee86a' : '#ff3b52', accRGB = largo ? '46,232,106' : '255,59,82';

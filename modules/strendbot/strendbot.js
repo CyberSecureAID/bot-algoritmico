@@ -10,12 +10,12 @@
  * Lo propio del bot: umbral amarillo, 6 EMAs, Limit 1/2/3 + TP1/TP2, dashboard (abajo a la DERECHA, apagado
  * por default), señales BUY/SELL confirmadas a dos velas que disparan la campana, y "Show me the entry".
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=2';
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=3';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=13';
+import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=15';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
@@ -96,12 +96,12 @@ function estilos() {
   .stb-cv{position:absolute;inset:0}
   .stb-fx,.stb-cross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .stb-fx{z-index:2}.stb-cross{z-index:3}
-  .stb-wm{position:absolute;left:56px;bottom:30px;z-index:1;opacity:.72;pointer-events:none}
+  .stb-wm{position:absolute;left:64px;bottom:40px;z-index:1;opacity:.85;pointer-events:none}
   /* "Go to current price": clon del de Multichart (estilos.js .mc-goright); aquí solo su posición dentro de la gráfica */
   .stb-goright{position:absolute;right:12px;bottom:30px;z-index:7;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;border:1px solid #2b3139;background:rgba(11,15,21,.92);color:#aeb9c6;box-shadow:0 4px 14px rgba(0,0,0,.55);cursor:pointer}
   .stb-goright:hover{border-color:rgba(232,184,75,.55);color:#E8B84B}
   .stb-goright svg{width:15px;height:15px}
-  .stb-wm img{height:40px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
+  .stb-wm img{height:42px;width:auto;display:block;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .stb-spin{position:absolute;inset:0;display:grid;place-items:center;z-index:5;color:#8b95a1;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;background:#05070a}
   .stb-hist{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;padding:5px 12px;border-radius:999px;border:1px solid #2b3139;background:rgba(11,15,21,.9);color:#E8B84B;font:700 11px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;display:none;pointer-events:none}
   /* panel (dashboard) del bot: esquina INFERIOR DERECHA, como la tabla del Pine; apagado por default */
@@ -755,7 +755,7 @@ let _od = null, _zonasOd = [];
 function conectarOrdenes() {
   const cv = $('stb-cvwrap'); if (!cv || cv.dataset.ordLoading || cv.dataset.ordChart) return;
   cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=146', import.meta.url).href).then((od) => {
     _od = od;
     od.conectar({
       canvas: cv, capturaDoc: true,

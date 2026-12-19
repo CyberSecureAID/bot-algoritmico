@@ -10,12 +10,12 @@
    librería de velas (lightweight-charts) y la MISMA barra de dibujo de Smart
    Pools / Trading Demo (barra.js). Nada de widgets externos. */
 
-import { estilos } from './estilos.js?v=19';
+import { estilos } from './estilos.js?v=20';
 import * as D from '../trading-demo/datos.js?v=3';
 import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos (uno por panel)
-import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=7';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos (uno por panel)
+import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=15';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=7';
@@ -45,7 +45,7 @@ let LC = null;
 let _od = null;
 /* Operar desde la grafica: clic derecho → Set Position / Alerta (mismo orden.js
    del resto del area de analisis). Las posiciones se registran en el ledger de Spot. */
-try { import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
+try { import(new URL('../../assets/js/orden.js?v=146', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
 
 /* ── Temporalidades: las normales (D.TFS) + SEGUNDOS agregados desde 1s ──
    Binance solo da 1s nativo por debajo del minuto; 2s/5s/10s/30s se arman agregando

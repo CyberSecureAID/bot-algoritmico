@@ -12,15 +12,15 @@
    compartido del resto de secciones: catálogo de monedas, sus logos y la misma
    barra de dibujo. */
 
-import { estilos } from './estilos.js?v=13';
+import { estilos } from './estilos.js?v=14';
 import * as D from './datos.js?v=3';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import * as M from './motor.js?v=6';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;

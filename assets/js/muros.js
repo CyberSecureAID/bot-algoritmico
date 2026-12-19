@@ -22,12 +22,12 @@
 //     mercado. Es la señal más fuerte que existe en el libro.
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
-import { montarBarra } from './niveles/barra.js?v=33';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
+import { montarBarra } from './niveles/barra.js?v=36';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { montarAjustes, pintarVela, pintarGrid } from './ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { pintarCruceta } from './niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarAjustes, pintarVela, pintarGrid } from './ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
 const $ = (id) => document.getElementById(id);
@@ -1861,7 +1861,7 @@ function dibujar() {
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('mu-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.vol })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-9, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
-    import('./orden.js?v=142').then((od) => {
+    import('./orden.js?v=146').then((od) => {
       od.conectar({
         canvas: cv,
         precioEn: (y) => {
@@ -3403,7 +3403,7 @@ function estilos() {
   #mu-overlay .mu-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
   /* El logo, corrido a la derecha: en la izquierda tapaba la columna
      de precios. */
-  #mu-overlay .mu-marca{position:absolute;left:56px;bottom:30px;height:38px;width:auto;opacity:.75;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.95))}
+  #mu-overlay .mu-marca{position:absolute;left:64px;bottom:40px;height:42px;width:auto;opacity:.85;pointer-events:none;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
 
   /* Pantalla de espera */
   /* [CORREGIDO] Esta capa tapaba el lienzo y se comía el clic

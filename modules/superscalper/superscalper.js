@@ -21,13 +21,13 @@
 
    Datos: solo Binance SPOT (klines OHLCV + stream), regla de CLAUDE.md. Default 1H. */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=6';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=15';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=8';
-import { montarAjustes, pintarVela, pintarGrid, colVela } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
+import { montarAjustes, pintarVela, pintarGrid, colVela } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -531,7 +531,7 @@ function dibujar() {
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel), sobre canvas propio
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('ss-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => G.Xc(i), Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.x1, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     try { N.seccion = 'superscalper'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
-    import('../../assets/js/orden.js?v=143').then((od) => {
+    import('../../assets/js/orden.js?v=146').then((od) => {
       od.conectar({ canvas: cv, precioEn: (y) => { if (!M._geo) return 0; const { pMin, pMax, y1 } = M._geo; return pMin + (pMax - pMin) * ((y1 - y) / y1); },
         precioActual: () => M.precio > 0 ? M.precio : (M.velas.length ? M.velas[M.velas.length - 1].c : 0), par: () => _par,
         simbolo: () => (PARES.find((p) => p.id === _par) || {}).s || '', repintar: () => dibujar() });
@@ -885,7 +885,7 @@ const CSS = `
 #ss-overlay .nv-fly-mark{position:absolute;right:2px;bottom:2px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid currentColor;opacity:.7}
 .ss-cv{display:block;position:absolute;inset:0}
 .ss-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
-.ss-marca{position:absolute;left:64px;bottom:40px;z-index:4;height:42px;width:auto;opacity:.82;pointer-events:none;display:flex;align-items:center;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
+.ss-marca{position:absolute;left:64px;bottom:40px;z-index:4;height:42px;width:auto;opacity:.85;pointer-events:none;display:flex;align-items:center;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
 @media(max-width:620px){.ss-marca{left:58px;bottom:30px;height:32px}}
 .ss-esperando{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;background:rgba(10,14,20,.6);z-index:2}
 .ss-esperando b{font-family:var(--mono);font-size:14px;color:#cbd3dc}.ss-esperando span{font-size:12px;color:#7d8794;max-width:300px}

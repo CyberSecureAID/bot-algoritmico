@@ -31,11 +31,12 @@ const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el p
 const esIman = () => !!(S.estr && S.estr.id === 'iman');   // EFECTO IMÁN: UNA estrategia BIDIRECCIONAL (Overshoot -> PUT / Oversell -> CALL), el motor decide el sentido
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=20';
+import { streamVelas } from '../trading-demo/datos.js?v=3';   // kline WebSocket de Binance (el shim lo enruta al espejo): VELA EN STREAM para cripto, como en Sweep/Multichart
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=33';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;   // watermark DecFreedom (como Multichart)
@@ -180,6 +181,7 @@ export async function abrirCatalyst() {
 }
 function cerrar() {
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
+  cerrarStreamCat();
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
   try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
   try { quitarPip(); } catch (_) {}
@@ -816,6 +818,7 @@ async function cargar(soft) {
     S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     ajustarPrecision(velas);
     recalc();
+    sincronizarStreamCat();   // cripto: vela en formación por WebSocket (abre la vela nueva al cerrar la anterior, sin huecos)
     if (esS1()) { const at = anyTfOn(); s1Cargar(S.velas, S.tf, S.activo.s, S._r20, soft, at, S.activo.cripto); s1Evaluar(S.velas, S._r20, S.tf, at); }
     if (esRebote()) {
       /* REBOTE (3/4): multi-temporalidad SIN duplicar proveedores. Se REUTILIZA S.velas para el TF que
@@ -1313,13 +1316,55 @@ async function precioEnVivo() {
   const act = S.activo;                                    // a quién pertenece este tick
   const t = await D.ticker(act.par || act.s, act.cripto).catch(() => null);
   if (!t || !S.velas.length || S.activo !== act) return;   // cambió de activo mientras pedía: se descarta (si no, pinta el precio viejo sobre la vela nueva)
+  S._chg24 = t.chgPct;
   // VELA EN STREAM: no se salta al nuevo precio, se fija como OBJETIVO y animarVela()
   // la lleva ahi suavemente frame a frame (solo recorre precios reales entre dos
   // cotizaciones), para que la vela respire como en Footprint sin inventar ticks
   // ni gastar mas creditos de la clave compartida.
-  const u = S.velas[S.velas.length - 1];
+  if (S._ws && S._wsTickAt && Date.now() - S._wsTickAt < 15000) { pintarPx(t); return; }   // el stream ya mueve la vela: solo se refresca el % del día
+  let u = S.velas[S.velas.length - 1];
+  /* VELA NUEVA al cambiar de periodo (acciones, sin WebSocket): antes la última vela seguía absorbiendo el precio
+     después de su hora de cierre hasta el siguiente refresco (hasta 5 min), y la formación se veía mal. Solo se
+     abre si el precio CAMBIÓ (con el mercado cerrado la cotización no se mueve: no se fabrican velas planas) y
+     solo para el periodo inmediatamente siguiente (la sesión nueva la trae el proveedor). Abre donde cerró la
+     anterior, como en el resto de secciones. */
+  const sec = TF_SEG[S.tf] || 0, ahora = Math.floor(Date.now() / 1000);
+  if (sec && !S.activo.cripto && t.last !== S._lastTick && S._lastTick != null && ahora >= u.time + sec && ahora < u.time + 2 * sec) {
+    const nv = { time: u.time + sec, open: u.close, high: Math.max(u.close, t.last), low: Math.min(u.close, t.last), close: u.close, volume: 0 };
+    S.velas.push(nv); try { S.serie.update({ time: nv.time, open: nv.open, high: nv.high, low: nv.low, close: nv.close }); } catch (_) {}
+    u = nv; S._fetchAt = Math.min(S._fetchAt || 0, Date.now() - 120000);   // adelanta el próximo refresco real
+  }
+  S._lastTick = t.last;
   S._pxAnim = { from: u.close, to: t.last, t0: performance.now(), dur: 9000, chg: t.chgPct };
   if (t.last > u.high) u.high = t.last; if (t.last < u.low) u.low = t.last;
+}
+const TF_SEG = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '1D': 86400, '48h': 172800, '1W': 604800 };
+const BIN_IV_CAT = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '1D': '1d', '1W': '1w' };
+function cerrarStreamCat() { try { if (S._ws) S._ws.cerrar(); } catch (_) {} S._ws = null; S._wsKey = ''; S._wsTickAt = 0; }
+/* VELA EN STREAM (cripto): la misma mecánica de Sweep/Multichart. La vela en formación se pinta con su OHLC real del
+   WebSocket y, al cerrar el periodo, se abre la nueva donde cerró la anterior. Acciones: no hay WS gratis (ver precioEnVivo). */
+function sincronizarStreamCat() {
+  const iv = BIN_IV_CAT[S.tf], cripto = !!(S.activo && S.activo.cripto);
+  const key = (cripto && iv) ? ((S.activo.par || (S.activo.s + 'USDT')) + '|' + iv) : '';
+  if (!key) { cerrarStreamCat(); return; }
+  if (S._wsKey === key && S._ws) return;
+  cerrarStreamCat(); S._wsKey = key;
+  const par = String(S.activo.par || (S.activo.s + 'USDT')).toUpperCase();
+  try {
+    S._ws = streamVelas(par, iv, (k) => {
+      if (!S.serie || S._wsKey !== key || !S.velas.length) return;
+      S._wsTickAt = Date.now();
+      const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +(k.v || 0) };
+      if (!(c.close > 0)) return;
+      const v = S.velas, last = v[v.length - 1];
+      if (last && c.time === last.time) { c.open = last.open; c.high = Math.max(c.high, c.open); c.low = Math.min(c.low, c.open); v[v.length - 1] = c; }
+      else if (c.time > last.time) { c.open = last.close; c.high = Math.max(c.high, c.open); c.low = Math.min(c.low, c.open); v.push(c); if (v.length > 1500) v.shift(); }
+      else return;
+      S._pxAnim = null;   // el stream manda: sin animación simulada encima
+      try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {}
+      pintarPx({ last: c.close, chgPct: S._chg24 != null ? S._chg24 : null });
+    });
+  } catch (_) { S._ws = null; S._wsKey = ''; }
 }
 function pintarPx(t) {
   const px = t ? t.last : (S.velas.length ? S.velas[S.velas.length - 1].close : 0);
@@ -1445,7 +1490,7 @@ function pintarAnalista() {
     <p class="cat-anc-dis">${dis}</p>`;
   const lb = $('cat-anc-lang'); if (lb) lb.onclick = () => { S.lang = S.lang === 'en' ? 'es' : 'en'; pintarAnalista(); };
   const mb = $('cat-anc-min'); if (mb) mb.onclick = () => { S.anOpen = false; pintarAnalista(); };
-  const sb = $('cat-anc-point'); if (sb) sb.onclick = () => { S.senalar = !S.senalar; try { localStorage.setItem('catalyst_senalar', S.senalar ? '1' : '0'); } catch (_) {} if (!S.senalar) S.senalAnim = null; pintarAnalista(); };
+  const sb = $('cat-anc-point'); if (sb) sb.onclick = () => { S.senalar = !S.senalar; try { localStorage.setItem('catalyst_senalar', S.senalar ? '1' : '0'); } catch (_) {} if (!S.senalar) S.senalAnim = null; pintarAnalista(); try { actualizarEntrada(); } catch (_) {} };   // responde al toque al instante (Bounce: apunta al nivel esperado)
   // El mensaje NUEVO de arriba se teclea una sola vez (Jesus escribiendo en vivo).
   if (topSeq && topSeq !== S._typedSeq) { S._typedSeq = topSeq; escribirTop(col, topSeq); }
 }
@@ -1539,6 +1584,17 @@ function actualizarEntrada() {
   const live = top && top.escena === 'entra';
   const pin = $('cat-pin'), box = $('cat-pin-box');
   try { if (S.ind.entryLine) { S.serie.removePriceLine(S.ind.entryLine); S.ind.entryLine = null; } } catch (_) {}
+  if (!live && S.velas.length && S.senalar && esRebote() && REB.maDia != null && (REB.lado === 'call' || REB.lado === 'put') && REB.fase !== 'roto' && REB.fase !== 'leyendo') {
+    /* BOUNCE sin entrada confirmada todavía: "señalar la entrada" apunta a la LÍNEA donde se espera que el precio
+       llegue (el punto medio diario, Daily MA20), en la última vela. Antes el botón no hacía nada hasta que la
+       entrada se confirmaba, y el usuario lo tocaba sin ver respuesta. */
+    const long = REB.lado === 'call', ult = S.velas[S.velas.length - 1], px = REB.maDia;
+    const etq = S.lang === 'es' ? 'ENTRADA ESPERADA' : 'EXPECTED ENTRY';
+    S.pin = { long, price: px, time: ult.time, txt: etq, esperada: true };
+    if (pin) pin.className = 'cat-pin ' + (long ? 'long' : 'short');
+    if (box) { box.className = 'cat-pin-box ' + (long ? 'long' : 'short'); box.innerHTML = `<b>${etq}</b><span>${fmtPx(px)}</span>`; }
+    posicionarPin(); return;
+  }
   if (!live || !S.velas.length) { S.pin = null; S._pinConn = null; S.pinOff = null; if (pin) pin.style.display = 'none'; if (box) box.style.display = 'none'; return; }
   const long = top.lado === 'call';
   // la alerta va donde se cumplio (la vela de 15m del mismo horario que la hora), no en el precio actual
@@ -1800,8 +1856,8 @@ function estilos() {
   /* Marca de agua: COPIA de .lq-marca (Liquidity): esquina inferior izquierda, justo sobre
      el eje de fechas. Si la estrategia trae el panel Worden abajo, sube por encima de el
      (como resuelve Multichart ese caso) via la clase con-osc que pone aplicarVisibilidad(). */
-  .cat-wm{position:absolute;left:56px;bottom:30px;z-index:3;opacity:.72;pointer-events:none;user-select:none}
-  .cat-wm img{height:40px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
+  .cat-wm{position:absolute;left:64px;bottom:40px;z-index:3;opacity:.85;pointer-events:none;user-select:none}
+  .cat-wm img{height:42px;width:auto;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .cat-cvwrap.con-osc .cat-wm{bottom:170px}
   .cat-leg{position:absolute;left:60px;top:10px;z-index:4;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#c4ccd4;background:rgba(5,7,10,.72);border:1px solid #1c232c;border-radius:7px;padding:4px 9px;pointer-events:none;opacity:0;transition:opacity .12s}
   .cat-leg.on{opacity:1}.cat-leg b{color:#fff}.cat-leg .u{color:#2ee86a}.cat-leg .d{color:#ff5b6e}

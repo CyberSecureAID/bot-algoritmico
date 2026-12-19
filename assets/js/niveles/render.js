@@ -8,12 +8,12 @@ import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=1';
 import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=1';
 import { panelMarea } from './panel.js?v=1';
-import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=6';
-import { gestos } from './interaccion.js?v=14';
+import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=15';
+import { gestos } from './interaccion.js?v=26';
 import { burbujas } from './burbujas.js?v=1';
 import { PARES } from './config.js?v=2';
-import { pintarCruceta } from './cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { pintarVela, pintarGrid } from '../ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
+import { pintarCruceta } from './cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarVela, pintarGrid } from '../ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
 
 const $ = (id) => document.getElementById(id);
 function velaEn(i) { return N.velas[i] || null; }
@@ -35,7 +35,7 @@ export function dibujar() {
     cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); N._cursor = { x: e.clientX - r.left, y: e.clientY - r.top }; dibujarCruzNV(); });
     cv.addEventListener('mouseleave', () => { N._cursor = null; dibujarCruzNV(); });
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
-    import('../orden.js?v=142').then((od) => {
+    import('../orden.js?v=146').then((od) => {
       od.conectar({
         canvas: cv,
         cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return (lx > cv.clientWidth - 90) ? 'ns-resize' : (ly > cv.clientHeight - 24 && lx < cv.clientWidth - 90 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)
@@ -105,7 +105,9 @@ export function dibujar() {
      ni dejar hueco), y a la derecha se permite solo un respiro del 15%. */
   const total = N.velas.length;
   const ancho = Math.max(20, Math.min(total, N.vista.ancho));
-  const huecoMax = Math.floor(ancho * 0.15);
+  // [FIX] El arrastre (interaccion.js) permite hasta un 60% de respiro a la derecha, pero aqui se recortaba al 15%:
+  // al pasar de ahi la vista se 'congelaba' y no se podia seguir separando la grafica. Mismo tope en los dos sitios.
+  const huecoMax = Math.floor(ancho * 0.6);
   const desp = Math.max(-huecoMax,
                         Math.min(N.vista.desde, Math.max(0, total - ancho)));
   N.vista.desde = desp;

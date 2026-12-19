@@ -9,14 +9,14 @@
  * lightweight-charts, cruceta uniforme, barra de dibujo, la librería de indicadores, stream de Trading Demo,
  * Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=2';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=35';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
 import { montarCapaInd } from '../indicadores/capa.js?v=11';
-import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=1';
+import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=2';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -131,7 +131,7 @@ function estilos() {
   @keyframes cfsp{to{transform:rotate(1turn)}}
   .cf-hist{position:absolute;left:33%;top:12px;transform:translateX(-50%);z-index:8;background:rgba(13,17,24,.9);border:1px solid #2b3139;border-radius:999px;padding:5px 12px;font:600 11px 'Plus Jakarta Sans';color:#cdd7e2;display:none}
   .cf-cross{position:absolute;inset:0;pointer-events:none;z-index:6}
-  .cf-wm{position:absolute;left:56px;bottom:30px;z-index:2;opacity:.72;pointer-events:none}.cf-wm img{height:40px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
+  .cf-wm{position:absolute;left:64px;bottom:40px;z-index:2;opacity:.85;pointer-events:none}.cf-wm img{height:42px;width:auto;display:block;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .cf-goright{position:absolute;right:12px;bottom:30px;z-index:8;width:30px;height:30px;border-radius:50%;border:1px solid #2b3139;background:rgba(13,17,24,.92);color:#aeb9c6;cursor:pointer;display:none;place-items:center}
   .cf-goright:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-goright svg{width:15px;height:15px}
   .cf-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);z-index:4300;max-width:min(520px,90vw);background:rgba(13,17,24,.97);border:1px solid #C9A84B;border-radius:12px;padding:11px 16px;color:#e8ecf1;font:600 12.5px 'Plus Jakarta Sans',sans-serif;line-height:1.45;box-shadow:0 16px 40px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
@@ -883,7 +883,7 @@ function combinacionRecomendada() {
 let _od = null, _zonasOd = [];
 function conectarOrdenes() {
   const cv = $('cf-cvwrap'); if (!cv || cv.dataset.ordChart || cv.dataset.ordLoading) return; cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=146', import.meta.url).href).then((od) => {
     _od = od; od.conectar({ canvas: cv, capturaDoc: true, precioEn: (yy) => { try { const p = S.serie && S.serie.coordinateToPrice(yy); return (p != null && isFinite(p) && p > 0) ? p : 0; } catch (_) { return 0; } }, precioActual: () => { const v = S.velas; return (v && v.length) ? v[v.length - 1].close : 0; }, par: () => S.activo.id, simbolo: () => S.activo.s, repintar: () => {} });
     od.clicCancelar(cv, () => _zonasOd, () => {}); cv.dataset.ordChart = '1'; delete cv.dataset.ordLoading;
   }).catch(() => { delete cv.dataset.ordLoading; });

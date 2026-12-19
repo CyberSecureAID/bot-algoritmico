@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=7';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=15';
 
 const $ = (id) => document.getElementById(id);
 
@@ -302,10 +302,16 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       else if ((d.tipo === 'linea' || d.tipo === 'flecha') && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 8;
       else if (d.tipo === 'canal' && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 16;
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
-        const pe = d.pts[0].p, pT = d.pTarget != null ? d.pTarget : pe, pS = d.pStop != null ? d.pStop : pe;
-        const yy = [A.y, N._geo.Y(pT), N._geo.Y(pS)];
-        const x0 = Math.min(A.x, B.x), x1b = Math.max(A.x, B.x), y0 = Math.min.apply(null, yy), y1b = Math.max.apply(null, yy);
-        hit = x >= x0 - 8 && x <= x1b + 8 && y >= y0 - 8 && y <= y1b + 8;
+        if (d.oculto) { hit = false; }
+        else if (d._pos) {   // geometria REAL dibujada (recortada al plot): asi una posicion proyectada por delante del precio tambien se agarra
+          const P = d._pos, y0 = Math.min(P.yt, P.ye, P.ys), y1b = Math.max(P.yt, P.ye, P.ys);
+          hit = x >= P.x - 8 && x <= P.x + P.w + 8 && y >= y0 - 8 && y <= y1b + 8;
+        } else {
+          const pe = d.pts[0].p, pT = d.pTarget != null ? d.pTarget : pe, pS = d.pStop != null ? d.pStop : pe;
+          const yy = [A.y, N._geo.Y(pT), N._geo.Y(pS)];
+          const x0 = Math.min(A.x, B.x), x1b = Math.max(A.x, B.x), y0 = Math.min.apply(null, yy), y1b = Math.max.apply(null, yy);
+          hit = x >= x0 - 8 && x <= x1b + 8 && y >= y0 - 8 && y <= y1b + 8;
+        }
       }
       else if ((d.tipo === 'rect' || d.tipo === 'regla' || d.tipo === 'fib') && A && B) { const x0 = Math.min(A.x, B.x), x1b = Math.max(A.x, B.x), y0 = Math.min(A.y, B.y), y1b = Math.max(A.y, B.y); hit = x >= x0 - 8 && x <= x1b + 8 && y >= y0 - 8 && y <= y1b + 8; }
       else if (d.tipo === 'texto' && A) { const w = d._w || 42, fs = d._fs || 13; hit = x >= A.x - 7 && x <= A.x + w && y >= A.y - fs - 3 && y <= A.y + 8; }
@@ -423,11 +429,21 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   /* ¿el cursor está sobre una de las 3 líneas de una posición? */
   const posLineaEn = (d, x, y) => {
     const A = dibAxy(d.pts[0]), B = dibAxy(d.pts[1]);
-    const xL = Math.min(A.x, B.x) - 6, xR = Math.max(A.x, B.x) + 6;
+    const xL = d._pos ? d._pos.x - 6 : Math.min(A.x, B.x) - 6, xR = d._pos ? d._pos.x + d._pos.w + 6 : Math.max(A.x, B.x) + 6;
     if (x < xL || x > xR) return null;
     const pe = d.pts[0].p, pT = d.pTarget != null ? d.pTarget : pe, pS = d.pStop != null ? d.pStop : pe;
-    const cand = [['target', N._geo.Y(pT)], ['entry', A.y], ['stop', N._geo.Y(pS)]];
+    const cand = [['target', d._pos ? d._pos.yt : N._geo.Y(pT)], ['entry', d._pos ? d._pos.ye : A.y], ['stop', d._pos ? d._pos.ys : N._geo.Y(pS)]];
     for (const c of cand) if (Math.abs(y - c[1]) < 7) return c[0];
+    return null;
+  };
+  /* ¿el cursor está DENTRO de una zona de la posición? 'target' = franja entre la entrada y el TP (verde),
+     'stop' = franja entre la entrada y el SL (roja). Es lo que pide el usuario en TODAS las secciones: manito al
+     entrar en la zona y, al arrastrar, se estira o encoge ese lado (no hace falta cazar la linea). */
+  const posZonaEn = (d, x, y) => {
+    if (!d._pos || d.oculto) return null;
+    const P = d._pos; if (x < P.x || x > P.x + P.w) return null;
+    if (y > Math.min(P.ye, P.yt) && y < Math.max(P.ye, P.yt)) return 'target';
+    if (y > Math.min(P.ye, P.ys) && y < Math.max(P.ye, P.ys)) return 'stop';
     return null;
   };
   /* ¿el cursor está sobre el borde izq/der de una posición (redimensionar a lo ancho)? */
@@ -493,7 +509,10 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       const d = N.dibujos[k];
       if (d.tipo === 'poslarga' || d.tipo === 'poscorta') {
         const bo = posBordeEn(d, x, y); if (bo) { arrBorde = { idx: k, lado: bo }; cv.style.cursor = 'ew-resize'; dibujar(); return true; }
-        const cual = posLineaEn(d, x, y); if (cual) { arrLin = { idx: k, cual }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
+        const cual = posLineaEn(d, x, y);
+        if (cual === 'target' || cual === 'stop') { arrLin = { idx: k, cual }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
+        if (!cual) { const z = posZonaEn(d, x, y); if (z) { const p0 = dibXYa(x, y, false).p, lv = z === 'target' ? (d.pTarget != null ? d.pTarget : d.pts[0].p) : (d.pStop != null ? d.pStop : d.pts[0].p); arrLin = { idx: k, cual: z, p0, lv0: lv }; cv.style.cursor = 'grabbing'; dibujar(); return true; } }   // agarrar la zona = estirar/encoger ese lado (relativo: la linea no salta al cursor)
+        // linea de entrada: se mueve la posicion ENTERA (entrada + TP + SL juntos), como en TradingView (cae al arrastre general de abajo)
       }
       if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(x - d._wHandle.x, y - d._wHandle.y) < 10) || canalBordeEn(d, x, y))) { arrAncho = { idx: k }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // ancho: tirador del centro O arrastrar el borde
       if (d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') {
@@ -507,8 +526,9 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (arrLin) {
       const d = N.dibujos[arrLin.idx]; if (!d) return;
       const p = dibXYa(x, y, false).p;
+      const pv = (arrLin.p0 != null) ? arrLin.lv0 + (p - arrLin.p0) : p;   // desde la zona: desplazamiento relativo; desde la linea: directo
       if (arrLin.cual === 'entry') { d.pts[0].p = p; d.pts[1].p = p; }
-      else if (arrLin.cual === 'target') d.pTarget = p; else d.pStop = p;
+      else if (arrLin.cual === 'target') d.pTarget = pv; else d.pStop = pv;
       dibujar(); return;
     }
     if (arrBorde) {
@@ -569,7 +589,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (ck >= 0) cur = 'ns-resize';
       else if (k >= 0) {
         const d = N.dibujos[k]; cur = 'grab';
-        if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (posLineaEn(d, p.x, p.y)) cur = 'ns-resize'; }
+        if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop') cur = 'ns-resize'; else if (ln === 'entry') cur = 'move'; else cur = 'grab'; }   // zona verde/roja: manito
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
         else if ((d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }

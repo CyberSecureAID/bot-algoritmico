@@ -12,12 +12,12 @@
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
 import * as wallet from './wallet.js?v=129';
-import { montarBarra } from './niveles/barra.js?v=33';   // la misma barra de herramientas de Smart Pools
+import { montarBarra } from './niveles/barra.js?v=36';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { montarAjustes, pintarVela } from './ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
+import { pintarCruceta } from './niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarAjustes, pintarVela } from './ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -1341,7 +1341,7 @@ function dibujar() {
     cv = caja.querySelector('.lq-cv');
     engancharGestos(cv);
     _barra = montarBarra(caja);
-    try { montarAjustes({ host: caja, caps: { grid: false }, onCambio: () => dibujar() }); } catch (_) {}
+    try { montarAjustes({ host: caja, caps: { grid: false, grabbing: false }, onCambio: () => dibujar() }); } catch (_) {}
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { V._capa = montarCapaCanvas({ body: caja, el: document.getElementById('lq-ind'), getVelas: () => ((V.mapa && V.mapa.velas) || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = V._geo; if (!G || G.paso == null) return null; return { XL: (i) => (i - G.desde) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { V._capa = null; }
   }
@@ -1356,7 +1356,7 @@ function dibujar() {
   /* Órdenes desde el gráfico: clic derecho o toque largo. */
   if (!cv.dataset.ordenOk) {
     cv.dataset.ordenOk = '1';
-    import('./orden.js?v=142').then((od) => {
+    import('./orden.js?v=146').then((od) => {
       od.conectar({
         canvas: cv,
         cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return sobreTachuela(lx, ly) ? 'pointer' : (lx > cv.clientWidth - 56) ? 'ns-resize' : (ly > cv.clientHeight - 24 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)

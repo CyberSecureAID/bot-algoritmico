@@ -13,8 +13,8 @@ import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=2';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
 import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=2';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -958,6 +958,7 @@ function estilos(){
   .ob-mbrand{width:62px;height:17px;margin-left:10px;background:center/contain no-repeat;opacity:.92;flex:0 0 auto}
   .ob-mbody{flex:1 1 auto;display:flex;min-height:0}
   .ob-mchart{position:relative;flex:1 1 auto;min-width:0;cursor:crosshair}
+  .ob-mwm{position:absolute;left:64px;bottom:40px;height:42px;width:auto;opacity:.85;pointer-events:none;z-index:3;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}   /* marca de agua, igual que en el resto de graficas */
   .ob-mvp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
   .ob-mcross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
   .ob-tfwrap{position:relative;flex:0 0 auto}
@@ -1374,7 +1375,7 @@ async function abrirDetalle(c){
       <button class="ob-mx" id="ob-mx" title="Close">${IC.x}</button>
     </div>
     <div class="ob-mbody">
-      <div class="ob-mchart" id="ob-mchart"><canvas class="ob-mvp" id="ob-mvp"></canvas><canvas class="ob-mcross" id="ob-mcross"></canvas></div>
+      <div class="ob-mchart" id="ob-mchart"><canvas class="ob-mvp" id="ob-mvp"></canvas><canvas class="ob-mcross" id="ob-mcross"></canvas><img class="ob-mwm" src="${BRAND_URL}" alt=""></div>
       <div class="ob-mside" id="ob-mside"></div>
     </div>
   </div>`;
@@ -1451,7 +1452,7 @@ function cablearOrden(host){
     od.clicCancelar(host,()=>_ordZonas,()=>{});
   }catch(_){} };
   if(_od){ wire(_od); return; }
-  import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then(wire).catch(()=>{});
+  import(new URL('../../assets/js/orden.js?v=146', import.meta.url).href).then(wire).catch(()=>{});
 }
 async function cargarChart(){ if(!mSeries||!mCoin)return;
   const sym=mCoin.symbol, tf=mTF;   // identidad de ESTA carga: si cambian moneda/TF durante el await, se descarta (no pinta velas de una selección vieja)

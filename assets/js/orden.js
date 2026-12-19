@@ -1547,9 +1547,10 @@ export function clicCancelar(cv, dameZonas, repintar) {
     if (arrastre) return;
     const z = zonaEn(e.clientX, e.clientY);
     const mover = z && (z.tpslDrag || z.tpslCrear);
-    if (mover) cv.style.cursor = 'ns-resize';
-    else if (z) cv.style.cursor = 'pointer';
-    else if (cv.style.cursor === 'pointer' || cv.style.cursor === 'ns-resize') { const _cf = _cfgPorCanvas.get(cv); cv.style.cursor = (_cf && _cf.cursorBase) ? (_cf.cursorBase(e.clientX, e.clientY) || 'crosshair') : 'crosshair'; }   // no pisar el cursor de los ejes (ns-resize/ew-resize): cada grafica lo decide con cursorBase (modular, evita que orden.js rompa la cruceta del eje)
+    if (mover) { cv.style.cursor = 'ns-resize'; cv.dataset.odCur = '1'; }
+    else if (z) { cv.style.cursor = 'pointer'; cv.dataset.odCur = '1'; }
+    else if (cv.dataset.odCur && (cv.style.cursor === 'pointer' || cv.style.cursor === 'ns-resize')) { delete cv.dataset.odCur; const _cf = _cfgPorCanvas.get(cv); cv.style.cursor = (_cf && _cf.cursorBase) ? (_cf.cursorBase(e.clientX, e.clientY) || 'crosshair') : 'crosshair'; }   // [FIX] solo repone el cursor que puso ESTE modulo: antes pisaba el ns-resize de las lineas TP/SL de la herramienta de posicion (volvia a la cruz)
+    else if (cv.dataset.odCur) delete cv.dataset.odCur;   // no pisar el cursor de los ejes (ns-resize/ew-resize): cada grafica lo decide con cursorBase (modular, evita que orden.js rompa la cruceta del eje)
   });
 
   /* Empezar a arrastrar (o crear) un TP/SL. */

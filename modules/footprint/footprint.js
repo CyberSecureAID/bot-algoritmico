@@ -13,8 +13,8 @@
    apilados como S/R, CVD con divergencias, absorción y su analista propio. */
 
 import { PARES, TFS, velas, ticker, tickSize, aggTradesHist, streamTrades, logos, tfMs, subVelas } from './datos-trades.js?v=7';
-import { crearRender } from './render.js?v=11';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=1';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
+import { crearRender } from './render.js?v=12';
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
@@ -22,7 +22,7 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */
-try { import(new URL('../../assets/js/orden.js?v=143', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
+try { import(new URL('../../assets/js/orden.js?v=146', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
 
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const LOGO_ALT = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
@@ -168,7 +168,7 @@ function discFootprint(reView) {
 const MAX_TRADES = 30000;
 // ⚙ Ajustes de grafica compartidos. El host #fp-cv se vacia al cambiar de moneda (se recrean sus canvas), por eso
 // se vuelve a montar ahi; montarAjustes es idempotente por host. Sin cuadricula: las celdas del footprint no lo son.
-function montarGear() { try { montarAjustes({ host: $('fp-cv'), caps: { grid: false }, onCambio: () => { try { S.render && S.render.render(); } catch (_) {} } }); } catch (_) {} }
+function montarGear() { try { montarAjustes({ host: $('fp-cv'), caps: { grid: false, grabbing: false }, onCambio: () => { try { S.render && S.render.render(); } catch (_) {} } }); } catch (_) {} }
 
 export async function abrirFootprint() {
   estilosFootprint();

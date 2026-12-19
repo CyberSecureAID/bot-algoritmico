@@ -93,7 +93,7 @@ export function estilos() {
   .td-ctx-step:hover{border-color:var(--td-gold-soft); background:rgba(201,168,75,.14); color:var(--td-gold)}
   .td-ctx-step:active{transform:scale(.88); background:rgba(201,168,75,.22)}
   .td-ctx-lim{margin-top:7px; font-family:var(--td-mono); font-size:9px; color:var(--td-ink3); text-align:center; letter-spacing:.03em; text-transform:uppercase}
-  .td-wm{position:absolute; left:64px; bottom:40px; z-index:1; opacity:.82; pointer-events:none}
+  .td-wm{position:absolute; left:64px; bottom:40px; z-index:1; opacity:.85; pointer-events:none}
   .td-wm img{height:42px; width:auto; filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .td-ticket{position:absolute; z-index:6; pointer-events:none; left:12px; font-family:var(--td-disp); font-weight:800; font-size:12px; padding:5px 11px; border-radius:9px; transform:translateY(-50%); animation:tdTicket 2.4s ease forwards; white-space:nowrap; box-shadow:0 6px 20px rgba(0,0,0,.5)}
   .td-ticket.long{background:linear-gradient(180deg,#4dffa0,#1fc96e); color:#04210f} .td-ticket.short{background:linear-gradient(180deg,#ff8a95,#e03546); color:#2a0509} .td-ticket.gold{background:linear-gradient(180deg,#f7db8d,var(--td-gold)); color:#2a1d00}

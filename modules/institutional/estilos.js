@@ -136,7 +136,7 @@ const CSS = `
 /* marca de agua: SOLO logo (el logo ya es nuestra identidad), más grande y más arriba */
 /* Marca de agua: mismo sitio/tamaño que en las demás secciones (nv-marca:
    left:64px, bottom:40px, height:42px) → a la derecha de la barra, sobre las fechas. */
-.it-wm{position:absolute; left:64px; bottom:40px; z-index:4; display:flex; align-items:center; pointer-events:none; opacity:.82}
+.it-wm{position:absolute; left:64px; bottom:40px; z-index:4; display:flex; align-items:center; pointer-events:none; opacity:.85}
 .it-wm img{height:42px; width:auto; display:block; filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
 
 /* ── Popups ── */
