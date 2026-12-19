@@ -62,7 +62,7 @@ await tx(W.owner, usdt, iErc.encodeFunctionData('mint', [W.user.addr, 10_000n * 
 await tx(W.user, usdt, iErc.encodeFunctionData('approve', [proxy, ethers.MaxUint256]));
 await tx(W.user, coin, iErc.encodeFunctionData('approve', [proxy, ethers.MaxUint256]));
 const dl = 4_000_000_000n;
-// abrir long 1.x con 100 USDT por V2 (0.95) -> 95 coin
+// abrir long 1.x con 100 USDT por V2 (0.95) -> 95 coin (en v1 habia fee de apertura 0.001 BNB)
 let r = await tx(W.user, proxy, iSpot1.encodeFunctionData('abrirLong', [{ coin, input: usdt, pagar: 100n * E18, rutaAUsdt: [], minUsdt: 0, rutaCoin: [usdt, coin], minCoin: 90n * E18, floorOut: 0, deadline: dl }]), 10n ** 15n);
 ok(r.ok, 'v1 abrirLong funciona (' + (r.err || '') + ')');
 let bal = dec(iErc, 'balanceOf', (await call(coin, iErc.encodeFunctionData('balanceOf', [W.user.addr]))).ret)[0];
@@ -120,15 +120,27 @@ r = await tx(W.user, proxy, iSpot2.encodeFunctionData('cerrar2', [1, { v2: [coin
 ok(r.ok, 'cerrar2 por el dueño (' + (r.err || '') + ')');
 const sc = r.logs.map((l) => { try { return iSpot2.parseLog({ topics: l[1].map(bytesToHex), data: bytesToHex(l[2]) }); } catch (_) { return null; } }).filter((x) => x && x.name === 'SwapPor');
 ok(sc.length === 1 && Number(sc[0].args.venue) === 2, 'al cerrar eligio V2 (venue=' + (sc[0] && sc[0].args.venue) + ') porque paga mas');
-// keeper: cerrar #2 con minOut < floor -> revierte; con floor OK -> cierra
-await tx(W.user, proxy, iSpot2.encodeFunctionData('setFloor', [2, 500n * E18]));
-r = await tx(W.keeper, proxy, iSpot2.encodeFunctionData('cerrar2', [2, { v2: [coin, usdt], v3: [] }, 100n * E18, dl]));
-ok(!r.ok, 'keeper con minOut < piso: revierte');
-r = await tx(W.keeper, proxy, iSpot2.encodeFunctionData('cerrar2', [2, { v2: [coin, usdt], v3: [] }, 500n * E18, dl]));
-ok(r.ok, 'keeper con minOut >= piso: cierra (' + (r.err || '') + ')');
-// 1.x cerrar (V2) sigue funcionando sobre la posicion #0 abierta en v1
+// 2.0: SOLO el dueño cierra (el keeper de la 1.x ya no puede)
+r = await tx(W.keeper, proxy, iSpot2.encodeFunctionData('cerrar2', [2, { v2: [coin, usdt], v3: [] }, 1n, dl]));
+ok(!r.ok, 'el antiguo keeper NO puede cerrar la posicion de otro');
+r = await tx(W.owner, proxy, iSpot2.encodeFunctionData('cerrar2', [2, { v2: [coin, usdt], v3: [] }, 1n, dl]));
+ok(!r.ok, 'ni siquiera un owner puede cerrar la posicion de otro');
+// funciones retiradas: ya no existen en 2.0 (selector sin funcion -> revierte)
+for (const fn of ['setFloor(uint256,uint256)', 'setKeeper(address,bool)', 'setFeeApertura(uint256)', 'crearLimite(address,uint256,bool,uint256,uint256,uint40)', 'ejecutarLimite(uint256,address[],uint256)', 'setComision(uint256,uint256)']) {
+  const sel = ethers.id(fn).slice(0, 10); const rr = await tx(W.owner, proxy, sel + '00'.repeat(192)); ok(!rr.ok, 'retirada: ' + fn);
+}
+// front viejo que aun manda la comision de apertura en BNB con pago en token: se DEVUELVE
+const b0 = (await vm.stateManager.getAccount(Address.fromString(W.user.addr))).balance;
+r = await tx(W.user, proxy, iSpot2.encodeFunctionData('abrirLong2', [{ coin, input: usdt, pagar: 10n * E18, aUsdt: { v2: [], v3: [] }, minUsdt: 0, aCoin: rutas, minCoin: 0, floorOut: 0, deadline: dl }]), 10n ** 15n, 8_000_000n);
+const b1 = (await vm.stateManager.getAccount(Address.fromString(W.user.addr))).balance;
+const dev = r.logs.map((l) => { try { return iSpot2.parseLog({ topics: l[1].map(bytesToHex), data: bytesToHex(l[2]) }); } catch (_) { return null; } }).filter((x) => x && x.name === 'Devuelto')[0];
+ok(r.ok && dev && dev.args.bnb === 10n ** 15n && (b0 - b1) < 10n ** 15n, 'BNB sobrante devuelto al usuario (evento Devuelto, solo paga gas)');
+// 1.x cerrar (V2) sigue funcionando sobre la posicion #0 abierta en v1; proceeds INTEGROS (sin comision)
+const u0 = dec(iErc, 'balanceOf', (await call(usdt, iErc.encodeFunctionData('balanceOf', [W.user.addr]))).ret)[0];
 r = await tx(W.user, proxy, iSpot1.encodeFunctionData('cerrar', [0, [coin, usdt], 90n * E18, dl]));
 ok(r.ok, 'cerrar (1.x) sigue funcionando tras el upgrade (' + (r.err || '') + ')');
+const u1 = dec(iErc, 'balanceOf', (await call(usdt, iErc.encodeFunctionData('balanceOf', [W.user.addr]))).ret)[0];
+ok(u1 - u0 === 95n * E18, 'el usuario recibe los 95 USDT integros (' + ethers.formatEther(u1 - u0) + ')');
 // apagar V3 -> abrirLong2 con candidatas V3 elige V2
 await tx(W.owner, proxy, iSpot2.encodeFunctionData('setV3', [v3, v3, true]));
 q = await call(proxy, iSpot2.encodeFunctionData('cotizarMejor', [100n * E18, usdt, coin, rutas])); qd = dec(iSpot2, 'cotizarMejor', q.ret);
@@ -153,10 +165,12 @@ const kBal0 = (await vm.stateManager.getAccount(Address.fromString(W.owner.addr)
 r = await tx(W.user, proxy, iSpot2.encodeFunctionData('cerrar2', [nPos - 1n, rutas, 119n * E18, dl]));
 ok(r.ok, 'cerrar2 short con ganancia (' + (r.err || '') + ')');
 const cer = r.logs.map((l) => { try { return iSpot2.parseLog({ topics: l[1].map(bytesToHex), data: bytesToHex(l[2]) }); } catch (_) { return null; } }).filter((x) => x && x.name === 'Cerrada')[0];
-ok(cer && cer.args.salida === 120n * E18 && cer.args.ganancia === 20n * E18 && cer.args.feeCobrado === 2n * E17, 'salida 120, ganancia 20 coin, comision 1% = 0.2 coin (' + (cer && ethers.formatEther(cer.args.feeCobrado)) + ')');
+ok(cer && cer.args.salida === 120n * E18 && cer.args.ganancia === 20n * E18 && cer.args.feeCobrado === 0n, 'salida 120, ganancia 20 coin, comision 0');
 const balC1 = dec(iErc, 'balanceOf', (await call(coin, iErc.encodeFunctionData('balanceOf', [W.user.addr]))).ret)[0];
-ok(balC1 - balC0 === 1198n * E17, 'usuario recibe 119.8 coin (' + ethers.formatEther(balC1 - balC0) + ')');
+ok(balC1 - balC0 === 120n * E18, 'usuario recibe los 120 coin INTEGROS (' + ethers.formatEther(balC1 - balC0) + ')');
 const kBal1 = (await vm.stateManager.getAccount(Address.fromString(W.owner.addr))).balance;
-ok(kBal1 > kBal0, 'la comision llego en BNB a owner1 (+' + ethers.formatEther(kBal1 - kBal0) + ' BNB)');
+ok(kBal1 === kBal0, 'los owners no reciben nada');
+const saldoContrato = dec(iErc, 'balanceOf', (await call(coin, iErc.encodeFunctionData('balanceOf', [proxy]))).ret)[0];
+ok(saldoContrato === 0n && dec(iErc, 'balanceOf', (await call(usdt, iErc.encodeFunctionData('balanceOf', [proxy]))).ret)[0] === 0n, 'el contrato no retiene ni coin ni USDT (no custodial)');
 console.log(fallos ? `\n${fallos} FALLOS` : '\nTODO OK');
 process.exit(fallos ? 1 : 0);

@@ -8,6 +8,6 @@ function build(files, viaIR) {
   const res = {}; for (const f in out.contracts) for (const n in out.contracts[f]) res[n] = { abi: out.contracts[f][n].abi, bytecode: '0x' + out.contracts[f][n].evm.bytecode.object };
   return res;
 }
-const A = build(['SpotDF_v1.sol'], false), B = build(['SpotDF.sol'], true), M = build(['Mocks.sol'], false);
+const A = build([process.env.V1 || 'SpotDF_v1.sol'], false), B = build(['SpotDF.sol'], false), M = build(['Mocks.sol'], false);
 fs.writeFileSync('artifacts.json', JSON.stringify({ SpotDFv1: A.SpotDF, SpotDFv2: B.SpotDF, Proxy1967: M.Proxy1967, MockERC20: M.MockERC20, MockWBNB: M.MockWBNB, MockRouterV2: M.MockRouterV2, MockV3: M.MockV3 }));
 console.log('artifacts ok', Object.keys(M));
