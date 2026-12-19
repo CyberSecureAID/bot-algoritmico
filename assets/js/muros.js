@@ -26,7 +26,8 @@ import { montarBarra } from './niveles/barra.js?v=36';   // barra de dibujo comp
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from './niveles/cruceta.js?v=3';
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=3';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, pintarGrid } from './ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
@@ -3047,77 +3048,11 @@ function actualizar(card, z) {
    SELECTOR DE MONEDA
    ══════════════════════════════════════════════════════════════ */
 function menuPares() {
-  const prev = document.getElementById('mu-picker');
-  if (prev) { prev.remove(); return; }
-
+  /* [UNIFICADO] EL selector compartido de Análisis (selector-pares.js): misma lista en todas las secciones,
+     solo monedas operables, precio + 24 h + liquidez real, y tocar el botón de nuevo lo cierra. */
   const anc = $('mu-sel');
-  const m = document.createElement('div');
-  m.id = 'mu-picker';
-  m.innerHTML = `
-    <input class="mu-buscar" id="mu-buscar" placeholder="Search…" autocomplete="off">
-    <button class="mu-filtro ${_soloOp ? 'on' : ''}" id="mu-filtro" type="button">
-      <span class="mu-fl-ic">${_soloOp ? '\u2713' : '\u25CB'}</span> Only the ones I can trade
-    </button>
-    <div class="mu-lista-mon">
-      ${['cripto', 'divisa', 'materia'].map((gr) => {
-        const lista = PARES.filter((p) => (p.grupo || 'cripto') === gr);
-        if (!lista.length) return '';
-        const tit = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' }[gr];
-        return `<div class="mu-cat">${esc(tit)}</div>` + lista.map((p) => `
-          <button class="mu-op ${p.id === _par ? 'on' : ''}" data-mv="${p.id}"
-                  data-busca="${esc((p.id + ' ' + p.n).toLowerCase())}">
-            <i class="mu-logo" data-cg="${esc(p.cg)}" data-ico="${esc(p.ico || '')}"></i>
-            <b>${esc(p.id)}</b><span>${esc(p.n)}</span>
-            ${p.id === _par ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m20 6-11 11-5-5"/></svg>' : ''}
-          </button>`).join('');
-      }).join('')}
-    </div>`;
-  document.body.appendChild(m);
-
-  const r = anc.getBoundingClientRect();
-  const ancho = m.offsetWidth || 232;
-  m.style.left = Math.max(8, Math.min(window.innerWidth - ancho - 8, r.left)) + 'px';
-  m.style.top = (r.bottom + 6) + 'px';
-  setTimeout(ponerLogos, 30);
-
-  m.addEventListener('click', (e) => e.stopPropagation());
-  const ocultarVacios = () => m.querySelectorAll('.mu-cat').forEach((g) => {
-    let hay = false, sig = g.nextElementSibling;
-    while (sig && !sig.classList.contains('mu-cat')) { if (sig.style.display !== 'none') { hay = true; break; } sig = sig.nextElementSibling; }
-    g.style.display = hay ? '' : 'none';
-  });
-  const aplicarBusqueda = () => {
-    const q = ($('mu-buscar').value || '').toLowerCase().trim();
-    m.querySelectorAll('[data-mv]').forEach((x) => {
-      const okB = !q || x.dataset.busca.includes(q);
-      const okF = !_soloOp || !x.classList.contains('no-operable');
-      x.style.display = (okB && okF) ? '' : 'none';
-    });
-    ocultarVacios();
-  };
-  $('mu-buscar').oninput = aplicarBusqueda;
-  setTimeout(() => { try { $('mu-buscar').focus(); } catch (_) {} }, 60);
-  /* Filtro "solo operables": marca las que tienen contrato en BNB Chain. */
-  const aplicarFiltro = async () => {
-    if (!_operables) {
-      try { const tk = await import('./tokens.js?v=125'); _operables = new Set(Object.values(tk.MONEDAS).map((x) => x.simbolo)); if (_operables.has('BTCB')) _operables.add('BTC'); }
-      catch (_) { _operables = new Set(); }
-    }
-    m.querySelectorAll('[data-mv]').forEach((x) => x.classList.toggle('no-operable', !_operables.has(x.dataset.mv)));
-    aplicarBusqueda();
-  };
-  const bf = $('mu-filtro');
-  if (bf) bf.onclick = (e) => {
-    e.stopPropagation();
-    _soloOp = !_soloOp;
-    bf.classList.toggle('on', _soloOp);
-    bf.querySelector('.mu-fl-ic').textContent = _soloOp ? '\u2713' : '\u25CB';
-    aplicarFiltro();
-  };
-  aplicarFiltro();
-
-  m.querySelectorAll('[data-mv]').forEach((b) => b.onclick = () => {
-    _par = b.dataset.mv;
+  abrirSelectorPares(anc, { actual: _par, alSeleccionar: (v) => {
+    _par = v;
     M._pos = null; M._tend = null; M._posList = null; quitarPager(); cerrarPosCfg(); cerrarTendCfg();
     /* Una ficha de otra moneda no puede quedarse abierta. */
     try { if (_od && _od.cerrarFichas) _od.cerrarFichas(); } catch (_) {}
@@ -3128,7 +3063,6 @@ function menuPares() {
       lg.dataset.cg = _p.cg || ''; lg.dataset.ico = _p.ico || '';
       lg.classList.remove('con'); lg.style.backgroundImage = ''; lg.textContent = ''; lg.classList.remove('con-ico');
     }
-    m.remove();
     // Cambiar de moneda es empezar de cero: el historial no vale
     M.fotos = []; M.niveles = new Map(); M.muros = [];
     _htfTs = 0; _jerTs = 0; M._velasJerar = null; M._tendJerar = null;   // recalcular jerárquica del nuevo par
@@ -3137,10 +3071,7 @@ function menuPares() {
     pintarPanel();
     arrancar();
     cargarVelas();
-  });
-  setTimeout(() => document.addEventListener('click', () => {
-    const x = document.getElementById('mu-picker'); if (x) x.remove();
-  }, { once: true }), 10);
+  } });
 }
 
 const CLAVE_LOGOS = 'aurex-logos-v2';   // versionada: al ampliar la lista, se recargan todos los logos

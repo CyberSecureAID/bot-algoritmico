@@ -18,7 +18,7 @@ import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=2';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=3';   // selector de monedas compartido (el de Liquidity Pools)
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */

@@ -16,7 +16,8 @@ import { montarBarra } from './niveles/barra.js?v=36';   // la misma barra de he
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=8';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from './niveles/cruceta.js?v=3';
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=3';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela } from './ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 
 /* ══════════════════════════════════════════════════════════════
@@ -2480,25 +2481,9 @@ async function ponerLogosLq() {
 }
 
 function menuPares() {
-  /* [UNIFICADO] Mismo selector que Smart Pools: agrupado (Crypto/Forex/
-     Commodities) y con el filtro "solo las que puedo operar". */
-  const html = `<button class="lq-filtro ${_soloOp ? 'on' : ''}" id="lq-filtro" type="button">`
-    + `<span class="lq-fl-ic">${_soloOp ? '\u2713' : '\u25CB'}</span> Only the ones I can trade</button>`
-    + ['cripto', 'divisa', 'materia'].map((gr) => {
-        const lista = PARES.filter((p) => (p.grupo || 'cripto') === gr);
-        if (!lista.length) return '';
-        const tit = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' }[gr];
-        return `<div class="lq-cat">${esc(tit)}</div>` + lista.map((p) => `
-          <button data-val="${p.id}" data-busca="${(p.id + ' ' + p.n).toLowerCase()}"
-                  class="lq-op ${p.id === _par ? 'on' : ''}">
-            <i class="lq-logo" data-cg="${esc(p.cg || '')}" data-ico="${esc(p.ico || '')}"></i>
-            <b>${p.id}</b><span>${esc(p.n)}</span>
-            ${p.id === _par ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m20 6-11 11-5-5"/></svg>' : ''}
-          </button>`).join('');
-      }).join('');
-  setTimeout(ponerLogosLq, 40);
-  setTimeout(montarFiltroLq, 10);
-  abrirMenu($('lq-sel-par'), html, (v) => {
+  /* [UNIFICADO] EL selector compartido de Análisis (selector-pares.js): misma lista en todas las secciones,
+     solo monedas operables, precio + 24 h + liquidez real, y tocar el botón de nuevo lo cierra. */
+  abrirSelectorPares($('lq-sel-par'), { actual: _par, alSeleccionar: (v) => {
     _par = v;
     /* Una ficha de otra moneda no puede quedarse abierta. */
     try { if (_od && _od.cerrarFichas) _od.cerrarFichas(); } catch (_) {}
@@ -2511,7 +2496,7 @@ function menuPares() {
     actualizarCabeceraPrecio();
     V.dibujos = [];          // los dibujos son de la moneda anterior
     pintar();
-  }, true);
+  } });
 }
 
 /* Cablea el filtro "solo operables" y la búsqueda agrupada sobre el menú que

@@ -38,7 +38,8 @@ import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos
 import { gestos } from './niveles/interaccion.js?v=26';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=3';
 import { dibujar, initRender } from './niveles/render.js?v=28';
-import { montarAjustes } from './ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos
+import { montarAjustes } from './ajustes-grafica.js?v=2';
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=3';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -769,106 +770,20 @@ let _widgetVivo = false;
    SELECTOR DE MONEDA
    ══════════════════════════════════════════════════════════════ */
 function menuPares() {
-  const prev = document.getElementById('nv-picker');
-  if (prev) { prev.remove(); return; }
+  /* [UNIFICADO] EL selector compartido de Análisis (selector-pares.js): misma lista en todas las secciones,
+     solo monedas operables, precio + 24 h + liquidez real, y tocar el botón de nuevo lo cierra. */
   const anc = $('nv-sel');
-  const m = document.createElement('div');
-  m.id = 'nv-picker';
-  m.innerHTML = `<input class="nv-buscar" id="nv-buscar" placeholder="Buscar…" autocomplete="off">
-    <!-- Filtro: solo las que se pueden comprar y vender desde aquí -->
-    <button class="nv-filtro ${_soloOperables ? 'on' : ''}" id="nv-filtro" type="button">
-      <span class="nv-fl-ic">${_soloOperables ? '✓' : '○'}</span>
-      ${esc(T('Only the ones I can trade'))}
-    </button>
-    <div class="nv-lista-mon">
-      ${['cripto', 'divisa', 'materia'].map((gr) => {
-        const lista = PARES.filter((p) => (p.grupo || 'cripto') === gr);
-        if (!lista.length) return '';
-        const tit = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' }[gr];
-        return `<div class="nv-grupo">${esc(T(tit))}</div>` + lista.map((p) => `
-          <button class="nv-op ${p.id === N.par ? 'on' : ''}" data-np="${p.id}"
-                  data-busca="${esc((p.id + ' ' + p.n).toLowerCase())}">
-            <i class="nv-logo" data-cg="${esc(p.cg)}" data-ico="${esc(p.ico || '')}"></i>
-            <b>${esc(p.id)}</b><span>${esc(p.n)}</span>
-          </button>`).join('');
-      }).join('')}
-    </div>`;
-  document.body.appendChild(m);
-  const r = anc.getBoundingClientRect();
-  const w = m.offsetWidth || 232;
-  m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px';
-  m.style.top = (r.bottom + 6) + 'px';
-  setTimeout(ponerLogos, 30);
-
-  m.addEventListener('click', (e) => e.stopPropagation());
-  $('nv-buscar').oninput = (e) => {
-    const q = e.target.value.toLowerCase().trim();
-    m.querySelectorAll('[data-np]').forEach((x) => {
-      x.style.display = !q || x.dataset.busca.includes(q) ? '' : 'none';
-    });
-    // Ocultar los títulos de grupos que se quedan sin resultados
-    m.querySelectorAll('.nv-grupo').forEach((g) => {
-      let hay = false, sig = g.nextElementSibling;
-      while (sig && !sig.classList.contains('nv-grupo')) {
-        if (sig.style.display !== 'none') { hay = true; break; }
-        sig = sig.nextElementSibling;
-      }
-      g.style.display = hay ? '' : 'none';
-    });
-  };
-  /* El filtro deja solo las monedas con contrato en BNB Chain:
-     las demás se pueden analizar, pero no operar desde el gráfico. */
-  const aplicarFiltro = async () => {
-    if (!_operables) {
-      try {
-        const tk = await import('./tokens.js?v=125');
-        _operables = new Set(Object.values(tk.MONEDAS).map((x) => x.simbolo)); if (_operables.has('BTCB')) _operables.add('BTC');
-      } catch (_) { _operables = new Set(); }
-    }
-    m.querySelectorAll('[data-np]').forEach((x) => {
-      const puede = _operables.has(x.dataset.np);
-      x.classList.toggle('no-operable', !puede);
-      if (_soloOperables && !puede) x.style.display = 'none';
-      else if (!x.dataset.busca || !$('nv-buscar').value) x.style.display = '';
-    });
-    m.querySelectorAll('.nv-grupo').forEach((g) => {
-      let hay = false, sig = g.nextElementSibling;
-      while (sig && !sig.classList.contains('nv-grupo')) {
-        if (sig.style.display !== 'none') { hay = true; break; }
-        sig = sig.nextElementSibling;
-      }
-      g.style.display = hay ? '' : 'none';
-    });
-  };
-
-  $('nv-filtro').onclick = (e) => {
-    e.stopPropagation();
-    _soloOperables = !_soloOperables;
-    const b = $('nv-filtro');
-    b.classList.toggle('on', _soloOperables);
-    b.querySelector('.nv-fl-ic').textContent = _soloOperables ? '✓' : '○';
-    if (!_soloOperables) m.querySelectorAll('[data-np]').forEach((x) => { x.style.display = ''; });
-    aplicarFiltro();
-  };
-  aplicarFiltro();
-
-  setTimeout(() => { try { $('nv-buscar').focus(); } catch (_) {} }, 60);
-
-  m.querySelectorAll('[data-np]').forEach((b) => b.onclick = () => {
-    N.par = b.dataset.np;
+  abrirSelectorPares(anc, { actual: N.par, alSeleccionar: (v) => {
+    N.par = v;
     const bb = anc.querySelector('b'); if (bb) bb.textContent = N.par;
     const lg = anc.querySelector('.nv-logo');
     if (lg) { const _p = PARES.find((x) => x.id === N.par) || {}; lg.dataset.cg = _p.cg || ''; lg.dataset.ico = _p.ico || ''; lg.classList.remove('con'); lg.style.backgroundImage = ''; }
-    m.remove();
     /* Una ficha de otra moneda no puede quedarse abierta. */
     try { if (N.cerrarFichas) N.cerrarFichas(); } catch (_) {}
     N.vista.desde = 0; N.vista.zoomY = 1;
     ponerLogos();
     recargar();
-  });
-  setTimeout(() => document.addEventListener('click', () => {
-    const x = document.getElementById('nv-picker'); if (x) x.remove();
-  }, { once: true }), 10);
+  } });
 }
 
 
