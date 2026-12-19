@@ -13,3 +13,15 @@ cp <repo>/contracts/spot/SpotDF_v1_desplegado.sol ./SpotDF_v1.sol
 cp <repo>/contracts/spot/pruebas/* .
 node compile_all.js && node test.mjs      # debe terminar en "TODO OK"
 ```
+
+## Archivos en contracts/spot
+
+- `SpotDF.sol`: versión 2.0 con imports de npm (fuente de verdad).
+- `SpotDF_v2-plano.sol`: la MISMA 2.0 aplanada (OpenZeppelin 4.9.6 pegado dentro, sin imports) para Remix.
+  Generada con `flatten.js`; compila al mismo bytecode que `SpotDF.sol` (verificado).
+- `SpotDF_v1_desplegado.sol`: versión anterior del repo (con órdenes límite, `__gap[35]`).
+- `SpotDF_v0_plano_sin_limites.sol`: la versión intermedia que estaba en Remix como `SpotDF-plano.sol`
+  (Fase B comisión de gas, sin órdenes límite, `__gap[38]`). La 2.0 es append-only sobre las dos.
+- `remix-compiler-config.json`: 0.8.24, runs 1, shanghai, bytecodeHash none, viaIR (obligatorio).
+
+Para probar el upgrade desde la versión "plano": `V1=SpotDF_v0_plano_sin_limites.sol node compile_all.js && node test.mjs`.

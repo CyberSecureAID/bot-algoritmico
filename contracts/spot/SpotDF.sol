@@ -32,9 +32,15 @@ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
      del repo pancakeswap/pancake-v3-contracts, deployments/bscMainnet.json). El owner puede
      cambiarlas o apagar V3 con setV3 (vuelve al comportamiento 1.x).
 
-   ░░ STORAGE ░░ append only: lo nuevo (routerV3, quoterV3, v3Apagado) consume 3 huecos del
-   __gap (35 -> 32). Ningun slot anterior se mueve. Verificado con el storageLayout del
-   compilador contra la version desplegada (ver contracts/spot/SpotDF_v1_desplegado.sol).
+   ░░ STORAGE ░░ append only: lo nuevo (routerV3, quoterV3, v3Apagado) consume 2 slots del
+   __gap (35 -> 33). Ningun slot anterior se mueve. Verificado con el storageLayout del
+   compilador contra LAS DOS versiones que pueden estar desplegadas en el proxy:
+     · SpotDF_v1_desplegado.sol (con ordenes limite, __gap[35]) y
+     · SpotDF_v0_plano_sin_limites.sol (la "SpotDF-plano.sol" de Remix: Fase B comision, sin
+       ordenes limite, __gap[38]). Si el proxy corre esa, ordenesLim/ordenesLimDe/
+       ordenesLimAbiertas simplemente nacen vacios en los slots 126-128: es el mismo paso
+       append-only que ya daba la v1. Las tres versiones terminan en el slot 163.
+   El upgrade se probo en EVM local desde ambas (contracts/spot/pruebas): TODO OK.
 
    ░░ NO CUSTODIAL (por pre-aprobacion / allowance) ░░ (sin cambios)
    Los fondos del usuario SIEMPRE viven en SU wallet. El contrato NUNCA guarda capital entre
