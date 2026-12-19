@@ -84,10 +84,6 @@ export async function pintarOperar(host, api) {
         </div>
         <input class="op-range" id="op-range" type="range" min="0" max="100" value="0">
         <div class="op-pcts">${[25, 50, 75, 100].map((p) => `<button data-p="${p}">${p}%</button>`).join('')}</div>
-        <button class="op-sltoggle" id="op-sltoggle"><span>Stop-loss <em>(optional)</em></span><i>▾</i></button>
-        <div class="op-field op-slbox" id="op-slbox" style="display:none">
-          <span>Stop</span><input id="op-in-sl" inputmode="decimal" placeholder="0.00"><b>${esc(_quote)}</b>
-        </div>
         <div class="op-avail" id="op-avail">${t('Disponible')}: — ${esc(_quote)}</div>
         <button class="op-buy" id="op-buy">Buy</button>
         <button class="op-sell" id="op-sell">Sell</button>
@@ -122,7 +118,7 @@ export async function pintarOperar(host, api) {
   };
   if (slider) slider.oninput = () => aplicarPct(+slider.value);
   host.querySelectorAll('.op-pcts button').forEach((b) => b.onclick = () => { const p = +b.getAttribute('data-p'); if (slider) slider.value = p; aplicarPct(p); });
-  const slt = $('op-sltoggle'); if (slt) slt.onclick = () => { const box = $('op-slbox'); const ab = box.style.display === 'none'; box.style.display = ab ? '' : 'none'; slt.classList.toggle('on', ab); };
+  // (Stop-loss retirado del movil: en Spot 2.0 no hay keeper que lo ejecute; los TP/SL de alerta se gestionan en Spot web)
 
   // Si se llegó desde Smart Levels con un lado, se resalta el botón.
   if (_lado === 'sell') { const s = $('op-sell'); if (s) s.style.outline = '2px solid var(--mv-down)'; }
@@ -330,7 +326,6 @@ async function _cerrarMovil(id, btn, forzar) {
       try {
         const rec = await env.tx.wait();
         if (rec && Number(rec.status) === 0) throw new Error('reverted');
-        try { const K = await _spotKeeper(); await K.cancelarOrden(p.chainId); } catch (_) {}   // cancela su TP/SL del keeper SOLO con el cierre confirmado
         M.cerrar(id, _libro.precio || p.entrada, 'manual'); if (_panelActivo() === 'pos') pintarPanel('pos');
       } catch (_) { M.marcarCerrando(id, false); if (_panelActivo() === 'pos') pintarPanel('pos'); mensaje('Close', 'The close did not confirm; your position stays open and protected.'); }
     })();
@@ -526,14 +521,13 @@ async function operar(lado) {
     try { C = await _spotContrato(); } catch (_) {}
     if (!C || !C.operableOnchain(parObj)) { _api.abrir('swap'); return; }   // moneda no operable: Swap como antes
     const ladoSpot = lado === 'sell' ? 'short' : 'long';
-    const slPx = parseFloat(($('op-in-sl') || {}).value) || 0;
     const markClic = _libro.precio || 0;
     try {
       if (bb) bb.disabled = true; if (ss) ss.disabled = true;
       mensaje(ladoSpot === 'long' ? 'Long' : 'Short', 'Confirm the transaction in your wallet…');
       const env = await C.abrirMercadoSpot({ par: parObj, lado: ladoSpot, pagar: _quote === 'BNB' ? 'BNB' : 'USDT', monto: amt, slippageBps: 100, floorOut: 0, refPrice: markClic });
       const M = await _spotMotor();
-      const r = M.abrirMercado(_par.id, _par.id, ladoSpot, (env.costoUsdt > 0 ? env.costoUsdt : amt), markClic, null, slPx > 0 ? slPx : null, null, true);
+      const r = M.abrirMercado(_par.id, _par.id, ladoSpot, (env.costoUsdt > 0 ? env.costoUsdt : amt), markClic, null, null, null, true);
       mensaje(ladoSpot === 'long' ? 'Long enviado' : 'Short enviado', 'Confirming on-chain…');
       const inA = $('op-in-amt'); if (inA) inA.value = '';
       pintarPanel('pos');
@@ -545,7 +539,6 @@ async function operar(lado) {
           let cid = null; try { cid = await C.idDeRecibo(rec); } catch (_) {}
           if (posId && cid != null) {
             M.setChainId(posId, cid);
-            if (slPx > 0) { try { const K = await _spotKeeper(); await K.armarOrden({ chainId: cid, par: _par.id, lado: ladoSpot, tp: null, sl: slPx }); } catch (_) {} }
           } else if (posId && cid == null) { /* minó pero sin id legible: se queda 'pend', se sincroniza al reabrir */ }
         } catch (err) {
           if (posId && err && err.message === 'reverted') { try { (await _spotMotor()).eliminar(posId); } catch (_) {} }
