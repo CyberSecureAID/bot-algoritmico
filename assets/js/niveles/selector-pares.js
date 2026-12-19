@@ -16,7 +16,7 @@
  *   cerrarSelector() · parDe(id) · pintarLogoPar(el)
  */
 import { PARES, pintarIcono } from './config.js?v=2';
-import { liquidez, nivelDe, fmtImpacto, REF_USDT } from './liquidez-dex.js?v=2';
+import { liquidez, nivelDe, fmtImpacto, REF_USDT } from './liquidez-dex.js?v=4';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ES = () => { try { return (navigator.language || '').toLowerCase().startsWith('es'); } catch (_) { return false; } };
@@ -108,6 +108,7 @@ export async function operables() {
     _operables = new Set(Object.values(tk.MONEDAS).filter((x) => x.address !== undefined).map((x) => x.simbolo));
     if (_operables.has('BTCB')) _operables.add('BTC');
   } catch (_) { _operables = new Set(); }
+  try { const ex = await import('./tokens-bsc-extra.js?v=2'); Object.keys(ex.EXTRA).forEach((k) => _operables.add(k)); } catch (_) {}   // direcciones extra verificadas (lista oficial de PancakeSwap)
   return _operables;
 }
 export function parDe(id) { return PARES.find((p) => p.id === id) || null; }

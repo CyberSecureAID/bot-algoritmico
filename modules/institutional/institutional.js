@@ -20,7 +20,7 @@ import { estilos } from './estilos.js?v=19';
 import * as D from './datos.js?v=7';
 import { leerVWAP } from './vwap-analista.js?v=5';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=4';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=5';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=7';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
@@ -1154,7 +1154,7 @@ function conectarOrdenesChart() {
   // pintarChart lo reintenta (antes un fallo puntual lo dejaba roto para siempre).
   if (cv.dataset.ordChart || cv.dataset.ordLoading) return;
   cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=146', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=147', import.meta.url).href).then((od) => {
     _od = od;
     od.conectar({
       canvas: cv,

@@ -11,7 +11,7 @@
  * Binance Spot por el espejo (el feed-shim reescribe el host), con cola de peticiones para respetar el peso de la API.
  */
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
-import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=4';
+import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=5';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=22';
 
 const $ = (id) => document.getElementById(id);
@@ -380,7 +380,7 @@ function sparkline(cv, f) {
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=26', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=32', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');

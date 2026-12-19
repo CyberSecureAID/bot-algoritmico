@@ -14,7 +14,7 @@
 
 import { estilos } from './estilos.js?v=14';
 import * as D from './datos.js?v=3';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=4';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=5';   // selector de monedas compartido (el de Liquidity Pools)
 import * as M from './motor.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { montarCapaInd } from '../indicadores/capa.js?v=7';

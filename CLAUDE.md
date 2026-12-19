@@ -135,5 +135,7 @@ Sirven los mismos datos y el mismo formato. La solución es **`assets/js/feed-sh
 
 - Escritorio: `app.html`. Móvil: `movil.html`. Portada: `index.html` (en móvil redirige a `movil.html`).
 - Módulos móviles en `assets/js/movil/`. Spot en `modules/spot/`. Contratos en `contracts/`.
+- **Operar on chain (Spot 2.0) siempre por `modules/spot/contrato.js`** (`abrirMercadoSpot` / `cerrarMercadoSpot`): ahí viven el ruteo V2+V3 (rutas candidatas en una Multicall, el contrato elige), el `impacto()` del contrato, el approve ilimitado una sola vez por token y el **aviso del Bot 5** (`assets/js/aviso-impacto.js`, solo si el impacto es >= 1,5 %, silenciable por moneda). Cualquier sección nueva que compre o venda debe pasar por ahí, no hablar con el contrato por su cuenta.
+- Direcciones BSC de monedas: `assets/js/tokens.js` (base) + `assets/js/niveles/tokens-bsc-extra.js` (lista oficial de PancakeSwap, verificada). La operabilidad real la decide `assets/js/niveles/liquidez-dex.js` midiendo V2 y V3 on chain.
 - Suscripción de Análisis (contrato futuro): días restantes + botón Renovar junto a la wallet, y los días no consumidos se SUMAN a los comprados. Detalle en `modules/analysis/ANALISIS-roadmap-y-smart-contract.md` (nota del 15 dic 2026).
 - Más contexto: `DO-NOT-BREAK-MAP.md`, `COMO-AGREGAR-CONTRATOS.md`, `modules/analysis/ANALISIS-roadmap-y-smart-contract.md`, `modules/DATOS-geobloqueo-EEUU-y-solucion.md`.
