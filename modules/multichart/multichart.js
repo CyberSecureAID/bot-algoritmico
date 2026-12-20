@@ -19,7 +19,7 @@ import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=18';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=7';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart), por panel
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart), por panel
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */

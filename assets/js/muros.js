@@ -29,7 +29,7 @@ import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=15';   // 
 import { pintarCruceta } from './niveles/cruceta.js?v=5';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=4';
-import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}

@@ -162,6 +162,9 @@ export function serieVirtual({ chart, LC, tipo, up = UP, dn = DN, opciones, onCa
   const baseDe = () => { const v = st.datos; return v.length ? v[Math.max(0, v.length - 160)].close : 0; };
   const crear = () => {
     st.real = crearSerieTipo(chart, LC, st.tipo, { up: st.up, dn: st.dn, opciones: st.opts, base: baseDe() });
+    // Tras (re)crear la serie, lightweight-charts a veces no repinta el BORDE de las velas (se veían huecas sin cuerpo,
+    // solo las mechas). Un applyOptions vacío en el siguiente frame fuerza el repintado completo, sin parpadeo ni resize.
+    try { requestAnimationFrame(() => { try { chart.applyOptions({}); } catch (_) {} }); } catch (_) {}
     if (st.tipo === 'hlc') {
       const hi = chart.addSeries(LC.AreaSeries, { lineColor: 'rgba(232,184,75,.55)', topColor: 'rgba(232,184,75,.22)', bottomColor: 'rgba(232,184,75,.22)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
       const lo = chart.addSeries(LC.AreaSeries, { lineColor: 'rgba(232,184,75,.55)', topColor: '#05070a', bottomColor: '#05070a', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
