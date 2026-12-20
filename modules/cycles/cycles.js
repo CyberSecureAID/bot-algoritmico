@@ -265,7 +265,7 @@ export async function abrirCycles() {
         <div class="cy-der">
           <button class="cy-lang" id="cy-lang" title="${esc(t('langTitle'))}">${_lang === 'en' ? 'ES' : 'EN'}</button>
           <button class="cy-ico" id="cy-how" title="${esc(t('how'))}">?</button>
-          <button class="cy-ico" id="cy-dl" title="Save image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          <button class="cy-ico" id="cy-dl" title="Export image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></button>
         </div>
       </div>
       <div class="cy-graf" id="cy-graf">

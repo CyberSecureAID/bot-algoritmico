@@ -132,8 +132,8 @@ export async function abrirNiveles() {
           <button class="nv-ico ${N.verTendencia ? 'on' : ''}" id="nv-tend" title="Trend lines">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/><circle cx="3" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="21" cy="6" r="1.4" fill="currentColor" stroke="none"/></svg>
           </button>
-          <button class="nv-ico" id="nv-foto" title="Share image">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <button class="nv-ico" id="nv-foto" title="Export image">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
           </button>
           <button class="nv-ico" id="nv-ayuda" title="How it works">?</button>
         </div>

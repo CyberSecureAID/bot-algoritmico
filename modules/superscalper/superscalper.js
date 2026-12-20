@@ -422,7 +422,7 @@ export async function abrirSuperScalper() {
         <span id="ss-estado" class="ss-estado"></span>
         <div class="ss-der">
           <button class="ss-ico ss-indbtn" id="ss-ind" data-ind title="Indicators">I</button>
-          <button class="ss-ico" id="ss-foto" title="Share image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          <button class="ss-ico" id="ss-foto" title="Export image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></button>
           <button class="ss-ico" id="ss-ayuda" title="How it works">?</button>
         </div>
       </div>
