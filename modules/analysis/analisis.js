@@ -663,8 +663,7 @@ export function abrirSelector(origen, wallet, ethers) {
       <button class="an-card${h.listo ? '' : ' soon'}" type="button" data-tilt data-id="${esc(h.id)}" data-abre="${esc(h.abre || '')}" data-listo="${h.listo ? '1' : '0'}" title="${esc(h.pitch || h.lema || '')}">
         <div class="an-media">
           ${medio}
-          <span class="an-spot an-premium">${ICO.premium} Premium</span>
-          ${h.free ? '<span class="an-spot an-free">Free</span>' : ''}
+          ${h.free ? '<span class="an-spot an-free">Free</span>' : `<span class="an-spot an-premium">${ICO.premium} Premium</span>`}
           ${h.listo ? '' : '<span class="an-soon">Coming soon</span>'}
         </div>
         <div class="an-body">
@@ -839,7 +838,7 @@ const CSS = `
 #an-sel .an-badge-trading{color:#ffb86b;background:rgba(255,159,67,.16);border:1px solid rgba(255,159,67,.42)}
 #an-sel .an-spot{position:absolute;top:9px;right:9px;z-index:2;display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#cdd5dd;background:rgba(5,7,10,.55);border:1px solid rgba(255,255,255,.14);border-radius:100px;padding:3px 8px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #an-sel .an-spot svg{width:11px;height:11px;color:#2ebd85}
-#an-sel .an-free{right:auto;left:9px;color:#3ee88a;border-color:rgba(46,232,106,.45);background:rgba(46,232,106,.12)}
+#an-sel .an-free{color:#3ee88a;border-color:rgba(46,232,106,.45);background:rgba(46,232,106,.12)}
 #an-sel .an-free svg{color:#3ee88a}
 #an-sel .an-premium{color:#2a1d02;border:1px solid rgba(255,255,255,.5);backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(115deg,#f6d98f 0%,#f0b2de 18%,#bfa6f2 36%,#8ec8ff 54%,#7af0d2 70%,#f6d98f 90%);background-size:260% 100%;animation:an-torna 7s linear infinite;box-shadow:0 2px 12px rgba(150,130,230,.32),0 1px 0 rgba(255,255,255,.55) inset;text-shadow:0 1px 0 rgba(255,255,255,.3)}
 #an-sel .an-premium svg{color:#2a1d02}
