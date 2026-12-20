@@ -21,6 +21,7 @@ import { montarCapaCanvas } from '../indicadores/capa.js?v=15';
 import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=4';
 import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 
 const WEB = 'decfreedom.com';
 /* Ruta del logo resuelta contra la URL del script (no del documento): así
@@ -1029,6 +1030,44 @@ const PASOS_RZ = [
     x: 'Analysis only: nothing here is executed for you, and no level is a guarantee. Risk is managed, never removed.'
   }
 ];
+const PASOS_RZ_ES = [
+  {
+    t: 'Qué es Reaction Zones',
+    d: 'Reaction Zones es un <b>motor estructural</b> que marca los niveles de precio exactos donde el mercado tiene <b>probabilidad estadística de reaccionar</b>. Confirma los pivotes de swing, empareja los que coinciden en un nivel y lee en vivo la <b>presión de ruptura</b> de cada uno a partir del volumen, la absorción, la velocidad de aproximación y la compresión del rango.',
+    x: 'Un nivel no se dibuja hasta que la estructura real lo confirma, así que lo que ves es donde las órdenes de verdad defendieron el precio.'
+  },
+  {
+    t: 'Leer las zonas',
+    d: 'Una <b>zona roja sobre el precio</b> es resistencia y plantea un <b>corto</b>. Una <b>zona verde bajo el precio</b> es soporte y plantea un <b>largo</b>. Cuanto más <b>brillante y gruesa</b> late una zona, más presión de ruptura carga: una zona tenue es pasiva y una brillante y pesada está lista para ceder.',
+    x: 'La presión es una lectura en vivo, no una etiqueta fija: una zona puede enfriarse o calentarse mientras el precio trabaja en ella.'
+  },
+  {
+    t: 'Marcadores y rupturas',
+    d: 'El <b>círculo por capas</b> de cada ancla califica el nivel por calidad de formación y presión actual, con un núcleo dorado en el centro. Un <b>diamante</b> marca cada retesteo nuevo de la zona. Cuando el precio al fin supera un nivel con convicción, un <b>triángulo</b> imprime la ruptura confirmada y la zona vieja se desvanece en la historia.',
+    x: 'Más anillos en el círculo significa un nivel más fuerte y mejor defendido. Vigila los retesteos en los diamantes para la continuación.'
+  },
+  {
+    t: 'Elige moneda y temporalidad',
+    d: 'Selecciona la <b>moneda</b> arriba y la <b>temporalidad</b> que piensas operar. Las temporalidades altas forman <b>zonas más sólidas</b> con lecturas de presión más limpias; las bajas reaccionan más rápido pero cargan más ruido. La lógica de niveles es idéntica en todas.',
+    x: 'Cuando una zona aparece en más de una temporalidad al mismo precio, trátala como un nivel más pesado.'
+  },
+  {
+    t: 'Proyectar entradas (Single / Double)',
+    d: 'Toca <b>Single</b> para proyectar una posición en la zona más cercana de cada lado, colocada <b>por delante del precio</b> para que la operación esté lista antes de que el precio llegue: un corto esperando en la zona roja, un largo esperando en la verde. Toca <b>Double</b> para añadir una <b>entrada de respaldo</b> que se llena donde está el primer stop, de modo que un segundo llenado pueda <b>rescatar el stop</b> del primero y mejorar tu promedio.',
+    x: 'Cada operación proyectada va dimensionada a un riesgo/beneficio 1:2. Minimizada por defecto; toca la etiqueta L/S para expandir el ticket.'
+  },
+  {
+    t: 'Pon tus propias órdenes',
+    d: 'Clic derecho en cualquier punto de la gráfica para dejar tu <b>propia orden o alerta de precio</b> justo donde quieras, y usa las <b>herramientas de dibujo</b> de la izquierda para tu propia estructura. Reaction Zones marca los niveles; tú mantienes el control total de la ejecución.',
+    x: 'Usa el botón de exportar para guardar la gráfica actual, con marca de agua incluida, para tus señales o análisis.'
+  },
+  {
+    t: 'Gestiona el riesgo como un profesional',
+    d: 'Las entradas se plantean a <b>riesgo/beneficio 1:2</b>. Cuando el precio ha movido tu riesgo a favor, en <b>futuros</b> lleva el stop a tu <b>entrada</b> para que la operación ya no pueda perder; en <b>spot</b> no hay liquidación, así que puedes dimensionar bien y dejar respirar la idea. Opera <b>a favor</b> de la tendencia dominante, no en contra.',
+    x: 'Solo análisis: aquí no se ejecuta nada por ti, y ningún nivel es una garantía. El riesgo se gestiona, nunca se elimina.'
+  }
+];
+const pasosRZ = () => discEs(false) ? PASOS_RZ_ES : PASOS_RZ;
 let _pasoRZ = 0;
 function ayuda() {
   if ($('rz-ayuda-box')) { $('rz-ayuda-box').remove(); return; }
@@ -1047,20 +1086,22 @@ function ayuda() {
 }
 function pintarPasoRZ() {
   const c = $('rz-ab-cuerpo'); if (!c) return;
-  const p = PASOS_RZ[_pasoRZ]; const ultimo = _pasoRZ === PASOS_RZ.length - 1;
+  const es = discEs(false); const pasos = pasosRZ();
+  const p = pasos[_pasoRZ]; const ultimo = _pasoRZ === pasos.length - 1;
+  try { botonIdiomaDisc($('rz-ayuda-box') && $('rz-ayuda-box').querySelector('.rz-ab-c'), es, () => pintarPasoRZ(), { alx: true }); } catch (_) {}
   c.innerHTML = `
     <div class="rz-ab-card">
-      <div class="rz-ab-n">${_pasoRZ + 1} <em>of ${PASOS_RZ.length}</em></div>
+      <div class="rz-ab-n">${_pasoRZ + 1} <em>${es ? 'de' : 'of'} ${pasos.length}</em></div>
       <div class="rz-ab-t">${p.t}</div>
       <div class="rz-ab-d">${p.d}</div>
       <div class="rz-ab-x2">${p.x}</div>
     </div>
-    <div class="rz-ab-dots">${PASOS_RZ.map((_, i) => `<i class="${i === _pasoRZ ? 'on' : ''}" data-paso="${i}"></i>`).join('')}</div>
+    <div class="rz-ab-dots">${pasos.map((_, i) => `<i class="${i === _pasoRZ ? 'on' : ''}" data-paso="${i}"></i>`).join('')}</div>
     <div class="rz-ab-acts">
-      ${_pasoRZ > 0 ? '<button class="rz-ab-back" id="rz-ab-back">Back</button>' : ''}
-      <button class="rz-ab-next" id="rz-ab-next">${ultimo ? 'Got it' : 'Learn more'}</button>
+      ${_pasoRZ > 0 ? `<button class="rz-ab-back" id="rz-ab-back">${es ? 'Atrás' : 'Back'}</button>` : ''}
+      <button class="rz-ab-next" id="rz-ab-next">${ultimo ? (es ? 'Entendido' : 'Got it') : (es ? 'Saber más' : 'Learn more')}</button>
     </div>`;
-  $('rz-ab-next').onclick = () => { if (_pasoRZ >= PASOS_RZ.length - 1) { $('rz-ayuda-box')?.remove(); return; } _pasoRZ++; pintarPasoRZ(); };
+  $('rz-ab-next').onclick = () => { if (_pasoRZ >= pasos.length - 1) { $('rz-ayuda-box')?.remove(); return; } _pasoRZ++; pintarPasoRZ(); };
   const at = $('rz-ab-back'); if (at) at.onclick = () => { _pasoRZ = Math.max(0, _pasoRZ - 1); pintarPasoRZ(); };
   c.querySelectorAll('[data-paso]').forEach((b) => b.onclick = () => { _pasoRZ = Number(b.dataset.paso); pintarPasoRZ(); });
 }

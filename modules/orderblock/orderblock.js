@@ -17,6 +17,7 @@ import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cru
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
 import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -1109,6 +1110,15 @@ const OB_PASOS=[
   { t:'Tick by tick order flow', d:'Live <b>taker pressure</b>, market breadth and the <b>real order book</b> from Binance spot, recomputed on every single print. Green is buying, red is selling.', x:'This is the raw tape that institutions pay fortunes to watch.' },
   { t:'Open any asset', d:'Click any card or <b>search any coin</b> to open its live chart with its <b>Order Block Liquidity</b> zones, volume profile and a full structure read, on the timeframe you pick.', x:'Advanced monitoring, not financial advice. Always manage your own risk.' }
 ];
+const OB_PASOS_ES=[
+  { t:'Conectado a todo el mercado', d:'Order Block Liquidity lee <b>todo el mercado cripto</b> en tiempo real como lo hace una <b>mesa institucional</b>: cada tick, cada orden de ballena, cada liquidación, fundidos en una sola imagen en vivo de hacia dónde se mueve de verdad el capital.', x:'Hecho para traders de alto nivel que siguen el flujo real en vez de indicadores con retraso.' },
+  { t:'Las zonas Order Block Liquidity', d:'El motor marca las zonas de precio donde el <b>capital institucional</b> ha entrado una y otra vez, las zonas <b>Order Block Liquidity</b>, puntuadas por cuántas veces reaccionó ahí el precio. Son los niveles donde el dinero real defiende sus posiciones.', x:'Cada zona muestra su precio exacto y su fuerza, actualizados en vivo.' },
+  { t:'La red de interconexión en vivo', d:'Gruesas <b>interconexiones</b> en vivo fluyen desde las fuentes globales de liquidez directo hacia cada zona Order Block Liquidity. Estás enchufado a la red del mercado, viendo el capital <b>entrar en las zonas</b> en el momento en que ocurre.', x:'Cuanto más flujo atrae una zona, más brilla.' },
+  { t:'Radar de ballenas y on chain', d:'Las grandes órdenes de mercado, las <b>liquidaciones forzadas</b> y las <b>transferencias on chain</b> de varios millones se captan en el instante en que saltan, con la wallet y un enlace al explorador a un toque.', x:'Ves el dinero grande en cuanto se mueve, no minutos después.' },
+  { t:'Flujo de órdenes tick a tick', d:'La <b>presión de los taker</b>, la amplitud del mercado y el <b>libro de órdenes real</b> de Binance spot, en vivo, recalculados en cada impresión. Verde es compra, rojo es venta.', x:'Esta es la cinta cruda que las instituciones pagan fortunas por ver.' },
+  { t:'Abre cualquier activo', d:'Haz clic en cualquier tarjeta o <b>busca cualquier moneda</b> para abrir su gráfica en vivo con sus zonas <b>Order Block Liquidity</b>, el perfil de volumen y una lectura completa de la estructura, en la temporalidad que elijas.', x:'Monitorización avanzada, no asesoría financiera. Gestiona siempre tu propio riesgo.' }
+];
+const obPasos=()=>discEs(false)?OB_PASOS_ES:OB_PASOS;
 let _obPaso=0;
 function abrirInfo(){ if(document.getElementById('ob-ayuda-box'))return; _obPaso=0;
   const d=document.createElement('div'); d.id='ob-ayuda-box';
@@ -1123,17 +1133,19 @@ function abrirInfo(){ if(document.getElementById('ob-ayuda-box'))return; _obPaso
   obPaso();
 }
 function obPaso(){ const c=document.getElementById('oba-cuerpo'); if(!c)return;
-  const p=OB_PASOS[_obPaso], ultimo=_obPaso===OB_PASOS.length-1;
+  const es=discEs(false), pasos=obPasos();
+  const p=pasos[_obPaso], ultimo=_obPaso===pasos.length-1;
+  try{ botonIdiomaDisc(document.getElementById('ob-ayuda-box') && document.getElementById('ob-ayuda-box').querySelector('.oba-c'), es, ()=>obPaso(), { alx:true }); }catch(_){}
   c.innerHTML=`<div class="oba-card">
-      <div class="oba-n">${_obPaso+1} <em>of ${OB_PASOS.length}</em></div>
+      <div class="oba-n">${_obPaso+1} <em>${es?'de':'of'} ${pasos.length}</em></div>
       <div class="oba-t">${p.t}</div>
       <div class="oba-d">${p.d}</div>
       <div class="oba-x2">${p.x}</div>
     </div>
-    <div class="oba-puntos">${OB_PASOS.map((_,i)=>`<i class="${i===_obPaso?'on':''}" data-opn="${i}"></i>`).join('')}</div>
+    <div class="oba-puntos">${pasos.map((_,i)=>`<i class="${i===_obPaso?'on':''}" data-opn="${i}"></i>`).join('')}</div>
     <div class="oba-acts">
-      ${_obPaso>0?'<button class="oba-atras" id="oba-atras">Back</button>':''}
-      <button class="oba-b" id="oba-sig">${ultimo?'Got it':'Learn more'}</button>
+      ${_obPaso>0?`<button class="oba-atras" id="oba-atras">${es?'Atrás':'Back'}</button>`:''}
+      <button class="oba-b" id="oba-sig">${ultimo?(es?'Entendido':'Got it'):(es?'Saber más':'Learn more')}</button>
     </div>`;
   document.getElementById('oba-sig').onclick=()=>{ if(ultimo){ document.getElementById('ob-ayuda-box')?.remove(); return; } _obPaso++; obPaso(); };
   const at=document.getElementById('oba-atras'); if(at)at.onclick=()=>{ _obPaso=Math.max(0,_obPaso-1); obPaso(); };

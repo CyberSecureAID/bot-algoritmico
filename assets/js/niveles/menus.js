@@ -8,6 +8,7 @@ import { T } from './i18n.js?v=1';
 import { esc, fmt } from './util.js?v=3';
 import { PARES, pintarIcono } from './config.js?v=2';
 import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './alertas.js?v=4';
+import { discEs, botonIdiomaDisc } from '../disc-idioma.js?v=3';   // botón ES / EN (misma preferencia global que los avisos)
 
 const $ = (id) => document.getElementById(id);
 
@@ -247,43 +248,53 @@ export async function ponerLogos() {
 
 const PASOS_NV = [
   {
-    t: 'A full desk, not just charts',
-    d: 'Smart Pools is an <b>analysis, drawing and trading</b> environment in one place: study the market in real time, draw, measure and <b>trade straight from the chart</b>.',
-    x: 'All on real market candles. Green is buy, red is sell.'
+    t: { en: 'A full desk, not just charts', es: 'Una mesa completa, no solo gráficas' },
+    d: { en: 'Smart Pools is an <b>analysis, drawing and trading</b> environment in one place: study the market in real time, draw, measure and <b>trade straight from the chart</b>.',
+         es: 'Smart Pools es un entorno de <b>análisis, dibujo y trading</b> en un mismo sitio: estudia el mercado en tiempo real, dibuja, mide y <b>opera directo desde la gráfica</b>.' },
+    x: { en: 'All on real market candles. Green is buy, red is sell.', es: 'Todo sobre velas reales del mercado. Verde es compra, rojo es venta.' }
   },
   {
-    t: 'Buy and sell from the chart',
-    d: '<b>Right click</b> (or long press on mobile) on the price and choose <b>Buy here</b> or <b>Sell here</b> at the zone you want. You see the profit % and the risk % before confirming.',
-    x: 'Non custodial: you trade from your own wallet, no account, no middlemen.'
+    t: { en: 'Buy and sell from the chart', es: 'Compra y vende desde la gráfica' },
+    d: { en: '<b>Right click</b> (or long press on mobile) on the price and choose <b>Buy here</b> or <b>Sell here</b> at the zone you want. You see the profit % and the risk % before confirming.',
+         es: '<b>Clic derecho</b> (o mantener pulsado en el móvil) sobre el precio y elige <b>Comprar aquí</b> o <b>Vender aquí</b> en la zona que quieras. Ves el % de ganancia y el % de riesgo antes de confirmar.' },
+    x: { en: 'Non custodial: you trade from your own wallet, no account, no middlemen.', es: 'No custodial: operas desde tu propia wallet, sin cuenta ni intermediarios.' }
   },
   {
-    t: 'Price alerts',
-    d: 'Drop <b>alerts</b> on the levels that matter and get a sound notification when price reaches them, without watching the screen.',
-    x: 'Pair them with the levels so you never miss an entry.'
+    t: { en: 'Price alerts', es: 'Alertas de precio' },
+    d: { en: 'Drop <b>alerts</b> on the levels that matter and get a sound notification when price reaches them, without watching the screen.',
+         es: 'Pon <b>alertas</b> en los niveles que importan y recibe un aviso con sonido cuando el precio los toca, sin mirar la pantalla.' },
+    x: { en: 'Pair them with the levels so you never miss an entry.', es: 'Combínalas con los niveles para no perder ninguna entrada.' }
   },
   {
-    t: 'Live positions',
-    d: 'With the <b>long and short position</b> tools you draw your entry, target and stop, and watch the <b>profit, risk and R:R</b> update live as price moves.',
-    x: 'Adjust by dragging: raise the target, lower the stop, widen the sides.'
+    t: { en: 'Live positions', es: 'Posiciones en vivo' },
+    d: { en: 'With the <b>long and short position</b> tools you draw your entry, target and stop, and watch the <b>profit, risk and R:R</b> update live as price moves.',
+         es: 'Con las herramientas de <b>posición larga y corta</b> dibujas tu entrada, objetivo y stop, y ves la <b>ganancia, el riesgo y el R:R</b> actualizarse en vivo mientras se mueve el precio.' },
+    x: { en: 'Adjust by dragging: raise the target, lower the stop, widen the sides.', es: 'Ajusta arrastrando: sube el objetivo, baja el stop, ensancha los lados.' }
   },
   {
-    t: 'The Faro indicator',
-    d: 'Smart Pools reads the market with <b>Faro</b>, our own indicator, on by default: it marks the <b>range top and floor</b>, the key <b>buy and sell</b> levels, and, when it has a clear read, the current <b>trend</b>.',
-    x: 'Everything on the chart comes from live price action, not guesses.'
+    t: { en: 'The Faro indicator', es: 'El indicador Faro' },
+    d: { en: 'Smart Pools reads the market with <b>Faro</b>, our own indicator, on by default: it marks the <b>range top and floor</b>, the key <b>buy and sell</b> levels, and, when it has a clear read, the current <b>trend</b>.',
+         es: 'Smart Pools lee el mercado con <b>Faro</b>, nuestro propio indicador, activo por defecto: marca el <b>techo y el suelo del rango</b>, los niveles clave de <b>compra y venta</b> y, cuando tiene una lectura clara, la <b>tendencia</b> actual.' },
+    x: { en: 'Everything on the chart comes from live price action, not guesses.', es: 'Todo lo que ves en la gráfica sale del precio real, no de suposiciones.' }
   },
   {
-    t: 'Modern drawing tools',
-    d: 'Lines, Fibonacci, ruler, text, markers, rectangles… with a fast, clean flow that in several ways <b>beats platforms like TradingView</b>. Draw, edit and move it all with the cursor.',
-    x: 'The toolbar hides itself; bring the cursor to the left edge to open it.'
+    t: { en: 'Modern drawing tools', es: 'Herramientas de dibujo modernas' },
+    d: { en: 'Lines, Fibonacci, ruler, text, markers, rectangles… with a fast, clean flow that in several ways <b>beats platforms like TradingView</b>. Draw, edit and move it all with the cursor.',
+         es: 'Líneas, Fibonacci, regla, texto, marcadores, rectángulos… con un flujo rápido y limpio que en varios aspectos <b>supera a plataformas como TradingView</b>. Dibuja, edita y mueve todo con el cursor.' },
+    x: { en: 'The toolbar hides itself; bring the cursor to the left edge to open it.', es: 'La barra se oculta sola; lleva el cursor al borde izquierdo para abrirla.' }
   },
   {
-    t: 'Switch coin and timeframe',
-    d: 'Top left you switch <b>coin</b> and pick the <b>timeframe</b>. Drag to move through time and scroll to zoom in.',
-    x: 'This is analysis, not a promise. Always use a stop and never risk more than you can lose.'
+    t: { en: 'Switch coin and timeframe', es: 'Cambia de moneda y temporalidad' },
+    d: { en: 'Top left you switch <b>coin</b> and pick the <b>timeframe</b>. Drag to move through time and scroll to zoom in.',
+         es: 'Arriba a la izquierda cambias de <b>moneda</b> y eliges la <b>temporalidad</b>. Arrastra para moverte en el tiempo y usa la rueda para acercar.' },
+    x: { en: 'This is analysis, not a promise. Always use a stop and never risk more than you can lose.', es: 'Esto es análisis, no una promesa. Usa siempre un stop y nunca arriesgues más de lo que puedas perder.' }
   }
 ];
 
 let _pasoNv = 0;
+/* Idioma de la ventana: manda la preferencia global (df-disc-lang); si no hay, inglés por defecto. */
+const nvEs = () => discEs(false);
+const LV = (o) => (o && typeof o === 'object') ? (nvEs() ? o.es : o.en) : o;
 
 export function ayuda() {
   _pasoNv = 0;
@@ -304,21 +315,23 @@ export function ayuda() {
 
 function pasoNv() {
   const c = $('nva-cuerpo'); if (!c) return;
+  const es = nvEs();
   const p = PASOS_NV[_pasoNv];
   const ultimo = _pasoNv === PASOS_NV.length - 1;
+  try { botonIdiomaDisc($('nv-ayuda-box') && $('nv-ayuda-box').querySelector('.nva-c'), es, () => pasoNv(), { alx: true }); } catch (_) {}
   c.innerHTML = `
     <div class="nva-card">
-      <div class="nva-n">${_pasoNv + 1} <em>of ${PASOS_NV.length}</em></div>
-      <div class="nva-t">${p.t}</div>
-      <div class="nva-d">${p.d}</div>
-      <div class="nva-x2">${p.x}</div>
+      <div class="nva-n">${_pasoNv + 1} <em>${es ? 'de' : 'of'} ${PASOS_NV.length}</em></div>
+      <div class="nva-t">${LV(p.t)}</div>
+      <div class="nva-d">${LV(p.d)}</div>
+      <div class="nva-x2">${LV(p.x)}</div>
     </div>
     <div class="nva-puntos">
       ${PASOS_NV.map((_, i) => `<i class="${i === _pasoNv ? 'on' : ''}" data-pnv="${i}"></i>`).join('')}
     </div>
     <div class="nva-acts">
-      ${_pasoNv > 0 ? '<button class="nva-atras" id="nva-atras">Back</button>' : ''}
-      <button class="nva-b" id="nva-sig">${ultimo ? 'Got it' : 'Learn more'}</button>
+      ${_pasoNv > 0 ? `<button class="nva-atras" id="nva-atras">${es ? 'Atrás' : 'Back'}</button>` : ''}
+      <button class="nva-b" id="nva-sig">${ultimo ? (es ? 'Entendido' : 'Got it') : (es ? 'Saber más' : 'Learn more')}</button>
     </div>`;
   $('nva-sig').onclick = () => {
     if (ultimo) { document.getElementById('nv-ayuda-box')?.remove(); return; }
