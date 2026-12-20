@@ -27,6 +27,7 @@ import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=6';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=12';
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Confluence · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 
 /* La MISMA barra de dibujo de las otras secciones (Smart/Heat/Liquidity Pools):
@@ -57,27 +58,12 @@ const OCULTOS_DEF = { 'it-p-quote': true, 'it-p-watch': true };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function fmtP(p) {
-  if (!(p > 0)) return '—';
-  if (p >= 10000) return p.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  if (p >= 100) return p.toFixed(2);
-  if (p >= 10) return p.toFixed(3);
-  if (p >= 1) return p.toFixed(4);   // EUR y cripto 1-10: no colapsa a 2 decimales
-  if (p >= 0.01) return p.toFixed(5);
-  return p.toFixed(8);
-}
+const fmtP = fmtPrecioU;   // regla única de decimales (assets/js/precio.js)
 /* Formato de precio para el EJE del chart (lightweight-charts): precision y minMove
    segun la magnitud del activo. Sin esto la serie usa el default (2 decimales,
    minMove 0.01), y una moneda pequena como DOGE (~0.057) se redondea a 0.06 y el
    eje de precios se colapsa (todas las etiquetas dicen 0.06). Mismos cortes que fmtP. */
-function precioFmt(p) {
-  p = +p || 0;
-  if (p >= 100) return { type: 'price', precision: 2, minMove: 0.01 };
-  if (p >= 10) return { type: 'price', precision: 3, minMove: 0.001 };
-  if (p >= 1) return { type: 'price', precision: 4, minMove: 0.0001 };   // EUR (~1.08) y cripto 1-10: muestra el pip, el eje no colapsa en "1.08"
-  if (p >= 0.01) return { type: 'price', precision: 5, minMove: 0.00001 };
-  return { type: 'price', precision: 8, minMove: 0.00000001 };
-}
+function precioFmt(p) { return formatoLC(p); }   // eje: regla única (assets/js/precio.js)
 function fmtPct(v) { return (v > 0 ? '+' : '') + (v == null ? '—' : v.toFixed(2)) + '%'; }
 function fmtBig(v) {
   if (v == null) return '—';
@@ -557,7 +543,7 @@ function pintarChart() {
     timeScale: { borderColor: '#232b35', timeVisible: true, secondsVisible: false, barSpacing: 9, rightOffset: 6, minBarSpacing: 1 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
-  S.chart = chart; const V = S.velas;
+  S.chart = chart; aplicarEjeLC(chart); const V = S.velas;
   // Cruceta uniforme: un solo cableado para toda la vida del modulo (el chart se
   // reconstruye, pero #it-cv persiste).
   if (!S._cruzWired) {

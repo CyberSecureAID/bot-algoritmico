@@ -4,7 +4,7 @@
    marcadores, regla…). Extraído de niveles.js sin cambiar la lógica. */
 
 import { N } from './estado.js?v=1';
-import { fmt, redondeado, _hex2rgb } from './util.js?v=1';
+import { fmt, redondeado, _hex2rgb } from './util.js?v=2';
 import { calcularATR } from './motor.js?v=2';
 
 export const DIB_FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];

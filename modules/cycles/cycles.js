@@ -15,6 +15,7 @@ import { PARES, TFS, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -310,14 +311,14 @@ function cerrar() {
 function montarChart() {
   const mount = $('cy-mount'); if (!mount) return;
   const chart = LC.createChart(mount, {
-    autoSize: true, localization: { locale: _lang === 'es' ? 'es' : 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; const a = Math.abs(v); return v.toFixed(a >= 10 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7); } },   // precio sin punto de miles, igual en es/en
+    autoSize: true, localization: { locale: _lang === 'es' ? 'es' : 'en', priceFormatter: (p) => { const v = +p; if (!isFinite(v)) return ''; return v.toFixed(decPrecio(v)); } },   // precio sin punto de miles, igual en es/en
     layout: { background: { type: 'solid', color: 'rgba(0,0,0,0)' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, attributionLogo: false },
     grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } },
     rightPriceScale: { borderColor: '#222b35', mode: (LC.PriceScaleMode ? LC.PriceScaleMode.Logarithmic : 1), scaleMargins: { top: 0.06, bottom: 0.06 }, entireTextOnly: true },
     timeScale: { borderColor: '#222b35', timeVisible: false, secondsVisible: false, rightOffset: 6, barSpacing: 7, minBarSpacing: 0.04 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }   // cruceta nativa apagada: se dibuja la UNIFORME encima
   });
-  C.chart = chart;
+  C.chart = chart; aplicarEjeLC(chart);
   // El andamio transparente solo FIJA la escala de precio al rainbow completo cuando
   // se ve el Rainbow o el Roadmap. En Cycles/Dominance la escala se ajusta a las velas
   // reales (si no, la proyeccion macro del rainbow estira el eje y aplasta las velas).

@@ -1,3 +1,4 @@
+import { fmtPrecio as fmtPrecioU } from '../precio.js?v=1';
 /* niveles/util.js — Utilidades puras compartidas de Smart Levels.
    Sin estado ni DOM (salvo helpers de canvas que reciben el contexto).
    Extraído de niveles.js sin cambiar la lógica. */
@@ -35,15 +36,7 @@ export function hashCadena(s) {
   return h >>> 0;
 }
 
-export const fmt = (p) => {
-  if (!(p > 0)) return '—';
-  if (p >= 10000) return p.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  if (p >= 100) return p.toFixed(1);
-  if (p >= 5) return p.toFixed(3);
-  if (p >= 1) return p.toFixed(4);   // divisas (EUR/GBP ~1.18): muestra el pip
-  if (p >= 0.01) return p.toFixed(5);
-  return p.toFixed(8);
-};
+export const fmt = (p) => (p > 0 ? fmtPrecioU(p) : '—');   // regla única de decimales de la plataforma (assets/js/precio.js)
 
 /** Volumen en formato corto: 1.2M, 340K… */
 export const miles = (v) => {

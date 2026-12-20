@@ -11,13 +11,14 @@
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
 import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=3';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -564,7 +565,7 @@ function pintarChart() {
     handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
     handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true }
   });
-  S.chart = chart;
+  S.chart = chart; aplicarEjeLC(chart);
   const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e' });
   vela.setData(datosVela()); S.serie = vela;
   aplicarPrecision(S.velas);
@@ -581,7 +582,7 @@ function pintarChart() {
   conectarOrdenes();
   if (!S._raf) rafLoop();
 }
-function precisionDe(px) { const a = Math.abs(+px || 0); if (a >= 1000) return 0; if (a >= 100) return 2; if (a >= 1) return 4; if (a >= 0.1) return 5; if (a >= 0.01) return 6; return 8; }
+const precisionDe = decPrecio;   // regla única (assets/js/precio.js)
 function fmtPrecio(p) { if (!isFinite(p)) return ''; const d = precisionDe(p); return (+p).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d, minMove: Math.pow(10, -d) } }); } catch (_) {} }
 

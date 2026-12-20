@@ -14,7 +14,8 @@
    Tres vistas de celda: 'bidask', 'delta', 'profile'. Zoom rueda, pan arrastre,
    tooltip por celda, ajuste automático de precio. Sin librerías. */
 
-import { colVela } from '../../assets/js/ajustes-grafica.js?v=3';   // la vela superpuesta usa los colores compartidos (iguales a Confluence)
+import { colVela } from '../../assets/js/ajustes-grafica.js?v=3';
+import { ticks as ticksPrecio, EJE } from '../../assets/js/precio.js?v=1';   // eje de precios UNIFORME (marcas y tipografía)   // la vela superpuesta usa los colores compartidos (iguales a Confluence)
 
 const C = {
   bg: '#0a0e14', grid: 'rgba(255,255,255,.045)', eje: '#6b7681',
@@ -189,8 +190,9 @@ export function crearRender(host, opts = {}) {
   function ejeP(L) {
     ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(L.main.w + .5, 0); ctx.lineTo(L.main.w + .5, L.cvd.y + L.cvd.h); ctx.stroke();
-    ctx.fillStyle = C.eje; ctx.font = '10px ui-monospace,monospace'; ctx.textAlign = 'left';
-    for (let i = 0; i <= 8; i++) { const p = st.pMin + (st.pMax - st.pMin) * (i / 8), y = yP(p, L.main); if (y < 2 || y > L.main.y + L.main.h) continue; ctx.fillText(fp(p), L.main.w + 6, y + 3); }
+    ctx.fillStyle = EJE.texto; ctx.font = `${EJE.tam}px ${EJE.fuente}`; ctx.textAlign = 'left';   // misma tipografía y marcas redondas que el eje del resto de secciones
+    const yLast = (st.meta && st.meta.last > 0) ? yP(st.meta.last, L.main) : -99;
+    ticksPrecio(st.pMin, st.pMax, Math.max(4, Math.round(L.main.h / 56))).forEach((p) => { const y = yP(p, L.main); if (y < 8 || y > L.main.y + L.main.h - 4 || Math.abs(y - yLast) < 12) return; ctx.fillText(fp(p), L.main.w + 6, y + 3.5); });
     if (st.meta && st.meta.last > 0) { const y = yP(st.meta.last, L.main); if (y > 0 && y < L.main.h) { ctx.strokeStyle = C.poc; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(L.main.w, y + .5); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = C.poc; ctx.fillRect(L.main.w, y - 7, GUT, 14); ctx.fillStyle = '#20160a'; ctx.font = '700 10px ui-monospace,monospace'; ctx.fillText(fp(st.meta.last), L.main.w + 5, y + 3); } }
   }
 

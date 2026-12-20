@@ -13,12 +13,13 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
 import { montarAjustes, colGrid } from '../../assets/js/ajustes-grafica.js?v=3';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
 
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
 const $ = (id) => document.getElementById(id);
@@ -121,6 +122,11 @@ function estilos() {
   .ch-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
   .ch-ico:hover{color:#fff;border-color:#C9A84B}
   .ch-ico.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
+  .ch-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#0d1117;flex:0 0 auto}
+  .ch-cd b{font:800 13px 'IBM Plex Mono',monospace;color:#e8eef5;letter-spacing:.02em;min-width:46px;text-align:right}
+  .ch-cd i{width:16px;height:16px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn),#2b3139 0);position:relative;flex:0 0 auto}
+  .ch-cd i::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#0d1117}
+  .ch-cd.soon{border-color:rgba(232,184,75,.55)}.ch-cd.soon b{color:#E8B84B}
   .ch-ico.txt{width:auto;padding:0 11px;gap:6px;display:inline-flex;align-items:center;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif}
   .ch-stage{flex:1 1 auto;display:flex;min-height:0;position:relative}
   .ch-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0}
@@ -265,6 +271,7 @@ export async function abrirChart() {
       <button class="ch-ico txt" id="ch-replay" title="Bar replay">${IC.replay}<span>Replay</span></button>
       <button class="ch-ico" id="ch-alert" title="Price alert (then click a price on the chart)">${IC.bell}</button>
       <div class="ch-spacer"></div>
+      <div class="ch-cd" id="ch-cd" title="Time left for the current candle"><i id="ch-cd-ring"></i><b id="ch-cd-v">--:--</b></div>
       <button class="ch-ico" id="ch-shot" title="Take a snapshot">${IC.cam}</button>
       <button class="ch-ico" id="ch-gear" title="Chart settings">${IC.gear}</button>
       <button class="ch-ico${S.sideOn ? ' on' : ''}" id="ch-sidebtn" title="Watchlist">${IC.list}</button>
@@ -344,7 +351,7 @@ async function montarChart() {
     timeScale: { borderColor: '#222b35', timeVisible: true, secondsVisible: false, rightOffset: 6, barSpacing: 7, minBarSpacing: 0.3 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
-  S.chart = chart;
+  S.chart = chart; aplicarEjeLC(chart);
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   aplicarTz();
   try { S._aj = montarAjustes({ host: $('ch-cv'), getChart: () => S.chart, getSeries: () => (['velas', 'ha', 'renko', 'barras'].includes(S.tipo) ? [S.serie] : []), caps: { cursor: false, grid: false }, onCambio: aplicarGrid }); } catch (_) {}
@@ -401,9 +408,8 @@ function dibujarCruz() {
     fmtFecha: (t) => SEG_TF[S.tf] >= 86400 ? fmtTz(t, { day: '2-digit', month: 'short', year: '2-digit' }) : fmtTz(t, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: AGG[S.tf] ? '2-digit' : undefined })
   }, S._cursor);
 }
-function precisionDe(p) { const a = Math.abs(p); if (a >= 100) return 2; if (a >= 10) return 3; if (a >= 1) return 4; if (a >= 0.1) return 5; if (a >= 0.01) return 6; return 8; }
-function fmtPrecio(p) { if (!(p > 0)) return '—'; const d = precisionDe(p); return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d, minMove: Math.pow(10, -d) } }); } catch (_) {} }
+const precisionDe = decPrecio, fmtPrecio = fmtPrecioU;   // regla única de decimales (assets/js/precio.js)
+function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; try { S.serie.applyOptions({ priceFormat: formatoLC(v[v.length - 1].close) }); } catch (_) {} }
 
 /* Geometría para la barra de dibujo compartida (misma receta que Sweep/Catalyst). */
 function geoBar() {
@@ -542,7 +548,16 @@ function pintarPrecio() {
   const d = (ref && ref.open) ? (last.close / ref.open - 1) * 100 : 0;
   if (chg) { chg.textContent = (d >= 0 ? '+' : '') + d.toFixed(2) + '%'; chg.style.color = d >= 0 ? '#2ee86a' : '#ff5b6e'; }
 }
-function reloj() { const el = $('ch-clock'); if (!el) return; const d = new Date(); try { el.textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: S.tz }) + ' ' + etqTz(S.tz, d); } catch (_) { el.textContent = d.toLocaleTimeString('en-GB'); } }
+function cuentaVela() {   // tiempo que falta para que cierre la vela actual en la temporalidad en pantalla (como en Sweep)
+  const el = $('ch-cd-v'), ring = $('ch-cd-ring'), box = $('ch-cd'); if (!el) return;
+  const seg = SEG_TF[S.tf] || 3600, now = Date.now() / 1000;
+  let rest; if (S.tf === '1M') { const d = new Date(); const fin = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000; rest = fin - now; } else if (S.tf === '1w') { const d = new Date(); const dow = (d.getUTCDay() + 6) % 7; const fin = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow + 7) / 1000; rest = fin - now; } else rest = seg - (now % seg);
+  const r = Math.max(0, Math.floor(rest));
+  el.textContent = r >= 86400 ? Math.floor(r / 86400) + 'd ' + String(Math.floor(r % 86400 / 3600)).padStart(2, '0') + 'h' : r >= 3600 ? Math.floor(r / 3600) + ':' + String(Math.floor(r % 3600 / 60)).padStart(2, '0') + ':' + String(r % 60).padStart(2, '0') : String(Math.floor(r / 60)).padStart(2, '0') + ':' + String(r % 60).padStart(2, '0');
+  const total = S.tf === '1M' ? 30 * 86400 : seg; if (ring) ring.style.setProperty('--p', Math.max(0, Math.min(1, 1 - rest / total)).toFixed(3));
+  if (box) box.classList.toggle('soon', rest <= Math.min(10, seg * 0.1));
+}
+function reloj() { cuentaVela(); const el = $('ch-clock'); if (!el) return; const d = new Date(); try { el.textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: S.tz }) + ' ' + etqTz(S.tz, d); } catch (_) { el.textContent = d.toLocaleTimeString('en-GB'); } }
 /* Etiqueta "UTC-6" de una zona en una fecha (respeta el horario de verano). */
 function etqTz(tz, d) { try { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(d || new Date()).find((x) => x.type === 'timeZoneName'); let v = (p && p.value) || 'GMT'; v = v.replace('GMT', 'UTC'); if (v === 'UTC') return 'UTC+0'; return v.replace(/:00$/, '').replace(/([+-])0/, '$1'); } catch (_) { return tz; } }
 function fmtTz(ts, opts) { try { return new Intl.DateTimeFormat('en-GB', { timeZone: S.tz, ...opts }).format(new Date(ts * 1000)); } catch (_) { return new Date(ts * 1000).toLocaleString('en-GB', opts); } }
@@ -720,7 +735,7 @@ function renderSide() {
   el.querySelectorAll('[data-rm]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.wl = S.wl.filter((x) => x !== b.dataset.rm); guardarWL(); renderSide(); });
   const add = $('ch-wladd'); if (add) add.onclick = (e) => { e.stopPropagation(); modalMercado({ modoAdd: true }); };
 }
-function fmtCorto(p) { if (p >= 1000) return p.toLocaleString('en-US', { maximumFractionDigits: 1 }); if (p >= 1) return p.toFixed(2); return fmtPrecio(p); }
+const fmtCorto = (p) => fmtPrecio(p);   // misma regla de decimales que el eje y la cabecera
 async function refrescarWL() {
   const syms = S.wl.map((id) => parDe(id)).filter(Boolean).map((p) => p.s); if (!syms.length) return;
   try {
@@ -775,7 +790,7 @@ async function captura() {
 
 /* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
 let _hub = null;
-async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=473', import.meta.url).href); return _hub; }
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=474', import.meta.url).href); return _hub; }
 function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
 function renderPremium() {
   const lista = premiumLista();
@@ -911,7 +926,7 @@ function datosTipo(v) {
   switch (S.tipo) {
     case 'ha': return heikin(v);
     case 'renko': return renko(v);
-    case 'huecas': return v.map((c, i) => { const prev = i > 0 ? v[i - 1].close : c.open; const col = c.close >= prev ? UP : DN; const hueca = c.close >= c.open; return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, color: hueca ? 'rgba(0,0,0,0)' : col, borderColor: col, wickColor: col }; });
+    case 'huecas': return v.map((c) => { const col = c.close >= c.open ? UP : DN; return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, color: 'rgba(0,0,0,0)', borderColor: col, wickColor: col }; });   // TODAS huecas (verdes y rojas), solo borde y mecha
     case 'linea': case 'marcadores': case 'escalon': case 'area': case 'base': return v.map((c) => ({ time: c.time, value: c.close }));
     case 'columnas': return v.map((c) => ({ time: c.time, value: c.close, color: c.close >= c.open ? UP : DN }));
     default: return v;
@@ -947,7 +962,7 @@ function pintarVivo(c) {
   if (!S.serie) return;
   try {
     if (S.tipo === 'ha' || S.tipo === 'renko') { pintarSerie(); return; }
-    if (S.tipo === 'huecas') { const v = velasVisibles(); const i = v.length - 1; const prev = i > 0 ? v[i - 1].close : c.open; const col = c.close >= prev ? UP : DN; S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, color: c.close >= c.open ? 'rgba(0,0,0,0)' : col, borderColor: col, wickColor: col }); return; }
+    if (S.tipo === 'huecas') { const col = c.close >= c.open ? UP : DN; S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, color: 'rgba(0,0,0,0)', borderColor: col, wickColor: col }); return; }
     if (S.tipo === 'hlc' && S._extra.length === 2) { S._extra[0].update({ time: c.time, value: c.high }); S._extra[1].update({ time: c.time, value: c.low }); }
     const d = datosTipo([c])[0]; S.serie.update(d);
   } catch (_) {}

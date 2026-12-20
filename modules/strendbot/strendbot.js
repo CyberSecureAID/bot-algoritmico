@@ -13,14 +13,15 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=16';
+import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=17';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
 import * as EST from './estrategia.js?v=22';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -362,7 +363,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=16', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=17', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
@@ -399,7 +400,7 @@ async function montarChart() {
     timeScale: { borderColor: '#222b35', timeVisible: true, secondsVisible: false, rightOffset: 4, barSpacing: 7, minBarSpacing: 0.5 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
-  S.chart = chart;
+  S.chart = chart; aplicarEjeLC(chart);
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   try { S._aj = montarAjustes({ host: $('stb-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   // Umbral de la tendencia como DOS series nativas (alcista / bajista), igual que los dos plot del Pine: participan
@@ -746,8 +747,8 @@ function dibujarCruz() {
     timeAt: (cx) => { try { const lg = ts.coordinateToLogical(cx); if (lg == null) return null; const v = S.velas || []; const i = Math.max(0, Math.min(v.length - 1, Math.round(lg))); return v[i] ? v[i].time : null; } catch (_) { return null; } },
     fmt: fmtPrecio, fmtFecha: (t) => { const dd = new Date(t * 1000); return dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); } }, S._cursor);
 }
-function precisionDe(p) { const a = Math.abs(p); if (a >= 1000) return { p: 2, m: 0.01 }; if (a >= 100) return { p: 2, m: 0.01 }; if (a >= 10) return { p: 3, m: 0.001 }; if (a >= 1) return { p: 5, m: 0.00001 }; if (a >= 0.1) return { p: 5, m: 0.00001 }; if (a >= 0.01) return { p: 6, m: 0.000001 }; return { p: 8, m: 0.00000001 }; }
-function fmtPrecio(p) { const d = precisionDe(p).p; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+const precisionDe = (p) => { const d = decPrecio(p); return { p: d, m: d === 0 ? 1 : Math.pow(10, -d) }; };   // regla única (assets/js/precio.js)
+const fmtPrecio = fmtPrecioU;
 function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); S._tick = d.m; const pr = S.bot.st && S.bot.st.prec; if (pr) { d.p = pr; d.m = Math.pow(10, -pr); } try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d.p, minMove: d.m } }); } catch (_) {} }
 
 /* ═══════════════ Spot desde la gráfica (orden.js, el MISMO menú de clic derecho de Confluence / Pools / Reaction) ═══════════════ */

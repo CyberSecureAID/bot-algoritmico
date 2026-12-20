@@ -33,10 +33,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': 
 import * as D from './datos.js?v=20';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // kline WebSocket de Binance (el shim lo enruta al espejo): VELA EN STREAM para cripto, como en Sweep/Multichart
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;   // watermark DecFreedom (como Multichart)
@@ -282,7 +283,7 @@ async function montarChart() {
     timeScale: { borderColor: '#222b35', timeVisible: S.tf !== '1D' && S.tf !== '1W' && S.tf !== '48h', secondsVisible: false, rightOffset: 4, barSpacing: 7, minBarSpacing: 0.5 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }   // cruceta nativa apagada: se dibuja la UNIFORME (niveles/cruceta.js) encima
   });
-  S.chart = chart;
+  S.chart = chart; aplicarEjeLC(chart);
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   try { S._aj = montarAjustes({ host: $('cat-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   const linea = (color, w) => chart.addSeries(LC.LineSeries, { color, lineWidth: w, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
@@ -767,7 +768,7 @@ function precisionDe(px) {
   const a = Math.abs(+px || 0);
   // Acciones y cripto grande (>=10) en 2 decimales; EUR (~1.08) y cripto 1-10 en 4,
   // para que el eje no colapse en "1.08".
-  return a >= 10 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : a >= 0.0001 ? 6 : 8;
+  return decPrecio(a);   // regla única de la plataforma (assets/js/precio.js)
 }
 function ajustarPrecision(velas) {
   const last = velas && velas.length ? velas[velas.length - 1].close : 0;

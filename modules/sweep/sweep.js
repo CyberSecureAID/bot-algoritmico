@@ -13,12 +13,13 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
 import { montarCapaInd } from '../indicadores/capa.js?v=14';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
-import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=16';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
+import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=17';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
 
 /* Logos de divisa que faltaban en el catálogo (¥ JPY, A$ AUD): se añaden al MISMO objeto ICONOS que lee el
@@ -421,7 +422,7 @@ async function montarChart() {
     timeScale: { borderColor: '#222b35', timeVisible: true, secondsVisible: false, rightOffset: 4, barSpacing: 7, minBarSpacing: 0.5 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
-  S.chart = chart;
+  S.chart = chart; aplicarEjeLC(chart);
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   try { S._aj = montarAjustes({ host: $('sw-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   const wrap = $('sw-cvwrap'), cvEl = $('sw-cv');
@@ -712,9 +713,9 @@ function dibujarCruz() {
   }, S._cursor);
 }
 
-function precisionDe(p) { const a = Math.abs(p); if (a >= 1000) return { p: 2, m: 0.01 }; if (a >= 100) return { p: 2, m: 0.01 }; if (a >= 10) return { p: 3, m: 0.001 }; if (a >= 1) return { p: 5, m: 0.00001 }; if (a >= 0.1) return { p: 5, m: 0.00001 }; if (a >= 0.01) return { p: 6, m: 0.000001 }; return { p: 8, m: 0.00000001 }; }
-function fmtPrecio(p) { const d = precisionDe(p).p; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; const d = precisionDe(v[v.length - 1].close); try { S.serie.applyOptions({ priceFormat: { type: 'price', precision: d.p, minMove: d.m } }); } catch (_) {} }
+const precisionDe = (p) => { const d = decPrecio(p); return { p: d, m: d === 0 ? 1 : Math.pow(10, -d) }; };   // regla única (assets/js/precio.js)
+const fmtPrecio = fmtPrecioU;
+function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; try { S.serie.applyOptions({ priceFormat: formatoLC(v[v.length - 1].close) }); } catch (_) {} }
 
 /* hook de estrategia */
 let _dibEstrategia = null;

@@ -89,9 +89,9 @@ async function abrir(clave, arg) {
       case 'perfil':    { const m = await import('../perfil.js?v=133'); m.abrirPerfil && m.abrirPerfil(); if (_movil()) uidEnPerfil(); break; }
       case 'tools':     { inyectarFixTools(); const m = await import('../tools.js?v=128'); m.abrirTools && m.abrirTools(); break; }
       case 'academy':   { location.href = '/modules/academy/academy'; break; }   // modulo nuevo con pagina propia
-      case 'niveles':   { inyectarFixGrafica(); const m = await import('../niveles.js?v=168'); m.abrirNiveles && m.abrirNiveles(); break; }
-      case 'muros':     { inyectarFixGrafica(); const m = await import('../muros.js?v=187'); m.abrirMuros && m.abrirMuros(); break; }
-      case 'liquidity': { inyectarFixGrafica(); const m = await import('../liquidity.js?v=202'); m.abrirLiquidity && m.abrirLiquidity(); break; }
+      case 'niveles':   { inyectarFixGrafica(); const m = await import('../niveles.js?v=169'); m.abrirNiveles && m.abrirNiveles(); break; }
+      case 'muros':     { inyectarFixGrafica(); const m = await import('../muros.js?v=188'); m.abrirMuros && m.abrirMuros(); break; }
+      case 'liquidity': { inyectarFixGrafica(); const m = await import('../liquidity.js?v=203'); m.abrirLiquidity && m.abrirLiquidity(); break; }
       case 'shield':    { location.href = '/modules/shield/shield'; break; }   // modulo sellado con pagina propia
       case 'spot':      { location.href = '/modules/spot/spot'; break; }   // Spot: pagina propia, responsive (antes no estaba en movil)
       case 'launchpad': { location.href = '/modules/launchpad/launchpad'; break; }   // modulo sellado con pagina propia   // modulo sellado con pagina propia (vista movil incluida)
@@ -113,9 +113,9 @@ async function abrirGrafica(g, par) {
   inyectarFixGrafica();
   try {
     if (g === 'grafica') { const m = await import('../tools.js?v=128'); m.abrirGraficaLimpia && m.abrirGraficaLimpia(id); inyectarFixTools(); }
-    else if (g === 'niveles') { const m = await import('../niveles.js?v=168'); m.abrirNiveles && m.abrirNiveles(id); montarTfMovil(); }
-    else if (g === 'muros') { const m = await import('../muros.js?v=187'); m.abrirMuros && m.abrirMuros(id); }
-    else if (g === 'liquidity') { const m = await import('../liquidity.js?v=202'); m.abrirLiquidity && m.abrirLiquidity(id); }
+    else if (g === 'niveles') { const m = await import('../niveles.js?v=169'); m.abrirNiveles && m.abrirNiveles(id); montarTfMovil(); }
+    else if (g === 'muros') { const m = await import('../muros.js?v=188'); m.abrirMuros && m.abrirMuros(id); }
+    else if (g === 'liquidity') { const m = await import('../liquidity.js?v=203'); m.abrirLiquidity && m.abrirLiquidity(id); }
     else { await abrir(g); }
   } catch (_) { await abrir(g === 'niveles' ? 'niveles' : g); }
 }

@@ -6,14 +6,15 @@
 
 import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=1';
-import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=1';
-import { panelMarea } from './panel.js?v=1';
-import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=16';
-import { gestos } from './interaccion.js?v=27';
-import { burbujas } from './burbujas.js?v=1';
+import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=2';
+import { panelMarea } from './panel.js?v=2';
+import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=17';
+import { gestos } from './interaccion.js?v=28';
+import { burbujas } from './burbujas.js?v=4';
 import { PARES } from './config.js?v=2';
 import { pintarCruceta } from './cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { pintarVela, pintarGrid } from '../ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
+import { pintarEjePrecio } from '../precio.js?v=1';   // eje de precios UNIFORME de la plataforma
 
 const $ = (id) => document.getElementById(id);
 function velaEn(i) { return N.velas[i] || null; }
@@ -828,25 +829,9 @@ export function dibujar() {
   g.beginPath(); g.moveTo(0, yP); g.lineTo(x1, yP); g.stroke();
   g.setLineDash([]);
 
-  /* ── La escala de precios ── */
-  g.fillStyle = 'rgba(11,15,22,.96)';
-  g.fillRect(x1, 0, mDer, H);
-  g.strokeStyle = 'rgba(255,255,255,.06)';
-  g.beginPath(); g.moveTo(x1 + .5, 0); g.lineTo(x1 + .5, H); g.stroke();
-
-  g.font = '10px ui-monospace,monospace';
-  g.textAlign = 'left';
-  for (let i = 0; i <= 6; i++) {
-    const p = pMin + (pMax - pMin) * (i / 6);
-    const y = Y(p);
-    if (Math.abs(y - yP) < 14) continue;
-    /* Con "Gráfica limpia" no hay etiquetas de nivel, así que tampoco
-       hay que dejarles hueco: los números normales de la escala se
-       pintan también donde antes iba un nivel. */
-    if (_verBase && N.niveles.some((n) => Math.abs(Y(n.p) - y) < 14)) continue;
-    g.fillStyle = '#4a525c';
-    g.fillText(fmt(p), x1 + 7, y + 3.5);
-  }
+  /* ── La escala de precios: la UNIFORME de la plataforma (assets/js/precio.js). Los niveles (tachuelas) se pintan después. ── */
+  { const u = N.velas && N.velas[N.velas.length - 1]; const evitar = _verBase ? N.niveles.map((n) => Y(n.p)) : [];
+    pintarEjePrecio(g, { x1, y1: H, W, H, mDer, pMin, pMax, Y, precio: N.precio, sube: u ? u.c >= u.o : null, guias: false, evitar }); }
   /* Los niveles también marcan la escala (las "tachuelas" del eje).
      [CORREGIDO] Antes se pintaban SIEMPRE y quedaban encendidas con
      "Gráfica limpia": esas eran las etiquetas rojas/verdes que no se
@@ -861,11 +846,6 @@ export function dibujar() {
     g.font = 'bold 10px ui-monospace,monospace';
     g.fillText(fmt(n.p), x1 + 6, y + 3.5);
   });
-  g.fillStyle = '#E8B84B';
-  redondeado(g, x1 + 2, yP - 10, mDer - 5, 20, 4); g.fill();
-  g.fillStyle = '#2a1c00';
-  g.font = 'bold 11px ui-monospace,monospace';
-  g.fillText(fmt(N.precio), x1 + 6, yP + 4);
 
   /* ══ LA CRUZ DEL CURSOR ══
      Como en TradingView: sigue al ratón y muestra el precio a la

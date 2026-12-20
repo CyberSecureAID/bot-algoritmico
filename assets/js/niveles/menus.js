@@ -5,9 +5,9 @@
 
 import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=1';
-import { esc, fmt } from './util.js?v=1';
+import { esc, fmt } from './util.js?v=2';
 import { PARES, pintarIcono } from './config.js?v=2';
-import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './alertas.js?v=1';
+import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './alertas.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 

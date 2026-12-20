@@ -22,13 +22,14 @@
 //     mercado. Es la señal más fuerte que existe en el libro.
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
-import { montarBarra } from './niveles/barra.js?v=37';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
+import { montarBarra } from './niveles/barra.js?v=38';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=14';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=4';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, pintarGrid } from './ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
 const $ = (id) => document.getElementById(id);
@@ -478,12 +479,7 @@ const dinero = (v) => {
   return '$' + v.toFixed(0);
 };
 
-const fmt = (p) => {
-  if (p >= 1000) return p.toLocaleString('en-US', { maximumFractionDigits: 1 });
-  if (p >= 1) return p.toFixed(3);
-  if (p >= 0.01) return p.toFixed(5);
-  return p.toFixed(8);
-};
+const fmt = (p) => (p > 0 ? fmtPrecioU(p) : '—');   // regla única de decimales (assets/js/precio.js)
 
 const tiempo = (s) => {
   if (s < 60) return Math.round(s) + 's';
@@ -2170,27 +2166,8 @@ function dibujar() {
   /* ── (VWAP / VAH / VAL retirados de la gráfica a petición: lienzo limpio) ── */
   }
 
-  /* ── La escala, con los niveles marcados ── */
-  g.fillStyle = P.ejeBg;
-  g.fillRect(x1, 0, mDer, H);
-  g.strokeStyle = P.ejeBorde;
-  g.beginPath(); g.moveTo(x1 + .5, 0); g.lineTo(x1 + .5, H); g.stroke();
-
-  g.font = '10px ui-monospace,monospace';
-  g.textAlign = 'left';
-  for (let i = 0; i <= 6; i++) {
-    const p = pMin + (pMax - pMin) * (i / 6);
-    const y = Y(p);
-    if (Math.abs(y - yP) < 15) continue;
-    g.fillStyle = P.ejeTxt;
-    g.fillText(fmt(p), x1 + 7, y + 3.5);
-  }
-  /* (Tachuelas de precio de las zonas retiradas: la gráfica quedó limpia.) */
-  g.fillStyle = '#E8B84B';
-  redondeado(g, x1 + 2, yP - 11, mDer - 5, 22, 5); g.fill();
-  g.fillStyle = '#2a1c00';
-  g.font = 'bold 12px ui-monospace,monospace';
-  g.fillText(fmt(M.precio), x1 + 7, yP + 4);
+  /* ── La escala de precios: la UNIFORME de la plataforma (assets/js/precio.js) ── */
+  { const vv = M.velas || [], u = vv[vv.length - 1]; pintarEjePrecio(g, { x1, y1: H, W, H, mDer, pMin, pMax, Y, precio: M.precio, sube: u ? (u.c != null ? u.c >= u.o : u.close >= u.open) : null, guias: false, fondo: P.ejeBg }); }
 
   /* Tachuela ALARGADA de los niveles institucionales en el eje (como las
      demás), conectada a su línea: denominación + precio. Se reparten sin

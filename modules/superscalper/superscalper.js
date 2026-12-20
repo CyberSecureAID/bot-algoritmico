@@ -21,13 +21,14 @@
 
    Datos: solo Binance SPOT (klines OHLCV + stream), regla de CLAUDE.md. Default 1H. */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=16';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=17';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=14';
 import { montarAjustes, pintarVela, pintarGrid, colVela } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
+import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -135,14 +136,7 @@ function onKlineRz(k) {
   if (nueva) { if (M.velas.length > 1500) M.velas.shift(); recalcPred(); if (M._capa) try { M._capa.recalc(); } catch (_) {} }   // recalcula el modelo (y los indicadores) al CERRAR una vela
 }
 
-const fmt = (p) => {
-  if (!(p > 0)) return '·';
-  if (p >= 10000) return p.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  if (p >= 100) return p.toFixed(2);
-  if (p >= 1) return p.toFixed(3);
-  if (p >= 0.01) return p.toFixed(5);
-  return p.toFixed(8);
-};
+const fmt = (p) => (p > 0 ? fmtPrecioU(p) : '—');   // regla única de decimales (assets/js/precio.js)
 function fmtFecha(tsSec) {
   const d = new Date(tsSec * 1000);
   if (tfDef(M.tf).sec) return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -604,12 +598,9 @@ function dibujar() {
   if (pc > 0) {
     const yp = Y(pc); g.strokeStyle = 'rgba(232,184,75,.5)'; g.lineWidth = 1; g.setLineDash([3, 3]);
     g.beginPath(); g.moveTo(0, yp); g.lineTo(x1, yp); g.stroke(); g.setLineDash([]);
-    const u = M.velas[M.velas.length - 1], col = pc >= u.o ? '#2ee86a' : '#ff5b6e';
-    g.fillStyle = col; redondeado(g, x1 + 2, yp - 9, mDer - 4, 18, 4); g.fill();
-    g.fillStyle = '#071018'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pc), x1 + 6, yp + 3.5);
   }
-  g.fillStyle = pal().dim; g.font = '10px ui-monospace,monospace'; g.textAlign = 'left';
-  for (let i = 0; i <= 5; i++) { const y = (y1 / 5) * i, pr = pMax - (pMax - pMin) * (i / 5); g.fillText(fmt(pr), x1 + 6, y + (i === 0 ? 10 : i === 5 ? -3 : 3)); }
+  // eje de precios: el UNIFORME de la plataforma (assets/js/precio.js)
+  { const u = M.velas[M.velas.length - 1]; pintarEjePrecio(g, { x1, y1, W, H, mDer, pMin, pMax, Y, precio: pc, sube: u ? pc >= u.o : null, guias: false }); }
   g.fillStyle = '#0b0e12'; g.fillRect(0, yTime, W, mAba);
   g.fillStyle = pal().dim; g.font = '9px ui-monospace,monospace'; g.textAlign = 'center';
   const cadaX = Math.max(1, Math.floor(vis.length / 7));

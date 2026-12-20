@@ -18,11 +18,12 @@
 import { estilos } from './estilos.js?v=21';
 import * as D from './datos.js?v=15';
 import * as M from './motor.js?v=16';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { cuentaActual, saldosTodas, alCambiar, reconectarSiProcede } from '../../assets/js/wallet.js?v=130';
 import { MONEDAS } from '../../assets/js/tokens.js';
 import { LOGOS_SPOT } from './logos.js?v=1';
+import { decimales as decPrecio, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -49,7 +50,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
    (comillas, parentesis, espacios, backslash, <>). Evita inyeccion de CSS por logos de
    tokens que vienen de fuera (lista BSC de PancakeSwap o GeckoTerminal). */
 const urlCssSeguro = (u) => { u = String(u || ''); return (/^https?:\/\//i.test(u) && !/["'()\\\s<>]/.test(u)) ? u : ''; };
-const dec = (x) => { const a = Math.abs(x); if (!(a > 0)) return 2; if (a >= 1) return 2; if (a >= 0.1) return 3; if (a >= 0.001) return 5; if (a >= 1e-6) return 8; const ceros = Math.floor(-Math.log10(a)); return Math.min(18, ceros + 4); };
+const dec = (x) => { const a = Math.abs(x); if (!(a > 0)) return 2; if (a >= 1e-6) return decPrecio(a); const ceros = Math.floor(-Math.log10(a)); return Math.min(18, ceros + 4); };   // regla única (assets/js/precio.js); micro-precios con sus ceros
 const SUBS = '₀₁₂₃₄₅₆₇₈₉';
 /* Notación compacta para precios con muchos ceros, estilo DexScreener: 0.0₉2954 (el
    subíndice dice cuántos ceros hay tras el punto antes de la primera cifra). null si no aplica. */
@@ -439,6 +440,7 @@ function pintarChart() {
   S.chart = chart;
   const V = S.velas;
   const pRef = (V[V.length - 1] || {}).close || S.mark || 1; const pd = dec(pRef);
+  aplicarEjeLC(chart);
   const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceFormat: { type: 'price', precision: pd, minMove: Math.pow(10, -pd) } });
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
   S.velasDib = V.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume }));

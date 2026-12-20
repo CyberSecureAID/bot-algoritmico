@@ -11,14 +11,15 @@
    nivel inferior (soporte) = VERDE = LONG. Todo con animación (puntos y
    triángulos titilando, zonas con latido). */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=16';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=17';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=14';
 import { montarAjustes, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const WEB = 'decfreedom.com';
 /* Ruta del logo resuelta contra la URL del script (no del documento): así
@@ -122,14 +123,7 @@ function onKlineRz(k) {
   if (k.x === true) { try { recalcular(); } catch (_) {} }         // al CERRAR: recalcular zonas de reacción
 }
 
-const fmt = (p) => {
-  if (!(p > 0)) return '—';
-  if (p >= 10000) return p.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  if (p >= 100) return p.toFixed(2);
-  if (p >= 1) return p.toFixed(3);
-  if (p >= 0.01) return p.toFixed(5);
-  return p.toFixed(8);
-};
+const fmt = (p) => (p > 0 ? fmtPrecioU(p) : '—');   // regla única de decimales (assets/js/precio.js)
 /* Etiqueta del eje de tiempo: hora en intradía, fecha en diario/semanal. */
 function fmtFecha(tsSec) {
   const d = new Date(tsSec * 1000);
@@ -342,9 +336,6 @@ function dibujar() {
   if (M.precio > 0) {
     const yp = Y(M.precio); g.strokeStyle = 'rgba(232,184,75,.55)'; g.lineWidth = 1; g.setLineDash([3, 3]);
     g.beginPath(); g.moveTo(0, yp); g.lineTo(x1, yp); g.stroke(); g.setLineDash([]);
-    const u = M.velas[M.velas.length - 1]; const col = u.c >= u.o ? '#2ee86a' : '#ff5b6e';
-    g.fillStyle = col; redondeado(g, x1 + 2, yp - 9, mDer - 4, 18, 4); g.fill();
-    g.fillStyle = '#071018'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(M.precio), x1 + 6, yp + 3.5);
   }
 
   // ── Herramientas de posición (Single/Double): cajas proyectadas como Heat Pools ──
@@ -353,9 +344,8 @@ function dibujar() {
     M._posAuto.forEach((Pz) => dibujarPosicion(g, Pz));
   } else { M._posAuto = null; M._posEdit = null; }
 
-  // eje de precios (marcas)
-  g.fillStyle = pal().dim; g.font = '10px ui-monospace,monospace'; g.textAlign = 'left';
-  for (let i = 0; i <= 5; i++) { const y = (y1 / 5) * i; const pr = pMax - (pMax - pMin) * (i / 5); g.fillText(fmt(pr), x1 + 6, y + (i === 0 ? 10 : i === 5 ? -3 : 3)); }
+  // eje de precios: el UNIFORME de la plataforma (assets/js/precio.js): marcas redondas, misma tipografía y etiqueta del precio
+  { const u = M.velas[M.velas.length - 1]; pintarEjePrecio(g, { x1, y1, W, H, mDer, pMin, pMax, Y, precio: M.precio, sube: u ? u.c >= u.o : null, guias: false }); }
 
   // eje de TIEMPO (abajo): fechas/horas, igual que las demás secciones
   g.fillStyle = '#0b0e12'; g.fillRect(0, y1, W, mAba);

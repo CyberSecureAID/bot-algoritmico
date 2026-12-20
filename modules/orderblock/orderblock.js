@@ -15,6 +15,7 @@ import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -119,7 +120,7 @@ function cornerMarks(g,x,y,w,h,len,col,lw){ g.strokeStyle=col; g.lineWidth=lw; g
   [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([cx,cy,sx,sy])=>{
     g.beginPath(); g.moveTo(cx,cy+sy*len); g.lineTo(cx,cy); g.lineTo(cx+sx*len,cy); g.stroke(); }); }
 function hexA(h,a){ const n=parseInt(h.slice(1),16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; }
-const fmtP=p=>p>=1000?Math.round(p).toLocaleString('en-US'):(p>=1?p.toFixed(2):p.toFixed(p>=0.1?4:6));
+const fmtP=p=>fmtPrecioU(p);   // regla única de decimales (assets/js/precio.js)
 
 /* ===== agregados ===== */
 function aggSectors(){ const m={}; COINS.forEach(c=>{ const s=c.sec||'Otros'; (m[s]=m[s]||{s,sum:0,w:0,up:0,n:0});
@@ -1421,7 +1422,7 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
     grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:(LC.CrosshairMode?LC.CrosshairMode.Hidden:2),vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},
     width:host.clientWidth, height:host.clientHeight });
   const opt={ upColor:'#2ee86a',downColor:'#ff5b6e',borderVisible:false,wickUpColor:'#2ee86a',wickDownColor:'#ff5b6e' };   // misma vela que Confluence
-  mSeries = mChart.addCandlestickSeries ? mChart.addCandlestickSeries(opt) : mChart.addSeries(LC.CandlestickSeries,opt);
+  mSeries = mChart.addCandlestickSeries ? mChart.addCandlestickSeries(opt) : mChart.addSeries(LC.CandlestickSeries,opt); aplicarEjeLC(mChart);
   try{ montarAjustes({ host, getChart:()=>mChart, getSeries:()=>[mSeries], caps:{ cursor:false } }); }catch(_){}
   cablearOrden(host);
   // Cruceta UNIFORME (misma que el resto de graficas): se dibuja de forma SINCRONA en
@@ -1456,7 +1457,7 @@ function cablearOrden(host){
 }
 async function cargarChart(){ if(!mSeries||!mCoin)return;
   const sym=mCoin.symbol, tf=mTF;   // identidad de ESTA carga: si cambian moneda/TF durante el await, se descarta (no pinta velas de una selección vieja)
-  const kl=await D.velas(sym,tf,500); if(!kl.length||!mSeries||!mCoin||mCoin.symbol!==sym||mTF!==tf)return; mKl=kl; mSeries.setData(kl);
+  const kl=await D.velas(sym,tf,500); if(!kl.length||!mSeries||!mCoin||mCoin.symbol!==sym||mTF!==tf)return; mKl=kl; try{ mSeries.applyOptions({ priceFormat: formatoLC(kl[kl.length-1].close) }); }catch(_){} mSeries.setData(kl);
   try{ _obCapa && _obCapa.recalc && _obCapa.recalc(); }catch(_){}   // recalcula los indicadores (medias, etc.) con las velas nuevas: sin esto salían como un trozo de línea
   mEDispC=null; mETarget=null; if(mERaf){ cancelAnimationFrame(mERaf); mERaf=0; }   // reinicia el easing al cargar/cambiar
   // cambio 24h real (independiente de la temporalidad) para el header, al abrir o cambiar de moneda

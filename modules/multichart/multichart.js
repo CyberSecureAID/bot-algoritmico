@@ -13,12 +13,13 @@
 import { estilos } from './estilos.js?v=22';
 import * as D from '../trading-demo/datos.js?v=3';
 import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos (uno por panel)
-import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=16';
+import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=17';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=7';
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */
 const baseId = (k) => String(k).split('#')[0];
 const instN = (k) => { const m = String(k).split('#')[1]; return m ? +m : 1; };
@@ -251,7 +252,7 @@ async function crearPanel(parId, tf, flotante, pos) {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 1, labelBackgroundColor: '#E8B84B' }, horzLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 1, labelBackgroundColor: '#E8B84B' } }
   });
   const serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
-  pane.chart = chart; pane.serie = serie;
+  pane.chart = chart; pane.serie = serie; aplicarEjeLC(chart);
   S.paneles.push(pane);
   try { pane.aj = montarAjustes({ host: mount, getChart: () => pane.chart, getSeries: () => [pane.serie] }); } catch (_) {}
   pintarLogoHead(pane);
@@ -289,7 +290,7 @@ async function cargarPanel(pane) {
     pane.serie.setData(v.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     // Precisión del eje por instrumento: EUR (~1.08) necesita minMove fino o el eje
     // colapsa en "1.08". Cripto grande se queda en 2 decimales como antes.
-    try { const lp = v.length ? v[v.length - 1].close : 0, a = Math.abs(lp); const d = a >= 10 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 3 : a >= 0.001 ? 5 : 7; pane.serie.applyOptions({ priceFormat: { type: 'price', precision: d, minMove: Math.pow(10, -d) } }); } catch (_) {}
+    try { const lp = v.length ? v[v.length - 1].close : 0; pane.serie.applyOptions({ priceFormat: formatoLC(lp) }); } catch (_) {}
     pane.formT = null; pane.formReal = null; pane.realC = null; pane.dispC = null;   // reinicia el easing de la vela en formación
     recalc(pane);
     if (t) pintarPx(pane, t.last, t.chgPct); else if (v.length) pintarPx(pane, v[v.length - 1].close);

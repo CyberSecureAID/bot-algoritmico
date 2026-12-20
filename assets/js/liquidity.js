@@ -12,13 +12,14 @@
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
 import * as wallet from './wallet.js?v=129';
-import { montarBarra } from './niveles/barra.js?v=37';   // la misma barra de herramientas de Smart Pools
+import { montarBarra } from './niveles/barra.js?v=38';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=14';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=4';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela } from './ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
+import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -921,14 +922,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=187');
+        const mu = await import('./muros.js?v=188');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=168');
+        const sl = await import('./niveles.js?v=169');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1941,34 +1942,9 @@ function dibujar() {
     }
   }
 
-  /* ── LA ESCALA DE PRECIOS ── */
-  g.fillStyle = '#0b0e12';
-  g.fillRect(x1, 0, mDer, H);
-  g.strokeStyle = 'rgba(255,255,255,.07)';
-  g.beginPath(); g.moveTo(x1 + .5, 0); g.lineTo(x1 + .5, H); g.stroke();
-  g.font = '10px ui-monospace,monospace';
-  g.textAlign = 'left';
-  for (let i = 0; i <= 8; i++) {
-    const p = yMin + (yMax - yMin) * (i / 8);
-    const y = Y(p);
-    g.strokeStyle = 'rgba(255,255,255,.05)';
-    g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke();
-    g.fillStyle = '#6b7681';
-    g.fillText(fmt(p), x1 + 6, y + 3.5);
-  }
-  if (yU > 0 && yU < y1) {
-    g.fillStyle = '#E8B84B';
-    g.fillRect(x1 + 1, yU - 9, mDer - 3, 18);
-    g.fillStyle = '#3a2800';
-    g.font = 'bold 11px ui-monospace,monospace';
-    g.fillText(fmt(ult.c), x1 + 6, yU + 4);
-    /* El par, junto al precio. Si alguien cambió de moneda y no se dio
-       cuenta, aquí lo ve: evita pensar que el precio está mal cuando
-       lo que pasa es que se está mirando otra cripto. */
-    g.font = '8px ui-monospace,monospace';
-    g.fillStyle = 'rgba(58,40,0,.75)';
-    g.fillText(_par, x1 + 6, yU + 13);
-  }
+  /* ── LA ESCALA DE PRECIOS: la UNIFORME de la plataforma (assets/js/precio.js) ── */
+  pintarEjePrecio(g, { x1, y1, W, H, mDer, pMin: yMin, pMax: yMax, Y, precio: ult.c, sube: ult.c >= ult.o, guia: 'rgba(255,255,255,.05)' });
+  if (yU > 0 && yU < y1) { g.font = '8px ui-monospace,monospace'; g.fillStyle = 'rgba(58,40,0,.75)'; g.textAlign = 'left'; g.fillText(_par, x1 + 6, yU + 13); }   // el par junto al precio (si cambió de moneda, aquí lo ve)
 
   /* ── LAS FECHAS, abajo ── */
   g.fillStyle = '#0b0e12';
@@ -2694,12 +2670,7 @@ function encuadrar() {
   dibujar();
 }
 
-const fmt = (p) => {
-  if (p >= 1000) return p.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  if (p >= 1) return p.toFixed(2);
-  if (p >= 0.01) return p.toFixed(4);
-  return p.toFixed(6);
-};
+const fmt = (p) => fmtPrecioU(p);   // regla única de decimales (assets/js/precio.js)
 
 function redondeadoLq(g, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
