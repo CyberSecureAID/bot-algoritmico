@@ -19,8 +19,9 @@ import * as M from './motor.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -98,6 +99,8 @@ function plantilla() {
       <div class="td-stat"><b>24h low</b><span id="td-low">—</span></div>
     </div>
     <div class="td-wallet"><span class="eq" id="td-eq">—</span></div>
+    <button class="td-icobtn" id="td-tipo" title="Chart type"></button>
+    <button class="td-icobtn" id="td-replay" title="Bar replay"></button>
     <button class="td-icobtn td-indbtn" id="td-ind" data-ind title="Indicators">I</button>
     <button class="td-icobtn" id="td-expand" title="Expand chart">${IC.expand}</button>
     <button class="td-icobtn" id="td-help-btn" title="How it works">${IC.help}<span class="td-dot" id="td-help-dot"></span></button>
@@ -259,6 +262,7 @@ function aplicarLogo(el, par) { if (!el || !par) return; const url = par.cg && S
 function cargarLib() { return new Promise((res, rej) => { if (window.LightweightCharts) return res(); let sc = $('td-lwc'); if (sc) { sc.addEventListener('load', () => res()); sc.addEventListener('error', () => rej(new Error('lib'))); return; } sc = document.createElement('script'); sc.id = 'td-lwc'; sc.src = LIB; sc.onload = () => res(); sc.onerror = () => rej(new Error('lib')); document.head.appendChild(sc); }); }
 
 async function cargarDatos() {
+  if (S._rep && (S._rep.activo() || S._rep.eligiendo())) S._rep.salir(true);   // otra moneda/TF: se sale del replay
   const par = S.par, gen = (S._loadGen = (S._loadGen | 0) + 1);   // cambios rápidos de moneda/TF: la carga vieja que resuelva tarde NO pisa la nueva (ni su precio ni sus velas)
   const spin = $('td-spin'); if (spin) spin.style.display = 'grid';
   $('td-coin-id').textContent = par.id; $('td-pair').textContent = par.s; aplicarLogo($('td-coin-ico'), par);
@@ -288,8 +292,14 @@ function pintarChart() {
   });
   S.chart = chart; aplicarEjeLC(chart);
   const V = S.velas;
-  const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e' });
+  const vela = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => { const vr = (() => { try { return S.chart.timeScale().getVisibleLogicalRange(); } catch (_) { return null; } })(); pintarChart(); try { if (vr) S.chart.timeScale().setVisibleLogicalRange(vr); } catch (_) {} } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
+  if (!S._tipoBtn) { S._tipoBtn = true; botonTipo($('td-tipo'), { serie: null, onCambio: (t) => { try { S.serieVela && S.serieVela.cambiarTipo(t); } catch (_) {} } }); }
+  if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles (indicadores y PnL de práctica siguen la reproducción)
+  if (!S._rep) S._rep = crearReplay({ host: () => $('td-chart'), getChart: () => S.chart, boton: $('td-replay'), getVelas: () => S._velasFull(),
+    aplicar: (vis, viva) => { try { S.serieVela.setData(vis); if (viva) S.serieVela.update(viva); } catch (_) {} S.velasDib = vis.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })); sincronizarDib(); if (S._capa) try { S._capa.recalc(); } catch (_) {} const u = viva || vis[vis.length - 1]; if (u) nuevoPrecio(u.close, u.high, u.low); },
+    vivo: (c) => { try { S.serieVela.update(c); } catch (_) {} nuevoPrecio(c.close, c.high, c.low); },
+    alSalir: () => { const all = S._velasFull(); try { S.serieVela.setData(all); } catch (_) {} S.velasDib = all.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })); sincronizarDib(); if (S._capa) try { S._capa.recalc(); } catch (_) {} try { S.chart.timeScale().scrollToRealTime(); } catch (_) {} cargarDatos(); } });
   S._eDispC = null; S._eTarget = null; if (S._eRaf) { cancelAnimationFrame(S._eRaf); S._eRaf = null; }   // reinicia el easing al reconstruir el chart
   try { S._aj = montarAjustes({ host: cv, getChart: () => S.chart, getSeries: () => [S.serieVela], caps: { cursor: false } }); } catch (_) {}
   S.velasDib = V.map((c) => ({ t: c.time, o: c.open, h: c.high, l: c.low, c: c.close, v: c.volume }));
@@ -332,7 +342,7 @@ function easeVelaTD() {
   S._eRaf = requestAnimationFrame(paso);
 }
 function onKline(k) {
-  if (!S.serieVela) return;
+  if (!S.serieVela) return; if (S._rep && S._rep.tick()) return;   // replay activo: el stream no pinta (al salir se recarga)
   const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
   if (!(c.close > 0)) return;
   const last = S.velas[S.velas.length - 1];
@@ -1154,7 +1164,7 @@ function cerrarPops() { ['td-coinmenu'].forEach((id) => { const m = $(id); if (m
 function toast(msg, tipo) { const old = document.querySelector('.td-toast'); if (old) old.remove(); const t = document.createElement('div'); t.className = 'td-toast ' + (tipo || ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => { try { t.remove(); } catch (_) {} }, 320); }, 2600); }
 
 function cerrar() {
-  try { if (S.uiRAF) cancelAnimationFrame(S.uiRAF); } catch (_) {} S.uiRAF = null;
+  try { if (S.uiRAF) cancelAnimationFrame(S.uiRAF); } catch (_) {} S.uiRAF = null; try { S._rep && S._rep.destruir(); } catch (_) {} S._rep = null; S._tipoBtn = false;
   try { if (S.stream) S.stream.cerrar(); } catch (_) {} S.stream = null; _streamKey = '';
   if (S._eRaf) { try { cancelAnimationFrame(S._eRaf); } catch (_) {} S._eRaf = null; }
   try { if (S.cvObs) S.cvObs.disconnect(); } catch (_) {} S.cvObs = null;

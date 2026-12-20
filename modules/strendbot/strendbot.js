@@ -10,8 +10,8 @@
  * Lo propio del bot: umbral amarillo, 6 EMAs, Limit 1/2/3 + TP1/TP2, dashboard (abajo a la DERECHA, apagado
  * por default), señales BUY/SELL confirmadas a dos velas que disparan la campana, y "Show me the entry".
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=5';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -21,7 +21,9 @@ import { montarCapaInd } from '../indicadores/capa.js?v=14';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
 import * as EST from './estrategia.js?v=22';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -276,6 +278,8 @@ export async function abrirSTrendBot(opts) {
       <button class="stb-radar" id="stb-radar" title="Radar: scan the whole market with this system">${IC_RADAR}<b>Radar</b></button>
       <button class="stb-ico" id="stb-bell" title="Signal alerts (BUY / SELL)">${IC_BELL}</button>
       <div class="stb-cd" id="stb-cd" title="Next candle"><span class="stb-cd-ring" id="stb-cd-ring"></span><b id="stb-cd-v">--:--</b></div>
+      <button class="stb-ico" id="stb-tipo" title="Chart type"></button>
+      <button class="stb-ico" id="stb-replay" title="Bar replay"></button>
       <button class="stb-ico ob-indbtn" id="stb-ind" data-ind title="Indicators">I</button>
       <button class="stb-ico stb-anbtn on" id="stb-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="stb-ico" id="stb-exp" title="Export image">${IC_EXP}</button>
@@ -333,7 +337,7 @@ function discOK() { try { return localStorage.getItem('strendbot_disc_ok') === '
 function mostrarDisc() {
   const host = $('stb-overlay') || document.body;
   if (host.querySelector('#stb-disc')) return;
-  const es = S.lang === 'es';
+  const es = discEs(S.lang);
   const T = es ? {
     p1: 'S Trend Bot 2.0 es una herramienta de análisis y señales con fines exclusivamente informativos y educativos. Sus señales BUY y SELL, niveles, órdenes límite y objetivos son cálculos automáticos sobre el precio: no son recomendaciones ni asesoría financiera, de inversión, legal ni fiscal. DecFreedom no garantiza ningún resultado, beneficio ni rendimiento.',
     p2: 'El analista solo es apoyo para seguir el sistema; no garantiza beneficios de ningún tipo ni te dice qué comprar o vender. Operar con apalancamiento conlleva un riesgo muy alto y puedes perder la totalidad de tu capital. Cada análisis, interpretación y decisión es TUYA y solo tú respondes por ella.',
@@ -349,6 +353,7 @@ function mostrarDisc() {
   m.innerHTML = `<div class="stb-disc-card"><img class="stb-disc-fl" src="${DISC_IMG}" alt="" onerror="this.style.display='none'"><div class="stb-disc-h">${es ? 'Aviso importante' : 'Important notice'}</div><p>${T.p1}</p><p>${T.p2}</p><p>${T.p3}</p><label class="stb-disc-chk"><input type="checkbox" id="stb-disc-agree"><span>${T.chk}</span></label><button class="stb-disc-ok" id="stb-disc-ok" disabled>${T.ok}</button></div>`;
   host.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
+  botonIdiomaDisc(m.querySelector('.stb-disc-card'), es, () => { m.remove(); mostrarDisc(); });
   m.onclick = (e) => { if (e.target === m) { e.preventDefault(); e.stopPropagation(); } };
   const chk = m.querySelector('#stb-disc-agree'), ok = m.querySelector('#stb-disc-ok');
   chk.addEventListener('change', () => { if (chk.checked) { ok.removeAttribute('disabled'); ok.style.opacity = ''; ok.style.cursor = ''; } else { ok.setAttribute('disabled', ''); ok.style.opacity = '.45'; ok.style.cursor = 'not-allowed'; } });
@@ -363,7 +368,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=17', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=18', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
@@ -372,8 +377,12 @@ async function irARadar() {
   } catch (e) { if (ov) ov.style.display = ''; try { console.warn('[stb] radar', e); } catch (_) {} }
   finally { S._radarAbriendo = false; }
 }
+function remontarCapa() {   // la capa de indicadores cuelga de la serie: al cambiar el tipo de vela se vuelve a montar con su estado
+  let est = null; try { est = S._capa && S._capa.estado && S._capa.estado(); if (S._capa) S._capa.destruir(); } catch (_) {} S._capa = null;
+  try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('stb-cvwrap'), el: $('stb-ind'), lang: () => S.lang, maxOsc: 2, hoverClic: true, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: est || S._capaEst }); } catch (_) {}
+}
 function cerrar() {
-  cerrarStream();
+  cerrarStream(); try { S._rep && S._rep.destruir(); } catch (_) {} S._rep = null;
   try { cerrarBarraInd(); } catch (_) {} try { cerrarCfg(); } catch (_) {} try { cerrarComoFunciona(); } catch (_) {}
   S.showMe = null; S._smAnim = null;
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
@@ -401,7 +410,13 @@ async function montarChart() {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
   S.chart = chart; aplicarEjeLC(chart);
-  S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
+  S.serie = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => { remontarCapa(); S._fetchAt = Date.now(); } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  botonTipo($('stb-tipo'), { serie: S.serie, es: () => S.lang === 'es' });
+  if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles: el sistema, el analista y los indicadores reaccionan vela a vela
+  S._rep = crearReplay({ host: $('stb-cvwrap'), chart, boton: $('stb-replay'), es: () => S.lang === 'es', getVelas: () => S._velasFull(),
+    aplicar: (vis, viva) => { try { S.serie.setData(vis); if (viva) S.serie.update(viva); } catch (_) {} S._fetchAt = Date.now(); try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} pintarPrecio(); },
+    vivo: (c) => { fijarVelaViva(c); pintarPrecio(); },
+    alSalir: () => { try { S.serie.setData(S._velasFull()); } catch (_) {} S._fetchAt = Date.now(); try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} try { S.chart.timeScale().scrollToRealTime(); } catch (_) {} pintarPrecio(); cargar(true); } });
   try { S._aj = montarAjustes({ host: $('stb-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   // Umbral de la tendencia como DOS series nativas (alcista / bajista), igual que los dos plot del Pine: participan
   // en el autoescalado, así el gráfico se abre para mostrar la línea como en TradingView.
@@ -923,6 +938,7 @@ async function cargar(soft) {
     if (gen !== S._gen || !S.serie) return;
     if (!velas.length) { if (!soft) S._cargando = false; avisoHist(false); const sp = $('stb-spin'); if (sp) { sp.textContent = msgSinDatos(); sp.style.display = 'grid'; } if (!S._timer) S._timer = setInterval(() => cargar(true), 20000); if (!soft) setTimeout(() => { if (gen === S._gen && !S.velas.length) cargar(); }, 6000); return; }   // sin datos: reintento de carga completa a los 6 s
     const wsVivo = !!S._ws && (Date.now() - (S._wsTickAt || 0)) < 60000;
+    if (soft && S._rep && S._rep.activo()) return;   // replay activo: no se refresca (al salir se recarga)
     if (soft && S.velas.length) {
       const restLastT = velas[velas.length - 1].time, wsLastT = S.velas[S.velas.length - 1].time;
       if (wsVivo && restLastT <= wsLastT) { S._fetchAt = Date.now(); try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} pintarPrecio(); return; }
@@ -981,6 +997,7 @@ function sincronizarStream() {
   try {
     S._ws = streamVelas(S.activo.s, iv, (k) => {
       if (!S.serie || S._wsKey !== key) return;
+      if (S._rep && S._rep.tick()) return;        // replay activo: el stream no pinta (al salir se recarga)
       S._wsTickAt = Date.now();
       const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
       if (!(c.close > 0)) return;
@@ -1008,7 +1025,7 @@ function reiniciarSimbolo() { quitarAuto(); marcarPos(null); S.showMe = null; ca
   try { const px = $('stb-px'), ch = $('stb-chg'); if (px) px.textContent = ''; if (ch) ch.textContent = ''; } catch (_) {}
   try { S._anData = null; S._anV = null; const vv = $('stb-an-verdict'), tt = $('stb-an-text'); if (vv) { vv.textContent = S.lang === 'es' ? 'Analizando' : 'Analyzing'; vv.className = 'stb-an-verdict'; vv.style.color = ''; } if (tt) tt.innerHTML = '<p class="stb-an-lead">' + (S.lang === 'es' ? 'Cargando la gráfica nueva…' : 'Loading the new chart…') + '</p>'; } catch (_) {}   // el analista no arrastra la lectura del par anterior
   try { if (S._stUp) S._stUp.setData([]); S.serie.setData([]); } catch (_) {} S._vistaSet = false; S._cargando = false; S._rxEst = null; S._ST = null; S._tr = null; S.showMe = null; S._smAnim = null; try { cerrarBarraInd(); } catch (_) {} cerrarStream(); limpiarST(); try { EST.resetSenal(); } catch (_) {} pintarCoin(); pintarTfs(); renderPanel(true); const sp = $('stb-spin'); if (sp) sp.style.display = 'grid'; cargar(); }
-function elegir(par) { if (!par) return; const obj = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '', logo: par.logo }; S.slotCri = obj; S.activo = obj; reiniciarSimbolo(); }
+function elegir(par) { if (!par) return; if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { S._rep.confirmar(S.lang === 'es' ? 'cambiar de par' : 'change the pair', () => elegir(par)); return; } const obj = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '', logo: par.logo }; S.slotCri = obj; S.activo = obj; reiniciarSimbolo(); }
 function pintarTfs() { const el = $('stb-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[0]).n; }
 let _menu = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
@@ -1020,7 +1037,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; cerrarMenu(); reiniciarSimbolo(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarMenu(); S._rep.confirmar(S.lang === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; } S.tf = b.dataset.tf; cerrarMenu(); reiniciarSimbolo(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 

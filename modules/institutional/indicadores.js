@@ -43,23 +43,24 @@ export function vwap(velas) {
 /* VWAP RODANTE con bandas de desviación estándar (canal): media ponderada por
    volumen sobre una ventana móvil + ±mult·σ. A diferencia del VWAP anclado,
    abraza el precio y da bandas ajustadas y útiles. Ventana deslizante O(n). */
-export function vwapBands(velas, mult = 2, win = 100) {
+/* VWAP ORIGINAL (anclado a la sesión), como el de TradingView: el acumulado de precio típico × volumen se REINICIA en
+   cada ancla y las bandas son la desviación estándar ponderada por volumen desde el ancla. Ancla según la temporalidad:
+   intradía → cada día (UTC); diario → cada semana; semanal o más → cada mes. Antes se calculaba una media móvil de 100
+   velas con bandas, que se veía como unas Bollinger y no como un VWAP. `win` se conserva por compatibilidad (ignorado). */
+export function vwapBands(velas, mult = 2, win, src = 'hlc3') {
   const mid = [], up = [], lo = [];
-  const n = velas.length; win = Math.min(win, n) || 1;
-  let sPV = 0, sV = 0, sPV2 = 0;
-  const tp = (c) => (c.high + c.low + c.close) / 3;
+  const n = velas.length; if (!n) return { mid, up, lo };
+  const dt = n > 1 ? (velas[1].time - velas[0].time) : 3600;
+  const ancla = (t) => { const d = new Date(t * 1000); if (dt < 86400) return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); if (dt < 7 * 86400) { const dow = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow); } return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
+  const tp = (c) => src === 'close' ? c.close : src === 'hl2' ? (c.high + c.low) / 2 : src === 'ohlc4' ? (c.open + c.high + c.low + c.close) / 4 : (c.high + c.low + c.close) / 3;
+  let sPV = 0, sV = 0, sPV2 = 0, aAct = null;
   for (let i = 0; i < n; i++) {
-    const t = tp(velas[i]), v = velas[i].volume;
+    const c = velas[i], a = ancla(c.time);
+    if (a !== aAct) { aAct = a; sPV = 0; sV = 0; sPV2 = 0; }   // nueva sesión: el VWAP vuelve a empezar
+    const t = tp(c), v = c.volume > 0 ? c.volume : 1e-9;
     sPV += t * v; sV += v; sPV2 += t * t * v;
-    if (i >= win) { const o = velas[i - win], to = tp(o); sPV -= to * o.volume; sV -= o.volume; sPV2 -= to * to * o.volume; }
-    if (i >= win - 1 && sV > 0) {
-      const vw = sPV / sV;
-      const varr = Math.max(0, sPV2 / sV - vw * vw);
-      const sd = Math.sqrt(varr);
-      mid.push({ time: velas[i].time, value: vw });
-      up.push({ time: velas[i].time, value: vw + mult * sd });
-      lo.push({ time: velas[i].time, value: vw - mult * sd });
-    }
+    const vw = sPV / sV, sd = Math.sqrt(Math.max(0, sPV2 / sV - vw * vw));
+    mid.push({ time: c.time, value: vw }); up.push({ time: c.time, value: vw + mult * sd }); lo.push({ time: c.time, value: vw - mult * sd });
   }
   return { mid, up, lo };
 }

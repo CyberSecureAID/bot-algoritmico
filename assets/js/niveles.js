@@ -37,8 +37,9 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools �
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=4';
 import { gestos } from './niveles/interaccion.js?v=28';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=4';
-import { dibujar, initRender } from './niveles/render.js?v=33';
-import { montarAjustes } from './ajustes-grafica.js?v=3';
+import { dibujar, initRender } from './niveles/render.js?v=34';
+import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=4';
+import { botonTipo, crearReplay } from './velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=2';
 
@@ -129,6 +130,8 @@ export async function abrirNiveles() {
           <button class="nv-ico ${N.verTendencia ? 'on' : ''}" id="nv-tend" title="Trend lines">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/><circle cx="3" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="21" cy="6" r="1.4" fill="currentColor" stroke="none"/></svg>
           </button>
+          <button class="nv-ico" id="nv-tipo" title="Chart type"></button>
+          <button class="nv-ico" id="nv-replay" title="Bar replay"></button>
           <button class="nv-ico" id="nv-foto" title="Share image">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
           </button>
@@ -180,7 +183,7 @@ export async function abrirNiveles() {
   document.body.appendChild(d);
 
   const cerrar = () => {
-    try { clearInterval(_reloj); } catch (_) {}
+    try { clearInterval(_reloj); } catch (_) {} try { _nvRep && _nvRep.destruir(); } catch (_) {} _nvRep = null; _nvFull = [];
     if (_nvStream) { try { _nvStream.cerrar(); } catch (_) {} _nvStream = null; _nvStreamKey = ''; }   // cierra el WebSocket de velas en vivo
     _reloj = null; _widgetVivo = false;
     document.querySelectorAll('#nv-picker,#nv-ayuda-box,#nv-herr-panel,.nv-pop,#nv-ind-modal,#nv-herr-menu,#nv-tfmenu,.od-menu,.od-ficha').forEach((x) => x.remove());
@@ -203,6 +206,17 @@ export async function abrirNiveles() {
     const nvc = d.querySelector('.nv-c');
     const redib = () => { if ($('nv-cv')) { dibujar(); burbujas(); } };
     try { const cvh = $('nv-cv') && $('nv-cv').parentElement; if (cvh) montarAjustes({ host: cvh, caps: { grabbing: false }, onCambio: redib }); } catch (_) {}
+    botonTipo($('nv-tipo'), { serie: tipoCanvas(redib) });   // botón de las velitas (los 12 tipos, como en Chart)
+    try { _nvRep && _nvRep.destruir(); } catch (_) {}
+    /* Replay: aquí N es el estado compartido del sistema de dibujo, así que no se convierte N.velas en propiedad; se guarda
+       el array completo en _nvFull y durante la reproducción N.velas pasa a ser SOLO las velas visibles (análisis, pools,
+       burbujas e indicadores reaccionan vela a vela). Al salir se restaura. */
+    _nvRep = crearReplay({ host: $('nv-cv').parentElement, indiceEn: (x) => { const G = N._geo; if (!G || !G.paso) return null; const i = Math.round((x - G.paso / 2) / G.paso + Math.max(0, G.fin - G.ancho)); return (i >= 1 && i < (_nvFull.length ? _nvFull : N.velas).length) ? i : null; }, boton: $('nv-replay'),
+      getVelas: () => (_nvFull.length ? _nvFull : N.velas),
+      leer: (c) => ({ time: Math.round(c.t / 1000), open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v }), escribir: (p) => ({ t: p.time * 1000, o: p.open, h: p.high, l: p.low, c: p.close, v: p.volume }),
+      aplicar: (vis, viva) => { if (!_nvFull.length) _nvFull = N.velas; N.velas = viva ? vis.slice(0, -1).concat([viva]) : vis; const u = viva || vis[vis.length - 1]; if (u) N.precio = u.c; N.vista.desde = 0; try { analizar(N.par); } catch (_) {} N.trazo = 1; dibujar(); burbujas(); },
+      vivo: (c) => { if (N.velas.length) N.velas[N.velas.length - 1] = c; N.precio = c.c; N.trazo = 1; dibujar(); },
+      alSalir: () => { if (_nvFull.length) N.velas = _nvFull; _nvFull = []; const v = N.velas; if (v.length) N.precio = v[v.length - 1].c; try { analizar(N.par); } catch (_) {} N.trazo = 1; dibujar(); burbujas(); } });
     const PASO_W = 90, PASO_H = 70;
     let rObs = null, zoomBtns = null;
     const guardarFlot = () => {
@@ -362,6 +376,7 @@ let _operables = null;       // las que tienen contrato en BNB Chain
    recalcula enseguida (no se espera al refresco de 30 s). El sondeo REST sigue
    activo como resync de respaldo. Ojo: aquí `t` va en MILISEGUNDOS, igual que
    lo devuelve motor.js (x[0] sin dividir). ── */
+let _nvRep = null, _nvFull = [];
 let _nvStream = null, _nvStreamKey = '', _tickNv = null, _nvDrawPend = false;
 function streamVelasNv(simbolo, tf, onK) {
   const url = `wss://stream.binance.com:9443/ws/${String(simbolo).toLowerCase()}@kline_${tf}`;
@@ -386,7 +401,7 @@ function conectarStreamNv() {
 }
 function nvDibujarVivo() { if (_nvDrawPend) return; _nvDrawPend = true; requestAnimationFrame(() => { _nvDrawPend = false; try { dibujar(); } catch (_) {} }); }
 function onKlineNv(k) {
-  if (!k || !N.velas || !N.velas.length) return;
+  if (!k || !N.velas || !N.velas.length) return; if (_nvRep && _nvRep.tick()) return;   // replay activo: el stream no pinta
   const c = { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v };   // t en MS (como motor.js)
   if (!(c.c > 0)) return;
   const last = N.velas[N.velas.length - 1];
@@ -398,6 +413,7 @@ function onKlineNv(k) {
 }
 
 async function recargar() {
+  if (_nvRep && (_nvRep.activo() || _nvRep.eligiendo())) _nvRep.salir(true);   // otra moneda/TF: se sale del replay
   clearInterval(_reloj);
   if (_nvStream) { try { _nvStream.cerrar(); } catch (_) {} _nvStream = null; _nvStreamKey = ''; }   // corta el stream anterior antes de recargar
   N.cargando = true; N.error = null;
@@ -407,6 +423,7 @@ async function recargar() {
 
   const tick = async () => {
     if (!$('nv-cv')) { clearInterval(_reloj); return; }
+    if (_nvRep && _nvRep.activo()) return;   // replay activo: sin resync (al salir se vuelve a analizar)
     try {
       const par = PARES.find((p) => p.id === N.par) || PARES[0];
       N.velas = await traerVelas(par.s, N.tf, 1000);

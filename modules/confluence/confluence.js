@@ -9,16 +9,18 @@
  * lightweight-charts, cruceta uniforme, barra de dibujo, la librería de indicadores, stream de Trading Demo,
  * Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
-import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=3';
+import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=4';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -239,7 +241,8 @@ export async function abrirConfluence(opts) {
       <div class="cf-spacer"></div>
       <div class="cf-verbox" id="cf-verbox"><span class="cf-vercount" id="cf-ver-s">—</span></div>
       <button class="cf-ico cf-sync" id="cf-sync" title="Sync the 3 cards' zoom"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
-      <button class="cf-ico" id="cf-ha" title="Heikin Ashi">HA</button>
+      <button class="cf-ico" id="cf-ha" title="Chart type"></button>
+      <button class="cf-ico" id="cf-replay" title="Bar replay"></button>
       <button class="cf-ico" id="cf-ind" data-ind title="Indicators on price">I</button>
       <button class="cf-ico" id="cf-combo-btn" title="Recommended combos"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M21 3 9 15"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M3 4l6 6"/></svg></button>
       <button class="cf-ico" id="cf-exp" title="Export image">${IC.exp}</button>
@@ -265,7 +268,7 @@ export async function abrirConfluence(opts) {
   $('cf-help').onclick = (e) => { e.stopPropagation(); comoFunciona(); };
   $('cf-parsel').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('cf-parsel'), { actual: S.activo.id, soloCripto: true, alSeleccionar: (id, p) => { S.activo = { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' }; S._hayMas = true; S._vistaSet = false; pintarPar(); cargar(); } }); };
   $('cf-tfsel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuTf($('cf-tfsel')); };
-  $('cf-ha').onclick = () => { S.heikin = !S.heikin; $('cf-ha').classList.toggle('on', S.heikin); if (S.serie) { try { S.serie.setData(datosVela()); aplicarPrecision(S.velas); } catch (_) {} } try { setTipo(S.heikin ? 'ha' : 'velas'); } catch (_) {} };   // y lo refleja en los Ajustes de gráfica (⚙)
+  botonTipo($('cf-ha'), { serie: null, es: () => S.lang === 'es', onCambio: (t) => { try { S.serie && S.serie.cambiarTipo(t); } catch (_) {} } });   // botón de las velitas (los 12 tipos, como en Chart); antes solo alternaba Heikin Ashi
   if (S.sync == null) S.sync = false;   // desactivado por defecto
   $('cf-sync').classList.toggle('on', S.sync);
   $('cf-sync').onclick = () => { S.sync = !S.sync; $('cf-sync').classList.toggle('on', S.sync); };
@@ -414,8 +417,12 @@ function abrirConfig(i) {
   _cfgDoc = (ev) => { if (pop.contains(ev.target) || (anchor && anchor.contains(ev.target))) return; cerrarCfg(); };
   setTimeout(() => { if (_cfgDoc) document.addEventListener('mousedown', _cfgDoc, true); }, 0);
 }
+function remontarCapa() {   // la capa de indicadores cuelga de la serie: al cambiar el tipo de vela se vuelve a montar
+  try { if (S.capa) S.capa.destruir(); } catch (_) {} S.capa = null;
+  try { S.capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('cf-cvwrap'), el: $('cf-ind'), getVelas: () => S.velas, maxOsc: 0, lang: () => S.lang }); } catch (_) { S.capa = null; }
+}
 function cerrar() {
-  cerrarCfg();
+  cerrarCfg(); try { S._rep && S._rep.destruir(); } catch (_) {} S._rep = null;
   S._loadGen++; try { if (S._stream) S._stream.cerrar(); } catch (_) {} S._stream = null; S._streamKey = '';
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null; try { clearInterval(S._anTimer); } catch (_) {} S._anTimer = null;
   try { if (S.capa) S.capa.destruir(); } catch (_) {} S.capa = null;
@@ -428,7 +435,7 @@ function actualizarBtnsIdioma() {
   const b = $('cf-back'); if (b) b.innerHTML = IC.back + (es ? 'Volver' : 'Back');
   const sy = $('cf-sync'); if (sy) sy.title = es ? 'Sincronizar el zoom de las tarjetas' : "Sync the cards' zoom";
   const hp = $('cf-help'); if (hp) hp.title = es ? 'Cómo funciona' : 'How it works';
-  const hv = $('cf-ha'); if (hv) hv.title = es ? 'Velas Heikin Ashi' : 'Heikin Ashi';
+  const hv = $('cf-ha'); if (hv) hv.title = es ? 'Tipo de gráfica' : 'Chart type'; const rv = $('cf-replay'); if (rv) rv.title = es ? 'Reproducción de velas' : 'Bar replay';
   const ii = $('cf-ind'); if (ii) ii.title = es ? 'Indicadores sobre el precio' : 'Indicators on price';
   const cb = $('cf-combo-btn'); if (cb) cb.title = es ? 'Combinaciones recomendadas' : 'Recommended combos';
   const ex = $('cf-exp'); if (ex) ex.title = es ? 'Exportar imagen' : 'Export image';
@@ -454,7 +461,7 @@ function menuTf(ancla) {
   m.innerHTML = `<div class="cf-menu">${TFS.map((t) => `<button class="cf-mi ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('')}</div>`;
   document.body.appendChild(m); const r = ancla.getBoundingClientRect(); m.style.left = Math.max(8, r.left) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; cerrarMenu(); pintarTf(); S._hayMas = true; S._vistaSet = false; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarMenu(); S._rep.confirmar(S.lang === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; } S.tf = b.dataset.tf; cerrarMenu(); pintarTf(); S._hayMas = true; S._vistaSet = false; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 // Menú de temporalidad de UNA tarjeta: idéntico menú (1m..1w) pero afecta solo a esa tarjeta, no a la gráfica.
@@ -515,8 +522,9 @@ async function klines(sym, iv, endTime, limit) {
   return klinesRaw(sym, iv, endTime, limit);
 }
 function heikinOf(v) { const o = []; for (let i = 0; i < v.length; i++) { const c = v[i], hc = (c.open + c.high + c.low + c.close) / 4; const ho = i ? (o[i - 1].open + o[i - 1].close) / 2 : (c.open + c.close) / 2; o.push({ time: c.time, open: ho, high: Math.max(c.high, ho, hc), low: Math.min(c.low, ho, hc), close: hc }); } return o; }
-function datosVela() { return S.heikin ? heikinOf(S.velas) : S.velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })); }
+function datosVela() { return S.velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })); }   // el tipo (Heikin Ashi, huecas, línea…) lo aplica la serie virtual
 async function cargar() {
+  if (S._rep && (S._rep.activo() || S._rep.eligiendo())) S._rep.salir(true);   // otro par/TF: se sale del replay
   const gen = (S._loadGen = (S._loadGen | 0) + 1), sp = $('cf-spin'); if (sp) sp.style.display = 'grid';
   try {
     await lib(); const v = await klines(S.activo.s, S.tf, null, 1000); if (gen !== S._loadGen) return;
@@ -566,8 +574,14 @@ function pintarChart() {
     handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true }
   });
   S.chart = chart; aplicarEjeLC(chart);
-  const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e' });
+  const vela = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => remontarCapa() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
   vela.setData(datosVela()); S.serie = vela;
+  if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles: tarjetas, confluencia, analista e indicadores reaccionan vela a vela
+  try { S._rep && S._rep.destruir(); } catch (_) {}
+  S._rep = crearReplay({ host: $('cf-cvwrap'), chart, boton: $('cf-replay'), es: () => S.lang === 'es', getVelas: () => S._velasFull(),
+    aplicar: (vis, viva) => { try { S.serie.setData(vis); if (viva) S.serie.update(viva); } catch (_) {} try { S.capa && S.capa.recalc(); } catch (_) {} recalcular(); marcarPrecio(); S._anKey = ''; try { renderAnalista(); } catch (_) {} },
+    vivo: (c) => { try { S.serie.update(c); } catch (_) {} },
+    alSalir: () => { try { S.serie.setData(datosVela()); } catch (_) {} try { S.capa && S.capa.recalc(); } catch (_) {} recalcular(); marcarPrecio(); S._anKey = ''; try { renderAnalista(); } catch (_) {} try { S.chart.timeScale().scrollToRealTime(); } catch (_) {} } });
   aplicarPrecision(S.velas);
   const V = S.velas, ts = chart.timeScale();
   try { if (!S._vistaSet) { ts.setVisibleLogicalRange({ from: Math.max(0, V.length - 150), to: V.length + 8 }); S._vistaSet = true; } } catch (_) {}
@@ -577,8 +591,7 @@ function pintarChart() {
   try { S.capa = montarCapaInd({ chart, serie: vela, body: $('cf-cvwrap'), el: $('cf-ind'), getVelas: () => S.velas, maxOsc: 0, lang: () => S.lang }); } catch (_) { S.capa = null; }
   // Ajustes de gráfica compartidos (⚙): velas, cuadrícula, cursor. Aquí además el tipo Velas / Heikin Ashi, que
   // Confluence ya soporta con S.heikin + datosVela(). El botón se coloca junto a la divisoria en layoutTarjetas.
-  try { S._aj = montarAjustes({ host: $('cf-cvwrap'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false }, getLang: () => S.lang,
-    tipos: ['velas', 'ha'], onTipo: (t) => { S.heikin = (t === 'ha'); const b = $('cf-ha'); if (b) b.classList.toggle('on', S.heikin); if (S.serie) { try { S.serie.setData(datosVela()); aplicarPrecision(S.velas); } catch (_) {} } } }); } catch (_) {}
+  try { S._aj = montarAjustes({ host: $('cf-cvwrap'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false }, getLang: () => S.lang }); } catch (_) {}
   conectarOrdenes();
   if (!S._raf) rafLoop();
 }
@@ -635,7 +648,7 @@ function actualizarTimer() {
   el.textContent = fmtDur(rem); if (box) box.classList.toggle('cerca', rem <= 10);
 }
 function onKline(k) {
-  if (!S.serie) return; const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v }; if (!(c.close > 0)) return;
+  if (!S.serie) return; if (S._rep && S._rep.tick()) return;   // replay activo: el stream no pinta const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v }; if (!(c.close > 0)) return;
   const last = S.velas[S.velas.length - 1]; let nueva = false;
   if (last && c.time === last.time) S.velas[S.velas.length - 1] = c; else if (!last || c.time > last.time) { S.velas.push(c); nueva = true; if (S.velas.length > 3000) S.velas.shift(); } else return;
   if (nueva) { S._eDispC = c.open; S._eDispH = c.open; S._eDispL = c.open; } else if (S._eDispC == null) { S._eDispC = c.close; S._eDispH = c.high; S._eDispL = c.low; }
@@ -901,12 +914,13 @@ function pintarOrdenes(g, W, H) {
 /* ════════════ disclaimer / cómo funciona ════════════ */
 function discOK() { try { return localStorage.getItem('confluence_disc_ok') === '1'; } catch (_) { return false; } }
 function mostrarDisc() {
-  const host = $('cf-overlay') || document.body; if (host.querySelector('#cf-disc')) return; const es = S.lang === 'es';
+  const host = $('cf-overlay') || document.body; if (host.querySelector('#cf-disc')) return; const es = discEs(S.lang);
   const T = es ? { h: 'Aviso importante', p1: 'Confluence muestra tres indicadores y señala cuándo coinciden, con fines informativos y educativos. No es asesoría financiera. DecFreedom no garantiza ningún resultado.', p2: 'Una confluencia sube las probabilidades, no es una certeza: puede fallar. Operar con apalancamiento conlleva un riesgo muy alto y puedes perder todo tu capital. Cada decisión es TUYA.', chk: 'He leído y acepto. Entiendo que la confluencia no garantiza ningún resultado y que uso la herramienta bajo mi responsabilidad.', ok: 'Aceptar' }
     : { h: 'Important notice', p1: 'Confluence shows three indicators and flags when they agree, for informational and educational purposes only. It is not financial advice. DecFreedom guarantees no result.', p2: 'A confluence raises the odds, it is not a certainty: it can fail. Trading with leverage carries a very high risk and you may lose all your capital. Every decision is YOURS.', chk: 'I have read and accept. I understand confluence guarantees no result and I use the tool at my own risk.', ok: 'Accept' };
   const m = document.createElement('div'); m.className = 'cf-discov'; m.id = 'cf-disc';
   m.innerHTML = `<div class="cf-disc-card"><img class="cf-disc-fl" src="${DISC_IMG}" alt="" onerror="this.style.display='none'"><div class="cf-disc-h">${T.h}</div><p>${T.p1}</p><p>${T.p2}</p><label class="cf-disc-chk"><input type="checkbox" id="cf-disc-agree"><span>${T.chk}</span></label><button class="cf-disc-ok" id="cf-disc-ok" disabled>${T.ok}</button></div>`;
   host.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
+  botonIdiomaDisc(m.querySelector('.cf-disc-card'), es, () => { m.remove(); mostrarDisc(); });
   const chk = m.querySelector('#cf-disc-agree'), ok = m.querySelector('#cf-disc-ok');
   chk.addEventListener('change', () => { if (chk.checked) ok.removeAttribute('disabled'); else ok.setAttribute('disabled', ''); });
   ok.onclick = () => { if (!chk.checked) return; try { localStorage.setItem('confluence_disc_ok', '1'); } catch (_) {} m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };

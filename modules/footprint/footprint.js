@@ -13,12 +13,13 @@
    apilados como S/R, CVD con divergencias, absorción y su analista propio. */
 
 import { PARES, TFS, velas, ticker, tickSize, aggTradesHist, streamTrades, logos, tfMs, subVelas } from './datos-trades.js?v=7';
-import { crearRender } from './render.js?v=14';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
+import { crearRender } from './render.js?v=15';
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */
@@ -127,7 +128,7 @@ function tickTimer() {
 function discFootprint(reView) {
   if (!reView) { try { if (localStorage.getItem('fp-disc-v2') === '1') return; } catch (_) {} }   // clave nueva: fuerza reaceptar la versión exonerante completa
   const vieja = document.querySelector('.fp-disc'); if (vieja) vieja.remove();
-  const es = (S.an && S.an.lang) ? S.an.lang === 'es' : (idiomaIni() === 'es');
+  const es = discEs((S.an && S.an.lang) ? S.an.lang : idiomaIni());
   const T = es ? {
     h: 'Antes de empezar',
     p1: 'Footprint Pro es una herramienta de análisis de flujo de órdenes con fines informativos y educativos. Nada de lo que ves aquí es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado, beneficio ni rendimiento. Operar activos digitales conlleva un riesgo alto y puedes perder parte o todo tu capital. Cada decisión es tuya y eres el único responsable de ella.',
@@ -151,6 +152,7 @@ function discFootprint(reView) {
     ${reView ? '' : `<label class="fp-disc-chk"><input type="checkbox" id="fp-disc-agree"><span>${T.chk}</span></label>`}
     <button class="fp-disc-ok" id="fp-disc-ok"${reView ? '' : ' disabled'}>${reView ? T.close : T.ok}</button></div>`;
   document.body.appendChild(d);
+  botonIdiomaDisc(d.querySelector('.fp-disc-c'), es, () => { d.remove(); discFootprint(reView); }, { izq: !!reView });
   const cerrar = () => { d.remove(); };
   if (reView) {
     d.querySelector('#fp-disc-x').onclick = cerrar;

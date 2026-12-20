@@ -16,9 +16,10 @@ import { montarBarra } from './niveles/barra.js?v=38';   // la misma barra de he
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=14';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=4';
+import { pintarCruceta } from './niveles/cruceta.js?v=5';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { montarAjustes, pintarVela } from './ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
+import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=4';
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 /* ══════════════════════════════════════════════════════════════
@@ -564,7 +565,7 @@ function conectarStreamLq() {
 }
 function lqDibujarVivo() { if (_lqDrawPend) return; _lqDrawPend = true; requestAnimationFrame(() => { _lqDrawPend = false; try { dibujar(); } catch (_) {} }); }
 function onKlineLq(k) {
-  if (!k || !V.velas || !V.velas.length || V.arrastrando || !V.mapa) return;
+  if (!k || !V.velas || !V.velas.length || V.arrastrando || !V.mapa) return; if (V._rep && V._rep.tick()) return;   // replay activo: el stream no pinta
   const c = { t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, vb: +k.V };   // k.V = volumen taker buy en vivo
   if (!(c.c > 0)) return;
   const last = V.velas[V.velas.length - 1];
@@ -612,6 +613,7 @@ function arrancarVivo() {
     // Si ya se cambió de temporalidad, este reloj es de la carga vieja
     if (idVivo !== _cargaId) { clearInterval(_vivo); return; }
     if (!$('lq-caja') || V.arrastrando || !V.mapa) return;
+    if (V._rep && V._rep.activo()) return;   // replay activo: sin resync
     try {
       const par = PARES.find((p) => p.id === _par) || PARES[0];
       const nuevas = await traerVelas(par.s, _tf, 3);
@@ -922,14 +924,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=188');
+        const mu = await import('./muros.js?v=189');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=169');
+        const sl = await import('./niveles.js?v=170');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -997,6 +999,8 @@ export async function abrirPools() {
           <button class="lq-ayuda solo-movil" id="lq-mas" title="More options">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
+          <button class="lq-ayuda" id="lq-tipo" title="Chart type"></button>
+          <button class="lq-ayuda" id="lq-replay" title="Bar replay"></button>
           <button class="lq-ayuda lq-indbtn" id="lq-ind" data-ind title="Indicators">I</button>
           <button class="lq-ayuda" id="lq-foto" title="Save image">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
@@ -1026,7 +1030,7 @@ export async function abrirPools() {
   document.body.appendChild(d);
 
   const cerrar = () => {
-    cerrarMenus();
+    cerrarMenus(); try { V._rep && V._rep.destruir(); } catch (_) {} V._rep = null;
     clearInterval(_vivo); clearInterval(_vivoPx); clearInterval(_tachAnim);
     if (_lqStream) { try { _lqStream.cerrar(); } catch (_) {} _lqStream = null; _lqStreamKey = ''; }   // cierra el WebSocket de velas en vivo
     const e = $('lq-overlay'); if (e) e.remove();
@@ -1155,6 +1159,7 @@ let _cargaId = 0;
 
 async function pintar() {
   const caja = $('lq-caja'); if (!caja) return;
+  if (V._rep && (V._rep.activo() || V._rep.eligiendo())) V._rep.salir(true);   // otra moneda/TF: se sale del replay
   const miId = ++_cargaId;
 
   /* Se limpia el estado ANTES de pedir nada. Antes, si la carga fallaba,
@@ -1344,6 +1349,14 @@ function dibujar() {
     engancharGestos(cv);
     _barra = montarBarra(caja);
     try { montarAjustes({ host: caja, caps: { grid: false, grabbing: false }, onCambio: () => dibujar() }); } catch (_) {}
+    botonTipo($('lq-tipo'), { serie: tipoCanvas(() => dibujar()) });   // botón de las velitas (los 12 tipos, como en Chart)
+    if (!V._velasFull) V._velasFull = velasConReplay(V, () => V._rep);   // durante el replay, V.velas = solo las velas visibles (el mapa de liquidez y los indicadores reaccionan vela a vela)
+    try { V._rep && V._rep.destruir(); } catch (_) {}
+    V._rep = crearReplay({ host: caja, indiceEn: (x) => { const G = V._geo; if (!G || !G.paso) return null; const i = Math.round((x - G.paso / 2) / G.paso + (G.desde || 0)); return (i >= 1 && i < V._velasFull().length) ? i : null; }, boton: $('lq-replay'), getVelas: () => V._velasFull(),
+      leer: (c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v }), escribir: (p) => ({ t: p.time, o: p.open, h: p.high, l: p.low, c: p.close, v: p.volume, vb: 0 }),
+      aplicar: (vis, viva) => { const m = construirMapa(vis); if (m) V.mapa = m; else if (V.mapa) V.mapa.velas = vis; V.desde = Math.max(0, vis.length - V.ancho); if (V._capa) try { V._capa.recalc(); } catch (_) {} dibujar(); },
+      vivo: (c) => { if (V.mapa && V.mapa.velas && V.mapa.velas.length) V.mapa.velas[V.mapa.velas.length - 1] = c; dibujar(); },
+      alSalir: () => { const all = V._velasFull(); const m = construirMapa(all); if (m) V.mapa = m; V.desde = Math.max(0, all.length - V.ancho); if (V._capa) try { V._capa.recalc(); } catch (_) {} dibujar(); } });
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { V._capa = montarCapaCanvas({ body: caja, el: document.getElementById('lq-ind'), getVelas: () => ((V.mapa && V.mapa.velas) || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = V._geo; if (!G || G.paso == null) return null; return { XL: (i) => (i - G.desde) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { V._capa = null; }
   }
@@ -1616,9 +1629,9 @@ function dibujar() {
   const cuerpo = Math.max(1, paso * 0.68), lwM = Math.max(0.8, paso * 0.12);
   vis.forEach((v, i) => {
     const x = i * paso + paso / 2;
-    const yA = Y(Math.max(v.o, v.c)), yB = Y(Math.min(v.o, v.c));
-    pintarVela(g, x, cuerpo, yA, Math.max(yA + 1.2, yB), Y(v.h), Y(v.l), v.c >= v.o, lwM);
+    pintarVela(g, x, cuerpo, Y(v.o), Y(v.c), Y(v.h), Y(v.l), v.c >= v.o, lwM);   // apertura y cierre reales (el pintor ordena el cuerpo; así Heikin Ashi y las líneas salen bien)
   });
+  cerrarVelas(g, y1);   // tipos de línea / área / columnas (botón de las velitas)
 
   /* ── LA LÍNEA DEL PRECIO, de borde a borde ── */
   const ult = V.mapa.velas[V.mapa.velas.length - 1];

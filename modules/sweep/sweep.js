@@ -10,17 +10,19 @@
  *   - analista con la MISMA dinámica que Catalyst (botón redondo con el avatar de Jesús; panel que aparece
  *     a la derecha con la lectura en vivo).
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=5';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
 import { montarCapaInd } from '../indicadores/capa.js?v=14';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=17';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 /* Logos de divisa que faltaban en el catálogo (¥ JPY, A$ AUD): se añaden al MISMO objeto ICONOS que lee el
    selector compartido y la cabecera, con el mismo estilo de moneda que € y £. Así cada divisa tiene su logo,
@@ -263,6 +265,8 @@ export async function abrirSweep() {
       <button class="sw-ico" id="sw-fvg" title="Mark FVG (imbalances)">${IC_FVG}</button>
       <div class="sw-sd" id="sw-sd"><button id="sw-sd-s" title="Project 1 trade per FVG">Single</button><button id="sw-sd-d" title="Project 2 trades per FVG">Double</button></div>
       <button class="sw-ico" id="sw-pos" title="Long/short position (tap to cycle)">${IC_POS}</button>
+      <button class="sw-ico" id="sw-tipo" title="Chart type"></button>
+      <button class="sw-ico" id="sw-replay" title="Bar replay"></button>
       <button class="sw-ico ob-indbtn" id="sw-ind" data-ind title="Indicators">I</button>
       <button class="sw-ico" id="sw-clkbtn" title="Sessions & confirmations">${IC_CLOCK}</button>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
@@ -358,11 +362,15 @@ export async function abrirSweep() {
 /* ── Disclaimer de Sweep: misma dinámica que el de la plataforma (imagen flotada arriba a la derecha + texto
    que la rodea, casilla y Aceptar). Exonera a DecFreedom. Una vez por navegador. Bilingüe según el idioma de
    la sección (botón EN/ES arriba a la derecha). Reusa las clases .an-modal/.an-disc-* del shell de análisis. ── */
+function remontarCapa() {   // la capa de indicadores cuelga de la serie: al cambiar el tipo de vela se vuelve a montar con su estado
+  let est = null; try { est = S._capa && S._capa.estado && S._capa.estado(); if (S._capa) S._capa.destruir(); } catch (_) {} S._capa = null;
+  try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), lang: () => S.lang, maxOsc: 2, hoverClic: true, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: est || S._capaEst }); } catch (_) {}
+}
 function discSweepOK() { try { return localStorage.getItem('sweep_disc_ok') === '1'; } catch (_) { return false; } }
 function mostrarDiscSweep() {
   const host = $('sw-overlay') || document.body;
   if (host.querySelector('#sw-disc')) return;
-  const es = S.lang === 'es';
+  const es = discEs(S.lang);
   const T = es ? {
     p1: 'DecFreedom ofrece herramientas de análisis, indicadores y estrategias solo con fines informativos y educativos. Nada de esto es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado, beneficio ni rendimiento. Operar conlleva un riesgo alto y puedes perder parte o todo tu capital.',
     p2: 'Cada análisis, interpretación y decisión es TUYA, y solo tú eres responsable de ella. El analista y los indicadores solo acompañan tu propio análisis: nunca te dicen qué comprar o vender ni garantizan beneficio alguno.',
@@ -389,6 +397,7 @@ function mostrarDiscSweep() {
     </div>`;
   host.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
+  botonIdiomaDisc(m.querySelector('.sw-disc-card'), es, () => { m.remove(); mostrarDiscSweep(); });
   m.onclick = (e) => { if (e.target === m) { e.preventDefault(); e.stopPropagation(); } };   // tocar fuera NO cierra (bloqueante)
   const chk = m.querySelector('#sw-disc-agree'), ok = m.querySelector('#sw-disc-ok');
   chk.addEventListener('change', () => { if (chk.checked) { ok.removeAttribute('disabled'); ok.style.opacity = ''; ok.style.cursor = ''; } else { ok.setAttribute('disabled', ''); ok.style.opacity = '.45'; ok.style.cursor = 'not-allowed'; } });
@@ -396,7 +405,7 @@ function mostrarDiscSweep() {
 }
 
 function cerrar() {
-  cerrarStream();
+  cerrarStream(); try { S._rep && S._rep.destruir(); } catch (_) {} S._rep = null;
   try { cerrarBarraNivel(); } catch (_) {} try { cerrarComoFunciona(); } catch (_) {} S.nivSel = null; S.showMe = null; S._smAnim = null;
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
@@ -423,7 +432,13 @@ async function montarChart() {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
   S.chart = chart; aplicarEjeLC(chart);
-  S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
+  S.serie = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => remontarCapa() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  botonTipo($('sw-tipo'), { serie: S.serie, es: () => S.lang === 'es' });
+  if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles (indicadores y estrategia reaccionan solos)
+  S._rep = crearReplay({ host: $('sw-cvwrap'), chart, boton: $('sw-replay'), es: () => S.lang === 'es', getVelas: () => S._velasFull(),
+    aplicar: (vis, viva) => { try { S.serie.setData(vis); if (viva) S.serie.update(viva); } catch (_) {} try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} pintarPrecio(); },
+    vivo: (c) => { try { S.serie.update(c); } catch (_) {} pintarPrecio(); },
+    alSalir: () => { try { S.serie.setData(S._velasFull()); } catch (_) {} try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} try { S.chart.timeScale().scrollToRealTime(); } catch (_) {} pintarPrecio(); cargar(true); } });
   try { S._aj = montarAjustes({ host: $('sw-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   const wrap = $('sw-cvwrap'), cvEl = $('sw-cv');
   wrap.addEventListener('mousemove', (e) => {
@@ -821,6 +836,7 @@ async function cargar(soft) {
     //    vela viva "se quitara y volviera" (mala formación); en EUR/forex (sin WebSocket) seguía saltando cada
     //    20s. Ahora se reconcilia por update(): solo la última vela + las nuevas, sin tocar el historial, así la
     //    vela se forma FLUIDA en todos los casos (cripto por stream y forex por este refresco).
+    if (soft && S._rep && S._rep.activo()) { S.velas = limpias; if (sp) sp.style.display = 'none'; return; }   // replay activo: solo guarda; no pinta
     if (soft && S.velas && S.velas.length && limpias.length && S.serie) {
       if (wsVivo) {   // cripto con stream vivo: el WS ya lleva la vela; solo reconcilia si el REST va por delante
         const wsLastT = S.velas[S.velas.length - 1].time, restLastT = limpias[limpias.length - 1].time;
@@ -901,7 +917,8 @@ function sincronizarStream() {
   cerrarStream(); S._wsKey = key;
   try {
     S._ws = streamVelas(S.activo.s, iv, (k) => {
-      if (!S.serie || S._wsKey !== key) return;  // cambió de sección/moneda/TF: ignora ticks viejos
+      if (!S.serie || S._wsKey !== key) return;
+      if (S._rep && S._rep.tick()) return;        // replay activo: el stream no pinta (al salir se recarga)  // cambió de sección/moneda/TF: ignora ticks viejos
       S._wsTickAt = Date.now();                   // marca que el stream está VIVO (para no repintar en el refresco de 20s)
       const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
       if (!(c.close > 0)) return;
@@ -946,6 +963,7 @@ function pintarSelActivo() {
 }
 function elegir(par) {
   if (!par) return;
+  if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { S._rep.confirmar(S.lang === 'es' ? 'cambiar de par' : 'change the pair', () => elegir(par)); return; }
   const obj = { id: par.id, s: par.s, n: par.n, grupo: par.grupo || 'cripto', ico: par.ico || '', cg: par.cg || '', td: par.td, logo: par.logo };   // conserva td (símbolo Twelve Data, p.ej. USD/JPY) para pedir bien el dato
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
   try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD();   // quita proyecciones Single/Double del símbolo anterior
@@ -970,7 +988,7 @@ function menuTfs(ancla) {
   // Al cambiar de TEMPORALIDAD NO se tocan nivOver (arrastre del usuario) ni nivFijo (máx/mín congelado):
   // el mismo máximo y mínimo marcados en la TF alta se MANTIENEN al bajar a 5m/15m. Solo se quitan las
   // proyecciones Single/Double (dependen de los FVG de la TF).
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); refreshToolVis(); S.nivSel = null; S.showMe = null; S._smAnim = null; try { cerrarBarraNivel(); } catch (_) {} S.tf = b.dataset.tf; S._vistaSet = false; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarMenu(); S._rep.confirmar(S.lang === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; } try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD(); refreshToolVis(); S.nivSel = null; S.showMe = null; S._smAnim = null; try { cerrarBarraNivel(); } catch (_) {} S.tf = b.dataset.tf; S._vistaSet = false; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('sw-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 

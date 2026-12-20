@@ -27,8 +27,10 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=17';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=14';
-import { montarAjustes, pintarVela, pintarGrid, colVela } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
+import { montarAjustes, pintarVela, pintarGrid, colVela, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=4';
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -110,7 +112,7 @@ function conectarStreamRz() {
   try { _ssStream = streamVelasRz(p.s, stf, onKlineRz); } catch (_) { _ssStream = null; }
 }
 function onKlineRz(k) {
-  if (!k || !M.velas || !M.velas.length) return;
+  if (!k || !M.velas || !M.velas.length) return; if (M._rep && M._rep.tick()) return;   // replay activo: el stream no pinta
   const curS = (PARES.find((x) => x.id === _par) || {}).s;                  // ignora ticks rezagados de OTRA moneda (causa de la vela gigante al cambiar de par)
   if (k.s && curS && String(k.s).toUpperCase() !== String(curS).toUpperCase()) return;
   const raw = { t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: (+k.q || +k.v || 0) };
@@ -417,6 +419,8 @@ export async function abrirSuperScalper() {
         <div class="ss-px"><div class="ss-px-v" id="ss-px">·</div><div class="ss-hl"><span>H <b id="ss-hi">·</b></span><span>L <b id="ss-lo">·</b></span></div></div>
         <span id="ss-estado" class="ss-estado"></span>
         <div class="ss-der">
+          <button class="ss-ico" id="ss-tipo" title="Chart type"></button>
+          <button class="ss-ico" id="ss-replay" title="Bar replay"></button>
           <button class="ss-ico ss-indbtn" id="ss-ind" data-ind title="Indicators">I</button>
           <button class="ss-ico" id="ss-foto" title="Share image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
           <button class="ss-ico" id="ss-ayuda" title="How it works">?</button>
@@ -461,8 +465,17 @@ export async function abrirSuperScalper() {
 function discOB(reView) {
   if (!reView) { try { if (localStorage.getItem('ss-disc-mv2') === '1') return; } catch (_) {} }
   const vieja = $('ss-disc'); if (vieja) vieja.remove();
+  const es = discEs(false);
   const d = document.createElement('div'); d.id = 'ss-disc'; d.className = 'ss-disc' + (reView ? ' rev' : '');
-  d.innerHTML = `<div class="ss-disc-bg"></div><div class="ss-disc-c">
+  if (es) d.innerHTML = `<div class="ss-disc-bg"></div><div class="ss-disc-c">
+    ${reView ? '<button class="ss-disc-x" id="ss-disc-x" aria-label="Cerrar">✕</button>' : ''}
+    <img class="ss-disc-sello" src="${DISC_IMG}" alt="">
+    <h4>Antes de empezar</h4>
+    <p>Lo que vas a ver es una <b>proyección basada en la lógica estructural de la gráfica</b>, no una afirmación de lo que va a pasar. En tiempo real lee la continuidad de la estructura del mercado (dónde rebotó el precio, dónde lateralizó, dónde nacieron los impulsos, junto con la tendencia, el impulso y el volumen actuales) y, para el escenario que elijas (alcista, bajista o rango), dibuja el <b>camino más lógico</b> en el que esa estructura podría continuar, como velas que fluyen desde el precio actual, cada una con una probabilidad estimada; el botón All superpone los tres. Las velas proyectadas <b>no son precio real</b>, las probabilidades son estimaciones de un modelo que fallará a menudo, y ningún camino, nivel ni probabilidad es una promesa de movimiento futuro.</p>
+    <p>Nada en esta sección es asesoría financiera, de inversión, legal ni fiscal, ni una recomendación de comprar, vender o mantener nada. <b>No garantizamos ningún resultado, ganancia, beneficio ni rendimiento</b> por el uso de este sistema, y ningún comportamiento pasado o proyectado garantiza un resultado futuro. Cada entrada, cada salida y el tamaño de cada operación son tu propia decisión y tu exclusiva responsabilidad. Las herramientas se entregan <b>tal cual</b>, sin garantía de ningún tipo, y los datos de mercado vienen de terceros (Binance) y pueden llegar con retraso, incompletos o inexactos. En la máxima medida que permita la ley, DecFreedom, sus dueños, equipo y afiliados no aceptan responsabilidad por ninguna pérdida o daño derivado del uso de esta sección. Al continuar aceptas este aviso y nuestros Términos y Condiciones.</p>
+    ${reView ? '' : '<label class="ss-disc-chk"><input type="checkbox" id="ss-disc-agree"><span>He leído y acepto este aviso y los Términos y Condiciones. Entiendo que esto es una proyección basada en lógica estructural, no una predicción de lo que pasará, que las velas proyectadas no son precio real, que no se garantiza ningún resultado, ganancia ni beneficio, y que uso esta herramienta y opero bajo mi entera responsabilidad.</span></label>'}
+    <button class="ss-disc-ok" id="ss-disc-ok"${reView ? '' : ' disabled'}>${reView ? 'Cerrar' : 'Aceptar'}</button></div>`;
+  else d.innerHTML = `<div class="ss-disc-bg"></div><div class="ss-disc-c">
     ${reView ? '<button class="ss-disc-x" id="ss-disc-x" aria-label="Close">✕</button>' : ''}
     <img class="ss-disc-sello" src="${DISC_IMG}" alt="">
     <h4>Before you start</h4>
@@ -471,6 +484,7 @@ function discOB(reView) {
     ${reView ? '' : '<label class="ss-disc-chk"><input type="checkbox" id="ss-disc-agree"><span>I have read and I accept this notice and the Terms and Conditions. I understand this is a projection based on structural logic, not a prediction of what will happen, that the projected candles are not real price, that no result, profit or benefit is guaranteed, and that I use this tool and trade entirely at my own risk.</span></label>'}
     <button class="ss-disc-ok" id="ss-disc-ok"${reView ? '' : ' disabled'}>${reView ? 'Close' : 'Accept'}</button></div>`;
   document.body.appendChild(d);
+  botonIdiomaDisc(d.querySelector('.ss-disc-c'), es, () => { d.remove(); discOB(reView); }, { izq: !!reView });
   const cerrarD = () => d.remove();
   if (reView) { $('ss-disc-x').onclick = cerrarD; d.querySelector('.ss-disc-bg').onclick = cerrarD; }
   else { d.querySelector('.ss-disc-bg').onclick = (e) => { e.preventDefault(); e.stopPropagation(); };
@@ -479,7 +493,7 @@ function discOB(reView) {
 }
 
 function cerrar() {
-  clearInterval(_reloj); clearInterval(_pulso);
+  clearInterval(_reloj); clearInterval(_pulso); try { M._rep && M._rep.destruir(); } catch (_) {} M._rep = null;
   if (_ssStream) { try { _ssStream.cerrar(); } catch (_) {} _ssStream = null; _ssStreamKey = ''; }
   if (M._onResize) window.removeEventListener('resize', M._onResize);
   if (_barra) { try { _barra.desmontar(); } catch (_) {} _barra = null; }
@@ -489,6 +503,7 @@ function cerrar() {
 }
 
 async function cargarVelas() {
+  if (M._rep && (M._rep.activo() || M._rep.eligiendo())) M._rep.salir(true);   // otra moneda/TF: se sale del replay
   M.cargando = true; M.dispC = null; M.precio = 0; M.pred = null; M.estr = null;   // limpia estado del par anterior: nada de precio viejo ni proyección vieja mientras carga
   if (_ssStream) { try { _ssStream.cerrar(); } catch (_) {} _ssStream = null; _ssStreamKey = ''; }
   const p = PARES.find((x) => x.id === _par) || {};
@@ -501,7 +516,7 @@ async function cargarVelas() {
   } catch (e) { M.cargando = false; M.error = 'feed'; const est = $('ss-estado'); if (est) est.textContent = 'Market data unavailable.'; }
   dibujar();
   clearInterval(_reloj);
-  _reloj = setInterval(async () => { try { const v = await traerVelasTF(p.s, M.tf); M.velas = v; if (v.length) M.precio = v[v.length - 1].c; recalcPred(); dibujar(); } catch (_) {} }, 20000);
+  _reloj = setInterval(async () => { if (M._rep && M._rep.activo()) return; try { const v = await traerVelasTF(p.s, M.tf); M.velas = v; if (v.length) M.precio = v[v.length - 1].c; recalcPred(); dibujar(); } catch (_) {} }, 20000);
   conectarStreamRz();
 }
 
@@ -522,6 +537,13 @@ function dibujar() {
   if (!cv.dataset.listo) {
     engancharGestos(cv); cv.dataset.listo = '1'; _barra = montarBarra(zona);
     try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
+    botonTipo($('ss-tipo'), { serie: tipoCanvas(() => dibujar()) });   // botón de las velitas (los 12 tipos, como en Chart)
+    if (!M._velasFull) M._velasFull = velasConReplay(M, () => M._rep);   // durante el replay, M.velas = solo las velas visibles (la proyección y los indicadores reaccionan vela a vela)
+    M._rep = crearReplay({ host: zona, indiceEn: (x) => { const G = M._geo; if (!G) return null; const i = Math.round(G.der - (G.x1 - G.paso / 2 - x) / G.paso); return (i >= 1 && i < M._velasFull().length) ? i : null; }, boton: $('ss-replay'), getVelas: () => M._velasFull(),
+      leer: (c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v }), escribir: (p) => ({ t: p.time, o: p.open, h: p.high, l: p.low, c: p.close, v: p.volume }),
+      aplicar: (vis, viva) => { M.dispC = null; const u = viva || vis[vis.length - 1]; if (u) M.precio = u.c; recalcPred(); if (M._capa) try { M._capa.recalc(); } catch (_) {} dibujar(); },
+      vivo: (c) => { M.precio = c.c; dibujar(); },
+      alSalir: () => { const v = M._velasFull(); if (v.length) M.precio = v[v.length - 1].c; recalcPred(); if (M._capa) try { M._capa.recalc(); } catch (_) {} dibujar(); } });
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel), sobre canvas propio
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('ss-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => G.Xc(i), Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.x1, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     try { N.seccion = 'superscalper'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
@@ -649,6 +671,7 @@ function dibujarVelas(g, vis, Y, paso, Xc, pri) {
     const c = vis[i], x = Xc(pri + i); if (x < -paso || x > 1e5) continue;
     pintarVela(g, x, w, Y(c.o), Y(c.c), Y(c.h), Y(c.l), c.c >= c.o, 1);   // colores: Ajustes de grafica (iguales a Confluence)
   }
+  cerrarVelas(g, M._geo ? M._geo.y1 : undefined);   // tipos de línea / área / columnas (botón de las velitas)
 }
 
 /* ══ Predicción: velas SÓLIDAS del mismo tamaño que el gráfico, pegadas a la última real, con una
@@ -661,6 +684,7 @@ function dibujarRuta(g, Y, xF, ruta, w, now, gA, conSombra, px, x1) {
   for (let j = 0; j < vel.length; j++) { const x = xF(j); if (x > x1 + 2) break; if (x < -w) continue;
     const v = vel[j];
     pintarVela(g, x, w, Y(v.o), Y(v.c), Y(v.h), Y(v.l), v.c >= v.o, 1); }   // EXACTAMENTE la misma vela que las reales (y sigue los Ajustes)
+  cerrarVelas(g, M._geo ? M._geo.y1 : undefined);
   g.restore();
   const CV = colVela(), col = ruta.fin >= px ? CV.upRgb : CV.dnRgb, pts = [[xF(-0.5), Y(px)]];
   for (let j = 0; j < vel.length; j++) { const x = xF(j); if (x > x1 + 2) break; pts.push([x, Y(vel[j].c)]); }

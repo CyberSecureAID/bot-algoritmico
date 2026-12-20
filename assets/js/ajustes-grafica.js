@@ -12,7 +12,7 @@
  * Todo es REAL: cada control cambia la gráfica al instante y queda guardado.
  *
  * Cómo lo usa un módulo (sin tocar su lógica de datos):
- *   import { montarAjustes, colVela, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=3';
+ *   import { montarAjustes, colVela, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=4';
  *   · lightweight-charts:  const aj = montarAjustes({ host, getChart: () => S.chart, getSeries: () => [S.serie] });
  *       y después de (re)crear la serie llama aj.aplicar(). Usa applyOptions: NO toca los datos ni el stream.
  *   · canvas propio:       montarAjustes({ host, onCambio: () => dibujar() }); y al pintar usa pintarVela()/pintarGrid()
@@ -101,12 +101,64 @@ export function aplicarLC(chart, series, caps) {
   }
 }
 
-/* Pinta UNA vela en un canvas propio con la preferencia (mecha + cuerpo + borde). x = centro, w = ancho del cuerpo. */
+/* Pinta UNA vela en un canvas propio con la preferencia (mecha + cuerpo + borde). x = centro, w = ancho del cuerpo.
+   TIPO DE GRÁFICA (el mismo botón de las velitas de Chart, en las secciones canvas): el tipo vive aquí (setTipoVela) y
+   pintarVela lo respeta. Velas / huecas / barras / Heikin Ashi se pintan al momento; los tipos de línea (línea, marcas,
+   escalonada, área, línea base, HLC, columnas) acumulan los puntos y se trazan en cerrarVelas(g), que cada sección llama
+   justo después de su bucle de velas. Si una sección no la llama, el trazo se descarta al empezar el frame siguiente. */
+let _tipoVela = 'velas';
+try { const t = localStorage.getItem('df-tipo-vela-v1'); if (t) _tipoVela = t; } catch (_) {}
+export function tipoVela() { return _tipoVela; }
+export function setTipoVela(t) { _tipoVela = t || 'velas'; try { localStorage.setItem('df-tipo-vela-v1', _tipoVela); } catch (_) {} }
+/* Adaptador para el botón de las velitas (botonTipo de velas-replay.js) en una sección canvas: { tipo, cambiarTipo } */
+export function tipoCanvas(redibujar) { return { get tipo() { return _tipoVela; }, cambiarTipo(t) { setTipoVela(t); try { redibujar && redibujar(); } catch (_) {} } }; }
+const _velSeq = new WeakMap();
+function seqDe(g, x) { let q = _velSeq.get(g); if (!q || (q.pts.length && x < q.pts[q.pts.length - 1].x)) { q = { pts: [], prev: null }; _velSeq.set(g, q); } return q; }
 export function pintarVela(g, x, w, yO, yC, yH, yL, sube, lwMecha) {
-  const R = res(), top = Math.min(yO, yC), h = Math.max(1, Math.abs(yC - yO));
+  const R = res(), t = _tipoVela === 'renko' ? 'velas' : _tipoVela;
+  if (t === 'ha') {   // Heikin Ashi en el espacio de coordenadas (la escala es lineal: mismas medias)
+    const q = seqDe(g, x); const p = q.prev;
+    const hc = (yO + yH + yL + yC) / 4, ho = p ? (p.o + p.c) / 2 : (yO + yC) / 2, hh = Math.min(yH, ho, hc), hl = Math.max(yL, ho, hc);
+    q.prev = { o: ho, c: hc }; q.pts.push({ x });
+    return pintarCuerpo(g, R, x, w, ho, hc, hh, hl, hc <= ho, lwMecha, false);
+  }
+  if (t === 'velas') return pintarCuerpo(g, R, x, w, yO, yC, yH, yL, sube, lwMecha, false);
+  if (t === 'huecas') return pintarCuerpo(g, R, x, w, yO, yC, yH, yL, sube, lwMecha, true);
+  if (t === 'barras') {
+    const col = sube ? (R.mechaOn ? R.mechaUp : R.up) : (R.mechaOn ? R.mechaDn : R.dn); const hw = Math.max(2, w / 2);
+    g.strokeStyle = col; g.lineWidth = Math.max(1, Math.min(2, w / 4)); g.beginPath(); g.moveTo(x, yH); g.lineTo(x, yL); g.moveTo(x - hw, yO); g.lineTo(x, yO); g.moveTo(x, yC); g.lineTo(x + hw, yC); g.stroke(); return;
+  }
+  const q = seqDe(g, x); q.pts.push({ x, w, yO, yC, yH, yL, sube });   // tipos de línea: se trazan en cerrarVelas
+}
+function pintarCuerpo(g, R, x, w, yO, yC, yH, yL, sube, lwMecha, hueca) {
+  const top = Math.min(yO, yC), h = Math.max(1, Math.abs(yC - yO));
   if (R.mechaOn) { g.strokeStyle = sube ? R.mechaUp : R.mechaDn; g.lineWidth = lwMecha || 1; g.beginPath(); g.moveTo(x, yH); g.lineTo(x, yL); g.stroke(); }
+  if (hueca) { g.fillStyle = '#05070a'; g.fillRect(x - w / 2, top, w, h); g.strokeStyle = sube ? R.up : R.dn; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, top + .5, Math.max(0, w - 1), Math.max(0, h - 1)); return; }
   if (R.cuerpoOn) { g.fillStyle = sube ? R.up : R.dn; g.fillRect(x - w / 2, top, w, h); }
   if (R.bordeOn && w >= 2) { g.strokeStyle = sube ? R.bordeUp : R.bordeDn; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, top + .5, Math.max(0, w - 1), Math.max(0, h - 1)); }
+}
+/* Cierra la secuencia de velas de este frame: traza los tipos de línea. yBase = fondo del área de precios (para área/columnas). */
+export function cerrarVelas(g, yBase) {
+  const q = _velSeq.get(g); _velSeq.delete(g); if (!q || !q.pts.length) return;
+  const t = _tipoVela, R = res(), P = q.pts; if (!P[0] || P[0].yC == null) return;   // velas/HA/barras ya se pintaron
+  const ORO = '#E8B84B', yb = yBase != null ? yBase : Math.max(...P.map((p) => p.yL)) + 24;
+  const trazo = (pts, k, escalon) => { g.beginPath(); pts.forEach((p, i) => { const y = p[k]; if (!i) g.moveTo(p.x, y); else if (escalon) { g.lineTo(p.x, pts[i - 1][k]); g.lineTo(p.x, y); } else g.lineTo(p.x, y); }); };
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  if (t === 'columnas') { P.forEach((p) => { g.fillStyle = p.sube ? R.up : R.dn; g.globalAlpha = .85; g.fillRect(p.x - p.w / 2, Math.min(p.yC, yb), p.w, Math.abs(yb - p.yC)); }); g.restore(); return; }
+  if (t === 'hlc') {
+    g.fillStyle = 'rgba(232,184,75,.22)'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.yH) : g.moveTo(p.x, p.yH)); for (let i = P.length - 1; i >= 0; i--) g.lineTo(P[i].x, P[i].yL); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(232,184,75,.55)'; g.lineWidth = 1; trazo(P, 'yH'); g.stroke(); trazo(P, 'yL'); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 1.5; trazo(P, 'yC'); g.stroke(); g.restore(); return;
+  }
+  if (t === 'area') { const top = Math.min(...P.map((p) => p.yC)); const gr = g.createLinearGradient(0, top, 0, yb); gr.addColorStop(0, 'rgba(232,184,75,.35)'); gr.addColorStop(1, 'rgba(232,184,75,.02)'); trazo(P, 'yC'); g.lineTo(P[P.length - 1].x, yb); g.lineTo(P[0].x, yb); g.closePath(); g.fillStyle = gr; g.fill(); }
+  if (t === 'base') {
+    const yB = P[Math.max(0, P.length - 160)].yC;
+    const mitad = (arriba) => { g.save(); g.beginPath(); if (arriba) g.rect(-1e5, -1e5, 2e5, 1e5 + yB); else g.rect(-1e5, yB, 2e5, 1e5); g.clip(); trazo(P, 'yC'); g.lineTo(P[P.length - 1].x, yB); g.lineTo(P[0].x, yB); g.closePath(); g.fillStyle = arriba ? 'rgba(46,232,106,.25)' : 'rgba(255,91,110,.25)'; g.fill(); g.strokeStyle = arriba ? R.up : R.dn; g.lineWidth = 2; trazo(P, 'yC'); g.stroke(); g.restore(); };
+    mitad(true); mitad(false); g.strokeStyle = '#5c6672'; g.setLineDash([3, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(P[0].x, yB); g.lineTo(P[P.length - 1].x, yB); g.stroke(); g.setLineDash([]); g.restore(); return;
+  }
+  g.strokeStyle = ORO; g.lineWidth = 2; trazo(P, 'yC', t === 'escalon'); g.stroke();
+  if (t === 'marcadores') { g.fillStyle = ORO; P.forEach((p) => { g.beginPath(); g.arc(p.x, p.yC, 2.5, 0, Math.PI * 2); g.fill(); }); }
+  g.restore();
 }
 /* Cuadrícula uniforme para canvas propio: nH franjas horizontales y verticales cada 'cadaX' px (o en 'xs'). */
 export function pintarGrid(g, x1, y1, o) {

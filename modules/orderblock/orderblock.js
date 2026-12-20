@@ -13,8 +13,9 @@ import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=2';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
 import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
+import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
@@ -30,6 +31,7 @@ const COLN=[6,5,4,3];
 /* libreria de velas (la misma vendida que usan Multichart / Footprint) para el modal de detalle */
 const LIB=new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib(){ return window.LightweightCharts?Promise.resolve(window.LightweightCharts):new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=LIB; s.onload=()=>res(window.LightweightCharts); s.onerror=rej; document.head.appendChild(s); }); }
+let mRep=null;   // replay de la gráfica emergente
 let LC=null, mChart=null, mSeries=null, mTF='4h', mCoin=null, mKl=[], mVP=null, mRO=null, mRAF=0, mStream=null, mMenuDoc=null, mSR=[], mVPon=false, mCur=null;
 let _obCapa=null, _obCapaEst=null;   // capa de indicadores de Multichart
 let mEDispC=null, mEDispH=null, mEDispL=null, mETarget=null, mERaf=0;   // easing de la vela en formación (fluidez tipo Footprint)
@@ -1284,7 +1286,7 @@ async function exportarChart(){
 function cerrarDetalle(){ try{ if(mRO)mRO.disconnect(); }catch(_){} mRO=null;
   cerrarMenuOB();
   if(mRAF){ cancelAnimationFrame(mRAF); mRAF=0; }
-  try{ if(mStream)mStream.cerrar(); }catch(_){} mStream=null;
+  try{ if(mStream)mStream.cerrar(); }catch(_){} mStream=null; try{ mRep && mRep.destruir(); }catch(_){} mRep=null;
   try{ if(mDepthStream)mDepthStream.cerrar(); }catch(_){} mDepthStream=null; mHeat=[]; mMode='vp';
   if(mMenuDoc){ document.removeEventListener('click',mMenuDoc); mMenuDoc=null; }
   try{ if(mChart)mChart.remove(); }catch(_){} mChart=mSeries=null; mVP=null; mKl=[]; mCoin=null; mSR=[]; _ordZonas=[]; mCur=null;
@@ -1369,6 +1371,8 @@ async function abrirDetalle(c){
       <div class="ob-mbrand" style="background-image:url('${BRAND_URL}')" title="DecFreedom"></div>
       <div class="ob-msp"></div>
       <span class="ob-mwal" id="ob-mwal" title="Your wallet total" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 12h.01"/></svg><b id="ob-mwalv">…</b></span>
+      <button class="ob-mx" id="ob-mtipo" title="Chart type"></button>
+      <button class="ob-mx" id="ob-mreplay" title="Bar replay"></button>
       <button class="ob-mx ob-indbtn" id="ob-mind" data-ind title="Indicators">I</button>
       <button class="ob-mx" id="ob-mvpb" title="Volume profile">${IC.vp}</button>
       <button class="ob-mx" id="ob-mexp" title="Export image">${IC.exp}</button>
@@ -1422,7 +1426,13 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
     grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:(LC.CrosshairMode?LC.CrosshairMode.Hidden:2),vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},
     width:host.clientWidth, height:host.clientHeight });
   const opt={ upColor:'#2ee86a',downColor:'#ff5b6e',borderVisible:false,wickUpColor:'#2ee86a',wickDownColor:'#ff5b6e' };   // misma vela que Confluence
-  mSeries = mChart.addCandlestickSeries ? mChart.addCandlestickSeries(opt) : mChart.addSeries(LC.CandlestickSeries,opt); aplicarEjeLC(mChart);
+  mSeries = serieVirtual({ chart:mChart, LC, opciones:{ priceLineVisible:true, lastValueVisible:true }, onCambio:()=>{ try{ if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-mind'), getVelas:()=>velasOB(), estado:_obCapaEst }); }catch(_){ _obCapa=null; } } }); aplicarEjeLC(mChart);   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  botonTipo(document.getElementById('ob-mtipo'), { serie:mSeries });
+  try{ mRep && mRep.destruir(); }catch(_){}
+  mRep = crearReplay({ host:()=>host, getChart:()=>mChart, boton:document.getElementById('ob-mreplay'), getVelas:()=>mKl,
+    aplicar:(vis,viva)=>{ mETarget=null; try{ mSeries.setData(vis); if(viva) mSeries.update(viva); }catch(_){} try{ _obCapa && _obCapa.recalc && _obCapa.recalc(); }catch(_){} const u=viva||vis[vis.length-1]; const pr=document.getElementById('ob-mpr'); if(pr&&u)pr.textContent='$'+fmtP(u.close); },
+    vivo:(c)=>{ try{ mSeries.update(c); }catch(_){} const pr=document.getElementById('ob-mpr'); if(pr)pr.textContent='$'+fmtP(c.close); },
+    alSalir:()=>{ try{ mSeries.setData(mKl); }catch(_){} try{ _obCapa && _obCapa.recalc && _obCapa.recalc(); }catch(_){} try{ mChart.timeScale().scrollToRealTime(); }catch(_){} cargarChart(); } });
   try{ montarAjustes({ host, getChart:()=>mChart, getSeries:()=>[mSeries], caps:{ cursor:false } }); }catch(_){}
   cablearOrden(host);
   // Cruceta UNIFORME (misma que el resto de graficas): se dibuja de forma SINCRONA en
@@ -1433,7 +1443,7 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
   host.addEventListener('mouseleave',()=>{ mCur=null; dibujarCruzOB(); });
   mRO=new ResizeObserver(()=>{ if(mChart&&host)mChart.applyOptions({width:host.clientWidth,height:host.clientHeight}); }); mRO.observe(host);
   // Capa de indicadores (los 50 de Multichart), sobre el chart emergente.
-  try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-mind'), getVelas:()=>mKl, estado:_obCapaEst }); }catch(_){ _obCapa=null; }
+  try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-mind'), getVelas:()=>velasOB(), estado:_obCapaEst }); }catch(_){ _obCapa=null; }
   if(!mRAF) mRAF=requestAnimationFrame(modalLoop);
 }
 /* Clic derecho (Set Position / Alerta) en la grafica emergente, reusando el nucleo
@@ -1455,7 +1465,8 @@ function cablearOrden(host){
   if(_od){ wire(_od); return; }
   import(new URL('../../assets/js/orden.js?v=148', import.meta.url).href).then(wire).catch(()=>{});
 }
-async function cargarChart(){ if(!mSeries||!mCoin)return;
+function velasOB(){ return (mRep && mRep.activo()) ? mRep.velasVisibles() : mKl; }   // velas que ven los indicadores (en replay, solo las visibles)
+async function cargarChart(){ if(!mSeries||!mCoin)return; if(mRep && (mRep.activo()||mRep.eligiendo())) mRep.salir(true);
   const sym=mCoin.symbol, tf=mTF;   // identidad de ESTA carga: si cambian moneda/TF durante el await, se descarta (no pinta velas de una selección vieja)
   const kl=await D.velas(sym,tf,500); if(!kl.length||!mSeries||!mCoin||mCoin.symbol!==sym||mTF!==tf)return; mKl=kl; try{ mSeries.applyOptions({ priceFormat: formatoLC(kl[kl.length-1].close) }); }catch(_){} mSeries.setData(kl);
   try{ _obCapa && _obCapa.recalc && _obCapa.recalc(); }catch(_){}   // recalcula los indicadores (medias, etc.) con las velas nuevas: sin esto salían como un trozo de línea
@@ -1479,7 +1490,7 @@ async function cargarChart(){ if(!mSeries||!mCoin)return;
   // velas EN VIVO: la vela en formación se actualiza en cada tick (fluido, como Footprint Pro)
   if(mStream){ try{ mStream.cerrar(); }catch(_){} mStream=null; }
   if(mERaf){ try{ cancelAnimationFrame(mERaf); }catch(_){} mERaf=0; }
-  try{ mStream=streamVelas(sym,tf,k=>{ if(!mSeries||mTF!==tf||!mCoin||mCoin.symbol!==sym)return;
+  try{ mStream=streamVelas(sym,tf,k=>{ if(!mSeries||mTF!==tf||!mCoin||mCoin.symbol!==sym)return; if(mRep && mRep.tick())return;   // replay activo: el stream no pinta
     const c={ time:Math.floor(k.t/1000), open:+k.o, high:+k.h, low:+k.l, close:+k.c }; if(!(c.close>0))return;
     const nueva = !mETarget || c.time > mETarget.time;
     { const kl0=mKl[mKl.length-1]; if(kl0&&c.time===kl0.time) mKl[mKl.length-1]=c; else if(!kl0||c.time>kl0.time){ mKl.push(c); if(mKl.length>1500)mKl.shift(); } }   // mKl al dia para los indicadores

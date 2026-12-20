@@ -26,9 +26,10 @@ import { montarBarra } from './niveles/barra.js?v=38';   // barra de dibujo comp
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=14';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=4';
+import { pintarCruceta } from './niveles/cruceta.js?v=5';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { montarAjustes, pintarVela, pintarGrid } from './ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=4';
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
@@ -112,7 +113,7 @@ function conectarStreamMu() {
 }
 function muDibujarVivo() { if (_muDrawPend) return; _muDrawPend = true; requestAnimationFrame(() => { _muDrawPend = false; try { dibujar(); } catch (_) {} }); }
 function onKlineMu(k) {
-  if (!k || !M.velas || !M.velas.length) return;
+  if (!k || !M.velas || !M.velas.length) return; if (M._rep && M._rep.tick()) return;   // replay activo: el stream no pinta
   const c = { t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, vol: +k.q || +k.v || 0, volC: +k.Q || 0 };
   if (!(c.c > 0)) return;
   const last = M.velas[M.velas.length - 1];
@@ -1299,6 +1300,8 @@ export async function abrirMuros() {
           <button class="mu-ico" id="mu-cal" title="Economic calendar">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg>
           </button>
+          <button class="mu-ico" id="mu-tipo" title="Chart type"></button>
+          <button class="mu-ico" id="mu-replay" title="Bar replay"></button>
           <button class="mu-ico mu-indbtn" id="mu-ind" data-ind title="Indicators">I</button>
           <button class="mu-ico" id="mu-foto" title="Share image">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
@@ -1330,7 +1333,7 @@ export async function abrirMuros() {
   document.body.appendChild(d);
 
   const cerrar = () => {
-    clearInterval(_reloj); clearInterval(_relojVelas); clearInterval(_relojPulso);
+    clearInterval(_reloj); clearInterval(_relojVelas); clearInterval(_relojPulso); try { M._rep && M._rep.destruir(); } catch (_) {} M._rep = null;
     if (_muStream) { try { _muStream.cerrar(); } catch (_) {} _muStream = null; _muStreamKey = ''; }   // cierra el WebSocket de velas en vivo
     cerrarWSLibro();
     M._pos = null; M._tend = null; M._posList = null; quitarPager(); quitarGuiaSVG();  // las herramientas viven DENTRO del radar
@@ -1476,11 +1479,27 @@ function refrescarNumeros() {
 
 /** Las velas se refrescan cada 12 s: el precio no cambia tan rápido
  *  como el libro, y no hace falta pedirlas cada segundo y medio. */
+/* Recalcula SOLO con lo que ya hay en memoria (sin red): zonas, tendencias, estructuras y niveles. Lo usa el replay en cada vela. */
+function recalcularLocal() {
+  try {
+    const px = (M.precio > 0) ? M.precio : (M.velas.length ? M.velas[M.velas.length - 1].c : 0); if (!M.velas.length || !(px > 0)) return;
+    const r = detectarZonas(M.velas, px, { htf: M.zonasHTF, libro: murosDelLibro(), ancla: _par + '|' + M.tf });
+    M.zonas = r.zonas; M.perfil = r.perfil;
+    M._tendCorto = calcTendenciaCorto(); M._tendJerar = calcTendenciaJerar();
+    M.estructuras = detectarEstructuras(M.velas);
+    M.mercado = analizarMercado(M.velas, px, M.perfil);
+    aplicarReferencias(M.zonas, M.mercado, px); seguirVida(M.zonas);
+    if (M._capa) try { M._capa.recalc(); } catch (_) {}
+    pintarPanel();
+  } catch (_) {}
+}
 async function cargarVelas() {
+  if (M._rep && (M._rep.activo() || M._rep.eligiendo())) M._rep.salir(true);   // otra moneda/TF: se sale del replay
   clearInterval(_relojVelas);
   if (_muStream) { try { _muStream.cerrar(); } catch (_) {} _muStream = null; _muStreamKey = ''; }   // corta el stream anterior antes de recargar
   const traer = async () => {
     if (!$('mu-cv')) { clearInterval(_relojVelas); return; }
+    if (M._rep && M._rep.activo()) return;   // replay activo: sin resync (al salir se vuelve a traer)
     try {
       const par = PARES.find((p) => p.id === _par) || PARES[0];
       M.velas = await traerVelas(par.s, M.tf, 1000);
@@ -1855,6 +1874,13 @@ function dibujar() {
     N.seccion = 'heat';
     _barra = montarBarra(zona);
     try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
+    botonTipo($('mu-tipo'), { serie: tipoCanvas(() => dibujar()) });   // botón de las velitas (los 12 tipos, como en Chart)
+    if (!M._velasFull) M._velasFull = velasConReplay(M, () => M._rep);   // durante el replay, M.velas = solo las velas visibles (zonas, estructuras e indicadores reaccionan vela a vela)
+    M._rep = crearReplay({ host: zona, indiceEn: (x) => { const g = M._geo; if (!g) return null; const i = Math.round((x - g.paso / 2) / g.paso + g.pri); return (i >= 1 && i < M._velasFull().length) ? i : null; }, boton: $('mu-replay'), getVelas: () => M._velasFull(),
+      leer: (c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.vol }), escribir: (p) => ({ t: p.time, o: p.open, h: p.high, l: p.low, c: p.close, vol: p.volume, volC: 0 }),
+      aplicar: (vis, viva) => { const u = viva || vis[vis.length - 1]; if (u) M.precio = u.c; recalcularLocal(); dibujar(); },
+      vivo: (c) => { M.precio = c.c; dibujar(); },
+      alSalir: () => { const v = M._velasFull(); if (v.length) M.precio = v[v.length - 1].c; recalcularLocal(); dibujar(); if (_traerMu) _traerMu(); } });
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('mu-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.vol })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-9, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
@@ -2131,9 +2157,9 @@ function dibujar() {
   const cuerpo = Math.max(1.6, paso * 0.6), lwM = Math.max(1, paso * 0.12);   // colores: Ajustes de grafica (iguales a Confluence)
   vis.forEach((v, i) => {
     const x = i * paso + paso / 2;
-    const yA = Y(Math.max(v.o, v.c)), yB = Y(Math.min(v.o, v.c));
-    pintarVela(g, x, cuerpo, yA, Math.max(yA + 1.4, yB), Y(v.h), Y(v.l), v.c >= v.o, lwM);
+    pintarVela(g, x, cuerpo, Y(v.o), Y(v.c), Y(v.h), Y(v.l), v.c >= v.o, lwM);   // apertura y cierre reales (el pintor ordena el cuerpo; así Heikin Ashi y las líneas salen bien)
   });
+  cerrarVelas(g, y1);   // tipos de línea / área / columnas (botón de las velitas)
 
   /* (PERFIL DE VOLUMEN eliminado: la silueta lateral ya no se dibuja.) */
 

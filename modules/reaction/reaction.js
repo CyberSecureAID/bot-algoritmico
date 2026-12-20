@@ -18,7 +18,8 @@ import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=17';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=14';
-import { montarAjustes, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=4';
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 
 const WEB = 'decfreedom.com';
@@ -108,7 +109,7 @@ function easeVelaRz() {
   M._eRaf = requestAnimationFrame(paso);
 }
 function onKlineRz(k) {
-  if (!k || !M.velas || !M.velas.length) return;
+  if (!k || !M.velas || !M.velas.length) return; if (M._rep && M._rep.tick()) return;   // replay activo: el stream no pinta
   const c = { t: Math.floor(k.t / 1000), o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.q || +k.v || 0 };
   if (!(c.c > 0)) return;
   const last = M.velas[M.velas.length - 1];
@@ -158,6 +159,8 @@ export async function abrirReaction() {
             <button class="rz-pos-half" id="rz-pos-double">Double</button>
           </div>
           <button class="rz-share" id="rz-share" title="Share signal" disabled>Share signal</button>
+          <button class="rz-ico" id="rz-tipo" title="Chart type"></button>
+          <button class="rz-ico" id="rz-replay" title="Bar replay"></button>
           <button class="rz-ico rz-indbtn" id="rz-ind" data-ind title="Indicators">I</button>
           <button class="rz-ico" id="rz-foto" title="Share image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
           <button class="rz-ico" id="rz-ayuda" title="How it works">?</button>
@@ -192,7 +195,7 @@ export async function abrirReaction() {
 }
 
 function cerrar() {
-  clearInterval(_reloj); clearInterval(_pulso);
+  clearInterval(_reloj); clearInterval(_pulso); try { M._rep && M._rep.destruir(); } catch (_) {} M._rep = null;
   if (M._eRaf) { try { cancelAnimationFrame(M._eRaf); } catch (_) {} M._eRaf = null; }
   if (_rzStream) { try { _rzStream.cerrar(); } catch (_) {} _rzStream = null; _rzStreamKey = ''; }   // cierra el WebSocket de velas en vivo
   if (M._onResize) window.removeEventListener('resize', M._onResize);
@@ -203,6 +206,7 @@ function cerrar() {
 }
 
 async function cargarVelas() {
+  if (M._rep && (M._rep.activo() || M._rep.eligiendo())) M._rep.salir(true);   // otra moneda/TF: se sale del replay
   M.cargando = true;
   if (_rzStream) { try { _rzStream.cerrar(); } catch (_) {} _rzStream = null; _rzStreamKey = ''; }   // corta el stream anterior antes de recargar otra moneda/temporalidad
   const p = PARES.find((x) => x.id === _par) || {};
@@ -216,6 +220,7 @@ async function cargarVelas() {
   dibujar();
   clearInterval(_reloj);
   _reloj = setInterval(async () => {
+    if (M._rep && M._rep.activo()) return;   // replay activo: sin resync
     try { const v = await traerVelas(p.s, M.tf, 700); M.velas = v; if (v.length) M.precio = v[v.length - 1].c; recalcular(); dibujar(); } catch (_) {}
   }, 15000);
   conectarStreamRz();          // velas EN VIVO por WebSocket (el sondeo de 15 s queda de resync)
@@ -250,6 +255,13 @@ function dibujar() {
     cv.dataset.listo = '1';
     _barra = montarBarra(zona);
     try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
+    botonTipo($('rz-tipo'), { serie: tipoCanvas(() => dibujar()) });   // botón de las velitas (los 12 tipos, como en Chart)
+    if (!M._velasFull) M._velasFull = velasConReplay(M, () => M._rep);   // durante el replay, M.velas = solo las velas visibles (zonas e indicadores reaccionan vela a vela)
+    M._rep = crearReplay({ host: zona, indiceEn: (x) => { const g = M._geo; if (!g) return null; const i = _xBar(x); return (i >= 1 && i < M._velasFull().length) ? i : null; }, boton: $('rz-replay'), getVelas: () => M._velasFull(),
+      leer: (c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v }), escribir: (p) => ({ t: p.time, o: p.open, h: p.high, l: p.low, c: p.close, v: p.volume }),
+      aplicar: (vis, viva) => { M._eDispC = null; M._eTarget = null; const u = viva || vis[vis.length - 1]; if (u) M.precio = u.c; recalcular(); dibujar(); },
+      vivo: (c) => { M.precio = c.c; dibujar(); },
+      alSalir: () => { const v = M._velasFull(); if (v.length) M.precio = v[v.length - 1].c; recalcular(); dibujar(); } });
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('rz-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     // barra.js solo carga los dibujos cuando el par CAMBIA (par !== N.par). Como
@@ -402,6 +414,7 @@ function dibujarVelas(g, vis, Y, paso) {
     }
     pintarVela(g, x, w, Y(c.o), Y(c.c), Y(c.h), Y(c.l), c.c >= c.o, 1);   // colores: Ajustes de grafica (iguales a Confluence)
   }
+  cerrarVelas(g, M._geo ? M._geo.y1 : undefined);   // tipos de línea / área / columnas (botón de las velitas)
 }
 
 /* ZONAS = barras MORADAS, y nada más (sin triángulos ni rombos). Un BARRIDO de

@@ -17,7 +17,7 @@ import { mensajeCripto } from './analista-cripto.js?v=18';
 import { mensajeAcciones } from './analista-acciones.js?v=19';
 import { detectarLineaCripto } from './linea-cripto.js?v=14';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
-import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=4';
+import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=5';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=12';
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=6';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
@@ -35,9 +35,11 @@ import { streamVelas } from '../trading-demo/datos.js?v=3';   // kline WebSocket
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;   // watermark DecFreedom (como Multichart)
@@ -95,8 +97,20 @@ function discOK() { try { return localStorage.getItem('catalyst_disc_ok') === '1
 function mostrarDisc() {
   const host = $('cat-overlay') || document.body;
   if (host.querySelector('#cat-disc')) return;
+  const es = discEs(S.lang);
   const m = document.createElement('div'); m.className = 'an-modal'; m.id = 'cat-disc';
-  m.innerHTML = `
+  if (es) m.innerHTML = `
+    <div class="an-modal-bg"></div>
+    <div class="an-modal-card an-disc-card">
+      <div class="an-disc-box">
+        <img class="an-disc-fl" src="${DISC_IMG}" alt="" onerror="this.style.display='none'">
+        <p>Catalyst muestra acciones de EE. UU., cripto, divisas y oro con indicadores, solo con fines informativos y educativos. Nada de esto es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado, ganancia ni rendimiento. Operar conlleva un riesgo alto y puedes perder parte o todo tu capital. Cada decisión es tuya y solo tú eres responsable de ella.</p>
+        <p>Esta sección incluye un <b>analista</b>, el Bot 5. Está aquí solo para <b>darte soporte</b>, con una lectura en vivo del mercado para que no ejecutes mal la estrategia que estés aplicando en ese momento. Nunca te dice qué comprar o vender y no garantiza ningún resultado. Las herramientas se entregan tal cual, sin garantía de ningún tipo, y parte de los datos puede venir de terceros. En la máxima medida que permita la ley, DecFreedom, sus dueños y afiliados no aceptan responsabilidad por ninguna pérdida o daño derivado del uso de esta plataforma. Al continuar aceptas este aviso y los Términos y Condiciones.</p>
+        <label class="an-disc-chk"><input type="checkbox" id="cat-disc-agree"><span>He leído y acepto este aviso y los <b>Términos y Condiciones</b>. Entiendo que estas herramientas no garantizan ningún resultado y que las uso bajo mi entera responsabilidad.</span></label>
+        <button class="an-pay gold an-disc-ok" id="cat-disc-ok" disabled style="opacity:.45;cursor:not-allowed">Aceptar</button>
+      </div>
+    </div>`;
+  else m.innerHTML = `
     <div class="an-modal-bg"></div>
     <div class="an-modal-card an-disc-card">
       <div class="an-disc-box">
@@ -109,6 +123,7 @@ function mostrarDisc() {
     </div>`;
   host.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
+  botonIdiomaDisc(m.querySelector('.an-disc-card'), es, () => { m.remove(); mostrarDisc(); });
   const bg = m.querySelector('.an-modal-bg'); if (bg) bg.onclick = (e) => { e.preventDefault(); e.stopPropagation(); };
   const chk = $('cat-disc-agree'), ok = $('cat-disc-ok');
   chk.addEventListener('change', () => { if (chk.checked) { ok.removeAttribute('disabled'); ok.style.opacity = ''; ok.style.cursor = ''; } else { ok.setAttribute('disabled', ''); ok.style.opacity = '.45'; ok.style.cursor = 'not-allowed'; } });
@@ -133,6 +148,8 @@ export async function abrirCatalyst() {
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Bot 5 (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
         <button class="cat-tplus" id="cat-tplus" title="Second-opinion trend line (opposite direction)">Trend<i>+</i></button>
         <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
+        <button class="cat-ico" id="cat-tipo" title="Chart type"></button>
+        <button class="cat-ico" id="cat-replay" title="Bar replay"></button>
         <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
         <button class="cat-ico" id="cat-anytf" title="Long/Short alert on any timeframe">${IC.bell}</button>
       </div>
@@ -182,7 +199,7 @@ export async function abrirCatalyst() {
 }
 function cerrar() {
   try { clearInterval(S._timer); } catch (_) {} S._timer = null;
-  cerrarStreamCat();
+  cerrarStreamCat(); try { S._rep && S._rep.destruir(); } catch (_) {} S._rep = null;
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
   try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
   try { quitarPip(); } catch (_) {}
@@ -252,7 +269,7 @@ function menuTfs() {
   m.innerHTML = tfsDisponibles().map((t) => `<button type="button" class="cat-tfm-it ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('');
   ($('cat-overlay') || document.body).appendChild(m);
   const r = $('cat-tfsel').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
-  m.querySelectorAll('.cat-tfm-it').forEach((b) => b.onclick = () => { S.tf = b.getAttribute('data-tf'); pintarTfs(); cerrarMenus(); cargar(); });
+  m.querySelectorAll('.cat-tfm-it').forEach((b) => b.onclick = () => { if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarMenus(); S._rep.confirmar(S.lang === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; } S.tf = b.getAttribute('data-tf'); pintarTfs(); cerrarMenus(); cargar(); });
   setTimeout(() => document.addEventListener('click', function cl(ev) { const sel = $('cat-tfsel'); if (!m.contains(ev.target) && sel && ev.target !== sel && !sel.contains(ev.target)) { cerrarMenus(); document.removeEventListener('click', cl); } }), 0);
 }
 /* Boton por estrategia: el ACTIVO muestra su NOMBRE (1-2 palabras) para que
@@ -284,7 +301,13 @@ async function montarChart() {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }   // cruceta nativa apagada: se dibuja la UNIFORME (niveles/cruceta.js) encima
   });
   S.chart = chart; aplicarEjeLC(chart);
-  S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
+  S.serie = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  botonTipo($('cat-tipo'), { serie: S.serie, es: () => S.lang === 'es' });
+  if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles: medias, Bollinger, tendencia y analistas reaccionan vela a vela
+  S._rep = crearReplay({ host: $('cat-cvwrap'), chart, boton: $('cat-replay'), es: () => S.lang === 'es', getVelas: () => S._velasFull(),
+    aplicar: (vis, viva) => { S._pxAnim = null; try { S.serie.setData(vis); if (viva) S.serie.update(viva); } catch (_) {} S._fetchAt = Date.now(); try { recalc(); } catch (_) {} try { pintarAnalista(); } catch (_) {} const u = vis[vis.length - 1]; if (u) pintarPx({ last: (viva || u).close, chgPct: null }); },
+    vivo: (c) => { try { S.serie.update(c); } catch (_) {} pintarPx({ last: c.close, chgPct: null }); },
+    alSalir: () => { try { S.serie.setData(S._velasFull()); } catch (_) {} S._fetchAt = Date.now(); try { recalc(); } catch (_) {} try { S.chart.timeScale().scrollToRealTime(); } catch (_) {} cargar(true); } });
   try { S._aj = montarAjustes({ host: $('cat-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
   const linea = (color, w) => chart.addSeries(LC.LineSeries, { color, lineWidth: w, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   // Grosor 2 y colores OPACOS, como dibuja Multichart sus medias (antes 100/200 iban a
@@ -788,6 +811,7 @@ function pintarFuente() {
   el.className = 'cat-src' + (cr ? '' : ' td') + (S._dataState === 'nodata' ? ' off' : '');
 }
 async function cargar(soft) {
+  if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { if (soft) return; S._rep.salir(true); }   // replay: el refresco no pisa; una carga nueva (otro par/TF) lo cierra
   const sp = $('cat-spin'); if (sp && !soft) sp.style.display = 'grid';
   // Trend+ es una ACCION puntual sobre la vista actual, no un modo que se queda activado: al cambiar
   // de activo o temporalidad (carga dura) se APAGA y se limpia, asi nunca arrastra una linea vieja
@@ -1313,7 +1337,7 @@ function tipInd(h, x, y) {
 /* precio en vivo: mueve la ULTIMA vela con el ultimo precio (stream simulado;
    las acciones no tienen WS gratis, pero asi la vela respira como en los demas). */
 async function precioEnVivo() {
-  if (!S.velas.length) return;
+  if (!S.velas.length || (S._rep && S._rep.activo())) return;
   const act = S.activo;                                    // a quién pertenece este tick
   const t = await D.ticker(act.par || act.s, act.cripto).catch(() => null);
   if (!t || !S.velas.length || S.activo !== act) return;   // cambió de activo mientras pedía: se descarta (si no, pinta el precio viejo sobre la vela nueva)
@@ -1354,6 +1378,7 @@ function sincronizarStreamCat() {
   try {
     S._ws = streamVelas(par, iv, (k) => {
       if (!S.serie || S._wsKey !== key || !S.velas.length) return;
+      if (S._rep && S._rep.tick()) return;        // replay activo: el stream no pinta (al salir se recarga)
       S._wsTickAt = Date.now();
       const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +(k.v || 0) };
       if (!(c.close > 0)) return;

@@ -20,6 +20,7 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Analysis · b
 
 import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=7';
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la
@@ -215,23 +216,23 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=5', import.meta.url).href,
-  pools:    new URL('../../assets/js/liquidity.js?v=203', import.meta.url).href,
-  heat:     new URL('../../assets/js/muros.js?v=188', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=169', import.meta.url).href,
-  inst:     new URL('../institutional/institutional.js?v=84', import.meta.url).href,
-  react:    new URL('../reaction/reaction.js?v=73', import.meta.url).href,
-  demo:     new URL('../trading-demo/trading-demo.js?v=59', import.meta.url).href,
-  multi:    new URL('../multichart/multichart.js?v=80', import.meta.url).href,
-  cycles:   new URL('../cycles/cycles.js?v=28', import.meta.url).href,
-  foot:     new URL('../footprint/footprint.js?v=34', import.meta.url).href,
-  scalp:    new URL('../superscalper/superscalper.js?v=73', import.meta.url).href,
-  obliq:    new URL('../orderblock/orderblock.js?v=63', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=162', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=52', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=38', import.meta.url).href,
-  radar: new URL('../radar/radar.js?v=17', import.meta.url).href,
-  confluence: new URL('../confluence/confluence.js?v=26', import.meta.url).href
+  chart:    new URL('../chart/chart.js?v=6', import.meta.url).href,
+  pools:    new URL('../../assets/js/liquidity.js?v=204', import.meta.url).href,
+  heat:     new URL('../../assets/js/muros.js?v=189', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=170', import.meta.url).href,
+  inst:     new URL('../institutional/institutional.js?v=85', import.meta.url).href,
+  react:    new URL('../reaction/reaction.js?v=74', import.meta.url).href,
+  demo:     new URL('../trading-demo/trading-demo.js?v=60', import.meta.url).href,
+  multi:    new URL('../multichart/multichart.js?v=81', import.meta.url).href,
+  cycles:   new URL('../cycles/cycles.js?v=29', import.meta.url).href,
+  foot:     new URL('../footprint/footprint.js?v=35', import.meta.url).href,
+  scalp:    new URL('../superscalper/superscalper.js?v=74', import.meta.url).href,
+  obliq:    new URL('../orderblock/orderblock.js?v=64', import.meta.url).href,
+  catalyst: new URL('../catalyst/catalyst.js?v=163', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=53', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=39', import.meta.url).href,
+  radar: new URL('../radar/radar.js?v=18', import.meta.url).href,
+  confluence: new URL('../confluence/confluence.js?v=27', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -252,23 +253,23 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=5', import.meta.url).href)).abrirChart();
-    else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=203')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=188')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=169')).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=84', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=73', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=59', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=80', import.meta.url).href)).abrirMulti();
-    else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=28', import.meta.url).href)).abrirCycles();
-    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=34', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=73', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=63', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=162', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=52', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=38', import.meta.url).href)).abrirSTrendBot();
-    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=17', import.meta.url).href)).abrirRadar();
-    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=26', import.meta.url).href)).abrirConfluence();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=6', import.meta.url).href)).abrirChart();
+    else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=204')).abrirPools();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=189')).abrirMuros();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=170')).abrirNiveles();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=85', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=74', import.meta.url).href)).abrirReaction();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=60', import.meta.url).href)).abrirDemo();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=81', import.meta.url).href)).abrirMulti();
+    else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=29', import.meta.url).href)).abrirCycles();
+    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=35', import.meta.url).href)).abrirFootprint();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=74', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=64', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=163', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=53', import.meta.url).href)).abrirSweep();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=39', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=18', import.meta.url).href)).abrirRadar();
+    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=27', import.meta.url).href)).abrirConfluence();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
@@ -500,8 +501,22 @@ function mostrarDisclaimer(reView) {
   const sel = document.getElementById('an-sel'); if (!sel) return;
   if (!reView) { try { if (localStorage.getItem(DISC_KEY)) return; } catch (_) {} }
   const old = sel.querySelector('#an-disc'); if (old) old.remove();
+  const es = discEs(false);
   const m = document.createElement('div');
   m.className = 'an-modal'; m.id = 'an-disc';
+  const P = es ? {
+    p1: 'DecFreedom ofrece herramientas de análisis, indicadores y estrategias solo con fines informativos y educativos. Nada de esto es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado, ganancia ni rendimiento. Operar con activos digitales conlleva un riesgo alto y puedes perder parte o todo tu capital. Cada decisión es tuya y solo tú eres responsable de ella.',
+    p2: 'Algunas herramientas incluyen un <b>analista</b>. El analista está solo para <b>apoyar tu propio análisis profesional</b> con una lectura en vivo del mercado, en palabras claras. No es un asesor financiero, no garantiza ninguna ganancia ni resultado y nunca te dice qué comprar o vender. Tómalo como soporte, nunca como una recomendación.',
+    p3: '<b>Operar desde estas herramientas.</b> Clic derecho sobre una gráfica para poner una alerta de precio o abrir una posición <b>a mercado</b> (larga o corta). Las posiciones las ejecuta, de forma no custodial, el mismo contrato público de Spot que mueve la sección Spot, y aparecen en <b>Spot › Posiciones</b>. No hay órdenes límite: usa alertas de precio. El contrato convierte lo que pagas (USDT o BNB) y cada transacción se firma en tu wallet.',
+    p4: 'Todas las herramientas se entregan tal cual, sin garantía de ningún tipo, y parte de los datos puede venir de terceros. En la máxima medida que permita la ley, DecFreedom, sus dueños y afiliados no aceptan responsabilidad por ninguna pérdida o daño derivado del uso de esta plataforma. Al continuar aceptas este aviso y nuestros Términos y Condiciones.',
+    chk: 'He leído y acepto los <b style="color:#e9eef3">Términos y Condiciones</b> y este aviso. Entiendo que estas herramientas no garantizan ningún resultado y que las uso bajo mi entera responsabilidad.', ok: 'Aceptar', close: 'Cerrar'
+  } : {
+    p1: 'DecFreedom provides analytical tools, indicators and strategies for informational and educational purposes only. Nothing here is financial, investment, legal or tax advice, and we do not guarantee any result, profit or performance. Trading digital assets carries substantial risk and you may lose part or all of your capital. Every decision is your own and you are solely responsible for it.',
+    p2: 'Some tools include an <b>analyst</b>. The analyst is there only to <b>support your own professional analysis</b> with a live read of the market, in plain words. It is not a financial advisor, it does not guarantee any profit or result, and it never tells you what to buy or sell. Treat it as support, never as a recommendation.',
+    p3: '<b>Trading from these tools.</b> Right click on a chart to set a price alert or to open a position <b>at market</b> (long or short). Positions are executed, non custodially, by the same public Spot contract that powers the Spot section, and they appear in <b>Spot › Positions</b>. There are no limit orders: use price alerts instead. The contract converts what you pay with (USDT or BNB) and every transaction is signed in your wallet.',
+    p4: 'All tools are provided as is, without warranty of any kind, and part of the data may come from third parties. To the maximum extent permitted by law, DecFreedom, its owners and affiliates accept no liability for any loss or damage arising from the use of this platform. By continuing you accept this notice and our Terms and Conditions.',
+    chk: 'I have read and I accept the <b style="color:#e9eef3">Terms and Conditions</b> and this notice. I understand these tools do not guarantee any result and that I use them entirely at my own risk.', ok: 'Accept', close: 'Close'
+  };
   // Modo obligatorio (al entrar): EXONERANTE. Sin X y sin cierre tocando fuera; la unica
   // salida es marcar la casilla y pulsar Accept. Asi nadie puede decir que no acepto los
   // terminos. Modo re-lectura (desde el enlace "Disclaimer", ya aceptado): se puede cerrar.
@@ -512,19 +527,20 @@ function mostrarDisclaimer(reView) {
       <div class="an-disc-box">
         <img class="an-disc-top" src="${DISCLAIMER_IMG}" alt="">
         <img class="an-disc-fl" src="${DISCLAIMER_IMG}" alt="">
-        <p>DecFreedom provides analytical tools, indicators and strategies for informational and educational purposes only. Nothing here is financial, investment, legal or tax advice, and we do not guarantee any result, profit or performance. Trading digital assets carries substantial risk and you may lose part or all of your capital. Every decision is your own and you are solely responsible for it.</p>
-        <p>Some tools include an <b>analyst</b>. The analyst is there only to <b>support your own professional analysis</b> with a live read of the market, in plain words. It is not a financial advisor, it does not guarantee any profit or result, and it never tells you what to buy or sell. Treat it as support, never as a recommendation.</p>
-        <p><b>Trading from these tools.</b> Right click on a chart to set a price alert or to open a position <b>at market</b> (long or short). Positions are executed, non custodially, by the same public Spot contract that powers the Spot section, and they appear in <b>Spot › Positions</b>. There are no limit orders: use price alerts instead. The contract converts what you pay with (USDT or BNB) and every transaction is signed in your wallet.</p>
-        <p>All tools are provided as is, without warranty of any kind, and part of the data may come from third parties. To the maximum extent permitted by law, DecFreedom, its owners and affiliates accept no liability for any loss or damage arising from the use of this platform. By continuing you accept this notice and our Terms and Conditions.</p>
+        <p>${P.p1}</p>
+        <p>${P.p2}</p>
+        <p>${P.p3}</p>
+        <p>${P.p4}</p>
         ${reView ? '' : `<label class="an-disc-chk" style="display:flex;align-items:flex-start;gap:10px;margin:2px 0 14px;cursor:pointer;font-size:12.5px;line-height:1.5;color:#d4dae1">
           <input type="checkbox" id="an-disc-agree" style="flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#E8B84B;cursor:pointer">
-          <span>I have read and I accept the <b style="color:#e9eef3">Terms and Conditions</b> and this notice. I understand these tools do not guarantee any result and that I use them entirely at my own risk.</span>
+          <span>${P.chk}</span>
         </label>`}
-        <button class="an-pay gold an-disc-ok" id="an-disc-ok"${reView ? '' : ' disabled style="opacity:.45;cursor:not-allowed"'}>${reView ? 'Close' : 'Accept'}</button>
+        <button class="an-pay gold an-disc-ok" id="an-disc-ok"${reView ? '' : ' disabled style="opacity:.45;cursor:not-allowed"'}>${reView ? P.close : P.ok}</button>
       </div>
     </div>`;
   sel.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
+  botonIdiomaDisc(m.querySelector('.an-disc-card'), es, () => { m.remove(); mostrarDisclaimer(reView); }, { izq: !!reView });
   const cerrar = () => { m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
   if (reView) {
     const x = m.querySelector('.an-modal-x'); if (x) x.onclick = cerrar;

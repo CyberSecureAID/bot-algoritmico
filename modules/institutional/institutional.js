@@ -18,16 +18,20 @@
 
 import { estilos } from './estilos.js?v=19';
 import * as D from './datos.js?v=7';
-import { leerVWAP } from './vwap-analista.js?v=5';
+import { leerVWAP } from './vwap-analista.js?v=6';
+import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
+import { abrirVWAPWin } from '../catalyst/vwap.js?v=5';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
-  vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=6';
-import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=12';
+  vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=7';
+import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=13';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Confluence · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 
 /* La MISMA barra de dibujo de las otras secciones (Smart/Heat/Liquidity Pools):
@@ -49,7 +53,7 @@ async function cargarBarra() {
    agua cargue aunque la página se sirva desde /modules/analysis/. */
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const LOGO_ALT = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
-const AVATAR = new URL('../../assets/img/jesus-avatar.webp', import.meta.url).href;   // el analista (Jesús), el mismo de Smart Pools
+const AVATAR = new URL('../../assets/img/file_2-sellada.webp', import.meta.url).href;   // el analista Bot 9 (misma foto que el Bot 3 de Smart Pools
 const SELLO = 'assets/portada/red/disclaimer.webp';
 const DISC_KEY = 'it-disclaimer-ok2';   // clave nueva: el disclaimer reescrito (VWAP Pro) se vuelve a mostrar una vez
 const LAYOUT_KEY = 'it-layout-v5';   // v5: Signals a la derecha a la altura del gráfico, Market Heatmap a lo ancho abajo, Quote y Watchlist ocultos (reinicia layouts guardados antiguos)
@@ -120,6 +124,7 @@ function cargarLWC() {
 }
 
 const S = {
+  vwapCfg: (() => { const d = { on: true, volOn: true, source: 'hlc3', bands: true, bandK: 2, col: '198,120,221', ilum: true, volUp: '46,232,106', volDn: '255,91,110' }; try { return Object.assign(d, JSON.parse(localStorage.getItem('it-vwap-cfg') || '{}')); } catch (_) { return d; } })(),   // ajustes del VWAP y el volumen (ventana compartida con Catalyst)
   par: null, tf: '1h', ind: { VWAP: true }, velas: [], velasDib: [], chart: null, serieVela: null, serieVol: null, legendRefs: [], marks: [], marksApi: null,
   refQuote: null, refBoard: null, _chartGen: 0, onResize: null, barra: null, dibMontada: false,
   layout: null, zTop: 10, maxed: null, hidden: Object.assign({}, OCULTOS_DEF), logos: {}, board: [], boardObs: null, ultTicker: null,
@@ -157,7 +162,7 @@ export async function abrirInstitutional() {
 }
 
 function cerrar() {
-  clearInterval(S.refQuote); clearInterval(S.refBoard);
+  clearInterval(S.refQuote); clearInterval(S.refBoard); try { S._rep && S._rep.destruir(); } catch (_) {} S._rep = null; S._tipoBtn = false;
   if (S.onResize) window.removeEventListener('resize', S.onResize);
   if (S.boardObs) { try { S.boardObs.disconnect(); } catch (_) {} S.boardObs = null; }
   if (S._cvObs) { try { S._cvObs.disconnect(); } catch (_) {} S._cvObs = null; }
@@ -238,6 +243,8 @@ function plantilla() {
     </div>
     <div class="it-search">${icoSearch}<input id="it-q" type="text" autocomplete="off" placeholder="Search symbol"></div>
     <div class="it-top-r">
+      <button class="it-ico" id="it-tipo" title="Chart type"></button>
+      <button class="it-ico" id="it-replay" title="Bar replay"></button>
       <button class="it-ico it-indbtn" id="it-ind" data-ind title="Indicators">I</button>
       <button class="it-ico" id="it-export" title="Export image">${expo}</button>
       <button class="it-ico" id="it-reset" title="Reset layout">${reset}</button>
@@ -247,8 +254,8 @@ function plantilla() {
     <div class="it-panel" id="it-p-chart">
       <div class="it-ph"><h4 id="it-chart-title">CHART</h4>
         <div class="it-analyst-wrap" id="it-analyst-wrap">
-          <button class="it-an-btn vivo" id="it-analyst-btn" type="button" title="Jesús · live VWAP read">
-            <img class="it-an-ava" src="${AVATAR}" alt="Jesús">
+          <button class="it-an-btn vivo" id="it-analyst-btn" type="button" title="Bot 9 · live VWAP read">
+            <img class="it-an-ava" src="${AVATAR}" alt="Bot 9">
             <span class="it-an-tag" id="it-an-tag">VWAP</span>
             <span class="it-an-fl">▾</span>
           </button>
@@ -355,6 +362,7 @@ function menuTf() {
   m.innerHTML = D.TFS.map((t) => `<button class="it-tf-it ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${esc(t.n)}</button>`).join('');
   document.body.appendChild(m); posicionar(m, ancla);
   m.querySelectorAll('.it-tf-it').forEach((b) => b.onclick = () => {
+    if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarPopups(); S._rep.confirmar(anIdioma() === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; }
     S.tf = b.dataset.tf; cerrarPopups();
     const btn = document.getElementById('it-tf-btn'); if (btn) btn.childNodes[0].nodeValue = ((D.TFS.find((t) => t.id === S.tf) || {}).n || S.tf) + ' ';
     cargarChart();
@@ -395,6 +403,7 @@ function actualizarIndBtn() {
 
 /* ── CHART ── */
 async function cargarChart() {
+  if (S._rep && (S._rep.activo() || S._rep.eligiendo())) S._rep.salir(true);   // otra moneda/TF: se sale del replay
   const par = S.par, gen = ++S._chartGen;   // CADA carga (otra moneda o TF) invalida a las anteriores: una selección vieja que resuelva tarde NO pisa la gráfica nueva (causa del "precio del anterior" + mechazo al cambiar rápido)
   if (_stream) { try { _stream.cerrar(); } catch (_) {} _stream = null; _streamKey = ''; }   // corta el stream anterior antes de recargar otra moneda/temporalidad
   const title = document.getElementById('it-chart-title');
@@ -450,6 +459,7 @@ function easeVelaInst() {
 }
 function onKlineInst(k) {
   if (!S.serieVela || !S.velas.length || !k) return;
+  if (S._rep && S._rep.tick()) return;   // replay activo: el stream no pinta
   const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
   if (!(c.close > 0)) return;
   const last = S.velas[S.velas.length - 1];
@@ -549,17 +559,23 @@ function pintarChart() {
   if (!S._cruzWired) {
     S._cruzWired = true;
     cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); const lx = e.clientX - r.left, ly = e.clientY - r.top; S._cursor = { x: lx, y: ly }; dibujarCruzIT(); let pw = 64, th = 26; try { pw = S.chart.priceScale('right').width() || 64; } catch (_) {} try { th = S.chart.timeScale().height() || 26; } catch (_) {} cv.style.cursor = (lx > r.width - pw) ? 'ns-resize' : (ly > r.height - th ? 'ew-resize' : 'crosshair'); });   // cursor TradingView: cruz en plot, ↕ en eje precios, ↔ en eje fechas
-    cv.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruzIT(); });
+    cv.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruzIT(); fijarHoverVWAP(null); });
+    cv.addEventListener('mousedown', (e) => { if (e.button === 0) S._vwapDown = { x: e.clientX, y: e.clientY }; });
+    cv.addEventListener('click', (e) => { if (!S._vwapHover || (S.conf && S.conf.on)) return; const d = S._vwapDown; if (d && (Math.abs(e.clientX - d.x) > 5 || Math.abs(e.clientY - d.y) > 5)) return; e.stopPropagation(); abrirAjustesVWAP(); });
   }
-  const vela = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0) });
+  const vela = serieVirtual({ chart, LC, opciones: { priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0), priceLineVisible: true, lastValueVisible: true }, onCambio: () => rerenderVivo() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
+  if (!S._tipoBtn) { S._tipoBtn = true; botonTipo(document.getElementById('it-tipo'), { serie: null, es: () => anIdioma() === 'es', onCambio: (t) => { try { S.serieVela && S.serieVela.cambiarTipo(t); } catch (_) {} } }); }
+  if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles: indicadores, VWAP, confluencia y analista reaccionan vela a vela
+  if (!S._rep) S._rep = crearReplay({ host: () => document.getElementById('it-cv'), getChart: () => S.chart, boton: document.getElementById('it-replay'), es: () => anIdioma() === 'es', getVelas: () => S._velasFull(),
+    aplicar: (vis, viva) => { rerenderVivo(); if (viva) { try { S.serieVela.update(viva); } catch (_) {} } const u = (viva || vis[vis.length - 1]); if (u) pintarPrecioVivo(u.close); },
+    vivo: (c) => { try { S.serieVela.update(c); } catch (_) {} pintarPrecioVivo(c.close); },
+    alSalir: () => { S.velasDib = S._velasFull().map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })); pintarChart(); try { S.chart.timeScale().scrollToRealTime(); } catch (_) {} } });
   // Capa de indicadores (los 50 de Multichart), montada sobre este chart.
   try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: document.getElementById('it-cv'), el: document.getElementById('it-ind'), getVelas: () => S.velas, estado: est }); } catch (_) { S._capa = null; }
   try { S._aj = montarAjustes({ host: document.getElementById('it-cv'), getChart: () => S.chart, getSeries: () => [S.serieVela], caps: { cursor: false } }); } catch (_) {}
   S._eDispC = null; S._eTarget = null; if (S._eRaf) { cancelAnimationFrame(S._eRaf); S._eRaf = null; }   // reinicia el easing de la vela en vivo al reconstruir
-  const vol = chart.addSeries(LC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
-  vol.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
-  vol.setData(V.map((c) => ({ time: c.time, value: c.volume, color: c.close >= c.open ? 'rgba(46,232,106,.26)' : 'rgba(255,91,110,.26)' })));
+  S.serieVol = null;   // el volumen ya no es una serie: lo pinta el módulo de Catalyst (volumen.js) en la capa fx, con hover (zoom + volumen real de la vela)
 
   const refs = [];
   const gap = (pts) => pts.map((p) => p.value == null ? { time: p.time } : { time: p.time, value: p.value });
@@ -586,7 +602,9 @@ function pintarChart() {
     if (S.ind.ZLEMA) linea('ZLEMA 20', 'ZLEMA', zlema(V, 20), '#a3e635');
     if (S.ind.KAMA) linea('KAMA 10', 'KAMA', kama(V, 10), '#fb7185', 0, 2);
     // ── Overlays con bandas / tendencia (coloreados; sin marcas L/S) ──
-    if (S.ind.VWAP) { const vb = vwapBands(V, 2); S._vwapFx = vb; linea('VWAP', 'VWAP', vb.mid, '#c678dd', 0, 2, { lastValueVisible: true, title: 'VWAP' }); linea(null, null, vb.up, 'rgba(198,120,221,.5)'); linea(null, null, vb.lo, 'rgba(198,120,221,.5)'); }   // tag "VWAP" morado en la línea central (no toca la iluminación)
+    S.vwapCfg.on = !!S.ind.VWAP;   // el menú de indicadores y la ventana de ajustes comparten el mismo interruptor
+    if (S.ind.VWAP) { const C = S.vwapCfg, vb = vwapBands(V, C.bands === false ? 0 : (+C.bandK || 2), undefined, C.source || 'hlc3'); S._vwapFx = vb; linea('VWAP', 'VWAP', vb.mid, `rgb(${C.col || '198,120,221'})`, 0, 2, { lastValueVisible: true, title: 'VWAP' }); if (C.bands !== false) { linea(null, null, vb.up, `rgba(${C.col || '198,120,221'},.5)`); linea(null, null, vb.lo, `rgba(${C.col || '198,120,221'},.5)`); } }
+    if (false) { const vb = vwapBands(V, 2); S._vwapFx = vb; linea('VWAP', 'VWAP', vb.mid, '#c678dd', 0, 2, { lastValueVisible: true, title: 'VWAP' }); linea(null, null, vb.up, 'rgba(198,120,221,.5)'); linea(null, null, vb.lo, 'rgba(198,120,221,.5)'); }   // tag "VWAP" morado en la línea central (no toca la iluminación)
     if (S.ind.BOLL) { const b = bollinger(V, 20, 2); linea('Bollinger', 'BOLL', b.middle, 'rgba(150,160,175,.6)'); linea(null, null, b.upper, 'rgba(120,180,255,.65)'); linea(null, null, b.lower, 'rgba(120,180,255,.65)'); }
     if (S.ind.DONCH) { const d = donchian(V, 20); linea('Donchian', 'DONCH', d.upper, 'rgba(232,184,75,.6)'); linea(null, null, d.lower, 'rgba(232,184,75,.6)'); }
     if (S.ind.KELT) { const k = keltner(V, 20, 2); linea('Keltner', 'KELT', k.upper, 'rgba(198,120,221,.6)'); linea(null, null, k.middle, 'rgba(198,120,221,.3)'); linea(null, null, k.lower, 'rgba(198,120,221,.6)'); }
@@ -646,7 +664,7 @@ function pintarChart() {
   try { montarConfluencia(); sincronizarConf(); } catch (_) {}   // overlay + libreta de confluencia
   try { conectarOrdenesChart(); } catch (_) {}   // clic derecho → menú operar/alerta (orden.js). AISLADO.
   try { actualizarAnalista(); } catch (_) {}      // analista VWAP (Jesús): lectura inmediata al redibujar
-  try { animarVWAP(); } catch (_) {}              // iluminación fluida que recorre las 3 líneas del VWAP
+  try { animarVWAP(); } catch (_) {}              // capa fx: volumen (módulo de Catalyst), hover del VWAP e iluminación
 }
 
 /* ── Puente con la barra de dibujo (misma de Smart/Heat/Liquidity Pools) ──
@@ -780,8 +798,8 @@ function renderPanelAnalista() {
   wrap.classList.toggle('con-detalle', !!S.analista.det);
   panel.innerHTML = `
     <div class="it-an-cab">
-      <img class="it-an-ava2" src="${AVATAR}" alt="Jesús">
-      <div class="it-an-quien"><b>Jesús · ${esc(u.live)}</b><span>${esc(anL(m.titulo, lang))}</span></div>
+      <img class="it-an-ava2" src="${AVATAR}" alt="Bot 9">
+      <div class="it-an-quien"><b>Bot 9 · ${esc(u.live)}</b><span>${esc(anL(m.titulo, lang))}</span></div>
       <button class="it-an-lang" type="button" title="${lang === 'en' ? 'Ver en español' : 'View in English'}">${lang === 'en' ? 'ES' : 'EN'}</button>
     </div>
     <div class="it-an-tx" data-an-escribir="${esc(anL(m.txt, lang))}"></div>
@@ -804,6 +822,15 @@ function escribirAn(el) {
 /* ── Iluminación fluida del VWAP: una luz suave que recorre las 3 líneas como
    un río, en una capa propia encima del chart (no toca la librería). Todo en
    try/catch: si algo fallara, el chart sigue intacto. ── */
+function fijarHoverVWAP(hit) {
+  const cv = document.getElementById('it-cv'); if (!cv) return;
+  const antes = !!S._vwapHover; S._vwapHover = hit || null;
+  if (!!hit !== antes) cv.style.cursor = hit ? 'pointer' : '';
+}
+function guardarVwapCfg() { try { localStorage.setItem('it-vwap-cfg', JSON.stringify(S.vwapCfg)); } catch (_) {} }
+function abrirAjustesVWAP() {
+  try { abrirVWAPWin(document.body, S.vwapCfg, () => { guardarVwapCfg(); S.ind.VWAP = S.vwapCfg.on !== false; rerenderVivo(); }, anIdioma()); } catch (_) {}
+}
 function asegurarFx() {
   const cv = document.getElementById('it-cv'); if (!cv) return null;
   let fx = cv.querySelector('.it-vwap-fx');
@@ -828,9 +855,27 @@ function pintarVWAPFx() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (fx.width !== Math.round(w * dpr)) { fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr); fx.style.width = w + 'px'; fx.style.height = h + 'px'; }
   const g = fx.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  if (!S.ind.VWAP || !S.chart || !S.serieVela || !S._vwapFx) return;
+  if (!S.chart || !S.serieVela) return;
+  // VOLUMEN (módulo de Catalyst): barras abajo, zoom + volumen real al pasar el cursor
+  if (S.vwapCfg.volOn !== false) { let taxH = 0; try { taxH = S.chart.timeScale().height() || 0; } catch (_) {} try { dibujarVolumen(g, w, h, { velas: S.velas, chart: S.chart, cfg: S.vwapCfg, now: performance.now(), taxH, logo: null, cursor: S._cursor, lang: anIdioma() }); } catch (_) {} }
+  if (!S.ind.VWAP || !S._vwapFx) { fijarHoverVWAP(null); return; }
   let ts0; try { ts0 = S.chart.timeScale(); } catch (_) { return; }
   const now = performance.now();
+  // HOVER sobre el VWAP o sus bandas: cursor de mano + rótulo; el clic abre la ventana de ajustes (como en Catalyst)
+  try {
+    let hit = null;
+    if (S._cursor) { const cx = S._cursor.x, cy = S._cursor.y; const vr = ts0.getVisibleLogicalRange();
+      for (const [nm, arr] of [['VWAP', S._vwapFx.mid], ['+band', S._vwapFx.up], ['−band', S._vwapFx.lo]]) {
+        if (!arr || hit) continue; let px = null, py = null;
+        for (let i = Math.max(0, Math.floor((vr && vr.from) || 0)); i < arr.length; i++) { const a = arr[i]; if (a.value == null) { px = null; continue; } let x, y; try { x = ts0.timeToCoordinate(a.time); y = S.serieVela.priceToCoordinate(a.value); } catch (_) { x = null; } if (x == null || y == null) { px = null; continue; } if (x > w) break;
+          if (px != null && cx >= Math.min(px, x) - 3 && cx <= Math.max(px, x) + 3) { const dx = x - px, dy = y - py, l2 = dx * dx + dy * dy || 1; let t = ((cx - px) * dx + (cy - py) * dy) / l2; t = Math.max(0, Math.min(1, t)); if (Math.hypot(cx - (px + t * dx), cy - (py + t * dy)) < 6) { hit = { nm, v: a.value, x: cx, y: cy }; break; } }
+          px = x; py = y; }
+      }
+    }
+    fijarHoverVWAP(hit);
+    if (hit) { const txt = hit.nm + ' ' + fmtP(hit.v) + (anIdioma() === 'es' ? ' · clic: ajustes' : ' · click: settings'); g.save(); g.font = '700 11px "IBM Plex Mono",monospace'; const tw = g.measureText(txt).width + 14; const bx = Math.min(w - tw - 6, hit.x + 12), by = Math.max(4, hit.y - 30); g.fillStyle = 'rgba(13,18,25,.94)'; g.strokeStyle = `rgba(${S.vwapCfg.col || '198,120,221'},.8)`; g.lineWidth = 1; g.beginPath(); g.roundRect ? g.roundRect(bx, by, tw, 22, 6) : g.rect(bx, by, tw, 22); g.fill(); g.stroke(); g.fillStyle = '#eef2f7'; g.textBaseline = 'middle'; g.fillText(txt, bx + 7, by + 11); g.restore(); }
+  } catch (_) {}
+  if (S.vwapCfg.ilum === false) return;
   const comet = (arr, width, glow, period, fase) => {
     if (!arr || arr.length < 2) return;
     const pts = [];
@@ -1861,8 +1906,20 @@ function montarVentanas() {
 function mostrarDisclaimer(reView) {
   if (!reView) { try { if (localStorage.getItem(DISC_KEY)) return; } catch (_) {} }
   const old = document.getElementById('it-disc'); if (old) old.remove();
+  const es = discEs(anIdioma());
   const m = document.createElement('div'); m.className = 'it-modal'; m.id = 'it-disc';
-  m.innerHTML = `<div class="it-modal-bg"></div><div class="it-modal-card">
+  if (es) m.innerHTML = `<div class="it-modal-bg"></div><div class="it-modal-card">
+    ${reView ? '<button class="it-modal-x" aria-label="Cerrar">✕</button>' : ''}
+    <div class="it-disc-box">
+      <img class="it-disc-seal" src="${SELLO}" alt="" onerror="this.style.display='none'">
+      <h3>VWAP Pro</h3>
+      <p>Una mesa profesional para leer el <b>VWAP institucional</b> y sus bandas de desviación en tiempo real. Muestra dónde está el precio respecto al valor justo e incluye un analista en vivo (Bot 9) que explica esa posición en palabras claras, además de gráficas profesionales, cotizaciones en vivo, un mapa de calor del mercado y señales macro, todo en una pantalla. Es una herramienta <b>solo de análisis técnico</b>.</p>
+      <p>El analista es una <b>guía para interpretar el VWAP</b>, nada más. Lee dónde está el precio respecto al VWAP ahora mismo y explica qué significa esa lectura, solo para <b>apoyar tu propio análisis</b>. No es un asesor financiero, no da asesoría financiera, nunca te dice qué comprar o vender y no garantiza ningún resultado, ganancia ni beneficio.</p>
+      <p>Nada en esta sección es asesoría financiera, de inversión, legal ni fiscal, y no se garantiza ningún resultado. Los activos digitales conllevan un riesgo alto, cada entrada y salida es tu propia decisión y tu exclusiva responsabilidad, y usas esta herramienta bajo tu entera responsabilidad.</p>
+      ${reView ? '' : `<label class="it-disc-chk"><input type="checkbox" id="it-disc-agree"><span>Entiendo que esto es una herramienta de análisis del VWAP y que el analista es una guía para interpretarlo, no asesoría financiera, y que la uso bajo mi propio riesgo.</span></label>`}
+      <button class="it-pay" id="it-disc-ok"${reView ? '' : ' disabled'}>${reView ? 'Cerrar' : 'Aceptar'}</button>
+    </div></div>`;
+  else m.innerHTML = `<div class="it-modal-bg"></div><div class="it-modal-card">
     ${reView ? '<button class="it-modal-x" aria-label="Close">✕</button>' : ''}
     <div class="it-disc-box">
       <img class="it-disc-seal" src="${SELLO}" alt="" onerror="this.style.display='none'">
@@ -1875,6 +1932,7 @@ function mostrarDisclaimer(reView) {
     </div></div>`;
   document.body.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
+  botonIdiomaDisc(m.querySelector('.it-modal-card'), es, () => { m.remove(); mostrarDisclaimer(reView); }, { izq: !!reView });
   const cerrarM = () => { m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
   if (reView) { m.querySelector('.it-modal-x').onclick = cerrarM; m.querySelector('.it-modal-bg').onclick = cerrarM; }
   else { m.querySelector('.it-modal-bg').onclick = (e) => { e.preventDefault(); e.stopPropagation(); }; const a = m.querySelector('#it-disc-agree'), ok = m.querySelector('#it-disc-ok'); a.addEventListener('change', () => { if (a.checked) ok.removeAttribute('disabled'); else ok.setAttribute('disabled', ''); }); }

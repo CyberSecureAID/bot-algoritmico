@@ -14,11 +14,12 @@ import { estilos } from './estilos.js?v=22';
 import * as D from '../trading-demo/datos.js?v=3';
 import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos (uno por panel)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (uno por panel)
 import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=17';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=7';
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart), por panel
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */
 const baseId = (k) => String(k).split('#')[0];
@@ -216,6 +217,8 @@ async function crearPanel(parId, tf, flotante, pos) {
       <button class="mc-indbtn" data-ind title="Indicators">Indicator ${IC.chev}</button>
       <button class="mc-ftbtn" data-ft title="Free Transform: sculpt your indicators right on the chart">${IC.hand}Free Transform</button>
       <button class="mc-sharesig" data-sharesig title="Share Signal: export this position as a clean card (coin logo, entry, stop, target)" disabled>${IC.signal}Share Signal</button>
+      <button class="mc-hb" data-tipo title="Chart type"></button>
+      <button class="mc-hb" data-replay title="Bar replay"></button>
       <button class="mc-hb" data-share title="Share image">${IC.cam}</button>
       <button class="mc-hb" data-full title="Fullscreen">${IC.full}</button>
       <button class="mc-hb mc-close" data-close title="Close">${IC.x}</button>
@@ -251,8 +254,14 @@ async function crearPanel(parId, tf, flotante, pos) {
     // cruz sincronizada en los demas paneles sale con el MISMO aspecto.
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 1, labelBackgroundColor: '#E8B84B' }, horzLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 1, labelBackgroundColor: '#E8B84B' } }
   });
-  const serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
+  const serie = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas del panel)
   pane.chart = chart; pane.serie = serie; aplicarEjeLC(chart);
+  botonTipo(el.querySelector('[data-tipo]'), { serie, es: () => S.lang === 'es', onCambio: (t) => S.paneles.forEach((p) => { try { p.serie && p.serie.cambiarTipo(t); } catch (_) {} }) });   // el tipo elegido se aplica a TODOS los paneles
+  pane._velasFull = velasConReplay(pane, () => pane.rep);   // durante el replay, pane.velas = solo las velas visibles (sus indicadores reaccionan vela a vela)
+  pane.rep = crearReplay({ host: () => pane.body || el.querySelector('.mc-body'), getChart: () => pane.chart, boton: el.querySelector('[data-replay]'), es: () => S.lang === 'es', getVelas: () => pane._velasFull(),
+    aplicar: (vis, viva) => { pane.formT = null; pane.realC = null; pane.formReal = null; try { pane.serie.setData(vis); if (viva) pane.serie.update(viva); } catch (_) {} recalc(pane); const u = viva || vis[vis.length - 1]; if (u) pintarPx(pane, u.close); },
+    vivo: (c) => { try { pane.serie.update(c); } catch (_) {} pintarPx(pane, c.close); },
+    alSalir: () => { try { pane.serie.setData(pane._velasFull()); } catch (_) {} recalc(pane); try { pane.chart.timeScale().scrollToRealTime(); } catch (_) {} cargarPanel(pane); } });
   S.paneles.push(pane);
   try { pane.aj = montarAjustes({ host: mount, getChart: () => pane.chart, getSeries: () => [pane.serie] }); } catch (_) {}
   pintarLogoHead(pane);
@@ -280,6 +289,7 @@ async function crearPanel(parId, tf, flotante, pos) {
 }
 
 async function cargarPanel(pane) {
+  if (pane.rep && (pane.rep.activo() || pane.rep.eligiendo())) pane.rep.salir(true);   // otra moneda/TF: se sale del replay
   const myGen = ++pane.loadGen;                 // cada carga invalida a las anteriores (cambios rápidos de moneda/TF)
   const sp = pane.el.querySelector('.mc-spin'); if (sp) sp.style.display = 'grid';
   try {
@@ -307,7 +317,7 @@ function iniciarStream(pane) {
   try { pane.stream = mcStream(pane.par.s, pane.tf, (k) => { if (gen === pane.streamGen) onKline(pane, k); }); } catch (_) { pane.stream = null; }
 }
 function onKline(pane, k) {
-  if (!pane.serie) return;
+  if (!pane.serie) return; if (pane.rep && pane.rep.tick()) return;   // replay activo en este panel: el stream no pinta
   const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
   if (!(c.close > 0)) return;
   const last = pane.velas[pane.velas.length - 1];
@@ -1386,6 +1396,7 @@ function cerrarPane(pane) {
   desactivarFT(pane);                 // quita herramientas y pildora de Free Transform de este panel
   if (pane.max) { const ov = $('mc-overlay'); if (ov) ov.classList.remove('mc-hasmax'); }   // si estaba en fullscreen, libera el modo (si no, los demás quedan ocultos)
   try { pane.stream && pane.stream.cerrar(); } catch (_) {}
+  try { pane.rep && pane.rep.destruir(); } catch (_) {} pane.rep = null;
   try { pane.barra && pane.barra.desmontar && pane.barra.desmontar(); } catch (_) {}
   try { pane.chart.remove(); } catch (_) {}
   pane.el.remove();

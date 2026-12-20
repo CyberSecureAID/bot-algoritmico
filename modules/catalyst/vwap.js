@@ -170,6 +170,26 @@ export function abrirVWAPWin(host, cfg, onChange, lang) {
   const dots = (cur, f, extra) => `<span class="cat-vw-dots" data-dot="${f}">` + (extra || []).concat(PAL).map((c) => `<button type="button" data-c="${c}" class="${String(cur || '') === String(c) ? 'on' : ''}" style="background:rgb(${c})"></button>`).join('') + `</span>`;
   const spin = (f, val) => `<span class="cat-vw-spin"><button type="button" data-sp="${f}" data-d="-1">−</button><b>${(+val).toFixed(1)}</b><button type="button" data-sp="${f}" data-d="1">+</button></span>`;
   const styleOnce = () => {
+    if (!document.getElementById('cat-vwapwin-base-css')) {   // base de la ventana (para que sirva también fuera de Catalyst: VWAP Pro la reutiliza)
+      const b = document.createElement('style'); b.id = 'cat-vwapwin-base-css';
+      b.textContent = `
+      #cat-vwapwin-bd{position:fixed;inset:0;z-index:2147482000;background:rgba(4,6,10,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+      #cat-vwapwin{position:fixed;z-index:2147482001;top:50%;left:50%;transform:translate(-50%,-50%);width:338px;max-width:calc(100vw - 28px);max-height:calc(100vh - 56px);display:flex;flex-direction:column;background:linear-gradient(180deg,#141922,#0d1117);border:1px solid #2b333d;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7);font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden}
+      #cat-vwapwin .cat-bw-h{display:flex;align-items:center;gap:8px;padding:13px 14px;border-bottom:1px solid #222a33}
+      #cat-vwapwin .cat-bw-h b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:16px;color:#eaecef;letter-spacing:.03em}
+      #cat-vwapwin .cat-bw-sp{flex:1}
+      #cat-vwapwin .cat-bw-x{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:#8b95a1;font-size:14px;cursor:pointer}
+      #cat-vwapwin .cat-bw-x:hover{background:rgba(255,255,255,.08);color:#eaecef}
+      #cat-vwapwin .cat-bw-body{padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
+      #cat-vwapwin .cat-bw-r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
+      #cat-vwapwin .cat-bw-r>span{font-size:12.5px;color:#c4ccd4;flex:0 0 auto}
+      #cat-vwapwin .cat-bw-sec{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.08em;color:#6b747e;margin:6px 0 1px;border-top:1px solid #1c232c;padding-top:10px}
+      #cat-vwapwin .cat-bw-tog{width:38px;height:22px;border-radius:22px;border:none;background:#2b333d;cursor:pointer;position:relative;flex:0 0 auto;transition:background .17s}
+      #cat-vwapwin .cat-bw-tog i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#8b95a1;transition:.17s}
+      #cat-vwapwin .cat-bw-tog.on{background:linear-gradient(180deg,#f3d27a,#E8B84B)}
+      #cat-vwapwin .cat-bw-tog.on i{left:18px;background:#1a1203}`;
+      document.head.appendChild(b);
+    }
     if (document.getElementById('cat-vwapwin-css')) return;
     const st = document.createElement('style'); st.id = 'cat-vwapwin-css';
     st.textContent = `

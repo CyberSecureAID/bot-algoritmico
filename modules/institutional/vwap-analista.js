@@ -1,4 +1,4 @@
-/* vwap-analista.js — El analista de VWAP Pro (Jesús).
+/* vwap-analista.js — El analista de VWAP Pro (Bot 9).
 
    Lee en tiempo real DÓNDE está el precio respecto al VWAP institucional y sus
    bandas de desviación (±2σ) y devuelve un mensaje profesional: qué significa
@@ -18,7 +18,7 @@
 
    Español SIN guiones (regla del proyecto). */
 
-import { vwapBands } from './indicadores.js?v=6';
+import { vwapBands } from './indicadores.js?v=7';
 
 const dos = (en, es) => ({ en, es });
 const pc = (x, d = 2) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(d) + '%';   // signo menos tipográfico, no guion
@@ -140,6 +140,39 @@ function recomendar(zona, pend, ancho, px) {
   return dos('', '');
 }
 
+/* VEREDICTO en una frase: lo que está pasando y lo que hay que hacer AHORA. Afirmativo, con dirección y niveles. */
+function veredicto(zona, pend, ancho, g) {
+  const alza = pend === 'sube', baja = pend === 'baja', abre = ancho === 'abre';
+  const vwap = fmtN(g.vwap), sup = fmtN(g.up), inf = fmtN(g.lo);
+  switch (zona) {
+    case 'centro':
+      if (alza) return dos(`LONG now. Price is sitting on a rising VWAP (${vwap}): buyers own this session and the VWAP is holding as support. Target the upper band ${sup}.`, `LARGO ahora. El precio está sobre un VWAP que sube (${vwap}): el comprador manda en esta sesión y el VWAP aguanta como soporte. Objetivo la banda superior ${sup}.`);
+      if (baja) return dos(`SHORT now. Price is pressing a falling VWAP (${vwap}): sellers own this session and the VWAP is acting as resistance. Target the lower band ${inf}.`, `CORTO ahora. El precio está contra un VWAP que baja (${vwap}): el vendedor manda en esta sesión y el VWAP hace de resistencia. Objetivo la banda inferior ${inf}.`);
+      return dos(`RANGE day. Price is glued to a flat VWAP (${vwap}): nobody is in control, so the money is at the edges. Sell ${sup}, buy ${inf}, take profit back at the VWAP.`, `Día de RANGO. El precio está pegado a un VWAP plano (${vwap}): nadie manda, así que el dinero está en los extremos. Vende en ${sup}, compra en ${inf}, toma ganancias de vuelta en el VWAP.`);
+    case 'premium':
+      if (alza) return dos(`Bullish session, but NOT the price to buy. Price is above a rising VWAP: the long is the pullback to ${vwap}. Already long? Hold it with the stop under the VWAP and the target at ${sup}.`, `Sesión alcista, pero NO es el precio para comprar. El precio está por encima de un VWAP que sube: el largo es el retroceso a ${vwap}. ¿Ya estás largo? Mantenlo con el stop bajo el VWAP y el objetivo en ${sup}.`);
+      if (baja) return dos(`SHORT the bounce. Price is above a falling VWAP: this is a rally into resistance, not strength. Short the rejection, target ${vwap} and then ${inf}.`, `CORTO en el rebote. El precio está por encima de un VWAP que baja: esto es un rebote contra resistencia, no fuerza. Corto al rechazo, objetivo ${vwap} y después ${inf}.`);
+      return dos(`Price is expensive on a flat VWAP: it is going back to ${vwap}. Do not buy here; sell the touch of ${sup} or wait for ${vwap} to buy.`, `El precio está caro sobre un VWAP plano: vuelve a ${vwap}. No compres aquí; vende el toque de ${sup} o espera ${vwap} para comprar.`);
+    case 'tocaSup':
+      if (alza && abre) return dos(`TREND day up. Price is riding the upper band with the bands opening and the VWAP rising: this is strength and it continues. No shorts. Stay long, add only on the pullback to ${vwap}.`, `Día de TENDENCIA alcista. El precio cabalga la banda superior con las bandas abriéndose y el VWAP subiendo: esto es fuerza y continúa. Nada de cortos. Sigue largo, añade solo en el retroceso a ${vwap}.`);
+      return dos(`SHORT zone. Price is at the upper band (${sup}) without an expanding trend: it reverts to the VWAP from here. Short the rejection candle, target ${vwap}, stop above ${sup}.`, `Zona de CORTO. El precio está en la banda superior (${sup}) sin una tendencia en expansión: desde aquí vuelve al VWAP. Corto en la vela de rechazo, objetivo ${vwap}, stop sobre ${sup}.`);
+    case 'sobreSup':
+      if (alza && abre) return dos(`Blow off strength. Price is beyond the +2σ band in an expanding uptrend: do not short it yet. The short triggers only when a candle closes back under ${sup}; then the target is ${vwap}.`, `Fuerza extrema. El precio está más allá de la banda +2σ en una tendencia alcista en expansión: todavía no lo pongas en corto. El corto se activa solo cuando una vela cierre de vuelta bajo ${sup}; entonces el objetivo es ${vwap}.`);
+      return dos(`OVEREXTENDED. Price is above the +2σ band and the trend does not justify it: this snaps back to the VWAP. Take profit on longs now and short the close back inside ${sup}, target ${vwap}.`, `SOBREEXTENDIDO. El precio está por encima de la banda +2σ y la tendencia no lo justifica: esto vuelve al VWAP. Toma ganancias de los largos ya y pon corto el cierre de vuelta dentro de ${sup}, objetivo ${vwap}.`);
+    case 'descuento':
+      if (baja) return dos(`Bearish session, but NOT the price to sell. Price is below a falling VWAP: the short is the bounce to ${vwap}. Already short? Hold it with the stop over the VWAP and the target at ${inf}.`, `Sesión bajista, pero NO es el precio para vender. El precio está por debajo de un VWAP que baja: el corto es el rebote a ${vwap}. ¿Ya estás corto? Mantenlo con el stop sobre el VWAP y el objetivo en ${inf}.`);
+      if (alza) return dos(`BUY the dip. Price is below a rising VWAP: this is accumulation inside an uptrend, not weakness. Long here with the stop under ${inf}, target ${vwap} and then ${sup}.`, `COMPRA la caída. El precio está por debajo de un VWAP que sube: esto es acumulación dentro de una tendencia alcista, no debilidad. Largo aquí con el stop bajo ${inf}, objetivo ${vwap} y después ${sup}.`);
+      return dos(`Price is cheap on a flat VWAP: it is going back up to ${vwap}. Do not sell here; buy the touch of ${inf} or wait for ${vwap} to sell.`, `El precio está barato sobre un VWAP plano: vuelve a subir a ${vwap}. No vendas aquí; compra el toque de ${inf} o espera ${vwap} para vender.`);
+    case 'tocaInf':
+      if (baja && abre) return dos(`TREND day down. Price is riding the lower band with the bands opening and the VWAP falling: this is weakness and it continues. No longs. Stay short, add only on the bounce to ${vwap}.`, `Día de TENDENCIA bajista. El precio cabalga la banda inferior con las bandas abriéndose y el VWAP bajando: esto es debilidad y continúa. Nada de largos. Sigue corto, añade solo en el rebote a ${vwap}.`);
+      return dos(`LONG zone. Price is at the lower band (${inf}) without an expanding trend: it bounces to the VWAP from here. Long the rejection candle, target ${vwap}, stop below ${inf}.`, `Zona de LARGO. El precio está en la banda inferior (${inf}) sin una tendencia en expansión: desde aquí rebota al VWAP. Largo en la vela de rechazo, objetivo ${vwap}, stop bajo ${inf}.`);
+    case 'sobreInf':
+      if (baja && abre) return dos(`Capitulation. Price is beyond the −2σ band in an expanding downtrend: do not buy it yet. The long triggers only when a candle closes back above ${inf}; then the target is ${vwap}.`, `Capitulación. El precio está más allá de la banda −2σ en una tendencia bajista en expansión: todavía no lo compres. El largo se activa solo cuando una vela cierre de vuelta sobre ${inf}; entonces el objetivo es ${vwap}.`);
+      return dos(`OVERSOLD. Price is below the −2σ band and the trend does not justify it: this bounces back to the VWAP. Take profit on shorts now and buy the close back inside ${inf}, target ${vwap}.`, `SOBREVENDIDO. El precio está por debajo de la banda −2σ y la tendencia no lo justifica: esto rebota al VWAP. Toma ganancias de los cortos ya y compra el cierre de vuelta dentro de ${inf}, objetivo ${vwap}.`);
+  }
+  return dos('', '');
+}
+
 /* Título por ZONA + sesgo. */
 function titular(zona, pend) {
   const alza = pend === 'sube', baja = pend === 'baja';
@@ -197,8 +230,8 @@ function planConcreto(zona, pend, g) {
   const rrTxt = rr >= 10 ? rr.toFixed(0) : rr.toFixed(1);
   const L = lado === 'LONG';
   return dos(
-    `Setup (${lado}): entry ~${fmtN(entry)}, stop ~${fmtN(stop)}, target ~${fmtN(target)}  ·  reward:risk ≈ 1:${rrTxt}. Wait for the reaction candle at the ${L ? 'level below' : 'level above'}; a VWAP band is a level, not a signal.`,
-    `Plan (${lado === 'LONG' ? 'LARGO' : 'CORTO'}): entrada ~${fmtN(entry)}, stop ~${fmtN(stop)}, objetivo ~${fmtN(target)}  ·  beneficio:riesgo ≈ 1:${rrTxt}. Espera la vela de reacción en el ${L ? 'nivel de abajo' : 'nivel de arriba'}; una banda del VWAP es un nivel, no una señal.`);
+    `Plan (${lado}): entry ${fmtN(entry)}, stop ${fmtN(stop)}, target ${fmtN(target)}, reward:risk 1:${rrTxt}. Trigger: the reaction candle at the ${L ? 'level below' : 'level above'}.`,
+    `Plan (${lado === 'LONG' ? 'LARGO' : 'CORTO'}): entrada ${fmtN(entry)}, stop ${fmtN(stop)}, objetivo ${fmtN(target)}, beneficio:riesgo 1:${rrTxt}. Disparador: la vela de reacción en el ${L ? 'nivel de abajo' : 'nivel de arriba'}.`);
 }
 
 /**
@@ -217,7 +250,7 @@ export function leerVWAP(velas, precioVivo, meta) {
 
   const mid = vb.mid[n - 1].value, up = vb.up[n - 1].value, lo = vb.lo[n - 1].value;
   const precio = (precioVivo > 0 ? precioVivo : velas[velas.length - 1].close);
-  const sigma = Math.max(1e-9, (up - mid) / 2);
+  const sigma = Math.max(mid * 0.0008, (up - mid) / 2);   // suelo: al empezar la sesión la desviación es casi cero y el VWAP anclado daría extremos falsos
   const z = (precio - mid) / sigma;                         // posición en desviaciones
   const distPct = ((precio - mid) / mid) * 100;             // distancia al VWAP en %
 
@@ -257,10 +290,12 @@ export function leerVWAP(velas, precioVivo, meta) {
      y nunca daba la ruta, cuando la ruta ya se calculaba pero quedaba escondida. La pendiente y el
      ancho (lo obvio) bajan al detalle. */
   const plan = planConcreto(zona, pend, { vwap: mid, up, lo, precio, sigma });
-  const txt = dos(
-    `${nucleo.en} ${dondeEsta.en} ${plan.en}`,
-    `${nucleo.es} ${dondeEsta.es} ${plan.es}`);
-  const hacer = recomendar(zona, pend, ancho, { vwap: mid, up, lo });
+  /* El analista NO tiene miedo a equivocarse: primero el VEREDICTO (qué hacer AHORA y hacia dónde), después dónde está
+     el precio y el plan con niveles. Nada de "espera a ver", "no es una señal" ni frases que dan igual saberlas. */
+  const ver = veredicto(zona, pend, ancho, { vwap: mid, up, lo, precio, sigma });
+  const txt = dos(`${ver.en} ${dondeEsta.en}`, `${ver.es} ${dondeEsta.es}`);
+  const hacer = plan;   // la caja de abajo es el PLAN con niveles (entrada, stop, objetivo, beneficio:riesgo)
+  void recomendar;
 
   const par = (meta && meta.par) || '';
   const tf = (meta && meta.tf) || '';
@@ -272,8 +307,7 @@ export function leerVWAP(velas, precioVivo, meta) {
     dos(`VWAP slope: ${pend === 'sube' ? 'rising' : pend === 'baja' ? 'falling' : 'flat'} (${pc(pendPct)} over ${k} candles)`, `Pendiente del VWAP: ${pend === 'sube' ? 'al alza' : pend === 'baja' ? 'a la baja' : 'plana'} (${pc(pendPct)} en ${k} velas)`),
     dos(`Bands: ${ancho === 'abre' ? 'widening' : ancho === 'cierra' ? 'tightening' : 'steady'} (${pc(anchoChg)} width)`, `Bandas: ${ancho === 'abre' ? 'ensanchando' : ancho === 'cierra' ? 'estrechando' : 'estables'} (${pc(anchoChg)} de ancho)`),
     plan,
-    dos('VWAP is the volume weighted average price: the fair value institutions benchmark against.', 'El VWAP es el precio medio ponderado por volumen: el valor justo que las instituciones usan como referencia.'),
-    dos('Support to use the VWAP the best way possible, not financial advice. It never guarantees a result.', 'Soporte para usar el VWAP de la mejor manera posible, no es consejo financiero. No garantiza ningún resultado.')
+    dos('VWAP is the volume weighted average price: the fair value institutions benchmark against.', 'El VWAP es el precio medio ponderado por volumen: el valor justo que las instituciones usan como referencia.')
   ];
 
   const clave = zona + '|' + pend + '|' + ancho;

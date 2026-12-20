@@ -12,8 +12,8 @@ import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from
 import { gestos } from './interaccion.js?v=28';
 import { burbujas } from './burbujas.js?v=4';
 import { PARES } from './config.js?v=2';
-import { pintarCruceta } from './cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { pintarVela, pintarGrid } from '../ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
+import { pintarCruceta } from './cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarVela, pintarGrid, cerrarVelas } from '../ajustes-grafica.js?v=4';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
 import { pintarEjePrecio } from '../precio.js?v=1';   // eje de precios UNIFORME de la plataforma
 
 const $ = (id) => document.getElementById(id);
@@ -201,9 +201,9 @@ export function dibujar() {
   const lwM = Math.max(1, paso * 0.11);   // colores: Ajustes de grafica (iguales a Confluence)
   vis.forEach((v, i) => {
     const x = i * paso + paso / 2;
-    const yA = Y(Math.max(v.o, v.c)), yB = Y(Math.min(v.o, v.c));
-    pintarVela(g, x, cuerpo, yA, Math.max(yA + 1.2, yB), Y(v.h), Y(v.l), v.c >= v.o, lwM);
+    pintarVela(g, x, cuerpo, Y(v.o), Y(v.c), Y(v.h), Y(v.l), v.c >= v.o, lwM);   // apertura y cierre reales (el pintor ordena el cuerpo; así Heikin Ashi y las líneas salen bien)
   });
+  cerrarVelas(g, y1);   // tipos de línea / área / columnas (botón de las velitas)
 
   /* ══ LIQUIDITY POOLS — barras de liquidez por precio ══
      Perfil de volumen en BARRAS HORIZONTALES: cada franja de precio muestra
