@@ -18,7 +18,7 @@
 
    Español SIN guiones (regla del proyecto). */
 
-import { vwapBands } from './indicadores.js?v=7';
+import { vwapBands } from './indicadores.js?v=8';
 
 const dos = (en, es) => ({ en, es });
 const pc = (x, d = 2) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(d) + '%';   // signo menos tipográfico, no guion
@@ -312,4 +312,27 @@ export function leerVWAP(velas, precioVivo, meta) {
 
   const clave = zona + '|' + pend + '|' + ancho;
   return { clave, tipo, titulo, txt, hacer, detalle, vwap: mid, up, lo, z, zona, pend, ancho };
+}
+
+/* Qué tan ACCIONABLE es esta lectura AHORA (0..100): las zonas de reacción (tocar banda) y el propio VWAP
+   con pendiente clara valen más; el precio estirado vale medio; el premium/descuento sin tocar nada vale poco.
+   Sirve para decirle al usuario en qué temporalidad está la mejor oportunidad del VWAP ahora mismo. */
+export function scoreVWAP(m) {
+  if (!m) return 0;
+  let b = { tocaInf: 90, tocaSup: 90, sobreInf: 78, sobreSup: 78, centro: 72, descuento: 50, premium: 50 }[m.zona] || 40;
+  if (m.zona === 'centro' && m.pend !== 'plano') b += 14;                                   // en el VWAP con tendencia = la mejor entrada del día
+  if ((m.zona === 'tocaInf' || m.zona === 'descuento') && m.pend === 'sube') b += 8;        // descuento a favor de la tendencia
+  if ((m.zona === 'tocaSup' || m.zona === 'premium') && m.pend === 'baja') b += 8;          // premium a favor de la tendencia
+  if (m.ancho === 'abre') b += 4;
+  return Math.max(0, Math.min(100, b));
+}
+/* Lado de la oportunidad (long / short / esperar) para pintar el color del chip. */
+export function ladoVWAP(m) {
+  if (!m) return 'wait';
+  if (m.zona === 'tocaInf' || m.zona === 'sobreInf') return 'long';
+  if (m.zona === 'tocaSup' || m.zona === 'sobreSup') return 'short';
+  if (m.zona === 'centro') return m.pend === 'baja' ? 'short' : m.pend === 'sube' ? 'long' : 'wait';
+  if (m.zona === 'descuento') return m.pend === 'sube' ? 'long' : 'wait';
+  if (m.zona === 'premium') return m.pend === 'baja' ? 'short' : 'wait';
+  return 'wait';
 }

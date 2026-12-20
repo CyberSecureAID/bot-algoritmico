@@ -36,13 +36,13 @@ export function mensajeIman(I, cripto) {
         titulo: dos(`Enter ${ladoC} now`, `Entra ${ladoC} ahora`),
         txt: dos(`Every condition for this strategy is now met. The Worden %K just crossed its red line ${cruceEN}, after price overshot (${saltoEN}) ${distPct} past ${lineaEN} with a 15m candle fully outside the ${bandaEN} band. The magnet pulls it back.`,
                `Todas las condiciones de la estrategia están cumplidas. El Worden %K acaba de cruzar su línea roja ${cruceES}, tras sobre-extenderse el precio (${saltoES}) ${distPct} más allá de ${lineaES} con una vela de 15m completa fuera de la banda ${bandaES}. El imán lo regresa.`),
-        hacer: dos(`The setup is 100% in — take ${ladoC} now. It is marked on the chart. Target: ${lineaEN}; invalidation: price extends further ${saltoDirEN} instead of reverting.`,
-                 `El setup está al 100% — toma ${ladoC} ahora. Está marcada en la gráfica. Objetivo: ${lineaES}; invalidación: que el precio siga ${saltoDirES} en vez de regresar.`)
+        hacer: dos(`The setup is 100% in, take ${ladoC} now. It is marked on the chart. Target: ${lineaEN}; invalidation: price extends further ${saltoDirEN} instead of reverting.`,
+                 `El setup está al 100%, toma ${ladoC} ahora. Está marcada en la gráfica. Objetivo: ${lineaES}; invalidación: que el precio siga ${saltoDirES} en vez de regresar.`)
       };
     case 'estirado':
       return {
         escena: 'cerca', prox: 0.7,
-        titulo: dos('Overshoot in place — waiting for the Worden', 'Sobre-extensión lista, esperando el Worden'),
+        titulo: dos('Overshoot in place, waiting for the Worden', 'Sobre-extensión lista, esperando el Worden'),
         txt: dos(`Price is ${distPct} past ${lineaEN} with a 15m candle fully outside the ${bandaEN} Bollinger band. The setup is armed; the only trigger left is the Worden.`,
                `El precio está ${distPct} más allá de ${lineaES} con una vela de 15m completa fuera de la banda ${bandaES}. El setup está armado; solo falta el disparador: el Worden.`),
         hacer: dos(`Watch the Worden. Your entry is the moment %K crosses its red line ${cruceEN}: that is the ${ladoC}. Not before.`,
@@ -51,7 +51,7 @@ export function mensajeIman(I, cripto) {
     case 'lejos':
       return {
         escena: 'lejos', prox: 0.25,
-        titulo: dos(`Daily ${fondoEN} — ${ladoC} setup forming`, `Diario ${fondoES} — setup de ${ladoC} formándose`),
+        titulo: dos(`Daily ${fondoEN}: ${ladoC} setup forming`, `Diario ${fondoES}: setup de ${ladoC} formándose`),
         txt: dos(`The background is right: daily is ${fondoEN}. Now wait for a strong ${saltoEN} that leaves a 15m candle completely outside the ${bandaEN} Bollinger band, far from ${lineaEN} (now at ${mm}).`,
                `El fondo es correcto: diario ${fondoES}. Ahora espera un ${saltoES} fuerte que deje una vela de 15m completamente fuera de la banda ${bandaES}, lejos de ${lineaES} (ahora en ${mm}).`),
         hacer: dos(`Your entry is the Worden cross right after that overshoot. Set your alert; nothing to take until the spike leaves a candle outside the band.`,

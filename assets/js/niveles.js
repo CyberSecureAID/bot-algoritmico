@@ -32,12 +32,12 @@ import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './niveles/al
 import { guardarImagen } from './niveles/imagen.js?v=3';
 import { panelMarea } from './niveles/panel.js?v=3';
 import { T } from './niveles/i18n.js?v=1';
-import { analizar } from './niveles/asistente.js?v=5';
+import { analizar } from './niveles/asistente.js?v=6';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=5';
 import { gestos } from './niveles/interaccion.js?v=29';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=5';
-import { dibujar, initRender } from './niveles/render.js?v=35';
+import { dibujar, initRender } from './niveles/render.js?v=36';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=4';
 import { botonTipo, crearReplay } from './velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos

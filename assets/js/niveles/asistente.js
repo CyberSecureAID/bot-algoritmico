@@ -156,15 +156,15 @@ export function analizar(par) {
     const topeAntes = hPrev ? hPrev.p : L2[0].p;   // último máximo swing antes del nuevo mínimo: de ahí arranca la pierna
     const caida = ((L2[1].p - topeAntes) / topeAntes) * 100;
     const reb = ((precio - L2[1].p) / L2[1].p) * 100;
-    fraseSwing = dos(` Latest move: price broke the previous low (${fmt(L2[0].p)}) and printed a new low at ${fmt(L2[1].p)} (${pc(caida)} leg); it has since bounced ${pc(reb)} — a retest, not a reversal, until ${fmt(L2[0].p)} is reclaimed with a close.`,
-                     ` Último movimiento: el precio rompió el mínimo previo (${fmt(L2[0].p)}) y marcó un nuevo mínimo en ${fmt(L2[1].p)} (pierna de ${pc(caida)}); desde ahí rebota ${pc(reb)} — un retesteo, no un giro, mientras no recupere ${fmt(L2[0].p)} con un cierre.`);
+    fraseSwing = dos(` Latest move: price broke the previous low (${fmt(L2[0].p)}) and printed a new low at ${fmt(L2[1].p)} (${pc(caida)} leg); it has since bounced ${pc(reb)}, a retest, not a reversal, until ${fmt(L2[0].p)} is reclaimed with a close.`,
+                     ` Último movimiento: el precio rompió el mínimo previo (${fmt(L2[0].p)}) y marcó un nuevo mínimo en ${fmt(L2[1].p)} (pierna de ${pc(caida)}); desde ahí rebota ${pc(reb)}, un retesteo, no un giro, mientras no recupere ${fmt(L2[0].p)} con un cierre.`);
   } else if (recienteH && H2[1].p > H2[0].p && (!recienteL || H2[1].i > L2[1].i || L2[1].p > L2[0].p)) {
     const lPrev = zz.bajos.filter((l) => l.i < H2[1].i).slice(-1)[0];
     const sueloAntes = lPrev ? lPrev.p : H2[0].p;
     const subida = ((H2[1].p - sueloAntes) / sueloAntes) * 100;
     const ret = ((precio - H2[1].p) / H2[1].p) * 100;
-    fraseSwing = dos(` Latest move: price broke the previous high (${fmt(H2[0].p)}) and printed a new high at ${fmt(H2[1].p)} (${pc(subida)} leg); it has since pulled back ${pc(ret)} — a retest, not a reversal, until ${fmt(H2[0].p)} is lost with a close.`,
-                     ` Último movimiento: el precio rompió el máximo previo (${fmt(H2[0].p)}) y marcó un nuevo máximo en ${fmt(H2[1].p)} (pierna de ${pc(subida)}); desde ahí retrocede ${pc(ret)} — un retesteo, no un giro, mientras no pierda ${fmt(H2[0].p)} con un cierre.`);
+    fraseSwing = dos(` Latest move: price broke the previous high (${fmt(H2[0].p)}) and printed a new high at ${fmt(H2[1].p)} (${pc(subida)} leg); it has since pulled back ${pc(ret)}, a retest, not a reversal, until ${fmt(H2[0].p)} is lost with a close.`,
+                     ` Último movimiento: el precio rompió el máximo previo (${fmt(H2[0].p)}) y marcó un nuevo máximo en ${fmt(H2[1].p)} (pierna de ${pc(subida)}); desde ahí retrocede ${pc(ret)}, un retesteo, no un giro, mientras no pierda ${fmt(H2[0].p)} con un cierre.`);
   }
 
   const contexto = {

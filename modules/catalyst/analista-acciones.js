@@ -93,7 +93,7 @@ export function mensajeAcciones(sym, velas, ma20) {
       const inval = (piv && piv.length) ? piv[piv.length - 1].p : null;
       const invEn = inval != null ? ` Idea off on a ${tfD} close ${baja ? 'above' : 'below'} ${fp(inval)}.` : '';
       const invES = inval != null ? ` Se invalida con un cierre de ${tfD} ${baja ? 'por encima de' : 'por debajo de'} ${fp(inval)}.` : '';
-      sufEn = ` Key level ${fp(nivel)} — the trigger is a ${tfD} close ${baja ? 'below' : 'above'} it.${invEn}`;
+      sufEn = ` Key level ${fp(nivel)}: the trigger is a ${tfD} close ${baja ? 'below' : 'above'} it.${invEn}`;
       sufES = ` Nivel clave ${fp(nivel)}: el detonante es un cierre de ${tfD} ${baja ? 'por debajo de' : 'por encima de'} él.${invES}`;
     }
   }

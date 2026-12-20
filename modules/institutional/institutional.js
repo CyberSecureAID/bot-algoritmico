@@ -16,9 +16,9 @@
    redimensionan, se maximizan a pantalla completa, se cierran, y se restauran.
 */
 
-import { estilos } from './estilos.js?v=19';
+import { estilos } from './estilos.js?v=20';
 import * as D from './datos.js?v=7';
-import { leerVWAP } from './vwap-analista.js?v=6';
+import { leerVWAP, scoreVWAP, ladoVWAP } from './vwap-analista.js?v=7';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
 import { abrirVWAPWin } from '../catalyst/vwap.js?v=5';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
@@ -28,8 +28,8 @@ import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
-  vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=7';
-import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=13';
+  vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=8';
+import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=14';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Confluence · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
@@ -152,7 +152,7 @@ export async function abrirInstitutional() {
   if (!S._fsWired) { S._fsWired = true; document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange); }
   mostrarDisclaimer(false);
 
-  D.logos().then((m) => { S.logos = m || {}; pintarCoin(); }).catch(() => {});
+  D.logos().then((m) => { S.logos = m || {}; pintarCoin(); try { if (S.board && S.board.length) { S.tileEls = {}; const bd = document.getElementById('it-p-board-body'); if (bd) bd.innerHTML = ''; pintarHeat({ instant: true }); } } catch (_) {} }).catch(() => {});   // al llegar los logos, repinta el heatmap con ellos
   try { await cargarLWC(); } catch (_) {}
   await cargarChart();
   cargarQuote(); cargarWatch(); cargarBoard(); cargarMacro();
@@ -404,6 +404,7 @@ function actualizarIndBtn() {
 /* ── CHART ── */
 async function cargarChart() {
   if (S._rep && (S._rep.activo() || S._rep.eligiendo())) S._rep.salir(true);   // otra moneda/TF: se sale del replay
+  S.tfScan = {}; _scanAt = 0;   // al cambiar de par/temporalidad, se vuelven a escanear las oportunidades
   const par = S.par, gen = ++S._chartGen;   // CADA carga (otra moneda o TF) invalida a las anteriores: una selección vieja que resuelva tarde NO pisa la gráfica nueva (causa del "precio del anterior" + mechazo al cambiar rápido)
   if (_stream) { try { _stream.cerrar(); } catch (_) {} _stream = null; _streamKey = ''; }   // corta el stream anterior antes de recargar otra moneda/temporalidad
   const title = document.getElementById('it-chart-title');
@@ -728,7 +729,7 @@ async function montarDibujo() {
    que los analistas de Smart Pools: avatar + título, texto escrito letra a
    letra, botón ES/EN y "por qué lo digo" con el detalle punto por punto. ══ */
 const AN_UI = {
-  en: { why: 'Why I say this', hide: 'Hide', live: 'live read', nota: 'This is a reading of the VWAP to guide your own analysis — not financial advice.' },
+  en: { why: 'Why I say this', hide: 'Hide', live: 'live read', nota: 'This is a reading of the VWAP to guide your own analysis, not financial advice.' },
   es: { why: 'Por qué lo digo', hide: 'Ocultar', live: 'lectura en vivo', nota: 'Esto es una lectura del VWAP para guiar tu propio análisis. No es consejo financiero.' }
 };
 const AN_TAG = {
@@ -767,10 +768,54 @@ function montarAnalista(ov) {
   actualizarAnalista();
 }
 
+/* ── Oportunidad del VWAP en VARIAS temporalidades ──
+   El analista no se queda en "aquí no hay nada": revisa 15m, 1h, 4h y 1d, puntúa cada una (zona de reacción, VWAP con
+   tendencia, estirado…) y te dice en qué temporalidad está la mejor entrada AHORA, con un chip para saltar a ella. */
+const TFS_SCAN = ['15m', '1h', '4h', '1d'];
+let _scanAt = 0;
+function escanearTFs() {
+  if (!S.par) return;
+  const now = Date.now(); if (now - _scanAt < 15000) return; _scanAt = now;   // como mucho cada 15 s
+  const par = S.par.id, sym = S.par.s;
+  const tfs = Array.from(new Set([S.tf, ...TFS_SCAN]));
+  tfs.forEach((tf) => {
+    const usarActual = (tf === S.tf && S.velas && S.velas.length > 30);
+    const fin = (v) => { if (!v || v.length < 30 || S.par.id !== par) return; let m; try { m = leerVWAP(v, v[v.length - 1].close, { par, tf }); } catch (_) { m = null; } if (!m) return;
+      S.tfScan = S.tfScan || {}; S.tfScan[tf] = { score: scoreVWAP(m), lado: ladoVWAP(m), zona: m.zona, at: now };
+      if (S.analista && S.analista.abierto) { try { renderOportunidades(); } catch (_) {} } };
+    if (usarActual) fin(S.velas);
+    else D.velas(sym, tf, 320).then(fin).catch(() => {});
+  });
+}
+function mejorTF() {
+  const sc = S.tfScan || {}; let best = null;
+  Object.keys(sc).forEach((tf) => { if (!best || sc[tf].score > sc[best].score) best = tf; });
+  return best;
+}
+function irTF(tf) {
+  if (!tf || tf === S.tf) return;
+  if (S._rep && (S._rep.activo() || S._rep.eligiendo())) S._rep.salir(true);
+  S.tf = tf; const btn = document.getElementById('it-tf-btn'); if (btn) btn.childNodes[0].nodeValue = ((D.TFS.find((t) => t.id === S.tf) || {}).n || S.tf) + ' ';
+  cargarChart();
+}
+function renderOportunidades() {
+  const cont = document.querySelector('#it-an-tfrow'); if (!cont) return;
+  const sc = S.tfScan || {}, best = mejorTF(), lang = S.analista ? S.analista.lang : anIdioma();
+  const nom = (tf) => (D.TFS.find((t) => t.id === tf) || {}).n || tf;
+  const tfs = Array.from(new Set([S.tf, ...TFS_SCAN]));
+  cont.innerHTML = tfs.map((tf) => { const d = sc[tf]; const lado = d ? d.lado : 'wait';
+    return `<button class="it-tfchip l-${lado} ${tf === S.tf ? 'act' : ''} ${tf === best && d && d.score >= 72 ? 'best' : ''}" data-go="${tf}" title="${d ? d.score + '/100' : ''}">${tf === best && d && d.score >= 72 ? '★ ' : ''}${esc(nom(tf))}</button>`;
+  }).join('');
+  cont.querySelectorAll('[data-go]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); irTF(b.dataset.go); });
+  const hint = document.querySelector('#it-an-tfhint');
+  if (hint) { if (best && best !== S.tf && sc[best] && sc[best].score >= 72) { const lado = sc[best].lado === 'long' ? (lang === 'es' ? 'largo' : 'long') : sc[best].lado === 'short' ? (lang === 'es' ? 'corto' : 'short') : (lang === 'es' ? 'reacción' : 'reaction'); hint.textContent = (lang === 'es' ? `Mejor oportunidad ahora en ${nom(best)} (${lado}). Toca para ir.` : `Best opportunity now on ${nom(best)} (${lado}). Tap to go.`); hint.style.display = ''; } else { hint.style.display = 'none'; } }
+}
+
 function actualizarAnalista() {
   if (!S.analista) return;
   const wrap = document.querySelector('#it-analyst-wrap'); if (!wrap) return;
   if (!S.velas || S.velas.length < 30) return;
+  try { escanearTFs(); } catch (_) {}
   const precio = (S.ultTicker && S.ultTicker.last > 0) ? S.ultTicker.last : S.velas[S.velas.length - 1].close;
   let m; try { m = leerVWAP(S.velas, precio, { par: S.par.id, tf: S.tf }); } catch (_) { m = null; }
   if (!m) return;
@@ -804,6 +849,11 @@ function renderPanelAnalista() {
     </div>
     <div class="it-an-tx" data-an-escribir="${esc(anL(m.txt, lang))}"></div>
     <div class="it-an-hacer">${esc(anL(m.hacer, lang))}</div>
+    <div class="it-an-tfs">
+      <div class="it-an-tfs-t">${lang === 'es' ? 'Oportunidad por temporalidad' : 'Opportunity by timeframe'}</div>
+      <div class="it-an-tfrow" id="it-an-tfrow"></div>
+      <div class="it-an-tfhint" id="it-an-tfhint" style="display:none"></div>
+    </div>
     <div class="it-an-acts"><button class="it-an-mas" type="button">${esc(u.why)} ▾</button></div>
     <div class="it-an-det">${(m.detalle || []).map((x) => `<div class="it-an-li">${esc(anL(x, lang))}</div>`).join('')}</div>
     <div class="it-an-nota" style="margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:10px;line-height:1.45;opacity:.6">${esc(u.nota)}</div>`;
@@ -811,6 +861,7 @@ function renderPanelAnalista() {
   if (lng) lng.onclick = (e) => { e.stopPropagation(); S.analista.lang = (S.analista.lang === 'es') ? 'en' : 'es'; renderPanelAnalista(); escribirAn(panel.querySelector('[data-an-escribir]')); };
   const mas = panel.querySelector('.it-an-mas');
   if (mas) mas.onclick = (e) => { e.stopPropagation(); S.analista.det = !S.analista.det; wrap.classList.toggle('con-detalle', S.analista.det); mas.textContent = S.analista.det ? (u.hide + ' ▴') : (u.why + ' ▾'); };
+  try { escanearTFs(); renderOportunidades(); } catch (_) {}
 }
 
 function escribirAn(el) {
@@ -868,7 +919,7 @@ function pintarVWAPFx() {
       for (const [nm, arr] of [['VWAP', S._vwapFx.mid], ['+band', S._vwapFx.up], ['−band', S._vwapFx.lo]]) {
         if (!arr || hit) continue; let px = null, py = null;
         for (let i = Math.max(0, Math.floor((vr && vr.from) || 0)); i < arr.length; i++) { const a = arr[i]; if (a.value == null) { px = null; continue; } let x, y; try { x = ts0.timeToCoordinate(a.time); y = S.serieVela.priceToCoordinate(a.value); } catch (_) { x = null; } if (x == null || y == null) { px = null; continue; } if (x > w) break;
-          if (px != null && cx >= Math.min(px, x) - 3 && cx <= Math.max(px, x) + 3) { const dx = x - px, dy = y - py, l2 = dx * dx + dy * dy || 1; let t = ((cx - px) * dx + (cy - py) * dy) / l2; t = Math.max(0, Math.min(1, t)); if (Math.hypot(cx - (px + t * dx), cy - (py + t * dy)) < 6) { hit = { nm, v: a.value, x: cx, y: cy }; break; } }
+          if (px != null && cx >= Math.min(px, x) - 4 && cx <= Math.max(px, x) + 4) { const dx = x - px, dy = y - py, l2 = dx * dx + dy * dy || 1; let t = ((cx - px) * dx + (cy - py) * dy) / l2; t = Math.max(0, Math.min(1, t)); if (Math.hypot(cx - (px + t * dx), cy - (py + t * dy)) < 10) { hit = { nm, v: a.value, x: cx, y: cy }; break; } }
           px = x; py = y; }
       }
     }
@@ -1630,10 +1681,19 @@ function pintarHeat(opts) {
     const fPct = Math.max(7, Math.min(fSym * 0.52, 15));
     const verSym = w > 20 && h > 15 && (w - 6) / Math.max(1, sym.length * 0.62) >= 7;
     const verPct = verSym && h > fSym + fPct + 11 && w > 34;
+    // LOGO de la moneda en el centro (como el Market Heatmap clásico): logo arriba, símbolo debajo y % debajo.
+    const lgUrl = c.img || S.logos[c.id] || '';
+    const logoSz = Math.max(16, Math.min(Math.round(base * 0.34), 46));
+    const verLogo = verSym && w > 46 && h > fSym + fPct + logoSz + 14;
     const pad = base < 30 ? 2 : (base < 70 ? 4 : 7);
     let inner = '';
+    if (verLogo) {
+      inner = lgUrl
+        ? `<img class="it-tile-lg" src="${esc(lgUrl)}" loading="lazy" style="width:${logoSz}px;height:${logoSz}px" onerror="this.style.display='none'">`
+        : `<span class="it-tile-lg it-tile-lg-ph" style="width:${logoSz}px;height:${logoSz}px;font-size:${Math.round(logoSz * 0.42)}px">${esc((sym[0] || '?').toUpperCase())}</span>`;
+    }
     if (verSym) {
-      inner = `<b style="font-size:${fSym.toFixed(1)}px">${esc(sym)}</b>`;
+      inner += `<b style="font-size:${fSym.toFixed(1)}px">${esc(sym)}</b>`;
       if (verPct) inner += `<em style="font-size:${fPct.toFixed(1)}px;color:${(c.chg24 || 0) >= 0 ? '#c9ffe0' : '#ffd2d8'}">${fmtPct(c.chg24)}</em>`;
     }
     if (el._pad !== pad) { el.style.padding = pad + 'px'; el._pad = pad; }

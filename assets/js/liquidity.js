@@ -931,7 +931,7 @@ async function portada() {
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=171');
+        const sl = await import('./niveles.js?v=172');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }

@@ -675,42 +675,9 @@ export function dibujar() {
       g.textAlign = 'left';
     }
 
-    if (e.tipo === 'ob' || e.tipo === 'barrido') {
-      /* Banda de la zona (compacta, sin tapar velas) + una HERRAMIENTA DE
-         POSICIÓN: si es demanda (compra) → LONG; si es oferta (venta) →
-         SHORT. El stop abarca toda la franja; el objetivo va a R:R
-         proporcional al grosor de la franja (1:1 si es ancha, 1:1.5 si es
-         fina), para no ser desproporcionado. */
-      const yA = Y(e.zonaA), yB = Y(e.zonaB);
-      if (yB < -30 || yA > y1 + 30) return;
-      const yTop = Math.min(yA, yB), alto = Math.max(3, Math.abs(yB - yA));
-      const x0 = Math.max(0, xR - paso / 2);
-      const largo = e.dir === 'alcista';   // demanda = compra = LONG ; oferta = venta = SHORT
-
-      // Banda sutil de la zona
-      g.fillStyle = col + '16';
-      g.fillRect(x0, yTop, x1 - x0, alto);
-      g.strokeStyle = col + '66'; g.setLineDash([4, 4]); g.lineWidth = 1;
-      g.strokeRect(x0, yTop, x1 - x0, alto); g.setLineDash([]);
-
-      // Etiqueta compacta y legible (fondo oscuro + texto del color), pegada a la banda
-      const et = e.tipo === 'ob' ? (largo ? 'DEMAND' : 'SUPPLY')
-                                 : (largo ? 'SWEEP ↓' : 'SWEEP ↑');
-      g.font = 'bold 8.5px ui-monospace,monospace';
-      const wLab = g.measureText(et).width + 14;
-      etiquetas.push({
-        txt: et, x: Math.max(3, Math.min(x1 - wLab - 4, x0 + 4)), y: alto >= 20 ? yTop + 3 : yTop - 17,
-        w: wLab, h: 16, r: 5, fondo: 'rgba(11,15,22,.92)', tinta: largo ? '#3ee88a' : '#ff6b7a',
-        borde: col + '99', font: 'bold 8.5px ui-monospace,monospace', pad: 7
-      });
-
-      /* [RETIRADO] Aquí se autoproyectaba una posición LONG/SHORT sobre la zona
-         institucional más reciente (entrada/stop/objetivo/R:R). Se quitó porque
-         aparecía sola, sin que el usuario la pidiera y sin una regla que él
-         pudiera explicar. La banda y la etiqueta de la zona (arriba) se quedan
-         como referencia de estructura; para operar está la herramienta manual
-         de posición (barra de dibujo). */
-    }
+    /* [RETIRADO] Las zonas de oferta/demanda y de barrido (rectángulos punteados DEMAND/SUPPLY/SWEEP) se
+       quitaron: salían en zonas poco fiables y ensuciaban la gráfica. La estructura se marca con BOS/CHoCH
+       (arriba) y los niveles reales con las tachuelas/pools; para operar está la herramienta manual de posición. */
   });
   }
 

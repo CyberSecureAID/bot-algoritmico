@@ -14,7 +14,7 @@ import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
 import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=47';
 import { mensajeCripto } from './analista-cripto.js?v=18';
-import { mensajeAcciones } from './analista-acciones.js?v=19';
+import { mensajeAcciones } from './analista-acciones.js?v=20';
 import { detectarLineaCripto } from './linea-cripto.js?v=14';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=5';
@@ -22,9 +22,9 @@ import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=12';
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=6';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=2';   // el analista LEE los indicadores que el usuario encienda (incluido el Worden)
-import { mensajeRebote } from './analista-rebote.js?v=5';                            // analista ESPECIALIZADO del Rebote
+import { mensajeRebote } from './analista-rebote.js?v=6';                            // analista ESPECIALIZADO del Rebote
 import { I as IMAN, iReset, iEvaluar } from './estrategia-iman.js?v=1';   // motor BIDIRECCIONAL de Efecto imán (Overshoot PUT / Oversell CALL)
-import { mensajeIman } from './analista-iman.js?v=2';                     // analista ESPECIALIZADO del Efecto imán
+import { mensajeIman } from './analista-iman.js?v=3';                     // analista ESPECIALIZADO del Efecto imán
 s1SetDetectorCripto(detectarLineaCripto);   // CRIPTO usa su módulo de detección de línea INDEPENDIENTE; acciones el suyo (estrategia1.js). Mismo dibujo/animación/edición.
 const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA 1: MISMO motor de línea para acciones y cripto (estrategia1.js)
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido

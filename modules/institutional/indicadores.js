@@ -51,7 +51,12 @@ export function vwapBands(velas, mult = 2, win, src = 'hlc3') {
   const mid = [], up = [], lo = [];
   const n = velas.length; if (!n) return { mid, up, lo };
   const dt = n > 1 ? (velas[1].time - velas[0].time) : 3600;
-  const ancla = (t) => { const d = new Date(t * 1000); if (dt < 86400) return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); if (dt < 7 * 86400) { const dow = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow); } return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
+  // Ancla elegida para que en la vista por defecto se vean pocos reinicios (VWAP limpio, no un serrucho):
+  // intradía fino (< 1h) → cada día; de 1h a 12h → cada semana; diario o más → cada mes.
+  const ancla = (t) => { const d = new Date(t * 1000);
+    if (dt < 3600) return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    if (dt < 86400) { const dow = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow); }
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
   const tp = (c) => src === 'close' ? c.close : src === 'hl2' ? (c.high + c.low) / 2 : src === 'ohlc4' ? (c.open + c.high + c.low + c.close) / 4 : (c.high + c.low + c.close) / 3;
   let sPV = 0, sV = 0, sPV2 = 0, aAct = null;
   for (let i = 0; i < n; i++) {
