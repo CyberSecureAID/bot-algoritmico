@@ -242,7 +242,7 @@ function plantilla() {
     <div class="fp-pop-note">Bin empty = automatic. Imbalance = diagonal buy vs sell ratio to flag a cell.</div>
   </div>
 
-  ${helpHTML()}`;
+  ${helpHTML(discEs(false))}`;
 }
 
 /* Carga UNIFORME con el resto de Análisis: un spinner simple centrado, sin logo
@@ -258,7 +258,7 @@ function posMarca() {
 
 /* Guía de uso (How it works). Diagramas propios (SVG), nada de imágenes de
    terceros. Aquí vive también la nota de la fuente de datos. */
-function helpHTML() {
+function helpHTML(es) {
   const dCelda = `<svg viewBox="0 0 120 54" class="fp-h-svg"><rect x="2" y="2" width="56" height="50" rx="3" fill="rgba(232,68,93,.18)" stroke="#e8445d"/><rect x="62" y="2" width="56" height="50" rx="3" fill="rgba(38,194,129,.18)" stroke="#26c281"/><text x="30" y="24" fill="#ff8a9a" font-family="monospace" font-size="14" text-anchor="middle">1.2</text><text x="90" y="24" fill="#7ff0b0" font-family="monospace" font-size="14" text-anchor="middle">3.4</text><text x="30" y="44" fill="#ff8a9a" font-family="monospace" font-size="9" text-anchor="middle">sold</text><text x="90" y="44" fill="#7ff0b0" font-family="monospace" font-size="9" text-anchor="middle">bought</text></svg>`;
   const dFooter = `<svg viewBox="0 0 120 54" class="fp-h-svg"><rect x="2" y="2" width="116" height="50" rx="3" fill="rgba(38,194,129,.1)"/><text x="60" y="22" fill="#26c281" font-family="system-ui" font-size="15" text-anchor="middle">▲ +9.3</text><text x="60" y="40" fill="#8b96a3" font-family="monospace" font-size="11" text-anchor="middle">VOL 21  +49%</text></svg>`;
   const dPOC = `<svg viewBox="0 0 120 54" class="fp-h-svg"><rect x="34" y="6" width="52" height="42" fill="rgba(232,184,75,.08)"/><rect x="40" y="10" width="40" height="7" fill="rgba(255,255,255,.06)"/><rect x="40" y="33" width="40" height="7" fill="rgba(255,255,255,.06)"/><rect x="30" y="21" width="60" height="10" fill="rgba(232,184,75,.16)" stroke="#E8B84B" stroke-width="2"/><text x="100" y="29" fill="#E8B84B" font-family="monospace" font-size="9">POC</text></svg>`;
@@ -268,6 +268,31 @@ function helpHTML() {
   const dViews = `<svg viewBox="0 0 120 54" class="fp-h-svg"><rect x="4" y="14" width="34" height="26" rx="3" fill="rgba(255,255,255,.05)"/><text x="21" y="31" fill="#b7bdc6" font-size="11" text-anchor="middle" font-family="monospace">1 × 2</text><rect x="43" y="14" width="34" height="26" rx="3" fill="rgba(38,194,129,.12)"/><text x="60" y="32" fill="#26c281" font-size="13" text-anchor="middle" font-family="monospace">Δ</text><rect x="82" y="14" width="34" height="26" rx="3" fill="rgba(255,255,255,.05)"/><rect x="87" y="20" width="12" height="4" fill="#26c281"/><rect x="87" y="27" width="22" height="4" fill="#e8445d"/><rect x="87" y="34" width="8" height="4" fill="#26c281"/></svg>`;
   const dSet = `<svg viewBox="0 0 120 54" class="fp-h-svg"><line x1="14" y1="18" x2="106" y2="18" stroke="#3a424c" stroke-width="2"/><circle cx="46" cy="18" r="5.5" fill="#12161c" stroke="#C9A84B" stroke-width="2"/><line x1="14" y1="38" x2="106" y2="38" stroke="#3a424c" stroke-width="2"/><circle cx="78" cy="38" r="5.5" fill="#12161c" stroke="#C9A84B" stroke-width="2"/></svg>`;
   const fila = (svg, t, d) => `<div class="fp-h-row"><div class="fp-h-ic">${svg}</div><div class="fp-h-tx"><b>${t}</b><span>${d}</span></div></div>`;
+  if (es) return `
+  <div class="fp-help" id="fp-help-ov" style="display:none">
+    <div class="fp-help-bg" id="fp-help-bg"></div>
+    <div class="fp-help-c">
+      <div class="fp-help-cab"><h3>Cómo funciona Footprint Pro</h3><button class="fp-help-x" id="fp-help-x" aria-label="Cerrar">✕</button></div>
+      <p class="fp-help-lead">Una vela normal solo te dice dónde abrió y cerró el precio. Un footprint muestra algo que ninguna vela puede: <b>exactamente cuánto se compró y se vendió en cada precio</b> dentro de esa vela. Así ves QUIÉN empujó el precio, los compradores o los vendedores, y afinas tu entrada en vez de adivinar.</p>
+      <div class="fp-help-steps"><b>¿Nuevo aquí? Úsalo en cuatro pasos</b><ol>
+        <li>Lee al <b>Bot 4</b> de la derecha. Te dice en palabras claras quién tiene el control y el nivel de precio exacto que importa ahora.</li>
+        <li>Mira la <b>línea de presión (CVD)</b> abajo: si sube, ganan los compradores; si baja, los vendedores. Si no coincide con el precio, el movimiento es débil.</li>
+        <li>Espera a que el precio llegue al <b>nivel que él nombra</b> (o a la caja dorada). El medio del rango es donde se desangran las cuentas, no persigas ahí.</li>
+        <li>Actúa solo cuando el <b>número bajo la vela coincide</b>: verde ▲ para comprar, rojo ▼ para vender. Sal si se da la vuelta en tu contra.</li>
+      </ol></div>
+      <div class="fp-help-disc"><b>Apoyo, no asesoría financiera.</b> El analista está para APOYAR tu propio análisis con una lectura en vivo del flujo de órdenes. No es un asesor, nunca garantiza un resultado ni una ganancia, y nunca te dice qué comprar o vender. Tú decides tus operaciones, bajo tu propio riesgo.</div>
+      ${fila(dCelda, 'Los dos números de cada caja', 'Cada vela es una pila de filas de precio. Cada fila tiene dos números: el de la izquierda (rojo) es cuánto se VENDIÓ en ese precio, el de la derecha (verde) cuánto se COMPRÓ. Color más brillante = más operado ahí.')}
+      ${fila(dFooter, 'Quién ganó la vela', 'Justo debajo de cada vela hay una flecha y un número. Verde ▲ = ganaron los compradores esa vela, rojo ▼ = ganaron los vendedores. El número es cuánto más se compró que se vendió. Es la forma más rápida de leer la pelea.')}
+      ${fila(dPOC, 'El precio en el que todos coincidieron', 'La caja dorada marca el precio donde MÁS se operó en esa vela, el nivel que más le importó al mercado. La banda tenue a su alrededor es donde ocurrió el 70% de la operativa, la zona "justa".')}
+      ${fila(dImb, 'Cuando un lado supera al otro', 'Si los compradores (o vendedores) son mucho más fuertes que el otro lado en un precio, esa caja recibe un borde brillante. Cuando se apilan tres o más, marca una zona fuerte que luego suele volverse suelo o techo.')}
+      ${fila(dCVD, 'La línea de presión (CVD)', 'La línea de abajo suma la pelea en el tiempo. SUBE cuando ganan los compradores en conjunto y BAJA cuando ganan los vendedores. Si el precio sube pero esta línea baja, nadie compra de verdad el movimiento: es débil.')}
+      ${fila(dAn, 'Tu analista (lado derecho)', 'No necesitas leer todo esto tú mismo. Jesús, en la columna de la derecha, lo lee en vivo y lo dice en palabras claras, como "los compradores tienen el control" o "un vendedor grande está bloqueando aquí". Está todo el tiempo con los números de compra y venta en vivo, y ahí cambias entre inglés y español.')}
+      ${fila(dViews, 'Las tres vistas y moverse', 'Bid×Ask muestra los dos números. Delta muestra solo el neto (quién ganó cada precio). Profile lo muestra como barras. Gira la rueda del ratón sobre la gráfica para acercar el tiempo, arrastra la escala de precio de la derecha para estirar el precio, y arrastra la gráfica para moverte, hacia atrás en el tiempo o arriba y abajo.')}
+      ${fila(dSet, 'Ajustes (el botón ⚙)', 'El tamaño de bin es la altura de cada caja de precio: un bin más grande agrupa más precios en una caja (más limpio), uno más pequeño muestra más detalle. El % de desequilibrio es cuánto más fuerte debe ser un lado para encender una caja (300% = tres veces el otro lado). Deja el bin en "auto" y 300% hasta que quieras afinar.')}
+      <div class="fp-help-note"><b>De dónde salen los números.</b> El flujo de órdenes viene en vivo de Binance, el mayor exchange de cripto. Es una gran parte del mercado pero no todos los exchanges del mundo, así que usa el volumen para leer la presión, no como el total de todo el mercado.</div>
+      <div class="fp-help-legal"><button class="fp-disc-link" id="fp-disc-link" type="button">Disclaimer</button></div>
+    </div>
+  </div>`;
   return `
   <div class="fp-help" id="fp-help-ov" style="display:none">
     <div class="fp-help-bg" id="fp-help-bg"></div>
@@ -294,7 +319,20 @@ function helpHTML() {
     </div>
   </div>`;
 }
-function abrirHelp() { const o = $('fp-help-ov'); if (o) o.style.display = 'flex'; }
+function abrirHelp() {
+  const es = discEs(false);
+  /* Reconstruir la ventana en el idioma actual y recablear (el botón ES/EN vuelve a llamar aquí). */
+  const viejo = $('fp-help-ov');
+  const tmp = document.createElement('div'); tmp.innerHTML = helpHTML(es).trim();
+  const fresco = tmp.firstElementChild;
+  if (viejo && viejo.parentNode) viejo.parentNode.replaceChild(fresco, viejo);
+  else document.body.appendChild(fresco);
+  fresco.style.display = 'flex';
+  const hx = $('fp-help-x'); if (hx) hx.onclick = cerrarHelp;
+  const hb = $('fp-help-bg'); if (hb) hb.onclick = cerrarHelp;
+  const dl = $('fp-disc-link'); if (dl) dl.onclick = () => discFootprint(true);
+  try { botonIdiomaDisc(fresco.querySelector('.fp-help-c'), es, () => abrirHelp(), { alx: true }); } catch (_) {}
+}
 function cerrarHelp() { const o = $('fp-help-ov'); if (o) o.style.display = 'none'; }
 
 // ── Cableado ─────────────────────────────────────────────────────────

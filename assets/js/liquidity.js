@@ -21,6 +21,7 @@ import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selec
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=4';
 import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -924,7 +925,7 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=192');
+        const mu = await import('./muros.js?v=194');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
@@ -2865,7 +2866,113 @@ function ayuda() {
 
       <button class="lqa-b" id="lqa-cerrar">Got it</button>
     </div>`;
+  if (discEs(false)) d.innerHTML = `<div class="lq-bg"></div>
+    <div class="lqa-c">
+      <button class="lqa-x" id="lqa-x" aria-label="Cerrar">✕</button>
+
+      <div class="lqa-tabs">
+        <button class="lqa-tab on" data-gtab="operar">Cómo operarlo</button>
+        <button class="lqa-tab" data-gtab="leer">Cómo leer el mapa</button>
+      </div>
+
+      <div class="lqa-pane on" id="gp-operar">
+        <div class="lqa-intro">
+          Lo que ves es <b>el mapa de dónde está atrapado el dinero</b>.
+          Estos niveles no son opiniones ni pronósticos: son posiciones reales con apalancamiento
+          esperando a ser cerradas, y el precio tiende a ir a cazarlas.
+        </div>
+
+        <div class="lqa-p">
+          <b>1 · Los muros rojos son imanes</b>
+          Donde el mapa se pone rojo, un grupo de posiciones se liquidaría a ese
+          precio. <b>Cuanto más intenso el rojo, más liquidez hay ahí.</b>
+          Cuando el precio se acerca, esas liquidaciones se disparan en cadena y
+          <b>aceleran el movimiento</b> hacia el muro.
+          <i>Cómo usarlo: el rojo más intenso es donde es más probable que el precio sea arrastrado, y a menudo donde rebota una vez tomada esa liquidez. Si estás en una operación y un muro rojo te queda en contra, trátalo como zona de peligro.</i>
+        </div>
+
+        <div class="lqa-p">
+          <b>2 · El precio caza liquidez, no tu análisis</b>
+          Un techo con órdenes apiladas encima rara vez aguanta para siempre. El mercado
+          tiende a <b>barrer esa zona</b>, recoger las liquidaciones, y solo entonces
+          decide hacia dónde ir.
+          <i>Cómo usarlo: desconfía de las rupturas justo antes de un muro. La mayoría de las veces es el barrido, no el movimiento real.</i>
+        </div>
+
+        <div class="lqa-p">
+          <b>3 · Las zonas vacías se cruzan rápido</b>
+          Donde el mapa está oscuro, nada frena al precio. Son tramos que el
+          mercado <b>cubre en minutos</b>.
+          <i>Cómo usarlo: si tu objetivo está al otro lado de una zona vacía, es alcanzable. Detrás de un muro rojo, es mucho más difícil.</i>
+        </div>
+
+        <div class="lqa-p">
+          <b>4 · Cambia el apalancamiento para ver quién aguanta</b>
+          El filtro x10 muestra las posiciones conservadoras; x100, las agresivas.
+          <b>Las posiciones x100 estallan primero</b> y son las que disparan los
+          movimientos bruscos.
+          <i>Cómo usarlo: si x100 muestra un muro cerca del precio, espera volatilidad pronto.</i>
+        </div>
+
+        <div class="lqa-p">
+          <b>5 · Aléjate para ver el cuadro grande</b>
+          En 15 minutos ves lo que pasa hoy. En el diario, dónde está el dinero
+          de verdad. <b>Los niveles diarios mandan sobre los intradía.</b>
+          <i>Cómo usarlo: mira primero el 4h o el diario para ver hacia dónde sopla el viento, luego baja a buscar tu entrada.</i>
+        </div>
+
+        <div class="lqa-aviso">
+          Esto es <b>información, no una señal</b>. No te decimos cuándo comprar
+          o vender: te mostramos dónde está la liquidez, para que decidas con más
+          contexto del que tenías antes.
+        </div>
+      </div>
+
+      <div class="lqa-pane" id="gp-leer">
+        <div class="lqa-p">
+          <b>De dónde salen estos datos</b>
+          Para cada vela estimamos qué posiciones se abrieron y con qué apalancamiento.
+          Con eso calculamos el precio al que cada una se liquidaría, y todo se
+          apila en el mapa. Cuando el precio toca un nivel, esas posiciones
+          <b>ya han sido liquidadas</b> y desaparecen: por eso el mapa
+          se consume donde el precio ya ha estado.
+        </div>
+
+        <div class="lqa-p">
+          <b>Los colores</b>
+          <span class="lqa-col"><i style="background:rgb(34,70,167)"></i>Azul · liquidez de fondo</span>
+          <span class="lqa-col"><i style="background:rgb(8,190,12)"></i>Verde · acumulación media</span>
+          <span class="lqa-col"><i style="background:rgb(228,229,5)"></i>Amarillo · zona importante</span>
+          <span class="lqa-col"><i style="background:rgb(255,0,0)"></i>Rojo · <b>zona de liquidación, la mayor liquidez</b></span>
+        </div>
+
+        <div class="lqa-p">
+          <b>El perfil de volumen</b>
+          A la derecha, cuánto se operó en cada precio.
+          <span class="lqa-col"><i style="background:rgb(38,166,154)"></i>Verde · volumen comprador</span>
+          <span class="lqa-col"><i style="background:rgb(239,83,80)"></i>Rojo · volumen vendedor</span>
+          <span class="lqa-col"><i style="background:rgb(232,184,75)"></i>Dorado (POC) · donde más se operó</span>
+          <b>VAH</b> y <b>VAL</b> marcan el área de valor: donde ocurrió el 70% del
+          negocio. Dentro de ella el precio se frena; fuera, corre.
+        </div>
+
+        <div class="lqa-p">
+          <b>El filtro de ruido</b>
+          Súbelo para quedarte solo con las zonas fuertes. Bájalo para ver el mapa
+          completo. No cambia los datos: solo cuánto se muestra.
+        </div>
+
+        <div class="lqa-aviso">
+          Son <b>estimaciones</b> a partir del precio y el volumen públicos. Ningún
+          exchange publica su motor de liquidaciones: ninguna herramienta del mercado,
+          ni la más cara, tiene ese dato.
+        </div>
+      </div>
+
+      <button class="lqa-b" id="lqa-cerrar">Entendido</button>
+    </div>`;
   document.body.appendChild(d);
+  try { botonIdiomaDisc(d.querySelector('.lqa-c'), discEs(false), () => { d.remove(); ayuda(); }, { alx: true }); } catch (_) {}
 
   const q = () => d.remove();
   d.querySelector('.lq-bg').onclick = q;

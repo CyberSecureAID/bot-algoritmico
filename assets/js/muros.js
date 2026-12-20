@@ -31,6 +31,7 @@ import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selec
 import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=4';
 import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
 const $ = (id) => document.getElementById(id);
@@ -3166,6 +3167,19 @@ const PASOS_MU = [
   }
 ];
 
+const PASOS_MU_ES = [
+  { t: 'Qué es Heat Pools', d: 'Heat Pools es una herramienta de <b>alto rendimiento</b> que revela <b>dónde se concentra el volumen</b> en los niveles más precisos del mercado. Lee los datos en <b>tiempo real</b> (precio, niveles operados y liquidez) y los pinta como un <b>mapa de calor</b> sobre las zonas donde el dinero real se ha ido acumulando.', x: 'Las zonas más calientes son donde hay más órdenes, y ahí es donde el precio tiende a reaccionar.' },
+  { t: 'Para qué sirve', d: 'Sobre cada zona de interés, Heat Pools proyecta el mapa de calor y te entrega <b>entradas listas para operar</b>, con el <b>stop</b> y el <b>objetivo</b> ya calculados. No necesitas ser experto en análisis técnico: el sistema hace el trabajo y te marca los niveles.', x: 'El objetivo es simple: ver claro dónde comprar y dónde vender, sin romperte la cabeza.' },
+  { t: 'Paso 1 · Abre Heat Pools y elige moneda', d: 'Abre la sección <b>Heat Pools</b> y, arriba, selecciona la <b>moneda</b> que quieras analizar. Hay una amplia variedad de monedas disponibles para análisis técnico.', x: 'Cambia de moneda cuando quieras para escanear varios mercados en busca de oportunidades.' },
+  { t: 'Paso 2 · Elige la temporalidad', d: 'Elige la <b>temporalidad</b> que quieras operar. Se recomienda <b>5 minutos en adelante</b>: las más pequeñas también sirven, pero cuanto <b>más alta</b> la temporalidad, más <b>limpia</b> suele ser la lectura. Las pequeñas no son inválidas; las altas simplemente dan señales más sólidas.', x: 'Regla práctica: ante la duda, sube de temporalidad. Más grande, más fiable.' },
+  { t: 'Paso 3 · Activa entradas (Single o Double)', d: 'Cuando tengas claro tu plan, toca <b>Single</b> o <b>Double</b> para activar las entradas disponibles. <b>Single</b> coloca una posición por zona; <b>Double</b> coloca dos: la segunda entra donde estaría el stop de la primera, así una operación doble puede <b>salvar el stop</b> de una simple y mejorar tus probabilidades.', x: 'Double es útil cuando quieres repartir el riesgo y proteger mejor la operación.' },
+  { t: 'Opera siempre con la tendencia', d: 'Aunque el sistema marque buenas zonas, opera <b>en la dirección de la tendencia dominante</b>. Entrar contra la dirección mayor del mercado tiene poco sentido: hasta una zona válida tiene menos probabilidad y el resultado puede no ser el que esperas.', x: 'Primero mira hacia dónde va el mercado en general; luego usa las zonas para entrar en esa dirección.' },
+  { t: 'Gestiona el riesgo con cabeza', d: 'Las entradas vienen con una relación <b>riesgo/beneficio 1:2</b>. Cuando llevas a favor lo que arriesgaste, una buena costumbre es: en <b>futuros</b>, mover el stop a tu <b>precio de entrada</b> (ya no puedes perder); en <b>spot</b>, no necesitas stop, porque <b>no hay precio de liquidación</b>: compras y vendes de forma orgánica, con paciencia.', x: 'En spot no hay liquidación, así que con el capital adecuado puedes operar con calma, sin estrés.' },
+  { t: 'Comparte tus señales y análisis', d: 'Con <b>Share signal</b> generas una imagen y un texto con las entradas, stops y objetivos, perfecto si quieres llevar tu propio <b>grupo de señales</b> y cobrarlo: la plataforma te lo permite. Con <b>Share image</b> envías la foto actual del mercado a amigos o clientes.', x: 'Muchos usuarios convierten esto en ingresos: montan grupos de señales o análisis usando la plataforma.' },
+  { t: 'Herramientas extra', d: 'Cambia entre <b>tema claro y oscuro</b>, consulta el <b>calendario económico</b> actualizado en vivo para hoy y analiza una <b>amplia variedad de monedas</b> en varias temporalidades para encontrar más oportunidades.', x: 'Todo está en una pantalla, a un toque, para que nunca pierdas de vista una oportunidad.' },
+  { t: 'Una recomendación honesta', d: 'Esto es <b>trading en los mercados financieros</b>. Incluso en spot, <b>arriesga solo lo que estés dispuesto a perder</b>: nunca inviertas tus ahorros personales ni dinero que necesitas. Con paciencia, disciplina y el capital adecuado, Heat Pools es una herramienta potente para operar con más inteligencia.', x: 'La constancia le gana a la prisa. Opera con responsabilidad y deja que la herramienta trabaje para ti.' }
+];
+const muPasos = () => discEs(false) ? PASOS_MU_ES : PASOS_MU;
 let _pasoMu = 0;
 
 function ayuda() {
@@ -3188,28 +3202,30 @@ function ayuda() {
 
 function pintarPaso() {
   const c = $('mua-cuerpo'); if (!c) return;
-  const p = PASOS_MU[_pasoMu];
-  const ultimo = _pasoMu === PASOS_MU.length - 1;
+  const es = discEs(false); const pasos = muPasos();
+  const p = pasos[_pasoMu];
+  const ultimo = _pasoMu === pasos.length - 1;
+  try { botonIdiomaDisc($('mu-ayuda-box') && $('mu-ayuda-box').querySelector('.mua-c'), es, () => pintarPaso(), { alx: true }); } catch (_) {}
 
   c.innerHTML = `
     <div class="mua-card">
-      <div class="mua-n">${_pasoMu + 1} <em>of ${PASOS_MU.length}</em></div>
+      <div class="mua-n">${_pasoMu + 1} <em>${es ? 'de' : 'of'} ${pasos.length}</em></div>
       <div class="mua-t">${p.t}</div>
       <div class="mua-d">${p.d}</div>
       <div class="mua-x2">${p.x}</div>
     </div>
 
     <div class="mua-puntos">
-      ${PASOS_MU.map((_, i) => `<i class="${i === _pasoMu ? 'on' : ''}" data-paso="${i}"></i>`).join('')}
+      ${pasos.map((_, i) => `<i class="${i === _pasoMu ? 'on' : ''}" data-paso="${i}"></i>`).join('')}
     </div>
 
     <div class="mua-acts">
-      ${_pasoMu > 0 ? '<button class="mua-atras" id="mua-atras">Back</button>' : ''}
-      <button class="mua-b" id="mua-sig">${ultimo ? 'Got it' : 'Learn more'}</button>
+      ${_pasoMu > 0 ? `<button class="mua-atras" id="mua-atras">${es ? 'Atrás' : 'Back'}</button>` : ''}
+      <button class="mua-b" id="mua-sig">${ultimo ? (es ? 'Entendido' : 'Got it') : (es ? 'Saber más' : 'Learn more')}</button>
     </div>`;
 
   $('mua-sig').onclick = () => {
-    if (_pasoMu >= PASOS_MU.length - 1) { document.getElementById('mu-ayuda-box')?.remove(); return; }
+    if (_pasoMu >= pasos.length - 1) { document.getElementById('mu-ayuda-box')?.remove(); return; }
     _pasoMu++; pintarPaso();
   };
   const at = $('mua-atras');

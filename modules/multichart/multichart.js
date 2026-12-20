@@ -21,6 +21,7 @@ import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, tran
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=7';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart), por panel
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */
 const baseId = (k) => String(k).split('#')[0];
 const instN = (k) => { const m = String(k).split('#')[1]; return m ? +m : 1; };
@@ -1263,6 +1264,16 @@ const PASOS_MC = [
     x: 'Everything you mark can leave as a clean image, watermark and coin logo included.'
   }
 ];
+const PASOS_MC_ES = [
+  { t: 'Gráficas infinitas en una pantalla', d: 'Añade todas las gráficas que quieras con <b>Añadir gráfica</b>. Tantas pantallas como tengas, tantas gráficas obtienes. Cada una es independiente, con su moneda, temporalidad, indicadores y herramientas, todas en vivo a la vez.', x: 'Monta una mesa de trading completa en una vista en lugar de saltar entre pestañas.' },
+  { t: 'Una moneda, todas las temporalidades a la vez', d: '<b>Todas las gráficas</b> pone una misma moneda en cada gráfica de un toque. Luego pon una temporalidad distinta en cada una y lees el mismo activo desde un segundo hasta dos días de un vistazo. La verdadera imagen multitemporal, sin nada que cambiar.', x: 'Alinea 1m, 15m, 1h y 4h de la misma moneda para ver dónde no coinciden tendencia y ruido.' },
+  { t: 'Veinte temporalidades, desde un segundo', d: 'Traemos <b>20 temporalidades</b>: 1s, 2s, 5s, 10s, 30s y hasta 48h. Las gráficas de segundos que la mayoría de plataformas esconden tras planes de pago aquí están abiertas para todos, seas scalper o swing trader.', x: 'Las gráficas de segundos afinan una entrada al tick; la de 48h mantiene la estructura grande en cuadro.' },
+  { t: 'Mueve todas las gráficas juntas', d: '<b>Sincronizar todas</b> ata cruceta, zoom y desplazamiento en todas las gráficas, así arrastrar o hacer zoom en una las mueve todas. <b>Línea vertical global</b> marca el mismo momento en cada una, <b>línea horizontal global</b> deja el mismo precio en todas, y <b>Restablecer diseño</b> devuelve la cuadrícula limpia cuando lo necesites.', x: 'Marca un evento con la línea vertical y mira cómo reaccionó cada temporalidad.' },
+  { t: 'Cerca de cincuenta indicadores, y creciendo', d: 'Hay unos <b>50 indicadores</b> listos para poner en cualquier gráfica, cada uno con estilo a fondo. Y queda abierto: si necesitas un indicador específico o especial que aún no está, solo pídelo y lo añadimos.', x: 'Tu caja de herramientas nunca se congela. La lista crece con lo que los traders de verdad necesitan.' },
+  { t: 'Free Transform, tu propio indicador', d: 'Este es solo nuestro. <b>Dibujar indicador</b> te deja dibujar el indicador que quieras directo sobre las velas; conserva la estructura exacta que le diste y <b>sigue formándose hacia adelante</b>, manteniendo su distancia y ritmo contra el precio todo el tiempo que lo mantengas. <b>Remodelar</b> moldea cualquier indicador como arcilla, en cualquier dirección, y mantiene esa forma. <b>Suavizar</b> convierte un dibujo tosco en una línea limpia.', x: 'Dibuja una línea hoy, vuelve una semana después y sigue respetando la misma lógica contra el precio. Tu propio indicador, sin código.' },
+  { t: 'Herramientas pro y compartir a un toque', d: 'Una barra a la derecha te da una <b>regla</b> que lee un movimiento de precio como porcentaje de forma clara, y herramientas de <b>posición larga y corta</b> con el riesgo y el beneficio ya planteados. <b>Pantalla completa</b> abre una gráfica de borde a borde, <b>Guardar imagen</b> exporta todas las gráficas a la vez, y <b>Share Signal</b> convierte tu posición en una tarjeta limpia con el logo de la moneda, la entrada, el stop y el objetivo, lista para publicar.', x: 'Todo lo que marcas puede salir como una imagen limpia, con marca de agua y logo de la moneda incluidos.' }
+];
+const pasosMC = () => discEs(false) ? PASOS_MC_ES : PASOS_MC;
 let _pasoMC = 0;
 function ayudaMC() {
   if ($('mc-hw-box')) { $('mc-hw-box').remove(); return; }
@@ -1281,18 +1292,20 @@ function ayudaMC() {
 }
 function pintarPasoMC() {
   const c = $('mc-hw-cuerpo'); if (!c) return;
-  const p = PASOS_MC[_pasoMC], ultimo = _pasoMC === PASOS_MC.length - 1;
+  const es = discEs(false); const pasos = pasosMC();
+  const p = pasos[_pasoMC], ultimo = _pasoMC === pasos.length - 1;
+  try { botonIdiomaDisc($('mc-hw-box') && $('mc-hw-box').querySelector('.mc-hw-c'), es, () => pintarPasoMC(), { alx: true }); } catch (_) {}
   c.innerHTML = `
     <div class="mc-hw-card">
-      <div class="mc-hw-n">${_pasoMC + 1} <em>of ${PASOS_MC.length}</em></div>
+      <div class="mc-hw-n">${_pasoMC + 1} <em>${es ? 'de' : 'of'} ${pasos.length}</em></div>
       <div class="mc-hw-t">${p.t}</div>
       <div class="mc-hw-d">${p.d}</div>
       <div class="mc-hw-x2">${p.x}</div>
     </div>
-    <div class="mc-hw-dots">${PASOS_MC.map((_, i) => `<i class="${i === _pasoMC ? 'on' : ''}" data-paso="${i}"></i>`).join('')}</div>
+    <div class="mc-hw-dots">${pasos.map((_, i) => `<i class="${i === _pasoMC ? 'on' : ''}" data-paso="${i}"></i>`).join('')}</div>
     <div class="mc-hw-acts">
-      ${_pasoMC > 0 ? '<button class="mc-hw-back" id="mc-hw-back">Back</button>' : ''}
-      <button class="mc-hw-next" id="mc-hw-next">${ultimo ? 'Got it' : 'Learn more'}</button>
+      ${_pasoMC > 0 ? `<button class="mc-hw-back" id="mc-hw-back">${es ? 'Atrás' : 'Back'}</button>` : ''}
+      <button class="mc-hw-next" id="mc-hw-next">${ultimo ? (es ? 'Entendido' : 'Got it') : (es ? 'Saber más' : 'Learn more')}</button>
     </div>`;
   $('mc-hw-next').onclick = () => { if (_pasoMC >= PASOS_MC.length - 1) { const b = $('mc-hw-box'); if (b) b.remove(); return; } _pasoMC++; pintarPasoMC(); };
   const at = $('mc-hw-back'); if (at) at.onclick = () => { _pasoMC = Math.max(0, _pasoMC - 1); pintarPasoMC(); };

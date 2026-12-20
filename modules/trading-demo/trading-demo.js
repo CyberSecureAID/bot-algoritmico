@@ -23,6 +23,7 @@ import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cru
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -1105,16 +1106,27 @@ function ayuda() {
   cerrarPops();
   marcarAyudaVista();
   const old = $('td-help'); if (old) old.remove();
-  const m = document.createElement('div'); m.id = 'td-help';
-  m.innerHTML = `<div class="box"><button class="x" id="td-help-x" title="Close">✕</button>
+  const es = discEs(false);
+  const cuerpo = es ? `
+    <h4>Cómo operar (demo)</h4>
+    <div class="st"><b>1</b><div><em>Capital y apalancamiento:</em> usa los dos deslizadores para fijar cuánto margen comprometes y tu apalancamiento. Tamaño de la orden = capital × apalancamiento.</div></div>
+    <div class="st"><b>2</b><div><em>Mercado:</em> pulsa Largo o Corto para entrar ya al precio de marca. <em>Límite:</em> elige la pestaña Límite, haz clic en la gráfica para marcar tu entrada y luego Largo o Corto (el precio decide cuándo se llena).</div></div>
+    <div class="st"><b>3</b><div><em>TP / SL como en TradingView:</em> en una posición abierta, agarra los cuadritos verde <em>TP</em> y rojo <em>SL</em> junto a la etiqueta de entrada y <em>arrástralos</em> arriba o abajo. También puedes editarlos con el lápiz de cada fila.</div></div>
+    <div class="st"><b>4</b><div><em>Liquidación:</em> cada posición muestra un precio de liquidación según tu apalancamiento. Más apalancamiento queda más cerca de la entrada. Si el precio lo alcanza, pierdes el margen de esa posición, y el SL no se puede poner más allá.</div></div>
+    <div class="st"><b>5</b><div>Arrastra el eje de precio o de tiempo para hacer zoom, usa Expandir para una gráfica más grande, baja para ver Posiciones, Órdenes marcadas e Historial, y exporta una tarjeta de operación o tu certificado de historial.</div></div>
+    <div class="pie">Solo demo. Sin órdenes reales, sin dinero real. Las comisiones se simulan como en Binance (taker, ida y vuelta).</div>`
+  : `
     <h4>How to trade (demo)</h4>
     <div class="st"><b>1</b><div><em>Capital & leverage:</em> use the two sliders to set how much margin you commit and your leverage. Order size = capital × leverage.</div></div>
     <div class="st"><b>2</b><div><em>Market:</em> hit Long or Short to fill now at the mark price. <em>Limit:</em> pick the Limit tab, click the chart to mark your entry, then Long or Short (the price decides when it fills).</div></div>
     <div class="st"><b>3</b><div><em>TP / SL like TradingView:</em> on an open position, grab the small green <em>TP</em> and red <em>SL</em> squares next to the entry tag and <em>drag them</em> up or down. You can also edit them with the pencil on each row.</div></div>
     <div class="st"><b>4</b><div><em>Liquidation:</em> every position shows a liquidation price from your leverage. More leverage sits closer to entry. If price reaches it you lose that position's margin, and SL cannot be placed past it.</div></div>
     <div class="st"><b>5</b><div>Drag the price or time axis to zoom, use Expand for a bigger chart, scroll down for Positions, Marked orders and History, and export a trade card or your track record certificate.</div></div>
-    <div class="pie">Demo only. No real orders, no real money. Fees are simulated like Binance (taker, round trip).</div></div>`;
+    <div class="pie">Demo only. No real orders, no real money. Fees are simulated like Binance (taker, round trip).</div>`;
+  const m = document.createElement('div'); m.id = 'td-help';
+  m.innerHTML = `<div class="box"><button class="x" id="td-help-x" title="Close">✕</button>${cuerpo}</div>`;
   document.body.appendChild(m);
+  try { botonIdiomaDisc(m.querySelector('.box'), es, () => { m.remove(); ayuda(); }, { alx: true }); } catch (_) {}
   const ce = () => m.remove();
   $('td-help-x').onclick = ce;
   m.onclick = (e) => { if (e.target === m) ce(); };
