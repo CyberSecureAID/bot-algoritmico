@@ -10,14 +10,14 @@
  *   - analista con la MISMA dinámica que Catalyst (botón redondo con el avatar de Jesús; panel que aparece
  *     a la derecha con la lectura en vivo).
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=3';
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=7';
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
-import { montarCapaInd } from '../indicadores/capa.js?v=13';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
+import { montarCapaInd } from '../indicadores/capa.js?v=14';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=15';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
 

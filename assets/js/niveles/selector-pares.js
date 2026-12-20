@@ -114,13 +114,13 @@ export async function operables() {
 export function parDe(id) { return PARES.find((p) => p.id === id) || null; }
 
 /* ── Precio y cambio 24 h: Binance Spot, un solo request con todos los símbolos (el shim lo manda al espejo). ── */
-let _tk = null, _tkTs = 0, _tkProm = null;
+let _tk = null, _tkTs = 0, _tkProm = null, _tkN = 0;
 async function tickers(simbolos) {
-  if (_tk && Date.now() - _tkTs < 30e3) return _tk;
-  if (_tkProm) return _tkProm;
+  const k = simbolos.length; if (_tk && _tkN === k && Date.now() - _tkTs < 30e3) return _tk;
+  if (_tkProm && _tkN === k) return _tkProm; _tkN = k;
   _tkProm = (async () => {
     try {
-      const r = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(simbolos))}`);
+      const r = await fetch(simbolos.length > 120 ? 'https://api.binance.com/api/v3/ticker/24hr' : `https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(simbolos))}`);
       const j = await r.json(); const o = {};
       if (Array.isArray(j)) j.forEach((t) => { o[t.symbol] = { px: +t.lastPrice, chg: +t.priceChangePercent }; });
       _tk = o; _tkTs = Date.now();
@@ -149,6 +149,8 @@ export function abrirSelectorPares(anclaje, opts = {}) {
   const es = ES();
   const lista = (opts.lista || PARES).filter((p) => !opts.soloCripto || (p.grupo || 'cripto') === 'cripto');
   const actual = opts.actual || null;
+  const analisis = !!opts.analisis;   // modo ANALISIS (sección Chart): se lista TODO, sin filtro de operabilidad ni liquidez (aquí no se opera)
+  const parDeLista = (id) => parDe(id) || lista.find((p) => p.id === id) || null;
   const TIT = { cripto: 'Crypto', divisa: 'Forex', materia: 'Commodities' };
 
   const fila = (p) => `
@@ -160,7 +162,7 @@ export function abrirSelectorPares(anclaje, opts = {}) {
   const grupos = ['cripto', 'divisa', 'materia'].map((gr) => {
     const l = lista.filter((p) => (p.grupo || 'cripto') === gr);
     if (!l.length) return '';
-    const nota = gr === 'cripto' ? `<em>${es ? 'solo operables · liquidez en ' : 'tradable only · liquidity at '}${REF_USDT} USDT</em>` : '';
+    const nota = gr === 'cripto' ? (analisis ? `<em>${l.length} ${es ? 'pares de Binance · solo análisis' : 'Binance pairs · analysis only'}</em>` : `<em>${es ? 'solo operables · liquidez en ' : 'tradable only · liquidity at '}${REF_USDT} USDT</em>`) : '';
     return `<div class="psel-cat" data-gr="${gr}">${TIT[gr]}${nota}</div>` + l.map(fila).join('');
   }).join('');
 
@@ -168,7 +170,7 @@ export function abrirSelectorPares(anclaje, opts = {}) {
   m.className = 'psel-menu';
   m.innerHTML = `<input class="psel-buscar" placeholder="${es ? 'Buscar…' : 'Search…'}" autocomplete="off" spellcheck="false">`
     + `<div class="psel-lista">${grupos}<div class="psel-vacio" style="display:none">${es ? 'Sin resultados' : 'No results'}</div></div>`
-    + `<div class="psel-pie">${es ? `Liquidez = desplazamiento de precio al comprar ${REF_USDT} USDT por la misma ruta on chain que usa Spot (PancakeSwap V2). Al vender pasa lo mismo.` : `Liquidity = price impact of buying ${REF_USDT} USDT through the same on chain route Spot uses (PancakeSwap V2). Selling moves it the same way.`}</div>`;
+    + (analisis ? '' : `<div class="psel-pie">${es ? `Liquidez = desplazamiento de precio al comprar ${REF_USDT} USDT por la misma ruta on chain que usa Spot (PancakeSwap V2). Al vender pasa lo mismo.` : `Liquidity = price impact of buying ${REF_USDT} USDT through the same on chain route Spot uses (PancakeSwap V2). Selling moves it the same way.`}</div>`);
   document.body.appendChild(m);
 
   const r = anclaje.getBoundingClientRect();
@@ -176,14 +178,18 @@ export function abrirSelectorPares(anclaje, opts = {}) {
   m.style.left = Math.max(8, Math.min(window.innerWidth - ancho - 8, r.left)) + 'px';
   m.style.top = (r.bottom + 6) + 'px';
   const alto = m.offsetHeight;
-  if (r.bottom + 6 + alto > window.innerHeight - 8) m.style.maxHeight = Math.max(200, window.innerHeight - r.bottom - 18) + 'px';
+  if (r.bottom + 6 + alto > window.innerHeight - 8) {
+    const abajo = window.innerHeight - r.bottom - 18, arriba = r.top - 18;
+    if (arriba > abajo && arriba >= 200) { const h = Math.min(alto, arriba); m.style.maxHeight = h + 'px'; m.style.top = Math.max(8, r.top - 6 - h) + 'px'; }   // hacia arriba
+    else m.style.maxHeight = Math.max(200, abajo) + 'px';
+  }
 
   m.addEventListener('click', (e) => e.stopPropagation());
   m.addEventListener('mousedown', (e) => e.stopPropagation());
   m.addEventListener('pointerdown', (e) => e.stopPropagation());
   m.querySelectorAll('[data-val]').forEach((b) => b.onclick = () => {
     const id = b.dataset.val; cerrarSelector(); _cerradoAncla = null;
-    try { opts.alSeleccionar && opts.alSeleccionar(id, parDe(id)); } catch (e) { console.warn('[selector-pares]', e); }
+    try { opts.alSeleccionar && opts.alSeleccionar(id, parDeLista(id)); } catch (e) { console.warn('[selector-pares]', e); }
   });
 
   const ocultarVacios = () => {
@@ -208,10 +214,11 @@ export function abrirSelectorPares(anclaje, opts = {}) {
   bus.oninput = aplicar;
 
   // 1) Operables por contrato (estático, inmediato): lo que no tiene dirección en BSC no se ofrece.
-  const criptoRows = Array.from(m.querySelectorAll('[data-val]')).filter((x) => { const p = parDe(x.dataset.val); return (p && (p.grupo || 'cripto') === 'cripto'); });
-  operables().then((set) => { criptoRows.forEach((x) => { if (!set.has(x.dataset.val)) x.dataset.op = '0'; }); aplicar(); });
+  const criptoRows = analisis ? [] : Array.from(m.querySelectorAll('[data-val]')).filter((x) => { const p = parDe(x.dataset.val); return (p && (p.grupo || 'cripto') === 'cripto'); });
+  if (analisis) m.querySelectorAll('.psel-liq').forEach((el) => el.remove());   // sin badge de liquidez: aquí no se opera
+  if (!analisis) operables().then((set) => { criptoRows.forEach((x) => { if (!set.has(x.dataset.val)) x.dataset.op = '0'; }); aplicar(); });
   // 2) Liquidez REAL on chain (misma ruta que Spot): badge por fila; sin ruta o impacto absurdo => fuera.
-  liquidez().then((L) => {
+  if (!analisis) liquidez().then((L) => {
     if (!m.isConnected) return;
     criptoRows.forEach((x) => {
       const info = L[x.dataset.val]; const el = x.querySelector('.psel-liq'); const niv = nivelDe(info);
@@ -234,7 +241,7 @@ export function abrirSelectorPares(anclaje, opts = {}) {
   // 4) VALORACION del pool: si el precio marginal on chain se aleja mas de DESV_POOL del precio real de mercado
   //    (Binance), el token pegged esta abandonado o manipulado (caso real: Binance-Peg EOS a 0.058 con EOS a 0.78).
   //    contrato.js bloquearia la operacion de todas formas (POOL_MALO), asi que no se ofrece: comprarlo es perder.
-  Promise.all([liquidez().catch(() => null), tickers(syms)]).then(([L, T]) => {
+  if (!analisis) Promise.all([liquidez().catch(() => null), tickers(syms)]).then(([L, T]) => {
     if (!m.isConnected || !L) return; let toco = false;
     criptoRows.forEach((x) => {
       const info = L[x.dataset.val], t = T && T[x.dataset.sym];

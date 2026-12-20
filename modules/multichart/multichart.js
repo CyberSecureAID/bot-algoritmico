@@ -10,11 +10,11 @@
    librería de velas (lightweight-charts) y la MISMA barra de dibujo de Smart
    Pools / Trading Demo (barra.js). Nada de widgets externos. */
 
-import { estilos } from './estilos.js?v=21';
+import { estilos } from './estilos.js?v=22';
 import * as D from '../trading-demo/datos.js?v=3';
-import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=7';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos (uno por panel)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos (uno por panel)
 import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=15';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';

@@ -10,14 +10,14 @@
  * rangos rápidos (1D · 5D · 1M · 3M · 6M · YTD · 1Y · 5Y · All), REPRODUCCIÓN (replay vela a vela con velocidad),
  * lista de seguimiento (watchlist) con precios en vivo, ALERTAS de precio y captura de pantalla con marca.
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=3';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=7';
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
+import { montarAjustes, colGrid } from '../../assets/js/ajustes-grafica.js?v=3';
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
-import { montarCapaInd } from '../indicadores/capa.js?v=13';
+import { montarCapaInd } from '../indicadores/capa.js?v=14';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -27,11 +27,12 @@ const BINANCE = 'https://api.binance.com/api/v3';   // el feed-shim lo reescribe
 
 /* Temporalidades NATIVAS de Binance (todas con stream en vivo). Default 1h. */
 const TFS = [
+  { id: '10s', n: '10s' }, { id: '20s', n: '20s' }, { id: '30s', n: '30s' },
   { id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' },
   { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '12h', n: '12H' },
   { id: '1d', n: '1D' }, { id: '1w', n: '1W' }, { id: '1M', n: '1M' }
 ];
-const SEG_TF = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '12h': 43200, '1d': 86400, '1w': 604800, '1M': 2592000 };
+const SEG_TF = { '10s': 10, '20s': 20, '30s': 30, '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '12h': 43200, '1d': 86400, '1w': 604800, '1M': 2592000 };
 /* Rangos rápidos (pie): temporalidad que usa cada uno y cuántos segundos hacia atrás se muestran. */
 const RANGOS = [
   { id: '1D', tf: '5m', seg: 86400 }, { id: '5D', tf: '30m', seg: 5 * 86400 }, { id: '1M', tf: '2h', seg: 30 * 86400 },
@@ -39,13 +40,22 @@ const RANGOS = [
   { id: '1Y', tf: '1d', seg: 365 * 86400 }, { id: '5Y', tf: '1w', seg: 5 * 365 * 86400 }, { id: 'All', tf: '1w', seg: -1 }
 ];
 const MAX_VELAS = 25000;          // tope de historial en memoria por moneda+TF
+const AGG = { '10s': { base: '1s', sec: 10, paginas: 5 }, '20s': { base: '1s', sec: 20, paginas: 5 }, '30s': { base: '1s', sec: 30, paginas: 6 } };   // TF por debajo del minuto: se arman desde 1s (Binance no las sirve)
+const TZ_KEY = 'df-chart-tz-v1';
+/* Zonas horarias más usadas (la etiqueta UTC±N se calcula en vivo, con horario de verano incluido). */
+const ZONAS = ['UTC', 'America/New_York', 'America/Toronto', 'America/Mexico_City', 'America/Bogota', 'America/Lima', 'America/Caracas', 'America/Santiago', 'America/Argentina/Buenos_Aires', 'America/Sao_Paulo', 'America/Los_Angeles', 'America/Chicago', 'Europe/London', 'Europe/Madrid', 'Europe/Paris', 'Europe/Berlin', 'Europe/Moscow', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Singapore', 'Asia/Hong_Kong', 'Asia/Tokyo', 'Australia/Sydney'];
+/* Tipos de gráfica que ofrece esta sección (se eligen en ⚙ Ajustes → Velas). Todos se construyen con series de
+   lightweight-charts a partir de las MISMAS velas: Renko y Heikin Ashi se transforman aquí. */
+const TIPOS = ['velas', 'huecas', 'barras', 'ha', 'linea', 'marcadores', 'escalon', 'area', 'base', 'hlc', 'columnas', 'renko'];
 const WL_KEY = 'df-chart-watchlist-v1', AL_KEY = 'df-chart-alertas-v1', WL_DEF = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK', 'DOT'];
 
 const S = {
   activo: null, tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null, _capa: null, _aj: null,
   gen: 0, _cursor: null, _raf: null, _timer: null, _ws: null, _wsKey: '', _wsTickAt: 0, _vistaSet: false,
   cargandoMas: false, finHistorial: false, sideOn: true, sideTab: 'wl', wl: [], _wlT: null, alertas: [], _alLineas: [],
-  modoAlerta: false, replay: null, _repTimer: null, _repPick: false
+  modoAlerta: false, replay: null, _repTimer: null, _repPick: false,
+  tz: (() => { try { return localStorage.getItem(TZ_KEY) || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (_) { return 'UTC'; } })(),
+  tipo: 'velas', _extra: []   // tipo de gráfica actual y series auxiliares (p. ej. líneas high/low del HLC)
 };
 
 const CHEV = '<svg class="ch-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
@@ -61,7 +71,10 @@ const IC = {
   play: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
   step: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6 5v14l9-7z"/><path d="M17 5h2v14h-2z"/></svg>',
-  pick: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M5 8l7-5 7 5"/></svg>'
+  pick: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M5 8l7-5 7 5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  reset: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>'
 };
 
 function estilos() {
@@ -91,7 +104,8 @@ function estilos() {
   .ch-stage{flex:1 1 auto;display:flex;min-height:0;position:relative}
   .ch-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0}
   .ch-cvwrap{position:relative;flex:1 1 auto;min-width:0;min-height:0;cursor:crosshair}
-  .ch-cv{position:absolute;inset:0}
+  .ch-cv{position:absolute;inset:0;z-index:1}
+  .ch-grid{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:repeating-linear-gradient(90deg,var(--ch-gv,rgba(35,43,53,.4)) 0 1px,transparent 1px 90px)}   /* cuadrícula vertical uniforme, como en el resto de secciones */
   .ch-cross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
   .ch-wm{position:absolute;left:64px;bottom:40px;z-index:1;opacity:.85;pointer-events:none}
   .ch-wm img{height:42px;width:auto;display:block;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
@@ -141,6 +155,18 @@ function estilos() {
   .ch-tfi:hover{border-color:#C9A84B;color:#fff}.ch-tfi.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
   .ch-toast{position:fixed;right:16px;bottom:16px;z-index:70001;padding:11px 14px;border-radius:12px;background:#0d1117;border:1px solid #C9A84B;color:#e8ecf1;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.6);max-width:320px}
   .ch-toast b{color:#E8B84B}
+  #ch-cv > .ajg-btn{display:none}   /* la tuerca vive en la barra superior (junto a la lista), no flotando sobre la gráfica */
+  .ch-ctx{position:fixed;z-index:4300;min-width:220px;padding:6px;border-radius:12px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 44px rgba(0,0,0,.55)}
+  .ch-ctx button{display:flex;align-items:center;gap:9px;width:100%;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#d7dde6;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-align:left}
+  .ch-ctx button:hover{background:#161b22;color:#fff}
+  .ch-ctx button b{font:700 12px 'IBM Plex Mono',monospace;color:#E8B84B;margin-left:auto}
+  .ch-ctx .sep{height:1px;background:#1b222c;margin:4px 2px}
+  .ch-tzbtn{height:24px;padding:0 8px;border-radius:7px;border:1px solid transparent;background:transparent;color:#6b7684;font:600 11px 'IBM Plex Mono',monospace;cursor:pointer}
+  .ch-tzbtn:hover{color:#fff;background:#12161c;border-color:#2b3139}
+  .ch-tzmenu{position:fixed;z-index:4300;width:260px;max-height:min(60vh,420px);overflow:auto;padding:6px;border-radius:12px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 44px rgba(0,0,0,.55);scrollbar-width:thin}
+  .ch-tzmenu button{display:flex;justify-content:space-between;width:100%;height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#d7dde6;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .ch-tzmenu button:hover{background:#161b22}.ch-tzmenu button.on{color:#E8B84B}
+  .ch-tzmenu button i{font:600 11px 'IBM Plex Mono',monospace;color:#8b95a1;font-style:normal}
   @media(max-width:820px){
     .ch-side{position:absolute;right:0;top:0;bottom:0;z-index:8;width:min(272px,86vw);box-shadow:-20px 0 40px rgba(0,0,0,.6)}
     .ch-wm{left:52px;bottom:34px}.ch-wm img{height:30px}
@@ -170,19 +196,21 @@ export async function abrirChart() {
       <button class="ch-ico txt ob-indbtn" id="ch-ind" data-ind title="Indicators">${IC.ind}<span>Indicators</span></button>
       <button class="ch-ico txt" id="ch-replay" title="Bar replay">${IC.replay}<span>Replay</span></button>
       <button class="ch-ico" id="ch-alert" title="Price alert (then click a price on the chart)">${IC.bell}</button>
-      <button class="ch-ico" id="ch-shot" title="Take a snapshot">${IC.cam}</button>
       <div class="ch-spacer"></div>
+      <button class="ch-ico" id="ch-shot" title="Take a snapshot">${IC.cam}</button>
+      <button class="ch-ico" id="ch-gear" title="Chart settings">${IC.gear}</button>
       <button class="ch-ico${S.sideOn ? ' on' : ''}" id="ch-sidebtn" title="Watchlist">${IC.list}</button>
     </div>
     <div class="ch-stage">
       <div class="ch-main">
         <div class="ch-cvwrap" id="ch-cvwrap">
+          <div class="ch-grid" id="ch-grid"></div>
           <div class="ch-cv" id="ch-cv"></div>
           <canvas class="ch-cross" id="ch-cross"></canvas>
           <div class="ch-wm"><img src="${LOGO}" alt=""></div>
           <div class="ch-spin" id="ch-spin">Loading market data…</div>
         </div>
-        <div class="ch-foot" id="ch-foot">${RANGOS.map((r) => `<button class="ch-rng" data-rng="${r.id}">${r.id}</button>`).join('')}<span class="ch-foot-sp"></span><span class="ch-clock" id="ch-clock"></span></div>
+        <div class="ch-foot" id="ch-foot">${RANGOS.map((r) => `<button class="ch-rng" data-rng="${r.id}">${r.id}</button>`).join('')}<span class="ch-foot-sp"></span><button class="ch-tzbtn" id="ch-clock" title="Time zone"></button></div>
       </div>
       <aside class="ch-side${S.sideOn ? '' : ' off'}" id="ch-side">
         <div class="ch-tabs"><button class="ch-tab on" data-tab="wl">Watchlist</button><button class="ch-tab" data-tab="al">Alerts</button></div>
@@ -191,13 +219,15 @@ export async function abrirChart() {
     </div>`;
   document.body.appendChild(ov);
   $('ch-back').onclick = cerrar;
-  const abrirSel = (ancla) => { if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares(ancla, { actual: S.activo.id, soloCripto: true, alSeleccionar: (p) => elegir(p) }); };
+  const abrirSel = async (ancla) => { if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } const lista = await listaMercado(); abrirSelectorPares(ancla, { actual: S.activo.id, soloCripto: true, analisis: true, lista, alSeleccionar: (id, p) => elegir(p || lista.find((x) => x.id === id)) }); };
   $('ch-coin').onclick = (e) => { e.stopPropagation(); abrirSel($('ch-coin')); };
   $('ch-search').onclick = (e) => { e.stopPropagation(); abrirSel($('ch-search')); };
   $('ch-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('ch-tfsel')); };
   $('ch-replay').onclick = (e) => { e.stopPropagation(); toggleReplay(); };
-  $('ch-alert').onclick = (e) => { e.stopPropagation(); S.modoAlerta = !S.modoAlerta; $('ch-alert').classList.toggle('on', S.modoAlerta); pista(S.modoAlerta ? 'Click a price on the chart to set the alert' : ''); };
+  $('ch-alert').onclick = (e) => { e.stopPropagation(); S.modoAlerta = !S.modoAlerta; $('ch-alert').classList.toggle('on', S.modoAlerta); pista(S.modoAlerta ? 'Click a price on the chart to set a price alert' : ''); pedirPermisoNotif(); };
   $('ch-shot').onclick = (e) => { e.stopPropagation(); captura(); };
+  $('ch-gear').onclick = (e) => { e.stopPropagation(); abrirAjustes(); };
+  $('ch-clock').onclick = (e) => { e.stopPropagation(); menuTz($('ch-clock')); };
   $('ch-sidebtn').onclick = () => { S.sideOn = !S.sideOn; $('ch-side').classList.toggle('off', !S.sideOn); $('ch-sidebtn').classList.toggle('on', S.sideOn); };
   ov.querySelectorAll('.ch-tab').forEach((b) => b.onclick = () => { S.sideTab = b.dataset.tab; ov.querySelectorAll('.ch-tab').forEach((x) => x.classList.toggle('on', x === b)); renderSide(); });
   ov.querySelectorAll('[data-rng]').forEach((b) => b.onclick = () => aplicarRango(b.dataset.rng));
@@ -210,7 +240,7 @@ export async function abrirChart() {
   try {
     S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('ch-cvwrap'), el: $('ch-ind'), lang: () => 'en', maxOsc: 3, hoverClic: true, estado: S._capaEst,
       getVelas: () => velasVisibles().map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume })),
-      premium: { label: 'Premium', onClick: abrirPremium } });
+      premium: { label: 'Premium', render: renderPremium, onPick: abrirFichaPremium } });
   } catch (_) { S._capa = null; }
   S._raf = requestAnimationFrame(rafLoop);
   S._clk = setInterval(reloj, 1000); reloj();
@@ -238,15 +268,17 @@ async function montarChart() {
   const LC = await lib(); S.LC = LC;
   const chart = LC.createChart($('ch-cv'), {
     autoSize: true, localization: { locale: 'en' },
-    layout: { background: { type: 'solid', color: '#05070a' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, attributionLogo: false },
-    grid: { vertLines: { color: 'rgba(255,255,255,.028)' }, horzLines: { color: 'rgba(255,255,255,.028)' } },
+    layout: { background: { type: 'solid', color: 'rgba(0,0,0,0)' }, textColor: '#8b95a1', fontFamily: 'IBM Plex Mono, monospace', fontSize: 10, attributionLogo: false },
+    grid: { vertLines: { visible: false }, horzLines: { color: 'rgba(35,43,53,.4)' } },   // verticales: las pinta .ch-grid (uniformes, cada 90 px); horizontales: las del precio
     rightPriceScale: { borderColor: '#222b35', scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: { borderColor: '#222b35', timeVisible: true, secondsVisible: false, rightOffset: 6, barSpacing: 7, minBarSpacing: 0.3 },
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
   S.chart = chart;
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
-  try { S._aj = montarAjustes({ host: $('ch-cv'), getChart: () => S.chart, getSeries: () => [S.serie], caps: { cursor: false } }); } catch (_) {}
+  aplicarTz();
+  try { S._aj = montarAjustes({ host: $('ch-cv'), getChart: () => S.chart, getSeries: () => (['velas', 'ha', 'renko', 'barras', 'huecas'].includes(S.tipo) ? [S.serie] : []), caps: { cursor: false, grid: false }, tipos: TIPOS, onTipo: (t) => cambiarTipo(t), onCambio: aplicarGrid }); } catch (_) {}
+  aplicarGrid();
   // Historial profundo: al acercarse al borde izquierdo se piden 1000 velas más (hasta donde Binance tenga).
   chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && r.from < 60 && !S.cargandoMas && !S.finHistorial && !S.replay) cargarMas(); });
   const wrap = $('ch-cvwrap'), cvEl = $('ch-cv');
@@ -271,6 +303,10 @@ async function montarChart() {
     dibujarCruz();
   });
   wrap.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruz(); });
+  wrap.addEventListener('contextmenu', (e) => {   // clic derecho: copiar precio, alerta en ese precio, ajustes, reiniciar vista
+    if (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-pop,.nv-topbar,.nv-tools-tab,.ch-rep,.ch-side')) return;
+    e.preventDefault(); const r = wrap.getBoundingClientRect(); menuContexto(e.clientX, e.clientY, precioEn(e.clientY - r.top));
+  });
   wrap.addEventListener('click', (e) => {
     if (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-pop,.nv-topbar,.nv-tools-tab,.ajg-btn,.ajg-pop')) return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -291,7 +327,7 @@ function dibujarCruz() {
     priceAt: (cy) => precioEn(cy),
     timeAt: (cx) => { try { const lg = ts.coordinateToLogical(cx); if (lg == null) return null; const i = Math.max(0, Math.min(v.length - 1, Math.round(lg))); return v[i] ? v[i].time : null; } catch (_) { return null; } },
     fmt: fmtPrecio,
-    fmtFecha: (t) => { const dd = new Date(t * 1000); return SEG_TF[S.tf] >= 86400 ? dd.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : dd.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+    fmtFecha: (t) => SEG_TF[S.tf] >= 86400 ? fmtTz(t, { day: '2-digit', month: 'short', year: '2-digit' }) : fmtTz(t, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: AGG[S.tf] ? '2-digit' : undefined })
   }, S._cursor);
 }
 function precisionDe(p) { const a = Math.abs(p); if (a >= 100) return 2; if (a >= 10) return 3; if (a >= 1) return 4; if (a >= 0.1) return 5; if (a >= 0.01) return 6; return 8; }
@@ -324,11 +360,25 @@ function rafLoop() {
 }
 
 /* ─────────── datos: carga inicial, historial profundo, stream ─────────── */
-async function klines(sym, tf, limit, endTime) {
+async function klinesRaw(sym, tf, limit, endTime) {
   const u = `${BINANCE}/klines?symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=${Math.min(1000, limit)}` + (endTime ? `&endTime=${endTime}` : '');
   const r = await fetch(u); if (!r.ok) throw new Error('klines ' + r.status);
   const j = await r.json();
   return j.map((k) => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] }));
+}
+/* TF nativa: una llamada. TF de segundos (10s/20s/30s): varias páginas de 1s hacia atrás, agregadas (misma receta que Multichart). */
+async function klines(sym, tf, limit, endTime) {
+  const a = AGG[tf]; if (!a) return klinesRaw(sym, tf, limit, endTime);
+  let base = [], end = endTime || null;
+  for (let i = 0; i < a.paginas; i++) { const pg = await klinesRaw(sym, a.base, 1000, end); if (!pg.length) break; base = pg.concat(base); end = pg[0].time * 1000 - 1; if (pg.length < 1000) break; }
+  return agregar(base, a.sec);
+}
+function agregar(base, sec) {
+  const out = []; let cur = null;
+  for (const v of base) { const bt = Math.floor(v.time / sec) * sec;
+    if (!cur || cur.time !== bt) { if (cur) out.push(cur); cur = { time: bt, open: v.open, high: v.high, low: v.low, close: v.close, volume: v.volume }; }
+    else { if (v.high > cur.high) cur.high = v.high; if (v.low < cur.low) cur.low = v.low; cur.close = v.close; cur.volume += v.volume; } }
+  if (cur) out.push(cur); return out;
 }
 function saneaVelas(v) { const m = new Map(); for (const c of v || []) { if (!c || c.time == null || !(c.close > 0)) continue; m.set(c.time, c); } return Array.from(m.values()).sort((a, b) => a.time - b.time); }
 async function cargar(soft) {
@@ -339,16 +389,20 @@ async function cargar(soft) {
     if (gen !== S.gen) return;
     if (!v.length) { if (sp) sp.textContent = 'No market data for this pair'; return; }
     const limpias = saneaVelas(v);
-    if (soft && S.velas.length && S.serie && !S.replay) {
+    if (soft && S.replay) {   // reproduciendo: solo se guarda lo nuevo en memoria, la pantalla no se toca
+      const lastT = S.velas[S.velas.length - 1].time; for (const c of limpias) { if (c.time > lastT) S.velas.push(c); else if (c.time === lastT) S.velas[S.velas.length - 1] = c; }
+      return;
+    }
+    if (soft && S.velas.length && S.serie) {
       const lastT = S.velas[S.velas.length - 1].time;
       const wsVivo = S._ws && S._wsTickAt && (Date.now() - S._wsTickAt < 15000);
-      for (const c of limpias) { if (c.time < lastT || wsVivo) continue; try { S.serie.update(c); } catch (_) {} if (c.time > lastT) S.velas.push(c); else S.velas[S.velas.length - 1] = c; }
+      for (const c of limpias) { if (c.time < lastT || wsVivo) continue; if (c.time > lastT) S.velas.push(c); else S.velas[S.velas.length - 1] = c; pintarVivo(c); }
       pintarPrecio(); try { S._capa && S._capa.recalc(); } catch (_) {}
       return;
     }
-    S.velas = limpias; S.finHistorial = limpias.length < 1000;
+    S.velas = limpias; S.finHistorial = AGG[S.tf] ? false : limpias.length < 1000;
     aplicarPrecision(limpias);
-    S.serie.setData(limpias);
+    pintarSerie();
     if (!S._vistaSet) { vistaDefecto(); try { S.chart.priceScale('right').applyOptions({ autoScale: true }); S.chart.timeScale().scrollToRealTime(); } catch (_) {} S._vistaSet = true; }
     pintarPrecio(); pintarAlertas();
     try { S._capa && S._capa.recalc(); } catch (_) {}
@@ -371,9 +425,10 @@ async function cargarMas() {
     if (!old.length) { S.finHistorial = true; return; }
     const vr = S.chart.timeScale().getVisibleLogicalRange();
     S.velas = old.concat(S.velas);
-    if (S.replay) { S.replay.idx += old.length; S.serie.setData(velasVisibles()); } else S.serie.setData(S.velas);
+    if (S.replay) S.replay.idx += old.length;
+    pintarSerie();
     if (vr) { try { S.chart.timeScale().setVisibleLogicalRange({ from: vr.from + old.length, to: vr.to + old.length }); } catch (_) {} }
-    if (old.length < 1000) S.finHistorial = true;
+    if (old.length < (AGG[S.tf] ? 50 : 1000)) S.finHistorial = true;
     try { S._capa && S._capa.recalc(); } catch (_) {}
     if (S._rangoPend) { const r = S._rangoPend; S._rangoPend = null; encuadrarRango(r); }
   } catch (_) {} finally { S.cargandoMas = false; }
@@ -384,16 +439,24 @@ function sincronizarStream() {
   const key = S.activo.s + '|' + S.tf;
   if (S._wsKey === key && S._ws) return;
   cerrarStream(); S._wsKey = key;
+  const a = AGG[S.tf]; let buck = null;
   try {
-    S._ws = streamVelas(S.activo.s, S.tf, (k) => {
+    S._ws = streamVelas(S.activo.s, a ? a.base : S.tf, (k) => {
       if (!S.serie || S._wsKey !== key) return;
       S._wsTickAt = Date.now();
-      const c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
+      let c = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
       if (!(c.close > 0)) return;
+      if (a) {   // segundos: se agrega la vela de 1s al cubo de 10/20/30 s
+        const bt = Math.floor(c.time / a.sec) * a.sec;
+        if (!buck || buck.time !== bt) buck = { time: bt, open: c.open, high: c.high, low: c.low, close: c.close, volume: 0 };
+        else { if (c.high > buck.high) buck.high = c.high; if (c.low < buck.low) buck.low = c.low; buck.close = c.close; }
+        if (k.x === true) buck.volume += c.volume;
+        c = { ...buck };
+      }
       const v = S.velas, last = v[v.length - 1];
       if (last && c.time === last.time) v[v.length - 1] = c; else if (!last || c.time > last.time) { v.push(c); if (v.length > MAX_VELAS) v.shift(); }
       if (S.replay) return;   // en reproducción la vela viva no se pinta (se guarda para cuando salga)
-      try { S.serie.update(c); } catch (_) {}
+      pintarVivo(c);
       pintarPrecio(); chequearAlertas(c.close);
       if (S._capa && (!S._capaT || Date.now() - S._capaT > 900)) { S._capaT = Date.now(); try { S._capa.recalc(); } catch (_) {} }
     });
@@ -408,7 +471,30 @@ function pintarPrecio() {
   const d = (ref && ref.open) ? (last.close / ref.open - 1) * 100 : 0;
   if (chg) { chg.textContent = (d >= 0 ? '+' : '') + d.toFixed(2) + '%'; chg.style.color = d >= 0 ? '#2ee86a' : '#ff5b6e'; }
 }
-function reloj() { const el = $('ch-clock'); if (!el) return; const d = new Date(); el.textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' UTC' + (d.getTimezoneOffset() <= 0 ? '+' : '-') + Math.abs(d.getTimezoneOffset() / 60); }
+function reloj() { const el = $('ch-clock'); if (!el) return; const d = new Date(); try { el.textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: S.tz }) + ' ' + etqTz(S.tz, d); } catch (_) { el.textContent = d.toLocaleTimeString('en-GB'); } }
+/* Etiqueta "UTC-6" de una zona en una fecha (respeta el horario de verano). */
+function etqTz(tz, d) { try { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(d || new Date()).find((x) => x.type === 'timeZoneName'); let v = (p && p.value) || 'GMT'; v = v.replace('GMT', 'UTC'); if (v === 'UTC') return 'UTC+0'; return v.replace(/:00$/, '').replace(/([+-])0/, '$1'); } catch (_) { return tz; } }
+function fmtTz(ts, opts) { try { return new Intl.DateTimeFormat('en-GB', { timeZone: S.tz, ...opts }).format(new Date(ts * 1000)); } catch (_) { return new Date(ts * 1000).toLocaleString('en-GB', opts); } }
+/* Aplica la zona horaria al eje de tiempo (marcas) y a la etiqueta de la cruceta. */
+function aplicarTz() {
+  if (!S.chart) return;
+  try {
+    S.chart.applyOptions({ localization: { locale: 'en', timeFormatter: (t) => fmtTz(t, SEG_TF[S.tf] >= 86400 ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: AGG[S.tf] ? '2-digit' : undefined }) },
+      timeScale: { tickMarkFormatter: (t, tipo) => { const T = { 0: { year: 'numeric' }, 1: { month: 'short' }, 2: { day: '2-digit' }, 3: { hour: '2-digit', minute: '2-digit' }, 4: { hour: '2-digit', minute: '2-digit', second: '2-digit' } }[tipo] || { hour: '2-digit', minute: '2-digit' }; return fmtTz(typeof t === 'number' ? t : Math.floor(Date.UTC(t.year, t.month - 1, t.day) / 1000), T); } } });
+  } catch (_) {}
+}
+let _tzMenu = null;
+function cerrarTz() { if (_tzMenu) { _tzMenu.remove(); _tzMenu = null; } document.removeEventListener('click', cerrarTz); }
+function menuTz(ancla) {
+  cerrarTz(); const m = document.createElement('div'); m.className = 'ch-tzmenu'; _tzMenu = m;
+  const now = new Date();
+  m.innerHTML = ZONAS.map((z) => `<button class="${z === S.tz ? 'on' : ''}" data-tz="${z}"><span>${z === 'UTC' ? 'UTC' : z.split('/').pop().replace(/_/g, ' ')}</span><i>${etqTz(z, now)}</i></button>`).join('');
+  document.body.appendChild(m);
+  const r = ancla.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(window.innerWidth - 268, r.right - 260)) + 'px'; m.style.top = Math.max(8, r.top - 8 - m.offsetHeight) + 'px';
+  m.addEventListener('click', (e) => e.stopPropagation());
+  m.querySelectorAll('[data-tz]').forEach((b) => b.onclick = () => { S.tz = b.dataset.tz; try { localStorage.setItem(TZ_KEY, S.tz); } catch (_) {} cerrarTz(); aplicarTz(); reloj(); dibujarCruz(); });
+  setTimeout(() => document.addEventListener('click', cerrarTz, { once: true }), 10);
+}
 
 /* ─────────── selección de moneda y temporalidad ─────────── */
 function parDe(id) { const p = PARES.find((x) => x.id === id && (x.grupo || 'cripto') === 'cripto'); return p ? { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' } : null; }
@@ -440,7 +526,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 230;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._rango = null; cerrarMenu(); cambioDeSerie(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._rango = null; cerrarMenu(); aplicarTz(); cambioDeSerie(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 /* Rangos rápidos: fija la TF del rango y encuadra desde "ahora - seg". YTD = desde el 1 de enero; All = todo el historial
@@ -448,7 +534,7 @@ function menuTfs(ancla) {
 function aplicarRango(id) {
   const r = RANGOS.find((x) => x.id === id); if (!r) return;
   S._rango = id;
-  if (S.tf !== r.tf) { S.tf = r.tf; S._rangoPend = r; cambioDeSerie(); return; }
+  if (S.tf !== r.tf) { S.tf = r.tf; S._rangoPend = r; aplicarTz(); cambioDeSerie(); return; }
   encuadrarRango(r);
 }
 function encuadrarRango(r) {
@@ -469,12 +555,12 @@ function iniciarReplayEn(i) {
   S.replay = { idx: i, playing: false, vel: 1 };
   pintarReplay(); pintarBarraReplay(); try { S.chart.timeScale().scrollToPosition(4, false); } catch (_) {}
 }
-function pintarReplay() { if (!S.serie) return; try { S.serie.setData(velasVisibles()); } catch (_) {} try { S._capa && S._capa.recalc(); } catch (_) {} }
+function pintarReplay() { if (!S.serie) return; pintarSerie(); try { S._capa && S._capa.recalc(); } catch (_) {} }
 function pasoReplay() {
   if (!S.replay) return;
   if (S.replay.idx >= S.velas.length) { S.replay.playing = false; pintarBarraReplay(); return; }
   S.replay.idx++; const c = S.velas[S.replay.idx - 1];
-  try { S.serie.update(c); } catch (_) {} try { S._capa && S._capa.recalc(); } catch (_) {}
+  pintarVivo(c); try { S._capa && S._capa.recalc(); } catch (_) {}
   const el = $('ch-rep-lbl'); if (el) el.textContent = textoReplay();
   pintarPrecio();
 }
@@ -502,7 +588,7 @@ function salirReplay(silencio) {
   const b = $('ch-rep'); if (b) b.remove();
   const rb = $('ch-replay'); if (rb) rb.classList.remove('on');
   if (!S.replay) return; S.replay = null;
-  if (!silencio && S.serie) { try { S.serie.setData(S.velas); S.chart.timeScale().scrollToRealTime(); } catch (_) {} try { S._capa && S._capa.recalc(); } catch (_) {} }
+  if (!silencio && S.serie) { pintarSerie(); try { S.chart.timeScale().scrollToRealTime(); } catch (_) {} try { S._capa && S._capa.recalc(); } catch (_) {} }
 }
 function pista(t) { let h = $('ch-hint'); if (!t) { if (h) h.remove(); return; } if (!h) { h = document.createElement('div'); h.id = 'ch-hint'; h.className = 'ch-hint'; $('ch-cvwrap').appendChild(h); } h.textContent = t; }
 
@@ -538,12 +624,13 @@ async function refrescarWL() {
 /* ─────────── alertas de precio ─────────── */
 function cargarAlertas() { try { const l = JSON.parse(localStorage.getItem(AL_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; } }
 function guardarAlertas() { try { localStorage.setItem(AL_KEY, JSON.stringify(S.alertas)); } catch (_) {} }
+function pedirPermisoNotif() { try { if ('Notification' in window && Notification.permission === 'default') { const p = Notification.requestPermission(); if (p && p.then) p.catch(() => {}); } } catch (_) {} }
 function crearAlerta(price) {
   const last = S.velas.length ? S.velas[S.velas.length - 1].close : price;
   const a = { key: Date.now() + '', s: S.activo.s, id_coin: S.activo.id, price, dir: price >= last ? 'up' : 'down' };
   S.alertas.push(a); guardarAlertas(); pintarAlertas(); S.sideTab = 'al'; document.querySelectorAll('.ch-tab').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'al')); renderSide();
-  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (_) {}
-  toast(`<b>Alert set</b> · ${S.activo.id} ${a.dir === 'up' ? 'above' : 'below'} ${fmtPrecio(price)}`);
+  pedirPermisoNotif();
+  toast(`<b>Price alert set</b> · ${S.activo.id} ${a.dir === 'up' ? 'above' : 'below'} ${fmtPrecio(price)}`);
 }
 function pintarAlertas() {
   if (!S.serie) return;
@@ -568,6 +655,7 @@ async function captura() {
     const base = S.chart.takeScreenshot(); const wrap = $('ch-cvwrap'), W = wrap.clientWidth, H = wrap.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
     const out = document.createElement('canvas'); out.width = Math.round(W * d); out.height = Math.round(H * d); const g = out.getContext('2d');
     g.fillStyle = '#05070a'; g.fillRect(0, 0, out.width, out.height);
+    try { const R = colGrid(); if (R.gridVOn) { g.strokeStyle = R.gridV; g.lineWidth = d; for (let x = 0; x < W; x += 90) { g.beginPath(); g.moveTo(Math.round(x * d) + .5, 0); g.lineTo(Math.round(x * d) + .5, out.height); g.stroke(); } } } catch (_) {}
     g.drawImage(base, 0, 0, base.width, base.height, 0, 0, out.width, out.height);
     wrap.querySelectorAll('canvas.capa-indfx, canvas.nv-cvh').forEach((c) => { try { g.drawImage(c, 0, 0, c.width, c.height, 0, 0, out.width, out.height); } catch (_) {} });
     await new Promise((res) => { const im = new Image(); im.onload = () => { const h = 42 * d, w = h * (im.width / im.height); g.globalAlpha = .9; g.drawImage(im, 64 * d, out.height - 40 * d - h, w, h); g.globalAlpha = 1; res(); }; im.onerror = res; im.src = LOGO; });
@@ -576,20 +664,137 @@ async function captura() {
   } catch (_) { toast('Could not take the snapshot.'); }
 }
 
-/* ─────────── Premium: las secciones de pago, desde la ventana de indicadores ─────────── */
-async function abrirPremium() {
+/* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
+let _hub = null;
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=472', import.meta.url).href); return _hub; }
+function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
+function renderPremium() {
+  const lista = premiumLista();
+  if (!lista.length) { hub().then(() => { const m = document.getElementById('mc-modal'); const b = m && m.querySelector('.mc-prem'); if (b) b.click(); }); return '<div class="mc-prem-note">Loading…</div>'; }
+  return `<div class="mc-prem-note">Each one opens its own live chart on this same coin. Paid access is checked there, with your wallet.</div>` +
+    lista.map((h) => `<button class="mc-pcard" data-prem-abre="${h.abre}"><div class="img" style="background-image:url('${/^(https?:)?\//.test(h.img) ? h.img : new URL('../../' + h.img, import.meta.url).href}')"><i>Premium</i></div><b>${h.nombre}</b><span>${h.lema || ''}</span></button>`).join('');
+}
+/* Abre la FICHA del servicio en el lobby de Análisis (precio, "Open now"; el cobro se valida ahí). */
+async function abrirFichaPremium(abre) {
+  try { const A = await hub(); const h = (A.HERRAMIENTAS || []).find((x) => x.abre === abre); if (!h) return; cerrar(); try { const sel = document.getElementById('an-sel'); if (sel) sel.style.display = ''; } catch (_) {} A.abrirServicio && A.abrirServicio(h, null); } catch (_) { toast('Could not open the Premium list.'); }
+}
+
+/* ─────────── ajustes (⚙ en la barra superior) y menú contextual ─────────── */
+/* Cuadrícula desde ⚙ → Lienzo: verticales uniformes (CSS, como el resto de secciones) + horizontales del precio (LC). */
+function aplicarGrid() {
   try {
-    const A = await import(new URL('../analysis/analisis.js?v=471', import.meta.url).href);
-    const lista = (A.HERRAMIENTAS || []).filter((h) => h.listo && !h.free && h.abre !== 'chart');
-    const m = document.createElement('div'); m.className = 'mc-modal'; m.id = 'mc-modal';
-    m.innerHTML = `<div class="bx" style="max-width:860px"><div class="bxh"><b>Premium indicators & strategies</b><button class="mc-icobtn x" id="mc-mx">${IC.x}</button></div>
-      <div style="padding:6px 4px 2px;color:#8b95a1;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif">Each one opens its own live chart on this same coin. Paid access is checked there, with your wallet.</div>
-      <div class="ch-prem">${lista.map((h) => `<button class="ch-pc" data-abre="${h.abre}"><div class="ch-pc-img" style="background-image:url('${new URL('../../' + h.img, import.meta.url).href}')"></div><div class="ch-pc-b"><b>${h.nombre}</b><span>${h.lema || ''}</span></div></button>`).join('')}</div></div>`;
-    if (!$('ch-prem-css')) { const s = document.createElement('style'); s.id = 'ch-prem-css'; s.textContent = `.ch-prem{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:8px 4px;max-height:60vh;overflow:auto}.ch-pc{text-align:left;border:1px solid #2b3139;border-radius:12px;background:#0d1117;color:#e8ecf1;cursor:pointer;overflow:hidden;padding:0}.ch-pc:hover{border-color:#C9A84B}.ch-pc-img{aspect-ratio:16/9;background:#0e1319 center/cover no-repeat}.ch-pc-b{padding:8px 10px;display:flex;flex-direction:column;gap:3px}.ch-pc-b b{font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif}.ch-pc-b span{font:600 11px 'Plus Jakarta Sans',system-ui,sans-serif;color:#8b95a1}`; document.head.appendChild(s); }
-    document.body.appendChild(m);
-    const ce = () => m.remove(); m.querySelector('#mc-mx').onclick = ce; m.onclick = (e) => { if (e.target === m) ce(); };
-    // Abre la FICHA del servicio en el lobby de Análisis (precio, "Open now"; el cobro se valida ahí): se cierra esta
-    // gráfica, el lobby vuelve a mostrarse y se abre la ficha.
-    m.querySelectorAll('[data-abre]').forEach((b) => b.onclick = () => { ce(); const h = lista.find((x) => x.abre === b.dataset.abre); if (!h) return; cerrar(); try { const sel = document.getElementById('an-sel'); if (sel) sel.style.display = ''; } catch (_) {} try { A.abrirServicio && A.abrirServicio(h, null); } catch (_) {} });
-  } catch (_) { toast('Could not open the Premium list.'); }
+    const R = colGrid(); const g = $('ch-grid'); if (g) g.style.setProperty('--ch-gv', R.gridVOn ? R.gridV : 'transparent');
+    if (S.chart) S.chart.applyOptions({ grid: { vertLines: { visible: false }, horzLines: { visible: !!R.gridHOn, color: R.gridH } } });
+  } catch (_) {}
+  if (S.tipo === 'huecas' && S.serie) { try { S.serie.applyOptions({ upColor: 'rgba(0,0,0,0)', borderVisible: true }); } catch (_) {} }
+}
+function abrirAjustes() { try { const b = S._aj && S._aj.entry && S._aj.entry.btn; if (b) b.click(); } catch (_) {} }
+let _ctx = null;
+function cerrarCtx() { if (_ctx) { _ctx.remove(); _ctx = null; } document.removeEventListener('click', cerrarCtx); }
+function menuContexto(cx, cy, price) {
+  cerrarCtx(); const m = document.createElement('div'); m.className = 'ch-ctx'; _ctx = m;
+  const px = price > 0 ? fmtPrecio(price) : null;
+  m.innerHTML = (px ? `<button data-a="copy">${IC.copy}Copy price<b>${px}</b></button><button data-a="alert">${IC.bell}Add price alert<b>${px}</b></button><div class="sep"></div>` : '') +
+    `<button data-a="gear">${IC.gear}Chart settings…</button><button data-a="ind">${IC.ind}Indicators…</button><button data-a="reset">${IC.reset}Reset view</button>`;
+  document.body.appendChild(m);
+  m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, cx)) + 'px'; m.style.top = Math.max(8, Math.min(window.innerHeight - m.offsetHeight - 8, cy)) + 'px';
+  m.addEventListener('click', (e) => e.stopPropagation()); m.addEventListener('contextmenu', (e) => e.preventDefault());
+  m.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+    const a = b.dataset.a; cerrarCtx();
+    if (a === 'copy') { try { navigator.clipboard.writeText(String(price)); toast(`<b>Copied</b> ${px}`); } catch (_) {} }
+    else if (a === 'alert') crearAlerta(price);
+    else if (a === 'gear') abrirAjustes();
+    else if (a === 'ind') { const ib = $('ch-ind'); if (ib) ib.click(); }
+    else if (a === 'reset') { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); vistaDefecto(); S.chart.timeScale().scrollToRealTime(); } catch (_) {} }
+  });
+  setTimeout(() => document.addEventListener('click', cerrarCtx, { once: true }), 10);
+}
+
+/* ─────────── lista de TODO el mercado (análisis): catálogo + todos los pares USDT de Binance Spot ─────────── */
+let _mercado = null;
+async function listaMercado() {
+  if (_mercado) return _mercado;
+  const cat = PARES.filter((p) => (p.grupo || 'cripto') === 'cripto').map((p) => ({ id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' }));
+  const vistos = new Set(cat.map((p) => p.s));
+  let extra = [];
+  try {
+    const K = 'df-chart-mercado-v1'; let j = null;
+    try { const c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && Date.now() - c.ts < 6 * 3600e3) j = c.l; } catch (_) {}
+    if (!j) { const r = await fetch(`${BINANCE}/ticker/24hr`); const all = await r.json(); j = (Array.isArray(all) ? all : []).filter((t) => /USDT$/.test(t.symbol) && +t.quoteVolume > 0 && !/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)).sort((a, b) => +b.quoteVolume - +a.quoteVolume).map((t) => t.symbol); try { localStorage.setItem(K, JSON.stringify({ ts: Date.now(), l: j })); } catch (_) {} }
+    extra = j.filter((sym) => !vistos.has(sym)).map((sym) => { const id = sym.replace(/USDT$/, ''); return { id, s: sym, n: id, grupo: 'cripto', ico: '', cg: '' }; });
+  } catch (_) {}
+  _mercado = cat.concat(extra); return _mercado;
+}
+
+/* ─────────── tipos de gráfica (⚙ → Velas → Tipo) ─────────── */
+function heikin(v) { const out = []; let pO = null, pC = null; for (const c of v) { const ha = { time: c.time, close: (c.open + c.high + c.low + c.close) / 4, volume: c.volume }; ha.open = pO == null ? (c.open + c.close) / 2 : (pO + pC) / 2; ha.high = Math.max(c.high, ha.open, ha.close); ha.low = Math.min(c.low, ha.open, ha.close); pO = ha.open; pC = ha.close; out.push(ha); } return out; }
+function renko(v) {   // ladrillos de tamaño ATR(14); cada ladrillo lleva el tiempo de la vela que lo cerró (+1 s si varios)
+  if (v.length < 20) return v;
+  let atr = 0; for (let i = v.length - 15; i < v.length; i++) atr += v[i].high - v[i].low; atr /= 14; const b = atr || (v[v.length - 1].close * 0.01);
+  const out = []; let ref = v[0].close, lastT = 0;
+  for (const c of v) { let up = Math.floor((c.close - ref) / b), dn = Math.floor((ref - c.close) / b); let t = Math.max(c.time, lastT + 1);
+    while (up-- > 0) { out.push({ time: t, open: ref, high: ref + b, low: ref, close: ref + b }); ref += b; lastT = t; t++; }
+    while (dn-- > 0) { out.push({ time: t, open: ref, high: ref, low: ref - b, close: ref - b }); ref -= b; lastT = t; t++; } }
+  return out;
+}
+const UP = '#2ee86a', DN = '#ff5b6e';
+function datosTipo(v) {
+  switch (S.tipo) {
+    case 'ha': return heikin(v);
+    case 'renko': return renko(v);
+    case 'linea': case 'marcadores': case 'escalon': case 'area': case 'base': return v.map((c) => ({ time: c.time, value: c.close }));
+    case 'columnas': return v.map((c) => ({ time: c.time, value: c.close, color: c.close >= c.open ? UP : DN }));
+    default: return v;
+  }
+}
+function crearSerie(LC) {
+  const t = S.tipo, ch = S.chart;
+  const lin = (extra) => ch.addSeries(LC.LineSeries, Object.assign({ color: '#E8B84B', lineWidth: 2, priceLineVisible: true, lastValueVisible: true }, extra || {}));
+  if (t === 'huecas') return ch.addSeries(LC.CandlestickSeries, { upColor: 'rgba(0,0,0,0)', downColor: DN, borderVisible: true, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN });
+  if (t === 'barras') return ch.addSeries(LC.BarSeries, { upColor: UP, downColor: DN, thinBars: false });
+  if (t === 'linea') return lin();
+  if (t === 'marcadores') return lin({ pointMarkersVisible: true, pointMarkersRadius: 3 });
+  if (t === 'escalon') return lin({ lineType: 1 });
+  if (t === 'area') return ch.addSeries(LC.AreaSeries, { lineColor: '#E8B84B', topColor: 'rgba(232,184,75,.35)', bottomColor: 'rgba(232,184,75,.02)', lineWidth: 2 });
+  if (t === 'base') { const v = velasVisibles(); const base = v.length ? v[Math.max(0, v.length - 160)].close : 0; return ch.addSeries(LC.BaselineSeries, { baseValue: { type: 'price', price: base }, topLineColor: UP, topFillColor1: 'rgba(46,232,106,.32)', topFillColor2: 'rgba(46,232,106,.03)', bottomLineColor: DN, bottomFillColor1: 'rgba(255,91,110,.03)', bottomFillColor2: 'rgba(255,91,110,.32)', lineWidth: 2 }); }
+  if (t === 'hlc') {   // área entre máximo y mínimo + línea de cierre
+    const hi = ch.addSeries(LC.AreaSeries, { lineColor: 'rgba(232,184,75,.55)', topColor: 'rgba(232,184,75,.22)', bottomColor: 'rgba(232,184,75,.22)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+    const lo = ch.addSeries(LC.AreaSeries, { lineColor: 'rgba(232,184,75,.55)', topColor: '#05070a', bottomColor: '#05070a', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+    S._extra = [hi, lo]; return lin({ color: '#fff', lineWidth: 1.5 });
+  }
+  if (t === 'columnas') return ch.addSeries(LC.HistogramSeries, { priceFormat: { type: 'price' }, base: 0 });
+  return ch.addSeries(LC.CandlestickSeries, { upColor: UP, downColor: DN, borderVisible: false, wickUpColor: UP, wickDownColor: DN, priceLineVisible: true, lastValueVisible: true });
+}
+/* Repinta TODA la serie según el tipo (carga inicial, historial, replay). */
+function pintarSerie() {
+  if (!S.serie) return; const v = velasVisibles();
+  try { S.serie.setData(datosTipo(v)); } catch (_) {}
+  if (S.tipo === 'hlc' && S._extra.length === 2) { try { S._extra[0].setData(v.map((c) => ({ time: c.time, value: c.high }))); S._extra[1].setData(v.map((c) => ({ time: c.time, value: c.low }))); } catch (_) {} }
+}
+/* Actualiza SOLO la última vela según el tipo (stream, refresco, paso de replay). Renko y Heikin Ashi dependen de las
+   anteriores: se recalculan sobre la cola. */
+function pintarVivo(c) {
+  if (!S.serie) return;
+  try {
+    if (S.tipo === 'ha' || S.tipo === 'renko') { pintarSerie(); return; }
+    if (S.tipo === 'hlc' && S._extra.length === 2) { S._extra[0].update({ time: c.time, value: c.high }); S._extra[1].update({ time: c.time, value: c.low }); }
+    const d = datosTipo([c])[0]; S.serie.update(d);
+  } catch (_) {}
+}
+function cambiarTipo(t) {
+  if (!TIPOS.includes(t)) t = 'velas'; if (t === S.tipo || !S.chart || !S.LC) { S.tipo = t; return; }
+  S.tipo = t;
+  const habiaCapa = !!S._capa;   // al arrancar (preferencia guardada) la capa aún no existe: la monta abrirChart
+  let est = null; try { est = S._capa && S._capa.estado && S._capa.estado(); if (S._capa) S._capa.destruir(); } catch (_) {} S._capa = null;
+  try { S._extra.forEach((x) => S.chart.removeSeries(x)); } catch (_) {} S._extra = [];
+  try { S.chart.removeSeries(S.serie); } catch (_) {} S._alLineas = [];
+  S.serie = crearSerie(S.LC);
+  aplicarPrecision(S.velas); pintarSerie(); pintarAlertas();
+  try { S._aj && S._aj.aplicar && S._aj.aplicar(); } catch (_) {}
+  if (!habiaCapa) return;
+  try {
+    S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('ch-cvwrap'), el: $('ch-ind'), lang: () => 'en', maxOsc: 3, hoverClic: true, estado: est,
+      getVelas: () => velasVisibles().map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume })),
+      premium: { label: 'Premium', render: renderPremium, onPick: abrirFichaPremium } });
+  } catch (_) { S._capa = null; }
 }

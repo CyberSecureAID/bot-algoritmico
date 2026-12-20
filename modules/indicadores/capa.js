@@ -10,7 +10,7 @@
    ============================================================================ */
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd } from '../indicadores/ui.js?v=8';
-import { estilos as estilosMC } from '../multichart/estilos.js?v=21';
+import { estilos as estilosMC } from '../multichart/estilos.js?v=22';
 
 let LC = (typeof window !== 'undefined' && window.LightweightCharts) || null;
 const baseId = (k) => String(k).split('#')[0];
@@ -387,7 +387,17 @@ function menuInd(pane) {
     body.querySelectorAll('.mc-irow').forEach((b) => { const def = buscarInd(b.dataset.id); const okc = cat === 'all' || b.dataset.grp === cat; const okq = !q || (def && def.nom.toLowerCase().indexOf(q) >= 0); const show = okc && okq; b.style.display = show ? '' : 'none'; if (show) n++; });
     if (count) count.textContent = n + ' indicadores';
   };
-  m.querySelectorAll('.mc-cat').forEach((btn) => btn.onclick = () => { if (btn.dataset.prem) { try { m.remove(); } catch (_) {} try { pane._premium.onClick(); } catch (_) {} return; } cat = btn.dataset.cat; m.querySelectorAll('.mc-cat').forEach((x) => x.classList.toggle('on', x === btn)); filtrar(); });
+  m.querySelectorAll('.mc-cat').forEach((btn) => btn.onclick = () => {
+    if (btn.dataset.prem) {   // PREMIUM: las tarjetas de pago se pintan EN ESTA MISMA ventana (sin abrir otra)
+      m.querySelectorAll('.mc-cat').forEach((x) => x.classList.toggle('on', x === btn));
+      const sw = m.querySelector('.mc-isearch-wrap'); if (sw) sw.style.display = 'none';
+      try { body.innerHTML = pane._premium.render(); } catch (_) { body.innerHTML = ''; }
+      body.querySelectorAll('[data-prem-abre]').forEach((b) => b.onclick = () => { try { m.remove(); } catch (_) {} try { pane._premium.onPick(b.dataset.premAbre); } catch (_) {} });
+      return;
+    }
+    if (!body.querySelector('.mc-irow')) { menuInd(pane); const m2 = document.getElementById('mc-modal'); const b2 = m2 && m2.querySelector(`.mc-cat[data-cat="${btn.dataset.cat}"]`); if (b2) b2.click(); return; }   // volver de Premium: se repinta la lista
+    cat = btn.dataset.cat; m.querySelectorAll('.mc-cat').forEach((x) => x.classList.toggle('on', x === btn)); filtrar();
+  });
   search.oninput = filtrar; filtrar(); setTimeout(() => { try { search.focus(); } catch (_) {} }, 40);
   body.querySelectorAll('.mc-irow').forEach((row) => row.onclick = () => {
     const id = row.dataset.id, def = buscarInd(id); if (!def) return;

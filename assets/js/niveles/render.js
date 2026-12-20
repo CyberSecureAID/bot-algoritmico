@@ -12,8 +12,8 @@ import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from
 import { gestos } from './interaccion.js?v=26';
 import { burbujas } from './burbujas.js?v=1';
 import { PARES } from './config.js?v=2';
-import { pintarCruceta } from './cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { pintarVela, pintarGrid } from '../ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
+import { pintarCruceta } from './cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarVela, pintarGrid } from '../ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
 
 const $ = (id) => document.getElementById(id);
 function velaEn(i) { return N.velas[i] || null; }

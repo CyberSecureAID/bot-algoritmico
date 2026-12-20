@@ -12,9 +12,9 @@
    detras). Los indicadores NO invaden el eje de precios (se recortan al area util). */
 
 import { PARES, TFS, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=7';   // selector de monedas compartido (el de Liquidity Pools)
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;

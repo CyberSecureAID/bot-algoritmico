@@ -13,12 +13,12 @@
    apilados como S/R, CVD con divergencias, absorción y su analista propio. */
 
 import { PARES, TFS, velas, ticker, tickSize, aggTradesHist, streamTrades, logos, tfMs, subVelas } from './datos-trades.js?v=7';
-import { crearRender } from './render.js?v=12';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
+import { crearRender } from './render.js?v=13';
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=7';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */

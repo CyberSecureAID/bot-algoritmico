@@ -28,7 +28,7 @@
 
 // Color de la linea del cursor: lo decide el usuario en los Ajustes de grafica (compartidos). Por defecto, el
 // blanco al 72 % de siempre, asi que sin tocar nada se ve igual que antes.
-import { colGrid } from '../ajustes-grafica.js?v=2';
+import { colGrid } from '../ajustes-grafica.js?v=3';
 
 function redondeado(g, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);

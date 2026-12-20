@@ -9,14 +9,14 @@
  * lightweight-charts, cruceta uniforme, barra de dibujo, la librería de indicadores, stream de Trading Demo,
  * Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';
-import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=7';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=4';
+import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
-import { montarCapaInd } from '../indicadores/capa.js?v=13';
-import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=2';
+import { montarCapaInd } from '../indicadores/capa.js?v=14';
+import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=3';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;

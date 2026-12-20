@@ -238,6 +238,14 @@ const CSS = `
   .mc-cat:hover{background:rgba(255,255,255,.04); color:var(--mc-ink)}
   .mc-cat.mc-prem{margin-top:8px; display:inline-flex; align-items:center; gap:6px; color:#2a1d02; background:linear-gradient(115deg,#f7db8d,#E8B84B 55%,#c79426); border-color:rgba(255,255,255,.35); font-weight:800}
   .mc-cat.mc-prem:hover{filter:brightness(1.08); color:#2a1d02}
+  .mc-prem-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; padding:6px 2px}
+  .mc-prem-note{grid-column:1/-1; color:var(--mc-ink2); font-family:var(--mc-disp); font-size:12px; font-weight:600; padding:2px 2px 4px}
+  .mc-pcard{text-align:left; border:1px solid rgba(255,255,255,.1); border-radius:12px; background:rgba(255,255,255,.03); color:var(--mc-ink); cursor:pointer; overflow:hidden; padding:0; display:flex; flex-direction:column; transition:border-color .15s, transform .12s}
+  .mc-pcard:hover{border-color:#C9A84B; transform:translateY(-1px)}
+  .mc-pcard .img{aspect-ratio:16/9; background:#0e1319 center/cover no-repeat; position:relative}
+  .mc-pcard .img i{position:absolute; top:8px; right:8px; font:800 10px/1 var(--mc-disp); letter-spacing:.04em; text-transform:uppercase; padding:4px 7px; border-radius:999px; color:#2a1d02; background:linear-gradient(115deg,#f7db8d,#E8B84B 55%,#c79426); border:1px solid rgba(255,255,255,.5)}
+  .mc-pcard b{font:800 13px var(--mc-disp); padding:9px 10px 2px}
+  .mc-pcard span{font:600 11px var(--mc-disp); color:var(--mc-ink2); padding:0 10px 10px}
   .mc-cat.on{background:rgba(232,184,75,.12); border-color:rgba(232,184,75,.4); color:var(--mc-gold)}
   .mc-ibody{flex:1 1 auto; min-height:0; overflow-y:auto; padding:12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(172px,1fr)); gap:7px; align-content:start}
   .mc-irow{display:flex; align-items:center; gap:10px; padding:10px 11px; border-radius:10px; border:1px solid var(--mc-line2); background:rgba(255,255,255,.015); color:var(--mc-ink); cursor:pointer; text-align:left; font-family:var(--mc-disp); transition:border-color .12s, background .12s}
