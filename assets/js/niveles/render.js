@@ -6,15 +6,15 @@
 
 import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=1';
-import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=2';
-import { panelMarea } from './panel.js?v=2';
-import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=17';
-import { gestos } from './interaccion.js?v=28';
-import { burbujas } from './burbujas.js?v=4';
+import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=3';
+import { panelMarea } from './panel.js?v=3';
+import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=18';
+import { gestos } from './interaccion.js?v=29';
+import { burbujas } from './burbujas.js?v=5';
 import { PARES } from './config.js?v=2';
 import { pintarCruceta } from './cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { pintarVela, pintarGrid, cerrarVelas } from '../ajustes-grafica.js?v=4';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
-import { pintarEjePrecio } from '../precio.js?v=1';   // eje de precios UNIFORME de la plataforma
+import { pintarEjePrecio } from '../precio.js?v=2';   // eje de precios UNIFORME de la plataforma
 
 const $ = (id) => document.getElementById(id);
 function velaEn(i) { return N.velas[i] || null; }

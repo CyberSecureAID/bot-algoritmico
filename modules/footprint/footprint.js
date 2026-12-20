@@ -13,7 +13,7 @@
    apilados como S/R, CVD con divergencias, absorción y su analista propio. */
 
 import { PARES, TFS, velas, ticker, tickSize, aggTradesHist, streamTrades, logos, tfMs, subVelas } from './datos-trades.js?v=7';
-import { crearRender } from './render.js?v=15';
+import { crearRender } from './render.js?v=16';
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';

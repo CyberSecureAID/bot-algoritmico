@@ -33,12 +33,12 @@ const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': 
 import * as D from './datos.js?v=20';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // kline WebSocket de Binance (el shim lo enruta al espejo): VELA EN STREAM para cripto, como en Sweep/Multichart
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -141,6 +141,8 @@ export async function abrirCatalyst() {
       <button class="cat-coin" id="cat-coin"><i class="cat-coin-lg" id="cat-coin-lg"></i><b id="cat-coin-id"></b><span id="cat-coin-nm"></span><em class="cat-chev">${IC.chev}</em></button>
       <button class="cat-tfsel" id="cat-tfsel"><b id="cat-tfsel-n">15m</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="cat-pxbox"><b class="cat-px" id="cat-px">—</b><span class="cat-chg" id="cat-chg"></span></div>
+      <button class="cat-ico" id="cat-tipo" title="Chart type"></button>
+      <button class="cat-ico" id="cat-replay" title="Bar replay"></button>
       <button class="cat-cripto" id="cat-cripto" title="Cripto · Forex · Oro (Binance, gratis)"><i class="cat-cripto-ic" id="cat-cripto-ic"></i><span class="cat-cripto-nm" id="cat-cripto-nm">Crypto</span><em class="cat-chev">${IC.chev}</em></button>
       <div class="cat-strat" id="cat-strat"></div>
       <div class="cat-top-r">
@@ -148,8 +150,6 @@ export async function abrirCatalyst() {
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Bot 5 (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
         <button class="cat-tplus" id="cat-tplus" title="Second-opinion trend line (opposite direction)">Trend<i>+</i></button>
         <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
-        <button class="cat-ico" id="cat-tipo" title="Chart type"></button>
-        <button class="cat-ico" id="cat-replay" title="Bar replay"></button>
         <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
         <button class="cat-ico" id="cat-anytf" title="Long/Short alert on any timeframe">${IC.bell}</button>
       </div>

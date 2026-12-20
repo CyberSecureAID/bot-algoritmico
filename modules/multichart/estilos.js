@@ -65,7 +65,7 @@ const CSS = `
   #mc-overlay.mc-hasmax .mc-pane:not(.mc-max), #mc-overlay.mc-hasmax .mc-float:not(.mc-max){display:none!important}
 
   /* ── Cabecera de cada panel ── */
-  .mc-head{flex:0 0 auto; height:40px; display:flex; align-items:center; gap:6px; padding:0 8px; background:var(--mc-panel); border-bottom:1px solid var(--mc-line); cursor:default}
+  .mc-head{flex:0 0 auto; height:40px; display:flex; align-items:center; gap:5px; padding:0 7px; background:var(--mc-panel); border-bottom:1px solid var(--mc-line); cursor:default}
   .mc-float .mc-head{cursor:grab}
   .mc-coin{display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 9px; border-radius:8px; border:1px solid var(--mc-line2); background:rgba(255,255,255,.03); color:var(--mc-ink); font-weight:700; font-size:12.5px}
   .mc-coin:hover{border-color:var(--mc-gold-soft)} .mc-coin .ic{width:17px; height:17px; border-radius:50%; background:#232b36 center/cover no-repeat; flex:0 0 auto; display:grid; place-items:center; font-size:9px; color:#c9d1d9; overflow:hidden}
@@ -75,15 +75,15 @@ const CSS = `
   .mc-px{font-family:var(--mc-mono); font-size:12.5px; font-weight:700; color:var(--mc-ink)}
   .mc-px small{font-size:10px; margin-left:5px} .mc-px small.up{color:var(--mc-up2)} .mc-px small.down{color:var(--mc-down2)}
   .mc-hsp{margin-left:auto}
-  .mc-indbtn{height:28px; padding:0 11px; display:inline-flex; align-items:center; gap:6px; border-radius:8px; border:1px solid var(--mc-line2); background:rgba(255,255,255,.03); color:var(--mc-ink2); font-weight:700; font-size:12px}
+  .mc-indbtn{height:28px; padding:0 8px; display:inline-flex; align-items:center; gap:3px; border-radius:8px; border:1px solid var(--mc-line2); background:rgba(255,255,255,.03); color:var(--mc-ink2); font-weight:700; font-size:12px; flex:0 0 auto}
   .mc-indbtn:hover{border-color:var(--mc-gold-soft); color:var(--mc-gold)} .mc-indbtn.on{border-color:var(--mc-gold); color:var(--mc-gold); background:rgba(232,184,75,.1)}
   .mc-indbtn svg{width:12px; height:12px; opacity:.8}
-  .mc-ftbtn{height:28px; padding:0 11px; display:inline-flex; align-items:center; gap:6px; border-radius:8px; border:1px solid var(--mc-gold-soft); background:linear-gradient(180deg,rgba(232,184,75,.16),rgba(232,184,75,.05)); color:var(--mc-gold); font-weight:800; font-size:12px; cursor:pointer; white-space:nowrap; flex:0 0 auto}
+  .mc-ftbtn{height:28px; padding:0 8px; display:inline-flex; align-items:center; gap:6px; border-radius:8px; flex:0 0 auto; border:1px solid var(--mc-gold-soft); background:linear-gradient(180deg,rgba(232,184,75,.16),rgba(232,184,75,.05)); color:var(--mc-gold); font-weight:800; font-size:12px; cursor:pointer; white-space:nowrap; flex:0 0 auto}
   .mc-ftbtn:hover{border-color:var(--mc-gold); background:linear-gradient(180deg,rgba(232,184,75,.26),rgba(232,184,75,.1))}
   .mc-ftbtn.on{border-color:var(--mc-gold); background:rgba(232,184,75,.22); box-shadow:inset 0 0 0 1px var(--mc-gold)}
   .mc-ftbtn svg{width:14px; height:14px}
   /* Share Signal: solo activo cuando hay una posicion puesta (estilo "senal", verde). */
-  .mc-sharesig{height:28px; padding:0 11px; display:inline-flex; align-items:center; gap:6px; border-radius:8px; border:1px solid rgba(46,232,106,.5); background:rgba(46,232,106,.08); color:#39e07a; font-weight:800; font-size:12px; cursor:pointer; white-space:nowrap; flex:0 0 auto; transition:filter .15s,opacity .15s,box-shadow .2s}
+  .mc-sharesig{height:28px; padding:0 9px; display:inline-flex; align-items:center; gap:5px; border-radius:8px; flex:0 0 auto; border:1px solid rgba(46,232,106,.5); background:rgba(46,232,106,.08); color:#39e07a; font-weight:800; font-size:12px; cursor:pointer; white-space:nowrap; flex:0 0 auto; transition:filter .15s,opacity .15s,box-shadow .2s}
   .mc-sharesig svg{width:14px; height:14px}
   .mc-sharesig:hover{filter:brightness(1.15); border-color:#2ee86a}
   .mc-sharesig.lista{box-shadow:0 0 0 1px rgba(46,232,106,.22),0 0 14px rgba(46,232,106,.16)}
@@ -131,7 +131,7 @@ const CSS = `
   .mc-hw-back:hover{border-color:#C9A84B; color:#E8B84B}
   .mc-hw-next{height:38px; padding:0 18px; border-radius:10px; border:1px solid #c79426; background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426); color:#2a1d00; font-weight:800; font-size:13px; cursor:pointer}
   .mc-hw-next:hover{filter:brightness(1.05)}
-  .mc-hb{width:28px; height:28px; display:inline-grid; place-items:center; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--mc-ink3)}
+  .mc-hb{width:28px; height:28px; flex:0 0 auto; display:inline-grid; place-items:center; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--mc-ink3)}
   .mc-hb:hover{border-color:var(--mc-line2); color:var(--mc-gold); background:rgba(255,255,255,.04)} .mc-hb svg{width:15px; height:15px}
   .mc-hb.on{color:var(--mc-gold)} .mc-hb.mc-close:hover{color:var(--mc-down2); border-color:var(--mc-down)}
 

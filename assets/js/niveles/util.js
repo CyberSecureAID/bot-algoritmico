@@ -1,4 +1,4 @@
-import { fmtPrecio as fmtPrecioU } from '../precio.js?v=1';
+import { fmtPrecio as fmtPrecioU } from '../precio.js?v=2';
 /* niveles/util.js — Utilidades puras compartidas de Smart Levels.
    Sin estado ni DOM (salvo helpers de canvas que reciben el contexto).
    Extraído de niveles.js sin cambiar la lógica. */

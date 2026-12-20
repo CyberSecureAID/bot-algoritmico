@@ -21,16 +21,16 @@ import * as D from './datos.js?v=7';
 import { leerVWAP } from './vwap-analista.js?v=6';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
 import { abrirVWAPWin } from '../catalyst/vwap.js?v=5';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarCapaInd } from '../indicadores/capa.js?v=14';
+import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=7';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=13';
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Confluence · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 
@@ -237,14 +237,14 @@ function plantilla() {
     <div class="it-sep"></div>
     <button class="it-coin" id="it-coin"><i class="it-coin-lg" id="it-coin-lg"></i><b id="it-coin-id">BTC</b><span id="it-coin-nm">Bitcoin</span>${chev}</button>
     <button class="it-chip it-drop" id="it-tf-btn">1H ${chev}</button>
+      <button class="it-ico" id="it-tipo" title="Chart type"></button>
+      <button class="it-ico" id="it-replay" title="Bar replay"></button>
     <div class="it-pxbox">
       <div class="it-px" id="it-top-px">—</div>
       <div class="it-pxhl"><span>H <b id="it-top-h" class="up">—</b></span><span>L <b id="it-top-l" class="down">—</b></span></div>
     </div>
     <div class="it-search">${icoSearch}<input id="it-q" type="text" autocomplete="off" placeholder="Search symbol"></div>
     <div class="it-top-r">
-      <button class="it-ico" id="it-tipo" title="Chart type"></button>
-      <button class="it-ico" id="it-replay" title="Bar replay"></button>
       <button class="it-ico it-indbtn" id="it-ind" data-ind title="Indicators">I</button>
       <button class="it-ico" id="it-export" title="Export image">${expo}</button>
       <button class="it-ico" id="it-reset" title="Reset layout">${reset}</button>

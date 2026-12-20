@@ -11,15 +11,15 @@
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
-import { montarCapaInd } from '../indicadores/capa.js?v=14';
+import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=4';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -236,13 +236,13 @@ export async function abrirConfluence(opts) {
       <div class="cf-sep"></div>
       <button class="cf-sel" id="cf-parsel"><span class="cf-logo" id="cf-parlogo"></span><b id="cf-parid">BTC</b>${CHEV}</button>
       <button class="cf-sel" id="cf-tfsel"><b id="cf-tfn">15m</b>${CHEV}</button>
+      <button class="cf-ico" id="cf-ha" title="Chart type"></button>
+      <button class="cf-ico" id="cf-replay" title="Bar replay"></button>
       <div class="cf-px"><b id="cf-mark">—</b><i id="cf-chg"></i></div>
       <div class="cf-timer" id="cf-timer" title="Time to next candle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg><b id="cf-timer-v">—</b></div>
       <div class="cf-spacer"></div>
       <div class="cf-verbox" id="cf-verbox"><span class="cf-vercount" id="cf-ver-s">—</span></div>
       <button class="cf-ico cf-sync" id="cf-sync" title="Sync the 3 cards' zoom"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>
-      <button class="cf-ico" id="cf-ha" title="Chart type"></button>
-      <button class="cf-ico" id="cf-replay" title="Bar replay"></button>
       <button class="cf-ico" id="cf-ind" data-ind title="Indicators on price">I</button>
       <button class="cf-ico" id="cf-combo-btn" title="Recommended combos"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M21 3 9 15"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M3 4l6 6"/></svg></button>
       <button class="cf-ico" id="cf-exp" title="Export image">${IC.exp}</button>

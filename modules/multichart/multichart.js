@@ -10,17 +10,17 @@
    librería de velas (lightweight-charts) y la MISMA barra de dibujo de Smart
    Pools / Trading Demo (barra.js). Nada de widgets externos. */
 
-import { estilos } from './estilos.js?v=22';
+import { estilos } from './estilos.js?v=23';
 import * as D from '../trading-demo/datos.js?v=3';
 import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (uno por panel)
-import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=17';
+import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=18';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=7';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart), por panel
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart), por panel
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */
 const baseId = (k) => String(k).split('#')[0];
 const instN = (k) => { const m = String(k).split('#')[1]; return m ? +m : 1; };
@@ -212,13 +212,13 @@ async function crearPanel(parId, tf, flotante, pos) {
       <button class="mc-fsback" data-fsback title="Back to all charts">${IC.back} Back</button>
       <button class="mc-coin" data-coin><span class="ic"></span><b class="nm">${par.id}</b><span class="q">/USDT</span><span class="cv">▾</span></button>
       <button class="mc-tf" data-tf>${tf}</button>
-      <span class="mc-px" data-px>—</span>
-      <span class="mc-hsp"></span>
-      <button class="mc-indbtn" data-ind title="Indicators">Indicator ${IC.chev}</button>
-      <button class="mc-ftbtn" data-ft title="Free Transform: sculpt your indicators right on the chart">${IC.hand}Free Transform</button>
-      <button class="mc-sharesig" data-sharesig title="Share Signal: export this position as a clean card (coin logo, entry, stop, target)" disabled>${IC.signal}Share Signal</button>
       <button class="mc-hb" data-tipo title="Chart type"></button>
       <button class="mc-hb" data-replay title="Bar replay"></button>
+      <span class="mc-px" data-px>—</span>
+      <span class="mc-hsp"></span>
+      <button class="mc-indbtn" data-ind title="Indicators">${IC.layers}${IC.chev}</button>
+      <button class="mc-ftbtn" data-ft title="Free Transform: sculpt your indicators right on the chart">${IC.hand}</button>
+      <button class="mc-sharesig" data-sharesig title="Share Signal: export this position as a clean card (coin logo, entry, stop, target)" disabled>${IC.signal}Signal</button>
       <button class="mc-hb" data-share title="Share image">${IC.cam}</button>
       <button class="mc-hb" data-full title="Fullscreen">${IC.full}</button>
       <button class="mc-hb mc-close" data-close title="Close">${IC.x}</button>

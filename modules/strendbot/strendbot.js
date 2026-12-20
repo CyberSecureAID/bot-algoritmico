@@ -13,16 +13,16 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=5';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=17';
+import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=18';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
-import { montarCapaInd } from '../indicadores/capa.js?v=14';
+import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
 import * as EST from './estrategia.js?v=22';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -272,14 +272,14 @@ export async function abrirSTrendBot(opts) {
       <div class="stb-sep"></div>
       <button class="stb-cripto" id="stb-cripto"><i id="stb-cripto-ic"></i><b id="stb-cripto-nm">DOGE/USDT</b>${CHEV}</button>
       <button class="stb-tfsel" id="stb-tfsel"><b id="stb-tfsel-n">45m</b>${CHEV}</button>
+      <button class="stb-ico" id="stb-tipo" title="Chart type"></button>
+      <button class="stb-ico" id="stb-replay" title="Bar replay"></button>
       <div class="stb-pxbox"><b class="stb-px" id="stb-px"></b><span class="stb-chg" id="stb-chg"></span></div>
       <div class="stb-spacer"></div>
       <div class="stb-an-verdict" id="stb-an-verdict">Analyzing</div>
       <button class="stb-radar" id="stb-radar" title="Radar: scan the whole market with this system">${IC_RADAR}<b>Radar</b></button>
       <button class="stb-ico" id="stb-bell" title="Signal alerts (BUY / SELL)">${IC_BELL}</button>
       <div class="stb-cd" id="stb-cd" title="Next candle"><span class="stb-cd-ring" id="stb-cd-ring"></span><b id="stb-cd-v">--:--</b></div>
-      <button class="stb-ico" id="stb-tipo" title="Chart type"></button>
-      <button class="stb-ico" id="stb-replay" title="Bar replay"></button>
       <button class="stb-ico ob-indbtn" id="stb-ind" data-ind title="Indicators">I</button>
       <button class="stb-ico stb-anbtn on" id="stb-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
       <button class="stb-ico" id="stb-exp" title="Export image">${IC_EXP}</button>
@@ -368,7 +368,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=18', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=19', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');

@@ -12,15 +12,15 @@
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
 import * as wallet from './wallet.js?v=129';
-import { montarBarra } from './niveles/barra.js?v=38';   // la misma barra de herramientas de Smart Pools
+import { montarBarra } from './niveles/barra.js?v=39';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
-import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=14';   // indicadores de Multichart (overlays + oscilador)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=15';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=5';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=4';
-import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
-import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
+import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -924,14 +924,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=189');
+        const mu = await import('./muros.js?v=190');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=170');
+        const sl = await import('./niveles.js?v=171');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -985,6 +985,8 @@ export async function abrirPools() {
           <b>${(TFS.find((t) => t.id === _tf) || TFS[3]).n}</b>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
         </button>
+          <button class="lq-ayuda" id="lq-tipo" title="Chart type"></button>
+          <button class="lq-ayuda" id="lq-replay" title="Bar replay"></button>
         <div class="lq-grupo" title="Filter by leverage">
           ${['todos', '10', '25', '50', '100'].map((a) =>
             `<button class="lq-b ${a === V.apal ? 'on' : ''}" data-apal="${a}">${a === 'todos' ? 'All' : 'x' + a}</button>`).join('')}
@@ -999,8 +1001,6 @@ export async function abrirPools() {
           <button class="lq-ayuda solo-movil" id="lq-mas" title="More options">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
-          <button class="lq-ayuda" id="lq-tipo" title="Chart type"></button>
-          <button class="lq-ayuda" id="lq-replay" title="Bar replay"></button>
           <button class="lq-ayuda lq-indbtn" id="lq-ind" data-ind title="Indicators">I</button>
           <button class="lq-ayuda" id="lq-foto" title="Save image">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>

@@ -13,14 +13,14 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=5';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
-import { montarCapaInd } from '../indicadores/capa.js?v=14';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
-import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=17';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
+import { montarCapaInd } from '../indicadores/capa.js?v=15';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
+import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=18';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
 
@@ -61,7 +61,7 @@ const S = {
   alertOn: 0, _alertFire: {}, _audioCtx: null,   // alerta de ruptura de máx/mín (campana): apagada por default
   nivOver: {}, nivFijo: null, addMode: 0, _lvlHit: [], _drag: null,   // overrides de arrastre; nivFijo = máx/mín CONGELADO de la TF alta (persiste al bajar de TF); modo "añadir"; rects para arrastrar
   nivCustom: [], nivEstilo: { hi: { color: '#ff5b6e', grosor: 1.4, anim: 1 }, lo: { color: '#2ee86a', grosor: 1.4, anim: 1 } }, nivHide: {}, nivSel: null, _nivId: 0,   // niveles del usuario + estilo/ocultar de los detectados + nivel seleccionado
-  showFvg: 0, modoPos: null,   // FVG (desequilibrios); proyección de operaciones Single/Double sobre los FVG
+  showFvg: 1, modoPos: null,   // FVG (desequilibrios) ACTIVADO por defecto; proyección de operaciones Single/Double sobre los FVG
   _capa: null, _capaEst: null,   // capa de indicadores compartida (montarCapaInd), como Orderblock
   _ws: null, _wsKey: ''   // stream de velas en vivo (solo cripto en TF nativa de Binance)
 };
@@ -255,6 +255,8 @@ export async function abrirSweep() {
       <div class="sw-sep"></div>
       <button class="sw-coin" id="sw-coin"><i id="sw-coin-lg"></i><b id="sw-coin-id">EUR/USD</b>${CHEV}</button>
       <button class="sw-tfsel" id="sw-tfsel"><b id="sw-tfsel-n">1H</b>${CHEV}</button>
+      <button class="sw-ico" id="sw-tipo" title="Chart type"></button>
+      <button class="sw-ico" id="sw-replay" title="Bar replay"></button>
       <div class="sw-pxbox"><b class="sw-px" id="sw-px"></b><span class="sw-chg" id="sw-chg"></span></div>
       <button class="sw-cripto" id="sw-cripto"><i id="sw-cripto-ic"></i><span id="sw-cripto-nm">BTC</span>${CHEV}</button>
       <div class="sw-spacer"></div>
@@ -265,8 +267,6 @@ export async function abrirSweep() {
       <button class="sw-ico" id="sw-fvg" title="Mark FVG (imbalances)">${IC_FVG}</button>
       <div class="sw-sd" id="sw-sd"><button id="sw-sd-s" title="Project 1 trade per FVG">Single</button><button id="sw-sd-d" title="Project 2 trades per FVG">Double</button></div>
       <button class="sw-ico" id="sw-pos" title="Long/short position (tap to cycle)">${IC_POS}</button>
-      <button class="sw-ico" id="sw-tipo" title="Chart type"></button>
-      <button class="sw-ico" id="sw-replay" title="Bar replay"></button>
       <button class="sw-ico ob-indbtn" id="sw-ind" data-ind title="Indicators">I</button>
       <button class="sw-ico" id="sw-clkbtn" title="Sessions & confirmations">${IC_CLOCK}</button>
       <button class="sw-ico sw-anbtn" id="sw-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
@@ -335,7 +335,7 @@ export async function abrirSweep() {
       const btn = (NIV.herr === 'poslarga') ? herrBtn('poscorta') : (NIV.herr === 'poscorta') ? herrBtn('poscorta') : herrBtn('poslarga');
       if (btn) btn.click();   // poscorta activo + click poscorta = vuelve a cursor (lo apaga)
       refrescarModos(); }; }
-  { const fb = $('sw-fvg'); if (fb) fb.onclick = (e) => { e.stopPropagation(); S.showFvg = S.showFvg ? 0 : 1; fb.classList.toggle('on', !!S.showFvg); if (!S.showFvg) { S.modoPos = null; try { quitarAuto(); } catch (_) {} refreshSD(); } refreshToolVis(); S._lvlDirty = true; }; }   // _lvlDirty: el analista reacciona al activar/desactivar FVG
+  { const fb = $('sw-fvg'); if (fb) { fb.classList.toggle('on', !!S.showFvg); fb.onclick = (e) => { e.stopPropagation(); S.showFvg = S.showFvg ? 0 : 1; fb.classList.toggle('on', !!S.showFvg); if (!S.showFvg) { S.modoPos = null; try { quitarAuto(); } catch (_) {} refreshSD(); } refreshToolVis(); S._lvlDirty = true; }; } }   // _lvlDirty: el analista reacciona al activar/desactivar FVG; FVG viene activado por defecto
   // Single / Double: proyecta operaciones 1:2 en los FVG. Solo funcionan con FVG activo (lo exige el toggle).
   { const ss = $('sw-sd-s'); if (ss) ss.onclick = (e) => { e.stopPropagation(); if (!S.showFvg) { flashBtn(ss, S.lang === 'es' ? 'Activa FVG' : 'Enable FVG'); return; } toggleSD('single', 1, ss); }; }
   { const sd = $('sw-sd-d'); if (sd) sd.onclick = (e) => { e.stopPropagation(); if (!S.showFvg) { flashBtn(sd, S.lang === 'es' ? 'Activa FVG' : 'Enable FVG'); return; } toggleSD('double', 2, sd); }; }

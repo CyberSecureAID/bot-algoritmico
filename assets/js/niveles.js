@@ -27,21 +27,21 @@ import { pivotes, tendencia, detectarRango, calcularNiveles, detectarImpulso, de
 import { estilos } from './niveles/estilos.js?v=6';
 import { N } from './niveles/estado.js?v=1';
 import { PARES, TFS } from './niveles/config.js?v=2';
-import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, cargarDib } from './niveles/dibujo.js?v=17';
-import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './niveles/alertas.js?v=3';
-import { guardarImagen } from './niveles/imagen.js?v=2';
-import { panelMarea } from './niveles/panel.js?v=2';
+import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, cargarDib } from './niveles/dibujo.js?v=18';
+import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './niveles/alertas.js?v=4';
+import { guardarImagen } from './niveles/imagen.js?v=3';
+import { panelMarea } from './niveles/panel.js?v=3';
 import { T } from './niveles/i18n.js?v=1';
-import { analizar } from './niveles/asistente.js?v=4';
+import { analizar } from './niveles/asistente.js?v=5';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
-import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=4';
-import { gestos } from './niveles/interaccion.js?v=28';
-import { burbujas, initBurbujas } from './niveles/burbujas.js?v=4';
-import { dibujar, initRender } from './niveles/render.js?v=34';
+import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=5';
+import { gestos } from './niveles/interaccion.js?v=29';
+import { burbujas, initBurbujas } from './niveles/burbujas.js?v=5';
+import { dibujar, initRender } from './niveles/render.js?v=35';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=4';
-import { botonTipo, crearReplay } from './velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
+import { botonTipo, crearReplay } from './velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
-import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=2';
+import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 
@@ -115,6 +115,8 @@ export async function abrirNiveles() {
           <b id="nv-tf-lbl">${esc((TFS.find((t) => t.id === N.tf) || TFS[0]).n)}</b>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
         </button>
+          <button class="nv-ico" id="nv-tipo" title="Chart type"></button>
+          <button class="nv-ico" id="nv-replay" title="Bar replay"></button>
 
         <div class="nv-estado" id="nv-estado"></div>
 
@@ -130,8 +132,6 @@ export async function abrirNiveles() {
           <button class="nv-ico ${N.verTendencia ? 'on' : ''}" id="nv-tend" title="Trend lines">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/><circle cx="3" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="21" cy="6" r="1.4" fill="currentColor" stroke="none"/></svg>
           </button>
-          <button class="nv-ico" id="nv-tipo" title="Chart type"></button>
-          <button class="nv-ico" id="nv-replay" title="Bar replay"></button>
           <button class="nv-ico" id="nv-foto" title="Share image">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
           </button>

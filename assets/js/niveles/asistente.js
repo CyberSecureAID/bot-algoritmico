@@ -18,7 +18,7 @@
    motor. */
 
 import { N } from './estado.js?v=1';
-import { elegir, fmt } from './util.js?v=2';
+import { elegir, fmt } from './util.js?v=3';
 import { pivotes, swings, tendencia, detectarRango, calcularNiveles, detectarImpulso, detectarEstructuras, calcularTendencia, calcularTendenciaMayor, detectarDobles, marea, calcularATR, construirPlan } from './motor.js?v=2';
 
 const dos = (en, es) => ({ en, es });

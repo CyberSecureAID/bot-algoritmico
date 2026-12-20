@@ -87,12 +87,12 @@ export function tipoGuardado() { try { const t = localStorage.getItem(KEY); if (
 export function guardarTipo(t) { try { localStorage.setItem(KEY, t); } catch (_) {} }
 
 /* ───────── ventana emergente de tipos (la misma de Chart) ───────── */
-let _menu = null;
-function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
+let _menu = null, _menuAncla = null;
+function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } if (_menuAncla) { try { _menuAncla.classList.remove('on'); } catch (_) {} } _menuAncla = null; document.removeEventListener('click', cerrarMenu); }
 export function abrirMenuTipos({ ancla, actual, onPick, excluir, es } = {}) {
   css(); cerrarMenu();
   const nom = es ? TIPO_NOM_ES : TIPO_NOM, lista = TIPOS.filter((t) => !(excluir || []).includes(t));
-  const m = document.createElement('div'); m.className = 'vr-tipos'; _menu = m;
+  const m = document.createElement('div'); m.className = 'vr-tipos'; _menu = m; _menuAncla = ancla;
   m.innerHTML = lista.map((t) => `<button class="${t === actual ? 'on' : ''}" data-t="${t}">${miniTipo(t)}<span>${nom[t]}</span></button>`).join('');
   document.body.appendChild(m);
   const r = ancla.getBoundingClientRect(); const w = m.offsetWidth, h = m.offsetHeight;
@@ -109,7 +109,8 @@ export function botonTipo(el, { serie, onCambio, excluir, es } = {}) {
   css(); if (!el) return;
   if (!el.innerHTML.trim()) el.innerHTML = IC.velas;
   if (!el.title) el.title = es ? 'Tipo de gráfica' : 'Chart type';
-  el.onclick = (e) => { e.stopPropagation(); abrirMenuTipos({ ancla: el, actual: serie ? serie.tipo : tipoGuardado(), excluir, es, onPick: (t) => { guardarTipo(t); if (serie) serie.cambiarTipo(t); onCambio && onCambio(t); } }); };
+  el.onclick = (e) => { e.stopPropagation(); if (_menu && _menuAncla === el) { cerrarMenu(); el.classList.remove('on'); return; }   // mismo botón → cerrar (toggle)
+    el.classList.add('on'); abrirMenuTipos({ ancla: el, actual: serie ? serie.tipo : tipoGuardado(), excluir, es, onPick: (t) => { guardarTipo(t); if (serie) serie.cambiarTipo(t); onCambio && onCambio(t); } }); };
 }
 
 /* ───────── transformaciones de datos ───────── */

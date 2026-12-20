@@ -16,13 +16,13 @@ import { estilos } from './estilos.js?v=14';
 import * as D from './datos.js?v=3';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import * as M from './motor.js?v=6';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=38';
-import { montarCapaInd } from '../indicadores/capa.js?v=14';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
+import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart)
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -92,6 +92,8 @@ function plantilla() {
     <span class="td-demo">Demo</span>
     <button class="td-coin" id="td-coin"><i id="td-coin-ico">B</i><b id="td-coin-id">BTC</b>${IC.chev}</button>
     <div class="td-tf" id="td-tf"><button class="cur" id="td-tfcur">1m <span class="cv">▾</span></button><div class="menu" id="td-tfmenu"></div></div>
+      <button class="td-icobtn" id="td-tipo" title="Chart type"></button>
+      <button class="td-icobtn" id="td-replay" title="Bar replay"></button>
     <div class="td-px"><div class="td-px-big" id="td-mark">—</div><div class="td-px-sub">Mark · <span id="td-pair">BTCUSDT</span></div></div>
     <div class="td-stats">
       <div class="td-stat"><b>24h change</b><span id="td-chg">—</span></div>
@@ -99,8 +101,6 @@ function plantilla() {
       <div class="td-stat"><b>24h low</b><span id="td-low">—</span></div>
     </div>
     <div class="td-wallet"><span class="eq" id="td-eq">—</span></div>
-    <button class="td-icobtn" id="td-tipo" title="Chart type"></button>
-    <button class="td-icobtn" id="td-replay" title="Bar replay"></button>
     <button class="td-icobtn td-indbtn" id="td-ind" data-ind title="Indicators">I</button>
     <button class="td-icobtn" id="td-expand" title="Expand chart">${IC.expand}</button>
     <button class="td-icobtn" id="td-help-btn" title="How it works">${IC.help}<span class="td-dot" id="td-help-dot"></span></button>

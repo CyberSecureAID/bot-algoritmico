@@ -12,11 +12,11 @@ import * as D from './datos.js?v=10';
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=3';
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=2';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
 import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarCapaInd } from '../indicadores/capa.js?v=14';
+import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
-import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=2';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=1';   // formato de precio y eje UNIFORMES de la plataforma
+import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -1368,11 +1368,11 @@ async function abrirDetalle(c){
       <span class="pc" id="ob-mpc" style="color:${colc}"></span>
       <span class="pr" id="ob-mpr"></span>
       <div class="ob-tfwrap"><button class="ob-chip" id="ob-tfchip"></button><div class="ob-tfmenu" id="ob-tfmenu"></div></div>
+      <button class="ob-mx" id="ob-mtipo" title="Chart type"></button>
+      <button class="ob-mx" id="ob-mreplay" title="Bar replay"></button>
       <div class="ob-mbrand" style="background-image:url('${BRAND_URL}')" title="DecFreedom"></div>
       <div class="ob-msp"></div>
       <span class="ob-mwal" id="ob-mwal" title="Your wallet total" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 12h.01"/></svg><b id="ob-mwalv">…</b></span>
-      <button class="ob-mx" id="ob-mtipo" title="Chart type"></button>
-      <button class="ob-mx" id="ob-mreplay" title="Bar replay"></button>
       <button class="ob-mx ob-indbtn" id="ob-mind" data-ind title="Indicators">I</button>
       <button class="ob-mx" id="ob-mvpb" title="Volume profile">${IC.vp}</button>
       <button class="ob-mx" id="ob-mexp" title="Export image">${IC.exp}</button>

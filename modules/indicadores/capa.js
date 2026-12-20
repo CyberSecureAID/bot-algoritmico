@@ -10,7 +10,7 @@
    ============================================================================ */
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd } from '../indicadores/ui.js?v=8';
-import { estilos as estilosMC } from '../multichart/estilos.js?v=22';
+import { estilos as estilosMC } from '../multichart/estilos.js?v=23';
 
 let LC = (typeof window !== 'undefined' && window.LightweightCharts) || null;
 const baseId = (k) => String(k).split('#')[0];
