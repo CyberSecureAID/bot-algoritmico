@@ -23,7 +23,7 @@ import { montarCapaInd } from '../indicadores/capa.js?v=15';   // MISMA capa de 
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=18';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
-import { calcularDictamen } from './dictamen.js?v=1';   // El Veredicto: funde VWAP Pro + S Trend Bot + Confluence en un dictamen
+import { calcularDictamen } from './dictamen.js?v=2';   // El Veredicto: funde VWAP Pro + S Trend Bot + Confluence + Catalyst en un dictamen
 
 /* ═══════════ EL VEREDICTO: recalcula el dictamen y lo vuelca en el panel del analista ═══════════ */
 function actualizarDictamen() {
@@ -32,10 +32,32 @@ function actualizarDictamen() {
     const px = (v[v.length - 1] && v[v.length - 1].close) || null;
     const d = calcularDictamen(v, px);
     if (!d) return;
-    S._vd = d;   // guarda dir/entry/stop/tgt por si luego los pintamos en la gráfica
+    S._vd = d;   // guarda dir/entry/stop/tgt
     S._anData = { es: d.es, en: d.en };
     renderAnalista();
+    pintarNiveles(d);   // dibuja entrada/stop/objetivo sobre la gráfica
   } catch (_) {}
+}
+
+/* Dibuja entrada, stop y objetivo del dictamen como líneas de precio sobre la gráfica.
+   Se borran y se vuelven a trazar en cada recálculo (y al cambiar el tipo de vela, vía onCambio).
+   Si no hay setup accionable (ESPERAR, o S Trend no da niveles), se quitan.
+   Las líneas se delegan a la serie real del momento a través del Proxy de serieVirtual. */
+function pintarNiveles(d) {
+  const serie = S.serie; if (!serie) return;
+  try { (S._vdLines || []).forEach((l) => { try { serie.removePriceLine(l); } catch (_) {} }); } catch (_) {}
+  S._vdLines = [];
+  if (!d || d.dir === 'wait' || d.entry == null) return;
+  const es = S.lang === 'es';
+  const linea = (price, color, title, dash) => {
+    if (price == null) return null;
+    try { return serie.createPriceLine({ price, color, lineWidth: 2, lineStyle: dash ? 2 : 0, axisLabelVisible: true, title }); } catch (_) { return null; }
+  };
+  S._vdLines = [
+    linea(d.entry, '#E8B84B', es ? 'Entrada' : 'Entry', false),
+    linea(d.stop, '#ff5b6e', 'Stop', true),
+    linea(d.tgt, '#2ee86a', es ? 'Objetivo' : 'Target', true),
+  ].filter(Boolean);
 }
 
 /* Logos de divisa que faltaban en el catálogo (¥ JPY, A$ AUD): se añaden al MISMO objeto ICONOS que lee el
@@ -369,7 +391,8 @@ export async function abrirVeredicto() {
   try { S.barra = montarBarra($('vd-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('vd-cvwrap'), el: $('vd-ind'), lang: () => S.lang, maxOsc: 2, hoverClic: true, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock (hasta 2 osciladores en paneles separados)
-  try { const est = await import('./estrategia.js?v=16'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  /* El Veredicto NO usa el motor de estrategia de Sweep (FVG, Single/Double, flecha): su análisis es el dictamen
+     (dictamen.js), que pinta sus propios niveles. Por eso no se importa estrategia.js (evita el 404 heredado del clon). */
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
   if (!discSweepOK()) mostrarDiscSweep();   // disclaimer de entrada (una vez por navegador), misma dinámica de la plataforma
@@ -448,7 +471,7 @@ async function montarChart() {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
   S.chart = chart; aplicarEjeLC(chart);
-  S.serie = serieVirtual({ clave: 'veredicto', chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => remontarCapa() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  S.serie = serieVirtual({ clave: 'veredicto', chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => { remontarCapa(); try { if (S._vd) pintarNiveles(S._vd); } catch (_) {} } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
   botonTipo($('vd-tipo'), { clave: 'veredicto', serie: S.serie, es: () => S.lang === 'es' });
   if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles (indicadores y estrategia reaccionan solos)
   S._rep = crearReplay({ host: $('vd-cvwrap'), chart, boton: $('vd-replay'), es: () => S.lang === 'es', getVelas: () => S._velasFull(),

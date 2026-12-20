@@ -10,6 +10,10 @@ import { leerVWAP, scoreVWAP, ladoVWAP } from '../institutional/vwap-analista.js
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS } from '../strendbot/estrategia.js?v=22';
 import { leerConfluencia } from '../confluence/indicadores.js?v=3';
 import { buscarInd, cfgInicial } from '../indicadores/libreria.js?v=7';
+import { tendenciaDominante } from '../catalyst/deteccion.js?v=11';   // Catalyst: tendencia estructural (alcista/bajista)
+
+/* Peso de cada herramienta en el dictamen (fiabilidad relativa). S Trend manda (tendencia + niveles reales). */
+const PESO = { 'S Trend Bot': 1.2, 'VWAP Pro': 1.0, 'Confluence': 1.0, 'Catalyst': 0.8 };
 
 function fmt(p) {
   if (p == null || !isFinite(p)) return '--';
@@ -17,7 +21,7 @@ function fmt(p) {
   const d = a >= 1000 ? 2 : a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : 7;
   return Number(p).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
-const NOM = { 'VWAP Pro': 'VWAP Pro', 'S Trend Bot': 'S Trend Bot', 'Confluence': 'Confluence' };
+const NOM = { 'VWAP Pro': 'VWAP Pro', 'S Trend Bot': 'S Trend Bot', 'Confluence': 'Confluence', 'Catalyst': 'Catalyst' };
 const LADO_ES = { long: 'largo', short: 'corto', wait: 'espera' };
 const LADO_EN = { long: 'long', short: 'short', wait: 'wait' };
 
@@ -42,6 +46,13 @@ function votoSTrend(velas) {
     return { tool: 'S Trend Bot', lado, score, ref };
   } catch (_) { return null; }
 }
+function votoCatalyst(velas) {
+  try {
+    const t = tendenciaDominante(velas);   // 'alcista' | 'bajista'
+    const lado = t === 'alcista' ? 'long' : t === 'bajista' ? 'short' : 'wait';
+    return { tool: 'Catalyst', lado, score: 62 };   // tendencia estructural: siempre elige lado, confianza media
+  } catch (_) { return null; }
+}
 function votoConfluencia(velas) {
   try {
     const slots = ['rsi', 'macd', 'stoch'].map((id) => { const def = buscarInd(id); return def ? { def, cfg: cfgInicial(def) } : null; }).filter(Boolean);
@@ -60,22 +71,26 @@ export function calcularDictamen(velas, precio) {
   const vVwap = votoVWAP(velas, px);
   const vTrend = votoSTrend(velas);
   const vConf = votoConfluencia(velas);
-  const votos = [vVwap, vTrend, vConf].filter(Boolean);
+  const vCat = votoCatalyst(velas);
+  const votos = [vVwap, vTrend, vConf, vCat].filter(Boolean);
   if (!votos.length) return null;
+  votos.forEach((v) => { v.peso = PESO[v.tool] || 1; });
 
   let L = 0, S = 0;
-  votos.forEach((v) => { if (v.lado === 'long') L += v.score; else if (v.lado === 'short') S += v.score; });
+  votos.forEach((v) => { const w = v.score * v.peso; if (v.lado === 'long') L += w; else if (v.lado === 'short') S += w; });
   let dir = L > S ? 'long' : S > L ? 'short' : 'wait';
-  // Si nadie se moja (todos 'wait') o empate real, el dictamen es ESPERAR.
-  if (L === 0 && S === 0) dir = 'wait';
+  if (L === 0 && S === 0) dir = 'wait';   // nadie se moja -> ESPERAR
 
   const acuerdo = votos.filter((v) => v.lado === dir);
   const enContra = votos.filter((v) => v.lado !== dir && v.lado !== 'wait');
   let conf = 0;
   if (dir !== 'wait' && acuerdo.length) {
-    const prom = acuerdo.reduce((a, v) => a + v.score, 0) / acuerdo.length;   // calidad media de quien coincide
-    conf = Math.round(prom * (acuerdo.length / votos.length));                 // ...penalizado por los que faltan
-    if (enContra.length) conf = Math.max(0, conf - 10 * enContra.length);      // ...y por los que van en contra
+    const wTot = votos.reduce((a, v) => a + v.peso, 0);
+    const wAcu = acuerdo.reduce((a, v) => a + v.peso, 0);
+    const promP = acuerdo.reduce((a, v) => a + v.score * v.peso, 0) / wAcu;   // calidad media PONDERADA de quien coincide
+    conf = Math.round(promP * (wAcu / wTot));                                  // × cuánto peso total coincide
+    const wContra = enContra.reduce((a, v) => a + v.peso, 0);
+    if (wContra) conf = Math.max(0, conf - Math.round(14 * wContra));          // penaliza según el peso que va en contra
   }
   conf = Math.max(0, Math.min(100, conf));
 
