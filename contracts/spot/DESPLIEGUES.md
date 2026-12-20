@@ -10,7 +10,12 @@ al abrir cualquier posición. Detectado el 19 dic 2026 simulando la llamada en c
 ERC-1967 del proxy apunta a `0x0a8e38d4c79eee6361c00c422e1467d85dbbbe0c` (7 KB, no es Spot) que reenvía las llamadas a
 `0x474e…` y convierte los reverts vacíos en `"error"`; no está documentado en este repo.
 
-## 2.0 definitiva (pendiente de desplegar): `contracts/spot/SpotDF_v2.sol`
+## 2.0 definitiva · 19 dic 2026 · implementación `0xb56621D728f5B269FDF7A60D00865CA8350De0Be` (código verificado en BscScan)
+Upgrade hecho con `upgradeToAndCall(impl, 0x)` desde el owner. Comprobado en cadena tras el upgrade: `usdt()/router()/owner1()`
+leen el estado real, `posicionesDe` devuelve las 5 posiciones históricas y `abrirLong2` AVAX con 1 USDT simula OK (id 5).
+Nota: el slot ERC-1967 del proxy sigue mostrando `0x0a8e…`; ese contrato intermedio es el que guarda el puntero a la
+lógica y ahora reenvía a `0xb566…`. Funciona, pero conviene averiguar su origen.
+Fuente: `contracts/spot/SpotDF_v2.sol`
 Misma lógica 2.0 (sin límites, sin keeper, sin comisiones, ruteo V2 + V3) compilada con **OpenZeppelin 5**
 (contracts-upgradeable 5.6.1), layout idéntico al vivo: nuevas variables en los slots 28 y 29. Verificada con
 `pruebas/simular-en-cadena.mjs` contra el proxy real (TODO OK) y con `pruebas/test.mjs` en EVM local (TODO OK desde
