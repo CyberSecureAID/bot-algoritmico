@@ -236,6 +236,8 @@ const CSS = `
   .mc-ind-cats{flex:0 0 196px; display:flex; flex-direction:column; gap:3px; padding:12px 10px 14px 16px; border-right:1px solid var(--mc-line)}
   .mc-cat{text-align:left; padding:10px 12px; border-radius:9px; border:1px solid transparent; background:transparent; color:var(--mc-ink2); font-family:var(--mc-disp); font-size:13px; font-weight:600; cursor:pointer; transition:background .13s, color .13s, border-color .13s}
   .mc-cat:hover{background:rgba(255,255,255,.04); color:var(--mc-ink)}
+  .mc-cat.mc-prem{margin-top:8px; display:inline-flex; align-items:center; gap:6px; color:#2a1d02; background:linear-gradient(115deg,#f7db8d,#E8B84B 55%,#c79426); border-color:rgba(255,255,255,.35); font-weight:800}
+  .mc-cat.mc-prem:hover{filter:brightness(1.08); color:#2a1d02}
   .mc-cat.on{background:rgba(232,184,75,.12); border-color:rgba(232,184,75,.4); color:var(--mc-gold)}
   .mc-ibody{flex:1 1 auto; min-height:0; overflow-y:auto; padding:12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(172px,1fr)); gap:7px; align-content:start}
   .mc-irow{display:flex; align-items:center; gap:10px; padding:10px 11px; border-radius:10px; border:1px solid var(--mc-line2); background:rgba(255,255,255,.015); color:var(--mc-ink); cursor:pointer; text-align:left; font-family:var(--mc-disp); transition:border-color .12s, background .12s}

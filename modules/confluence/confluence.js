@@ -15,7 +15,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
-import { montarCapaInd } from '../indicadores/capa.js?v=11';
+import { montarCapaInd } from '../indicadores/capa.js?v=13';
 import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=2';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
 

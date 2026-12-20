@@ -10,7 +10,7 @@
    ============================================================================ */
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd } from '../indicadores/ui.js?v=8';
-import { estilos as estilosMC } from '../multichart/estilos.js?v=19';
+import { estilos as estilosMC } from '../multichart/estilos.js?v=21';
 
 let LC = (typeof window !== 'undefined' && window.LightweightCharts) || null;
 const baseId = (k) => String(k).split('#')[0];
@@ -376,7 +376,9 @@ function menuInd(pane) {
   cerrarMenu();
   const activo = (d) => d.tipo === 'ovl' ? [...pane.ovl].some((k) => baseId(k) === d.id) : (pane.oscKs || []).some((k) => baseId(k) === d.id);
   const rows = INDICADORES.map((d) => { const c = (pane.cfg && pane.cfg[d.id]) || d.estilo; return `<button class="mc-irow${activo(d) ? ' on' : ''}" data-id="${d.id}" data-tipo="${d.tipo}" data-grp="${d.grupo}"><i class="dot" style="background:${c.col}"></i><span class="nm">${d.nom}</span><span class="tag">${d.tipo === 'ovl' ? 'Precio' : 'Panel'}</span><span class="ck">✓</span></button>`; }).join('');
-  const sidebar = CATS_IND.map(([k, lbl], i) => `<button class="mc-cat${i === 0 ? ' on' : ''}" data-cat="${k}">${lbl}</button>`).join('');
+  // Pestaña PREMIUM (opcional, la pide la sección en host.premium): abre las estrategias/indicadores de pago.
+  const prem = pane._premium ? `<button class="mc-cat mc-prem" data-prem="1"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M3 8l4.6 3.2L12 4.6l4.4 6.6L21 8l-1.7 10.4H4.7L3 8z"/></svg> ${esc(pane._premium.label || 'Premium')}</button>` : '';
+  const sidebar = CATS_IND.map(([k, lbl], i) => `<button class="mc-cat${i === 0 ? ' on' : ''}" data-cat="${k}">${lbl}</button>`).join('') + prem;
   const m = modal('Indicadores', `<div class="mc-isearch-wrap"><input class="mc-isearch" placeholder="Buscar indicador..."><span class="mc-icount"></span></div><div class="mc-ind-wrap"><div class="mc-ind-cats">${sidebar}</div><div class="bxc mc-ibody">${rows}</div></div>`);
   const body = m.querySelector('.mc-ibody'), search = m.querySelector('.mc-isearch'), count = m.querySelector('.mc-icount');
   let cat = 'all';
@@ -385,7 +387,7 @@ function menuInd(pane) {
     body.querySelectorAll('.mc-irow').forEach((b) => { const def = buscarInd(b.dataset.id); const okc = cat === 'all' || b.dataset.grp === cat; const okq = !q || (def && def.nom.toLowerCase().indexOf(q) >= 0); const show = okc && okq; b.style.display = show ? '' : 'none'; if (show) n++; });
     if (count) count.textContent = n + ' indicadores';
   };
-  m.querySelectorAll('.mc-cat').forEach((btn) => btn.onclick = () => { cat = btn.dataset.cat; m.querySelectorAll('.mc-cat').forEach((x) => x.classList.toggle('on', x === btn)); filtrar(); });
+  m.querySelectorAll('.mc-cat').forEach((btn) => btn.onclick = () => { if (btn.dataset.prem) { try { m.remove(); } catch (_) {} try { pane._premium.onClick(); } catch (_) {} return; } cat = btn.dataset.cat; m.querySelectorAll('.mc-cat').forEach((x) => x.classList.toggle('on', x === btn)); filtrar(); });
   search.oninput = filtrar; filtrar(); setTimeout(() => { try { search.focus(); } catch (_) {} }, 40);
   body.querySelectorAll('.mc-irow').forEach((row) => row.onclick = () => {
     const id = row.dataset.id, def = buscarInd(id); if (!def) return;
@@ -541,7 +543,7 @@ export function montarCapaInd(host) {
     chart: host.chart, serie: host.serie, fx, body, el: host.el,
     velas: [], ovl: new Set(), oscKs: [], cfg: {}, ind: { ovl: [], nubes: [] },
     _slots: [], _oscLegs: [], _oscSetKey: null, _maxOsc: host.maxOsc || 1, _lang: host.lang || (() => 'en'), _vivo: true,
-    _hit: [], _hoverClic: !!host.hoverClic
+    _hit: [], _hoverClic: !!host.hoverClic, _premium: host.premium || null
   };
   // Restaura indicadores activos tras reconstruir el chart (cambio de tf/moneda). Compatible con estado viejo (oscK).
   if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, pane._maxOsc) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; } catch (_) {} }

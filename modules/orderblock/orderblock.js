@@ -12,7 +12,7 @@ import * as D from './datos.js?v=10';
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=3';
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=2';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
 import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=7';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarCapaInd } from '../indicadores/capa.js?v=7';
+import { montarCapaInd } from '../indicadores/capa.js?v=13';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=3';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}

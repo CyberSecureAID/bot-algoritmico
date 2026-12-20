@@ -17,7 +17,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=15';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
-import { montarCapaInd } from '../indicadores/capa.js?v=11';
+import { montarCapaInd } from '../indicadores/capa.js?v=13';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
 import * as EST from './estrategia.js?v=22';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
@@ -362,7 +362,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=13', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=14', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');

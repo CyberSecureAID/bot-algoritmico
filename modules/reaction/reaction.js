@@ -17,7 +17,7 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=15';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=8';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=13';
 import { montarAjustes, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=2';   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 
 const WEB = 'decfreedom.com';
