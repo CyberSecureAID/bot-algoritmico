@@ -22,7 +22,7 @@ import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream We
 import { montarCapaInd } from '../indicadores/capa.js?v=15';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=18';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
 
 /* Logos de divisa que faltaban en el catálogo (¥ JPY, A$ AUD): se añaden al MISMO objeto ICONOS que lee el
    selector compartido y la cabecera, con el mismo estilo de moneda que € y £. Así cada divisa tiene su logo,
@@ -582,7 +582,7 @@ function colorPopNivel(anchor, obj) {
 function cerrarComoFunciona() { const m = $('sw-modal'); if (m) m.remove(); }
 function abrirComoFunciona() {
   cerrarComoFunciona();
-  const es = S.lang !== 'en';
+  const es = discEs(S.lang !== 'en');
   const cuerpo = es ? `
     <p><b style="color:#eef4fb">Sweep Reversal</b> es una estrategia de reversión que aprovecha la <b>caza de liquidez</b>: el precio barre un máximo o mínimo importante, atrapa a los que entraron tarde y revierte. La entrada se afina con un <b>FVG</b> (desequilibrio de 3 velas) y un objetivo <b>1:2</b>.</p>
     <h4>Cuándo usarla</h4>
@@ -614,6 +614,7 @@ function abrirComoFunciona() {
   const ov = document.createElement('div'); ov.className = 'sw-modal'; ov.id = 'sw-modal';
   ov.innerHTML = `<div class="sw-modal-box"><div class="sw-modal-h"><b>Sweep Reversal · ${es ? 'cómo funciona' : 'how it works'}</b><button class="sw-modal-x" id="sw-modal-x">✕</button></div><div class="sw-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov);
+  try { botonIdiomaDisc(ov.querySelector('.sw-modal-box'), es, () => { cerrarComoFunciona(); abrirComoFunciona(); }, { alx: true }); } catch (_) {}
   ov.addEventListener('click', (e) => { if (e.target === ov) cerrarComoFunciona(); });
   const x = $('sw-modal-x'); if (x) x.onclick = cerrarComoFunciona;
 }

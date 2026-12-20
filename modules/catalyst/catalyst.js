@@ -39,7 +39,7 @@ import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cru
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;   // watermark DecFreedom (como Multichart)

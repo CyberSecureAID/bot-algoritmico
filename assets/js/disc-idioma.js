@@ -11,7 +11,8 @@ function css() {
   st.textContent = `
   .disc-lang{position:absolute;top:10px;right:10px;z-index:5;width:36px;height:36px;border-radius:10px;border:1px solid #3a4250;background:#12161c;color:#E8B84B;font:800 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
   .disc-lang:hover{border-color:#C9A84B;background:#1b1407;color:#ffd978}
-  .disc-lang.izq{right:auto;left:10px}`;
+  .disc-lang.izq{right:auto;left:10px}
+  .disc-lang.alx{right:56px}`;   /* pegado a la IZQUIERDA de la X de cerrar (ventanas de ayuda) */
   document.head.appendChild(st);
 }
 /* ¿El aviso va en español? Manda la elección guardada; si no hay, el idioma que diga la sección. */
@@ -24,7 +25,7 @@ export function botonIdiomaDisc(card, es, reabrir, opts) {
   css(); if (!card) return null;
   try { if (getComputedStyle(card).position === 'static') card.style.position = 'relative'; } catch (_) {}
   const old = card.querySelector(':scope > .disc-lang'); if (old) old.remove();
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'disc-lang' + (opts && opts.izq ? ' izq' : '');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'disc-lang' + (opts && opts.izq ? ' izq' : '') + (opts && opts.alx ? ' alx' : '');
   b.textContent = es ? 'EN' : 'ES'; b.title = es ? 'Read this notice in English' : 'Leer este aviso en español'; b.setAttribute('aria-label', b.title);
   b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); try { localStorage.setItem(KEY, es ? 'en' : 'es'); } catch (_) {} try { reabrir(); } catch (_) {} };
   card.appendChild(b);

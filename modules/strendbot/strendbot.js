@@ -23,7 +23,7 @@ import * as EST from './estrategia.js?v=22';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=3';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=2';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -368,7 +368,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=19', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=20', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
@@ -723,7 +723,7 @@ function flechaUna(g, W, H, sm, k, total) {   // devuelve true cuando la animaci
 function cerrarComoFunciona() { const m = $('stb-modal'); if (m) m.remove(); }
 function abrirComoFunciona() {
   cerrarComoFunciona();
-  const es = S.lang !== 'en', lev = S.bot.in.lev || 10;
+  const es = discEs(S.lang !== 'en'), lev = S.bot.in.lev || 10;
   const cuerpo = es ? `
     <p><b style="color:#eef4fb">S Trend Bot 2.0</b> es un sistema de seguimiento de tendencia: una línea amarilla, el <b>umbral de la tendencia</b> (SuperTrend con ATR 2 y multiplicador 19), acompaña al precio. Pincharlo con una mecha no vale nada. Cuando una vela <b>cierra al otro lado</b> el ciclo cambia y aparece <b>BUY</b> o <b>SELL</b> en la gráfica; la <b>alerta</b> salta cuando la <b>siguiente</b> vela nace y cierra también al otro lado.</p>
     <h4>Cuándo usarlo</h4><p>Temporalidades de <b>45m en adelante</b>; <b>45m y 1H</b> son las ideales (es donde el sistema reacciona mejor). Las menores no están disponibles porque ahí el sistema no es consistente.</p>
@@ -747,6 +747,7 @@ function abrirComoFunciona() {
   const ov = document.createElement('div'); ov.className = 'stb-modal'; ov.id = 'stb-modal';
   ov.innerHTML = `<div class="stb-modal-box"><div class="stb-modal-h"><b>S Trend Bot 2.0 · ${es ? 'cómo funciona' : 'how it works'}</b><button class="stb-modal-x" id="stb-modal-x">✕</button></div><div class="stb-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov);
+  try { botonIdiomaDisc(ov.querySelector('.stb-modal-box'), es, () => { cerrarComoFunciona(); abrirComoFunciona(); }, { alx: true }); } catch (_) {}
   ov.addEventListener('click', (e) => { if (e.target === ov) cerrarComoFunciona(); });
   const x = $('stb-modal-x'); if (x) x.onclick = cerrarComoFunciona;
 }

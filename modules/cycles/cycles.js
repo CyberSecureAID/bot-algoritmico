@@ -16,6 +16,7 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de las ventanas de ayuda / avisos
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -902,20 +903,25 @@ function ayuda() {
   d.querySelector('.cy-ab-bg').onclick = q; d.querySelector('.cy-ab-x').onclick = q;
   pintarPaso();
 }
+/* Idioma de la ventana de ayuda: manda la preferencia global (df-disc-lang); si no hay, el idioma de la sección. */
+const hlpEs = () => discEs(_lang === 'es');
 function pintarPaso() {
   const c = $('cy-ab-cuerpo'); if (!c) return;
-  const pasos = PASOS[_lang] || PASOS.en, p = pasos[_paso], ultimo = _paso === pasos.length - 1;
+  const HL = hlpEs() ? 'es' : 'en';
+  const tH = (k) => (T[HL] && T[HL][k]) || T.en[k] || k;
+  const pasos = PASOS[HL] || PASOS.en, p = pasos[_paso], ultimo = _paso === pasos.length - 1;
+  try { botonIdiomaDisc($('cy-hw-box') && $('cy-hw-box').querySelector('.cy-ab-c'), hlpEs(), () => pintarPaso(), { alx: true }); } catch (_) {}
   c.innerHTML = `
     <div class="cy-ab-card">
-      <div class="cy-ab-n">${_paso + 1} <em>${_lang === 'es' ? 'de' : 'of'} ${pasos.length}</em></div>
+      <div class="cy-ab-n">${_paso + 1} <em>${HL === 'es' ? 'de' : 'of'} ${pasos.length}</em></div>
       <div class="cy-ab-t">${esc(p.t)}</div>
       <div class="cy-ab-d">${p.d}</div>
       <div class="cy-ab-x2">${p.x}</div>
     </div>
     <div class="cy-ab-dots">${pasos.map((_, i) => `<i class="${i === _paso ? 'on' : ''}" data-paso="${i}"></i>`).join('')}</div>
     <div class="cy-ab-acts">
-      ${_paso > 0 ? `<button class="cy-ab-back" id="cy-ab-back">${esc(_lang === 'es' ? 'Atrás' : 'Back')}</button>` : ''}
-      <button class="cy-ab-next" id="cy-ab-next">${ultimo ? esc(t('got')) : esc(t('learn'))}</button>
+      ${_paso > 0 ? `<button class="cy-ab-back" id="cy-ab-back">${esc(HL === 'es' ? 'Atrás' : 'Back')}</button>` : ''}
+      <button class="cy-ab-next" id="cy-ab-next">${ultimo ? esc(tH('got')) : esc(tH('learn'))}</button>
     </div>`;
   $('cy-ab-next').onclick = () => { if (_paso >= pasos.length - 1) { const b = $('cy-hw-box'); if (b) b.remove(); return; } _paso++; pintarPaso(); };
   const at = $('cy-ab-back'); if (at) at.onclick = () => { _paso = Math.max(0, _paso - 1); pintarPaso(); };
