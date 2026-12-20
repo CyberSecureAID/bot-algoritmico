@@ -152,6 +152,7 @@ export async function abrirCatalyst() {
         <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
         <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
         <button class="cat-ico" id="cat-anytf" title="Long/Short alert on any timeframe">${IC.bell}</button>
+        <button class="cat-ico" id="cat-exp" title="Export image"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></button>
       </div>
     </div>
     <div class="cat-stage">
@@ -179,6 +180,7 @@ export async function abrirCatalyst() {
   $('cat-anbtn').onclick = () => { if (S.ovOpen) { S.ovOpen = false; S.anOpen = true; } else { S.anOpen = !S.anOpen; } refrescarOv(); pintarAnalista(); };
   $('cat-ovbtn').onclick = () => { S.ovOpen = !S.ovOpen; if (S.ovOpen) { S.anOpen = true; refrescarOv(); cargarOpciones(); } else { refrescarOv(); } pintarAnalista(); };
   refrescarOv();
+  { const be = $('cat-exp'); if (be) be.onclick = exportar; }
   $('cat-coin').onclick = (e) => { e.stopPropagation(); menuActivos(); };
   $('cat-cripto').onclick = (e) => { e.stopPropagation(); menuCripto(); };
   $('cat-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs(); };
@@ -254,6 +256,65 @@ function logoEn(el, a) {
   if (!el) return;
   el.classList.remove('mono');
   el.innerHTML = `<img src="${D.logoDe(a)}" alt="" referrerpolicy="no-referrer" loading="lazy" data-alt="${D.logoAlt(a)}" data-dom="${D.logoDom(a)}" data-fav="${D.logoFav(a)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else if(this.dataset.dom){this.src=this.dataset.dom;this.dataset.dom='';}else if(this.dataset.fav){this.src=this.dataset.fav;this.dataset.fav='';}else{this.style.display='none';this.parentNode.classList.add('mono');}"><span>${a.s.slice(0, 2)}</span>`;
+}
+/* ══════════════ EXPORTAR IMAGEN ══════════════
+   Misma pieza que Sweep / Reaction: cabecera (logo de la moneda + par + tf + fecha +
+   "Catalyst" + decfreedom.com), la GRÁFICA COMPLETA (velas + VWAP/volumen + los
+   DIBUJOS del usuario de la barra) y la marca de agua. takeScreenshot() solo trae la
+   lona de lightweight-charts, por eso se componen encima #cat-fx y la capa .nv-cvh. */
+const BRAND_CAT = (() => { const im = new Image(); try { im.crossOrigin = 'anonymous'; } catch (_) {} im.src = LOGO; return im; })();
+function _catLogoURLs() {
+  const a = S.activo; if (!a) return [];
+  const out = [];
+  if (a.cripto) {
+    try { const u = D.logoCriptoUrl(a); if (u) out.push(u); } catch (_) {}
+    if (a.s) out.push('https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/' + String(a.s).toLowerCase() + '.png');
+  } else {
+    try { [D.logoDe(a), D.logoAlt(a), D.logoDom && D.logoDom(a), D.logoFav && D.logoFav(a)].forEach((u) => { if (u) out.push(u); }); } catch (_) {}
+  }
+  return out.filter(Boolean);
+}
+function _catCargarImg(url) {
+  return new Promise((res) => {
+    if (!url) return res(null);
+    const im = new Image(); try { im.crossOrigin = 'anonymous'; } catch (_) {} im.referrerPolicy = 'no-referrer';
+    im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null);
+    im.src = url; setTimeout(() => res(im.naturalWidth ? im : null), 1800);
+  });
+}
+async function _catLogoActivo() { for (const u of _catLogoURLs()) { const im = await _catCargarImg(u); if (im) return im; } return null; }
+function _catListo(im) { return new Promise((res) => { if (!im) return res(null); if (im.complete && im.naturalWidth) return res(im); im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null); setTimeout(() => res(im.naturalWidth ? im : null), 1200); }); }
+function _catLienzo() {
+  let shot = null; try { shot = S.chart.takeScreenshot(); } catch (_) { return null; }
+  if (!shot || !shot.width) return null;
+  const cw = shot.width, ch = shot.height, base = document.createElement('canvas'); base.width = cw; base.height = ch;
+  const bg = base.getContext('2d'); try { bg.drawImage(shot, 0, 0); } catch (_) {}
+  try { const fx = $('cat-fx'); if (fx && fx.width) bg.drawImage(fx, 0, 0, cw, ch); } catch (_) {}      // VWAP + volumen + trend+
+  try { const nv = $('cat-cvwrap').querySelector('.nv-cvh'); if (nv && nv.width) bg.drawImage(nv, 0, 0, cw, ch); } catch (_) {}   // dibujos del usuario
+  return base;
+}
+async function exportar() {
+  if (!S.chart || !S.serie) return;
+  const shot = _catLienzo(); if (!shot) return;
+  const W = shot.width, H = shot.height, top = Math.max(56, Math.round(H * 0.085));
+  const a = S.activo || {}, sym = a.s || '';
+  const imgCoin = await _catLogoActivo();
+  const imgWm = await _catListo(BRAND_CAT);
+  const out = document.createElement('canvas'); out.width = W; out.height = H + top; const g = out.getContext('2d');
+  g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H + top);
+  g.fillStyle = '#0b1118'; g.fillRect(0, 0, W, top);
+  g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
+  const r = 15, cx = 20 + r, cy = Math.round(top * 0.47);
+  if (imgCoin && imgCoin.width) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.closePath(); g.clip(); g.fillStyle = '#fff'; g.fill(); try { g.drawImage(imgCoin, cx - r, cy - r, r * 2, r * 2); } catch (_) {} g.restore(); }
+  else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((sym || '?').slice(0, 1), cx, cy + 1); g.textBaseline = 'alphabetic'; }
+  const tx = cx + r + 12; g.textAlign = 'left';
+  g.font = '800 18px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillStyle = '#eaecef'; g.fillText(sym + (a.n ? '  ' + a.n : ''), tx, cy - 3);
+  g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText(String(S.tf).toUpperCase() + '  ·  ' + new Date().toLocaleString('en-US'), tx, cy + 15);
+  g.textAlign = 'right'; g.font = '800 15px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillStyle = '#E8B84B'; g.fillText('Catalyst', W - 18, cy - 3);
+  g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText('decfreedom.com', W - 18, cy + 15);
+  try { g.drawImage(shot, 0, top); } catch (_) {}
+  if (imgWm && imgWm.naturalWidth) { const wmH = 24, wmW = imgWm.naturalWidth * (wmH / imgWm.naturalHeight); g.save(); g.globalAlpha = .82; try { g.drawImage(imgWm, 18, out.height - wmH - 30, wmW, wmH); } catch (_) {} g.restore(); }
+  try { const l = document.createElement('a'); l.download = 'DecFreedom-Catalyst-' + sym + '-' + S.tf + '.png'; l.href = out.toDataURL('image/png'); l.click(); } catch (_) {}
 }
 /* Forex/oro (EUR) en Binance es una linea plana con ruido de 1 tick por debajo de 15m: inanalizable
    (datos reales verificados). Para esos activos NO se ofrecen 1m/3m/5m; 15m es el minimo analizable. */

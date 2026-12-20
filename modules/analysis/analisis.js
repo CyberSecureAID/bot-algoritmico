@@ -216,7 +216,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=9', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=10', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=207', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=191', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=173', import.meta.url).href,
@@ -228,7 +228,7 @@ const PREFETCH = {
   foot:     new URL('../footprint/footprint.js?v=36', import.meta.url).href,
   scalp:    new URL('../superscalper/superscalper.js?v=76', import.meta.url).href,
   obliq:    new URL('../orderblock/orderblock.js?v=65', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=165', import.meta.url).href,
+  catalyst: new URL('../catalyst/catalyst.js?v=166', import.meta.url).href,
   sweep:    new URL('../sweep/sweep.js?v=54', import.meta.url).href,
   strendbot: new URL('../strendbot/strendbot.js?v=40', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=19', import.meta.url).href,
@@ -253,7 +253,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=9', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=10', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=207')).abrirPools();
     else if (abre === 'heat')   await (await import(base + 'muros.js?v=191')).abrirMuros();
     else if (abre === 'levels') await (await import(base + 'niveles.js?v=173')).abrirNiveles();
@@ -265,7 +265,7 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=36', import.meta.url).href)).abrirFootprint();
     else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=76', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=65', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=165', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=166', import.meta.url).href)).abrirCatalyst();
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=54', import.meta.url).href)).abrirSweep();
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=40', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=19', import.meta.url).href)).abrirRadar();
