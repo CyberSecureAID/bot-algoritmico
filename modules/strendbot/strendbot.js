@@ -13,9 +13,9 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=15';
+import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=16';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=14';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
@@ -362,7 +362,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=15', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=16', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');

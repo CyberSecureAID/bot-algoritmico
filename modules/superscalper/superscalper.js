@@ -21,11 +21,11 @@
 
    Datos: solo Binance SPOT (klines OHLCV + stream), regla de CLAUDE.md. Default 1H. */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=15';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=16';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=14';
 import { montarAjustes, pintarVela, pintarGrid, colVela } from '../../assets/js/ajustes-grafica.js?v=3';   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 

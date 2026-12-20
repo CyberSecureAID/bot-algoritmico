@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=15';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 
@@ -84,8 +84,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   const COLORES_FULL = ['#22d3ee', '#38bdf8', '#2ee86a', '#a3e635', '#ffd400', '#E8B84B', '#f59e0b', '#ff3b52', '#fb7185', '#a78bfa', '#e879f9', '#94a3b8', '#ffffff'];
   const FIB_TODOS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618];
   const rgbDe = (hex) => { const n = parseInt(hex.slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };
-  const CON_GROSOR = ['linea', 'flecha', 'rect', 'brush', 'regla', 'poslarga', 'poscorta'];
-  const CON_PUNTEADO = ['linea', 'flecha', 'rect', 'rayo', 'vert'];
+  const CON_GROSOR = ['linea', 'flecha', 'rect', 'brush', 'regla', 'poslarga', 'poscorta', 'info', 'ext', 'angulo', 'hray', 'cruzl', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'];
+  const CON_PUNTEADO = ['linea', 'flecha', 'rect', 'rayo', 'vert', 'info', 'ext', 'angulo', 'hray', 'cruzl', 'plano'];
 
   const objSel = () => (N.sel >= 0 && N.dibujos[N.sel]) ? N.dibujos[N.sel] : null;
   const objEstilo = () => objSel() || N.estilo;
@@ -194,8 +194,12 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   const flyLineas = (anchor) => {
     const pop = crearPop(anchor, false, 'lineas'); pop.classList.add('nv-pop-fly');
-    const items = [['linea', 'Trend', 'M4 19L20 5'], ['rayo', 'Horizontal', 'M3 12h18'], ['vert', 'Vertical', 'M12 3v18'], ['canal', 'Parallel channel', 'M3 16L21 4M3 20L21 8']];
-    pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    const items = [
+      ['linea', 'Trend line', 'M4 19L20 5'], ['info', 'Info line', 'M4 19L20 5M14 4h6v6'], ['ext', 'Extended line', 'M2 21L22 3M6 17l-2 2M18 7l2-2'], ['angulo', 'Trend angle', 'M4 19L20 7M4 19h12M10 19a6 6 0 0 0-1.8-4.2'],
+      ['rayo', 'Horizontal line', 'M3 12h18'], ['hray', 'Horizontal ray', 'M6 12h15M4 12h.01'], ['vert', 'Vertical line', 'M12 3v18'], ['cruzl', 'Cross line', 'M12 3v18M3 12h18'],
+      ['#', 'CHANNELS'], ['canal', 'Parallel channel', 'M3 16L21 4M3 20L21 8'], ['regresion', 'Regression trend', 'M3 17L21 7M3 13L21 3M3 21L21 11'], ['plano', 'Flat top/bottom', 'M3 18L21 6M3 18h18'],
+      ['#', 'PITCHFORKS'], ['horq', 'Pitchfork', 'M3 20L13 10M8 5l10 10M3 15l9 9M13 10l6-6'], ['schiff', 'Schiff pitchfork', 'M3 20L13 10M8 5l10 10M3 15l9 9M13 10l6-6M3 12l5-7'], ['mschiff', 'Modified Schiff', 'M3 20L13 10M8 5l10 10M3 15l9 9M13 10l6-6M6 9l2-4']];
+    pop.innerHTML = items.map((it) => it[0] === '#' ? `<div class="nv-fl-h">${it[1]}</div>` : `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const mk = anchor; mk.dataset.h = b.dataset.h; mk.title = b.querySelector('span').textContent; seleccionar(b.dataset.h); cerrarPopups(); });
   };
   const flyCursores = (anchor) => {
@@ -301,6 +305,12 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       else if (d.tipo === 'vert' && A) hit = Math.abs(x - A.x) < 8;
       else if ((d.tipo === 'linea' || d.tipo === 'flecha') && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 8;
       else if (d.tipo === 'canal' && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 16;
+      else if (d.tipo === 'hray' && A) hit = Math.abs(y - A.y) < 8 && x >= A.x - 8;
+      else if (d.tipo === 'cruzl' && A) hit = Math.abs(y - A.y) < 8 || Math.abs(x - A.x) < 8;
+      else if (d.tipo === 'ext' && A && B) { const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1; hit = Math.abs((x - A.x) * dy - (y - A.y) * dx) / L < 8; }
+      else if ((d.tipo === 'info' || d.tipo === 'angulo' || d.tipo === 'plano') && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 8 || (d.tipo === 'plano' && Math.abs(y - A.y) < 8 && x >= Math.min(A.x, B.x) && x <= Math.max(A.x, B.x));
+      else if (d.tipo === 'regresion' && A && B && d._reg) { const R = d._reg; hit = [R.m, R.u, R.l].some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8); }
+      else if ((d.tipo === 'horq' || d.tipo === 'schiff' || d.tipo === 'mschiff') && d._horq) hit = d._horq.some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8);
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
         if (d.oculto) { hit = false; }
         else if (d._pos) {   // geometria REAL dibujada (recortada al plot): asi una posicion proyectada por delante del precio tambien se agarra
@@ -360,8 +370,9 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') cerrarTexto(true); else if (ev.key === 'Escape') cerrarTexto(false); });
     inp.addEventListener('blur', () => setTimeout(() => cerrarTexto(true), 0));
   };
-  const unPunto = (t) => t === 'rayo' || t === 'vert' || t === 'marca';
-  const dosPuntos = (t) => t === 'linea' || t === 'canal' || t === 'rect' || t === 'fib' || t === 'flecha' || t === 'regla' || t === 'poslarga' || t === 'poscorta';
+  const unPunto = (t) => t === 'rayo' || t === 'vert' || t === 'marca' || t === 'hray' || t === 'cruzl';
+  const dosPuntos = (t) => t === 'linea' || t === 'canal' || t === 'rect' || t === 'fib' || t === 'flecha' || t === 'regla' || t === 'poslarga' || t === 'poscorta' || t === 'info' || t === 'ext' || t === 'angulo' || t === 'regresion' || t === 'plano';
+  const tresPuntos = (t) => t === 'horq' || t === 'schiff' || t === 'mschiff';   // tridentes: clic A, clic B, clic C (TradingView)
   let dibujando = false, colocando = false;
   const iniciarDib = (x, y) => {
     const t = N.herr;
@@ -374,6 +385,13 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       N.dibujos.push(d); guardarDib(); finDib(N.dibujos.length - 1); return true;
     }
     if (unPunto(t)) { N.dibujos.push({ tipo: t, pts: [dibXYa(x, y, true)], ...estiloNuevo(t) }); guardarDib(); finDib(N.dibujos.length - 1); return true; }
+    if (tresPuntos(t)) {   // clic–mover–clic–mover–clic: el último punto sigue al cursor
+      if (!colocando) { const a = dibXYa(x, y, true); N.dib = { tipo: t, pts: [a, { ...a }], ...estiloNuevo(t) }; colocando = true; dibujar(); return true; }
+      const a = dibXYa(x, y, true);
+      if (N.dib.pts.length < 3) { N.dib.pts[1] = a; N.dib.pts.push({ ...a }); dibujar(); return true; }
+      N.dib.pts[2] = a; const d = N.dib; N.dib = null; colocando = false;
+      N.dibujos.push(d); guardarDib(); finDib(N.dibujos.length - 1); return true;
+    }
     if (t === 'brush') { N.dib = { tipo: 'brush', pts: [dibXYa(x, y, false)], ...estiloNuevo(t) }; dibujando = true; return true; }
     if (dosPuntos(t)) { const a = dibXYa(x, y, true); N.dib = { tipo: t, pts: [a, { ...a }], ...estiloNuevo(t) }; dibujando = true; return true; }
     return false;
@@ -412,7 +430,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (d.pTarget != null) { const yT = N._geo.Y(d.pTarget); y0 = Math.min(y0, yT); y1b = Math.max(y1b, yT); }
       if (d.pStop != null) { const yS = N._geo.Y(d.pStop); y0 = Math.min(y0, yS); y1b = Math.max(y1b, yS); }
     }
-    if (d.tipo === 'rayo') { x0 = -1e5; x1b = 1e5; } if (d.tipo === 'vert') { y0 = -1e5; y1b = 1e5; }
+    if (d.tipo === 'rayo') { x0 = -1e5; x1b = 1e5; } if (d.tipo === 'vert') { y0 = -1e5; y1b = 1e5; } if (d.tipo === 'hray') x1b = 1e5; if (d.tipo === 'cruzl') { x0 = -1e5; x1b = 1e5; y0 = -1e5; y1b = 1e5; }
     return { x0, y0, x1: x1b, y1: y1b };
   };
   let goma = null;
@@ -515,7 +533,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         // linea de entrada: se mueve la posicion ENTERA (entrada + TP + SL juntos), como en TradingView (cae al arrastre general de abajo)
       }
       if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(x - d._wHandle.x, y - d._wHandle.y) < 10) || canalBordeEn(d, x, y))) { arrAncho = { idx: k }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // ancho: tirador del centro O arrastrar el borde
-      if (d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') {
+      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'].includes(d.tipo)) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
       arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true;
@@ -573,7 +591,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   cv.addEventListener('mousemove', (e) => {
     const p = loc(e);
     if (dibujando) { moverDib(p.x, p.y); return; }
-    if (colocando && N.dib) { N.dib.pts[1] = dibXYa(p.x, p.y, true); N.cruz = { x: Math.round(p.x), y: Math.round(p.y) }; dibujar(); return; }
+    if (colocando && N.dib) { N.dib.pts[N.dib.pts.length - 1] = dibXYa(p.x, p.y, true); N.cruz = { x: Math.round(p.x), y: Math.round(p.y) }; dibujar(); return; }
     if (goma) { moverGoma(p.x, p.y); return; }
     if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) { moverArrastre(p.x, p.y); return; }
     if (arr) return;
@@ -591,7 +609,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const d = N.dibujos[k]; cur = 'grab';
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop') cur = 'ns-resize'; else if (ln === 'entry') cur = 'move'; else cur = 'grab'; }   // zona verde/roja: manito
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
-        else if ((d.tipo === 'regla' || d.tipo === 'rect' || d.tipo === 'canal' || d.tipo === 'linea' || d.tipo === 'flecha') && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
+        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;
     } else if (enEscala(p.x)) { cv.style.cursor = 'ns-resize'; }   // sobre la escala: cursor visible, nunca oculto

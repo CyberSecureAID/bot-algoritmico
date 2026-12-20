@@ -146,6 +146,81 @@ function dibujarUno(g, d, x1, y1, sel) {
       d._wHandle = null; d._band = null;
       g.fillStyle = `rgb(${crgb})`; g.beginPath(); g.arc(Bx, By, 3.5, 0, 6.283); g.fill();   // cabeza del trazo
     }
+  } else if (d.tipo === 'info' || d.tipo === 'ext' || d.tipo === 'angulo') {
+    if (!A || !B) return;
+    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.shadowColor = `rgba(${rgb},.55)`; g.shadowBlur = 6;
+    if (d.tipo === 'ext') {   // LÍNEA EXTENDIDA: infinita por los dos lados
+      const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, k = 4000 / L;
+      g.beginPath(); g.moveTo(A.x - dx * k, A.y - dy * k); g.lineTo(B.x + dx * k, B.y + dy * k); g.stroke();
+      g.setLineDash([]); g.shadowBlur = 0; anclas([A, B]); return;
+    }
+    g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
+    [A, B].forEach((P) => { g.fillStyle = col; g.beginPath(); g.arc(P.x, P.y, 3, 0, 6.283); g.fill(); });
+    g.font = 'bold 10px ui-monospace,monospace';
+    if (d.tipo === 'info') {   // LÍNEA DE INFORMACIÓN: Δprecio, Δ%, barras y tiempo entre los dos puntos
+      const p0 = d.pts[0].p, p1 = d.pts[1].p, dp = p1 - p0, pct = p0 ? dp / p0 * 100 : 0;
+      const bars = Math.round((d.pts[1].t - d.pts[0].t) / (_tfMs() || 1)), ms = Math.abs(d.pts[1].t - d.pts[0].t);
+      const dur = ms >= 864e5 ? (ms / 864e5).toFixed(1) + 'd' : ms >= 36e5 ? (ms / 36e5).toFixed(1) + 'h' : Math.round(ms / 6e4) + 'm';
+      const txt = `${dp >= 0 ? '+' : ''}${fmt(dp)}  (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)  ·  ${bars} bars  ·  ${dur}`;
+      const tw = g.measureText(txt).width + 14, mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+      g.fillStyle = 'rgba(8,12,18,.92)'; g.strokeStyle = col; g.lineWidth = 1; redondeado(g, mx - tw / 2, my - 24, tw, 18, 5); g.fill(); g.stroke();
+      g.fillStyle = dp >= 0 ? '#2ee86a' : '#ff5b6e'; g.fillText(txt, mx - tw / 2 + 7, my - 11);
+    } else {   // ÁNGULO DE TENDENCIA: horizontal de referencia + arco + grados
+      const ang = Math.atan2(A.y - B.y, B.x - A.x), deg = ang * 180 / Math.PI, r = Math.min(60, Math.hypot(B.x - A.x, B.y - A.y) * 0.5);
+      g.strokeStyle = `rgba(${rgb},.5)`; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(A.x + Math.sign(B.x - A.x || 1) * r * 1.4, A.y); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.arc(A.x, A.y, r, B.x >= A.x ? -ang : Math.PI, B.x >= A.x ? 0 : Math.PI - ang, B.x >= A.x ? false : true); g.stroke();
+      const txt = `${deg.toFixed(1)}°`, tw = g.measureText(txt).width + 10;
+      g.fillStyle = col; redondeado(g, A.x + (B.x >= A.x ? r + 6 : -r - 6 - tw), A.y - 20, tw, 16, 4); g.fill(); g.fillStyle = '#04121a'; g.fillText(txt, A.x + (B.x >= A.x ? r + 11 : -r - 1 - tw), A.y - 8);
+    }
+    anclas([A, B]);
+  } else if (d.tipo === 'hray') {   // RAYO HORIZONTAL: desde el punto hacia la derecha
+    if (!A) return;
+    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(d.punteado === false ? [] : [7, 4]);
+    g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(x1, A.y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = col; g.beginPath(); g.arc(A.x, A.y, 3, 0, 6.283); g.fill();
+    g.font = 'bold 9px ui-monospace,monospace'; const et = fmt(d.pts[0].p); const tw = g.measureText(et).width + 10;
+    g.fillStyle = col; redondeado(g, x1 - tw - 2, A.y - 8, tw, 16, 4); g.fill(); g.fillStyle = '#04121a'; g.fillText(et, x1 - tw + 3, A.y + 3.5);
+    anclas([A]);
+  } else if (d.tipo === 'cruzl') {   // CRUCE DE LÍNEAS: horizontal + vertical por el punto
+    if (!A) return;
+    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(d.punteado === false ? [] : [7, 4]);
+    g.beginPath(); g.moveTo(0, A.y); g.lineTo(x1, A.y); g.moveTo(A.x, 0); g.lineTo(A.x, y1); g.stroke(); g.setLineDash([]);
+    g.font = 'bold 9px ui-monospace,monospace'; const et = fmt(d.pts[0].p); const tw = g.measureText(et).width + 10;
+    g.fillStyle = col; redondeado(g, x1 - tw - 2, A.y - 8, tw, 16, 4); g.fill(); g.fillStyle = '#04121a'; g.fillText(et, x1 - tw + 3, A.y + 3.5);
+    anclas([A]);
+  } else if (d.tipo === 'regresion') {   // TENDENCIA DE REGRESIÓN: recta de mínimos cuadrados sobre los cierres del tramo + bandas ±2σ
+    if (!A || !B) return;
+    const t0 = Math.min(d.pts[0].t, d.pts[1].t), t1 = Math.max(d.pts[0].t, d.pts[1].t);
+    const vs = (N.velas || []).filter((v) => v.t >= t0 && v.t <= t1);
+    if (vs.length < 3) { g.strokeStyle = col; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); g.setLineDash([]); anclas([A, B]); return; }
+    const n = vs.length; let sx = 0, sy = 0, sxx = 0, sxy = 0; vs.forEach((v, i) => { sx += i; sy += v.c; sxx += i * i; sxy += i * v.c; });
+    const m = (n * sxy - sx * sy) / ((n * sxx - sx * sx) || 1), b = (sy - m * sx) / n;
+    let ss = 0; vs.forEach((v, i) => { const e = v.c - (m * i + b); ss += e * e; }); const sd = Math.sqrt(ss / n) * 2;
+    const P = (i, off) => dibAxy({ t: vs[i].t, p: m * i + b + off });
+    const lin = (off, w, dsh) => { const a = P(0, off), z = P(n - 1, off); g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dsh); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(z.x, z.y); g.stroke(); g.setLineDash([]); return [a, z]; };
+    const up = P(0, sd), uz = P(n - 1, sd), lo = P(0, -sd), lz = P(n - 1, -sd);
+    g.fillStyle = `rgba(${rgb},.08)`; g.beginPath(); g.moveTo(up.x, up.y); g.lineTo(uz.x, uz.y); g.lineTo(lz.x, lz.y); g.lineTo(lo.x, lo.y); g.closePath(); g.fill();
+    d._reg = { m: lin(0, gr, []), u: lin(sd, 1, [5, 4]), l: lin(-sd, 1, [5, 4]) };
+    g.font = 'bold 9px ui-monospace,monospace'; g.fillStyle = col; g.fillText(`slope ${m >= 0 ? '+' : ''}${fmt(m)}/bar · ±2σ`, d._reg.m[1].x + 6, d._reg.m[1].y + 3);
+    anclas([A, B]);
+  } else if (d.tipo === 'plano') {   // PLANO SUPERIOR/INFERIOR: línea inclinada A→B + línea plana al precio de A
+    if (!A || !B) return;
+    g.fillStyle = `rgba(${rgb},.08)`; g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.lineTo(B.x, A.y); g.closePath(); g.fill();
+    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.moveTo(A.x, A.y); g.lineTo(B.x, A.y); g.stroke(); g.setLineDash([]);
+    anclas([A, B]);
+  } else if (d.tipo === 'horq' || d.tipo === 'schiff' || d.tipo === 'mschiff') {   // TRIDENTES (Andrews / Schiff / Schiff modificado)
+    const C = d.pts[2] ? dibAxy(d.pts[2]) : null; if (!A || !B) return;
+    const Bc = B, Cc = C || B;
+    let O = { x: A.x, y: A.y };
+    if (d.tipo === 'schiff') O = { x: A.x, y: (A.y + B.y) / 2 };
+    if (d.tipo === 'mschiff') O = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+    const M = { x: (Bc.x + Cc.x) / 2, y: (Bc.y + Cc.y) / 2 }, dx = M.x - O.x, dy = M.y - O.y, L = Math.hypot(dx, dy) || 1, k = 3000 / L;
+    const ray = (P0) => [{ x: P0.x, y: P0.y }, { x: P0.x + dx * k, y: P0.y + dy * k }];
+    const lines = [ray(O), ray(Bc), ray(Cc)]; d._horq = lines;
+    g.fillStyle = `rgba(${rgb},.07)`; g.beginPath(); g.moveTo(lines[1][0].x, lines[1][0].y); g.lineTo(lines[1][1].x, lines[1][1].y); g.lineTo(lines[2][1].x, lines[2][1].y); g.lineTo(lines[2][0].x, lines[2][0].y); g.closePath(); g.fill();
+    g.strokeStyle = `rgba(${rgb},.7)`; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(Bc.x, Bc.y); g.lineTo(Cc.x, Cc.y); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = col; lines.forEach((Ln, i) => { g.lineWidth = i === 0 ? gr : Math.max(1, gr - 0.8); g.beginPath(); g.moveTo(Ln[0].x, Ln[0].y); g.lineTo(Ln[1].x, Ln[1].y); g.stroke(); });
+    anclas(C ? [A, B, C] : [A, B]);
   } else if (d.tipo === 'rayo') {
     if (!A) return;
     g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(d.punteado === false ? [] : [7, 4]);

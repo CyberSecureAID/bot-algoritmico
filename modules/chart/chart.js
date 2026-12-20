@@ -13,7 +13,7 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=4';
 import { montarAjustes, colGrid } from '../../assets/js/ajustes-grafica.js?v=3';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=36';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=37';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
@@ -41,12 +41,32 @@ const RANGOS = [
 ];
 const MAX_VELAS = 25000;          // tope de historial en memoria por moneda+TF
 const AGG = { '10s': { base: '1s', sec: 10, paginas: 5 }, '20s': { base: '1s', sec: 20, paginas: 5 }, '30s': { base: '1s', sec: 30, paginas: 6 } };   // TF por debajo del minuto: se arman desde 1s (Binance no las sirve)
-const TZ_KEY = 'df-chart-tz-v1';
+const TZ_KEY = 'df-chart-tz-v1', TIPO_KEY = 'df-chart-tipo-v1';
 /* Zonas horarias más usadas (la etiqueta UTC±N se calcula en vivo, con horario de verano incluido). */
 const ZONAS = ['UTC', 'America/New_York', 'America/Toronto', 'America/Mexico_City', 'America/Bogota', 'America/Lima', 'America/Caracas', 'America/Santiago', 'America/Argentina/Buenos_Aires', 'America/Sao_Paulo', 'America/Los_Angeles', 'America/Chicago', 'Europe/London', 'Europe/Madrid', 'Europe/Paris', 'Europe/Berlin', 'Europe/Moscow', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Singapore', 'Asia/Hong_Kong', 'Asia/Tokyo', 'Australia/Sydney'];
 /* Tipos de gráfica que ofrece esta sección (se eligen en ⚙ Ajustes → Velas). Todos se construyen con series de
    lightweight-charts a partir de las MISMAS velas: Renko y Heikin Ashi se transforman aquí. */
 const TIPOS = ['velas', 'huecas', 'barras', 'ha', 'linea', 'marcadores', 'escalon', 'area', 'base', 'hlc', 'columnas', 'renko'];
+const TIPO_NOM = { velas: 'Candles', huecas: 'Hollow candles', barras: 'Bars', ha: 'Heikin Ashi', linea: 'Line', marcadores: 'Line with markers', escalon: 'Step line', area: 'Area', base: 'Baseline', hlc: 'HLC area', columnas: 'Columns', renko: 'Renko' };
+/* Miniatura de ejemplo de cada tipo (SVG 64x36), como la ventana de TradingView. */
+function miniTipo(t) {
+  const U = '#2ee86a', D = '#ff5b6e', G = '#E8B84B';
+  const c = (x, o, cl, h, l, hollow) => `<line x1="${x}" y1="${h}" x2="${x}" y2="${l}" stroke="${cl}" stroke-width="1.2"/><rect x="${x - 3}" y="${Math.min(o, cl === U ? o - 8 : o + 8)}" width="6" height="8" fill="${hollow && cl === U ? 'none' : cl}" stroke="${cl}" stroke-width="1.2"/>`;
+  const velas = (hollow) => [[8, 26, U, 14, 32], [20, 20, U, 8, 26], [32, 12, D, 8, 26], [44, 18, D, 14, 30], [56, 24, U, 12, 30]].map(([x, o, cl, h, l]) => c(x, o, cl, h, l, hollow)).join('');
+  const bars = [[8, 26, U, 14, 32], [20, 20, U, 8, 26], [32, 12, D, 8, 26], [44, 18, D, 14, 30], [56, 24, U, 12, 30]].map(([x, o, cl, h, l]) => `<line x1="${x}" y1="${h}" x2="${x}" y2="${l}" stroke="${cl}" stroke-width="1.6"/><line x1="${x - 4}" y1="${o}" x2="${x}" y2="${o}" stroke="${cl}" stroke-width="1.6"/><line x1="${x}" y1="${cl === U ? o - 8 : o + 8}" x2="${x + 4}" y2="${cl === U ? o - 8 : o + 8}" stroke="${cl}" stroke-width="1.6"/>`).join('');
+  const pts = '4,28 14,18 24,22 34,10 44,16 54,8 62,14', poly = (extra) => `<polyline points="${pts}" fill="none" stroke="${G}" stroke-width="1.8" ${extra || ''}/>`;
+  const step = `<polyline points="4,28 14,28 14,18 24,18 24,22 34,22 34,10 44,10 44,16 54,16 54,8 62,8" fill="none" stroke="${G}" stroke-width="1.8"/>`;
+  const body = {
+    velas: velas(false), huecas: velas(true), barras: bars, ha: velas(false).replace(/stroke-width="1.2"/g, 'stroke-width="1.2" opacity=".85"'),
+    linea: poly(), marcadores: poly() + pts.split(' ').map((p) => { const [x, y] = p.split(','); return `<circle cx="${x}" cy="${y}" r="2" fill="${G}"/>`; }).join(''), escalon: step,
+    area: `<polygon points="4,34 ${pts} 62,34" fill="rgba(232,184,75,.28)"/>` + poly(),
+    base: `<line x1="2" y1="18" x2="64" y2="18" stroke="#5c6672" stroke-dasharray="3 2"/><polygon points="4,18 ${pts} 62,18" fill="rgba(46,232,106,.3)"/><polyline points="${pts}" fill="none" stroke="${U}" stroke-width="1.6"/>`,
+    hlc: `<polygon points="4,24 14,14 24,18 34,6 44,12 54,4 62,10 62,18 54,12 44,20 34,14 24,26 14,22 4,32" fill="rgba(232,184,75,.22)"/>` + poly('stroke="#fff" stroke-width="1.2"'),
+    columnas: [8, 20, 32, 44, 56].map((x, i) => `<rect x="${x - 4}" y="${[20, 14, 8, 16, 11][i]}" width="8" height="${34 - [20, 14, 8, 16, 11][i]}" fill="${i === 3 ? D : U}" opacity=".85"/>`).join(''),
+    renko: [[4, 24, U], [14, 16, U], [24, 8, U], [34, 16, D], [44, 24, D], [54, 16, U]].map(([x, y, cl]) => `<rect x="${x}" y="${y}" width="9" height="8" fill="${cl}" opacity=".9"/>`).join('')
+  }[t] || '';
+  return `<svg viewBox="0 0 66 36" width="66" height="36" aria-hidden="true">${body}</svg>`;
+}
 const WL_KEY = 'df-chart-watchlist-v1', AL_KEY = 'df-chart-alertas-v1', WL_DEF = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK', 'DOT'];
 
 const S = {
@@ -72,6 +92,7 @@ const IC = {
   pause: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
   step: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6 5v14l9-7z"/><path d="M17 5h2v14h-2z"/></svg>',
   pick: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M5 8l7-5 7 5"/></svg>',
+  velas: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v3M8 18v3M16 7v2M16 15v2"/><rect x="5" y="6" width="6" height="12" rx="1"/><rect x="13" y="9" width="6" height="6" rx="1"/></svg>',
   gear: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   copy: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
   reset: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>'
@@ -155,7 +176,53 @@ function estilos() {
   .ch-tfi:hover{border-color:#C9A84B;color:#fff}.ch-tfi.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
   .ch-toast{position:fixed;right:16px;bottom:16px;z-index:70001;padding:11px 14px;border-radius:12px;background:#0d1117;border:1px solid #C9A84B;color:#e8ecf1;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.6);max-width:320px}
   .ch-toast b{color:#E8B84B}
-  #ch-cv > .ajg-btn{display:none}   /* la tuerca vive en la barra superior (junto a la lista), no flotando sobre la gráfica */
+  #ch-cv > .ajg-btn{display:none}
+  .ch-tipos{position:fixed;z-index:4300;width:min(420px,calc(100vw - 16px));padding:8px;border-radius:14px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 44px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .ch-tipos button{display:flex;align-items:center;gap:10px;height:48px;padding:0 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:#d7dde6;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-align:left}
+  .ch-tipos button:hover{background:#161b22}.ch-tipos button.on{border-color:#C9A84B;background:#1b1407;color:#E8B84B}
+  .ch-tipos svg{flex:0 0 auto;background:#05070a;border-radius:6px;padding:2px}
+  .ch-modal{position:fixed;inset:0;z-index:4400;background:rgba(3,5,8,.72);backdrop-filter:blur(4px);display:grid;place-items:center;padding:14px}
+  .ch-mk{width:min(760px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;border-radius:16px;background:#0b0e13;border:1px solid #2b3139;box-shadow:0 30px 80px rgba(0,0,0,.7);overflow:hidden}
+  .ch-mk-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #1b222c}
+  .ch-mk-h svg{color:#8b95a1;flex:0 0 auto}
+  .ch-mk-h input{flex:1;height:36px;border:0;background:transparent;color:#eef4fb;font:600 15px 'Plus Jakarta Sans',system-ui,sans-serif;outline:none}
+  .ch-mk-h input::placeholder{color:#5c6672}
+  .ch-mk-x{width:32px;height:32px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
+  .ch-mk-x:hover{color:#fff;border-color:#C9A84B}
+  .ch-mk-chips{display:flex;gap:6px;padding:10px 14px 4px;flex-wrap:wrap}
+  .ch-chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .ch-chip.on{background:#eef4fb;color:#0b0e13;border-color:#eef4fb}
+  .ch-mk-l{flex:1 1 auto;overflow:auto;min-height:0;padding:6px 6px 10px;scrollbar-width:thin}
+  .ch-mr{display:grid;grid-template-columns:40px 1fr auto 34px;gap:10px;align-items:center;width:100%;padding:8px 10px;border-radius:10px;border:0;background:transparent;color:#e8ecf1;cursor:pointer;text-align:left}
+  .ch-mr:hover{background:#12161c}
+  .ch-mr i.lg{width:34px;height:34px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:grid;place-items:center;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#aeb9c6}
+  .ch-mr i.lg svg{width:100%;height:100%;border-radius:50%;display:block}
+  .ch-mr .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .ch-mr .t b{font:800 14px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.2px}
+  .ch-mr .t span{font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#8b95a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch-mr .t em{font:800 8.5px 'IBM Plex Mono',monospace;color:#8b95a1;background:#161b22;padding:2px 5px;border-radius:4px;margin-left:6px;font-style:normal;letter-spacing:.5px}
+  .ch-mr .ex{display:inline-flex;align-items:center;gap:7px;font:800 10.5px 'IBM Plex Mono',monospace;color:#8b95a1;letter-spacing:.5px}
+  .ch-mr .ex i{width:18px;height:18px;border-radius:50%;background:#F0B90B;color:#1a1405;display:grid;place-items:center;font:900 10px sans-serif}
+  .ch-mr .add{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;display:grid;place-items:center}
+  .ch-mr .add.on{color:#2ee86a;border-color:rgba(46,232,106,.5)}
+  .ch-mk-empty{padding:24px;text-align:center;color:#5c6672;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif}
+  .ch-pop{position:fixed;z-index:4300;width:280px;padding:12px;border-radius:14px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 44px rgba(0,0,0,.55);font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#d7dde6}
+  .ch-pop h4{margin:0 0 8px;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb}
+  .ch-pop input{width:100%;height:36px;box-sizing:border-box;border-radius:9px;border:1px solid #2b3139;background:#05070a;color:#eef4fb;font:700 14px 'IBM Plex Mono',monospace;padding:0 10px;outline:none}
+  .ch-pop input:focus{border-color:#C9A84B}
+  .ch-pop .row{display:flex;gap:8px;margin-top:10px}
+  .ch-pop .row button{flex:1;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .ch-pop .row button.go{background:linear-gradient(180deg,#E8B84B,#C9A84B);color:#1a1405;border-color:transparent}
+  .ch-pop .hint{margin-top:8px;color:#8b95a1;font-size:11px;line-height:1.4}
+  .ch-conf{position:fixed;inset:0;z-index:4500;background:rgba(3,5,8,.6);display:grid;place-items:center;padding:16px}
+  .ch-conf .bx{width:min(380px,100%);padding:16px;border-radius:14px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 50px rgba(0,0,0,.6);color:#d7dde6;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5}
+  .ch-conf .bx b{color:#E8B84B}
+  .ch-conf .row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+  .ch-conf .row button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .ch-conf .row button.go{background:linear-gradient(180deg,#E8B84B,#C9A84B);color:#1a1405;border-color:transparent}
+  .ch-rep .cd{display:inline-flex;align-items:center;gap:6px;font:800 12px 'IBM Plex Mono',monospace;color:#E8B84B;padding:0 8px;min-width:58px}
+  .ch-rep .cd i{width:12px;height:12px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn),#2b3139 0);display:inline-block}
+  @media(max-width:600px){.ch-tipos{grid-template-columns:1fr}.ch-mr{grid-template-columns:34px 1fr 34px}.ch-mr .ex{display:none}}   /* la tuerca vive en la barra superior (junto a la lista), no flotando sobre la gráfica */
   .ch-ctx{position:fixed;z-index:4300;min-width:220px;padding:6px;border-radius:12px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 44px rgba(0,0,0,.55)}
   .ch-ctx button{display:flex;align-items:center;gap:9px;width:100%;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#d7dde6;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-align:left}
   .ch-ctx button:hover{background:#161b22;color:#fff}
@@ -190,7 +257,8 @@ export async function abrirChart() {
       <div class="ch-sep"></div>
       <button class="ch-coin" id="ch-coin"><i id="ch-coin-lg"></i><b id="ch-coin-id">BTC</b><span id="ch-coin-n">Bitcoin</span>${CHEV}</button>
       <button class="ch-tfsel" id="ch-tfsel"><b id="ch-tfsel-n">1H</b>${CHEV}</button>
-      <button class="ch-ico" id="ch-search" title="Search any coin">${IC.plus}</button>
+      <button class="ch-ico" id="ch-tipo" title="Chart type">${IC.velas}</button>
+      <button class="ch-ico" id="ch-search" title="Search any symbol">${IC.plus}</button>
       <div class="ch-pxbox"><b class="ch-px" id="ch-px"></b><span class="ch-chg" id="ch-chg"></span></div>
       <div class="ch-sep"></div>
       <button class="ch-ico txt ob-indbtn" id="ch-ind" data-ind title="Indicators">${IC.ind}<span>Indicators</span></button>
@@ -219,14 +287,16 @@ export async function abrirChart() {
     </div>`;
   document.body.appendChild(ov);
   $('ch-back').onclick = cerrar;
+  // Moneda: el selector compartido (rápido, el de siempre). Lupa/"+": la ventana GRANDE de búsqueda (nombre o par).
   const abrirSel = async (ancla) => { if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } const lista = await listaMercado(); abrirSelectorPares(ancla, { actual: S.activo.id, soloCripto: true, analisis: true, lista, alSeleccionar: (id, p) => elegir(p || lista.find((x) => x.id === id)) }); };
   $('ch-coin').onclick = (e) => { e.stopPropagation(); abrirSel($('ch-coin')); };
-  $('ch-search').onclick = (e) => { e.stopPropagation(); abrirSel($('ch-search')); };
+  $('ch-search').onclick = (e) => { e.stopPropagation(); modalMercado({ onPick: (p) => elegir(p) }); };
   $('ch-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('ch-tfsel')); };
   $('ch-replay').onclick = (e) => { e.stopPropagation(); toggleReplay(); };
-  $('ch-alert').onclick = (e) => { e.stopPropagation(); S.modoAlerta = !S.modoAlerta; $('ch-alert').classList.toggle('on', S.modoAlerta); pista(S.modoAlerta ? 'Click a price on the chart to set a price alert' : ''); pedirPermisoNotif(); };
+  $('ch-alert').onclick = (e) => { e.stopPropagation(); pedirPermisoNotif(); popAlerta($('ch-alert')); };
   $('ch-shot').onclick = (e) => { e.stopPropagation(); captura(); };
   $('ch-gear').onclick = (e) => { e.stopPropagation(); abrirAjustes(); };
+  $('ch-tipo').onclick = (e) => { e.stopPropagation(); menuTipos($('ch-tipo')); };
   $('ch-clock').onclick = (e) => { e.stopPropagation(); menuTz($('ch-clock')); };
   $('ch-sidebtn').onclick = () => { S.sideOn = !S.sideOn; $('ch-side').classList.toggle('off', !S.sideOn); $('ch-sidebtn').classList.toggle('on', S.sideOn); };
   ov.querySelectorAll('.ch-tab').forEach((b) => b.onclick = () => { S.sideTab = b.dataset.tab; ov.querySelectorAll('.ch-tab').forEach((x) => x.classList.toggle('on', x === b)); renderSide(); });
@@ -277,8 +347,9 @@ async function montarChart() {
   S.chart = chart;
   S.serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   aplicarTz();
-  try { S._aj = montarAjustes({ host: $('ch-cv'), getChart: () => S.chart, getSeries: () => (['velas', 'ha', 'renko', 'barras', 'huecas'].includes(S.tipo) ? [S.serie] : []), caps: { cursor: false, grid: false }, tipos: TIPOS, onTipo: (t) => cambiarTipo(t), onCambio: aplicarGrid }); } catch (_) {}
+  try { S._aj = montarAjustes({ host: $('ch-cv'), getChart: () => S.chart, getSeries: () => (['velas', 'ha', 'renko', 'barras'].includes(S.tipo) ? [S.serie] : []), caps: { cursor: false, grid: false }, onCambio: aplicarGrid }); } catch (_) {}
   aplicarGrid();
+  try { const t = localStorage.getItem(TIPO_KEY); if (t && TIPOS.includes(t) && t !== 'velas') cambiarTipo(t); } catch (_) {}
   // Historial profundo: al acercarse al borde izquierdo se piden 1000 velas más (hasta donde Binance tenga).
   chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && r.from < 60 && !S.cargandoMas && !S.finHistorial && !S.replay) cargarMas(); });
   const wrap = $('ch-cvwrap'), cvEl = $('ch-cv');
@@ -387,7 +458,7 @@ async function cargar(soft) {
   try {
     const v = await klines(S.activo.s, S.tf, 1000);
     if (gen !== S.gen) return;
-    if (!v.length) { if (sp) sp.textContent = 'No market data for this pair'; return; }
+    if (!v.length) { if (sp) sp.textContent = AGG[S.tf] ? `Binance has no second-level data for ${S.activo.id}. Try 1m or higher.` : `No market data for ${S.activo.id}/USDT on Binance.`; return; }
     const limpias = saneaVelas(v);
     if (soft && S.replay) {   // reproduciendo: solo se guarda lo nuevo en memoria, la pantalla no se toca
       const lastT = S.velas[S.velas.length - 1].time; for (const c of limpias) { if (c.time > lastT) S.velas.push(c); else if (c.time === lastT) S.velas[S.velas.length - 1] = c; }
@@ -497,7 +568,7 @@ function menuTz(ancla) {
 }
 
 /* ─────────── selección de moneda y temporalidad ─────────── */
-function parDe(id) { const p = PARES.find((x) => x.id === id && (x.grupo || 'cripto') === 'cripto'); return p ? { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' } : null; }
+function parDe(id) { const p = PARES.find((x) => x.id === id && (x.grupo || 'cripto') === 'cripto'); if (p) return { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' }; const m = (_mercado || []).find((x) => x.id === id); return m ? { ...m } : (/^[A-Z0-9]{2,12}$/.test(id) ? { id, s: id + 'USDT', n: id, grupo: 'cripto', ico: '', cg: '' } : null); }
 function pintarCoin() {
   const a = S.activo, lg = $('ch-coin-lg'); if (lg) { lg.dataset.cg = a.cg || ''; lg.dataset.ico = a.ico || ''; try { pintarLogoPar(lg); } catch (_) {} }
   const ci = $('ch-coin-id'); if (ci) ci.textContent = a.id; const cn = $('ch-coin-n'); if (cn) cn.textContent = a.n || '';
@@ -505,8 +576,17 @@ function pintarCoin() {
 }
 function elegir(par) {
   if (!par || !par.s) return;
-  S.activo = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '' };
-  cambioDeSerie();
+  confirmarSiReplay('change the symbol', () => { S.activo = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '' }; cambioDeSerie(); });
+}
+/* Con la reproducción activa, cambiar de temporalidad o de moneda la cortaría: se pregunta antes (como pidió el usuario). */
+function confirmarSiReplay(que, cb) {
+  if (!S.replay && !S._repPick) { cb(); return; }
+  const m = document.createElement('div'); m.className = 'ch-conf';
+  m.innerHTML = `<div class="bx"><b>Bar replay is running.</b><br>To ${que} the replay has to stop. Exit replay and continue?<div class="row"><button data-a="no">Keep replaying</button><button class="go" data-a="ok">Exit replay</button></div></div>`;
+  document.body.appendChild(m);
+  m.querySelector('[data-a="no"]').onclick = () => m.remove();
+  m.querySelector('[data-a="ok"]').onclick = () => { m.remove(); salirReplay(true); cb(); };
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
 }
 function cambioDeSerie() {
   salirReplay(true); cerrarStream();
@@ -526,13 +606,14 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 230;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { S.tf = b.dataset.tf; S._rango = null; cerrarMenu(); aplicarTz(); cambioDeSerie(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { cerrarMenu(); confirmarSiReplay('change the timeframe', () => { S.tf = b.dataset.tf; S._rango = null; aplicarTz(); cambioDeSerie(); }); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 /* Rangos rápidos: fija la TF del rango y encuadra desde "ahora - seg". YTD = desde el 1 de enero; All = todo el historial
    (sigue pidiendo velas hacia atrás hasta que Binance no tenga más). */
 function aplicarRango(id) {
   const r = RANGOS.find((x) => x.id === id); if (!r) return;
+  if ((S.replay || S._repPick) && S.tf !== r.tf) { confirmarSiReplay('change the range', () => aplicarRango(id)); return; }
   S._rango = id;
   if (S.tf !== r.tf) { S.tf = r.tf; S._rangoPend = r; aplicarTz(); cambioDeSerie(); return; }
   encuadrarRango(r);
@@ -552,29 +633,57 @@ function velasVisibles() { return S.replay ? S.velas.slice(0, S.replay.idx) : S.
 function toggleReplay() { if (S.replay || S._repPick) { salirReplay(); return; } S._repPick = true; $('ch-replay').classList.add('on'); pista('Click on the chart where the replay should start'); }
 function iniciarReplayEn(i) {
   S._repPick = false; pista('');
-  S.replay = { idx: i, playing: false, vel: 1 };
+  S.replay = { idx: i, playing: false, vel: 1, sub: 0 };
   pintarReplay(); pintarBarraReplay(); try { S.chart.timeScale().scrollToPosition(4, false); } catch (_) {}
 }
 function pintarReplay() { if (!S.serie) return; pintarSerie(); try { S._capa && S._capa.recalc(); } catch (_) {} }
-function pasoReplay() {
+function pasoReplay() {   // salto de UNA vela completa (botón paso)
   if (!S.replay) return;
   if (S.replay.idx >= S.velas.length) { S.replay.playing = false; pintarBarraReplay(); return; }
-  S.replay.idx++; const c = S.velas[S.replay.idx - 1];
+  S.replay.idx++; S.replay.sub = 0; const c = S.velas[S.replay.idx - 1];
   pintarVivo(c); try { S._capa && S._capa.recalc(); } catch (_) {}
   const el = $('ch-rep-lbl'); if (el) el.textContent = textoReplay();
   pintarPrecio();
 }
-function programarReplay() { clearInterval(S._repTimer); S._repTimer = null; if (S.replay && S.replay.playing) S._repTimer = setInterval(pasoReplay, Math.max(60, 1000 / S.replay.vel)); }
+/* Reproducción ANIMADA: cada vela se forma en SUBS pasos: abre, visita primero el extremo más cercano a la apertura,
+   luego el otro y termina en el cierre, con un poco de ruido. Así se ve el "sube y baja" real en vez de nacer hecha. */
+const SUBS = 16;
+function pathVela(c) {
+  const up = c.close >= c.open, first = up ? c.low : c.high, second = up ? c.high : c.low;
+  const keys = [[0, c.open], [0.3, first], [0.72, second], [1, c.close]], out = [];
+  for (let i = 1; i <= SUBS; i++) {
+    const t = i / SUBS; let k = 0; while (k < keys.length - 2 && t > keys[k + 1][0]) k++;
+    const [t0, p0] = keys[k], [t1, p1] = keys[k + 1], u = (t - t0) / ((t1 - t0) || 1);
+    let p = p0 + (p1 - p0) * (u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+    if (i < SUBS) p += (Math.sin(i * 12.9898 + c.time) * 0.5) * (c.high - c.low) * 0.12;
+    out.push(Math.max(c.low, Math.min(c.high, p)));
+  }
+  return out;
+}
+function tickReplay() {
+  if (!S.replay || !S.replay.playing) return;
+  const R = S.replay;
+  if (R.idx >= S.velas.length) { R.playing = false; pintarBarraReplay(); return; }
+  if (!R.sub) { R.idx++; R.sub = 0; R.path = pathVela(S.velas[R.idx - 1]); R.hi = -Infinity; R.lo = Infinity; }
+  const c = S.velas[R.idx - 1]; R.sub++;
+  const px = R.path[R.sub - 1]; R.hi = Math.max(R.hi, px, c.open); R.lo = Math.min(R.lo, px, c.open);
+  pintarVivo({ time: c.time, open: c.open, high: R.hi, low: R.lo, close: px, volume: c.volume * R.sub / SUBS });
+  if (R.sub >= SUBS) { R.sub = 0; pintarVivo(c); try { S._capa && S._capa.recalc(); } catch (_) {} const el = $('ch-rep-lbl'); if (el) el.textContent = textoReplay(); }
+  const cd = $('ch-rep-cd'); if (cd) { const rest = (SUBS - R.sub) * msSub() / 1000; cd.querySelector('b').textContent = rest >= 60 ? Math.floor(rest / 60) + ':' + String(Math.round(rest % 60)).padStart(2, '0') : rest.toFixed(1) + 's'; cd.querySelector('i').style.setProperty('--p', (R.sub / SUBS).toFixed(3)); }
+  pintarPrecio();
+}
+function msSub() { return Math.max(25, (S.replay && S.replay.vel ? 4000 / S.replay.vel : 4000) / SUBS); }   // una vela entera tarda 4 s a 1x, 1,3 s a 3x, 0,4 s a 10x
+function programarReplay() { clearInterval(S._repTimer); S._repTimer = null; if (S.replay && S.replay.playing) S._repTimer = setInterval(tickReplay, msSub()); }
 function textoReplay() { const c = S.velas[Math.max(0, S.replay.idx - 1)]; const d = c ? new Date(c.time * 1000) : null; return (d ? d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') + ' · ' + S.replay.idx + '/' + S.velas.length; }
 function pintarBarraReplay() {
   let b = $('ch-rep'); if (!S.replay) { if (b) b.remove(); return; }
   if (!b) {
     b = document.createElement('div'); b.id = 'ch-rep'; b.className = 'ch-rep';
     b.innerHTML = `<button id="ch-rep-pick" title="Pick another start">${IC.pick}</button><button id="ch-rep-play"></button><button id="ch-rep-step" title="Next bar">${IC.step}</button>` +
-      [1, 3, 10].map((v) => `<button data-vel="${v}">${v}x</button>`).join('') + `<span class="lbl" id="ch-rep-lbl"></span><button id="ch-rep-x" title="Exit replay">${IC.x}</button>`;
+      [1, 3, 10].map((v) => `<button data-vel="${v}">${v}x</button>`).join('') + `<span class="cd" id="ch-rep-cd" title="Time left for this candle"><i></i><b>—</b></span><span class="lbl" id="ch-rep-lbl"></span><button id="ch-rep-x" title="Exit replay">${IC.x}</button>`;
     $('ch-cvwrap').appendChild(b);
     b.querySelector('#ch-rep-play').onclick = () => { S.replay.playing = !S.replay.playing; programarReplay(); pintarBarraReplay(); };
-    b.querySelector('#ch-rep-step').onclick = () => { S.replay.playing = false; programarReplay(); pasoReplay(); pintarBarraReplay(); };
+    b.querySelector('#ch-rep-step').onclick = () => { S.replay.playing = false; programarReplay(); if (S.replay.sub) { S.replay.sub = 0; pintarVivo(S.velas[S.replay.idx - 1]); } else pasoReplay(); pintarBarraReplay(); };
     b.querySelector('#ch-rep-pick').onclick = () => { S.replay.playing = false; programarReplay(); S._repPick = true; pista('Click on the chart where the replay should start'); };
     b.querySelector('#ch-rep-x').onclick = () => salirReplay();
     b.querySelectorAll('[data-vel]').forEach((x) => x.onclick = () => { S.replay.vel = +x.dataset.vel; programarReplay(); pintarBarraReplay(); });
@@ -609,7 +718,7 @@ function renderSide() {
   el.querySelectorAll('.nm i').forEach((i) => { try { pintarLogoPar(i); } catch (_) {} });
   el.querySelectorAll('.ch-wlr').forEach((r) => r.onclick = (e) => { if (e.target.closest('.rm')) return; const p = parDe(r.dataset.id); if (p) elegir(p); });
   el.querySelectorAll('[data-rm]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); S.wl = S.wl.filter((x) => x !== b.dataset.rm); guardarWL(); renderSide(); });
-  const add = $('ch-wladd'); if (add) add.onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares(add, { actual: null, soloCripto: true, alSeleccionar: (p) => { if (p && p.id && !S.wl.includes(p.id)) { S.wl.push(p.id); guardarWL(); renderSide(); refrescarWL(); } } }); };
+  const add = $('ch-wladd'); if (add) add.onclick = (e) => { e.stopPropagation(); modalMercado({ modoAdd: true }); };
 }
 function fmtCorto(p) { if (p >= 1000) return p.toLocaleString('en-US', { maximumFractionDigits: 1 }); if (p >= 1) return p.toFixed(2); return fmtPrecio(p); }
 async function refrescarWL() {
@@ -666,7 +775,7 @@ async function captura() {
 
 /* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
 let _hub = null;
-async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=472', import.meta.url).href); return _hub; }
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=473', import.meta.url).href); return _hub; }
 function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
 function renderPremium() {
   const lista = premiumLista();
@@ -686,7 +795,6 @@ function aplicarGrid() {
     const R = colGrid(); const g = $('ch-grid'); if (g) g.style.setProperty('--ch-gv', R.gridVOn ? R.gridV : 'transparent');
     if (S.chart) S.chart.applyOptions({ grid: { vertLines: { visible: false }, horzLines: { visible: !!R.gridHOn, color: R.gridH } } });
   } catch (_) {}
-  if (S.tipo === 'huecas' && S.serie) { try { S.serie.applyOptions({ upColor: 'rgba(0,0,0,0)', borderVisible: true }); } catch (_) {} }
 }
 function abrirAjustes() { try { const b = S._aj && S._aj.entry && S._aj.entry.btn; if (b) b.click(); } catch (_) {} }
 let _ctx = null;
@@ -708,6 +816,67 @@ function menuContexto(cx, cy, price) {
     else if (a === 'reset') { try { S.chart.priceScale('right').applyOptions({ autoScale: true }); vistaDefecto(); S.chart.timeScale().scrollToRealTime(); } catch (_) {} }
   });
   setTimeout(() => document.addEventListener('click', cerrarCtx, { once: true }), 10);
+}
+
+/* ─────────── ventana de TIPO DE GRÁFICA (botón de las dos velas) ─────────── */
+let _tiposMenu = null;
+function cerrarTipos() { if (_tiposMenu) { _tiposMenu.remove(); _tiposMenu = null; } document.removeEventListener('click', cerrarTipos); }
+function menuTipos(ancla) {
+  cerrarTipos(); const m = document.createElement('div'); m.className = 'ch-tipos'; _tiposMenu = m;
+  m.innerHTML = TIPOS.map((t) => `<button class="${t === S.tipo ? 'on' : ''}" data-t="${t}">${miniTipo(t)}<span>${TIPO_NOM[t]}</span></button>`).join('');
+  document.body.appendChild(m);
+  const r = ancla.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.addEventListener('click', (e) => e.stopPropagation());
+  m.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { cambiarTipo(b.dataset.t); m.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); });
+  setTimeout(() => document.addEventListener('click', cerrarTipos, { once: true }), 10);
+}
+
+/* ─────────── ventana GRANDE de búsqueda de símbolos (lupa y "+ Add symbol"), estilo TradingView ─────────── */
+function modalMercado({ onPick, modoAdd } = {}) {
+  const old = document.querySelector('.ch-modal'); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'ch-modal';
+  m.innerHTML = `<div class="ch-mk"><div class="ch-mk-h"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search by name or pair (Bitcoin, BTC, BTCUSDT)…" autocomplete="off" spellcheck="false"><button class="ch-mk-x">${IC.x}</button></div>
+    <div class="ch-mk-chips"><button class="ch-chip on" data-f="all">All</button><button class="ch-chip" data-f="wl">Watchlist</button><button class="ch-chip" data-f="top">Top 100</button></div>
+    <div class="ch-mk-l"><div class="ch-mk-empty">Loading symbols…</div></div></div>`;
+  document.body.appendChild(m);
+  const inp = m.querySelector('input'), lst = m.querySelector('.ch-mk-l'); let filtro = 'all', lista = [];
+  const ce = () => m.remove(); m.querySelector('.ch-mk-x').onclick = ce; m.onclick = (e) => { if (e.target === m) ce(); };
+  const tecla = (e) => { if (e.key === 'Escape') { ce(); document.removeEventListener('keydown', tecla); } }; document.addEventListener('keydown', tecla);
+  const pintar = () => {
+    const q = inp.value.trim().toLowerCase();
+    let l = lista;
+    if (filtro === 'wl') l = l.filter((p) => S.wl.includes(p.id)); else if (filtro === 'top') l = l.slice(0, 100);
+    if (q) l = l.filter((p) => (p.id + ' ' + p.n + ' ' + p.s).toLowerCase().includes(q));
+    l = l.slice(0, 200);
+    lst.innerHTML = l.length ? l.map((p) => `<button class="ch-mr" data-id="${p.id}"><i class="lg" data-cg="${p.cg || ''}" data-ico="${p.ico || ''}">${p.cg || p.ico ? '' : p.id[0]}</i><div class="t"><b>${p.s}</b><span>${p.n} / TetherUS<em>SPOT CRYPTO</em></span></div><span class="ex"><i>B</i>BINANCE</span><span class="add ${S.wl.includes(p.id) ? 'on' : ''}" data-add="${p.id}" title="${S.wl.includes(p.id) ? 'In your watchlist' : 'Add to watchlist'}">${S.wl.includes(p.id) ? '✓' : '+'}</span></button>`).join('') : '<div class="ch-mk-empty">No symbols match.</div>';
+    lst.querySelectorAll('i.lg[data-cg]').forEach((i) => { if (i.dataset.cg || i.dataset.ico) { try { pintarLogoPar(i); } catch (_) {} } });
+    lst.querySelectorAll('.ch-mr').forEach((b) => b.onclick = (e) => {
+      const p = lista.find((x) => x.id === b.dataset.id); if (!p) return;
+      if (e.target.closest('[data-add]') || modoAdd) { if (!S.wl.includes(p.id)) { S.wl.push(p.id); guardarWL(); renderSide(); refrescarWL(); } else if (modoAdd) { S.wl = S.wl.filter((x) => x !== p.id); guardarWL(); renderSide(); } pintar(); return; }
+      ce(); onPick && onPick(p);
+    });
+  };
+  m.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filtro = b.dataset.f; m.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b)); pintar(); });
+  inp.oninput = pintar; setTimeout(() => inp.focus(), 30);
+  listaMercado().then((l) => { lista = l; pintar(); });
+}
+
+/* ─────────── campana: alerta de precio escribiendo el precio (o clic en la gráfica) ─────────── */
+let _popAl = null;
+function cerrarPopAlerta() { if (_popAl) { _popAl.remove(); _popAl = null; } document.removeEventListener('click', cerrarPopAlerta); }
+function popAlerta(ancla) {
+  cerrarPopAlerta(); const m = document.createElement('div'); m.className = 'ch-pop'; _popAl = m;
+  const last = S.velas.length ? S.velas[S.velas.length - 1].close : 0;
+  m.innerHTML = `<h4>Price alert · ${S.activo.id}</h4><input type="number" step="any" value="${last ? +last.toPrecision(8) : ''}" placeholder="Price"><div class="row"><button data-a="pick">Pick on chart</button><button class="go" data-a="ok">Create alert</button></div><div class="hint">You'll get a sound, a toast and a browser notification when ${S.activo.id} crosses that price. Alerts live in the Alerts tab.</div>`;
+  document.body.appendChild(m);
+  const r = ancla.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(window.innerWidth - 288, r.left - 100)) + 'px'; m.style.top = (r.bottom + 8) + 'px';
+  m.addEventListener('click', (e) => e.stopPropagation());
+  const inp = m.querySelector('input'); setTimeout(() => { inp.focus(); inp.select(); }, 20);
+  const crear = () => { const p = parseFloat(inp.value); if (!(p > 0)) { inp.style.borderColor = '#ff5b6e'; return; } cerrarPopAlerta(); crearAlerta(p); };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') crear(); if (e.key === 'Escape') cerrarPopAlerta(); };
+  m.querySelector('[data-a="ok"]').onclick = crear;
+  m.querySelector('[data-a="pick"]').onclick = () => { cerrarPopAlerta(); S.modoAlerta = true; $('ch-alert').classList.add('on'); pista('Click a price on the chart to set a price alert'); };
+  setTimeout(() => document.addEventListener('click', cerrarPopAlerta, { once: true }), 10);
 }
 
 /* ─────────── lista de TODO el mercado (análisis): catálogo + todos los pares USDT de Binance Spot ─────────── */
@@ -742,6 +911,7 @@ function datosTipo(v) {
   switch (S.tipo) {
     case 'ha': return heikin(v);
     case 'renko': return renko(v);
+    case 'huecas': return v.map((c, i) => { const prev = i > 0 ? v[i - 1].close : c.open; const col = c.close >= prev ? UP : DN; const hueca = c.close >= c.open; return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, color: hueca ? 'rgba(0,0,0,0)' : col, borderColor: col, wickColor: col }; });
     case 'linea': case 'marcadores': case 'escalon': case 'area': case 'base': return v.map((c) => ({ time: c.time, value: c.close }));
     case 'columnas': return v.map((c) => ({ time: c.time, value: c.close, color: c.close >= c.open ? UP : DN }));
     default: return v;
@@ -750,7 +920,7 @@ function datosTipo(v) {
 function crearSerie(LC) {
   const t = S.tipo, ch = S.chart;
   const lin = (extra) => ch.addSeries(LC.LineSeries, Object.assign({ color: '#E8B84B', lineWidth: 2, priceLineVisible: true, lastValueVisible: true }, extra || {}));
-  if (t === 'huecas') return ch.addSeries(LC.CandlestickSeries, { upColor: 'rgba(0,0,0,0)', downColor: DN, borderVisible: true, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN });
+  if (t === 'huecas') return ch.addSeries(LC.CandlestickSeries, { upColor: 'rgba(0,0,0,0)', downColor: DN, borderVisible: true, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN, priceLineVisible: true, lastValueVisible: true });
   if (t === 'barras') return ch.addSeries(LC.BarSeries, { upColor: UP, downColor: DN, thinBars: false });
   if (t === 'linea') return lin();
   if (t === 'marcadores') return lin({ pointMarkersVisible: true, pointMarkersRadius: 3 });
@@ -777,12 +947,14 @@ function pintarVivo(c) {
   if (!S.serie) return;
   try {
     if (S.tipo === 'ha' || S.tipo === 'renko') { pintarSerie(); return; }
+    if (S.tipo === 'huecas') { const v = velasVisibles(); const i = v.length - 1; const prev = i > 0 ? v[i - 1].close : c.open; const col = c.close >= prev ? UP : DN; S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, color: c.close >= c.open ? 'rgba(0,0,0,0)' : col, borderColor: col, wickColor: col }); return; }
     if (S.tipo === 'hlc' && S._extra.length === 2) { S._extra[0].update({ time: c.time, value: c.high }); S._extra[1].update({ time: c.time, value: c.low }); }
     const d = datosTipo([c])[0]; S.serie.update(d);
   } catch (_) {}
 }
 function cambiarTipo(t) {
-  if (!TIPOS.includes(t)) t = 'velas'; if (t === S.tipo || !S.chart || !S.LC) { S.tipo = t; return; }
+  if (!TIPOS.includes(t)) t = 'velas'; try { localStorage.setItem(TIPO_KEY, t); } catch (_) {}
+  if (t === S.tipo || !S.chart || !S.LC) { S.tipo = t; return; }
   S.tipo = t;
   const habiaCapa = !!S._capa;   // al arrancar (preferencia guardada) la capa aún no existe: la monta abrirChart
   let est = null; try { est = S._capa && S._capa.estado && S._capa.estado(); if (S._capa) S._capa.destruir(); } catch (_) {} S._capa = null;

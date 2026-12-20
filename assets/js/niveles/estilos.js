@@ -300,7 +300,7 @@ export function estilos() {
     color:#98a2ad;cursor:pointer;font-family:var(--mono,monospace);font-size:10px;font-weight:700;padding:0}
   #nv-overlay .nv-pf:hover{border-color:rgba(255,255,255,.3);color:#eaecef}
   #nv-overlay .nv-pf.on{background:rgba(34,211,238,.18);border-color:rgba(34,211,238,.5);color:#22d3ee}
-  #nv-overlay .nv-pop-fly{display:flex;flex-direction:column;gap:2px;width:158px}
+  #nv-overlay .nv-pop-fly{display:flex;flex-direction:column;gap:2px;width:196px;max-height:min(70vh,560px);overflow-y:auto;scrollbar-width:thin}
   #nv-overlay .nv-pop-menu{display:flex;flex-direction:column;gap:2px;width:180px}
   #nv-overlay .nv-pm{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:8px;border:none;
     background:transparent;color:#d7dde4;cursor:pointer;font-family:"Plus Jakarta Sans", system-ui, sans-serif;font-size:12.5px;font-weight:600;text-align:left}
@@ -308,6 +308,7 @@ export function estilos() {
   #nv-overlay .nv-pm svg{flex:0 0 auto;color:#9aa4b0}
   #nv-overlay .nv-fl{display:flex;align-items:center;gap:9px;height:34px;padding:0 10px;border-radius:8px;border:none;
     background:transparent;color:#c9d1d9;cursor:pointer;font-family:"Plus Jakarta Sans", system-ui, sans-serif;font-size:12.5px;font-weight:600}
+  .nv-fl-h{font:700 9px ui-monospace,monospace;letter-spacing:.9px;color:#5c6672;padding:7px 10px 3px;text-transform:uppercase}
   #nv-overlay .nv-fl:hover{background:rgba(255,255,255,.08)}
   #nv-overlay .nv-fl.on{background:rgba(34,211,238,.16);color:#22d3ee}
   #nv-overlay .nv-tool-fly{position:relative}
