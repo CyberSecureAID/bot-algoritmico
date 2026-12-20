@@ -41,14 +41,17 @@ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
        Todo lo que sale del swap va integro a la wallet del usuario. (El 1% existia para
        sostener el keeper; sin keeper no tiene razon de ser.)
 
-   ░░ STORAGE ░░ append only. Las variables de las funciones retiradas (esKeeper, walletKeeper,
-   feeAperturaWei, ordenesLim*, floorOut del struct Pos, feeBps, stakingBps, staking, contabilidad,
-   oraculo, comisionBNB, cierresGanadores) NO se pueden borrar del layout: quedan
-   como LEGADO sin uso. Lo nuevo (routerV3, quoterV3, v3Apagado) ocupa 2 slots del __gap
-   (35 -> 33). Verificado con el storageLayout del compilador contra las dos versiones que
-   pueden estar en el proxy (pruebas/SpotDF_v1_desplegado.sol con limites, __gap[35]; y la "plano"
-   sin limites, __gap[38]): todo termina en el slot 163. Si el proxy corre la "plano", los
-   slots 126-128 nacen vacios. Probado en EVM local desde ambas (contracts/spot/pruebas).
+   ░░ STORAGE ░░ append only y CON LA BASE CORRECTA. El proxy en produccion fue escrito por un
+   SpotDF 1.x compilado con OpenZeppelin 5 (Initializable y UUPS con almacenamiento por espacios de
+   nombres ERC-7201): las variables del contrato EMPIEZAN EN EL SLOT 0 (esOwner=0, ownersList=1,
+   owner1=2, owner2=3, ... router=10, wbnb=11, usdt=12, feeBps=13, stakingBps=14, posiciones=17,
+   posDe=18, ... ordenesLim=25, ordenesLimDe=26, ordenesLimAbiertas=27). Leido slot a slot de la
+   cadena el 19 dic 2026 (pruebas/layout-vivo.md). Por eso esta version se compila con OZ 5: una
+   build con OZ 4.9 (gaps de 50 slots) corre las variables al slot 101 y lee ceros (eso rompio el
+   primer intento de 2.0: router/usdt a cero). Las variables de lo retirado (esKeeper, walletKeeper,
+   feeAperturaWei, ordenesLim*, floorOut, feeBps, stakingBps, staking, contabilidad, oraculo,
+   comisionBNB, cierresGanadores) quedan como LEGADO. Lo nuevo (routerV3, quoterV3, v3Apagado) va
+   al final: slots 28 y 29, y despues un __gap.
 
    ░░ NO CUSTODIAL ░░ Los fondos del usuario SIEMPRE viven en SU wallet. El contrato nunca
    guarda capital entre operaciones: entra de la wallet y sale a la wallet en la misma tx.
@@ -56,8 +59,8 @@ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
    routers: aprueba lo justo de cada swap y lo deja en cero.
 
    Compilacion (CLAUDE.md): solc 0.8.24, optimizer runs=1, evmVersion shanghai, bytecodeHash
-   none, OpenZeppelin 4.9.6. Upgrade en Remix: desplegar esta implementacion (Deploy with
-   Proxy DESMARCADO, sin inicializar) y en el proxy -> Write as Proxy -> upgradeToAndCall(impl, 0x).
+   none, OpenZeppelin 5.x (contracts-upgradeable 5.6.1). Upgrade en Remix: desplegar esta
+   implementacion (Deploy with Proxy DESMARCADO, sin inicializar) y en el proxy -> upgradeToAndCall(impl, 0x).
 
    AVISO: maneja ordenes de pago de usuarios por allowance. Exige auditoria profesional
    independiente y pruebas en testnet de BSC antes de mainnet con dinero real.
@@ -481,8 +484,9 @@ contract SpotDF is Initializable, UUPSUpgradeable {
     /* El pago de un abrir llega como msg.value a abrir*, no por aqui. Asi nada de BNB se atasca.
        Se permite una llamada VACIA sin valor: en OpenZeppelin 4.9 upgradeToAndCall(impl, 0x) SIEMPRE hace
        un delegatecall vacio a la nueva implementacion; con la 1.x eso caia aqui y revertia (Cantidad), asi que
-       el upgrade por Remix fallaba. Recibir 0 BNB no tiene ningun efecto. */
+       el upgrade por Remix fallaba. Recibir 0 BNB no tiene ningun efecto. (OZ 5 no hace ese
+       delegatecall con data vacia, pero se mantiene por compatibilidad.) */
     receive() external payable { if (msg.value > 0) revert Cantidad(); }   // 2.0: ningun BNB entra por aqui (no hay comision que convertir)
 
-    uint256[33] private __gap;   // era 35; -2 slots (routerV3 | quoterV3+v3Apagado empaquetados). Termina en el mismo slot que antes.
+    uint256[20] private __gap;   // reserva para futuras versiones (OZ 5: las bases no ocupan slots; las variables van desde el 0)
 }

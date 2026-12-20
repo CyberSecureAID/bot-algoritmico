@@ -1,4 +1,4 @@
-// Aplana SpotDF.sol pegando las fuentes de OpenZeppelin 4.9.6 (como el SpotDF-plano.sol del usuario), sin pragmas/imports duplicados.
+// Aplana SpotDF.sol pegando las fuentes de OpenZeppelin 5 (como el SpotDF-plano.sol del usuario), sin pragmas/imports duplicados.
 const fs = require('fs'), path = require('path');
 const seen = new Set(), out = [];
 function add(file, label) {
@@ -10,5 +10,5 @@ function add(file, label) {
   out.push(`\n// ===== ${label} =====\n` + src.trim() + '\n');
 }
 add('SpotDF.sol', 'contracts/spot/SpotDF.sol (2.0)');
-fs.writeFileSync('SpotDF_v2-plano.sol', '// SPDX-License-Identifier: MIT\npragma solidity 0.8.24;\n' + out.join('\n'));
-console.log('plano listo, bytes:', fs.statSync('SpotDF_v2-plano.sol').size);
+fs.writeFileSync('SpotDF_v2.sol', '// SPDX-License-Identifier: MIT\npragma solidity 0.8.24;\n' + out.join('\n'));
+console.log('plano listo, bytes:', fs.statSync('SpotDF_v2.sol').size);

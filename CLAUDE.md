@@ -106,14 +106,15 @@ Sirven los mismos datos y el mismo formato. La solución es **`assets/js/feed-sh
 
 ## 6. Contratos · UUPS upgradeable
 
-- Proxy **UUPS** (OpenZeppelin **4.9.6**, solc **0.8.24**).
-- **Storage append only:** nunca reordenar ni cambiar el tipo de variables existentes; lo nuevo se agrega AL FINAL consumiendo el `__gap`. Mezclar layouts de OZ4 y OZ5 es catastrófico.
+- Proxy **UUPS** con **OpenZeppelin 5** (contracts-upgradeable 5.x), solc **0.8.24**. **NO 4.9.x.** El proxy vivo de Spot tiene las variables del contrato **desde el slot 0** (las bases de OZ 5 usan ERC-7201 y no ocupan slots). Con OZ 4.9 el mismo código compila, pero detrás del proxy lee ceros (slot 101+): así se rompió el primer intento de Spot 2.0 el 19 dic 2026. Layout real leído de la cadena: `contracts/spot/pruebas/layout-vivo.md`.
+- **Antes de CUALQUIER upgrade, simular contra la cadena real** con `contracts/spot/pruebas/simular-en-cadena.mjs` (eth_call con state override: pone la nueva implementación detrás del proxy real solo en la simulación y ejecuta las operaciones desde la wallet del usuario). Debe terminar en `TODO OK`. No basta con que compile ni con las pruebas locales.
+- **Storage append only:** nunca reordenar ni cambiar el tipo de variables existentes; lo nuevo se agrega AL FINAL consumiendo el `__gap`. Mezclar layouts de OZ4 y OZ5 es catastrófico (ya pasó).
 - **Upgrade en Remix:** desplegar la nueva implementación (Deploy with Proxy DESMARCADO, sin inicializar), luego proxy → *Write as Proxy* → `upgradeToAndCall(nuevaImpl, 0x)`.
-- **Config de compilación:** 0.8.24, optimizer runs=1, evmVersion `shanghai`, bytecodeHash `none`. Spot 2.0 cabe (20 KB) con esa misma configuración, sin opciones extra.
+- **Config de compilación:** 0.8.24, optimizer runs=1, evmVersion `shanghai`, bytecodeHash `none`. Spot 2.0 con OZ 5 ocupa 18,9 KB, sin opciones extra.
 - **Spot 2.0 (decisión de producto):** sin órdenes límite, sin keeper, sin TP/SL automáticos y **sin ninguna comisión** (ni apertura ni 1 % sobre ganancia). Solo el dueño cierra su posición. Ruteo PancakeSwap V2 + V3 eligiendo la ruta con más salida. Las variables de storage de lo retirado quedan como LEGADO (no se pueden borrar: layout). Para Remix se usa el archivo de un solo fichero `contracts/spot/SpotDF_v2.sol` (mismo bytecode que `SpotDF.sol`, generado con `pruebas/flatten.js`).
-- **OJO con `upgradeToAndCall(impl, 0x)`:** en OZ 4.9 SIEMPRE hace un delegatecall vacío a la nueva implementación. Si el contrato tiene un `receive()` que revierte (Spot 1.x lo tenía), el upgrade falla con `Cantidad()`. Spot 2.0 lo tolera (`msg.value == 0`). Alternativa válida: `upgradeTo(impl)`.
+- `upgradeToAndCall(impl, 0x)`: en OZ 5 con data vacía no hace delegatecall (solo exige `msg.value == 0`). Spot 2.0 además tolera una llamada vacía en `receive()`. En OZ 5 **no existe** `upgradeTo`.
 - **Antes de un upgrade de Spot:** correr `contracts/spot/pruebas/` (EVM local, sin red): debe terminar en `TODO OK`.
-- **Direcciones públicas de referencia:** proxy Spot `0xfC3c9516665Ab36D8E56e0797F4392FbFc073c11`. (La dirección de la *implementación* cambia en cada upgrade; no fijarla como regla.)
+- **Direcciones públicas de referencia:** proxy Spot `0xfC3c9516665Ab36D8E56e0797F4392FbFc073c11`. (La dirección de la *implementación* cambia en cada upgrade; no fijarla como regla.) La implementación `0x474e5cCF…` (OZ 4.9) es INCOMPATIBLE con el proxy: no volver a apuntarla. Historial en `contracts/spot/DESPLIEGUES.md`.
 - Antes de un upgrade: verificar que el storage de la nueva versión preserva el layout anterior (diff de `storageLayout` del compilador y, si se puede, prueba de que una posición vieja sobrevive al upgrade).
 
 ---
