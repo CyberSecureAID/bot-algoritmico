@@ -12,8 +12,8 @@ import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from
 import { gestos } from './interaccion.js?v=29';
 import { burbujas } from './burbujas.js?v=5';
 import { PARES } from './config.js?v=2';
-import { pintarCruceta } from './cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { pintarVela, pintarGrid, cerrarVelas } from '../ajustes-grafica.js?v=4';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
+import { pintarCruceta } from './cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarVela, pintarGrid, cerrarVelas } from '../ajustes-grafica.js?v=5';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
 import { pintarEjePrecio } from '../precio.js?v=2';   // eje de precios UNIFORME de la plataforma
 
 const $ = (id) => document.getElementById(id);

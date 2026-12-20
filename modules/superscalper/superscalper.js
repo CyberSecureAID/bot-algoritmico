@@ -27,8 +27,8 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=18';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=15';
-import { montarAjustes, pintarVela, pintarGrid, colVela, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=4';
-import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
+import { montarAjustes, pintarVela, pintarGrid, colVela, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=5';
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
 
@@ -537,7 +537,7 @@ function dibujar() {
   if (!cv.dataset.listo) {
     engancharGestos(cv); cv.dataset.listo = '1'; _barra = montarBarra(zona);
     try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
-    botonTipo($('ss-tipo'), { serie: tipoCanvas(() => dibujar()) });   // botón de las velitas (los 12 tipos, como en Chart)
+    botonTipo($('ss-tipo'), { serie: tipoCanvas(() => dibujar(), 'superscalper') });   // botón de las velitas (los 12 tipos, como en Chart)
     if (!M._velasFull) M._velasFull = velasConReplay(M, () => M._rep);   // durante el replay, M.velas = solo las velas visibles (la proyección y los indicadores reaccionan vela a vela)
     M._rep = crearReplay({ host: zona, indiceEn: (x) => { const G = M._geo; if (!G) return null; const i = Math.round(G.der - (G.x1 - G.paso / 2 - x) / G.paso); return (i >= 1 && i < M._velasFull().length) ? i : null; }, boton: $('ss-replay'), getVelas: () => M._velasFull(),
       leer: (c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v }), escribir: (p) => ({ t: p.time, o: p.open, h: p.high, l: p.low, c: p.close, v: p.volume }),

@@ -26,10 +26,10 @@ import { montarBarra } from './niveles/barra.js?v=39';   // barra de dibujo comp
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=15';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=5';
+import { pintarCruceta } from './niveles/cruceta.js?v=6';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=4';
-import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=5';
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
@@ -1875,7 +1875,7 @@ function dibujar() {
     N.seccion = 'heat';
     _barra = montarBarra(zona);
     try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
-    botonTipo($('mu-tipo'), { serie: tipoCanvas(() => dibujar()) });   // botón de las velitas (los 12 tipos, como en Chart)
+    botonTipo($('mu-tipo'), { serie: tipoCanvas(() => dibujar(), 'muros') });   // botón de las velitas (los 12 tipos, como en Chart)
     if (!M._velasFull) M._velasFull = velasConReplay(M, () => M._rep);   // durante el replay, M.velas = solo las velas visibles (zonas, estructuras e indicadores reaccionan vela a vela)
     M._rep = crearReplay({ host: zona, indiceEn: (x) => { const g = M._geo; if (!g) return null; const i = Math.round((x - g.paso / 2) / g.paso + g.pri); return (i >= 1 && i < M._velasFull().length) ? i : null; }, boton: $('mu-replay'), getVelas: () => M._velasFull(),
       leer: (c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.vol }), escribir: (p) => ({ t: p.time, o: p.open, h: p.high, l: p.low, c: p.close, vol: p.volume, volC: 0 }),

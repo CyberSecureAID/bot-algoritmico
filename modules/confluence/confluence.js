@@ -9,16 +9,16 @@
  * lightweight-charts, cruceta uniforme, barra de dibujo, la librería de indicadores, stream de Trading Demo,
  * Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=7';
 import { montarCapaInd } from '../indicadores/capa.js?v=15';
-import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=4';
+import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=5';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
 
@@ -268,7 +268,7 @@ export async function abrirConfluence(opts) {
   $('cf-help').onclick = (e) => { e.stopPropagation(); comoFunciona(); };
   $('cf-parsel').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('cf-parsel'), { actual: S.activo.id, soloCripto: true, alSeleccionar: (id, p) => { S.activo = { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' }; S._hayMas = true; S._vistaSet = false; pintarPar(); cargar(); } }); };
   $('cf-tfsel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuTf($('cf-tfsel')); };
-  botonTipo($('cf-ha'), { serie: null, es: () => S.lang === 'es', onCambio: (t) => { try { S.serie && S.serie.cambiarTipo(t); } catch (_) {} } });   // botón de las velitas (los 12 tipos, como en Chart); antes solo alternaba Heikin Ashi
+  botonTipo($('cf-ha'), { clave: 'confluence', serie: null, es: () => S.lang === 'es', onCambio: (t) => { try { S.serie && S.serie.cambiarTipo(t); } catch (_) {} } });   // botón de las velitas (los 12 tipos, como en Chart); antes solo alternaba Heikin Ashi
   if (S.sync == null) S.sync = false;   // desactivado por defecto
   $('cf-sync').classList.toggle('on', S.sync);
   $('cf-sync').onclick = () => { S.sync = !S.sync; $('cf-sync').classList.toggle('on', S.sync); };
@@ -574,7 +574,7 @@ function pintarChart() {
     handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true }
   });
   S.chart = chart; aplicarEjeLC(chart);
-  const vela = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => remontarCapa() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  const vela = serieVirtual({ clave: 'confluence', chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => remontarCapa() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
   vela.setData(datosVela()); S.serie = vela;
   if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles: tarjetas, confluencia, analista e indicadores reaccionan vela a vela
   try { S._rep && S._rep.destruir(); } catch (_) {}

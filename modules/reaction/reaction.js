@@ -18,8 +18,8 @@ import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=18';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=15';
-import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=4';
-import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=5';
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 
@@ -256,7 +256,7 @@ function dibujar() {
     cv.dataset.listo = '1';
     _barra = montarBarra(zona);
     try { montarAjustes({ host: zona, onCambio: () => dibujar() }); } catch (_) {}
-    botonTipo($('rz-tipo'), { serie: tipoCanvas(() => dibujar()) });   // botón de las velitas (los 12 tipos, como en Chart)
+    botonTipo($('rz-tipo'), { serie: tipoCanvas(() => dibujar(), 'reaction') });   // botón de las velitas (los 12 tipos, como en Chart)
     if (!M._velasFull) M._velasFull = velasConReplay(M, () => M._rep);   // durante el replay, M.velas = solo las velas visibles (zonas e indicadores reaccionan vela a vela)
     M._rep = crearReplay({ host: zona, indiceEn: (x) => { const g = M._geo; if (!g) return null; const i = _xBar(x); return (i >= 1 && i < M._velasFull().length) ? i : null; }, boton: $('rz-replay'), getVelas: () => M._velasFull(),
       leer: (c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v }), escribir: (p) => ({ t: p.time, o: p.open, h: p.high, l: p.low, c: p.close, v: p.volume }),

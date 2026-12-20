@@ -83,8 +83,11 @@ export function miniTipo(t) {
   return `<svg viewBox="0 0 66 36" width="66" height="36" aria-hidden="true">${body}</svg>`;
 }
 
-export function tipoGuardado() { try { const t = localStorage.getItem(KEY); if (TIPOS.includes(t)) return t; } catch (_) {} return 'velas'; }
-export function guardarTipo(t) { try { localStorage.setItem(KEY, t); } catch (_) {} }
+/* El tipo de vela es POR SECCIÓN (clave): cada gráfica recuerda el suyo y no afecta a las demás.
+   Sin clave usa la llave base (compatibilidad). */
+function _llaveTipo(clave) { return clave ? KEY + ':' + clave : KEY; }
+export function tipoGuardado(clave) { try { const t = localStorage.getItem(_llaveTipo(clave)); if (TIPOS.includes(t)) return t; } catch (_) {} return 'velas'; }
+export function guardarTipo(t, clave) { try { localStorage.setItem(_llaveTipo(clave), t); } catch (_) {} }
 
 /* ───────── ventana emergente de tipos (la misma de Chart) ───────── */
 let _menu = null, _menuAncla = null;
@@ -105,12 +108,12 @@ export function abrirMenuTipos({ ancla, actual, onPick, excluir, es } = {}) {
 }
 /* Botón de las velitas listo para usar: `el` es un <button> ya en el DOM (de la sección), `serie` es la serieVirtual
    (o un objeto con cambiarTipo(t) y tipo). Al elegir, se guarda y se avisa a onCambio. */
-export function botonTipo(el, { serie, onCambio, excluir, es } = {}) {
+export function botonTipo(el, { serie, onCambio, excluir, es, clave } = {}) {
   css(); if (!el) return;
   if (!el.innerHTML.trim()) el.innerHTML = IC.velas;
   if (!el.title) el.title = es ? 'Tipo de gráfica' : 'Chart type';
   el.onclick = (e) => { e.stopPropagation(); if (_menu && _menuAncla === el) { cerrarMenu(); el.classList.remove('on'); return; }   // mismo botón → cerrar (toggle)
-    el.classList.add('on'); abrirMenuTipos({ ancla: el, actual: serie ? serie.tipo : tipoGuardado(), excluir, es, onPick: (t) => { guardarTipo(t); if (serie) serie.cambiarTipo(t); onCambio && onCambio(t); } }); };
+    el.classList.add('on'); abrirMenuTipos({ ancla: el, actual: serie ? serie.tipo : tipoGuardado(clave), excluir, es, onPick: (t) => { guardarTipo(t, clave); if (serie) serie.cambiarTipo(t); onCambio && onCambio(t); } }); };
 }
 
 /* ───────── transformaciones de datos ───────── */
@@ -156,8 +159,8 @@ function crearSerieTipo(chart, LC, tipo, { up, dn, opciones, base }) {
    tipo elegido; al cambiar de tipo crea la serie nueva, vuelve a cargar los datos y avisa (onCambio) para que la sección
    reenganche lo que dependa de la serie (capa de indicadores, marcadores). Todo lo demás (priceScale, priceToCoordinate,
    createPriceLine, applyOptions…) se delega a la serie real del momento. */
-export function serieVirtual({ chart, LC, tipo, up = UP, dn = DN, opciones, onCambio, excluir } = {}) {
-  const st = { tipo: TIPOS.includes(tipo) ? tipo : tipoGuardado(), datos: [], real: null, extra: [], opts: opciones || {}, up, dn, onCambio };
+export function serieVirtual({ chart, LC, tipo, up = UP, dn = DN, opciones, onCambio, excluir, clave } = {}) {
+  const st = { tipo: TIPOS.includes(tipo) ? tipo : tipoGuardado(clave), datos: [], real: null, extra: [], opts: opciones || {}, up, dn, onCambio };
   if ((excluir || []).includes(st.tipo)) st.tipo = 'velas';
   const baseDe = () => { const v = st.datos; return v.length ? v[Math.max(0, v.length - 160)].close : 0; };
   const crear = () => {

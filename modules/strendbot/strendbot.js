@@ -10,8 +10,8 @@
  * Lo propio del bot: umbral amarillo, 6 EMAs, Limit 1/2/3 + TP1/TP2, dashboard (abajo a la DERECHA, apagado
  * por default), señales BUY/SELL confirmadas a dos velas que disparan la campana, y "Show me the entry".
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=5';
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=6';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -21,7 +21,7 @@ import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
 import * as EST from './estrategia.js?v=22';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
 
@@ -368,7 +368,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=21', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=22', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
@@ -410,8 +410,8 @@ async function montarChart() {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
   S.chart = chart; aplicarEjeLC(chart);
-  S.serie = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => { remontarCapa(); S._fetchAt = Date.now(); } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
-  botonTipo($('stb-tipo'), { serie: S.serie, es: () => S.lang === 'es' });
+  S.serie = serieVirtual({ clave: 'strendbot', chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => { remontarCapa(); S._fetchAt = Date.now(); } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  botonTipo($('stb-tipo'), { clave: 'strendbot', serie: S.serie, es: () => S.lang === 'es' });
   if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles: el sistema, el analista y los indicadores reaccionan vela a vela
   S._rep = crearReplay({ host: $('stb-cvwrap'), chart, boton: $('stb-replay'), es: () => S.lang === 'es', getVelas: () => S._velasFull(),
     aplicar: (vis, viva) => { try { S.serie.setData(vis); if (viva) S.serie.update(viva); } catch (_) {} S._fetchAt = Date.now(); try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} pintarPrecio(); },

@@ -19,9 +19,9 @@ import * as M from './motor.js?v=6';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
 import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 
@@ -293,9 +293,9 @@ function pintarChart() {
   });
   S.chart = chart; aplicarEjeLC(chart);
   const V = S.velas;
-  const vela = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => { const vr = (() => { try { return S.chart.timeScale().getVisibleLogicalRange(); } catch (_) { return null; } })(); pintarChart(); try { if (vr) S.chart.timeScale().setVisibleLogicalRange(vr); } catch (_) {} } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  const vela = serieVirtual({ clave: 'demo', chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => { const vr = (() => { try { return S.chart.timeScale().getVisibleLogicalRange(); } catch (_) { return null; } })(); pintarChart(); try { if (vr) S.chart.timeScale().setVisibleLogicalRange(vr); } catch (_) {} } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
-  if (!S._tipoBtn) { S._tipoBtn = true; botonTipo($('td-tipo'), { serie: null, onCambio: (t) => { try { S.serieVela && S.serieVela.cambiarTipo(t); } catch (_) {} } }); }
+  if (!S._tipoBtn) { S._tipoBtn = true; botonTipo($('td-tipo'), { clave: 'demo', serie: null, onCambio: (t) => { try { S.serieVela && S.serieVela.cambiarTipo(t); } catch (_) {} } }); }
   if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles (indicadores y PnL de práctica siguen la reproducción)
   if (!S._rep) S._rep = crearReplay({ host: () => $('td-chart'), getChart: () => S.chart, boton: $('td-replay'), getVelas: () => S._velasFull(),
     aplicar: (vis, viva) => { try { S.serieVela.setData(vis); if (viva) S.serieVela.update(viva); } catch (_) {} S.velasDib = vis.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })); sincronizarDib(); if (S._capa) try { S._capa.recalc(); } catch (_) {} const u = viva || vis[vis.length - 1]; if (u) nuevoPrecio(u.close, u.high, u.low); },

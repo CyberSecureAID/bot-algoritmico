@@ -10,13 +10,13 @@
  *   - analista con la MISMA dinámica que Catalyst (botón redondo con el avatar de Jesús; panel que aparece
  *     a la derecha con la lectura en vivo).
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=5';
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=6';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=4';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
 import { montarCapaInd } from '../indicadores/capa.js?v=15';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
@@ -432,8 +432,8 @@ async function montarChart() {
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Hidden : 2, vertLine: { visible: false, labelVisible: false }, horzLine: { visible: false, labelVisible: false } }
   });
   S.chart = chart; aplicarEjeLC(chart);
-  S.serie = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => remontarCapa() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
-  botonTipo($('sw-tipo'), { serie: S.serie, es: () => S.lang === 'es' });
+  S.serie = serieVirtual({ clave: 'sweep', chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true }, onCambio: () => remontarCapa() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  botonTipo($('sw-tipo'), { clave: 'sweep', serie: S.serie, es: () => S.lang === 'es' });
   if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles (indicadores y estrategia reaccionan solos)
   S._rep = crearReplay({ host: $('sw-cvwrap'), chart, boton: $('sw-replay'), es: () => S.lang === 'es', getVelas: () => S._velasFull(),
     aplicar: (vis, viva) => { try { S.serie.setData(vis); if (viva) S.serie.update(viva); } catch (_) {} try { S._capa && S._capa.recalc && S._capa.recalc(); } catch (_) {} pintarPrecio(); },

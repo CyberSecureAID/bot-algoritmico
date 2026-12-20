@@ -14,12 +14,12 @@ import { estilos } from './estilos.js?v=23';
 import * as D from '../trading-demo/datos.js?v=3';
 import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=39';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (uno por panel)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos (uno por panel)
 import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=18';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=7';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart), por panel
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart), por panel
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */
@@ -255,9 +255,9 @@ async function crearPanel(parId, tf, flotante, pos) {
     // cruz sincronizada en los demas paneles sale con el MISMO aspecto.
     crosshair: { mode: LC.CrosshairMode ? LC.CrosshairMode.Normal : 0, vertLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 1, labelBackgroundColor: '#E8B84B' }, horzLine: { color: 'rgba(255,255,255,.72)', width: 1, style: 1, labelBackgroundColor: '#E8B84B' } }
   });
-  const serie = serieVirtual({ chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas del panel)
+  const serie = serieVirtual({ clave: 'multi', chart, LC, opciones: { priceLineVisible: true, lastValueVisible: true } });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas del panel)
   pane.chart = chart; pane.serie = serie; aplicarEjeLC(chart);
-  botonTipo(el.querySelector('[data-tipo]'), { serie, es: () => S.lang === 'es', onCambio: (t) => S.paneles.forEach((p) => { try { p.serie && p.serie.cambiarTipo(t); } catch (_) {} }) });   // el tipo elegido se aplica a TODOS los paneles
+  botonTipo(el.querySelector('[data-tipo]'), { clave: 'multi', serie, es: () => S.lang === 'es', onCambio: (t) => S.paneles.forEach((p) => { try { p.serie && p.serie.cambiarTipo(t); } catch (_) {} }) });   // el tipo elegido se aplica a TODOS los paneles
   pane._velasFull = velasConReplay(pane, () => pane.rep);   // durante el replay, pane.velas = solo las velas visibles (sus indicadores reaccionan vela a vela)
   pane.rep = crearReplay({ host: () => pane.body || el.querySelector('.mc-body'), getChart: () => pane.chart, boton: el.querySelector('[data-replay]'), es: () => S.lang === 'es', getVelas: () => pane._velasFull(),
     aplicar: (vis, viva) => { pane.formT = null; pane.realC = null; pane.formReal = null; try { pane.serie.setData(vis); if (viva) pane.serie.update(viva); } catch (_) {} recalc(pane); const u = viva || vis[vis.length - 1]; if (u) pintarPx(pane, u.close); },

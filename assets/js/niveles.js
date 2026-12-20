@@ -37,9 +37,9 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools �
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=6';
 import { gestos } from './niveles/interaccion.js?v=29';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=5';
-import { dibujar, initRender } from './niveles/render.js?v=36';
-import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=4';
-import { botonTipo, crearReplay } from './velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)
+import { dibujar, initRender } from './niveles/render.js?v=37';
+import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=5';
+import { botonTipo, crearReplay } from './velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=3';
 
@@ -206,7 +206,7 @@ export async function abrirNiveles() {
     const nvc = d.querySelector('.nv-c');
     const redib = () => { if ($('nv-cv')) { dibujar(); burbujas(); } };
     try { const cvh = $('nv-cv') && $('nv-cv').parentElement; if (cvh) montarAjustes({ host: cvh, caps: { grabbing: false }, onCambio: redib }); } catch (_) {}
-    botonTipo($('nv-tipo'), { serie: tipoCanvas(redib) });   // botón de las velitas (los 12 tipos, como en Chart)
+    botonTipo($('nv-tipo'), { serie: tipoCanvas(redib, 'niveles') });   // botón de las velitas (los 12 tipos, como en Chart)
     try { _nvRep && _nvRep.destruir(); } catch (_) {}
     /* Replay: aquí N es el estado compartido del sistema de dibujo, así que no se convierte N.velas en propiedad; se guarda
        el array completo en _nvFull y durante la reproducción N.velas pasa a ser SOLO las velas visibles (análisis, pools,

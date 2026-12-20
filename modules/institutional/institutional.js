@@ -21,12 +21,12 @@ import * as D from './datos.js?v=7';
 import { leerVWAP, scoreVWAP, ladoVWAP } from './vwap-analista.js?v=7';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
 import { abrirVWAPWin } from '../catalyst/vwap.js?v=5';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=15';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=8';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=14';
@@ -564,9 +564,9 @@ function pintarChart() {
     cv.addEventListener('mousedown', (e) => { if (e.button === 0) S._vwapDown = { x: e.clientX, y: e.clientY }; });
     cv.addEventListener('click', (e) => { if (!S._vwapHover || (S.conf && S.conf.on)) return; const d = S._vwapDown; if (d && (Math.abs(e.clientX - d.x) > 5 || Math.abs(e.clientY - d.y) > 5)) return; e.stopPropagation(); abrirAjustesVWAP(); });
   }
-  const vela = serieVirtual({ chart, LC, opciones: { priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0), priceLineVisible: true, lastValueVisible: true }, onCambio: () => rerenderVivo() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  const vela = serieVirtual({ clave: 'institutional', chart, LC, opciones: { priceFormat: precioFmt(V.length ? V[V.length - 1].close : 0), priceLineVisible: true, lastValueVisible: true }, onCambio: () => rerenderVivo() });   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
   vela.setData(V.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))); S.serieVela = vela;
-  if (!S._tipoBtn) { S._tipoBtn = true; botonTipo(document.getElementById('it-tipo'), { serie: null, es: () => anIdioma() === 'es', onCambio: (t) => { try { S.serieVela && S.serieVela.cambiarTipo(t); } catch (_) {} } }); }
+  if (!S._tipoBtn) { S._tipoBtn = true; botonTipo(document.getElementById('it-tipo'), { clave: 'institutional', serie: null, es: () => anIdioma() === 'es', onCambio: (t) => { try { S.serieVela && S.serieVela.cambiarTipo(t); } catch (_) {} } }); }
   if (!S._velasFull) S._velasFull = velasConReplay(S, () => S._rep);   // durante el replay, S.velas = solo las velas visibles: indicadores, VWAP, confluencia y analista reaccionan vela a vela
   if (!S._rep) S._rep = crearReplay({ host: () => document.getElementById('it-cv'), getChart: () => S.chart, boton: document.getElementById('it-replay'), es: () => anIdioma() === 'es', getVelas: () => S._velasFull(),
     aplicar: (vis, viva) => { rerenderVivo(); if (viva) { try { S.serieVela.update(viva); } catch (_) {} } const u = (viva || vis[vis.length - 1]); if (u) pintarPrecioVivo(u.close); },

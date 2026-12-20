@@ -13,9 +13,9 @@ import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=2';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
 import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=15';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=5';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=4';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
-import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=4';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
+import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
@@ -1438,8 +1438,8 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
     grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:(LC.CrosshairMode?LC.CrosshairMode.Hidden:2),vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},
     width:host.clientWidth, height:host.clientHeight });
   const opt={ upColor:'#2ee86a',downColor:'#ff5b6e',borderVisible:false,wickUpColor:'#2ee86a',wickDownColor:'#ff5b6e' };   // misma vela que Confluence
-  mSeries = serieVirtual({ chart:mChart, LC, opciones:{ priceLineVisible:true, lastValueVisible:true }, onCambio:()=>{ try{ if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-mind'), getVelas:()=>velasOB(), estado:_obCapaEst }); }catch(_){ _obCapa=null; } } }); aplicarEjeLC(mChart);   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
-  botonTipo(document.getElementById('ob-mtipo'), { serie:mSeries });
+  mSeries = serieVirtual({ clave: 'orderblock', chart:mChart, LC, opciones:{ priceLineVisible:true, lastValueVisible:true }, onCambio:()=>{ try{ if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-mind'), getVelas:()=>velasOB(), estado:_obCapaEst }); }catch(_){ _obCapa=null; } } }); aplicarEjeLC(mChart);   // serie "virtual": velas, huecas, barras, línea… (botón de las velitas)
+  botonTipo(document.getElementById('ob-mtipo'), { clave: 'orderblock', serie:mSeries });
   try{ mRep && mRep.destruir(); }catch(_){}
   mRep = crearReplay({ host:()=>host, getChart:()=>mChart, boton:document.getElementById('ob-mreplay'), getVelas:()=>mKl,
     aplicar:(vis,viva)=>{ mETarget=null; try{ mSeries.setData(vis); if(viva) mSeries.update(viva); }catch(_){} try{ _obCapa && _obCapa.recalc && _obCapa.recalc(); }catch(_){} const u=viva||vis[vis.length-1]; const pr=document.getElementById('ob-mpr'); if(pr&&u)pr.textContent='$'+fmtP(u.close); },

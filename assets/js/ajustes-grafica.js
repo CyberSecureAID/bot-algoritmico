@@ -12,7 +12,7 @@
  * Todo es REAL: cada control cambia la gráfica al instante y queda guardado.
  *
  * Cómo lo usa un módulo (sin tocar su lógica de datos):
- *   import { montarAjustes, colVela, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=4';
+ *   import { montarAjustes, colVela, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=5';
  *   · lightweight-charts:  const aj = montarAjustes({ host, getChart: () => S.chart, getSeries: () => [S.serie] });
  *       y después de (re)crear la serie llama aj.aplicar(). Usa applyOptions: NO toca los datos ni el stream.
  *   · canvas propio:       montarAjustes({ host, onCambio: () => dibujar() }); y al pintar usa pintarVela()/pintarGrid()
@@ -106,16 +106,21 @@ export function aplicarLC(chart, series, caps) {
    pintarVela lo respeta. Velas / huecas / barras / Heikin Ashi se pintan al momento; los tipos de línea (línea, marcas,
    escalonada, área, línea base, HLC, columnas) acumulan los puntos y se trazan en cerrarVelas(g), que cada sección llama
    justo después de su bucle de velas. Si una sección no la llama, el trazo se descarta al empezar el frame siguiente. */
-let _tipoVela = 'velas';
-try { const t = localStorage.getItem('df-tipo-vela-v1'); if (t) _tipoVela = t; } catch (_) {}
-export function tipoVela() { return _tipoVela; }
-export function setTipoVela(t) { _tipoVela = t || 'velas'; try { localStorage.setItem('df-tipo-vela-v1', _tipoVela); } catch (_) {} }
-/* Adaptador para el botón de las velitas (botonTipo de velas-replay.js) en una sección canvas: { tipo, cambiarTipo } */
-export function tipoCanvas(redibujar) { return { get tipo() { return _tipoVela; }, cambiarTipo(t) { setTipoVela(t); try { redibujar && redibujar(); } catch (_) {} } }; }
+/* El tipo de vela es POR SECCIÓN: cada gráfica canvas recuerda el suyo y no afecta a las demás.
+   Como solo hay una sección activa a la vez, guardamos la clave de la sección en curso y un tipo por clave. */
+const _tipos = {}; let _claveActual = '';
+function _llaveTipo(clave) { return 'df-tipo-vela-v1' + (clave ? ':' + clave : ''); }
+function _cargaTipo(clave) { try { const t = localStorage.getItem(_llaveTipo(clave)); if (t) return t; } catch (_) {} return 'velas'; }
+export function usarSeccionTipo(clave) { _claveActual = clave || ''; if (!(_claveActual in _tipos)) _tipos[_claveActual] = _cargaTipo(_claveActual); }
+export function tipoVela() { return _tipos[_claveActual] || 'velas'; }
+export function setTipoVela(t) { _tipos[_claveActual] = t || 'velas'; try { localStorage.setItem(_llaveTipo(_claveActual), _tipos[_claveActual]); } catch (_) {} }
+/* Adaptador para el botón de las velitas (botonTipo de velas-replay.js) en una sección canvas: { tipo, cambiarTipo }.
+   La sección pasa su `clave` para que su tipo sea independiente del de las demás. */
+export function tipoCanvas(redibujar, clave) { if (clave != null) usarSeccionTipo(clave); return { get tipo() { return tipoVela(); }, cambiarTipo(t) { setTipoVela(t); try { redibujar && redibujar(); } catch (_) {} } }; }
 const _velSeq = new WeakMap();
 function seqDe(g, x) { let q = _velSeq.get(g); if (!q || (q.pts.length && x < q.pts[q.pts.length - 1].x)) { q = { pts: [], prev: null }; _velSeq.set(g, q); } return q; }
 export function pintarVela(g, x, w, yO, yC, yH, yL, sube, lwMecha) {
-  const R = res(), t = _tipoVela === 'renko' ? 'velas' : _tipoVela;
+  const R = res(), t = tipoVela() === 'renko' ? 'velas' : tipoVela();
   if (t === 'ha') {   // Heikin Ashi en el espacio de coordenadas (la escala es lineal: mismas medias)
     const q = seqDe(g, x); const p = q.prev;
     const hc = (yO + yH + yL + yC) / 4, ho = p ? (p.o + p.c) / 2 : (yO + yC) / 2, hh = Math.min(yH, ho, hc), hl = Math.max(yL, ho, hc);
@@ -140,7 +145,7 @@ function pintarCuerpo(g, R, x, w, yO, yC, yH, yL, sube, lwMecha, hueca) {
 /* Cierra la secuencia de velas de este frame: traza los tipos de línea. yBase = fondo del área de precios (para área/columnas). */
 export function cerrarVelas(g, yBase) {
   const q = _velSeq.get(g); _velSeq.delete(g); if (!q || !q.pts.length) return;
-  const t = _tipoVela, R = res(), P = q.pts; if (!P[0] || P[0].yC == null) return;   // velas/HA/barras ya se pintaron
+  const t = tipoVela(), R = res(), P = q.pts; if (!P[0] || P[0].yC == null) return;   // velas/HA/barras ya se pintaron
   const ORO = '#E8B84B', yb = yBase != null ? yBase : Math.max(...P.map((p) => p.yL)) + 24;
   const trazo = (pts, k, escalon) => { g.beginPath(); pts.forEach((p, i) => { const y = p[k]; if (!i) g.moveTo(p.x, y); else if (escalon) { g.lineTo(p.x, pts[i - 1][k]); g.lineTo(p.x, y); } else g.lineTo(p.x, y); }); };
   g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
