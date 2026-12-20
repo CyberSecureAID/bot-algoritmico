@@ -81,6 +81,8 @@ export function guardarImagen(par, tf) {
 
     /* ── El gráfico ── */
     g.drawImage(cv, 0, hCab);
+    /* ── Los DIBUJOS del usuario (barra compartida) encima, en la misma posición ── */
+    try { const nv = cv.parentNode && cv.parentNode.querySelector('.nv-cvh'); if (nv && nv.width) g.drawImage(nv, 0, hCab, cv.width, cv.height); } catch (_) {}
 
     /* ── Las lecturas del análisis ── */
     if (hAna > 0) {

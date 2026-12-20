@@ -863,6 +863,7 @@ function guardarImagen() {
     const e2 = cv.width / cv.clientWidth, barra = 78 * e2;
     const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height + barra;
     const g = out.getContext('2d'); g.fillStyle = '#0a0e14'; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0);
+    try { const nv = $('rz-graf').querySelector('.nv-cvh'); if (nv && nv.width) g.drawImage(nv, 0, 0, cv.width, cv.height); } catch (_) {}   // los DIBUJOS del usuario
     const yB = cv.height; g.fillStyle = '#0b0e12'; g.fillRect(0, yB, out.width, barra);
     g.fillStyle = 'rgba(232,184,75,.35)'; g.fillRect(0, yB, out.width, 2 * e2);
     const textos = (x) => {

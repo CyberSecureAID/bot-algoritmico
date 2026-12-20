@@ -924,14 +924,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=191');
+        const mu = await import('./muros.js?v=192');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=173');
+        const sl = await import('./niveles.js?v=174');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -2598,6 +2598,7 @@ function guardarImagen() {
     g.fillStyle = '#0a0d12';
     g.fillRect(0, 0, out.width, out.height);
     g.drawImage(cv, 0, 0);
+    try { const nv = cv.parentNode && cv.parentNode.querySelector('.nv-cvh'); if (nv && nv.width) g.drawImage(nv, 0, 0, cv.width, cv.height); } catch (_) {}   // los DIBUJOS del usuario
 
     const yB = cv.height;
     g.fillStyle = '#0b0e12';
