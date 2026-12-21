@@ -6,7 +6,7 @@
    Devuelve { dir, conf, entry, stop, tgt, votos, es:{...}, en:{...} } en el MISMO formato que
    consume el panel del analista (renderAnalista): { v, lead, steps:[], risk }. */
 
-import { leerVWAP, scoreVWAP, ladoVWAP } from '../institutional/vwap-analista.js?v=7';
+import { leerVWAP, scoreVWAP, ladoVWAP } from '../institutional/vwap-analista.js?v=8';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS } from '../strendbot/estrategia.js?v=22';
 import { leerConfluencia } from '../confluence/indicadores.js?v=3';
 import { buscarInd, cfgInicial } from '../indicadores/libreria.js?v=7';

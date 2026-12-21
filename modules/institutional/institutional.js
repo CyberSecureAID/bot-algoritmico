@@ -18,7 +18,7 @@
 
 import { estilos } from './estilos.js?v=20';
 import * as D from './datos.js?v=7';
-import { leerVWAP, scoreVWAP, ladoVWAP } from './vwap-analista.js?v=7';
+import { leerVWAP, scoreVWAP, ladoVWAP } from './vwap-analista.js?v=8';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
 import { abrirVWAPWin } from '../catalyst/vwap.js?v=5';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
@@ -28,8 +28,8 @@ import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
-  vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=8';
-import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=14';
+  vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=9';
+import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=15';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Confluence · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
@@ -125,7 +125,7 @@ function cargarLWC() {
 
 const S = {
   vwapCfg: (() => { const d = { on: true, volOn: true, source: 'hlc3', bands: true, bandK: 2, col: '198,120,221', ilum: true, volUp: '46,232,106', volDn: '255,91,110' }; try { return Object.assign(d, JSON.parse(localStorage.getItem('it-vwap-cfg') || '{}')); } catch (_) { return d; } })(),   // ajustes del VWAP y el volumen (ventana compartida con Catalyst)
-  par: null, tf: '1h', ind: { VWAP: true }, velas: [], velasDib: [], chart: null, serieVela: null, serieVol: null, legendRefs: [], marks: [], marksApi: null,
+  par: null, tf: '5m', ind: { VWAP: true }, velas: [], velasDib: [], chart: null, serieVela: null, serieVol: null, legendRefs: [], marks: [], marksApi: null,
   refQuote: null, refBoard: null, _chartGen: 0, onResize: null, barra: null, dibMontada: false,
   layout: null, zTop: 10, maxed: null, hidden: Object.assign({}, OCULTOS_DEF), logos: {}, board: [], boardObs: null, ultTicker: null,
   tileEls: {}, senal: null, senalPar: null, senalTF: {}, oleajeRAF: null

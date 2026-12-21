@@ -18,7 +18,7 @@
 
    Español SIN guiones (regla del proyecto). */
 
-import { vwapBands } from './indicadores.js?v=8';
+import { vwapBands } from './indicadores.js?v=9';
 
 const dos = (en, es) => ({ en, es });
 const pc = (x, d = 2) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(d) + '%';   // signo menos tipográfico, no guion
