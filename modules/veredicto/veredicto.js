@@ -152,7 +152,9 @@ function estilos() {
   .vd-modal-box{width:min(560px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
   .vd-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #1b222c;position:sticky;top:0;background:#0b0f15}
   .vd-modal-h b{font:800 17px 'Chakra Petch',system-ui,sans-serif;color:#E8B84B;letter-spacing:.02em;flex:1}
-  .vd-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;cursor:pointer;font-size:16px}
+  .vd-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;cursor:pointer;font-size:16px;flex:0 0 auto}
+  .vd-modal-lang{height:30px;min-width:34px;padding:0 9px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;cursor:pointer;font:800 11px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;flex:0 0 auto;margin-right:2px}
+  .vd-modal-lang:hover{border-color:#C9A84B}
   .vd-modal-b{padding:16px 18px;color:#c4ccd4;font:500 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.55}
   .vd-modal-b p{margin:0 0 10px}
   .vd-modal-b h4{margin:14px 0 7px;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb;letter-spacing:.06em;text-transform:uppercase}
@@ -205,12 +207,7 @@ export async function abrirVeredicto() {
         <div class="vd-spin" id="vd-spin">Loading market data…</div>
       </div>
       <aside class="vd-side" id="vd-side">
-        <div class="vd-clocks">
-          <div class="vd-clock" id="vd-clk-ldn"><h4>LONDON</h4><div class="vd-dial"><canvas id="vd-dial-ldn" width="128" height="128" style="width:64px;height:64px"></canvas></div><div class="vd-now" id="vd-loc-ldn">--:--</div><div class="vd-win">09:00 to 11:00</div></div>
-          <div class="vd-clock" id="vd-clk-ny"><h4>NEW YORK</h4><div class="vd-dial"><canvas id="vd-dial-ny" width="128" height="128" style="width:64px;height:64px"></canvas></div><div class="vd-now" id="vd-loc-ny">--:--</div><div class="vd-win">08:00 to 10:30</div></div>
-        </div>
-        <div class="vd-sess out" id="vd-sess">Outside session window</div>
-        <div class="vd-st-h">SMART TREND</div>
+        <div class="vd-st-h" style="border-top:none">SMART TREND</div>
         <div class="vd-st" id="vd-st">
           <div class="vd-st-row" id="vd-st-trend-row"><span>Trend</span><b id="vd-st-trend">—</b></div>
           <div class="vd-st-row" id="vd-st-last-row"><span>Last signal</span><b id="vd-st-last">—</b></div>
@@ -422,7 +419,7 @@ function estST() {
   // alerta por nueva señal (long/short)
   const u = res && ST.ultimaSenal(res);
   const t = u ? u.time : null;
-  if (t !== S._lastSigTime) { const prev = S._lastSigTime; S._lastSigTime = t; if (prev != null && t != null && S.alertOn && u) dispararAlerta(u.side); }
+  if (t !== S._lastSigTime) { const prev = S._lastSigTime; S._lastSigTime = t; if (prev != null && t != null && u) { if (S.alertOn) dispararAlerta(u.side); try { autoProyectar(); } catch (_) {} } }
   // la proyección persiste hasta que el precio toca SL o TP; ahí se retira sola
   if (S._proy) { try { const r = ST.resolver(S._proy, v); if (r.estado !== 'abierta') { quitarShowEntry(); renderShowme(); } } catch (_) {} }
   renderEstado();
@@ -452,12 +449,12 @@ function dibujarST(g, W, H) {
     g.strokeStyle = color; g.lineWidth = w; g.beginPath();
     for (let i = iA; i <= iB; i++) { const val = arr[i]; if (val == null) { pen = false; continue; } const x = X(i), y = Y(val); if (x == null || y == null) { pen = false; continue; } if (!pen) { g.moveTo(x, y); pen = true; } else g.lineTo(x, y); }
     g.stroke();
-    if (glow) {   // brillo que RECORRE la línea: ventana ancha (varios tramos a la vez), ritmo moderado, sin neón
-      const F = fuerza || 1, span = Math.max(1, iB - iA), win = 24;
-      const head = iA + ((now / 30) % (span + win * 2)) - win;   // entra por la izquierda y sale por la derecha
-      g.lineWidth = w + 1.9; g.globalCompositeOperation = 'lighter';
-      for (let i = iA; i <= iB; i++) { const val = arr[i]; if (val == null) continue; const d0 = Math.abs(i - head); if (d0 > win) continue; const a = (1 - d0 / win) * 0.85 * F; if (a <= 0.02) continue; const x = X(i), y = Y(val), x2 = X(i + 1), y2 = (arr[i + 1] != null) ? Y(arr[i + 1]) : null; if (x == null || y == null || x2 == null || y2 == null) continue; g.strokeStyle = color; g.globalAlpha = Math.min(0.95, a); g.shadowColor = color; g.shadowBlur = 13 * F; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); }
-      g.globalAlpha = 1; g.shadowBlur = 0; g.globalCompositeOperation = 'source-over';
+    if (glow) {   // brillo que RECORRE la línea, aditivo y SIN shadowBlur (barato: no satura el hilo → la cruceta va fluida)
+      const F = fuerza || 1, span = Math.max(1, iB - iA), win = 22;
+      const head = iA + ((now / 32) % (span + win * 2)) - win;   // entra por la izquierda y sale por la derecha
+      g.globalCompositeOperation = 'lighter'; g.strokeStyle = color;
+      for (let i = iA; i < iB; i++) { const val = arr[i], v2 = arr[i + 1]; if (val == null || v2 == null) continue; const d0 = Math.abs(i - head); if (d0 > win) continue; const k = 1 - d0 / win, a = k * 0.8 * F; if (a <= 0.03) continue; const x = X(i), y = Y(val), x2 = X(i + 1), y2 = Y(v2); if (x == null || y == null || x2 == null || y2 == null) continue; g.globalAlpha = a; g.lineWidth = w + 2.6 * k; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
     g.restore();
   };
@@ -473,13 +470,13 @@ function dibujarST(g, W, H) {
     const base = largo ? v[sg.i].low : v[sg.i].high; let y = Y(base); if (y == null) return;
     const bob = Math.sin(now / 700 + sg.i * 0.5) * 2.2;
     const off = 15; y += largo ? (off + bob) : -(off + bob);
-    // opacidad: primero de la racha opaco; los siguientes decaen; el último de la racha nunca invisible
-    let alpha = Math.max(0.35, 1 - sg.k * 0.18);
-    if (sg.ultimoDeRun) alpha = Math.max(alpha, 0.62);
-    // pico adaptativo: cerca de la media BLANCA -> pico corto; lejos -> pico más largo
+    // opacidad: TODOS bien visibles. El primero de la racha a tope; los siguientes bajan poco (nunca apagados)
+    let alpha = Math.max(0.6, 1 - sg.k * 0.12);
+    if (sg.ultimoDeRun) alpha = Math.max(alpha, 0.85);
+    // pico adaptativo: cerca de la media BLANCA -> pico corto; lejos -> pico MÁS estirado
     const whiteVal = res.blanca[sg.i];
-    let tip = 11;
-    if (whiteVal != null && rango) { const frac = Math.min(1, Math.abs(base - whiteVal) / (rango * 0.35)); tip = 8 + frac * 15; }
+    let tip = 16;
+    if (whiteVal != null && rango) { const frac = Math.min(1, Math.abs(base - whiteVal) / (rango * 0.3)); tip = 13 + frac * 22; }
     dibujarRombo(g, x, y, largo, alpha, now, tip);
     if (sg.k === 0) dibujarEtiquetaSenal(g, x, y, tip, largo, now);   // etiqueta SOLO en el primer rombo de cada tendencia
   });
@@ -495,17 +492,18 @@ function aclarar(hex, amt) { const n = parseInt(String(hex || '#ffffff').replace
 /* Rombo: long = verde con la punta de ABAJO estirada; short = rojo con la de ARRIBA estirada.
    tip = largo del pico estirado (adaptativo a la distancia a la media blanca). Colores desde S.cfg. */
 function dibujarRombo(g, x, y, largo, alpha, now, tip) {
-  const b = 6, corto = 6, largoPunta = tip || 12;   // ancho lateral, punta corta, punta estirada
+  const b = 7, corto = 6, largoPunta = tip || 14;   // ancho lateral, punta corta, punta estirada
   const col = largo ? S.cfg.cLong : S.cfg.cShort;
   const top = largo ? corto : largoPunta, bot = largo ? largoPunta : corto;
-  g.save(); g.globalAlpha = alpha;
-  g.shadowColor = col; g.shadowBlur = 5 + 2 * (0.5 + 0.5 * Math.sin(now / 600 + x * 0.1));   // iluminación muy leve
-  g.beginPath(); g.moveTo(x, y - top); g.lineTo(x + b, y); g.lineTo(x, y + bot); g.lineTo(x - b, y); g.closePath();
-  const grad = g.createLinearGradient(x, y - top, x, y + bot);
-  grad.addColorStop(0, aclarar(col, 0.55));
-  grad.addColorStop(1, col);
-  g.fillStyle = grad; g.fill();
-  g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+  const rombo = (bb, tt, bo) => { g.beginPath(); g.moveTo(x, y - tt); g.lineTo(x + bb, y); g.lineTo(x, y + bo); g.lineTo(x - bb, y); g.closePath(); };
+  g.save();
+  // halo BARATO (sin shadowBlur): un rombo mayor y translúcido por detrás, aditivo
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * (0.22 + 0.06 * (0.5 + 0.5 * Math.sin(now / 600 + x * 0.1)));
+  g.fillStyle = col; rombo(b + 3.5, top + 3.5, bot + 3.5); g.fill();
+  // cuerpo SÓLIDO de color completo (visible de lejos, sin lavado)
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = alpha;
+  g.fillStyle = col; rombo(b, top, bot); g.fill();
+  g.lineWidth = 1.3; g.strokeStyle = 'rgba(255,255,255,.72)'; g.stroke();
   g.restore();
 }
 /* Etiqueta del PRIMER rombo de la tendencia: SHORT (roja YouTube, texto amarillo) pegada ARRIBA del pico;
@@ -519,9 +517,12 @@ function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now) {
   const tw = g.measureText(txt).width + 16, th = 18, lx = x - tw / 2;
   const ly = largo ? (tipY + 5) : (tipY - 5 - th);   // debajo (long) / encima (short) del pico
   g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, tipY); g.lineTo(x, largo ? ly : ly + th); g.stroke();   // conector al pico
-  g.shadowColor = col; g.shadowBlur = 7; g.fillStyle = col; roundRect(g, lx, ly, tw, th, 5); g.fill(); g.shadowBlur = 0;
-  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, ly + th / 2 + 0.5);
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = col; roundRect(g, lx, ly, tw, th, 5); g.fill();
+  g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.28)'; g.stroke();   // borde sutil para separar del fondo
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 2; g.shadowOffsetY = 1;   // sombrita al texto: se lee sobre verde/rojo
+  g.fillText(txt, x, ly + th / 2 + 0.5);
+  g.shadowBlur = 0; g.shadowOffsetY = 0; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.restore();
 }
 /* Línea vertical ANIMADA en la vela de la confluencia (la entrada/stop/objetivo los dibuja la herramienta
@@ -548,16 +549,36 @@ function _mkPosReal(largo, entry, stop, target, t0, barMs) {
 }
 function haySimShowEntry() { return (NIV.dibujos || []).some((d) => d && d._showEntry); }
 function quitarShowEntry() { try { const a = NIV.dibujos || []; const k = a.filter((d) => !(d && d._showEntry)); if (k.length !== a.length) { NIV.dibujos = k; NIV.sel = -1; } } catch (_) {} S._proy = null; }
+/* Operación proyectada en el PRECIO ACTUAL según la tendencia vigente: entrada = último precio,
+   stop un poco al otro lado de la media BLANCA (arriba en corto, abajo en largo), objetivo 1:1.5. */
+function _proyActual() {
+  const res = estST(), v = S.velas; if (!res || !v || !v.length) return null;
+  let dir = 0; for (let i = res.trend.length - 1; i >= 0; i--) { if (res.trend[i]) { dir = res.trend[i]; break; } }
+  const u = ST.ultimaSenal(res); if (u) dir = (u.side === 'long') ? 1 : -1;
+  if (!dir) return null;
+  const largo = dir === 1, last = v[v.length - 1], entry = last.close, whiteVal = res.blanca[res.blanca.length - 1];
+  if (whiteVal == null) return null;
+  const pad = res.pad != null ? res.pad : 0.0015, rr = res.rr || 1.5;
+  let sl = largo ? whiteVal * (1 - pad) : whiteVal * (1 + pad);
+  let risk = largo ? (entry - sl) : (sl - entry);
+  if (!(risk > 0)) { const minR = entry * 0.004; sl = largo ? entry - minR : entry + minR; risk = minR; }   // si el precio quedó del otro lado de la blanca, stop mínimo válido
+  const tp = largo ? entry + rr * risk : entry - rr * risk;
+  return { side: largo ? 'long' : 'short', long: largo, i: v.length - 1, time: last.time, entry, sl, tp, risk, rr, blanca: whiteVal };
+}
+function proyectarPos(proy) {
+  quitarShowEntry();
+  const barMs = _barMs(), t0 = proy.time * 1000;   // ancla en la vela ACTUAL, se extiende a la derecha
+  NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(_mkPosReal(proy.long, proy.entry, proy.sl, proy.tp, t0, barMs));
+  S._proy = proy; S._vlineT0 = performance.now();
+}
 function toggleEntrada() {
   if (haySimShowEntry()) { quitarShowEntry(); renderShowme(); renderEstado(); return; }
-  const res = estST(); const u = res && ST.ultimaSenal(res);
-  if (!u) { flashShowme(S.lang === 'es' ? 'Sin señal aún' : 'No signal yet'); return; }
-  const proy = ST.proyeccion(u, res, S.velas);
-  if (!proy) { flashShowme(S.lang === 'es' ? 'Sin entrada' : 'No entry'); return; }
-  const barMs = _barMs(), v = S.velas, t0 = ((v[proy.i] ? v[proy.i].time : v[v.length - 1].time)) * 1000;
-  NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(_mkPosReal(proy.long, proy.entry, proy.sl, proy.tp, t0, barMs));
-  S._proy = proy; S._vlineT0 = performance.now(); renderShowme(); renderEstado();
+  const proy = _proyActual();
+  if (!proy) { flashShowme(S.lang === 'es' ? 'Sin señal aún' : 'No signal yet'); return; }
+  proyectarPos(proy); renderShowme(); renderEstado();
 }
+/* Auto-proyecta la operación cuando aparece una señal nueva (misma dinámica que la campana). */
+function autoProyectar() { const proy = _proyActual(); if (proy) { proyectarPos(proy); renderShowme(); } }
 function renderShowme() { const on = haySimShowEntry(), sm = $('vd-showme'), t = $('vd-showme-t'); if (sm) sm.classList.toggle('on', on); if (t) t.textContent = on ? (S.lang === 'es' ? 'Ocultar entrada' : 'Hide entry') : (S.lang === 'es' ? 'Muéstrame la entrada' : 'Show me the entry'); }
 function flashShowme(msg) { const t = $('vd-showme-t'); if (!t) return; t.textContent = msg; clearTimeout(t._ft); t._ft = setTimeout(() => renderShowme(), 1300); }
 
@@ -627,9 +648,9 @@ function estiloCfgST() {
   .vd-cfg-b{padding:8px 16px;overflow:auto;flex:1 1 auto}
   .vd-cfg-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#c4ccd4}
   .vd-cfg-row span{flex:1 1 auto}
-  .vd-cfg-row input[type=number]{width:72px;height:32px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'IBM Plex Mono',monospace;text-align:center;padding:0 6px}
+  .vd-cfg-row input[type=number]{width:72px;height:32px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'IBM Plex Mono',monospace;text-align:center;padding:0 6px;color-scheme:dark}
   .vd-cfg-row input[type=range]{width:120px;accent-color:#E8B84B}
-  .vd-cfg-row input[type=color]{width:42px;height:28px;border:1px solid #2b3139;border-radius:8px;background:#12161c;cursor:pointer;padding:2px}
+  .vd-cfg-row input[type=color]{width:42px;height:28px;border:1px solid #2b3139;border-radius:8px;background:#12161c;cursor:pointer;padding:2px;color-scheme:dark}
   .vd-cfg-row input[type=checkbox]{width:20px;height:20px;accent-color:#E8B84B;cursor:pointer}
   .vd-cfg-row input:focus{outline:none;border-color:#C9A84B}
   .vd-cfg-f{display:flex;gap:9px;padding:12px 16px;border-top:1px solid #1b222c}
@@ -761,7 +782,7 @@ function menuTfs(ancla) {
 }
 
 /* ═══════════════ panel lateral: relojes + estado Smart Trend ═══════════════ */
-function renderSide() { const side = $('vd-side'), ck = $('vd-clkbtn'); if (side) side.hidden = !S.sideOpen; if (ck) ck.classList.toggle('on', !!S.sideOpen); if (S.sideOpen) dibujarRelojes(); }
+function renderSide() { const side = $('vd-side'), ck = $('vd-clkbtn'); if (side) side.hidden = !S.sideOpen; if (ck) ck.classList.toggle('on', !!S.sideOpen); }
 function renderEstado() {
   const res = S._st;
   const tr = $('vd-st-trend'), trRow = $('vd-st-trend-row'), last = $('vd-st-last'), lastRow = $('vd-st-last-row');
@@ -777,7 +798,7 @@ function renderEstado() {
 }
 
 /* ═══════════════ tic de 1 s: relojes + cuenta regresiva ═══════════════ */
-function tick1s() { if (S.sideOpen) dibujarRelojes(); tickCountdown(); }
+function tick1s() { tickCountdown(); }
 function tickCountdown() {
   const el = $('vd-cd-v'), ring = $('vd-cd-ring'), box = $('vd-cd'); if (!el) return;
   const secs = Math.round((HRS_TF[S.tf] || 1) * 3600), now = Date.now() / 1000;
@@ -841,12 +862,11 @@ function avisoAlerta(estado, es) {
 function nombreActivo() { return (S.activo && (S.activo.n || S.activo.id)) || 'the pair'; }
 function dispararAlerta(side) { const t = textoAlerta(side); try { sonarAlerta(); } catch (_) {} try { notifNavegador(t.title, t.plain); } catch (_) {} try { swToast({ accent: side === 'long' ? 'lo' : 'hi', title: t.title, lead: t.lead, body: t.body, sess: t.sess, dur: 13000 }); } catch (_) {} }
 function textoAlerta(side) {
-  const es = (S.lang === 'es'), par = nombreActivo(), tf = (S.tf || '').toUpperCase(), inn = enSesion(), largo = (side === 'long');
+  const es = (S.lang === 'es'), par = nombreActivo(), tf = (S.tf || '').toUpperCase(), largo = (side === 'long');
   const title = es ? (par + ' · señal ' + (largo ? 'LARGA' : 'CORTA') + ' en ' + tf) : (par + ' · ' + (largo ? 'LONG' : 'SHORT') + ' signal on ' + tf);
   const lead = 'Smart Trend';
-  const body = es ? ('El sistema marcó una entrada ' + (largo ? 'LARGA' : 'CORTA') + '. El stop va al otro lado de la línea blanca (EMA 200) y el objetivo a 1:1.5. Pulsa "Muéstrame la entrada" para verla en la gráfica.') : ('The system marked a ' + (largo ? 'LONG' : 'SHORT') + ' entry. The stop goes on the far side of the white line (EMA 200) and the target at 1:1.5. Tap "Show me the entry" to see it on the chart.');
-  const sess = inn ? (es ? 'Y estás dentro de la sesión de Londres/Nueva York ahora mismo.' : 'And you are inside the London / New York session right now.') : (es ? 'Estás fuera de la ventana de Londres/Nueva York ahora mismo.' : 'You are outside the London / New York window right now.');
-  return { title, lead, body, sess, plain: lead + '. ' + body + ' ' + sess };
+  const body = es ? ('El sistema marcó una entrada ' + (largo ? 'LARGA' : 'CORTA') + '. El stop va al otro lado de la línea blanca (EMA 200) y el objetivo a 1:1.5. Ya te proyecté la posición en la gráfica.') : ('The system marked a ' + (largo ? 'LONG' : 'SHORT') + ' entry. The stop goes on the far side of the white line (EMA 200) and the target at 1:1.5. The position is projected on the chart.');
+  return { title, lead, body, sess: '', plain: lead + '. ' + body };
 }
 function sonarAlerta() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -901,33 +921,33 @@ function abrirComoFunciona() {
   cerrarComoFunciona();
   const es = discEs(S.lang !== 'en');
   const cuerpo = es ? `
-    <p><b style="color:#eef4fb">The Verdict</b> usa el sistema <b>Smart Trend</b>: dos medias rápidas sobre máximos y mínimos marcan el giro de la tendencia, y la media <b>blanca</b> de 200 marca la tendencia de fondo.</p>
-    <h4>Qué marca</h4>
-    <ol>
-      <li><b>Rombo verde (largo):</b> el mínimo supera la media de máximos con la tendencia de fondo a favor.</li>
-      <li><b>Rombo rojo (corto):</b> el máximo cae bajo la media de mínimos con la tendencia a favor.</li>
-      <li><b>Varias señales por tendencia:</b> mientras la tendencia siga, el sistema sigue marcando entradas. El primer rombo de cada tendencia es el más nítido; los siguientes, más tenues.</li>
-    </ol>
-    <h4>La entrada</h4>
-    <p>Pulsa <b>Show me the entry</b> para ver SOLO la más reciente: entrada, <b>stop al otro lado de la línea blanca</b> y objetivo a <b>1:1.5</b>. Una línea vertical animada marca la confluencia.</p>
+    <p><b style="color:#eef4fb">The Verdict</b> lee la tendencia de la cripto que elijas con el sistema <b>Smart Trend</b> y te dice, de forma sencilla, cuándo hay oportunidad de comprar o de vender.</p>
+    <h4>1 · Las líneas</h4>
+    <p>La línea <b style="color:#eef4fb">blanca</b> es la tendencia de fondo (va lenta). La línea <b style="color:#E8B84B">dorada</b> y su banda azul son las medias rápidas que detectan el giro. Toca cualquier línea para abrir sus <b>ajustes</b> (longitud, colores…).</p>
+    <h4>2 · Las señales</h4>
+    <p>Un <b style="color:#1ef257">rombo verde</b> es una oportunidad de <b>LARGO</b> (apostar a que sube). Un <b style="color:#ff0000">rombo rojo</b> es una de <b>CORTO</b> (a que baja). Mientras la tendencia siga, salen varios; el primero de cada tendencia lleva etiqueta LONG o SHORT.</p>
+    <h4>3 · Cómo operar</h4>
+    <p>Pulsa <b>Show me the entry</b> y te dibuja la operación en el <b>precio actual</b>: entrada, <b>stop</b> al otro lado de la línea blanca y <b>objetivo a 1:1.5</b> (ganas 1,5 por cada 1 que arriesgas). Luego solo esperas: si el precio llega al objetivo, salió bien; si toca el stop, se cierra, y la operación se quita sola.</p>
+    <h4>4 · Avisos y operar en Spot</h4>
+    <p>Activa la <b>campana</b> y te avisa (sonido + notificación) cuando aparezca una señal nueva. Con <b>clic derecho</b> (o mantener pulsado en el móvil) abres el menú para operar en Spot, poner una alerta o colocar una posición.</p>
     <div class="vd-modal-dis">Es análisis y apoyo, no una promesa. Ningún resultado está garantizado. Usa siempre stop y arriesga solo lo que puedas perder.</div>`
   : `
-    <p><b style="color:#eef4fb">The Verdict</b> runs the <b>Smart Trend</b> system: two fast EMAs on highs and lows flag the trend flip, and the <b>white</b> 200 EMA marks the background trend.</p>
-    <h4>What it marks</h4>
-    <ol>
-      <li><b>Green rhombus (long):</b> the low breaks above the highs-EMA with the background trend in favor.</li>
-      <li><b>Red rhombus (short):</b> the high breaks below the lows-EMA with the trend in favor.</li>
-      <li><b>Multiple signals per trend:</b> while the trend holds, it keeps marking entries. The first rhombus of each trend is the sharpest; the next ones fade.</li>
-    </ol>
-    <h4>The entry</h4>
-    <p>Tap <b>Show me the entry</b> to see ONLY the most recent one: entry, <b>stop on the far side of the white line</b> and target at <b>1:1.5</b>. An animated vertical line marks the confluence.</p>
+    <p><b style="color:#eef4fb">The Verdict</b> reads the trend of the coin you pick with the <b>Smart Trend</b> system and tells you, in plain terms, when there is an opportunity to buy or to sell.</p>
+    <h4>1 · The lines</h4>
+    <p>The <b style="color:#eef4fb">white</b> line is the background trend (it moves slowly). The <b style="color:#E8B84B">gold</b> line and its blue band are the fast moving averages that catch the turn. Tap any line to open its <b>settings</b> (length, colors…).</p>
+    <h4>2 · The signals</h4>
+    <p>A <b style="color:#1ef257">green rhombus</b> is a <b>LONG</b> opportunity (betting it goes up). A <b style="color:#ff0000">red rhombus</b> is a <b>SHORT</b> (betting it goes down). While the trend holds, several appear; the first of each trend carries a LONG or SHORT label.</p>
+    <h4>3 · How to trade it</h4>
+    <p>Tap <b>Show me the entry</b> and it draws the trade at the <b>current price</b>: entry, <b>stop</b> on the far side of the white line and <b>target at 1:1.5</b> (you make 1.5 for every 1 you risk). Then you just wait: if price reaches the target it worked, if it hits the stop it closes, and the trade removes itself.</p>
+    <h4>4 · Alerts and Spot trading</h4>
+    <p>Turn on the <b>bell</b> and it pings you (sound + notification) when a new signal appears. <b>Right-click</b> (or long-press on mobile) opens the menu to trade Spot, set an alert or place a position.</p>
     <div class="vd-modal-dis">This is analysis and support, not a promise. No result is guaranteed. Always use a stop and risk only what you can afford to lose.</div>`;
   const ov = document.createElement('div'); ov.className = 'vd-modal'; ov.id = 'vd-modal';
-  ov.innerHTML = `<div class="vd-modal-box"><div class="vd-modal-h"><b>${es ? 'The Verdict · cómo funciona' : 'The Verdict · how it works'}</b><button class="vd-modal-x" id="vd-modal-x">✕</button></div><div class="vd-modal-b">${cuerpo}</div></div>`;
+  ov.innerHTML = `<div class="vd-modal-box"><div class="vd-modal-h"><b>${es ? 'The Verdict · cómo funciona' : 'The Verdict · how it works'}</b><button class="vd-modal-lang" id="vd-modal-lang" title="ES / EN">${es ? 'EN' : 'ES'}</button><button class="vd-modal-x" id="vd-modal-x">✕</button></div><div class="vd-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov);
-  try { botonIdiomaDisc(ov.querySelector('.vd-modal-box'), es, () => { cerrarComoFunciona(); abrirComoFunciona(); }, { alx: true }); } catch (_) {}
   ov.addEventListener('click', (e) => { if (e.target === ov) cerrarComoFunciona(); });
   const x = $('vd-modal-x'); if (x) x.onclick = cerrarComoFunciona;
+  const lg = $('vd-modal-lang'); if (lg) lg.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; cerrarComoFunciona(); abrirComoFunciona(); };
 }
 
 /* ═══════════════ Disclaimer de entrada (una vez por navegador) ═══════════════ */
