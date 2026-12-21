@@ -53,6 +53,7 @@ const S = {
   lang: 'en', sideOpen: true, gen: 0, _fetchAt: 0,
   alertOn: 0, _audioCtx: null, _lastSigTime: null,   // campana: avisa cuando aparece una señal long/short
   _st: null, _stKey: '', _proy: null, _vlineT0: 0,    // resultado del motor, proyección mostrada, animación de la vertical
+  cfg: { corto: 20, largo: 200, filtro: true, rr: 1.5, gE: 1.6, gB: 2.2, cE: '#E8B84B', cB: '#eef2f8', cLong: '#1ef257', cShort: '#ff0000', tLong: '#ffffff', tShort: '#ffe11a' },   // ajustes del indicador Smart Trend (panel de configuración)
   _od: null, _ordZonas: [], _ordCv: null,             // clic derecho Spot (orden.js): operar / alerta / set position
   _capa: null, _capaEst: null,
   _ws: null, _wsKey: '', _wsTickAt: 0, _cursor: null, _raf: null, _timer: null, _clk: null
@@ -257,6 +258,7 @@ function cerrar() {
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
   try { if (S._capa) { try { S._capaEst = S._capa.estado && S._capa.estado(); } catch (_) {} S._capa.destruir && S._capa.destruir(); } } catch (_) {} S._capa = null;
+  try { cerrarConfigST(); } catch (_) {}
   try { quitarShowEntry(); } catch (_) {}   // retira la proyección efímera de "Show me the entry"
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}
   try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
@@ -300,6 +302,7 @@ async function montarChart() {
     if ((NIV.herr && NIV.herr !== 'cursor') || (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-pop,.nv-topbar,.nv-tools-tab'))) { S._cursor = null; dibujarCruz(); return; }
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (S._capa && S._capa.lineaEn && S._capa.lineaEn(x, y)) { cvEl.style.cursor = 'pointer'; S._cursor = { x, y }; dibujarCruz(); return; }
+    if (maLineaEn(x, y)) { cvEl.style.cursor = 'pointer'; S._cursor = { x, y }; dibujarCruz(); return; }   // sobre una media Smart Trend: manita (clic abre su configuración)
     S._cursor = { x, y };
     let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
     let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
@@ -312,7 +315,8 @@ async function montarChart() {
     if (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-pop-menu,.nv-tools-tab,.mc-modal')) return;
     if (NIV.herr && NIV.herr !== 'cursor') return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (S._capa && S._capa.lineaEn) { const lid = S._capa.lineaEn(x, y); if (lid) { e.preventDefault(); e.stopPropagation(); try { S._capa.abrirLinea(lid); } catch (_) {} } }
+    if (S._capa && S._capa.lineaEn) { const lid = S._capa.lineaEn(x, y); if (lid) { e.preventDefault(); e.stopPropagation(); try { S._capa.abrirLinea(lid); } catch (_) {} return; } }
+    if (maLineaEn(x, y)) { e.preventDefault(); e.stopPropagation(); abrirConfigST(); }   // clic en una media Smart Trend: abre su configuración
   }, true);
 }
 
@@ -410,10 +414,10 @@ function rafLoop() {
 /* ═══════════════ MOTOR: calcula (con caché) y refresca estado/alerta ═══════════════ */
 function estST() {
   const v = S.velas; if (!v || v.length < 5) { S._st = null; return null; }
-  const key = v.length + '|' + v[v.length - 1].time + '|' + S.tf + '|' + S.activo.s + '|' + (S._rep && S._rep.activo() ? 1 : 0);
+  const c = S.cfg, key = v.length + '|' + v[v.length - 1].time + '|' + S.tf + '|' + S.activo.s + '|' + (S._rep && S._rep.activo() ? 1 : 0) + '|' + c.corto + '|' + c.largo + '|' + (c.filtro ? 1 : 0) + '|' + c.rr;
   if (key === S._stKey && S._st) return S._st;
   S._stKey = key;
-  let res = null; try { res = ST.computar(v, {}); } catch (_) { res = null; }
+  let res = null; try { res = ST.computar(v, { corto: c.corto, largo: c.largo, filtro: c.filtro, rr: c.rr }); } catch (_) { res = null; }
   S._st = res;
   // alerta por nueva señal (long/short)
   const u = res && ST.ultimaSenal(res);
@@ -425,9 +429,7 @@ function estST() {
   return res;
 }
 
-/* ═══════════════ DIBUJO Smart Trend: medias + rombos + proyección ═══════════════ */
-const COL = { blanca: '#eef2f8', e: '#E8B84B', eu: '#8fb3ff', el: '#8fb3ff', long: '#1ef257', short: '#ff0000' };   // verde radioactivo (vivo, no neon) · rojo YouTube
-const LONG_TINT = 'rgba(150,255,185,.97)', SHORT_TINT = 'rgba(255,120,120,.97)';   // brillo superior del degradado del rombo
+/* ═══════════════ DIBUJO Smart Trend: medias + rombos + proyección (colores/grosores desde S.cfg) ═══════════════ */
 function dibujarST(g, W, H) {
   const res = estST(); const v = S.velas; if (!res || !v || !v.length || !S.chart || !S.serie) return;
   const ts = S.chart.timeScale(), serie = S.serie, now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -459,8 +461,8 @@ function dibujarST(g, W, H) {
     }
     g.restore();
   };
-  linea(res.blanca, COL.blanca, 2.2, true, 1);     // la media BLANCA (200): iluminación bien visible
-  linea(res.e, COL.e, 1.6, true, 0.9);             // EMA corta (20): iluminación también visible
+  linea(res.blanca, S.cfg.cB, S.cfg.gB, true, 1);     // la media BLANCA (larga): iluminación bien visible
+  linea(res.e, S.cfg.cE, S.cfg.gE, true, 0.9);        // EMA corta: iluminación también visible
 
   // ── Rombos de señal (gradiente de opacidad por racha; flotabilidad; iluminación leve; pico adaptativo) ──
   const pMax = serie.coordinateToPrice(0), pMin = serie.coordinateToPrice(y1);
@@ -488,17 +490,19 @@ function dibujarST(g, W, H) {
 
   g.restore();
 }
+/* Aclara un color (mezcla con blanco) para el brillo superior del rombo. */
+function aclarar(hex, amt) { const n = parseInt(String(hex || '#ffffff').replace('#', ''), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; const m = (c) => Math.round(c + (255 - c) * amt); return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')'; }
 /* Rombo: long = verde con la punta de ABAJO estirada; short = rojo con la de ARRIBA estirada.
-   tip = largo del pico estirado (adaptativo a la distancia a la media blanca). */
+   tip = largo del pico estirado (adaptativo a la distancia a la media blanca). Colores desde S.cfg. */
 function dibujarRombo(g, x, y, largo, alpha, now, tip) {
   const b = 6, corto = 6, largoPunta = tip || 12;   // ancho lateral, punta corta, punta estirada
-  const col = largo ? COL.long : COL.short;
+  const col = largo ? S.cfg.cLong : S.cfg.cShort;
   const top = largo ? corto : largoPunta, bot = largo ? largoPunta : corto;
   g.save(); g.globalAlpha = alpha;
   g.shadowColor = col; g.shadowBlur = 5 + 2 * (0.5 + 0.5 * Math.sin(now / 600 + x * 0.1));   // iluminación muy leve
   g.beginPath(); g.moveTo(x, y - top); g.lineTo(x + b, y); g.lineTo(x, y + bot); g.lineTo(x - b, y); g.closePath();
   const grad = g.createLinearGradient(x, y - top, x, y + bot);
-  grad.addColorStop(0, largo ? LONG_TINT : SHORT_TINT);
+  grad.addColorStop(0, aclarar(col, 0.55));
   grad.addColorStop(1, col);
   g.fillStyle = grad; g.fill();
   g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
@@ -508,7 +512,7 @@ function dibujarRombo(g, x, y, largo, alpha, now, tip) {
    LONG (verde radioactivo, texto blanco) pegada ABAJO. Se dibuja con el mismo (x,y) del rombo, así bobea y
    se mueve como una sola pieza. Solo la invoca el primer rombo de cada racha (sg.k === 0). */
 function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now) {
-  const col = largo ? COL.long : COL.short, txt = largo ? 'LONG' : 'SHORT', fg = largo ? '#ffffff' : '#ffe11a';
+  const col = largo ? S.cfg.cLong : S.cfg.cShort, txt = largo ? 'LONG' : 'SHORT', fg = largo ? S.cfg.tLong : S.cfg.tShort;
   const tipY = largo ? (yCentro + tip) : (yCentro - tip);   // punta del rombo
   g.save();
   g.font = '800 11px "Plus Jakarta Sans",system-ui,sans-serif';
@@ -556,6 +560,87 @@ function toggleEntrada() {
 }
 function renderShowme() { const on = haySimShowEntry(), sm = $('vd-showme'), t = $('vd-showme-t'); if (sm) sm.classList.toggle('on', on); if (t) t.textContent = on ? (S.lang === 'es' ? 'Ocultar entrada' : 'Hide entry') : (S.lang === 'es' ? 'Muéstrame la entrada' : 'Show me the entry'); }
 function flashShowme(msg) { const t = $('vd-showme-t'); if (!t) return; t.textContent = msg; clearTimeout(t._ft); t._ft = setTimeout(() => renderShowme(), 1300); }
+
+/* ═══════════════ Configuración del indicador Smart Trend (clic en las medias) ═══════════════ */
+/* ¿el cursor está sobre la media rápida (e) o la lenta/blanca? Devuelve 'e' | 'blanca' | null. */
+function maLineaEn(x, y) {
+  const res = S._st; if (!res || !S.chart || !S.serie) return null;
+  let i; try { const lg = S.chart.timeScale().coordinateToLogical(x); if (lg == null) return null; i = Math.round(lg); } catch (_) { return null; }
+  if (i < 0 || i >= res.n) return null;
+  let best = null, bd = 6;
+  const yE = res.e[i] != null ? S.serie.priceToCoordinate(res.e[i]) : null;
+  const yB = res.blanca[i] != null ? S.serie.priceToCoordinate(res.blanca[i]) : null;
+  if (yE != null && Math.abs(y - yE) < bd) { bd = Math.abs(y - yE); best = 'e'; }
+  if (yB != null && Math.abs(y - yB) < bd) { best = 'blanca'; }
+  return best;
+}
+function cerrarConfigST() { const m = $('vd-cfg'); if (m) m.remove(); }
+const CFG_DEF = { corto: 20, largo: 200, filtro: true, rr: 1.5, gE: 1.6, gB: 2.2, cE: '#E8B84B', cB: '#eef2f8', cLong: '#1ef257', cShort: '#ff0000', tLong: '#ffffff', tShort: '#ffe11a' };
+function abrirConfigST() {
+  cerrarConfigST(); estiloCfgST();
+  const c = S.cfg, es = (S.lang === 'es');
+  const T = es
+    ? { t: 'Smart Trend · ajustes', fast: 'EMA rápida (longitud)', slow: 'EMA lenta / blanca (longitud)', gf: 'Grosor EMA rápida', gs: 'Grosor EMA lenta', cf: 'Color EMA rápida', cs: 'Color EMA lenta', cl: 'Color rombo largo', cc: 'Color rombo corto', tl: 'Texto etiqueta LONG', tc: 'Texto etiqueta SHORT', filt: 'Filtro de tendencia (precio vs EMA lenta)', rr: 'Riesgo : Beneficio', reset: 'Restablecer', done: 'Listo' }
+    : { t: 'Smart Trend · settings', fast: 'Fast EMA (length)', slow: 'Slow / white EMA (length)', gf: 'Fast EMA thickness', gs: 'Slow EMA thickness', cf: 'Fast EMA color', cs: 'Slow EMA color', cl: 'Long rhombus color', cc: 'Short rhombus color', tl: 'LONG label text', tc: 'SHORT label text', filt: 'Trend filter (price vs slow EMA)', rr: 'Risk : Reward', reset: 'Reset', done: 'Done' };
+  const m = document.createElement('div'); m.className = 'vd-cfg'; m.id = 'vd-cfg';
+  m.innerHTML = `<div class="vd-cfg-card">
+    <div class="vd-cfg-h"><b>${T.t}</b><button class="vd-cfg-x" id="vd-cfg-x">✕</button></div>
+    <div class="vd-cfg-b">
+      <label class="vd-cfg-row"><span>${T.fast}</span><input type="number" id="cfg-corto" min="2" max="400" value="${c.corto}"></label>
+      <label class="vd-cfg-row"><span>${T.slow}</span><input type="number" id="cfg-largo" min="5" max="800" value="${c.largo}"></label>
+      <label class="vd-cfg-row"><span>${T.gf}</span><input type="range" id="cfg-gE" min="1" max="4" step="0.2" value="${c.gE}"></label>
+      <label class="vd-cfg-row"><span>${T.gs}</span><input type="range" id="cfg-gB" min="1" max="4" step="0.2" value="${c.gB}"></label>
+      <label class="vd-cfg-row"><span>${T.cf}</span><input type="color" id="cfg-cE" value="${c.cE}"></label>
+      <label class="vd-cfg-row"><span>${T.cs}</span><input type="color" id="cfg-cB" value="${c.cB}"></label>
+      <label class="vd-cfg-row"><span>${T.cl}</span><input type="color" id="cfg-cLong" value="${c.cLong}"></label>
+      <label class="vd-cfg-row"><span>${T.cc}</span><input type="color" id="cfg-cShort" value="${c.cShort}"></label>
+      <label class="vd-cfg-row"><span>${T.tl}</span><input type="color" id="cfg-tLong" value="${c.tLong}"></label>
+      <label class="vd-cfg-row"><span>${T.tc}</span><input type="color" id="cfg-tShort" value="${c.tShort}"></label>
+      <label class="vd-cfg-row"><span>${T.filt}</span><input type="checkbox" id="cfg-filtro" ${c.filtro ? 'checked' : ''}></label>
+      <label class="vd-cfg-row"><span>${T.rr}</span><input type="number" id="cfg-rr" min="0.5" max="5" step="0.1" value="${c.rr}"></label>
+    </div>
+    <div class="vd-cfg-f"><button class="vd-cfg-reset" id="cfg-reset">${T.reset}</button><button class="vd-cfg-done" id="cfg-done">${T.done}</button></div>
+  </div>`;
+  ($('vd-overlay') || document.body).appendChild(m);
+  const recalc = () => { S._stKey = ''; };
+  const num = (id, key, rec) => { const el = $(id); if (el) el.oninput = () => { const v = parseFloat(el.value); if (isFinite(v)) { S.cfg[key] = v; if (rec) recalc(); } }; };
+  num('cfg-corto', 'corto', true); num('cfg-largo', 'largo', true); num('cfg-rr', 'rr', true);
+  num('cfg-gE', 'gE', false); num('cfg-gB', 'gB', false);
+  const col = (id, key) => { const el = $(id); if (el) el.oninput = () => { S.cfg[key] = el.value; }; };
+  col('cfg-cE', 'cE'); col('cfg-cB', 'cB'); col('cfg-cLong', 'cLong'); col('cfg-cShort', 'cShort'); col('cfg-tLong', 'tLong'); col('cfg-tShort', 'tShort');
+  { const el = $('cfg-filtro'); if (el) el.onchange = () => { S.cfg.filtro = el.checked; recalc(); }; }
+  m.addEventListener('mousedown', (e) => e.stopPropagation());
+  m.onclick = (e) => { if (e.target === m) cerrarConfigST(); };
+  $('vd-cfg-x').onclick = cerrarConfigST; $('cfg-done').onclick = cerrarConfigST;
+  $('cfg-reset').onclick = () => { S.cfg = Object.assign({}, CFG_DEF); recalc(); cerrarConfigST(); abrirConfigST(); };
+}
+function estiloCfgST() {
+  if ($('vd-cfg-css')) return;
+  const s = document.createElement('style'); s.id = 'vd-cfg-css';
+  s.textContent = `
+  .vd-cfg{position:fixed;inset:0;z-index:4400;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,5,8,.6);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+  .vd-cfg-card{width:min(380px,100%);max-height:86vh;display:flex;flex-direction:column;border-radius:16px;border:1px solid #2b3139;background:linear-gradient(180deg,#0f151d,#090d13);box-shadow:0 30px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(247,219,141,.08);color:#e8ecf1;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  .vd-cfg-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #1b222c}
+  .vd-cfg-h b{flex:1;font:800 15px 'Chakra Petch',system-ui,sans-serif;color:#E8B84B;letter-spacing:.02em}
+  .vd-cfg-x{width:28px;height:28px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;cursor:pointer;font-size:15px}
+  .vd-cfg-x:hover{color:#fff;border-color:#C9A84B}
+  .vd-cfg-b{padding:8px 16px;overflow:auto;flex:1 1 auto}
+  .vd-cfg-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#c4ccd4}
+  .vd-cfg-row span{flex:1 1 auto}
+  .vd-cfg-row input[type=number]{width:72px;height:32px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'IBM Plex Mono',monospace;text-align:center;padding:0 6px}
+  .vd-cfg-row input[type=range]{width:120px;accent-color:#E8B84B}
+  .vd-cfg-row input[type=color]{width:42px;height:28px;border:1px solid #2b3139;border-radius:8px;background:#12161c;cursor:pointer;padding:2px}
+  .vd-cfg-row input[type=checkbox]{width:20px;height:20px;accent-color:#E8B84B;cursor:pointer}
+  .vd-cfg-row input:focus{outline:none;border-color:#C9A84B}
+  .vd-cfg-f{display:flex;gap:9px;padding:12px 16px;border-top:1px solid #1b222c}
+  .vd-cfg-reset{flex:0 0 auto;height:38px;padding:0 14px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;font:700 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .vd-cfg-reset:hover{color:#fff;border-color:#C9A84B}
+  .vd-cfg-done{flex:1 1 auto;height:38px;border-radius:9px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .vd-cfg-done:hover{filter:brightness(1.07)}
+  @media(max-width:460px){.vd-cfg-row{flex-wrap:wrap}.vd-cfg-row input[type=range]{width:100%}}
+  `;
+  document.head.appendChild(s);
+}
 
 /* ═══════════════ datos ═══════════════ */
 function fijarVelaViva(c) { if (!(c && c.close > 0) || !S.serie) return; try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} }
