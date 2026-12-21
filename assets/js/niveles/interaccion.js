@@ -529,9 +529,9 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (d.tipo === 'poslarga' || d.tipo === 'poscorta') {
         const bo = posBordeEn(d, x, y); if (bo) { arrBorde = { idx: k, lado: bo }; cv.style.cursor = 'ew-resize'; dibujar(); return true; }
         const cual = posLineaEn(d, x, y);
-        if (cual === 'target' || cual === 'stop') { arrLin = { idx: k, cual }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
-        if (!cual) { const z = posZonaEn(d, x, y); if (z) { const p0 = dibXYa(x, y, false).p, lv = z === 'target' ? (d.pTarget != null ? d.pTarget : d.pts[0].p) : (d.pStop != null ? d.pStop : d.pts[0].p); arrLin = { idx: k, cual: z, p0, lv0: lv }; cv.style.cursor = 'grabbing'; dibujar(); return true; } }   // agarrar la zona = estirar/encoger ese lado (relativo: la linea no salta al cursor)
-        // linea de entrada: se mueve la posicion ENTERA (entrada + TP + SL juntos), como en TradingView (cae al arrastre general de abajo)
+        if (cual === 'target' || cual === 'stop') { arrLin = { idx: k, cual }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // lineas TP/SL: suben/bajan ese objetivo (puntos de redimension)
+        if (cual === 'entry') { arrLin = { idx: k, cual: 'entry' }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // linea de ENTRADA (blanca): sube/baja SOLO la entrada; los bordes izq/der (posBordeEn) la extienden
+        if (posZonaEn(d, x, y)) { arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true; }   // banda verde (entry->TP) o roja (entry->SL): arrastra la posicion ENTERA a donde sea
       }
       if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(x - d._wHandle.x, y - d._wHandle.y) < 10) || canalBordeEn(d, x, y))) { arrAncho = { idx: k }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // ancho: tirador del centro O arrastrar el borde
       if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'].includes(d.tipo)) {
@@ -600,6 +600,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     N.cruz = { x: Math.round(p.x), y: Math.round(p.y) };
     // manito sobre el toggle del panel Marea o sobre una tachuela de disparo (interactivos)
     if (sobreMareaEn(p.x, p.y)) { cv.style.cursor = 'pointer'; dibujar(); return; }
+    // manito sobre el boton COPIAR precio de una posicion (TP/EN/SL): asi se ve que es pulsable
+    if (N._copyHits && N._copyHits.some((h) => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h)) { cv.style.cursor = 'pointer'; dibujar(); return; }
     // cursor: manito sobre un dibujo, editar sobre las líneas de una posición
     if (N.herr === 'cursor' && !enEscala(p.x) && !enEjeX(p.x, p.y)) {
       let cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'punto' ? 'none' : 'crosshair');
@@ -608,7 +610,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (ck >= 0) cur = 'ns-resize';
       else if (k >= 0) {
         const d = N.dibujos[k]; cur = 'grab';
-        if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop') cur = 'ns-resize'; else if (ln === 'entry') cur = 'move'; else cur = 'grab'; }   // zona verde/roja: manito
+        if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop' || ln === 'entry') cur = 'ns-resize'; else cur = 'grab'; }   // entrada y TP/SL: sube/baja; banda verde/roja: manito para arrastrar toda la posicion
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
         else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
@@ -625,7 +627,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   window.addEventListener('mousemove', (e) => {
     const cvv = cv; if (!cvv || !cvv.isConnected) return;   // el canvas de ESTA sección (antes fijo a nv-cv → la manita solo salía en Smart Pools)
     const p = loc(e);
-    if (sobreMareaEn(p.x, p.y) || sobreBotonPos(p.x, p.y) || (N.verEstructura && N._faroBtn && dentro(p.x, p.y, N._faroBtn))) cvv.style.cursor = 'pointer';
+    if (sobreMareaEn(p.x, p.y) || sobreBotonPos(p.x, p.y) || (N.verEstructura && N._faroBtn && dentro(p.x, p.y, N._faroBtn)) || (N._copyHits && N._copyHits.some((h) => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h))) cvv.style.cursor = 'pointer';
   });
 
   cv.addEventListener('dblclick', () => {
