@@ -956,16 +956,20 @@ function pintarVWAPFx() {
     const frac = (((now + fase) % period) / period);
     const headX = frac * (w + 240) - 120;   // entra por la izquierda, sale por la derecha
     const tail = 150;
-    g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowColor = 'rgba(221,170,255,.85)'; g.shadowBlur = glow; g.lineWidth = width;
+    // Glow aditivo SIN shadowBlur (barato): halo ancho tenue + núcleo brillante. shadowBlur por segmento era
+    // lo que encarecía el frame; dos trazos normales con 'lighter' dan el mismo brillo a una fracción del costo.
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.globalCompositeOperation = 'lighter';
     for (let i = 1; i < pts.length; i++) {
       const mx = (pts[i - 1][0] + pts[i][0]) / 2;
       const d = Math.abs(mx - headX);
       if (d > tail) continue;
-      const a = 1 - d / tail;
-      g.strokeStyle = 'rgba(243,214,255,' + (0.10 + 0.72 * a * a).toFixed(3) + ')';
-      g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
+      const a = 1 - d / tail, x0 = pts[i - 1][0], y0 = pts[i - 1][1], x1 = pts[i][0], y1 = pts[i][1];
+      g.strokeStyle = 'rgba(221,170,255,' + (0.05 + 0.20 * a * a).toFixed(3) + ')'; g.lineWidth = width + glow * 0.45;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.strokeStyle = 'rgba(243,214,255,' + (0.12 + 0.74 * a * a).toFixed(3) + ')'; g.lineWidth = width;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
     }
-    g.restore();
+    g.globalCompositeOperation = 'source-over'; g.restore();
   };
   comet(S._vwapFx.mid, 2.6, 12, 3600, 0);
   comet(S._vwapFx.up, 1.6, 7, 4300, 1500);
