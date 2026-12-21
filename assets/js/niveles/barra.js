@@ -232,6 +232,12 @@ export function montarBarra(host, opciones = {}) {
     const x = e.clientX - r.left, y = e.clientY - r.top;
     if (x < 20) { clearTimeout(tHide); tools.classList.add('abierta'); }
     else if (x > 90 && !tools.dataset.pop) { clearTimeout(tHide); tHide = setTimeout(() => tools.classList.remove('abierta'), 300); }
+    /* La sección ACTIVA es la que recibe el ratón en SU host. Si otra sección (o un bucle de dibujo que
+       quedó vivo tras cambiar de herramienta) pisó la geo compartida N._geo, el candado de abajo fallaba
+       (N._geo !== geo) y el lienzo NUNCA capturaba sobre los dibujos: el cursor no cambiaba y no se podían
+       mover ni redimensionar las posiciones (salvo si seguían seleccionadas). Al recibir el ratón aquí,
+       esta sección reclama la geo compartida, de modo que el candado vuelve a pasar para la gráfica activa. */
+    if (geo) { N._geo = geo; N.velas = velasRef; }
     if (N._geo === geo) aplicarCaptura(x, y);
   });
   /* Mientras el cursor esté SOBRE la barra (bajando hasta el cestico incluido)
