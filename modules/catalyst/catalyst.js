@@ -33,7 +33,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': 
 import * as D from './datos.js?v=20';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // kline WebSocket de Binance (el shim lo enruta al espejo): VELA EN STREAM para cripto, como en Sweep/Multichart
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=40';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=41';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos
@@ -871,6 +871,29 @@ function pintarFuente() {
   el.innerHTML = `<i></i>${nombre}`;
   el.className = 'cat-src' + (cr ? '' : ' td') + (S._dataState === 'nodata' ? ' off' : '');
 }
+/* Velas ESTRICTAMENTE ascendentes y sin duplicados (lightweight-charts lo exige; un tiempo repetido o
+   desordenado pinta velas pisadas/torcidas = "mala formacion"). No cambia OHLC. Igual que en Sweep/S Trend. */
+function saneaVelasCat(v) {
+  if (!Array.isArray(v) || !v.length) return v || [];
+  const m = new Map();
+  for (const c of v) { if (!c || c.time == null || !(c.close > 0)) continue; m.set(c.time, c); }
+  return Array.from(m.values()).sort((a, b) => a.time - b.time);
+}
+/* GRAFICA SIN HUECOS: la vela N abre donde cerro la N-1 (open[N] = close[N-1]). Los feeds de acciones/forex de
+   Catalyst NO vienen de un solo exchange, asi que la apertura de cada barra no coincide con el cierre de la
+   anterior y las velas "no nacen donde murio la anterior" (salian a media altura). Se fija SOLO la apertura;
+   high/low/close siguen siendo los REALES (se estira la mecha si hace falta). NO es Heikin Ashi. Crea objetos
+   nuevos: nunca muta las velas cacheadas por datos.js. Mismo arreglo ya aplicado en Sweep, S Trend, Veredicto. */
+function conectarVelasCat(v) {
+  if (!Array.isArray(v) || v.length < 2) return v || [];
+  const out = v.slice();
+  for (let i = 1; i < out.length; i++) {
+    const o = out[i - 1].close, c = out[i];
+    if (!(o > 0) || !c) continue;
+    out[i] = { ...c, open: o, high: Math.max(c.high, o), low: Math.min(c.low, o) };
+  }
+  return out;
+}
 async function cargar(soft) {
   if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { if (soft) return; S._rep.salir(true); }   // replay: el refresco no pisa; una carga nueva (otro par/TF) lo cierra
   const sp = $('cat-spin'); if (sp && !soft) sp.style.display = 'grid';
@@ -900,8 +923,9 @@ async function cargar(soft) {
     }
     clearTimeout(S._retry); S._noDataN = 0;
     const spL = $('cat-spin'); if (spL && spL.textContent !== 'Loading…') spL.textContent = 'Loading…';
-    S.velas = velas; S._pxAnim = null; S._fetchAt = Date.now();   // corta cualquier animación del activo anterior (si no, arrastra la última vela al precio viejo = mechazo falso)
-    S.serie.setData(velas.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+    const limpias = conectarVelasCat(saneaVelasCat(velas));   // ascendentes, sin duplicados y SIN HUECOS (cada vela abre donde cerro la anterior)
+    S.velas = limpias; S._pxAnim = null; S._fetchAt = Date.now();   // corta cualquier animación del activo anterior (si no, arrastra la última vela al precio viejo = mechazo falso)
+    S.serie.setData(limpias.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
     ajustarPrecision(velas);
     recalc();
     sincronizarStreamCat();   // cripto: vela en formación por WebSocket (abre la vela nueva al cerrar la anterior, sin huecos)

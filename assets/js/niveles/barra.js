@@ -20,7 +20,7 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=29';
+import { gestos } from './interaccion.js?v=30';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=18';
 import { estilos } from './estilos.js?v=6';
 
@@ -69,7 +69,7 @@ function cercaDeDibujo(x, y) {
     // Posición desplegada: TODA su caja (zona verde de TP + zona roja de SL) captura, para que el cursor se
     // vuelva manito en cuanto entra al rango, SIN tener que clicar primero la línea central. Usa su geometría
     // real (_pos: x, ancho, y de target/entry/stop), que incluye el stop (las pts solo llegan al target).
-    if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && !d.oculto && d._pos) {
+    if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && d._pos) {   // minimizada (oculto) tambien captura: la caja sigue dibujada
       const P = d._pos, yt = Math.min(P.yt, P.ye, P.ys) - 8, yb = Math.max(P.yt, P.ye, P.ys) + 8;
       if (x >= P.x - 8 && x <= P.x + P.w + 8 && y >= yt && y <= yb) return true;
     }

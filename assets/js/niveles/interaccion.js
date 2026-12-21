@@ -312,8 +312,9 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       else if (d.tipo === 'regresion' && A && B && d._reg) { const R = d._reg; hit = [R.m, R.u, R.l].some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8); }
       else if ((d.tipo === 'horq' || d.tipo === 'schiff' || d.tipo === 'mschiff') && d._horq) hit = d._horq.some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8);
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
-        if (d.oculto) { hit = false; }
-        else if (d._pos) {   // geometria REAL dibujada (recortada al plot): asi una posicion proyectada por delante del precio tambien se agarra
+        // La tarjeta minimizada (d.oculto) solo oculta el cuadro de stats: las lineas, las zonas y la geometria
+        // (_pos) SIGUEN dibujadas y visibles, asi que la posicion debe seguir agarrandose/moviendose/redimensionandose.
+        if (d._pos) {   // geometria REAL dibujada (recortada al plot): asi una posicion proyectada por delante del precio tambien se agarra
           const P = d._pos, y0 = Math.min(P.yt, P.ye, P.ys), y1b = Math.max(P.yt, P.ye, P.ys);
           hit = x >= P.x - 8 && x <= P.x + P.w + 8 && y >= y0 - 8 && y <= y1b + 8;
         } else {
@@ -458,7 +459,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
      'stop' = franja entre la entrada y el SL (roja). Es lo que pide el usuario en TODAS las secciones: manito al
      entrar en la zona y, al arrastrar, se estira o encoge ese lado (no hace falta cazar la linea). */
   const posZonaEn = (d, x, y) => {
-    if (!d._pos || d.oculto) return null;
+    if (!d._pos) return null;   // con la tarjeta minimizada las zonas siguen existiendo: hay que poder agarrarlas
     const P = d._pos; if (x < P.x || x > P.x + P.w) return null;
     if (y > Math.min(P.ye, P.yt) && y < Math.max(P.ye, P.yt)) return 'target';
     if (y > Math.min(P.ye, P.ys) && y < Math.max(P.ye, P.ys)) return 'stop';
