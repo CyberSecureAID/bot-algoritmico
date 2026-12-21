@@ -257,6 +257,7 @@ function cerrar() {
   try { clearInterval(S._clk); } catch (_) {} S._clk = null;
   try { cancelAnimationFrame(S._raf); } catch (_) {} S._raf = null;
   try { if (S._capa) { try { S._capaEst = S._capa.estado && S._capa.estado(); } catch (_) {} S._capa.destruir && S._capa.destruir(); } } catch (_) {} S._capa = null;
+  try { quitarShowEntry(); } catch (_) {}   // retira la proyección efímera de "Show me the entry"
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}
   try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
   try { const w = $('vd-cvwrap'); if (w) { delete w.dataset.ordChart; delete w.dataset.ordLoading; delete w.dataset.ordenLista; } } catch (_) {} S._od = null; S._ordCv = null; S._ordZonas = [];
@@ -418,8 +419,8 @@ function estST() {
   const u = res && ST.ultimaSenal(res);
   const t = u ? u.time : null;
   if (t !== S._lastSigTime) { const prev = S._lastSigTime; S._lastSigTime = t; if (prev != null && t != null && S.alertOn && u) dispararAlerta(u.side); }
-  // si la proyección mostrada ya se resolvió (SL/TP), se apaga sola
-  if (S._proy) { try { const r = ST.resolver(S._proy, v); if (r.estado !== 'abierta') { S._proy._estado = r.estado; } } catch (_) {} }
+  // la proyección persiste hasta que el precio toca SL o TP; ahí se retira sola
+  if (S._proy) { try { const r = ST.resolver(S._proy, v); if (r.estado !== 'abierta') { quitarShowEntry(); renderShowme(); } } catch (_) {} }
   renderEstado();
   return res;
 }
@@ -481,8 +482,9 @@ function dibujarST(g, W, H) {
     if (sg.k === 0) dibujarEtiquetaSenal(g, x, y, tip, largo, now);   // etiqueta SOLO en el primer rombo de cada tendencia
   });
 
-  // ── Proyección de la entrada mostrada (líneas + línea vertical animada en la confluencia) ──
-  if (S._proy) dibujarProyeccion(g, S._proy, X, Y, x1, y1, now);
+  // ── Línea vertical animada en la confluencia de la entrada mostrada (la posición real la dibuja el sistema
+  //    de niveles). Si el usuario borró la posición desde la barra, se limpia la referencia. ──
+  if (S._proy) { if (!haySimShowEntry()) { S._proy = null; renderShowme(); renderEstado(); } else dibujarProyeccion(g, S._proy, X, Y, x1, y1, now); }
 
   g.restore();
 }
@@ -518,41 +520,42 @@ function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now) {
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.restore();
 }
-/* Proyección: entrada (dorada), stop (roja, bajo/sobre la blanca), objetivo (verde, 1:1.5), y una línea
-   vertical ANIMADA en la vela de la confluencia. Persiste hasta que el precio toca SL o TP. */
+/* Línea vertical ANIMADA en la vela de la confluencia (la entrada/stop/objetivo los dibuja la herramienta
+   de posición REAL que proyecta "Show me the entry"; aquí solo marcamos la confluencia). */
 function dibujarProyeccion(g, proy, X, Y, x1, y1, now) {
   const xe = X(proy.i); if (xe == null) return;
-  const ye = Y(proy.entry), ys = Y(proy.sl), yt = Y(proy.tp);
-  // línea vertical animada en la confluencia
   const dash = (now / 60) % 12;
   g.save(); g.strokeStyle = 'rgba(232,184,75,.85)'; g.lineWidth = 1.4; g.setLineDash([5, 7]); g.lineDashOffset = -dash;
   g.beginPath(); g.moveTo(xe + 0.5, 0); g.lineTo(xe + 0.5, y1); g.stroke(); g.setLineDash([]);
-  // pulso que baja por la vertical
   const py = ((now / 9) % (y1 + 40)) - 20; const grad = g.createLinearGradient(0, py - 18, 0, py + 18);
   grad.addColorStop(0, 'rgba(232,184,75,0)'); grad.addColorStop(.5, 'rgba(247,219,141,.9)'); grad.addColorStop(1, 'rgba(232,184,75,0)');
   g.strokeStyle = grad; g.lineWidth = 2.6; g.beginPath(); g.moveTo(xe + 0.5, py - 18); g.lineTo(xe + 0.5, py + 18); g.stroke();
   g.restore();
-  // líneas horizontales entrada/stop/objetivo (desde la confluencia hasta el borde)
-  const linH = (y, color, txt, dashed) => { if (y == null) return; g.save(); g.strokeStyle = color; g.lineWidth = 1.6; if (dashed) g.setLineDash([4, 4]); g.beginPath(); g.moveTo(Math.max(0, xe), y + 0.5); g.lineTo(x1, y + 0.5); g.stroke(); g.setLineDash([]);
-    g.font = '800 10.5px "Plus Jakarta Sans",system-ui,sans-serif'; const tw = g.measureText(txt).width + 12, tx = x1 - tw - 4; g.fillStyle = color; roundRect(g, tx, y - 8, tw, 16, 4); g.fill(); g.fillStyle = '#04120a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, tx + 6, y + 0.5); g.textBaseline = 'alphabetic'; g.restore(); };
-  const est = proy._estado;
-  linH(yt, est === 'tp' ? '#8dffb8' : COL.long, 'TP ' + fmtPrecio(proy.tp), true);
-  linH(ye, COL.e, (proy.long ? 'LONG ' : 'SHORT ') + fmtPrecio(proy.entry), false);
-  linH(ys, est === 'sl' ? '#ff9aa6' : COL.short, 'SL ' + fmtPrecio(proy.sl), true);
 }
 function roundRect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
-/* "Show me the entry": muestra SOLO la entrada más reciente. Segundo toque la oculta. */
+/* "Show me the entry": proyecta la entrada más reciente como una herramienta de posición REAL
+   (poslarga/poscorta del sistema universal de niveles), NO como líneas sueltas. Segundo toque la oculta.
+   Stop al otro lado de la media blanca y objetivo 1:1.5 (los calcula el motor). Persiste hasta SL/TP. */
+function _barMs() { const v = S.velas; return ((v && v.length > 1 ? (v[1].time - v[0].time) : 3600) || 3600) * 1000; }
+function _mkPosReal(largo, entry, stop, target, t0, barMs) {
+  const W = 18;   // ancho del recuadro de la posición (en velas)
+  return { tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, oculto: false, _auto: true, _showEntry: true };
+}
+function haySimShowEntry() { return (NIV.dibujos || []).some((d) => d && d._showEntry); }
+function quitarShowEntry() { try { const a = NIV.dibujos || []; const k = a.filter((d) => !(d && d._showEntry)); if (k.length !== a.length) { NIV.dibujos = k; NIV.sel = -1; } } catch (_) {} S._proy = null; }
 function toggleEntrada() {
-  if (S._proy) { S._proy = null; renderShowme(); renderEstado(); return; }
+  if (haySimShowEntry()) { quitarShowEntry(); renderShowme(); renderEstado(); return; }
   const res = estST(); const u = res && ST.ultimaSenal(res);
   if (!u) { flashShowme(S.lang === 'es' ? 'Sin señal aún' : 'No signal yet'); return; }
   const proy = ST.proyeccion(u, res, S.velas);
   if (!proy) { flashShowme(S.lang === 'es' ? 'Sin entrada' : 'No entry'); return; }
+  const barMs = _barMs(), v = S.velas, t0 = ((v[proy.i] ? v[proy.i].time : v[v.length - 1].time)) * 1000;
+  NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(_mkPosReal(proy.long, proy.entry, proy.sl, proy.tp, t0, barMs));
   S._proy = proy; S._vlineT0 = performance.now(); renderShowme(); renderEstado();
 }
-function renderShowme() { const sm = $('vd-showme'), t = $('vd-showme-t'); if (sm) sm.classList.toggle('on', !!S._proy); if (t) t.textContent = S._proy ? (S.lang === 'es' ? 'Ocultar entrada' : 'Hide entry') : (S.lang === 'es' ? 'Muéstrame la entrada' : 'Show me the entry'); }
-function flashShowme(msg) { const t = $('vd-showme-t'); if (!t) return; const base = t.textContent; t.textContent = msg; clearTimeout(t._ft); t._ft = setTimeout(() => renderShowme(), 1300); }
+function renderShowme() { const on = haySimShowEntry(), sm = $('vd-showme'), t = $('vd-showme-t'); if (sm) sm.classList.toggle('on', on); if (t) t.textContent = on ? (S.lang === 'es' ? 'Ocultar entrada' : 'Hide entry') : (S.lang === 'es' ? 'Muéstrame la entrada' : 'Show me the entry'); }
+function flashShowme(msg) { const t = $('vd-showme-t'); if (!t) return; t.textContent = msg; clearTimeout(t._ft); t._ft = setTimeout(() => renderShowme(), 1300); }
 
 /* ═══════════════ datos ═══════════════ */
 function fijarVelaViva(c) { if (!(c && c.close > 0) || !S.serie) return; try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} }
@@ -652,7 +655,7 @@ function elegir(par) {
   if (!par) return;
   if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { S._rep.confirmar(S.lang === 'es' ? 'cambiar de par' : 'change the pair', () => elegir(par)); return; }
   S.activo = { id: par.id, s: par.s, n: par.n, grupo: 'cripto', ico: par.ico || '', cg: par.cg || '', logo: par.logo };
-  S.velas = []; S._vistaSet = false; S._proy = null; S._lastSigTime = null; S._st = null; S._stKey = ''; cerrarStream();
+  S.velas = []; S._vistaSet = false; quitarShowEntry(); S._lastSigTime = null; S._st = null; S._stKey = ''; cerrarStream();
   pintarCoin(); pintarTfs(); renderShowme();
   const sp = $('vd-spin'); if (sp) sp.style.display = 'grid';
   cargar();
@@ -668,7 +671,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarMenu(); S._rep.confirmar(S.lang === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; } S._proy = null; renderShowme(); S.tf = b.dataset.tf; S._vistaSet = false; S._st = null; S._stKey = ''; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('vd-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarMenu(); S._rep.confirmar(S.lang === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; } quitarShowEntry(); renderShowme(); S.tf = b.dataset.tf; S._vistaSet = false; S._st = null; S._stKey = ''; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('vd-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 

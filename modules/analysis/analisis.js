@@ -238,7 +238,7 @@ const PREFETCH = {
   strendbot: new URL('../strendbot/strendbot.js?v=45', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=24', import.meta.url).href,
   confluence: new URL('../confluence/confluence.js?v=33', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=7', import.meta.url).href
+  veredicto: new URL('../veredicto/veredicto.js?v=8', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -276,7 +276,7 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=45', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=24', import.meta.url).href)).abrirRadar();
     else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=33', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=7', import.meta.url).href)).abrirVeredicto();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=8', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
