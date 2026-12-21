@@ -425,7 +425,8 @@ function estST() {
 }
 
 /* ═══════════════ DIBUJO Smart Trend: medias + rombos + proyección ═══════════════ */
-const COL = { blanca: '#eef2f8', e: '#E8B84B', eu: '#8fb3ff', el: '#8fb3ff', long: '#2ee86a', short: '#ff5b6e' };
+const COL = { blanca: '#eef2f8', e: '#E8B84B', eu: '#8fb3ff', el: '#8fb3ff', long: '#1ef257', short: '#ff0000' };   // verde radioactivo (vivo, no neon) · rojo YouTube
+const LONG_TINT = 'rgba(150,255,185,.97)', SHORT_TINT = 'rgba(255,120,120,.97)';   // brillo superior del degradado del rombo
 function dibujarST(g, W, H) {
   const res = estST(); const v = S.velas; if (!res || !v || !v.length || !S.chart || !S.serie) return;
   const ts = S.chart.timeScale(), serie = S.serie, now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -443,23 +444,26 @@ function dibujarST(g, W, H) {
     for (let i = iA; i <= iB; i++) { if (ea[i] == null || eb[i] == null) { flush(); continue; } const x = X(i), ya = Y(ea[i]), yb = Y(eb[i]); if (x == null || ya == null || yb == null) { flush(); continue; } seg.push([x, ya, yb]); } flush(); }
 
   // ── Medias con "iluminación random" muy leve (brillo que recorre la línea) ──
-  const linea = (arr, color, w, glow) => {
+  const linea = (arr, color, w, glow, fuerza) => {
     let pen = false; g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
     g.strokeStyle = color; g.lineWidth = w; g.beginPath();
     for (let i = iA; i <= iB; i++) { const val = arr[i]; if (val == null) { pen = false; continue; } const x = X(i), y = Y(val); if (x == null || y == null) { pen = false; continue; } if (!pen) { g.moveTo(x, y); pen = true; } else g.lineTo(x, y); }
     g.stroke();
-    if (glow) {   // brillo que viaja: ventana de ~26 velas con onda senoidal lenta (aleatoriedad por fase)
-      const span = Math.max(1, iB - iA), head = iA + (((now / 36) % (span + 26)) );
-      g.lineWidth = w + 1.6; g.globalCompositeOperation = 'lighter';
-      for (let i = iA; i <= iB; i++) { const val = arr[i]; if (val == null) continue; const d0 = Math.abs(i - head); if (d0 > 13) continue; const a = (1 - d0 / 13) * 0.5 * (0.6 + 0.4 * Math.sin(now / 520 + i * 0.3)); if (a <= 0.02) continue; const x = X(i), y = Y(val), x2 = X(i + 1), y2 = (arr[i + 1] != null) ? Y(arr[i + 1]) : null; if (x == null || y == null || x2 == null || y2 == null) continue; g.strokeStyle = color; g.globalAlpha = a; g.shadowColor = color; g.shadowBlur = 8; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); }
+    if (glow) {   // brillo que RECORRE la línea: ventana ancha (varios tramos a la vez), ritmo moderado, sin neón
+      const F = fuerza || 1, span = Math.max(1, iB - iA), win = 24;
+      const head = iA + ((now / 30) % (span + win * 2)) - win;   // entra por la izquierda y sale por la derecha
+      g.lineWidth = w + 1.9; g.globalCompositeOperation = 'lighter';
+      for (let i = iA; i <= iB; i++) { const val = arr[i]; if (val == null) continue; const d0 = Math.abs(i - head); if (d0 > win) continue; const a = (1 - d0 / win) * 0.85 * F; if (a <= 0.02) continue; const x = X(i), y = Y(val), x2 = X(i + 1), y2 = (arr[i + 1] != null) ? Y(arr[i + 1]) : null; if (x == null || y == null || x2 == null || y2 == null) continue; g.strokeStyle = color; g.globalAlpha = Math.min(0.95, a); g.shadowColor = color; g.shadowBlur = 13 * F; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); }
       g.globalAlpha = 1; g.shadowBlur = 0; g.globalCompositeOperation = 'source-over';
     }
     g.restore();
   };
-  linea(res.blanca, COL.blanca, 2.2, true);   // la media BLANCA (200)
-  linea(res.e, COL.e, 1.6, true);             // EMA corta (20)
+  linea(res.blanca, COL.blanca, 2.2, true, 1);     // la media BLANCA (200): iluminación bien visible
+  linea(res.e, COL.e, 1.6, true, 0.9);             // EMA corta (20): iluminación también visible
 
-  // ── Rombos de señal (gradiente de opacidad por racha; flotabilidad; iluminación leve) ──
+  // ── Rombos de señal (gradiente de opacidad por racha; flotabilidad; iluminación leve; pico adaptativo) ──
+  const pMax = serie.coordinateToPrice(0), pMin = serie.coordinateToPrice(y1);
+  const rango = (pMax != null && pMin != null && pMax > pMin) ? (pMax - pMin) : null;   // rango de precio a la vista (para el pico adaptativo)
   res.senales.forEach((sg) => {
     if (sg.i < iA || sg.i > iB) return;
     const largo = sg.side === 'long', x = X(sg.i); if (x == null) return;
@@ -469,7 +473,12 @@ function dibujarST(g, W, H) {
     // opacidad: primero de la racha opaco; los siguientes decaen; el último de la racha nunca invisible
     let alpha = Math.max(0.35, 1 - sg.k * 0.18);
     if (sg.ultimoDeRun) alpha = Math.max(alpha, 0.62);
-    dibujarRombo(g, x, y, largo, alpha, now);
+    // pico adaptativo: cerca de la media BLANCA -> pico corto; lejos -> pico más largo
+    const whiteVal = res.blanca[sg.i];
+    let tip = 11;
+    if (whiteVal != null && rango) { const frac = Math.min(1, Math.abs(base - whiteVal) / (rango * 0.35)); tip = 8 + frac * 15; }
+    dibujarRombo(g, x, y, largo, alpha, now, tip);
+    if (sg.k === 0) dibujarEtiquetaSenal(g, x, y, tip, largo, now);   // etiqueta SOLO en el primer rombo de cada tendencia
   });
 
   // ── Proyección de la entrada mostrada (líneas + línea vertical animada en la confluencia) ──
@@ -477,19 +486,36 @@ function dibujarST(g, W, H) {
 
   g.restore();
 }
-/* Rombo: long = verde con la punta de ABAJO estirada; short = rojo con la de ARRIBA estirada. */
-function dibujarRombo(g, x, y, largo, alpha, now) {
-  const b = 6, corto = 6, largoPunta = 12;   // ancho lateral, punta corta, punta estirada
+/* Rombo: long = verde con la punta de ABAJO estirada; short = rojo con la de ARRIBA estirada.
+   tip = largo del pico estirado (adaptativo a la distancia a la media blanca). */
+function dibujarRombo(g, x, y, largo, alpha, now, tip) {
+  const b = 6, corto = 6, largoPunta = tip || 12;   // ancho lateral, punta corta, punta estirada
   const col = largo ? COL.long : COL.short;
   const top = largo ? corto : largoPunta, bot = largo ? largoPunta : corto;
   g.save(); g.globalAlpha = alpha;
   g.shadowColor = col; g.shadowBlur = 5 + 2 * (0.5 + 0.5 * Math.sin(now / 600 + x * 0.1));   // iluminación muy leve
   g.beginPath(); g.moveTo(x, y - top); g.lineTo(x + b, y); g.lineTo(x, y + bot); g.lineTo(x - b, y); g.closePath();
   const grad = g.createLinearGradient(x, y - top, x, y + bot);
-  grad.addColorStop(0, largo ? 'rgba(120,255,170,.95)' : 'rgba(255,150,165,.95)');
+  grad.addColorStop(0, largo ? LONG_TINT : SHORT_TINT);
   grad.addColorStop(1, col);
   g.fillStyle = grad; g.fill();
   g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+  g.restore();
+}
+/* Etiqueta del PRIMER rombo de la tendencia: SHORT (roja YouTube, texto amarillo) pegada ARRIBA del pico;
+   LONG (verde radioactivo, texto blanco) pegada ABAJO. Se dibuja con el mismo (x,y) del rombo, así bobea y
+   se mueve como una sola pieza. Solo la invoca el primer rombo de cada racha (sg.k === 0). */
+function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now) {
+  const col = largo ? COL.long : COL.short, txt = largo ? 'LONG' : 'SHORT', fg = largo ? '#ffffff' : '#ffe11a';
+  const tipY = largo ? (yCentro + tip) : (yCentro - tip);   // punta del rombo
+  g.save();
+  g.font = '800 11px "Plus Jakarta Sans",system-ui,sans-serif';
+  const tw = g.measureText(txt).width + 16, th = 18, lx = x - tw / 2;
+  const ly = largo ? (tipY + 5) : (tipY - 5 - th);   // debajo (long) / encima (short) del pico
+  g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, tipY); g.lineTo(x, largo ? ly : ly + th); g.stroke();   // conector al pico
+  g.shadowColor = col; g.shadowBlur = 7; g.fillStyle = col; roundRect(g, lx, ly, tw, th, 5); g.fill(); g.shadowBlur = 0;
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, ly + th / 2 + 0.5);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.restore();
 }
 /* Proyección: entrada (dorada), stop (roja, bajo/sobre la blanca), objetivo (verde, 1:1.5), y una línea
