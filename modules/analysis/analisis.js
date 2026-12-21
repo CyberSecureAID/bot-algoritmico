@@ -107,11 +107,11 @@ export const HERRAMIENTAS = [
     pitch:'A live money-flow radar of the whole crypto market: see where liquidity enters, which coins it pushes and the key levels where price reacts.',
     desc:'A cinematic, market-wide liquidity radar. Real time flow from the main exchanges and DEXs runs through a central filter that splits the market into buying and selling pressure and into the coins moving the most right now. Every card carries the live price plus the strongest support (SELL) and resistance (BUY) read from the 4h/daily volume profile, with a fine internal profile and a neural web of connections you can trace on hover. Built to read the whole market at a glance, and made to be shared.' },
   // "Confluence" = modulo propio y aislado modules/confluence/ (3 osciladores flotantes + analista de confluencia).
-  // "El Veredicto" (The Verdict) = servicio estrella: funde las herramientas de pago en un solo dictamen. Seccion propia modules/veredicto/.
+  // "El Veredicto" (The Verdict) = sistema Smart Trend Advanced (medias sobre maximos/minimos + EMA 200 blanca). Seccion propia modules/veredicto/.
   { id:'veredicto', abre:'veredicto', nombre:'The Verdict', cat:'analysis', activos:['Crypto'], spot:true, listo:true,
-    lema:'All your tools, one honest call',
-    pitch:'It reads your paid tools live and fuses them into one honest verdict: direction, confidence, entry and invalidation, with a breakdown of what each tool says.',
-    desc:'The Verdict brings the whole section together on one screen. For the coin and timeframe you are on, it asks your own tools in real time (S Trend Bot, VWAP Pro, Confluence and more) and fuses their reads into a single honest call: long, short or wait, a confidence score from 0 to 100, the exact entry and the invalidation, and a breakdown that shows which tools agree and which do not, so you see the why and not just the what. It never promises a result. Education and analysis, never financial advice.' },
+    lema:'Smart Trend, the clean verdict',
+    pitch:'A trend engine that marks every long and short with a rhombus and projects the most recent entry: stop on the far side of the white EMA, target at 1:1.5.',
+    desc:'The Verdict runs the Smart Trend system on crypto. Two fast EMAs over the highs and the lows flag each trend flip, and the white 200 EMA sets the background trend: a green rhombus marks a long when the low breaks above the highs-EMA with the trend in favor, a red rhombus marks a short on the mirror. It keeps marking entries while the trend holds, the first rhombus of each run sharp and the next ones fading. Tap "Show me the entry" and it projects only the most recent one, with the stop on the far side of the white line and the target at 1:1.5 and an animated line on the confluence. Every timeframe and every coin, Heikin Ashi and the replay player, the uniform crosshair, the shared drawing tools, right-click Spot and positions, signal alerts, and image export with the coin logo and our brand. Education and analysis, never financial advice.' },
   { id:'confluence', abre:'confluence', nombre:'Confluence', cat:'analysis', img:'assets/img/serv-confluence.webp?v=2', activos:['Crypto'], spot:true, listo:true,
     lema:'When three signals agree, you listen',
     pitch:'Three floating oscillators over the chart (MACD, RSI and Stochastic) and an analyst that calls the moment two or more of them line up for a long or a short.',
@@ -238,7 +238,7 @@ const PREFETCH = {
   strendbot: new URL('../strendbot/strendbot.js?v=45', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=24', import.meta.url).href,
   confluence: new URL('../confluence/confluence.js?v=33', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=4', import.meta.url).href
+  veredicto: new URL('../veredicto/veredicto.js?v=5', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -276,7 +276,7 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=45', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=24', import.meta.url).href)).abrirRadar();
     else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=33', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=4', import.meta.url).href)).abrirVeredicto();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=5', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
