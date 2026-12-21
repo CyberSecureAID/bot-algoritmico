@@ -403,7 +403,8 @@ const CSS = `
    su propio margin-left:auto lo manda a la derecha y el bloque de control va justo
    detrás (sin su propio auto, que si no los separaría al centro). */
 #it-p-chart .it-ph-ctrl{margin-left:0}
-.it-analyst-wrap{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:40}
+.it-analyst-wrap{position:absolute; left:150px; top:50%; transform:translateY(-50%); z-index:40; cursor:grab}
+.it-analyst-wrap.arr{cursor:grabbing}
 .it-an-btn{display:inline-flex; align-items:center; gap:7px; height:30px; padding:3px 11px 3px 4px; border-radius:17px; cursor:pointer;
   background:linear-gradient(180deg,#1c2634,#111822); border:1.5px solid var(--it-line-2); color:#e7ecf2; position:relative;
   box-shadow:0 6px 18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08), inset 0 -3px 7px rgba(0,0,0,.4);
@@ -421,13 +422,13 @@ const CSS = `
 .it-an-btn.t-tendencia{border-color:rgba(109,176,255,.7)} .it-an-btn.t-tendencia .it-an-ava{border-color:#6fb0ff}
 .it-an-btn.t-vigilar{border-color:rgba(232,184,75,.6)} .it-an-btn.t-aviso{border-color:rgba(232,184,75,.75)}
 .it-an-tag.c-compra{color:#3ee88a} .it-an-tag.c-venta{color:#ff6b7a} .it-an-tag.c-tendencia{color:#8ec2ff} .it-an-tag.c-vigilar,.it-an-tag.c-aviso{color:var(--it-gold)}
-.it-an-panel{display:none; position:absolute; top:calc(100% + 11px); left:50%; transform:translateX(-50%); width:min(360px,86vw);
+.it-an-panel{display:none; position:absolute; top:calc(100% + 11px); left:0; width:min(360px,86vw);
   padding:13px; border-radius:14px; text-align:left; z-index:60; color:#eaecef;
   background:linear-gradient(165deg,rgba(25,32,44,.985),rgba(12,17,24,.99)); border:1px solid var(--it-line-2);
   box-shadow:0 24px 64px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.05); max-height:min(70vh,520px); overflow-y:auto; animation:itAnDrop .2s ease both}
 .it-analyst-wrap.abierto .it-an-panel{display:block}
-@keyframes itAnDrop{from{opacity:0; transform:translateX(-50%) translateY(-7px)} to{opacity:1; transform:translateX(-50%) translateY(0)}}
-.it-an-panel::before{content:''; position:absolute; top:-6px; left:50%; transform:translateX(-50%) rotate(45deg); width:12px; height:12px;
+@keyframes itAnDrop{from{opacity:0; transform:translateY(-7px)} to{opacity:1; transform:translateY(0)}}
+.it-an-panel::before{content:''; position:absolute; top:-6px; left:24px; transform:rotate(45deg); width:12px; height:12px;
   background:rgba(25,32,44,.99); border-left:1px solid var(--it-line-2); border-top:1px solid var(--it-line-2)}
 .it-an-panel.t-compra{border-color:rgba(46,232,106,.45)} .it-an-panel.t-venta{border-color:rgba(255,91,110,.45)}
 .it-an-panel.t-tendencia{border-color:rgba(109,176,255,.5)} .it-an-panel.t-aviso,.it-an-panel.t-vigilar{border-color:rgba(232,184,75,.42)}

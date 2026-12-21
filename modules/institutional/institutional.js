@@ -16,7 +16,7 @@
    redimensionan, se maximizan a pantalla completa, se cierran, y se restauran.
 */
 
-import { estilos } from './estilos.js?v=20';
+import { estilos } from './estilos.js?v=21';
 import * as D from './datos.js?v=7';
 import { leerVWAP, scoreVWAP, ladoVWAP } from './vwap-analista.js?v=8';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
@@ -750,13 +750,27 @@ function montarAnalista(ov) {
   const btn = root.querySelector('#it-analyst-btn');
   if (!wrap || !btn) return;
   if (!S.analista) S.analista = { lang: anIdioma(), abierto: false, clave: '', msg: null, det: false };
+  // Posición guardada de la etiqueta (carril horizontal). Por defecto va a la IZQUIERDA (CSS left:150px).
+  try { const x = parseFloat(localStorage.getItem('it-an-x')); if (isFinite(x)) wrap.style.left = x + 'px'; } catch (_) {}
+  const alinearPanel = () => { const panel = wrap.querySelector('#it-an-panel'), ph = wrap.parentElement; if (!panel || !ph) return; const phw = ph.clientWidth, wl = parseFloat(getComputedStyle(wrap).left) || 0, pw = Math.min(360, phw * 0.86); if (wl + pw > phw - 8) { panel.style.left = 'auto'; panel.style.right = '0'; } else { panel.style.left = '0'; panel.style.right = 'auto'; } };   // abre el panel hacia el lado que quepa (no se sale)
   btn.onclick = (e) => {
     e.stopPropagation();
+    if (btn._moved) { btn._moved = false; return; }   // fue un arrastre, no un clic
     btn.classList.remove('vivo');
     S.analista.abierto = !S.analista.abierto;
     wrap.classList.toggle('abierto', S.analista.abierto);
+    if (S.analista.abierto) alinearPanel();
     if (S.analista.abierto && S.analista.msg) { renderPanelAnalista(); escribirAn(wrap.querySelector('[data-an-escribir]')); }
   };
+  // Arrastrar la etiqueta por la cabecera (izquierda/derecha) como un carril; se guarda su posición.
+  btn.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    const ph = wrap.parentElement; if (!ph) return;
+    const sx = e.clientX, sLeft = parseFloat(getComputedStyle(wrap).left) || 0; btn._moved = false; wrap.classList.add('arr');
+    const mv = (ev) => { const dx = ev.clientX - sx; if (Math.abs(dx) > 4) btn._moved = true; if (!btn._moved) return; const phw = ph.clientWidth, ww = wrap.offsetWidth; const nl = Math.max(8, Math.min(phw - ww - 8, sLeft + dx)); wrap.style.left = nl + 'px'; if (S.analista && S.analista.abierto) alinearPanel(); };
+    const up = () => { wrap.classList.remove('arr'); window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); if (btn._moved) { try { localStorage.setItem('it-an-x', String(parseFloat(wrap.style.left) || 0)); } catch (_) {} } };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  });
   if (!S._anDocClose) {
     S._anDocClose = (ev) => {
       const w = document.querySelector('#it-analyst-wrap');
