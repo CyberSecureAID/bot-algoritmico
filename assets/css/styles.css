@@ -2300,3 +2300,15 @@ input[type="number"] { -moz-appearance: textfield; }
 .c-tabs::-webkit-scrollbar, .bot-tabs::-webkit-scrollbar,
 .cm-lista::-webkit-scrollbar, .mk-tabs::-webkit-scrollbar,
 .ap-tabs::-webkit-scrollbar, .ad-tabs::-webkit-scrollbar { display: none; }
+
+/* ===== Tuerquita de ajustes (⚙) de las graficas de Analisis =====
+   El boton .ajg-btn (ajustes-grafica.js) quedaba fundido con la barra de precio y
+   casi no se veia. Se le refuerza la SOMBRA (y un pelin el fondo y el borde) para que
+   resalte en TODAS las graficas. Va con !important porque ajustes-grafica.js inyecta
+   su propia regla .ajg-btn despues de esta hoja. */
+.ajg-btn{
+  background:rgba(10,13,19,.96)!important;
+  border-color:rgba(255,255,255,.28)!important;
+  box-shadow:0 6px 22px rgba(0,0,0,.85), 0 0 0 1.5px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.07)!important;
+}
+.ajg-btn:hover{ border-color:rgba(232,184,75,.75)!important; }
