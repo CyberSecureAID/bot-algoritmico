@@ -53,6 +53,7 @@ const S = {
   lang: 'en', sideOpen: true, gen: 0, _fetchAt: 0,
   alertOn: 0, _audioCtx: null, _lastSigTime: null,   // campana: avisa cuando aparece una señal long/short
   _st: null, _stKey: '', _proy: null, _vlineT0: 0,    // resultado del motor, proyección mostrada, animación de la vertical
+  _od: null, _ordZonas: [], _ordCv: null,             // clic derecho Spot (orden.js): operar / alerta / set position
   _capa: null, _capaEst: null,
   _ws: null, _wsKey: '', _wsTickAt: 0, _cursor: null, _raf: null, _timer: null, _clk: null
 };
@@ -96,8 +97,8 @@ function estilos() {
   .vd-stage{flex:1 1 auto;display:flex;min-height:0}
   .vd-cvwrap{position:relative;flex:1 1 auto;min-width:0;cursor:crosshair}
   .vd-cv{position:absolute;inset:0}
-  .vd-fx,.vd-cross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  .vd-fx{z-index:2}.vd-cross{z-index:3}
+  .vd-fx,.vd-cross,.vd-ord{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .vd-fx{z-index:2}.vd-ord{z-index:2}.vd-cross{z-index:3}
   .vd-wm{position:absolute;left:64px;bottom:40px;z-index:1;opacity:.85;pointer-events:none}
   .vd-wm img{height:42px;width:auto;display:block;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .vd-spin{position:absolute;inset:0;display:grid;place-items:center;z-index:5;color:#8b95a1;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;background:#05070a}
@@ -238,6 +239,7 @@ export async function abrirVeredicto() {
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('vd-cvwrap'), el: $('vd-ind'), lang: () => S.lang, maxOsc: 2, hoverClic: true, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }
   registrarEstrategia(dibujarST);
+  try { conectarOrdenes(); } catch (_) {}   // clic derecho Spot (operar / alerta / set position), misma dinámica que Confluence
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
   if (!discOK()) mostrarDisc();
@@ -257,6 +259,7 @@ function cerrar() {
   try { if (S._capa) { try { S._capaEst = S._capa.estado && S._capa.estado(); } catch (_) {} S._capa.destruir && S._capa.destruir(); } } catch (_) {} S._capa = null;
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}
   try { S.barra && S.barra.desmontar && S.barra.desmontar(); } catch (_) {} S.barra = null;
+  try { const w = $('vd-cvwrap'); if (w) { delete w.dataset.ordChart; delete w.dataset.ordLoading; delete w.dataset.ordenLista; } } catch (_) {} S._od = null; S._ordCv = null; S._ordZonas = [];
   try { S.chart && S.chart.remove(); } catch (_) {} S.chart = null;
   window.removeEventListener('resize', onResize);
   try { const st = document.getElementById('vd-alert-stack'); if (st) st.remove(); } catch (_) {}
@@ -333,6 +336,43 @@ function aplicarPrecision(v) { if (!v || !v.length || !S.serie) return; try { S.
 let _dibEstrategia = null;
 function registrarEstrategia(fn) { _dibEstrategia = fn; }
 
+/* ═══════════════ clic derecho Spot (orden.js) — mismo menú que Confluence/VWAP Pro ═══════════════
+   Operar spot · poner alerta · set position. Se dibuja en un overlay propio (vd-ord) que NO intercepta
+   el ratón; el loop (rafLoop) llama a _od.pintar con la geometría del eje de precios. */
+function conectarOrdenes() {
+  const wrap = $('vd-cvwrap'); if (!wrap) return;
+  let oc = $('vd-ord'); if (!oc) { oc = document.createElement('canvas'); oc.id = 'vd-ord'; oc.className = 'vd-ord'; wrap.appendChild(oc); } S._ordCv = oc;
+  if (wrap.dataset.ordLoading || wrap.dataset.ordChart) return;
+  wrap.dataset.ordLoading = '1';
+  import(new URL('../../assets/js/orden.js?v=148', import.meta.url).href).then((od) => {
+    S._od = od;
+    od.conectar({
+      canvas: wrap, capturaDoc: true,
+      precioEn: (yy) => { try { const p = S.serie && S.serie.coordinateToPrice(yy); return (p != null && isFinite(p) && p > 0) ? p : 0; } catch (_) { return 0; } },
+      precioActual: () => { const v = S.velas; return (v && v.length) ? v[v.length - 1].close : 0; },
+      par: () => (S.activo && S.activo.id) || '',
+      simbolo: () => (S.activo && S.activo.s) || '',
+      repintar: () => {}
+    });
+    od.clicCancelar(wrap, () => S._ordZonas || [], () => {});
+    wrap.dataset.ordChart = '1'; delete wrap.dataset.ordLoading;
+  }).catch(() => { delete wrap.dataset.ordLoading; });
+}
+function pintarOrdenes() {
+  const oc = S._ordCv, wrap = $('vd-cvwrap'); if (!oc || !S._od || !wrap || !S.serie) { if (oc && oc.width) { try { oc.getContext('2d').clearRect(0, 0, oc.width, oc.height); } catch (_) {} } S._ordZonas = []; return; }
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = wrap.clientWidth, h = wrap.clientHeight;
+  if (oc.width !== Math.round(w * dpr) || oc.height !== Math.round(h * dpr)) { oc.width = Math.round(w * dpr); oc.height = Math.round(h * dpr); oc.style.width = w + 'px'; oc.style.height = h + 'px'; }
+  const g = oc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  try {
+    const pMax = S.serie.coordinateToPrice(0), pMin = S.serie.coordinateToPrice(h);
+    if (!(isFinite(pMax) && isFinite(pMin) && pMax > pMin)) { S._ordZonas = []; return; }
+    const Y = (p) => { try { const y = S.serie.priceToCoordinate(p); if (y != null && isFinite(y)) return y; } catch (_) {} return h * (pMax - p) / (pMax - pMin); };
+    let pw = 56; try { pw = S.chart.priceScale('right').width() || 56; } catch (_) {}
+    const x1 = Math.max(40, w - pw);
+    S._ordZonas = S._od.pintar(g, { x1, y1: h, Y, pMin, pMax, simbolo: (S.activo && S.activo.s) || '' }) || [];
+  } catch (_) { S._ordZonas = []; }
+}
+
 /* geometría de la gráfica (igual que el resto de secciones) */
 function geoBar() {
   const chart = S.chart, serie = S.serie, body = $('vd-cvwrap');
@@ -363,6 +403,7 @@ function rafLoop() {
   if (fx.width !== Math.round(W * d) || fx.height !== Math.round(H * d)) { fx.width = Math.round(W * d); fx.height = Math.round(H * d); fx.style.width = W + 'px'; fx.style.height = H + 'px'; }
   const g = fx.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   if (_dibEstrategia) { try { _dibEstrategia(g, W, H, S); } catch (_) {} }
+  try { pintarOrdenes(); } catch (_) {}   // órdenes/alertas del clic derecho Spot (overlay propio)
 }
 
 /* ═══════════════ MOTOR: calcula (con caché) y refresca estado/alerta ═══════════════ */
