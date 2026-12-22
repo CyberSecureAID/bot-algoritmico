@@ -543,13 +543,13 @@ function claveDib() { return (N.seccion || 'base') + '|' + (N.par || ''); }
 export function guardarDib() {
   try {
     const m = JSON.parse(localStorage.getItem('cco-dibujos') || '{}');
-    m[claveDib()] = N.dibujos || [];
+    m[claveDib()] = (N.dibujos || []).filter((d) => !(d && d._replay));   // las posiciones DEMO del bar replay son efímeras: nunca se persisten
     localStorage.setItem('cco-dibujos', JSON.stringify(m));
   } catch (_) {}
 }
 export function cargarDib() {
   try {
     const m = JSON.parse(localStorage.getItem('cco-dibujos') || '{}');
-    N.dibujos = Array.isArray(m[claveDib()]) ? m[claveDib()] : [];
+    N.dibujos = (Array.isArray(m[claveDib()]) ? m[claveDib()] : []).filter((d) => !(d && d._replay));
   } catch (_) { N.dibujos = []; }
 }

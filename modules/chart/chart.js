@@ -13,11 +13,12 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=6';
 import { montarAjustes, colGrid } from '../../assets/js/ajustes-grafica.js?v=6';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=42';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=43';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=16';
+import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=6';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
 
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -171,7 +172,7 @@ function estilos() {
   .ch-alr .rm:hover{color:#ff5b6e}
   .ch-empty{padding:18px 12px;color:#5c6672;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;text-align:center;line-height:1.5}
   .ch-hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;padding:7px 12px;border-radius:9px;background:#1b1407;border:1px solid #C9A84B;color:#E8B84B;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;pointer-events:none;white-space:nowrap}
-  .ch-rep{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:12px;background:linear-gradient(180deg,rgba(24,30,40,.96),rgba(14,18,26,.96));border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.6)}
+  .ch-rep{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:12px;background:linear-gradient(180deg,rgba(24,30,40,.96),rgba(14,18,26,.96));border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.6);width:max-content;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center}
   .ch-rep button{height:28px;min-width:28px;padding:0 7px;border-radius:7px;border:1px solid #2b3139;background:#12161c;color:#cfd8e2;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;font:700 11px 'IBM Plex Mono',monospace}
   .ch-rep button:hover{border-color:#C9A84B;color:#fff}
   .ch-rep button.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
@@ -646,20 +647,24 @@ function encuadrarRango(r) {
 
 /* ─────────── REPRODUCCIÓN (bar replay) ─────────── */
 function velasVisibles() { return S.replay ? S.velas.slice(0, S.replay.idx) : S.velas; }
-function toggleReplay() { if (S.replay || S._repPick) { salirReplay(); return; } S._repPick = true; $('ch-replay').classList.add('on'); pista('Click on the chart where the replay should start'); }
+function toggleReplay() { if (S.replay || S._repPick) { salirReplay(); return; } S._repPick = true; $('ch-replay').classList.add('on'); pista('Click on the chart where the replay should start'); lineaPick(true); }
+function lineaPick(on) { if (on) { if (!S._repLinea) S._repLinea = crearLineaPick($('ch-cvwrap')); } else if (S._repLinea) { S._repLinea.quitar(); S._repLinea = null; } }
+/* Trading DEMO dentro del replay (opcional, solo dibujo; nunca toca el contrato ni el clic derecho). */
+function demoRep() { if (!S._demoRep) S._demoRep = crearDemoReplay({ host: () => $('ch-cvwrap'), es: () => false, activo: () => !!S.replay, precio: () => { const R = S.replay; if (!R) return 0; const c = S.velas[R.idx - 1]; return R.sub && R.path ? R.path[R.sub - 1] : (c ? c.close : 0); }, vela: () => S.replay ? S.velas[S.replay.idx - 1] : null, barMs: () => (S.velas.length > 1 ? (S.velas[1].time - S.velas[0].time) : 3600) * 1000, par: () => S.activo && S.activo.s }); return S._demoRep; }
 function iniciarReplayEn(i) {
-  S._repPick = false; pista('');
+  S._repPick = false; pista(''); lineaPick(false); demoRep().iniciar(!S.replay);
   S.replay = { idx: i, playing: false, vel: 1, sub: 0 };
   pintarReplay(); pintarBarraReplay(); try { S.chart.timeScale().scrollToPosition(4, false); } catch (_) {}
 }
 function pintarReplay() { if (!S.serie) return; pintarSerie(); try { S._capa && S._capa.recalc(); } catch (_) {} }
 function pasoReplay() {   // salto de UNA vela completa (botón paso)
   if (!S.replay) return;
-  if (S.replay.idx >= S.velas.length) { S.replay.playing = false; pintarBarraReplay(); return; }
+  if (S.replay.idx >= S.velas.length) { S.replay.playing = false; pintarBarraReplay(); demoRep().fin(); return; }
   S.replay.idx++; S.replay.sub = 0; const c = S.velas[S.replay.idx - 1];
   pintarVivo(c); try { S._capa && S._capa.recalc(); } catch (_) {}
   const el = $('ch-rep-lbl'); if (el) el.textContent = textoReplay();
   pintarPrecio();
+  if (demoRep().TR.pos) { demoRep().chequear(c.high, c.low); demoRep().render(); }
 }
 /* Reproducción ANIMADA: cada vela se forma en SUBS pasos: abre, visita primero el extremo más cercano a la apertura,
    luego el otro y termina en el cierre, con un poco de ruido. Así se ve el "sube y baja" real en vez de nacer hecha. */
@@ -679,7 +684,7 @@ function pathVela(c) {
 function tickReplay() {
   if (!S.replay || !S.replay.playing) return;
   const R = S.replay;
-  if (R.idx >= S.velas.length) { R.playing = false; pintarBarraReplay(); return; }
+  if (R.idx >= S.velas.length) { R.playing = false; pintarBarraReplay(); demoRep().fin(); return; }
   if (!R.sub) { R.idx++; R.sub = 0; R.path = pathVela(S.velas[R.idx - 1]); R.hi = -Infinity; R.lo = Infinity; }
   const c = S.velas[R.idx - 1]; R.sub++;
   const px = R.path[R.sub - 1]; R.hi = Math.max(R.hi, px, c.open); R.lo = Math.min(R.lo, px, c.open);
@@ -687,29 +692,31 @@ function tickReplay() {
   if (R.sub >= SUBS) { R.sub = 0; pintarVivo(c); try { S._capa && S._capa.recalc(); } catch (_) {} const el = $('ch-rep-lbl'); if (el) el.textContent = textoReplay(); }
   const cd = $('ch-rep-cd'); if (cd) { const rest = (SUBS - R.sub) * msSub() / 1000; cd.querySelector('b').textContent = rest >= 60 ? Math.floor(rest / 60) + ':' + String(Math.round(rest % 60)).padStart(2, '0') : rest.toFixed(1) + 's'; cd.querySelector('i').style.setProperty('--p', (R.sub / SUBS).toFixed(3)); }
   pintarPrecio();
+  if (demoRep().TR.pos) { demoRep().chequear(R.hi, R.lo); demoRep().render(); }
 }
 function msSub() { return Math.max(25, (S.replay && S.replay.vel ? 4000 / S.replay.vel : 4000) / SUBS); }   // una vela entera tarda 4 s a 1x, 1,3 s a 3x, 0,4 s a 10x
 function programarReplay() { clearInterval(S._repTimer); S._repTimer = null; if (S.replay && S.replay.playing) S._repTimer = setInterval(tickReplay, msSub()); }
-function textoReplay() { const c = S.velas[Math.max(0, S.replay.idx - 1)]; const d = c ? new Date(c.time * 1000) : null; return (d ? d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') + ' · ' + S.replay.idx + '/' + S.velas.length; }
+function textoReplay() { const c = S.velas[Math.max(0, S.replay.idx - 1)]; const d = c ? new Date(c.time * 1000) : null; return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''; }   // solo la fecha: deja sitio al trading demo
 function pintarBarraReplay() {
   let b = $('ch-rep'); if (!S.replay) { if (b) b.remove(); return; }
   if (!b) {
     b = document.createElement('div'); b.id = 'ch-rep'; b.className = 'ch-rep';
     b.innerHTML = `<button id="ch-rep-pick" title="Pick another start">${IC.pick}</button><button id="ch-rep-play"></button><button id="ch-rep-step" title="Next bar">${IC.step}</button>` +
-      [1, 3, 10].map((v) => `<button data-vel="${v}">${v}x</button>`).join('') + `<span class="cd" id="ch-rep-cd" title="Time left for this candle"><i></i><b>—</b></span><span class="lbl" id="ch-rep-lbl"></span><button id="ch-rep-x" title="Exit replay">${IC.x}</button>`;
-    $('ch-cvwrap').appendChild(b);
+      [1, 3, 10].map((v) => `<button data-vel="${v}">${v}x</button>`).join('') + `<span class="cd" id="ch-rep-cd" title="Time left for this candle"><i></i><b>—</b></span><span class="lbl" id="ch-rep-lbl"></span>` + demoRep().html() + `<button id="ch-rep-x" title="Exit replay">${IC.x}</button>`;
+    $('ch-cvwrap').appendChild(b); demoRep().montar(b);
     b.querySelector('#ch-rep-play').onclick = () => { S.replay.playing = !S.replay.playing; programarReplay(); pintarBarraReplay(); };
     b.querySelector('#ch-rep-step').onclick = () => { S.replay.playing = false; programarReplay(); if (S.replay.sub) { S.replay.sub = 0; pintarVivo(S.velas[S.replay.idx - 1]); } else pasoReplay(); pintarBarraReplay(); };
-    b.querySelector('#ch-rep-pick').onclick = () => { S.replay.playing = false; programarReplay(); S._repPick = true; pista('Click on the chart where the replay should start'); };
+    b.querySelector('#ch-rep-pick').onclick = () => { S.replay.playing = false; programarReplay(); S._repPick = true; pista('Click on the chart where the replay should start'); lineaPick(true); };
     b.querySelector('#ch-rep-x').onclick = () => salirReplay();
     b.querySelectorAll('[data-vel]').forEach((x) => x.onclick = () => { S.replay.vel = +x.dataset.vel; programarReplay(); pintarBarraReplay(); });
   }
   b.querySelector('#ch-rep-play').innerHTML = S.replay.playing ? IC.pause : IC.play;
   b.querySelectorAll('[data-vel]').forEach((x) => x.classList.toggle('on', +x.dataset.vel === S.replay.vel));
-  $('ch-rep-lbl').textContent = textoReplay();
+  $('ch-rep-lbl').textContent = textoReplay(); demoRep().render();
 }
 function salirReplay(silencio) {
-  clearInterval(S._repTimer); S._repTimer = null; S._repPick = false; pista('');
+  clearInterval(S._repTimer); S._repTimer = null; S._repPick = false; pista(''); lineaPick(false);
+  if (S.replay) demoRep().salir(silencio);   // antes de anular S.replay: el precio de cierre sale de la vela actual
   const b = $('ch-rep'); if (b) b.remove();
   const rb = $('ch-replay'); if (rb) rb.classList.remove('on');
   if (!S.replay) return; S.replay = null;
@@ -791,7 +798,7 @@ async function captura() {
 
 /* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
 let _hub = null;
-async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=506', import.meta.url).href); return _hub; }
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=507', import.meta.url).href); return _hub; }
 function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
 function renderPremium() {
   const lista = premiumLista();

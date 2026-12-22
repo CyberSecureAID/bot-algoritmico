@@ -108,7 +108,7 @@ export const HERRAMIENTAS = [
     desc:'A cinematic, market-wide liquidity radar. Real time flow from the main exchanges and DEXs runs through a central filter that splits the market into buying and selling pressure and into the coins moving the most right now. Every card carries the live price plus the strongest support (SELL) and resistance (BUY) read from the 4h/daily volume profile, with a fine internal profile and a neural web of connections you can trace on hover. Built to read the whole market at a glance, and made to be shared.' },
   // "Confluence" = modulo propio y aislado modules/confluence/ (3 osciladores flotantes + analista de confluencia).
   // "El Veredicto" (The Verdict) = sistema Smart Trend Advanced (medias sobre maximos/minimos + EMA 200 blanca). Seccion propia modules/veredicto/.
-  { id:'veredicto', abre:'veredicto', nombre:'The Verdict', cat:'analysis', img:'assets/img/serv-veredicto.webp?v=2', activos:['Crypto'], spot:true, listo:true,
+  { id:'veredicto', abre:'veredicto', nombre:'The Verdict', cat:'analysis', img:'assets/img/serv-veredicto.webp?v=3', activos:['Crypto'], spot:true, listo:true,
     lema:'Smart Trend, the clean verdict',
     pitch:'A trend engine that marks every long and short with a rhombus and projects the most recent entry: stop on the far side of the white EMA, target at 1:1.5.',
     desc:'The Verdict runs the Smart Trend system on crypto. Two fast EMAs over the highs and the lows flag each trend flip, and the white 200 EMA sets the background trend: a green rhombus marks a long when the low breaks above the highs-EMA with the trend in favor, a red rhombus marks a short on the mirror. It keeps marking entries while the trend holds, the first rhombus of each run sharp and the next ones fading. Tap "Show me the entry" and it projects only the most recent one, with the stop on the far side of the white line and the target at 1:1.5 and an animated line on the confluence. Every timeframe and every coin, Heikin Ashi and the replay player, the uniform crosshair, the shared drawing tools, right-click Spot and positions, signal alerts, and image export with the coin logo and our brand. Education and analysis, never financial advice.' },
@@ -221,24 +221,24 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=28', import.meta.url).href,
-  pools:    new URL('../../assets/js/liquidity.js?v=218', import.meta.url).href,
-  heat:     new URL('../../assets/js/muros.js?v=201', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=181', import.meta.url).href,
-  inst:     new URL('../institutional/institutional.js?v=98', import.meta.url).href,
-  react:    new URL('../reaction/reaction.js?v=85', import.meta.url).href,
-  demo:     new URL('../trading-demo/trading-demo.js?v=70', import.meta.url).href,
-  multi:    new URL('../multichart/multichart.js?v=91', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=29', import.meta.url).href,
+  pools:    new URL('../../assets/js/liquidity.js?v=219', import.meta.url).href,
+  heat:     new URL('../../assets/js/muros.js?v=202', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=182', import.meta.url).href,
+  inst:     new URL('../institutional/institutional.js?v=99', import.meta.url).href,
+  react:    new URL('../reaction/reaction.js?v=86', import.meta.url).href,
+  demo:     new URL('../trading-demo/trading-demo.js?v=71', import.meta.url).href,
+  multi:    new URL('../multichart/multichart.js?v=92', import.meta.url).href,
   cycles:   new URL('../cycles/cycles.js?v=35', import.meta.url).href,
-  foot:     new URL('../footprint/footprint.js?v=41', import.meta.url).href,
-  scalp:    new URL('../superscalper/superscalper.js?v=86', import.meta.url).href,
-  obliq:    new URL('../orderblock/orderblock.js?v=70', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=176', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=63', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=48', import.meta.url).href,
+  foot:     new URL('../footprint/footprint.js?v=42', import.meta.url).href,
+  scalp:    new URL('../superscalper/superscalper.js?v=87', import.meta.url).href,
+  obliq:    new URL('../orderblock/orderblock.js?v=71', import.meta.url).href,
+  catalyst: new URL('../catalyst/catalyst.js?v=177', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=64', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=49', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=26', import.meta.url).href,
-  confluence: new URL('../confluence/confluence.js?v=36', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=16', import.meta.url).href
+  confluence: new URL('../confluence/confluence.js?v=37', import.meta.url).href,
+  veredicto: new URL('../veredicto/veredicto.js?v=17', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -259,24 +259,24 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=28', import.meta.url).href)).abrirChart();
-    else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=218')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=201')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=181')).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=98', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=85', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=70', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=91', import.meta.url).href)).abrirMulti();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=29', import.meta.url).href)).abrirChart();
+    else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=219')).abrirPools();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=202')).abrirMuros();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=182')).abrirNiveles();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=99', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=86', import.meta.url).href)).abrirReaction();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=71', import.meta.url).href)).abrirDemo();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=92', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=35', import.meta.url).href)).abrirCycles();
-    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=41', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=86', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=70', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=176', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=63', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=48', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=42', import.meta.url).href)).abrirFootprint();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=87', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=71', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=177', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=64', import.meta.url).href)).abrirSweep();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=49', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=26', import.meta.url).href)).abrirRadar();
-    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=36', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=16', import.meta.url).href)).abrirVeredicto();
+    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=37', import.meta.url).href)).abrirConfluence();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=17', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}

@@ -11,15 +11,15 @@
    nivel inferior (soporte) = VERDE = LONG. Todo con animación (puntos y
    triángulos titilando, zonas con latido). */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=42';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=43';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=18';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=19';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=16';
 import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=6';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
 
