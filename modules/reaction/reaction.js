@@ -15,6 +15,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=9';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
+import { detectarFVG } from '../../assets/js/fvg-overlay.js?v=1';   // mismo FVG de Sweep Reversal (detección); el dibujo va en el sistema de coordenadas propio de Reaction
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=20';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=16';
@@ -41,6 +42,7 @@ const M = {
   tf: '1h', velas: [], precio: 0, data: { live: [], dead: [], triangles: [] },
   ancho: window.innerWidth < 760 ? 70 : 120, desplaz: 0, zoomY: 1, offsetY: 0,
   _geo: null, _cursor: null, _modoPos: null, _posAuto: null, _posSig: null, _posEdit: null,
+  verZonas: true, showFvg: false, _fvgData: null, _fvgKey: '',   // Reactions (indicador default, ON) · FVG (desequilibrios, OFF)
   cargando: true, error: null
 };
 let _barra = null, _od = null, _zonasOd = null, _reloj = null, _pulso = null;
@@ -157,6 +159,8 @@ export async function abrirReaction() {
         <div class="rz-px"><div class="rz-px-v" id="rz-px">—</div><div class="rz-hl"><span>H <b id="rz-hi">—</b></span><span>L <b id="rz-lo">—</b></span></div></div>
         <span id="rz-estado" class="rz-estado"></span>
         <div class="rz-der">
+          <button class="rz-ico on" id="rz-react" title="Reactions (default indicator)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 12h12M3 16h15"/></svg></button>
+          <button class="rz-ico" id="rz-fvg" title="Mark FVG (imbalances)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="15" width="8" height="5" rx="1"/><path d="M7 9v6M17 9v6" opacity=".5"/></svg></button>
           <div class="rz-pos-split" id="rz-pos-split" title="Positions">
             <button class="rz-pos-half" id="rz-pos-single">Single</button>
             <button class="rz-pos-half" id="rz-pos-double">Double</button>
@@ -186,6 +190,10 @@ export async function abrirReaction() {
   { const bS = $('rz-pos-single'), bD = $('rz-pos-double'), bSh = $('rz-share');
     const set = (modo) => { M._modoPos = (M._modoPos === modo) ? null : modo; bS.classList.toggle('on', M._modoPos === 'single'); bD.classList.toggle('on', M._modoPos === 'double'); if (bSh) bSh.disabled = !M._modoPos; M._posAuto = null; M._posEdit = null; M._posExcl = null; cerrarPosCfgRz(); if (!M._modoPos) M.desplaz = 0; dibujar(); };
     bS.onclick = () => set('single'); bD.onclick = () => set('double'); }
+  // Reactions: activa/desactiva el indicador por defecto (las zonas moradas + punteras). ON por defecto.
+  { const rb = $('rz-react'); if (rb) rb.onclick = () => { M.verZonas = !M.verZonas; rb.classList.toggle('on', M.verZonas); dibujar(); }; }
+  // FVG (desequilibrios): mismo botón que Sweep. OFF por defecto. Con FVG activo, Single/Double ubican las posiciones sobre los FVG más fuertes.
+  { const fb = $('rz-fvg'); if (fb) fb.onclick = () => { M.showFvg = !M.showFvg; fb.classList.toggle('on', M.showFvg); M._posAuto = null; dibujar(); }; }
 
   ponerLogos();
   cargarVelas();
@@ -337,13 +345,15 @@ function dibujar() {
 
   // ── ZONAS: barras MORADAS con barrido de luz (detrás de las velas). Solo barras:
   //    sin triángulos ni rombos. Las recientes salen más intensas. ──
-  dibujarZonas(g, x1, Y, pMin, pMax, Xbar, pulso, now, W);
+  if (M.verZonas) dibujarZonas(g, x1, Y, pMin, pMax, Xbar, pulso, now, W);
+  // FVG (desequilibrios), MISMO de Sweep: cajas detrás de las velas. Dibujadas en el sistema propio de Reaction.
+  if (M.showFvg) { try { dibujarFVGrz(g, Y, x1, paso, pri); } catch (_) {} }
 
   // ── VELAS ──
   dibujarVelas(g, vis, Y, paso);
 
   // ── PUNTERAS: señaladores del nacimiento de cada barra VIGENTE y de sus toques ──
-  dibujarPunteras(g, x1, Xbar, Y, pMin, pMax, now);
+  if (M.verZonas) dibujarPunteras(g, x1, Xbar, Y, pMin, pMax, now);
 
   // línea del precio
   if (M.precio > 0) {
@@ -353,7 +363,7 @@ function dibujar() {
 
   // ── Herramientas de posición (Single/Double): cajas proyectadas como Heat Pools ──
   if (M._modoPos) {
-    if (!M._posAuto) { M._posAuto = posicionesDeNiveles(); if (M._selPos && !M._posAuto.includes(M._selPos)) { M._selPos = null; cerrarPosCfgRz(); } }
+    if (!M._posAuto) { M._posAuto = M.showFvg ? posicionesDeFVG() : posicionesDeNiveles(); if (M._selPos && !M._posAuto.includes(M._selPos)) { M._selPos = null; cerrarPosCfgRz(); } }
     M._posAuto.forEach((Pz) => dibujarPosicion(g, Pz));
   } else { M._posAuto = null; M._posEdit = null; }
 
@@ -592,6 +602,64 @@ function posicionesDeNiveles() {
     if (doble) out.push(mk('largo', base - d, d, 1));    // la 2ª entra en el stop de la 1ª (= inf.p)
   }
   // Las que el usuario borró con el cestico no vuelven ni salen en Share Signal.
+  const excl = M._posExcl;
+  return (excl && excl.size) ? out.filter((p) => !excl.has(posKeyRz(p))) : out;
+}
+
+/* FVG en Reaction: detecta sobre M.velas (campos .o/.h/.l/.c/.t) y cachea (dibujar corre en RAF). */
+function fvgRz() {
+  const v = M.velas; if (!v || v.length < 3) return { bull: [], bear: [] };
+  const k = v.length + ':' + v[v.length - 1].t;
+  if (k !== M._fvgKey) { M._fvgKey = k; M._fvgData = detectarFVG(v.map((c) => ({ high: c.h, low: c.l, close: c.c, time: c.t }))); }
+  return M._fvgData || { bull: [], bear: [] };
+}
+/* Caja FVG en el sistema de coordenadas de Reaction (Y de precio, índice→x por geo). MISMO look que Sweep:
+   degradado, latido lento, etiqueta FVG; verde (alcista) / rojo (bajista). */
+function bandaRz(g, Y, x1, paso, pri, z, bull) {
+  const gi = M.velas.findIndex((c) => c.t === z.time); if (gi < 0) return;
+  const xc = (gi - pri) * paso + paso / 2;
+  const start = Math.max(0, xc + paso * 0.6), fin = x1 - 2; if (fin <= start) return;
+  const yT = Y(z.top), yB = Y(z.bottom); if (yT == null || yB == null) return;
+  const y = Math.min(yT, yB), h = Math.max(2, Math.abs(yB - yT)), rgb = bull ? '46,232,106' : '255,91,110';
+  g.save();
+  let grad; try { grad = g.createLinearGradient(0, y, 0, y + h); grad.addColorStop(0, `rgba(${rgb},.06)`); grad.addColorStop(.5, `rgba(${rgb},.28)`); grad.addColorStop(1, `rgba(${rgb},.06)`); } catch (_) { grad = `rgba(${rgb},.2)`; }
+  g.fillStyle = grad; g.fillRect(start, y, fin - start, h);
+  const pulso = 0.5 + 0.5 * Math.sin(Date.now() / 420);
+  g.shadowColor = `rgba(${rgb},${(0.28 + 0.22 * pulso).toFixed(3)})`; g.shadowBlur = 4 + 5 * pulso;
+  g.strokeStyle = `rgba(${rgb},${(0.4 + 0.22 * pulso).toFixed(3)})`; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(start, y); g.lineTo(fin, y); g.moveTo(start, y + h); g.lineTo(fin, y + h); g.stroke();
+  g.shadowBlur = 0;
+  g.fillStyle = `rgba(${rgb},.9)`; g.font = '800 8px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('FVG', start + 4, y + h / 2);
+  g.textBaseline = 'alphabetic'; g.restore();
+}
+function dibujarFVGrz(g, Y, x1, paso, pri) {
+  const f = fvgRz();
+  (f.bull || []).forEach((z) => bandaRz(g, Y, x1, paso, pri, z, true));
+  (f.bear || []).forEach((z) => bandaRz(g, Y, x1, paso, pri, z, false));
+}
+/* Single/Double SOBRE los FVG (cuando el botón FVG está activo): toma el FVG MÁS FUERTE (más grueso) a cada
+   lado del precio y proyecta la operación 1:2, misma dinámica que Sweep y que posicionesDeNiveles (misma forma
+   de objeto, mismo dibujo). Largo sobre FVG alcista por DEBAJO del precio; corto sobre FVG bajista por ENCIMA. */
+function posicionesDeFVG() {
+  const geo = M._geo; if (!geo) return [];
+  const precio = M.precio || (M.velas.length ? M.velas[M.velas.length - 1].c : 0); if (!precio) return [];
+  const f = fvgRz();
+  const doble = M._modoPos === 'double';
+  const bLast = M.velas.length - 1, W = 13, GAP = 2;
+  const slotX = (s) => bLast + 1 + s * (W + GAP);
+  const grosor = (z) => Math.abs(z.top - z.bottom);
+  const bull = (f.bull || []).filter((z) => z.top <= precio).sort((a, b) => grosor(b) - grosor(a))[0];   // soporte (long)
+  const bear = (f.bear || []).filter((z) => z.bottom >= precio).sort((a, b) => grosor(b) - grosor(a))[0]; // resistencia (short)
+  const out = [];
+  const mk = (tipo, pe, d, slot) => {
+    const corto = tipo === 'corto';
+    const sl = corto ? pe + d : pe - d, pT = corto ? pe - 2 * d : pe + 2 * d;
+    const b0 = slotX(slot), lineCol = slot === 0 ? '#eaecef' : '#E8B84B';
+    return { tipo, pe, pStop: sl, pTarget: pT, b0, b1: b0 + W, rr: 2, oculto: true, cardPos: 'izq', slot, lineCol };
+  };
+  if (bear) { const d = Math.max(1e-9, grosor(bear)); out.push(mk('corto', bear.bottom, d, 0)); if (doble) out.push(mk('corto', bear.bottom + d, d, 1)); }
+  if (bull) { const d = Math.max(1e-9, grosor(bull)); out.push(mk('largo', bull.top, d, 0)); if (doble) out.push(mk('largo', bull.top - d, d, 1)); }
   const excl = M._posExcl;
   return (excl && excl.size) ? out.filter((p) => !excl.has(posKeyRz(p))) : out;
 }
@@ -1164,6 +1232,8 @@ const CSS = `
 .rz-share:hover{filter:brightness(1.15)}
 .rz-share:disabled{opacity:.4;cursor:not-allowed;filter:none}
 .rz-ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid #2a333f;color:#9aa4af;font-weight:800}
+.rz-ico.on{border-color:#2ee86a;color:#2ee86a;background:rgba(46,232,106,.12);box-shadow:0 0 8px rgba(46,232,106,.22)}
+#rz-react.on{border-color:#a855f7;color:#cb96ff;background:rgba(168,85,247,.14);box-shadow:0 0 8px rgba(168,85,247,.22)}
 .rz-ico:hover{border-color:var(--gold);color:var(--gold)}
 .rz-graf{flex:1 1 auto;min-height:0;position:relative;background:#0a0e14}
 .rz-cv{display:block;position:absolute;inset:0}
