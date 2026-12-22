@@ -342,6 +342,16 @@ function dibujarUno(g, d, x1, y1, sel) {
     g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = 4;
     g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
     d._poly = P; anclas(P);
+  } else if (d.tipo === 'rangoia') {   // AI Range: franja vertical (dos líneas) que la IA analiza
+    if (!A || !B) return;
+    const xL = Math.min(A.x, B.x), xR = Math.max(A.x, B.x);
+    g.fillStyle = 'rgba(167,139,250,.08)'; g.fillRect(xL, 0, xR - xL, y1);
+    g.save(); g.strokeStyle = '#a78bfa'; g.lineWidth = 1.6; g.shadowColor = 'rgba(167,139,250,.6)'; g.shadowBlur = 6;
+    g.beginPath(); g.moveTo(A.x, 0); g.lineTo(A.x, y1); g.moveTo(B.x, 0); g.lineTo(B.x, y1); g.stroke(); g.restore();
+    g.fillStyle = '#c9b6ff'; g.font = '700 10px ui-monospace,monospace'; g.textAlign = 'center';
+    g.fillText('✦ AI RANGE', (xL + xR) / 2, 12); g.textAlign = 'left';
+    d._fx0 = xL; d._fx1 = xR; d._fy0 = 0; d._fy1 = y1;
+    anclas([A, B]);
   } else if (d.tipo === 'fib') {
     if (!A || !B) return;
     const p0 = d.pts[0].p, p1 = d.pts[1].p;

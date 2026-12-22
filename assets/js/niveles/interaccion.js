@@ -6,7 +6,8 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=29';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=30';
+import { abrirRangoIA, hintRangoIA } from './rango-ia.js?v=1';
 /* Cursor de VARITA MÁGICA: imagen SVG como cursor del sistema (sigue al ratón sin repintar). */
 const WAND_CURSOR = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><line x1='5' y1='25' x2='19' y2='11' stroke='%23c9a6ff' stroke-width='2.6' stroke-linecap='round'/><path d='M22 3l1.3 3.5 3.5 1.3-3.5 1.3L22 13l-1.3-3.6-3.5-1.3 3.5-1.3z' fill='%23ffe24a' stroke='%23ffb300' stroke-width='.5'/></svg>\") 22 6, auto";
 
@@ -59,6 +60,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
      TODO en cada píxel de movimiento. Ahora se agrupa por
      fotograma: el navegador dibuja cuando puede, no cuando se lo
      pedimos. Es lo que hace TradingView. */
+  try { if (typeof window !== 'undefined') window.__nvGuardarDib = guardarDib; } catch (_) {}   // lo usa rango-ia.js al proyectar el canal
   let pendiente = false;
   const refrescar = () => {
     if (pendiente) return;
@@ -338,6 +340,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       /* Pulsar la herramienta que ya esta activa la apaga (vuelve al cursor). */
       if (b.dataset.h === N.herr) { seleccionar('cursor'); return; }
       seleccionar(b.dataset.h);
+      if (b.dataset.h === 'rangoia') { try { hintRangoIA(); } catch (_) {} }   // aviso "clic para fijar el intervalo"
     }));
     /* Escape: suelta la herramienta activa (y cierra desplegables). */
     document.addEventListener('keydown', (ev) => {
@@ -426,6 +429,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       else if (d.tipo === 'regresion' && A && B && d._reg) { const R = d._reg; hit = [R.m, R.u, R.l].some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8); }
       else if ((d.tipo === 'horq' || d.tipo === 'schiff' || d.tipo === 'mschiff') && d._horq) hit = d._horq.some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8);
       else if ((d.tipo === 'curva' || d.tipo === 'dcurva' || d.tipo === 'arco' || d.tipo === 'rrect' || d.tipo === 'poli') && d._poly) hit = d._poly.some((p, i) => i > 0 && distSeg(x, y, d._poly[i - 1].x, d._poly[i - 1].y, p.x, p.y) < 8);
+      else if (d.tipo === 'rangoia' && A && B) { hit = Math.abs(x - A.x) < 8 || Math.abs(x - B.x) < 8; }   // cerca de cualquiera de las dos líneas verticales
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
         // La tarjeta minimizada (d.oculto) solo oculta el cuadro de stats: las lineas, las zonas y la geometria
         // (_pos) SIGUEN dibujadas y visibles, asi que la posicion debe seguir agarrandose/moviendose/redimensionandose.
@@ -513,10 +517,12 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (t === 'cursor' || t === 'borrar') return false;
     if (t === 'texto') { if (inputTexto) { cerrarTexto(true); } else { pedirTexto(x, y); } return true; }
     // La REGLA es clic–mover–clic (no hay que mantener presionado, como en TradingView)
-    if (t === 'regla' || t === 'rect') {
+    if (t === 'regla' || t === 'rect' || t === 'rangoia') {
       if (!colocando) { const a = dibXYa(x, y, true); N.dib = { tipo: t, pts: [a, { ...a }], ...estiloNuevo(t) }; colocando = true; dibujar(); return true; }
       N.dib.pts[1] = dibXYa(x, y, true); const d = N.dib; N.dib = null; colocando = false;
-      N.dibujos.push(d); guardarDib(); finDib(N.dibujos.length - 1); return true;
+      N.dibujos.push(d); guardarDib(); finDib(N.dibujos.length - 1);
+      if (t === 'rangoia') { try { abrirRangoIA(d, dibujar); } catch (_) {} }   // al cerrar el intervalo, abre el panel de IA
+      return true;
     }
     if (unPunto(t)) { N.dibujos.push({ tipo: t, pts: [dibXYa(x, y, true)], ...estiloNuevo(t) }); guardarDib(); finDib(N.dibujos.length - 1); return true; }
     if (tresPuntos(t)) {   // clic–mover–clic–mover–clic: el último punto sigue al cursor
@@ -702,7 +708,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
         const li = fibLineaEn(d, x, y); if (li >= 0) { arrPunto = { idx: k, i: li, soloY: true }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
       }
-      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect', 'poli'].includes(d.tipo)) {
+      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect', 'poli', 'rangoia'].includes(d.tipo)) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
       arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true;
@@ -798,7 +804,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop' || ln === 'entry') cur = 'ns-resize'; else cur = 'grab'; }   // entrada y TP/SL: sube/baja; banda verde/roja: manito para arrastrar toda la posicion
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
         else if (d.tipo === 'fib') { if (extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize'; else if (fibLineaEn(d, p.x, p.y) >= 0) cur = 'ns-resize'; }
-        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect', 'poli'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
+        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect', 'poli', 'rangoia'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;
     } else if (enEscala(p.x)) { cv.style.cursor = 'ns-resize'; }   // sobre la escala: cursor visible, nunca oculto

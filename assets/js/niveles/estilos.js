@@ -239,6 +239,8 @@ export function estilos() {
   #nv-overlay .nv-tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #nv-overlay .nv-tool:hover{background:rgba(255,255,255,.07);color:#eaecef}
   #nv-overlay .nv-tool.on{background:rgba(34,211,238,.16);color:#22d3ee;box-shadow:inset 0 0 0 1px rgba(34,211,238,.4)}
+  #nv-overlay .nv-tool-ai{color:#c9b6ff}
+  #nv-overlay .nv-tool-ai.on{background:rgba(167,139,250,.2);color:#c9b6ff;box-shadow:inset 0 0 0 1px rgba(167,139,250,.5)}
   #nv-overlay .nv-tool-tg.on{background:rgba(232,184,75,.16);color:var(--gold,#E8B84B);box-shadow:inset 0 0 0 1px rgba(232,184,75,.4)}
   #nv-overlay .nv-tool-sep{height:1px;background:rgba(255,255,255,.1);margin:3px 5px;flex:0 0 auto}
   /* Input de texto en la propia página (no del navegador) */

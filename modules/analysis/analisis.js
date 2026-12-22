@@ -221,24 +221,24 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=47', import.meta.url).href,
-  pools:    new URL('../../assets/js/liquidity.js?v=237', import.meta.url).href,
-  heat:     new URL('../../assets/js/muros.js?v=219', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=198', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=48', import.meta.url).href,
+  pools:    new URL('../../assets/js/liquidity.js?v=238', import.meta.url).href,
+  heat:     new URL('../../assets/js/muros.js?v=220', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=199', import.meta.url).href,
   inst:     new URL('../institutional/institutional.js?v=107', import.meta.url).href,
-  react:    new URL('../reaction/reaction.js?v=105', import.meta.url).href,
-  demo:     new URL('../trading-demo/trading-demo.js?v=87', import.meta.url).href,
-  multi:    new URL('../multichart/multichart.js?v=107', import.meta.url).href,
+  react:    new URL('../reaction/reaction.js?v=106', import.meta.url).href,
+  demo:     new URL('../trading-demo/trading-demo.js?v=88', import.meta.url).href,
+  multi:    new URL('../multichart/multichart.js?v=108', import.meta.url).href,
   cycles:   new URL('../cycles/cycles.js?v=37', import.meta.url).href,
   foot:     new URL('../footprint/footprint.js?v=45', import.meta.url).href,
-  scalp:    new URL('../superscalper/superscalper.js?v=104', import.meta.url).href,
+  scalp:    new URL('../superscalper/superscalper.js?v=105', import.meta.url).href,
   obliq:    new URL('../orderblock/orderblock.js?v=78', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=192', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=80', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=66', import.meta.url).href,
+  catalyst: new URL('../catalyst/catalyst.js?v=193', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=81', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=67', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=29', import.meta.url).href,
-  confluence: new URL('../confluence/confluence.js?v=54', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=34', import.meta.url).href
+  confluence: new URL('../confluence/confluence.js?v=55', import.meta.url).href,
+  veredicto: new URL('../veredicto/veredicto.js?v=35', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -259,24 +259,24 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=47', import.meta.url).href)).abrirChart();
-    else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=237')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=219')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=198')).abrirNiveles();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=48', import.meta.url).href)).abrirChart();
+    else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=238')).abrirPools();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=220')).abrirMuros();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=199')).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=107', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=105', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=87', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=107', import.meta.url).href)).abrirMulti();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=106', import.meta.url).href)).abrirReaction();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=88', import.meta.url).href)).abrirDemo();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=108', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=37', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=45', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=104', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=105', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=78', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=192', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=80', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=66', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=193', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=81', import.meta.url).href)).abrirSweep();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=67', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=29', import.meta.url).href)).abrirRadar();
-    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=54', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=34', import.meta.url).href)).abrirVeredicto();
+    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=55', import.meta.url).href)).abrirConfluence();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=35', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}

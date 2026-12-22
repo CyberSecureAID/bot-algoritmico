@@ -20,9 +20,9 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=43';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=29';
-import { estilos } from './estilos.js?v=11';
+import { gestos } from './interaccion.js?v=44';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=30';
+import { estilos } from './estilos.js?v=12';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
    ids en los dos botones de acción para no duplicar ids en la página. */
@@ -33,6 +33,7 @@ export const BARRA_HTML = `
     <button class="nv-tool" data-h="marca" title="Marker (leaves points)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7"/></svg></button>
     <button class="nv-tool nv-tool-fly" data-h="linea" data-fly="lineas" title="Lines"><svg viewBox="0 0 24 24"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.8" fill="currentColor" stroke="none"/><circle cx="20" cy="5" r="1.8" fill="currentColor" stroke="none"/></svg><b class="nv-fly-mark"></b></button>
     <button class="nv-tool nv-tool-fly" data-h="rect" data-fly="shapes" title="Shapes"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg><b class="nv-fly-mark"></b></button>
+    <button class="nv-tool nv-tool-ai" data-h="rangoia" title="AI Range"><svg viewBox="0 0 24 24"><path d="M5 4v16M19 4v16" opacity=".85"/><path d="M12 7l1.2 3.3L16.5 11l-3.3 1.2L12 15l-1.2-2.8L7.5 11l3.3-.7z" fill="currentColor" stroke="none"/></svg></button>
     <button class="nv-tool nv-tool-fly" data-h="fib" data-fly="fibs" title="Fibonacci"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 14h18M3 19h18" opacity=".9"/></svg><b class="nv-fly-mark"></b></button>
     <button class="nv-tool nv-tool-fly" data-h="flecha" data-fly="arrows" title="Arrow"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-7M19 5v7"/></svg><b class="nv-fly-mark"></b></button>
     <button class="nv-tool nv-tool-fly" data-h="brush" data-fly="brushes" title="Brush"><svg viewBox="0 0 24 24"><path d="M3 21c3 0 3-3 6-3s3 3 6 0 3-6 6-6"/><path d="M14 5l5 5-2 2-5-5z"/></svg><b class="nv-fly-mark"></b></button>
