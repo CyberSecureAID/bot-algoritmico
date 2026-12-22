@@ -81,7 +81,7 @@
       topic: 'what bots are there',
       keys: ['what bots are there', 'what bots', 'the 4 bots', 'the four bots', 'bots', 'list of bots', 'which bots', 'kinds of bots', 'types of bots', 'bot types'],
       answer: [
-        "There are **four bots**, each for a different situation:\n\n**Smart Grid** — buys low and sells high inside a range, over and over.\n**Accumulator** — buys the dip and sells all at once at your target.\n**Cash Out** — sells crypto you already hold when it hits your price.\n**DCA** — buys a fixed amount every so often, no timing needed.\n\nWhich one do you want to look at?"
+        "There are **four bots**, each for a different situation:\n\n**Smart Grid**: buys low and sells high inside a range, over and over.\n**Accumulator**: buys the dip and sells all at once at your target.\n**Cash Out**: sells crypto you already hold when it hits your price.\n**DCA**: buys a fixed amount every so often, no timing needed.\n\nWhich one do you want to look at?"
       ],
       opciones: [
         { label: 'Smart Grid',  q: 'what is smart grid' },
@@ -125,7 +125,7 @@
       topic: 'what is dca',
       keys: ['what is dca', 'dca', 'dca bot', 'the dca', 'dollar cost averaging', 'how does dca work', 'explain dca'],
       answer: [
-        "**DCA** buys a fixed amount every so often, without watching the price. It smooths your entry price over time instead of betting everything on one day.\n\nIt's good for the long run. Note: it only buys, it doesn't sell — so if the coin falls for years, your average drops but you're still down."
+        "**DCA** buys a fixed amount every so often, without watching the price. It smooths your entry price over time instead of betting everything on one day.\n\nIt's good for the long run. Note: it only buys, it doesn't sell, so if the coin falls for years, your average drops but you're still down."
       ],
       opciones: [
         { label: 'Other bots', q: 'what bots are there' }
@@ -135,7 +135,7 @@
       topic: 'liquidity pools',
       keys: ['liquidity pools', 'liquidity pool', 'what is liquidity pools', 'what are liquidity pools', 'liquidity', 'liquidation map', 'heat map'],
       answer: [
-        "**Liquidity Pools** shows you where the money is trapped in the market.\n\nOn a normal chart you see the price. Here you also see **the levels where positions are waiting to be liquidated** — and the price tends to go looking for them.\n\nIt's a heat map over the chart: each colour tells you how much liquidity sits at that price. Blue is little, green medium, **red is a wall**. Those walls act like magnets."
+        "**Liquidity Pools** shows you where the money is trapped in the market.\n\nOn a normal chart you see the price. Here you also see **the levels where positions are waiting to be liquidated**: and the price tends to go looking for them.\n\nIt's a heat map over the chart: each colour tells you how much liquidity sits at that price. Blue is little, green medium, **red is a wall**. Those walls act like magnets."
       ],
       opciones: [
         { label: 'Heat Pools',   q: 'what is heat pools' },
@@ -168,7 +168,7 @@
       topic: 'how do i start',
       keys: ['how do i start', 'how to start', 'im new', 'i am new', 'getting started', 'where do i begin', 'how do i begin', 'first steps'],
       answer: [
-        "Getting started is simple:\n\n1. **Connect your wallet** (top right). No sign-up, no KYC.\n2. Pick a bot — if unsure, the **Smart Grid** on the Equilibrado preset is the usual first choice.\n3. Set the amount and confirm. Your money stays in your wallet the whole time.\n\nWant me to walk you through choosing a bot?"
+        "Getting started is simple:\n\n1. **Connect your wallet** (top right). No sign-up, no KYC.\n2. Pick a bot, if unsure, the **Smart Grid** on the Equilibrado preset is the usual first choice.\n3. Set the amount and confirm. Your money stays in your wallet the whole time.\n\nWant me to walk you through choosing a bot?"
       ],
       opciones: [
         { label: 'Which bot for me?', q: 'what bots are there' },
@@ -180,7 +180,7 @@
       topic: 'is my money safe',
       keys: ['is my money safe', 'is it safe', 'security', 'safe', 'can you steal my money', 'do you hold my money', 'non custodial', 'custody'],
       answer: [
-        "Your money **never leaves your wallet**. This platform is non-custodial: there's no deposit and no account balance. The contract only gets permission to move a **exact amount** — never unlimited — and you can revoke that permission whenever you want, from your profile.\n\nWe can't move your funds beyond the permission you grant. And you're the only one who holds your keys."
+        "Your money **never leaves your wallet**. This platform is non-custodial: there's no deposit and no account balance. The contract only gets permission to move a **exact amount**: never unlimited, and you can revoke that permission whenever you want, from your profile.\n\nWe can't move your funds beyond the permission you grant. And you're the only one who holds your keys."
       ],
       opciones: [
         { label: 'How do I revoke?', q: 'how do i revoke permission' },
@@ -191,7 +191,7 @@
       topic: 'how much money do i need',
       keys: ['how much money do i need', 'how much do i need', 'minimum', 'how much to start', 'minimum amount', 'starting amount'],
       answer: [
-        "You can start with around **50 USDT**. The presets are tuned so each grid earns real profit after the network gas and the exchange fee, even at that amount.\n\nYou also keep a small tank of BNB for gas — it's yours and you withdraw it whenever you like."
+        "You can start with around **50 USDT**. The presets are tuned so each grid earns real profit after the network gas and the exchange fee, even at that amount.\n\nYou also keep a small tank of BNB for gas, it's yours and you withdraw it whenever you like."
       ],
       opciones: [
         { label: 'What does it cost?', q: 'what does it cost' },
@@ -202,7 +202,7 @@
       topic: 'what does it cost',
       keys: ['what does it cost', 'cost', 'price', 'fees', 'how much do you charge', 'commission', 'what do you charge'],
       answer: [
-        "About **1 dollar a month** to activate, and then you can create all the bots you want. **No percentage on your trades from us.**\n\nWhat you do pay is the network gas — cents per operation — which goes to BNB Chain, not to us, plus the DEX fee that PancakeSwap charges on the swap."
+        "About **1 dollar a month** to activate, and then you can create all the bots you want. **No percentage on your trades from us.**\n\nWhat you do pay is the network gas, cents per operation, which goes to BNB Chain, not to us, plus the DEX fee that PancakeSwap charges on the swap."
       ],
       opciones: [
         { label: 'Is it safe?',     q: 'is my money safe' },
@@ -213,7 +213,7 @@
       topic: 'how do i revoke permission',
       keys: ['how do i revoke permission', 'revoke', 'remove permission', 'cancel permission', 'revoke allowance'],
       answer: [
-        "From your **profile**, in the permissions section, there's a button to revoke. The moment you do, the contract can no longer touch anything. It's not a promise buried in a paragraph — it's a real button that works instantly."
+        "From your **profile**, in the permissions section, there's a button to revoke. The moment you do, the contract can no longer touch anything. It's not a promise buried in a paragraph, it's a real button that works instantly."
       ],
       opciones: [
         { label: 'Is it safe?', q: 'is my money safe' }
@@ -255,7 +255,7 @@
              'are you going to rob me', 'i dont trust this', 'is this legitimate'],
       answer: [
         "It's the right question, and I'm glad you asked.\n\n**Short answer: I won't ask you to trust me, and I won't.** What I can tell you is that here you **never deposit your money anywhere**. It stays in your wallet. If this were a scam, there'd be nothing to steal.",
-        "Good that you ask — there's a lot of fraud in crypto. What sets us apart: **we never touch your money.** No deposit, no balance of ours, nothing to give back. Your wallet is yours the whole time.\n\nAnd you can check it yourself: every contract is public on BscScan, and nobody legitimate will **ever** ask for your recovery phrase."
+        "Good that you ask, there's a lot of fraud in crypto. What sets us apart: **we never touch your money.** No deposit, no balance of ours, nothing to give back. Your wallet is yours the whole time.\n\nAnd you can check it yourself: every contract is public on BscScan, and nobody legitimate will **ever** ask for your recovery phrase."
       ],
       opciones: [
         { label: 'Is my money safe?', q: 'is my money safe' },
@@ -268,7 +268,7 @@
              'ceo', 'founder', 'who is the founder', 'who is the owner', 'are you a company',
              'is there a team', 'who are you', 'who is jesus', 'who is in charge', 'the boss'],
       answer: [
-        "Behind DecFreedom there's a small team, and I'm the direct contact. We're not a big company and we don't pretend to be.\n\nWhat you can check yourself: the contracts are public, on the blockchain. And the part that really matters — even if we vanished tomorrow, **your money stays in your wallet.** We don't hold it.",
+        "Behind DecFreedom there's a small team, and I'm the direct contact. We're not a big company and we don't pretend to be.\n\nWhat you can check yourself: the contracts are public, on the blockchain. And the part that really matters, even if we vanished tomorrow, **your money stays in your wallet.** We don't hold it.",
         "A small team with direct contact, no call center. The founder is **Jesús**, and you can message him yourself, with no tickets in between.\n\nThe key thing: we don't custody funds, so you don't depend on us being around."
       ],
       contactCard: true
@@ -324,7 +324,7 @@
              'launch a token', 'launch a coin', 'make my own coin', 'mint a token', 'create a cryptocurrency',
              'how does launchpad work', 'launchpad fee', 'issue a token'],
       answer: [
-        "The **Launchpad** lets you create your own coin on BNB Smart Chain in minutes, no coding. You set the name, the logo and how much liquidity you lock.\n\nOne honest note: creating a coin doesn't give it value on its own — that depends on your project. The contract deploys itself and stays in your name."
+        "The **Launchpad** lets you create your own coin on BNB Smart Chain in minutes, no coding. You set the name, the logo and how much liquidity you lock.\n\nOne honest note: creating a coin doesn't give it value on its own, that depends on your project. The contract deploys itself and stays in your name."
       ],
       opciones: [
         { label: 'What is the Terminal?', q: 'what is terminal' },
@@ -337,7 +337,7 @@
       keys: ['what is terminal', 'terminal', 'how does the terminal work', 'security scanner',
              'token scanner', 'check a coin', 'see the chart', 'analyze a token', 'chart', 'scan a token'],
       answer: [
-        "The **Terminal** is a trading desk: a live chart, a scanner that checks whether a coin has known traps, and a swap window, all in one place.\n\nA green report doesn't promise profit — it only means no known trap was found. It's your analysis station: search a coin, read its chart, check its safety and swap from the same screen, non-custodial."
+        "The **Terminal** is a trading desk: a live chart, a scanner that checks whether a coin has known traps, and a swap window, all in one place.\n\nA green report doesn't promise profit, it only means no known trap was found. It's your analysis station: search a coin, read its chart, check its safety and swap from the same screen, non-custodial."
       ],
       opciones: [
         { label: 'What is the Shield?', q: 'what is shield' },
@@ -350,7 +350,7 @@
       keys: ['what is spot', 'spot', 'how does spot work', 'limit order', 'take profit', 'stop loss',
              'tp and sl', 'long', 'short', 'spot trading', 'spot fee', 'buy and sell now'],
       answer: [
-        "**Spot** lets you buy and sell with limit orders, take profit (TP) and stop loss (SL). An automated helper executes them, always within the limits you signed.\n\nYour funds don't leave your wallet until you sign. Trading carries risk: you can lose. The fee is **1% on the profit only** — if a position doesn't close in profit, no fee."
+        "**Spot** lets you buy and sell with limit orders, take profit (TP) and stop loss (SL). An automated helper executes them, always within the limits you signed.\n\nYour funds don't leave your wallet until you sign. Trading carries risk: you can lose. The fee is **1% on the profit only**: if a position doesn't close in profit, no fee."
       ],
       opciones: [
         { label: 'What are the bots?', q: 'what bots are there' },
@@ -391,7 +391,7 @@
              'teach me', 'study', 'where do i learn', 'learn to trade', 'trading course', 'learn trading',
              'is there training', 'video classes'],
       answer: [
-        "Yes — **DecFreedom Academy** is the learning side: four core video classes you watch in order, from what crypto is to reading the market and the strategy behind the tools.\n\nThe idea is that you don't depend on the bots forever. It's fine that they work for you, but **understanding what they do is what gives you peace of mind.** It's education, never financial advice."
+        "Yes. **DecFreedom Academy** is the learning side: four core video classes you watch in order, from what crypto is to reading the market and the strategy behind the tools.\n\nThe idea is that you don't depend on the bots forever. It's fine that they work for you, but **understanding what they do is what gives you peace of mind.** It's education, never financial advice."
       ],
       opciones: [
         { label: 'What are the bots?', q: 'what bots are there' },
@@ -405,7 +405,7 @@
              'install on phone', 'how do i install it', 'get the app', 'pwa'],
       answer: [
         "DecFreedom installs as an app. On desktop there's an **Install** button in the top menu; on mobile, from your browser's menu. It opens with its own icon, full screen, and works even on a slow connection.",
-        "Yes, it installs — look for **Install** in the menu. One heads-up: if you install it on mobile, the wallet can't connect inside the app. To trade from a phone it's better to open it through the MetaMask or Trust browser."
+        "Yes, it installs, look for **Install** in the menu. One heads-up: if you install it on mobile, the wallet can't connect inside the app. To trade from a phone it's better to open it through the MetaMask or Trust browser."
       ],
       opciones: [
         { label: 'How do I connect my wallet?', q: 'how do i connect my wallet' }
@@ -419,7 +419,7 @@
              'what return', 'what returns', 'monthly return', 'how much per month', 'roi', 'apy', 'apr',
              'how much with 1000', 'if i invest 1000', 'if i invest 100', 'how much does it make', 'profit per month'],
       answer: [
-        "I'll answer with real numbers, not promises.\n\n**Each full turn of the Smart Grid earns between 2% and 4%** of what that grid level moves, after fees. How many turns it makes depends on the market: a busy day can give several, a flat day none.\n\n**Nobody can tell you how much you'll make in a month — and anyone who does is lying to you.**",
+        "I'll answer with real numbers, not promises.\n\n**Each full turn of the Smart Grid earns between 2% and 4%** of what that grid level moves, after fees. How many turns it makes depends on the market: a busy day can give several, a flat day none.\n\n**Nobody can tell you how much you'll make in a month, and anyone who does is lying to you.**",
         "What I can tell you is how it works: **the bot earns when the price moves.** Each full turn leaves its profit, and the more turns, the better you do.\n\nHow many turns there'll be is set by the market, not by me. That's why there's no guaranteed monthly percentage: there's a mechanic that works and a market that sets the pace."
       ],
       opciones: [
@@ -434,7 +434,7 @@
              'is it too little', 'is it too much', 'what do you recommend investing'],
       answer: [
         "My honest recommendation: **start with what you can leave untouched for three months.**\n\nFor most people that's 100-300 USDT. Not because it won't work with more, but because that way you learn how it behaves without risking anything that matters.",
-        "**300 USDT** works perfectly — it's a very reasonable amount: enough that fees don't weigh on it, little enough to sleep easy. The golden rule: **never money you'll need soon.**"
+        "**300 USDT** works perfectly, it's a very reasonable amount: enough that fees don't weigh on it, little enough to sleep easy. The golden rule: **never money you'll need soon.**"
       ],
       opciones: [
         { label: 'How much will I earn?', q: 'how much will i earn' },
@@ -447,8 +447,8 @@
              'can i lose money', 'is there risk', 'what risk', 'what are the risks', 'is it risky',
              'what if the market crashes', 'can i lose it all', 'what if it goes down'],
       answer: [
-        "Yes, you can lose. I'll say it straight because I'd rather you know up front.\n\nIf the price drops, the bot buys and **waits**. It doesn't sell at a loss — it holds the coin until it recovers. Your money doesn't vanish, but it's sitting down there, waiting.",
-        "It can happen, and it's worth being clear about. If the market falls below your range, the bot stops trading and holds the coin it bought.\n\nYou don't lose the money all at once — you hold it as a coin, worth less until it climbs back."
+        "Yes, you can lose. I'll say it straight because I'd rather you know up front.\n\nIf the price drops, the bot buys and **waits**. It doesn't sell at a loss, it holds the coin until it recovers. Your money doesn't vanish, but it's sitting down there, waiting.",
+        "It can happen, and it's worth being clear about. If the market falls below your range, the bot stops trading and holds the coin it bought.\n\nYou don't lose the money all at once, you hold it as a coin, worth less until it climbs back."
       ],
       more: [
         "Two things that help:\n\n**A wide range** rides out bigger drops without leaving the zone.\n**Large coins** (BNB, BTC, ETH) are more likely to recover than a small one.\n\nAnd never put in money you'll need next week."
@@ -463,7 +463,7 @@
              'better than binance', 'coinbase', 'kucoin', 'other exchanges', 'why here', 'what makes you different',
              'how is this different', 'why not binance'],
       answer: [
-        "The big difference: **on Binance you deposit your money into their platform. Here you deposit nothing.**\n\nYour wallet stays yours, and the bot only has permission to move an amount you set and can withdraw. No sign-up, no KYC — we don't ask anyone for documents.",
+        "The big difference: **on Binance you deposit your money into their platform. Here you deposit nothing.**\n\nYour wallet stays yours, and the bot only has permission to move an amount you set and can withdraw. No sign-up, no KYC, we don't ask anyone for documents.",
         "On a normal exchange you hand over the money and trust them to give it back. Here that never happens: **it never leaves your wallet.**\n\nThe trade-off: you're responsible for your wallet. If you lose your keys, there's no support desk that can recover them."
       ],
       opciones: [
@@ -479,7 +479,7 @@
              'im out of gas', 'top up gas', 'deposit gas', 'bnb for gas', 'network fee', 'running out of gas'],
       answer: [
         "Gas is what each operation on the network costs. You deposit it once and your bots' buys and sells come out of it.\n\nEach operation costs about **0.00002 BNB** (a cent). With 0.01 BNB you have enough for hundreds.",
-        "It's the fuel for your bots — without gas they can't trade. You load it from the main screen and **it's yours**: you can withdraw it whenever you want."
+        "It's the fuel for your bots, without gas they can't trade. You load it from the main screen and **it's yours**: you can withdraw it whenever you want."
       ],
       opciones: [
         { label: 'What does it cost?', q: 'what does it cost' }

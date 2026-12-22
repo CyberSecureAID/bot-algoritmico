@@ -13,14 +13,14 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=6';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=43';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=5';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=6';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=7';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
 import { montarCapaInd } from '../indicadores/capa.js?v=16';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
-import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=19';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
+import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=20';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 
@@ -1323,7 +1323,7 @@ function compartirSenal() {
   const sig = pos.map(_efSenal);
   const ents = sig.map((s) => fmtPrecio(s.pe)), sls = sig.map((s) => fmtPrecio(s.pS)), tps = sig.map((s) => fmtPrecio(s.pT));
   const n = ents.length, lista = (arr) => arr.map((v, i) => `${i + 1}: ${v}`).join('\n');
-  const txt = `SWEEP REVERSAL — SIGNAL\n\n${parLabel(S.activo)} · ${String(S.tf).toUpperCase()} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD — 1:2\n\ndecfreedom.com · Sweep Reversal`;
+  const txt = `SWEEP REVERSAL: SIGNAL\n\n${parLabel(S.activo)} · ${String(S.tf).toUpperCase()} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD  1:2\n\ndecfreedom.com · Sweep Reversal`;
   try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => flash(S.lang === 'es' ? 'Copiado ✓' : 'Copied ✓')).catch(() => {}); } catch (_) {}
   const W = 1180, BG = '#0a0d12';
   const chartH = chart.width ? Math.round(W * (chart.height / chart.width)) : 0;

@@ -1166,7 +1166,7 @@ function sonar(a, precioAhora) {
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification(`${a.par} ${a.vender ? '▼' : '▲'} ${fmt(a.precio)}`, {
-        body: 'Price reached your level — open DecFreedom to confirm.',
+        body: 'Price reached your level, open DecFreedom to confirm.',
         icon: 'assets/img/aurex-192.png'
       });
     }
@@ -1178,7 +1178,7 @@ function sonar(a, precioAhora) {
     <span class="od-t-ic">${a.vender ? '▼' : '▲'}</span>
     <div>
       <b>${esc(a.par)} reached ${fmt(a.precio)}</b>
-      <span>Alert triggered — price now: ${fmt(precioAhora)}</span>
+      <span>Alert triggered, price now: ${fmt(precioAhora)}</span>
     </div>
     <button type="button" class="od-t-x">✕</button>`;
   document.body.appendChild(t);
@@ -1459,15 +1459,15 @@ export function pintar(g, opciones) {
          Los no fijados salen como botones a la izquierda de la tachuela; los
          fijados, como linea punteada con tirador que se arrastra. */
       let rx = (pnlTxt ? xP : xE) - 6;
-      if (!p.sl) {
-        const bw = 30, bx = rx - bw;
-        botonCuadroOd(g, bx, yy - 9, bw, 18, '#ff5b6e', 'SL', true);
+      if (!p.sl) {   // en set position TP/SL son ALERTAS de precio (suenan; el cierre es manual)
+        const bw = 62, bx = rx - bw;
+        botonCuadroOd(g, bx, yy - 9, bw, 18, '#ff5b6e', 'ALERT SL', true);
         zonas.push({ x: bx - 3, y: yy - 11, w: bw + 6, h: 22, tpslCrear: { posId: p.id, cual: 'sl' } });
         rx = bx - 6;
       }
       if (!p.tp) {
-        const bw = 30, bx = rx - bw;
-        botonCuadroOd(g, bx, yy - 9, bw, 18, '#2ee86a', 'TP', true);
+        const bw = 62, bx = rx - bw;
+        botonCuadroOd(g, bx, yy - 9, bw, 18, '#2ee86a', 'ALERT TP', true);
         zonas.push({ x: bx - 3, y: yy - 11, w: bw + 6, h: 22, tpslCrear: { posId: p.id, cual: 'tp' } });
         rx = bx - 6;
       }
@@ -1479,7 +1479,7 @@ export function pintar(g, opciones) {
         const ya = Y(nivel);
         const bw = 30, bh = 20, xw = 18;
         const xX = x1 - xw - 2;                 // X (quitar) al borde DERECHO
-        const lt = (esTP ? 'TP ' : 'SL ') + fmt(nivel);
+        const lt = (esTP ? 'ALERT TP ' : 'ALERT SL ') + fmt(nivel);   // en set position no son TP/SL reales: son alertas de precio
         g.font = 'bold 10px ui-monospace,monospace';
         const w2 = g.measureText(lt).width + 16;
         const xLab = xX - 6 - w2;               // etiqueta, a la izquierda de la X

@@ -27,7 +27,7 @@ import { pivotes, tendencia, detectarRango, calcularNiveles, detectarImpulso, de
 import { estilos } from './niveles/estilos.js?v=6';
 import { N } from './niveles/estado.js?v=1';
 import { PARES, TFS } from './niveles/config.js?v=2';
-import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, cargarDib } from './niveles/dibujo.js?v=19';
+import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, cargarDib } from './niveles/dibujo.js?v=20';
 import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './niveles/alertas.js?v=4';
 import { guardarImagen } from './niveles/imagen.js?v=4';
 import { panelMarea } from './niveles/panel.js?v=3';
@@ -35,11 +35,11 @@ import { T } from './niveles/i18n.js?v=1';
 import { analizar } from './niveles/asistente.js?v=6';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=7';
-import { gestos } from './niveles/interaccion.js?v=32';
+import { gestos } from './niveles/interaccion.js?v=33';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=5';
-import { dibujar, initRender } from './niveles/render.js?v=40';
+import { dibujar, initRender } from './niveles/render.js?v=41';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay } from './velas-replay.js?v=6';   // tipo de vela + replay (los mismos de Chart)
+import { botonTipo, crearReplay } from './velas-replay.js?v=7';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=3';
 

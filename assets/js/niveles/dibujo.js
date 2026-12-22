@@ -404,7 +404,7 @@ function dibujarUno(g, d, x1, y1, sel) {
     const hb = { x: cx + cw - 30, y: cy + 10, w: 20, h: 16 };
     g.fillStyle = 'rgba(255,255,255,.07)'; redondeado(g, hb.x, hb.y, hb.w, hb.h, 5); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.3;
-    g.beginPath(); g.moveTo(hb.x + 5, hb.y + 8); g.lineTo(hb.x + 15, hb.y + 8); g.stroke();   // icono "–" (hide)
+    g.beginPath(); g.moveTo(hb.x + 5, hb.y + 8); g.lineTo(hb.x + 15, hb.y + 8); g.stroke();   // icono "menos" (hide)
     d._hideBtn = hb;
     const colX = cx + 16;
     // TAKE PROFIT

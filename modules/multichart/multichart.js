@@ -13,13 +13,13 @@
 import { estilos } from './estilos.js?v=23';
 import * as D from '../trading-demo/datos.js?v=3';
 import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=43';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (uno por panel)
-import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=19';
+import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=20';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=8';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=7';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=6';   // tipo de vela + replay (los mismos de Chart), por panel
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=7';   // tipo de vela + replay (los mismos de Chart), por panel
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */
@@ -48,7 +48,7 @@ let LC = null;
 let _od = null;
 /* Operar desde la grafica: clic derecho → Set Position / Alerta (mismo orden.js
    del resto del area de analisis). Las posiciones se registran en el ledger de Spot. */
-try { import(new URL('../../assets/js/orden.js?v=148', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
+try { import(new URL('../../assets/js/orden.js?v=149', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
 
 /* ── Temporalidades: las normales (D.TFS) + SEGUNDOS agregados desde 1s ──
    Binance solo da 1s nativo por debajo del minuto; 2s/5s/10s/30s se arman agregando
@@ -1729,7 +1729,7 @@ async function compartirSenalMC(pane) {
 
   // Texto al portapapeles, por si lo quiere pegar en un chat
   const lineas = (f) => datos.map((d, i) => `${i + 1}: ${f(d)}`).join('\n');
-  const txt = `MULTICHART — SIGNAL\n\n${par.id || ''} · ${tf} · ${hora} UTC${px != null ? ' · Price ' + dc(px) : ''}\n${datos.map((d) => d.largo ? 'LONG' : 'SHORT').join(' / ')}\n\nENTRY\n${lineas((d) => dc(d.pe))}\n\nSTOP LOSS\n${lineas((d) => dc(d.pS))}\n\nTARGET\n${lineas((d) => dc(d.pT))}\n\n${WEB} · Multichart`;
+  const txt = `MULTICHART: SIGNAL\n\n${par.id || ''} · ${tf} · ${hora} UTC${px != null ? ' · Price ' + dc(px) : ''}\n${datos.map((d) => d.largo ? 'LONG' : 'SHORT').join(' / ')}\n\nENTRY\n${lineas((d) => dc(d.pe))}\n\nSTOP LOSS\n${lineas((d) => dc(d.pS))}\n\nTARGET\n${lineas((d) => dc(d.pT))}\n\n${WEB} · Multichart`;
   try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {}); } catch (_) {}
 
   // Logo de la moneda SIEMPRE: spothq (GitHub, CORS) y respaldo CoinGecko; si no, iniciales.

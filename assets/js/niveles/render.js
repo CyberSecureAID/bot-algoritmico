@@ -8,8 +8,8 @@ import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=1';
 import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=3';
 import { panelMarea } from './panel.js?v=3';
-import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=19';
-import { gestos } from './interaccion.js?v=32';
+import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=20';
+import { gestos } from './interaccion.js?v=33';
 import { burbujas } from './burbujas.js?v=5';
 import { PARES } from './config.js?v=2';
 import { pintarCruceta } from './cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
@@ -36,7 +36,7 @@ export function dibujar() {
     cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); N._cursor = { x: e.clientX - r.left, y: e.clientY - r.top }; dibujarCruzNV(); });
     cv.addEventListener('mouseleave', () => { N._cursor = null; dibujarCruzNV(); });
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
-    import('../orden.js?v=148').then((od) => {
+    import('../orden.js?v=149').then((od) => {
       od.conectar({
         canvas: cv,
         cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return (lx > cv.clientWidth - 90) ? 'ns-resize' : (ly > cv.clientHeight - 24 && lx < cv.clientWidth - 90 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)

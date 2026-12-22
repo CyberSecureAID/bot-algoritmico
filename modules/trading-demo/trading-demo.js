@@ -16,12 +16,12 @@ import { estilos } from './estilos.js?v=14';
 import * as D from './datos.js?v=3';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import * as M from './motor.js?v=6';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=43';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';
 import { montarCapaInd } from '../indicadores/capa.js?v=16';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=6';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=7';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
 
@@ -531,7 +531,7 @@ function editarTPSL(id, k) {
       if (esTP) tp = v > 0 ? v : 0;
       else {
         sl = v > 0 ? v : 0;
-        if (sl > 0 && p.liq) { const malo = p.lado === 'long' ? (sl <= p.liq) : (sl >= p.liq); if (malo) { sl = 0; toast('SL beyond liquidation — removed.', 'warn'); } }
+        if (sl > 0 && p.liq) { const malo = p.lado === 'long' ? (sl <= p.liq) : (sl >= p.liq); if (malo) { sl = 0; toast('SL beyond liquidation, removed.', 'warn'); } }
       }
       M.setTPSL(p.id, tp, sl); renderPos();
     }

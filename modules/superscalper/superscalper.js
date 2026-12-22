@@ -21,14 +21,14 @@
 
    Datos: solo Binance SPOT (klines OHLCV + stream), regla de CLAUDE.md. Default 1H. */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=43';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=19';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=20';
 import { montarCapaCanvas } from '../indicadores/capa.js?v=16';
 import { montarAjustes, pintarVela, pintarGrid, colVela, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=6';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=7';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 
@@ -479,7 +479,7 @@ function discOB(reView) {
     ${reView ? '<button class="ss-disc-x" id="ss-disc-x" aria-label="Close">✕</button>' : ''}
     <img class="ss-disc-sello" src="${DISC_IMG}" alt="">
     <h4>Before you start</h4>
-    <p>What you are about to see is a <b>projection based on the structural logic of the chart</b>, not a statement of what will actually happen. In real time it reads the continuity of the market structure — where price bounced, where it ranged, where impulses were born, together with the current trend, momentum and volume — and, for the scenario you choose (bullish, bearish or range), it draws the <b>single most logical path</b> that structure could continue into, as candles that flow from the current price, each with an estimated probability; the All button overlays the three. The projected candles are <b>not real price</b>, the percentages are modelled estimates that will often be wrong, and no path, level or probability is a promise of any future movement.</p>
+    <p>What you are about to see is a <b>projection based on the structural logic of the chart</b>, not a statement of what will actually happen. In real time it reads the continuity of the market structure, where price bounced, where it ranged, where impulses were born, together with the current trend, momentum and volume, and, for the scenario you choose (bullish, bearish or range), it draws the <b>single most logical path</b> that structure could continue into, as candles that flow from the current price, each with an estimated probability; the All button overlays the three. The projected candles are <b>not real price</b>, the percentages are modelled estimates that will often be wrong, and no path, level or probability is a promise of any future movement.</p>
     <p>Nothing in this section is financial, investment, legal or tax advice, and it is not a recommendation to buy, sell or hold anything. <b>We do not guarantee any result, profit, benefit or performance</b> from the use of this system, and no past or projected behaviour ever guarantees a future outcome. Every entry, exit and the size of every trade are your own decision and your sole responsibility. The tools are provided <b>as is</b>, without warranty of any kind, and the market data comes from third parties (Binance) and may be delayed, incomplete or inaccurate. To the maximum extent permitted by law, DecFreedom, its owners, team and affiliates accept no liability for any loss or damage arising from the use of this section. By continuing you accept this notice and our Terms and Conditions.</p>
     ${reView ? '' : '<label class="ss-disc-chk"><input type="checkbox" id="ss-disc-agree"><span>I have read and I accept this notice and the Terms and Conditions. I understand this is a projection based on structural logic, not a prediction of what will happen, that the projected candles are not real price, that no result, profit or benefit is guaranteed, and that I use this tool and trade entirely at my own risk.</span></label>'}
     <button class="ss-disc-ok" id="ss-disc-ok"${reView ? '' : ' disabled'}>${reView ? 'Close' : 'Accept'}</button></div>`;
@@ -547,7 +547,7 @@ function dibujar() {
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel), sobre canvas propio
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('ss-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => G.Xc(i), Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.x1, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     try { N.seccion = 'superscalper'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
-    import('../../assets/js/orden.js?v=148').then((od) => {
+    import('../../assets/js/orden.js?v=149').then((od) => {
       od.conectar({ canvas: cv, precioEn: (y) => { if (!M._geo) return 0; const { pMin, pMax, y1 } = M._geo; return pMin + (pMax - pMin) * ((y1 - y) / y1); },
         precioActual: () => M.precio > 0 ? M.precio : (M.velas.length ? M.velas[M.velas.length - 1].c : 0), par: () => _par,
         simbolo: () => (PARES.find((p) => p.id === _par) || {}).s || '', repintar: () => dibujar() });

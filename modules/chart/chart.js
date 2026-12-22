@@ -13,12 +13,12 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=6';
 import { montarAjustes, colGrid } from '../../assets/js/ajustes-grafica.js?v=6';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=43';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=16';
-import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=6';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
+import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=7';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
 
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -664,7 +664,7 @@ function pasoReplay() {   // salto de UNA vela completa (botón paso)
   pintarVivo(c); try { S._capa && S._capa.recalc(); } catch (_) {}
   const el = $('ch-rep-lbl'); if (el) el.textContent = textoReplay();
   pintarPrecio();
-  if (demoRep().TR.pos) { demoRep().chequear(c.high, c.low); demoRep().render(); }
+  if (demoRep().activa) { demoRep().chequear(c.high, c.low); demoRep().render(); }
 }
 /* Reproducción ANIMADA: cada vela se forma en SUBS pasos: abre, visita primero el extremo más cercano a la apertura,
    luego el otro y termina en el cierre, con un poco de ruido. Así se ve el "sube y baja" real en vez de nacer hecha. */
@@ -692,11 +692,11 @@ function tickReplay() {
   if (R.sub >= SUBS) { R.sub = 0; pintarVivo(c); try { S._capa && S._capa.recalc(); } catch (_) {} const el = $('ch-rep-lbl'); if (el) el.textContent = textoReplay(); }
   const cd = $('ch-rep-cd'); if (cd) { const rest = (SUBS - R.sub) * msSub() / 1000; cd.querySelector('b').textContent = rest >= 60 ? Math.floor(rest / 60) + ':' + String(Math.round(rest % 60)).padStart(2, '0') : rest.toFixed(1) + 's'; cd.querySelector('i').style.setProperty('--p', (R.sub / SUBS).toFixed(3)); }
   pintarPrecio();
-  if (demoRep().TR.pos) { demoRep().chequear(R.hi, R.lo); demoRep().render(); }
+  if (demoRep().activa) { demoRep().chequear(R.hi, R.lo); demoRep().render(); }
 }
 function msSub() { return Math.max(25, (S.replay && S.replay.vel ? 4000 / S.replay.vel : 4000) / SUBS); }   // una vela entera tarda 4 s a 1x, 1,3 s a 3x, 0,4 s a 10x
 function programarReplay() { clearInterval(S._repTimer); S._repTimer = null; if (S.replay && S.replay.playing) S._repTimer = setInterval(tickReplay, msSub()); }
-function textoReplay() { const c = S.velas[Math.max(0, S.replay.idx - 1)]; const d = c ? new Date(c.time * 1000) : null; return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''; }   // solo la fecha: deja sitio al trading demo
+function textoReplay() { const c = S.velas[Math.max(0, S.replay.idx - 1)]; const d = c ? new Date(c.time * 1000) : null; return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : ''; }   // solo día y mes: deja sitio al trading demo
 function pintarBarraReplay() {
   let b = $('ch-rep'); if (!S.replay) { if (b) b.remove(); return; }
   if (!b) {
@@ -798,7 +798,7 @@ async function captura() {
 
 /* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
 let _hub = null;
-async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=507', import.meta.url).href); return _hub; }
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=508', import.meta.url).href); return _hub; }
 function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
 function renderPremium() {
   const lista = premiumLista();

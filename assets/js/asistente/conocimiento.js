@@ -662,7 +662,7 @@ window.NP_BOT_KB = {
              'mapa de liquidaciones', 'mapa de liquidez', 'para que sirve liquidity pools',
              'que hace liquidity pools', 'la herramienta de liquidez', 'liquidity'],
       answer: [
-        '**Liquidity Pools** te enseña dónde está el dinero atrapado en el mercado.\n\nEn una gráfica normal ves el precio. Aquí ves además **los niveles donde hay posiciones esperando a ser liquidadas** — y el precio tiende a ir a buscarlas.\n\nEs una herramienta que en otras plataformas cuesta más de 50 dólares al mes. Aquí entra en el paquete completo.',
+        '**Liquidity Pools** te enseña dónde está el dinero atrapado en el mercado.\n\nEn una gráfica normal ves el precio. Aquí ves además **los niveles donde hay posiciones esperando a ser liquidadas**: y el precio tiende a ir a buscarlas.\n\nEs una herramienta que en otras plataformas cuesta más de 50 dólares al mes. Aquí entra en el paquete completo.',
         '**Liquidity Pools** es un mapa de calor sobre la gráfica.\n\nCada color te dice cuánta liquidez hay a ese precio: azul es poca, verde media, **rojo es un muro**. Esos muros funcionan como imanes, porque cuando el precio llega, se disparan liquidaciones en cadena.\n\nEs información que el gráfico normal no enseña.'
       ],
       opciones: [
@@ -681,7 +681,7 @@ window.NP_BOT_KB = {
              'tengo dificultad con liquidity pools'],
       answer: [
         'Tranquilo, te lo explico en tres pasos.\n\n**1 · Busca el rojo.** Las zonas rojas son donde hay más liquidez acumulada. El precio tiende a moverse hacia ellas: funcionan como imanes.\n\n**2 · Mira dónde está el precio ahora.** Si hay un muro rojo arriba y nada abajo, el camino más probable es hacia arriba, porque ahí está el dinero.\n\n**3 · Desconfía de las zonas vacías.** Donde el mapa está oscuro no hay nada que frene al precio: las cruza rápido.\n\n¿Quieres que profundice en alguna?',
-        'Te enseño lo esencial.\n\n**El precio va a buscar la liquidez**, esa es la idea de fondo. Y el mapa te dice dónde está.\n\n· **Rojo** — mucha liquidez. Zona de reacción fuerte.\n· **Amarillo** — acumulación importante.\n· **Verde y azul** — poca cosa, el precio pasa sin frenar.\n\nLo que hace la mayoría: mirar el muro rojo más cercano y entender que el precio probablemente vaya ahí antes de girar.'
+        'Te enseño lo esencial.\n\n**El precio va a buscar la liquidez**, esa es la idea de fondo. Y el mapa te dice dónde está.\n\n· **Rojo**: mucha liquidez. Zona de reacción fuerte.\n· **Amarillo**: acumulación importante.\n· **Verde y azul**: poca cosa, el precio pasa sin frenar.\n\nLo que hace la mayoría: mirar el muro rojo más cercano y entender que el precio probablemente vaya ahí antes de girar.'
       ],
       more: [
         'Un par de cosas más que marcan la diferencia:\n\n**El filtro de ruido.** Súbelo y el mapa deja solo las zonas fuertes. Es la forma más rápida de ver lo que importa cuando hay mucho color.\n\n**El apalancamiento.** Cambia entre x10 y x100. Las de x100 saltan primero y son las que provocan los movimientos bruscos: si ves un muro de x100 cerca del precio, espera volatilidad.\n\n**La temporalidad manda.** Los niveles del diario pesan más que los de 15 minutos. Mira primero en 4h para saber hacia dónde sopla el viento.'
@@ -698,7 +698,7 @@ window.NP_BOT_KB = {
              'que significa el rojo en liquidity', 'que significa el azul',
              'para que sirven los colores', 'colores liquidity pools'],
       answer: [
-        'Cada color te dice cuánta liquidez hay a ese precio:\n\n· **Azul** — poca. El precio pasa sin frenar.\n· **Verde** — acumulación media.\n· **Amarillo** — zona importante, empieza a haber peso.\n· **Naranja y rojo** — **muro de liquidación**. Aquí hay mucho dinero esperando.\n\n**Lo que hay que mirar es el rojo.** Ahí es donde el precio reacciona: rebota, acelera o gira. Los azules son solo contexto.'
+        'Cada color te dice cuánta liquidez hay a ese precio:\n\n· **Azul**: poca. El precio pasa sin frenar.\n· **Verde**: acumulación media.\n· **Amarillo**: zona importante, empieza a haber peso.\n· **Naranja y rojo**: **muro de liquidación**. Aquí hay mucho dinero esperando.\n\n**Lo que hay que mirar es el rojo.** Ahí es donde el precio reacciona: rebota, acelera o gira. Los azules son solo contexto.'
       ],
       opciones: [
         { label: 'Cómo lo uso',  q: 'como uso liquidity pools' },
@@ -737,7 +737,7 @@ window.NP_BOT_KB = {
              'cuanto vale liquidity pools', 'planes de liquidity',
              'suscripcion liquidity pools'],
       answer: [
-        'Hay tres planes, y dan acceso a **todas** las herramientas:\n\n· **3 USD** — una semana\n· **10 USD** — un mes\n· **20 USD** — tres meses *(el recomendado)*\n\nSe paga en **BNB o USDT** desde tu wallet. Y si renuevas antes de que caduque, los días que te quedan se suman.\n\nPara comparar: herramientas parecidas cuestan 50 dólares al mes o más.'
+        'Hay tres planes, y dan acceso a **todas** las herramientas:\n\n· **3 USD**: una semana\n· **10 USD**: un mes\n· **20 USD**: tres meses *(el recomendado)*\n\nSe paga en **BNB o USDT** desde tu wallet. Y si renuevas antes de que caduque, los días que te quedan se suman.\n\nPara comparar: herramientas parecidas cuestan 50 dólares al mes o más.'
       ],
       opciones: [
         { label: 'Qué incluye', q: 'liquidity pools' },
@@ -756,11 +756,11 @@ window.NP_BOT_KB = {
              'cuanto para ganar 50', 'cuanto para ganar 100', 'cuanto para ganar 200',
              'quiero ganar 50 dolares', 'quiero ganar 100 dolares', 'cuanto invertir para ganar'],
       answer: [
-        'Te voy a ser honesto, porque prefiero eso a venderte humo:\n\n**No podemos garantizarte un rendimiento fijo.** Nadie puede, y quien lo haga te está mintiendo. Esto depende del mercado, y el mercado unos meses se mueve mucho y otros se queda plano.\n\nLo que sí puedo decirte: **el bot gana cuando el precio se mueve**. Así que si buscas más actividad, opera con monedas volátiles —DOGE, SHIB, SOL— antes que con las tranquilas.\n\nY empieza con lo que puedas dejar quieto. La prisa en esto sale cara.',
+        'Te voy a ser honesto, porque prefiero eso a venderte humo:\n\n**No podemos garantizarte un rendimiento fijo.** Nadie puede, y quien lo haga te está mintiendo. Esto depende del mercado, y el mercado unos meses se mueve mucho y otros se queda plano.\n\nLo que sí puedo decirte: **el bot gana cuando el precio se mueve**. Así que si buscas más actividad, opera con monedas volátiles: DOGE, SHIB, SOL, antes que con las tranquilas.\n\nY empieza con lo que puedas dejar quieto. La prisa en esto sale cara.',
         'Ojalá pudiera darte una cifra, pero sería inventada.\n\n**Nosotros no ofrecemos rendimiento fijo**: el bot gana según cuánto se mueva el precio, y eso no lo controla nadie. En 30 días puedes tener muchas vueltas o casi ninguna.\n\nLo que sí está en tu mano: **elegir monedas que se muevan**. Una moneda volátil da más vueltas que una estable, y cada vuelta es ganancia.\n\n¿Te explico cómo se calcula lo que deja cada vuelta?'
       ],
       more: [
-        'Lo que sí puedo explicarte es **cómo se genera el beneficio**.\n\nCada vez que el bot completa una vuelta —compra abajo, vende arriba— se queda con la diferencia, ya descontadas las comisiones.\n\n**Cuantas más vueltas, más beneficio.** Y las vueltas las pone el mercado: un mes movido da muchas, uno plano da pocas.\n\nPor eso conviene operar con monedas que se muevan, y por eso nadie serio te va a prometer un porcentaje fijo.'
+        'Lo que sí puedo explicarte es **cómo se genera el beneficio**.\n\nCada vez que el bot completa una vuelta, compra abajo, vende arriba, se queda con la diferencia, ya descontadas las comisiones.\n\n**Cuantas más vueltas, más beneficio.** Y las vueltas las pone el mercado: un mes movido da muchas, uno plano da pocas.\n\nPor eso conviene operar con monedas que se muevan, y por eso nadie serio te va a prometer un porcentaje fijo.'
       ],
       opciones: [
         { label: 'Monedas volátiles', q: 'que monedas son mas volatiles' },
@@ -820,7 +820,7 @@ window.NP_BOT_KB = {
              'cuanto para empezar', 'cual es el minimo para empezar', 'minimo para empezar'],
       answer: [
         '¿Puedes darme un poco más de contexto? Te lo pregunto porque aquí hay varios servicios y cada uno funciona distinto:\n\n· **Los bots** operan por ti en el mercado\n· **El Marketplace** es para comprar y vender cripto con otras personas\n· **La Academia** tiene planes de formación\n\nEscoge una opción y te guío con detalle.',
-        'Déjame entender bien qué buscas, porque tenemos varias cosas y el mínimo no es el mismo en cada una:\n\n· **Bots de trading** — pones capital y operan solos\n· **Marketplace** — vendes tus criptos a quien te las compre\n· **Academia** — formación de cero a cien\n\nDime cuál te interesa y te lo explico bien.',
+        'Déjame entender bien qué buscas, porque tenemos varias cosas y el mínimo no es el mismo en cada una:\n\n· **Bots de trading**: pones capital y operan solos\n· **Marketplace**: vendes tus criptos a quien te las compre\n· **Academia**: formación de cero a cien\n\nDime cuál te interesa y te lo explico bien.',
         'Para responderte bien necesito saber a qué te refieres. Aquí tienes:\n\n· **Los bots**, que operan con tu capital\n· **El Marketplace**, para comprar y vender entre personas\n· **La Academia**, con sus planes\n\nEscoge una de las opciones y seguimos.'
       ],
       noNudge: true,
@@ -836,7 +836,7 @@ window.NP_BOT_KB = {
              'con cuanto abro un bot', 'cuanto para abrir un bot', 'capital minimo bot'],
       answer: [
         'Aquí tengo que ser honesto contigo.\n\n**Nuestro sistema es flexible: puedes abrir un bot con muy poco.** No te ponemos un mínimo alto ni te obligamos a nada.\n\nPero la verdad es esta: **mientras más capital pongas, más beneficio vas a tener.** Con una cantidad muy pequeña el bot funciona igual, pero lo que gane será proporcional a lo poco que puso.\n\nMi recomendación: invierte una cantidad de la que puedas prescindir durante meses. Aquí no hacemos scalping ni usamos apalancamiento: esto trabaja con el tiempo.',
-        'Te lo digo claro, sin venderte nada.\n\n**Puedes empezar con lo que quieras** — el sistema no te limita. Pero el beneficio es proporcional al capital: con poco dinero el bot opera igual, solo que las ganancias serán pequeñas.\n\nLo que sí importa más que la cantidad: **que sea dinero que puedas dejar quieto.** Meses, no días. No usamos apalancamiento ni operamos a corto plazo.\n\nY un consejo: **elige monedas que se muevan.** DOGE, SHIB, SOL dan más vueltas que las tranquilas, y cada vuelta es beneficio.',
+        'Te lo digo claro, sin venderte nada.\n\n**Puedes empezar con lo que quieras**: el sistema no te limita. Pero el beneficio es proporcional al capital: con poco dinero el bot opera igual, solo que las ganancias serán pequeñas.\n\nLo que sí importa más que la cantidad: **que sea dinero que puedas dejar quieto.** Meses, no días. No usamos apalancamiento ni operamos a corto plazo.\n\nY un consejo: **elige monedas que se muevan.** DOGE, SHIB, SOL dan más vueltas que las tranquilas, y cada vuelta es beneficio.',
         'Voy a serte honesto porque prefiero eso a que te lleves una sorpresa.\n\n**Puedes abrir un bot con casi cualquier cantidad.** Somos flexibles. Pero si pones muy poco, el beneficio también será muy poco: va en proporción.\n\n**Y una cosa importante:** si esperas un beneficio mensual fijo, esto no funciona así. Tu ganancia depende de cuánto oscile el mercado. **Más movimiento, más beneficio para ti.** Menos movimiento, menos.\n\nPor eso recomiendo monedas volátiles y capital que no necesites pronto.'
       ],
       opciones: [
@@ -1037,7 +1037,7 @@ window.NP_BOT_KB = {
         'DecFreedom es una plataforma **DeFi no custodial**: automatiza tus operaciones en los mercados financieros mientras tu dinero **sigue siendo tuyo, en tu wallet**.\n\nNo somos un exchange donde depositas. Somos una capa de herramientas sobre la blockchain que tú controlas.\n\n¿Te cuento las partes?'
       ],
       more: [
-        'Te lo desgloso. DecFreedom tiene **cuatro patas**:\n\n**1 · Automatización.** Cuatro estrategias distintas, cada una para un momento del mercado:\n· **Smart Grid** — compra abajo y vende arriba, en bucle\n· **Accumulator** — compra más cuanto más baja y vende todo al objetivo\n· **Cash Out** — vende cuando el precio llega a donde marcaste\n· **DCA** — compra una cantidad fija cada cierto tiempo\n\n**2 · Marketplace P2P.** Comprar y vender cripto entre personas de cualquier país, pagando como acordéis. Con fianza, cripto retenida y árbitros.\n\n**3 · Swap.** Intercambio directo entre monedas desde tu wallet.\n\n**4 · Formación.** Cada herramienta explica su economía real: qué la hace rentable, qué puede salir mal y cuánto cuesta.'
+        'Te lo desgloso. DecFreedom tiene **cuatro patas**:\n\n**1 · Automatización.** Cuatro estrategias distintas, cada una para un momento del mercado:\n· **Smart Grid**: compra abajo y vende arriba, en bucle\n· **Accumulator**: compra más cuanto más baja y vende todo al objetivo\n· **Cash Out**: vende cuando el precio llega a donde marcaste\n· **DCA**: compra una cantidad fija cada cierto tiempo\n\n**2 · Marketplace P2P.** Comprar y vender cripto entre personas de cualquier país, pagando como acordéis. Con fianza, cripto retenida y árbitros.\n\n**3 · Swap.** Intercambio directo entre monedas desde tu wallet.\n\n**4 · Formación.** Cada herramienta explica su economía real: qué la hace rentable, qué puede salir mal y cuánto cuesta.'
       ],
       opciones: [
         { label: 'Los bots',        q: 'que bots hay' },
@@ -1082,7 +1082,7 @@ window.NP_BOT_KB = {
              'que bots tienen', 'bots de la plataforma', 'los bots de la plataforma','que bots hay', 'tipos de bot', 'cuantos bots', 'que estrategias',
              'cual bot elijo', 'que bot me conviene', 'diferencia entre bots'],
       answer: [
-        'Hay cuatro:\n\n**Smart Grid** — compra abajo y vende arriba, una y otra vez.\n**Accumulator** — compra más cuanto más baja, y vende todo al alcanzar tu objetivo.\n**Cash Out** — vende cuando el precio llega a lo que marcaste.\n**DCA** — compra un poco cada cierto tiempo.\n\n¿Cuál te explico?',
+        'Hay cuatro:\n\n**Smart Grid**: compra abajo y vende arriba, una y otra vez.\n**Accumulator**: compra más cuanto más baja, y vende todo al alcanzar tu objetivo.\n**Cash Out**: vende cuando el precio llega a lo que marcaste.\n**DCA**: compra un poco cada cierto tiempo.\n\n¿Cuál te explico?',
         'Cuatro estrategias distintas: **Smart Grid**, **Accumulator**, **Cash Out** y **DCA**.\n\nSi es tu primera vez, el más sencillo de entender es el Cash Out. El más usado, el Smart Grid.',
         'Smart Grid, Accumulator, Cash Out y DCA.\n\nCada uno sirve para un momento distinto del mercado. Dime qué buscas y te digo cuál encaja.'
       ]

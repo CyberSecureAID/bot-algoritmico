@@ -21,7 +21,7 @@ import * as D from './datos.js?v=7';
 import { leerVWAP, scoreVWAP, ladoVWAP } from './vwap-analista.js?v=8';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
 import { abrirVWAPWin } from '../catalyst/vwap.js?v=6';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=6';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=7';   // tipo de vela + replay (los mismos de Chart)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=16';
@@ -262,8 +262,8 @@ function plantilla() {
           <div class="it-an-panel" id="it-an-panel"></div>
         </div>
         <div class="it-conf-wrap">
-          <button class="it-conf" id="it-conf" title="Confluence — mark where a multi-indicator combo lines up">${IC_CONF}<span>Confluence</span></button>
-          <button class="it-conf-clear" id="it-conf-clear" title="Stop placing — the chart stops making rules on click (your alerts stay)">${IC_X}</button>
+          <button class="it-conf" id="it-conf" title="Confluence: mark where a multi-indicator combo lines up">${IC_CONF}<span>Confluence</span></button>
+          <button class="it-conf-clear" id="it-conf-clear" title="Stop placing: the chart stops making rules on click (your alerts stay)">${IC_X}</button>
         </div>
         ${ctrlPanel('it-p-chart')}
       </div>
@@ -1254,7 +1254,7 @@ function conectarOrdenesChart() {
   // pintarChart lo reintenta (antes un fallo puntual lo dejaba roto para siempre).
   if (cv.dataset.ordChart || cv.dataset.ordLoading) return;
   cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=148', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=149', import.meta.url).href).then((od) => {
     _od = od;
     od.conectar({
       canvas: cv,

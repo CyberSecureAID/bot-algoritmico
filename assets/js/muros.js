@@ -22,14 +22,14 @@
 //     mercado. Es la señal más fuerte que existe en el libro.
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
-import { montarBarra } from './niveles/barra.js?v=43';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
+import { montarBarra } from './niveles/barra.js?v=44';   // barra de dibujo compartida (la misma de Liquidity/Smart Pools)
 import { N } from './niveles/estado.js?v=1';             // estado del dibujo: aísla por sección y guarda por moneda
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=16';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=6';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=6';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=7';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
@@ -1885,7 +1885,7 @@ function dibujar() {
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { M._capa = montarCapaCanvas({ body: zona, el: document.getElementById('mu-ind'), getVelas: () => (M.velas || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.vol })), getGeo: () => { const G = M._geo; if (!G) return null; return { XL: (i) => (i - G.pri) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-9, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { M._capa = null; }
     /* Órdenes desde el gráfico: clic derecho o toque largo. */
-    import('./orden.js?v=148').then((od) => {
+    import('./orden.js?v=149').then((od) => {
       od.conectar({
         canvas: cv,
         precioEn: (y) => {
@@ -3118,7 +3118,7 @@ const PASOS_MU = [
   {
     t: 'What Heat Pools is',
     d: 'Heat Pools is a <b>high-performance</b> tool that reveals <b>where trading volume concentrates</b> at the most precise levels of the market. It reads the data in <b>real time</b> (price, traded levels and liquidity) and paints it as a <b>heat map</b> over the zones where real money has been piling up.',
-    x: 'The hottest zones are where the most orders sit — that is where price tends to react.'
+    x: 'The hottest zones are where the most orders sit, that is where price tends to react.'
   },
   {
     t: 'What it is for',
@@ -3132,12 +3132,12 @@ const PASOS_MU = [
   },
   {
     t: 'Step 2 · Choose the timeframe',
-    d: 'Pick the <b>timeframe</b> you want to trade. <b>5 minutes and up</b> is recommended: smaller ones still work, but the <b>higher</b> the timeframe, the <b>cleaner</b> the reading usually is. The smaller ones are not invalid — the higher ones simply give sturdier signals.',
+    d: 'Pick the <b>timeframe</b> you want to trade. <b>5 minutes and up</b> is recommended: smaller ones still work, but the <b>higher</b> the timeframe, the <b>cleaner</b> the reading usually is. The smaller ones are not invalid, the higher ones simply give sturdier signals.',
     x: 'Rule of thumb: when in doubt, go up a timeframe. Bigger, more reliable.'
   },
   {
     t: 'Step 3 · Enable entries (Single or Double)',
-    d: 'Once your plan is clear, tap <b>Single</b> or <b>Double</b> to enable the available entries. <b>Single</b> places one position per zone; <b>Double</b> places two — the second enters where the stop of the first one would be, so a double trade can <b>save the stop</b> of a single one and raise your odds.',
+    d: 'Once your plan is clear, tap <b>Single</b> or <b>Double</b> to enable the available entries. <b>Single</b> places one position per zone; <b>Double</b> places two, the second enters where the stop of the first one would be, so a double trade can <b>save the stop</b> of a single one and raise your odds.',
     x: 'Double is handy when you want to spread the risk and protect the trade better.'
   },
   {
@@ -3152,7 +3152,7 @@ const PASOS_MU = [
   },
   {
     t: 'Share your signals and analysis',
-    d: 'With <b>Share signal</b> you generate an image and a text with the entries, stops and targets — perfect if you want to run your own <b>signal group</b> and charge for it: the platform lets you. With <b>Share image</b> you send the current market picture to friends or clients.',
+    d: 'With <b>Share signal</b> you generate an image and a text with the entries, stops and targets, perfect if you want to run your own <b>signal group</b> and charge for it: the platform lets you. With <b>Share image</b> you send the current market picture to friends or clients.',
     x: 'Many users turn this into income: they set up signal or analysis groups using the platform.'
   },
   {

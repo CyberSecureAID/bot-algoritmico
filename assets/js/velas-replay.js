@@ -17,7 +17,8 @@
    Binance como siempre. Este módulo solo pinta y anima.
    ============================================================================ */
 
-import { N as NIV } from './niveles/estado.js?v=1';   // posiciones DEMO del replay: se dibujan con la herramienta de posición de niveles (solo dibujo, nunca contrato)
+import { N as NIV } from './niveles/estado.js?v=1';
+import { crearDemoReplay as _crearDemo } from './replay-demo.js?v=1';
 
 export const TIPOS = ['velas', 'huecas', 'barras', 'ha', 'linea', 'marcadores', 'escalon', 'area', 'base', 'hlc', 'columnas', 'renko'];
 export const TIPO_NOM = { velas: 'Candles', huecas: 'Hollow candles', barras: 'Bars', ha: 'Heikin Ashi', linea: 'Line', marcadores: 'Line with markers', escalon: 'Step line', area: 'Area', base: 'Baseline', hlc: 'HLC area', columnas: 'Columns', renko: 'Renko' };
@@ -61,23 +62,6 @@ function css() {
   .vr-conf .bx b{color:#E8B84B}.vr-conf .row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
   .vr-conf .row button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .vr-conf .row button.go{background:linear-gradient(180deg,#E8B84B,#C9A84B);color:#1a1405;border-color:transparent}
-  /* ── Trading DEMO dentro del replay (opcional). Botones con el 3D de Trading Demo. ── */
-  .vr-rep .sep,.ch-rep .sep{width:1px;height:20px;background:rgba(255,255,255,.12);margin:0 3px;flex:0 0 auto}
-  .vr-rep .bal,.ch-rep .bal{display:inline-flex;align-items:center;gap:6px;font:700 11px 'IBM Plex Mono',monospace;color:#8b95a1;white-space:nowrap}
-  .vr-rep .bal input,.ch-rep .bal input{width:6ch;min-width:6ch;max-width:18ch;-moz-appearance:textfield;appearance:textfield;height:26px;border-radius:7px;border:1px solid #2b3139;background:#0d1117;color:#eef2f7;font:700 11.5px 'IBM Plex Mono',monospace;text-align:right;padding:0 7px;color-scheme:dark;transition:width .12s}
-  .vr-rep .bal input::-webkit-inner-spin-button,.ch-rep .bal input::-webkit-inner-spin-button,.vr-rep .bal input::-webkit-outer-spin-button,.ch-rep .bal input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.vr-rep .bal input:disabled{opacity:.55}
-  .vr-rep .bal .st,.ch-rep .bal .st{display:inline-flex;flex-direction:column;gap:5px;margin-left:1px}
-  .vr-rep .bal .st b,.ch-rep .bal .st b{display:block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;cursor:pointer;opacity:.7}
-  .vr-rep .bal .st b:hover,.ch-rep .bal .st b:hover{opacity:1}.vr-rep .bal .st b.up{border-bottom:5px solid #8b95a1}.vr-rep .bal .st b.dn{border-top:5px solid #8b95a1}
-  .vr-rep .bal.off .st b,.ch-rep .bal.off .st b{opacity:.25;cursor:not-allowed}
-  .vr-rep .op,.ch-rep .op{height:28px;min-width:60px;padding:0 10px;border-radius:8px;border:none;font:800 11.5px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;transition:transform .06s,filter .12s,box-shadow .06s}
-  .vr-rep .op.long,.ch-rep .op.long{background:linear-gradient(180deg,#4dffa0,#1fc96e);color:#04210f;box-shadow:0 3px 0 #11813f}
-  .vr-rep .op.short,.ch-rep .op.short{background:linear-gradient(180deg,#ff8a95,#e03546);color:#2a0509;box-shadow:0 3px 0 #8f1f2a}
-  .vr-rep .op:hover,.ch-rep .op:hover{filter:brightness(1.06);border-color:transparent;color:inherit}
-  .vr-rep .op:active,.ch-rep .op:active{transform:translateY(2px);box-shadow:none}
-  .vr-rep .op:disabled,.ch-rep .op:disabled{opacity:.38;cursor:not-allowed;transform:none;filter:none}
-  .vr-rep .pnl,.ch-rep .pnl{font:800 12px 'IBM Plex Mono',monospace;padding:0 6px;text-align:right;white-space:nowrap;color:#8b95a1}
-  .vr-rep .pnl:empty,.ch-rep .pnl:empty{display:none}.vr-rep .pnl.up{color:#2ee86a}.vr-rep .pnl.dn{color:#ff5b6e}
   .vr-pickline{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #E8B84B;pointer-events:none;z-index:6;animation:vrpl 1s ease-in-out infinite}
   .vr-pickline::after{content:'';position:absolute;left:-7px;top:50%;width:12px;height:12px;border-radius:50%;border:2px solid #E8B84B;transform:translateY(-50%);animation:vrpp 1s ease-out infinite}
   @keyframes vrpl{0%,100%{opacity:.35}50%{opacity:1}}
@@ -283,128 +267,7 @@ export function crearLineaPick(h) {
   return { quitar() { try { h.removeEventListener('mousemove', mv); h.removeEventListener('touchmove', tm); ln.remove(); } catch (_) {} } };
 }
 
-/* ═══ Trading DEMO del bar replay (compartido). Simulador VISUAL y opcional: no toca contratos ni el clic derecho
-   de "set position". La posición se dibuja con la herramienta de posición de niveles (SL/TP arrastrables, insignia S/L),
-   marcada _replay (nunca se persiste). Saldo por defecto 1000 USD (editable), una posición a la vez, sin apalancamiento:
-   P&L = variación % × saldo. SL/TP cierran solos al tocarse; la posición se cierra EN LA GRÁFICA borrándola (papelera).
-   Al acabar el replay (o salir) se muestra el resumen con win rate e imagen descargable marcada DEMO.
-   cx = { host(), es(), precio(), vela(), barMs(), activo(), par() } ═══ */
-export function crearDemoReplay(cx) {
-  css();
-  const TR = { saldo: 1000, saldoIni: null, pos: null, hist: [], visto: false, vig: null };
-  const hayNiv = () => { try { const h = cx.host(); return !!(h.querySelector('.nv-cvh') || h.querySelector('#nv-cv')); } catch (_) { return false; } };   // la sección dibuja niveles (capa compartida o Smart Levels): podemos pintar la posición
-  const fmtP = (p) => { if (!(p > 0)) return '—'; const a = Math.abs(p), d = a >= 1000 ? 2 : a >= 1 ? 4 : a >= 0.01 ? 6 : 8; return p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
-  const SALDO_MAX = 1e9;   // tope: un saldo absurdo (muchos ceros) no rompe ni la barra ni la imagen final
-  const saneaSaldo = (n) => (isFinite(n) && n > 0) ? Math.min(SALDO_MAX, Math.round(n * 100) / 100) : 1000;
-  const fmtSaldo = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-  const fmtUsd = (n) => (n >= 0 ? '+' : '-') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const ajustarAncho = (inp) => { inp.style.width = Math.max(7, Math.min(18, String(inp.value).length + 3.5)) + 'ch'; };
-  const precioActual = () => { try { const p = cx.precio(); return p > 0 ? p : null; } catch (_) { return null; } };
-  const barMs = () => { try { return cx.barMs() || 3600000; } catch (_) { return 3600000; } };
-  function abrirDemo(lado) {
-    if (TR.pos || !hayNiv()) return;
-    const c = cx.vela(); const entry = precioActual() || (c && c.close); if (!c || !(entry > 0)) return;
-    const saldo = +TR.saldo > 0 ? +TR.saldo : 1000; TR.saldo = saldo; if (TR.saldoIni == null) TR.saldoIni = saldo;
-    // SL/TP iniciales con la MISMA regla de la herramienta de niveles (objetivo ~1 %, stop ~0.5 %, relativo a lo visible). Se arrastran.
-    const vr = (NIV._geo && NIV._geo.pMax > NIV._geo.pMin) ? (NIV._geo.pMax - NIV._geo.pMin) : entry * 0.02;
-    const off = Math.min(entry * 0.01, vr * 0.12) || entry * 0.01, largo = lado === 'long';
-    const pT = largo ? entry + off : entry - off, pS = largo ? entry - off * 0.5 : entry + off * 0.5;
-    const t0 = c.time * 1000, W = 18;
-    const d = { tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: t0, p: entry }, { t: t0 + barMs() * W, p: pT }], pTarget: pT, pStop: pS, grosor: 2, intensidad: 1, oculto: true, _auto: true, _replay: true };
-    NIV.dibujos = NIV.dibujos || []; NIV.dibujos.push(d);
-    TR.pos = { lado, entrada: entry, saldo, dib: d, t: c.time };
-    clearInterval(TR.vig); TR.vig = setInterval(() => { if (!TR.pos || !cx.activo()) { clearInterval(TR.vig); TR.vig = null; return; } if (!(NIV.dibujos || []).includes(TR.pos.dib)) renderTrade(); }, 300);
-    renderTrade();
-  }
-  function cerrarDemo(precio, motivo) {
-    const p = TR.pos; if (!p) return;
-    const salida = precio > 0 ? precio : (precioActual() || p.entrada);
-    const pct = p.lado === 'long' ? (salida - p.entrada) / p.entrada : (p.entrada - salida) / p.entrada;
-    const pnl = p.saldo * pct;
-    TR.saldo = Math.max(0, Math.round((p.saldo + pnl) * 100) / 100);
-    TR.hist.push({ lado: p.lado, entrada: p.entrada, salida, pct, pnl, ganada: pnl >= 0, motivo: motivo || 'manual' });
-    try { NIV.dibujos = (NIV.dibujos || []).filter((x) => x !== p.dib); NIV.sel = -1; } catch (_) {}
-    clearInterval(TR.vig); TR.vig = null; TR.pos = null; renderTrade();
-  }
-  // En cada paso de precio, con el máximo y mínimo alcanzados: si toca el SL o el TP ACTUALES (arrastrables), cierra ahí.
-  function chequearDemo(hi, lo) {
-    const p = TR.pos; if (!p || !(hi > 0) || !(lo > 0)) return;
-    const pS = p.dib.pStop, pT = p.dib.pTarget;
-    if (p.lado === 'long') { if (pS != null && lo <= pS) return cerrarDemo(pS, 'stop'); if (pT != null && hi >= pT) return cerrarDemo(pT, 'target'); }
-    else { if (pS != null && hi >= pS) return cerrarDemo(pS, 'stop'); if (pT != null && lo <= pT) return cerrarDemo(pT, 'target'); }
-  }
-  function renderTrade() {
-    const b = cx.host().querySelector('.vr-rep, .ch-rep'); if (!b) return;
-    const inp = b.querySelector('.bal input'); if (!inp) return;
-    // Cierre EN LA GRÁFICA: si el usuario borró la posición (papelera / tecla Delete), se cierra al precio actual.
-    if (TR.pos && !(NIV.dibujos || []).includes(TR.pos.dib)) { cerrarDemo(precioActual(), 'manual'); return; }
-    const bl = b.querySelector('[data-a="long"]'), bs = b.querySelector('[data-a="short"]'), pn = b.querySelector('.pnl');
-    const abierta = !!TR.pos;
-    if (document.activeElement !== inp) { inp.value = fmtSaldo(TR.saldo); ajustarAncho(inp); }
-    inp.disabled = abierta; inp.parentNode.classList.toggle('off', abierta); if (bl) bl.disabled = abierta; if (bs) bs.disabled = abierta;
-    if (!pn) return;
-    if (abierta) { const px = precioActual(); const pct = px ? (TR.pos.lado === 'long' ? (px - TR.pos.entrada) / TR.pos.entrada : (TR.pos.entrada - px) / TR.pos.entrada) : 0; const pnl = TR.pos.saldo * pct; pn.className = 'pnl ' + (pnl >= 0 ? 'up' : 'dn'); pn.textContent = fmtUsd(pnl) + ' (' + (pct >= 0 ? '+' : '') + (pct * 100).toFixed(2) + '%)'; }
-    else if (TR.hist.length) { const tot = TR.hist.reduce((s, h) => s + h.pnl, 0); pn.className = 'pnl ' + (tot >= 0 ? 'up' : 'dn'); pn.textContent = fmtUsd(tot) + ' · ' + TR.hist.filter((h) => h.ganada).length + '/' + TR.hist.length + ' W'; }
-    else { pn.className = 'pnl'; pn.textContent = ''; }
-  }
-  function limpiarDemo() { clearInterval(TR.vig); TR.vig = null; try { NIV.dibujos = (NIV.dibujos || []).filter((x) => !(x && x._replay)); NIV.sel = -1; } catch (_) {} TR.pos = null; }
-  function resetDemo() { limpiarDemo(); TR.hist = []; TR.visto = false; TR.saldoIni = null; }
-  /* Resumen al terminar: imagen descargable con todas las operaciones y el win rate, marcada DEMO (como TradingView). */
-  function resumenDemo() {
-    if (!TR.hist.length || TR.visto) return; TR.visto = true;
-    const H = TR.hist, nW = H.filter((h) => h.ganada).length, nL = H.length - nW, wr = Math.round(nW / H.length * 100);
-    const tot = H.reduce((s, h) => s + h.pnl, 0), ini = TR.saldoIni != null ? TR.saldoIni : 1000;
-    const mins = Math.round(barMs() / 60000), tfTxt = mins >= 10080 ? Math.round(mins / 10080) + 'W' : mins >= 1440 ? Math.round(mins / 1440) + 'D' : mins >= 60 ? Math.round(mins / 60) + 'H' : mins + 'M';
-    let par = ''; try { par = cx.par() || ''; } catch (_) {} const sym = String(par || NIV.par || '').toUpperCase() + '  ·  ' + tfTxt;
-    const W = 1000, rowH = 34, head = 150, foot = 160, Hc = head + H.length * rowH + foot;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = Hc; const g = cv.getContext('2d');
-    const rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
-    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, Hc);
-    g.fillStyle = '#E8B84B'; g.font = '800 30px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('BAR REPLAY · DEMO RESULTS', 40, 58);
-    g.fillStyle = '#9aa7b5'; g.font = '600 15px "IBM Plex Mono",ui-monospace,monospace'; g.fillText((sym ? sym + '   ·   ' : '') + new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), 40, 88);
-    const pintarLogo = (img) => { try { const h = 52, w = h * img.naturalWidth / img.naturalHeight; g.drawImage(img, W - 40 - w, 30, w, h); } catch (_) {} };
-    let y = 130; const cols = [40, 92, 190, 390, 590, 880];
-    g.fillStyle = '#6b7a8d'; g.font = '700 12px "IBM Plex Mono",ui-monospace,monospace'; ['#', 'SIDE', 'ENTRY', 'EXIT', 'P&L', 'RESULT'].forEach((t, i) => g.fillText(t, cols[i], y));
-    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.beginPath(); g.moveTo(40, y + 10); g.lineTo(W - 40, y + 10); g.stroke(); y += rowH;
-    H.forEach((h, i) => { g.font = '600 14px "IBM Plex Mono",ui-monospace,monospace'; g.fillStyle = '#d4dae1'; g.fillText(String(i + 1), cols[0], y); g.fillStyle = h.lado === 'long' ? '#2ee86a' : '#ff5b6e'; g.fillText(h.lado.toUpperCase(), cols[1], y); g.fillStyle = '#d4dae1'; g.fillText(fmtP(h.entrada), cols[2], y); g.fillText(fmtP(h.salida), cols[3], y); g.fillStyle = h.ganada ? '#2ee86a' : '#ff5b6e'; g.fillText(fmtUsd(h.pnl) + ' (' + (h.pct >= 0 ? '+' : '') + (h.pct * 100).toFixed(2) + '%)', cols[4], y); g.fillText(h.ganada ? 'WIN' : 'LOSS', cols[5], y); y += rowH; });
-    y += 8; g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(40, y); g.lineTo(W - 40, y); g.stroke(); y += 40;
-    g.fillStyle = '#eef2f7'; g.font = '800 24px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('Win rate  ' + wr + '%', 40, y);
-    g.fillStyle = '#9aa7b5'; g.font = '600 14px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(nW + ' wins  ·  ' + nL + ' losses  ·  ' + H.length + ' trades', 40, y + 28);
-    g.textAlign = 'right'; g.fillStyle = tot >= 0 ? '#2ee86a' : '#ff5b6e'; g.font = '800 24px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText(fmtUsd(tot) + ' USD', W - 40, y);
-    g.fillStyle = '#9aa7b5'; g.font = '600 14px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(fmtSaldo(ini) + ' USD  →  ' + fmtSaldo(TR.saldo) + ' USD', W - 40, y + 28); g.textAlign = 'left';
-    g.fillStyle = '#4a5561'; g.font = '600 12px "IBM Plex Mono",ui-monospace,monospace'; g.fillText('decfreedom.com  ·  Bar replay simulator. Demo only: no real funds, no contract, no guarantee of results.', 40, Hc - 26);
-    try { const img = new Image(); img.onload = () => pintarLogo(img); img.src = new URL('../img/cco-marca.webp', import.meta.url).href; } catch (_) {}
-    const m = document.createElement('div'); m.className = 'vr-res'; const t = TD();
-    m.innerHTML = `<div class="bx"></div>`; const bx = m.querySelector('.bx'); bx.appendChild(cv);
-    const row = document.createElement('div'); row.className = 'row'; row.innerHTML = `<button data-a="cerrar">${t.cerrarRes}</button><button class="go" data-a="dl">${t.descargar}</button>`; bx.appendChild(row);
-    document.body.appendChild(m);
-    row.querySelector('[data-a="cerrar"]').onclick = () => m.remove();
-    row.querySelector('[data-a="dl"]').onclick = () => { try { cv.toBlob((bl) => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'replay-demo-results.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/png'); } catch (_) {} };
-    m.onclick = (e) => { if (e.target === m) m.remove(); };
-  }
-
-  const TD = () => cx.es() ? { saldo: 'Saldo demo (USD)', long: 'Abrir LONG demo', short: 'Abrir SHORT demo', cerrarRes: 'Cerrar', descargar: 'Descargar imagen' }
-    : { saldo: 'Demo balance (USD)', long: 'Open demo LONG', short: 'Open demo SHORT', cerrarRes: 'Close', descargar: 'Download image' };
-  /* HTML de los controles (se inserta en la barra de replay antes de la X) y enganche de eventos. */
-  function html() { const t = TD(); return hayNiv() ? `<span class="sep"></span><label class="bal" title="${t.saldo}">$<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="st"><b class="up" data-s="1"></b><b class="dn" data-s="-1"></b></span></label><button class="op long" data-a="long" title="${t.long}">LONG</button><button class="op short" data-a="short" title="${t.short}">SHORT</button><span class="pnl"></span>` : ''; }
-  function montar(b) {
-    const inp = b.querySelector('.bal input'); if (!inp) return;
-    inp.value = fmtSaldo(TR.saldo); ajustarAncho(inp);
-    inp.oninput = () => ajustarAncho(inp);
-    inp.onchange = () => { if (TR.pos) { inp.value = fmtSaldo(TR.saldo); ajustarAncho(inp); return; } const n = parseFloat(String(inp.value).replace(/[^0-9.]/g, '')); TR.saldo = saneaSaldo(n); inp.value = fmtSaldo(TR.saldo); ajustarAncho(inp); };
-    inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); };
-    b.querySelectorAll('.bal .st b').forEach((x) => x.onclick = () => { if (TR.pos) return; const paso = TR.saldo >= 10000 ? 1000 : TR.saldo >= 1000 ? 100 : 10; TR.saldo = saneaSaldo(TR.saldo + paso * (+x.dataset.s)); inp.value = fmtSaldo(TR.saldo); ajustarAncho(inp); });
-    b.querySelector('[data-a="long"]').onclick = () => abrirDemo('long');
-    b.querySelector('[data-a="short"]').onclick = () => abrirDemo('short');
-  }
-  // Fin del replay (última vela): cierra lo abierto al último precio y muestra el resumen si hubo operaciones.
-  function fin() { if (TR.pos) cerrarDemo(precioActual(), 'end'); resumenDemo(); }
-  // Salida del replay: cierra lo abierto, muestra el resumen (salvo salida silenciosa) y deja todo a cero.
-  function salir(silencio) { if (TR.pos) { try { cerrarDemo(precioActual(), 'exit'); } catch (_) {} } if (!silencio) resumenDemo(); resetDemo(); }
-  // Nuevo punto de inicio: sesión nueva arranca de cero; "otro inicio" dentro de la misma solo quita la posición abierta.
-  function iniciar(nuevaSesion) { if (nuevaSesion) resetDemo(); else limpiarDemo(); }
-  return { TR, hayNiv, html, montar, abrir: abrirDemo, cerrar: cerrarDemo, chequear: chequearDemo, render: renderTrade, fin, salir, iniciar, resumen: resumenDemo };
-}
+export { crearDemoReplay } from './replay-demo.js?v=1';   // trading DEMO del replay (motor + overlay de posiciones como Trading Demo)
 
 export function crearReplay(o) {
   css();
@@ -424,9 +287,8 @@ export function crearReplay(o) {
   const msSub = () => Math.max(25, (R.on && R.on.vel ? 4000 / R.on.vel : 4000) / SUBS);
   const programar = () => { clearInterval(R.timer); R.timer = null; if (R.on && R.on.playing) R.timer = setInterval(tick, msSub()); };
   // Solo la FECHA (sin hora ni conteo de velas): deja sitio a los controles de trading demo.
-  const texto = () => { const v = velas(); const c = v.length ? leer(v[Math.max(0, R.on.idx - 1)]) : null; const d = c ? new Date(c.time * 1000) : null; return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''; };
-  const DEMO = crearDemoReplay({ host: $h, es, activo: () => !!R.on, precio: () => { const c = R.viva || (R.on ? std(R.on.idx - 1) : null); return c ? c.close : 0; }, vela: () => R.on ? std(R.on.idx - 1) : null, barMs: () => { const v = velas(); return ((v.length > 1 ? (leer(v[1]).time - leer(v[0]).time) : 3600) || 3600) * 1000; }, par: () => NIV.par });
-  const TR = DEMO.TR;
+  const texto = () => { const v = velas(); const c = v.length ? leer(v[Math.max(0, R.on.idx - 1)]) : null; const d = c ? new Date(c.time * 1000) : null; return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : ''; };
+  const DEMO = _crearDemo({ host: $h, es, activo: () => !!R.on, precio: () => { const c = R.viva || (R.on ? std(R.on.idx - 1) : null); return c ? c.close : 0; }, vela: () => R.on ? std(R.on.idx - 1) : null, barMs: () => { const v = velas(); return ((v.length > 1 ? (leer(v[1]).time - leer(v[0]).time) : 3600) || 3600) * 1000; }, par: () => NIV.par });
 
   function tick() {
     if (!R.on || !R.on.playing) return;
@@ -440,14 +302,14 @@ export function crearReplay(o) {
     else { R.viva = escribir(parcial, v[S.idx - 1]); vivo(R.viva); }
     const cd = $h().querySelector('.vr-rep .cd'); if (cd) { const rest = (SUBS - S.sub) * msSub() / 1000; cd.querySelector('b').textContent = rest >= 60 ? Math.floor(rest / 60) + ':' + String(Math.round(rest % 60)).padStart(2, '0') : rest.toFixed(1) + 's'; cd.querySelector('i').style.setProperty('--p', (S.sub / SUBS).toFixed(3)); }
     o.alPaso && o.alPaso(S.sub ? parcial : c, S.sub === 0);
-    if (TR.pos) { DEMO.chequear(S.hi, S.lo); DEMO.render(); }
+    if (DEMO.activa) { DEMO.chequear(S.hi, S.lo); DEMO.render(); }
   }
   function paso() {
     if (!R.on) return; const v = velas();
     if (R.on.sub) { R.on.sub = 0; R.viva = null; aplicar(null); barra(); return; }
     if (R.on.idx >= v.length) { R.on.playing = false; barra(); DEMO.fin(); return; }
     R.on.idx++; aplicar(null); barra();
-    if (TR.pos) { const c = std(R.on.idx - 1); DEMO.chequear(c.high, c.low); DEMO.render(); }
+    if (DEMO.activa) { const c = std(R.on.idx - 1); DEMO.chequear(c.high, c.low); DEMO.render(); }
   }
   function barra() {
     let b = $h().querySelector('.vr-rep'); if (!R.on) { if (b) b.remove(); return; }
@@ -520,6 +382,7 @@ export function crearReplay(o) {
     tick(c) { return !!(R.on || R.pick); },   // la sección pregunta antes de pintar un tick del stream
     destruir() { salir(true); }
   };
+  api.demo = DEMO;   // trading demo (estado del motor: lo usan pruebas y secciones que quieran leerlo)
   return api;
 }
 
