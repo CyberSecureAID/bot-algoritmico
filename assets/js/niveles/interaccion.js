@@ -26,6 +26,33 @@ function copiarPrecio(txt, cx, cy) {
 }
 
 export function gestos(cv, dibujar, burbujas, guardarDib) {
+  /* VARITA MÁGICA (cursor 'magia'): overlay global ÚNICO a pantalla completa, por encima de todo.
+     Cada clic brota emojis bonitos que se dispersan con gravedad y se desvanecen. No bloquea clics. */
+  if (typeof window !== 'undefined' && !window.__magiaInit) {
+    window.__magiaInit = true;
+    const EMO = ['🍓', '🍉', '🍌', '🍒', '🥝', '🍑', '🫐', '🍄', '🎀', '✨', '🌸', '🍬', '⭐', '🧁', '🍭', '🌈'];
+    const mc = document.createElement('canvas');
+    mc.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483646;pointer-events:none';
+    document.body.appendChild(mc);
+    const mg = mc.getContext('2d'); let parts = [], mraf = null;
+    const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+    const resize = () => { const d = dpr(); mc.width = innerWidth * d; mc.height = innerHeight * d; mg.setTransform(d, 0, 0, d, 0, 0); };
+    resize(); window.addEventListener('resize', resize);
+    const tick = () => {
+      mg.clearRect(0, 0, innerWidth, innerHeight);
+      parts = parts.filter((p) => p.life > 0);
+      for (const p of parts) { p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.rot += p.vr; p.life -= 1;
+        mg.save(); mg.globalAlpha = Math.max(0, Math.min(1, p.life / 28)); mg.translate(p.x, p.y); mg.rotate(p.rot); mg.font = p.sz + 'px serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText(p.e, 0, 0); mg.restore(); }
+      mraf = parts.length ? requestAnimationFrame(tick) : null;
+    };
+    const burst = (cx, cy) => {
+      const n = 14 + (Math.random() * 10 | 0);
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = 3 + Math.random() * 7;
+        parts.push({ e: EMO[Math.random() * EMO.length | 0], x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4, rot: Math.random() * 6.283, vr: (Math.random() - 0.5) * 0.3, sz: 18 + Math.random() * 16, life: 95 + Math.random() * 55 }); }
+      if (!mraf) mraf = requestAnimationFrame(tick);
+    };
+    window.addEventListener('pointerdown', (e) => { if (N.herr === 'cursor' && N.cursorTipo === 'magia') burst(e.clientX, e.clientY); }, true);
+  }
   /* [CORREGIDO] El arrastre iba en cámara lenta porque redibujaba
      TODO en cada píxel de movimiento. Ahora se agrupa por
      fotograma: el navegador dibuja cuando puede, no cuando se lo
@@ -97,7 +124,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       tools.classList.toggle('forz', N.herr !== 'cursor');   // no se oculta con herramienta activa
     }
     let cur = 'crosshair';
-    if (N.herr === 'cursor') cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'punto' ? 'none' : 'crosshair');
+    if (N.herr === 'cursor') cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'cruz' || !N.cursorTipo ? 'crosshair' : 'none');
     else if (N.herr === 'borrar') cur = 'crosshair';
     cv.style.cursor = cur;
   };
@@ -204,7 +231,14 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   const flyCursores = (anchor) => {
     const pop = crearPop(anchor, false, 'cursores'); pop.classList.add('nv-pop-fly');
-    const items = [['cruz', 'Cross', 'M12 4v16M4 12h16'], ['punto', 'Dot', 'M12 12h.01'], ['flecha', 'Arrow', 'M5 3l7 17 2-7 7-2z']];
+    const items = [
+      ['cruz', 'Cross', 'M12 4v16M4 12h16'],
+      ['horiz', 'Horizontal cursor', 'M3 12h18'],
+      ['vert', 'Vertical cursor', 'M12 3v18'],
+      ['punto', 'Dot', 'M12 11.5a.5.5 0 100 1 .5.5 0 000-1z'],
+      ['flecha', 'Arrow', 'M5 3l7 17 2-7 7-2z'],
+      ['presentacion', 'Presentation', 'M7 5v14l11-7z'],
+      ['magia', 'Magic', 'M14 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM6 13l.7 2 2 .7-2 .7L6 19l-.7-2-2-.7 2-.7z']];
     pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.cursorTipo === it[0] ? 'on' : ''}" data-c="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; N.cursorTipo = b.dataset.c; seleccionar('cursor'); cerrarPopups(); });
   };
@@ -753,7 +787,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (N._copyHits && N._copyHits.some((h) => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h)) { cv.style.cursor = 'pointer'; dibujar(); return; }
     // cursor: manito sobre un dibujo, editar sobre las líneas de una posición
     if (N.herr === 'cursor' && !enEscala(p.x) && !enEjeX(p.x, p.y)) {
-      let cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'punto' ? 'none' : 'crosshair');
+      let cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'cruz' || !N.cursorTipo ? 'crosshair' : 'none');
       const ck = canalAnchoEn(p.x, p.y);
       const k = ck >= 0 ? -1 : dibujoEn(p.x, p.y);
       if (ck >= 0) cur = 'ns-resize';

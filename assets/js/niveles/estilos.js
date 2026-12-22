@@ -223,7 +223,7 @@ export function estilos() {
   #nv-overlay .nv-cv{display:block}
   #nv-overlay .nv-cross{position:absolute;inset:0;pointer-events:none;z-index:5}
   /* ── Barra lateral de herramientas de dibujo ── */
-  #nv-overlay .nv-tools{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:10000;
+  #nv-overlay .nv-tools{position:absolute;left:8px;top:46%;transform:translateY(-50%);z-index:10000;
     display:flex;flex-direction:column;gap:3px;padding:5px;border-radius:13px;
     background:rgba(13,17,24,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 34px rgba(0,0,0,.55);

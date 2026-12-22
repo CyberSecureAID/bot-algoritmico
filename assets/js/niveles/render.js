@@ -9,7 +9,7 @@ import { T } from './i18n.js?v=1';
 import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=3';
 import { panelMarea } from './panel.js?v=3';
 import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=28';
-import { gestos } from './interaccion.js?v=41';
+import { gestos } from './interaccion.js?v=42';
 import { burbujas } from './burbujas.js?v=5';
 import { PARES } from './config.js?v=2';
 import { pintarCruceta } from './cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
@@ -826,25 +826,38 @@ export function dibujar() {
       g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
       g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke();
       g.setLineDash([]);
+    } else if (tipoC === 'horiz') {
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.setLineDash([]);
+    } else if (tipoC === 'vert') {
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke(); g.setLineDash([]);
     } else if (tipoC === 'punto') {
       g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(cx, cy, 3.5, 0, 6.283); g.fill();
       g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 7, 0, 6.283); g.stroke();
+    } else if (tipoC === 'presentacion') {
+      g.fillStyle = 'rgba(255,64,64,.45)'; g.beginPath(); g.arc(cx, cy, 8, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,64,64,.9)'; g.beginPath(); g.arc(cx, cy, 3.2, 0, 6.283); g.fill();
     }
     // (flecha: no dibuja retícula, deja el cursor nativo)
 
+    // Precio y hora: para los cursores con retícula (cruz/horiz/vert). Presentación, flecha y magia van limpios.
+    const _lbl = (tipoC === 'cruz' || tipoC === 'horiz' || tipoC === 'vert');
     // El precio a esa altura
     const pC = pMin + (pMax - pMin) * ((y1 - cy) / y1);
+    if (_lbl && tipoC !== 'vert') {
     g.fillStyle = '#2b3139';
     redondeado(g, x1 + 2, cy - 10, mDer - 5, 20, 4); g.fill();
     g.fillStyle = '#eaecef';
     g.font = 'bold 11px ui-monospace,monospace';
     g.textAlign = 'left';
     g.fillText(fmt(pC), x1 + 7, cy + 4);
+    }
 
     // La hora de esa columna
     const iV = Math.floor(cx / paso);
     const vC = vis[iV];
-    if (vC) {
+    if (_lbl && tipoC !== 'horiz' && vC) {
       const et = (N.tf === '4h' || N.tf === '1d') ? fecha(vC.t) + ' ' + hora(vC.t) : hora(vC.t);
       g.font = '10px ui-monospace,monospace';
       const w = g.measureText(et).width + 14;

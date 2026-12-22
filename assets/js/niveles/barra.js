@@ -20,9 +20,9 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=41';
+import { gestos } from './interaccion.js?v=42';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=28';
-import { estilos } from './estilos.js?v=10';
+import { estilos } from './estilos.js?v=11';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
    ids en los dos botones de acción para no duplicar ids en la página. */
@@ -155,21 +155,30 @@ export function montarBarra(host, opciones = {}) {
        pinta SU cruz nativa; al activar una herramienta el canvas captura el
        ratón y esa cruz desaparece. Aquí la reponemos: cruz punteada + el
        precio a la derecha, para ver dónde caerá la línea antes de soltar. */
-    const _enCur = (N.herr === 'cursor');   // en modo cursor: dot/arrow SÍ se ven; la cruz la pone la gráfica nativa
-    if (N.cruz && N.herr && (!_enCur || N.cursorTipo === 'punto' || N.cursorTipo === 'flecha') &&
+    const _enCur = (N.herr === 'cursor'), _ct = N.cursorTipo || 'cruz';
+    const _custom = (_ct === 'punto' || _ct === 'horiz' || _ct === 'vert' || _ct === 'presentacion' || _ct === 'magia');   // cursores que dibujamos nosotros, también en modo cursor
+    if (N.cruz && N.herr && (!_enCur || _custom) &&
         N.cruz.x >= 0 && N.cruz.x <= geo.x1 && N.cruz.y >= 0 && N.cruz.y <= geo.y1) {
-      const cx = N.cruz.x, cy = N.cruz.y, tipoC = N.cursorTipo || 'cruz';
+      const cx = N.cruz.x, cy = N.cruz.y, tipoC = _ct;
       g.save();
       if (tipoC === 'punto') {
         g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(cx, cy, 3.5, 0, 6.283); g.fill();
         g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 7, 0, 6.283); g.stroke();
-      } else if (tipoC !== 'flecha' && !_enCur) {
+      } else if (tipoC === 'presentacion') {   // punto rojo translúcido suave (para grabar vídeos)
+        g.fillStyle = 'rgba(255,64,64,.45)'; g.beginPath(); g.arc(cx, cy, 8, 0, 6.283); g.fill();
+        g.fillStyle = 'rgba(255,64,64,.9)'; g.beginPath(); g.arc(cx, cy, 3.2, 0, 6.283); g.fill();
+      } else if (tipoC === 'horiz') {
+        g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(0, cy); g.lineTo(geo.x1, cy); g.stroke(); g.setLineDash([]);
+      } else if (tipoC === 'vert') {
+        g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, geo.y1); g.stroke(); g.setLineDash([]);
+      } else if (tipoC !== 'flecha' && tipoC !== 'magia' && !_enCur) {   // cruz: línea doble (solo con herramienta activa)
         g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
         g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, geo.y1); g.stroke();
-        g.beginPath(); g.moveTo(0, cy); g.lineTo(geo.x1, cy); g.stroke();
-        g.setLineDash([]);
+        g.beginPath(); g.moveTo(0, cy); g.lineTo(geo.x1, cy); g.stroke(); g.setLineDash([]);
       }
-      if (tipoC !== 'flecha' && !_enCur && (geo.W - geo.x1) > 24) {
+      if ((tipoC === 'horiz' || (tipoC === 'cruz' && !_enCur)) && (geo.W - geo.x1) > 24) {
         const pC = geo.pMin + (geo.pMax - geo.pMin) * ((geo.y1 - cy) / geo.y1);
         if (isFinite(pC)) {
           g.fillStyle = '#2b3139'; g.fillRect(geo.x1 + 2, cy - 10, (geo.W - geo.x1) - 5, 20);
@@ -198,6 +207,7 @@ export function montarBarra(host, opciones = {}) {
   /* El canvas solo captura cuando hace falta. */
   const modoCaptura = (x, y) => {
     if (N.herr !== 'cursor') return true;         // herramienta activa: dibuja
+    if (N.cursorTipo === 'punto' || N.cursorTipo === 'horiz' || N.cursorTipo === 'vert' || N.cursorTipo === 'presentacion') return true;   // cursor dibujado por nosotros: captura para seguirlo (magia NO: el gráfico se usa normal, solo brotan emojis)
     if (N.sel >= 0 || N.dib) return true;         // editando un dibujo
     if (x != null && N._copyHits && N._copyHits.some((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)) return true;   // sobre el boton de copiar precio de una posicion: captura para poder clicarlo
     // Sobre un boton de la TARJETA de posicion (ocultar "-", reabrir, flechas): capturar para poder
