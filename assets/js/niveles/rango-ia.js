@@ -1,4 +1,4 @@
-/* niveles/rango-ia.js — "AI Range": seleccionas un intervalo y una IA (avatar Bot 2, texto que se escribe
+/* niveles/rango-ia.js, "AI Range": seleccionas un intervalo y una IA (avatar Bot 2, texto que se escribe
    solo) lo analiza SIN IA externa. Entiende qué pasa AHORA si el rango toca la vela actual, propone cómo
    aprovechar la entrada, proyecta canal + soportes/resistencias + FVGs no vulnerados, y responde cientos de
    escenarios por palabras clave en inglés y español (EN por defecto, botón EN/ES). Panel arrastrable; al
@@ -44,16 +44,27 @@ function stats(d) {
   const live = ultima && (t1 >= ultima.t - _tfMs() * 1.5);
   const durDays = (t1 - t0) / 86400000, durH = (t1 - t0) / 3600000;
   const a = dir === 'down' ? hi : lo, b = dir === 'down' ? lo : hi; const fib = (f) => a + (b - a) * f;
-  return { thin: false, vs, n: vs.length, open, close, hi, lo, hiT, loT, vol, up, dn, netChg, netPct, rallyLo, dropHi, atr, atrPct, rangePct, posInRange, dir, momPct, live, durDays, durH, maxDir, maxT, fib, t0, t1 };
+  // Indicadores/dibujos que YA hay dentro del rango (claves crudas; se localizan al narrar).
+  const tol = _tfMs() * 3;
+  const enR = (N.dibujos || []).filter((x) => x.tipo !== 'rangoia' && x._owner == null && x.pts && x.pts[0] && x.pts.some((p) => p && p.t >= t0 - tol && p.t <= t1 + tol));
+  const inds = [...new Set(enR.map((x) => x.tipo))].filter((t) => NOM_IND[t]);
+  return { thin: false, vs, n: vs.length, open, close, hi, lo, hiT, loT, vol, up, dn, netChg, netPct, rallyLo, dropHi, atr, atrPct, rangePct, posInRange, dir, momPct, live, durDays, durH, maxDir, maxT, fib, t0, t1, inds };
 }
 const trend = (s) => s.dir === 'up' ? L('an uptrend', 'una tendencia alcista') : s.dir === 'down' ? L('a downtrend', 'una tendencia bajista') : L('a sideways range', 'un rango lateral');
 const bias = (s) => s.up > s.dn ? L('buyers', 'compradores') : s.dn > s.up ? L('sellers', 'vendedores') : L('both sides', 'ambos lados');
 const dur = (s) => s.durDays >= 1 ? nf(s.durDays, 0) + L(' days', ' días') : nf(Math.max(1, s.durH), 0) + L(' hours', ' horas');
+// Indicadores/dibujos que el analista reconoce dentro del rango (clave de tipo → nombre).
+const NOM_IND = { canal: ['a parallel channel', 'un canal paralelo'], regresion: ['a regression channel', 'un canal de regresión'], media: ['a moving average', 'una media móvil'], boll: ['Bollinger bands', 'bandas de Bollinger'], fib: ['a Fibonacci', 'un Fibonacci'], poslarga: ['a long position', 'una posición larga'], poscorta: ['a short position', 'una posición corta'], linea: ['a trendline', 'una línea de tendencia'], rect: ['a marked zone', 'una zona marcada'], horq: ['a pitchfork', 'un tridente'], schiff: ['a Schiff pitchfork', 'un tridente Schiff'], marca: ['marked points', 'puntos marcados'] };
+const nomInd = (t) => { const v = NOM_IND[t]; return v ? L(v[0], v[1]) : t; };
+const joinList = (arr) => { const a = arr.map(nomInd); return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + L(' and ', ' y ') + a[a.length - 1]; };
+const indLine = (s) => !s.inds || !s.inds.length ? '' :
+  L(` You also have ${joinList(s.inds)} projected in this range, so I am reading price against ${s.inds.length > 1 ? 'them' : 'it'}: while price holds the mean of a channel or sits above its moving average the trend bias stays intact, and those lines are the levels price keeps testing, a break of them is your first signal the move is turning.`,
+    ` También tienes ${joinList(s.inds)} proyectado en este rango, así que leo el precio contra ${s.inds.length > 1 ? 'ellos' : 'eso'}: mientras el precio sostenga la media de un canal o se mantenga sobre su media móvil el sesgo de tendencia sigue intacto, y esas líneas son los niveles que el precio vuelve a probar; romperlas es tu primera señal de que el movimiento gira.`);
 
 /* ───────── narrativas ───────── */
 function narrEvolucion(s) {
   if (s.thin) return thinMsg();
-  const nowline = s.live ? L(` This is live — the last candle is still printing at ${nf(s.close)}, so momentum is forming right now.`,
+  const nowline = s.live ? L(` This is live, the last candle is still printing at ${nf(s.close)}, so momentum is forming right now.`,
                             ` Está en vivo: la última vela sigue imprimiéndose en ${nf(s.close)}, así que el impulso se está formando ahora mismo.`) : '';
   return [
     L(`Across ${dur(s)} and ${s.n} candles, price swung ${pf(s.rangePct)} between the ${nf(s.lo)} low and the ${nf(s.hi)} high, inside ${trend(s)}.`,
@@ -62,7 +73,7 @@ function narrEvolucion(s) {
       `Desde el mínimo de ${nf(s.lo)} ha subido ${pf(s.rallyLo)} hasta ${nf(s.close)}; neto de apertura a cierre es ${pf(s.netPct)} (${nf(s.open)}→${nf(s.close)}).`),
     L(`${s.up} green vs ${s.dn} red candles put ${bias(s)} in control, and it is closing in the ${s.posInRange > 0.66 ? 'upper third' : s.posInRange < 0.33 ? 'lower third' : 'middle'} of the range.${nowline}`,
       `${s.up} velas verdes contra ${s.dn} rojas ponen a los ${bias(s)} al mando, y cierra en el ${s.posInRange > 0.66 ? 'tercio superior' : s.posInRange < 0.33 ? 'tercio inferior' : 'medio'} del rango.${nowline}`),
-  ].join(' ');
+  ].join(' ') + indLine(s);
 }
 function narrEventos(s) {
   if (s.thin) return thinMsg();
@@ -72,26 +83,29 @@ function narrEventos(s) {
     L(`Participation moved ${volf(s.vol)} in volume; the ${pf(s.rangePct)} range says liquidity was ${s.rangePct > 8 ? 'aggressive, sweeping the extremes' : 'orderly, respecting the band'}.`,
       `La participación movió ${volf(s.vol)} de volumen; el rango de ${pf(s.rangePct)} dice que la liquidez fue ${s.rangePct > 8 ? 'agresiva, barriendo los extremos' : 'ordenada, respetando la banda'}.`),
     s.live
-      ? L(`Right now ${s.momPct >= 0 ? `buyers are pressing — price is up ${pf(s.momPct)} in the last few candles and pushing into ${nf(s.close)}. The clean play is a pullback entry, not chasing the high.` : `sellers just stepped in — price is ${pf(s.momPct)} over the last few candles. Let it stabilize before fading.`}`,
+      ? L(`Right now ${s.momPct >= 0 ? `buyers are pressing, price is up ${pf(s.momPct)} in the last few candles and pushing into ${nf(s.close)}. The clean play is a pullback entry, not chasing the high.` : `sellers just stepped in, price is ${pf(s.momPct)} over the last few candles. Let it stabilize before fading.`}`,
           `Ahora mismo ${s.momPct >= 0 ? `los compradores presionan: el precio sube ${pf(s.momPct)} en las últimas velas y empuja hacia ${nf(s.close)}. La jugada limpia es entrar en el retroceso, no perseguir el máximo.` : `los vendedores acaban de entrar: el precio hizo ${pf(s.momPct)} en las últimas velas. Deja que se estabilice antes de vender.`}`)
-      : L(`Net result: ${s.dir === 'up' ? 'buyers absorbed supply and lifted price into the highs' : s.dir === 'down' ? 'sellers walked price into the lows' : 'the two sides coiled'} — ${s.dir === 'flat' ? 'a consolidation waiting for a catalyst' : `a confirmed ${s.dir}trend until the opposite extreme breaks`}.`,
-          `Resultado neto: ${s.dir === 'up' ? 'los compradores absorbieron oferta y llevaron el precio a los máximos' : s.dir === 'down' ? 'los vendedores empujaron el precio a los mínimos' : 'ambos lados se comprimieron'} — ${s.dir === 'flat' ? 'una consolidación a la espera de un catalizador' : `una ${s.dir === 'up' ? 'tendencia alcista' : 'tendencia bajista'} confirmada hasta que se rompa el extremo opuesto`}.`),
+      : L(`Net result: ${s.dir === 'up' ? 'buyers absorbed supply and lifted price into the highs' : s.dir === 'down' ? 'sellers walked price into the lows' : 'the two sides coiled'}, ${s.dir === 'flat' ? 'a consolidation waiting for a catalyst' : `a confirmed ${s.dir}trend until the opposite extreme breaks`}.`,
+          `Resultado neto: ${s.dir === 'up' ? 'los compradores absorbieron oferta y llevaron el precio a los máximos' : s.dir === 'down' ? 'los vendedores empujaron el precio a los mínimos' : 'ambos lados se comprimieron'}, ${s.dir === 'flat' ? 'una consolidación a la espera de un catalizador' : `una ${s.dir === 'up' ? 'tendencia alcista' : 'tendencia bajista'} confirmada hasta que se rompa el extremo opuesto`}.`),
   ].join(' ');
 }
-function narrIndicadores(s, nFvg, nSr) {
+function narrIndicadores(s, nFvg, best) {
   if (s.thin) return thinMsg();
-  const e1 = nf(s.fib(0.618)), e2 = nf(s.fib(0.786)), tp = nf(s.fib(0));
+  const e1 = nf(s.fib(0.618)), tp = nf(s.fib(0));
+  const bestLine = best
+    ? L(`Of the ${nFvg} gaps, I would favor the ${best.dir > 0 ? 'bullish' : 'bearish'} one between ${nf(best.lo)} and ${nf(best.hi)}: it was printed by a strong-bodied candle${best.dir === (s.dir === 'up' ? 1 : -1) ? ' and it is aligned with the dominant trend, so it carries the higher probability' : ', though it runs against the main trend, so treat it as a counter move'}. That is the zone I would set an order at and wait for price to tap.`,
+         `De los ${nFvg} huecos, yo me inclinaría por el ${best.dir > 0 ? 'alcista' : 'bajista'} entre ${nf(best.lo)} y ${nf(best.hi)}: lo imprimió una vela de cuerpo fuerte${best.dir === (s.dir === 'up' ? 1 : -1) ? ' y va a favor de la tendencia dominante, así que tiene mayor probabilidad' : ', aunque va en contra de la tendencia principal, trátalo como un movimiento contrario'}. Esa es la zona donde yo pondría una orden y esperaría a que el precio la toque.`)
+    : L('No unfilled gaps were left in this range, so price traded clean through it.', 'No quedaron huecos sin rellenar en este rango, así que el precio operó limpio.');
   return [
-    L(`Done — I drew it on the chart: a regression channel (mean path and ±2σ rails), ${nSr} support/resistance lines anchored to the range, and ${nFvg} unfilled fair-value gap${nFvg === 1 ? '' : 's'} left behind.`,
-      `Listo, lo tracé en la gráfica: un canal de regresión (trayectoria media y raíles ±2σ), ${nSr} líneas de soporte/resistencia ancladas al rango y ${nFvg} hueco${nFvg === 1 ? '' : 's'} de valor justo (FVG) sin vulnerar.`),
-    L(`Volatility runs ${nf(s.atrPct, 2)}% per candle (ATR ${nf(s.atr)}); size against that, not the full ${pf(s.rangePct)} span. Price is ${nFvg > 0 ? 'likely to revisit the nearest unfilled gap before continuation' : 'trading clean, with no gaps left to fill'}.`,
-      `La volatilidad ronda ${nf(s.atrPct, 2)}% por vela (ATR ${nf(s.atr)}); dimensiona contra eso, no contra el ${pf(s.rangePct)} completo. Es probable que el precio ${nFvg > 0 ? 'revisite el hueco sin rellenar más cercano antes de continuar' : 'opere limpio, sin huecos por rellenar'}.`),
-    L(`Fibonacci entries sit at ${e1} (0.618) and ${e2} (0.786), measured target at ${tp}. Invalidation is a close beyond the ${s.dir === 'down' ? 'high' : 'low'} at ${nf(s.dir === 'down' ? s.hi : s.lo)}.`,
-      `Las entradas de Fibonacci están en ${e1} (0.618) y ${e2} (0.786), objetivo medido en ${tp}. La invalidación es un cierre más allá del ${s.dir === 'down' ? 'máximo' : 'mínimo'} en ${nf(s.dir === 'down' ? s.hi : s.lo)}.`),
-  ].join(' ');
+    L(`Done, I drew it on the chart: a regression channel with its mean path and ±2σ rails, plus ${nFvg} unfilled fair-value gap${nFvg === 1 ? '' : 's'} as magnets for the next move. If price has broken out of the channel, read it as momentum shifting.`,
+      `Listo, lo tracé en la gráfica: un canal de regresión con su trayectoria media y raíles ±2σ, y ${nFvg} hueco${nFvg === 1 ? '' : 's'} de valor justo (FVG) sin vulnerar como imanes del siguiente movimiento. Si el precio rompió el canal, léelo como un cambio de impulso.`),
+    bestLine,
+    L(`Volatility runs ${nf(s.atrPct, 2)}% per candle (ATR ${nf(s.atr)}), so size by that. Fibonacci entry sits at ${e1} (0.618), measured target at ${tp}, invalidation on a close beyond the ${s.dir === 'down' ? 'high' : 'low'} at ${nf(s.dir === 'down' ? s.hi : s.lo)}.`,
+      `La volatilidad ronda ${nf(s.atrPct, 2)}% por vela (ATR ${nf(s.atr)}), dimensiona por eso. La entrada de Fibonacci está en ${e1} (0.618), objetivo medido en ${tp}, invalidación en un cierre más allá del ${s.dir === 'down' ? 'máximo' : 'mínimo'} en ${nf(s.dir === 'down' ? s.hi : s.lo)}.`),
+  ].join(' ') + indLine(s);
 }
 function thinMsg() {
-  return L('This interval is too tight to read — only a candle or two. Draw a wider range (give me 10+ candles) and I will break down the move, the levels and where the opportunity is.',
+  return L('This interval is too tight to read, only a candle or two. Draw a wider range (give me 10+ candles) and I will break down the move, the levels and where the opportunity is.',
            'Este intervalo es muy estrecho, apenas una o dos velas. Dibuja un rango más amplio (dame 10+ velas) y te desgloso el movimiento, los niveles y dónde está la oportunidad.');
 }
 
@@ -108,7 +122,7 @@ function responder(q, s) {
       return s.live
         ? L(`Right now price is ${s.momPct >= 0 ? 'pumping' : 'selling off'}: ${pf(s.rallyLo)} off the ${soporte} low to ${nf(s.close)}, ${pf(s.momPct)} in the last few candles, closing in the ${s.posInRange > 0.66 ? 'highs' : s.posInRange < 0.33 ? 'lows' : 'middle'}. To catch it, wait for a pullback toward ${e1}; chasing ${nf(s.close)} into resistance ${resist} is the worse entry.`,
              `Ahora mismo el precio está ${s.momPct >= 0 ? 'disparándose' : 'cayendo'}: ${pf(s.rallyLo)} desde el mínimo de ${soporte} hasta ${nf(s.close)}, ${pf(s.momPct)} en las últimas velas, cerrando en ${s.posInRange > 0.66 ? 'los máximos' : s.posInRange < 0.33 ? 'los mínimos' : 'la mitad'}. Para aprovecharlo, espera un retroceso hacia ${e1}; perseguir ${nf(s.close)} hacia la resistencia ${resist} es la peor entrada.`)
-        : L(`In this range price ended ${pf(s.netPct)} (${nf(s.open)}→${nf(s.close)}) in ${trend(s)}. It is not the live candle, so this is history — mark the range up to the current bar to read what is happening now.`,
+        : L(`In this range price ended ${pf(s.netPct)} (${nf(s.open)}→${nf(s.close)}) in ${trend(s)}. It is not the live candle, so this is history, mark the range up to the current bar to read what is happening now.`,
              `En este rango el precio terminó ${pf(s.netPct)} (${nf(s.open)}→${nf(s.close)}) en ${trend(s)}. No es la vela actual, así que esto es historia: marca el rango hasta la vela en curso para leer lo que pasa ahora.`);
     if (has('trend', 'tendenc', 'bull', 'bear', 'alcist', 'bajist', 'direc'))
       return L(`${trend(s)[0].toUpperCase() + trend(s).slice(1)}: ${pf(s.netPct)} net, ${pf(s.rallyLo)} off the low, ${bias(s)} in control (${s.up} up / ${s.dn} down candles).`,
@@ -120,13 +134,13 @@ function responder(q, s) {
       return L(`Resistance is the ${resist} high (${fecha(s.hiT)}). A clean close above flips structure bullish and opens the ${tp} extension; until then it caps rallies.`,
                `La resistencia es el máximo de ${resist} (${fecha(s.hiT)}). Un cierre claro por encima gira la estructura a alcista y abre la extensión ${tp}; hasta entonces frena los rebotes.`);
     if (has('entry', 'entrada', 'buy', 'comprar', 'long', 'enter', 'aprovech', 'catch'))
-      return L(`For a ${s.dir === 'down' ? 'short' : 'long'} with the trend, best entries are the 0.618 ${e1} and 0.786 ${e2} pullbacks, target ${tp}, stop beyond ${nf(s.dir === 'down' ? s.hi : s.lo)}. ${s.live && s.momPct >= 0 ? 'Since it is pumping live, do not chase — let it retrace into those levels.' : ''}`,
+      return L(`For a ${s.dir === 'down' ? 'short' : 'long'} with the trend, best entries are the 0.618 ${e1} and 0.786 ${e2} pullbacks, target ${tp}, stop beyond ${nf(s.dir === 'down' ? s.hi : s.lo)}. ${s.live && s.momPct >= 0 ? 'Since it is pumping live, do not chase, let it retrace into those levels.' : ''}`,
                `Para una ${s.dir === 'down' ? 'venta' : 'compra'} con la tendencia, las mejores entradas son los retrocesos 0.618 ${e1} y 0.786 ${e2}, objetivo ${tp}, stop más allá de ${nf(s.dir === 'down' ? s.hi : s.lo)}. ${s.live && s.momPct >= 0 ? 'Como está subiendo en vivo, no persigas: deja que retroceda a esos niveles.' : ''}`);
     if (has('risk', 'riesgo', 'stop', 'sl', 'reward', 'rr', 'beneficio'))
-      return L(`Stop beyond the ${s.dir === 'down' ? 'high' : 'low'} at ${nf(s.dir === 'down' ? s.hi : s.lo)}, entry near ${e1}, target ${tp}. With ATR ${nf(s.atr)} (${nf(s.atrPct, 2)}%/candle) that is a controlled-risk setup — size by ATR, not by the full range.`,
+      return L(`Stop beyond the ${s.dir === 'down' ? 'high' : 'low'} at ${nf(s.dir === 'down' ? s.hi : s.lo)}, entry near ${e1}, target ${tp}. With ATR ${nf(s.atr)} (${nf(s.atrPct, 2)}%/candle) that is a controlled-risk setup, size by ATR, not by the full range.`,
                `Stop más allá del ${s.dir === 'down' ? 'máximo' : 'mínimo'} en ${nf(s.dir === 'down' ? s.hi : s.lo)}, entrada cerca de ${e1}, objetivo ${tp}. Con ATR ${nf(s.atr)} (${nf(s.atrPct, 2)}%/vela) es un setup de riesgo controlado: dimensiona por ATR, no por el rango completo.`);
     if (has('volume', 'volumen', 'liquid'))
-      return L(`Traded volume is ${volf(s.vol)}. The ${pf(s.rangePct)} span with that flow reads ${s.rangePct > 8 ? 'aggressive and liquidity-seeking' : 'orderly'} — ${bias(s)} are absorbing more.`,
+      return L(`Traded volume is ${volf(s.vol)}. The ${pf(s.rangePct)} span with that flow reads ${s.rangePct > 8 ? 'aggressive and liquidity-seeking' : 'orderly'}, ${bias(s)} are absorbing more.`,
                `El volumen negociado es ${volf(s.vol)}. El recorrido de ${pf(s.rangePct)} con ese flujo se lee ${s.rangePct > 8 ? 'agresivo y buscando liquidez' : 'ordenado'}: los ${bias(s)} absorben más.`);
     if (has('fvg', 'gap', 'hueco', 'imbalance', 'desequilibrio'))
       return L(`Fair-value gaps are 3-candle imbalances price tends to revisit. Hit "Analyze the technical indicators" and I will mark every unfilled gap left in this range as a magnet for the next move.`,
@@ -143,45 +157,44 @@ function responder(q, s) {
     if (has('fib', 'retrace', 'retroceso'))
       return L(`Fibonacci: entries 0.618 ${e1} / 0.786 ${e2}; target ${tp}; extension ${nf(s.fib(-0.27))}.`,
                `Fibonacci: entradas 0.618 ${e1} / 0.786 ${e2}; objetivo ${tp}; extensión ${nf(s.fib(-0.27))}.`);
-    return L(`In this range price went ${pf(s.netPct)} (${nf(s.open)}→${nf(s.close)}) — ${pf(s.rallyLo)} off the ${soporte} low — in ${trend(s)}, with ${bias(s)} in control. Ask me about what's happening now, entries, support/resistance, volume, risk, FVGs or targets.`,
-             `En este rango el precio hizo ${pf(s.netPct)} (${nf(s.open)}→${nf(s.close)}) — ${pf(s.rallyLo)} desde el mínimo de ${soporte} — en ${trend(s)}, con los ${bias(s)} al mando. Pregúntame qué pasa ahora, entradas, soporte/resistencia, volumen, riesgo, FVGs u objetivos.`);
+    return L(`In this range price went ${pf(s.netPct)} (${nf(s.open)}→${nf(s.close)}), ${pf(s.rallyLo)} off the ${soporte} low, in ${trend(s)}, with ${bias(s)} in control. Ask me about what's happening now, entries, the FVGs, volume, risk or targets.`,
+             `En este rango el precio hizo ${pf(s.netPct)} (${nf(s.open)}→${nf(s.close)}), ${pf(s.rallyLo)} desde el mínimo de ${soporte}, en ${trend(s)}, con los ${bias(s)} al mando. Pregúntame qué pasa ahora, entradas, los FVGs, volumen, riesgo u objetivos.`);
   })();
   LANG = lp; return r;
 }
 
-/* ───────── proyección: canal + soportes/resistencias + FVGs no vulnerados ───────── */
-function fvgsNoVulnerados(vs) {
+/* ───────── proyección: canal de regresión + FVGs no vulnerados (sin S/R, el usuario solo quiere FVGs) ───────── */
+function fvgsNoVulnerados(vs, dir) {
   const out = [];
   for (let i = 1; i < vs.length - 1; i++) {
-    const a = vs[i - 1], c = vs[i + 1];
+    const a = vs[i - 1], o = vs[i], c = vs[i + 1];
     let g = null;
-    if (a.h < c.l) g = { dir: 1, lo: a.h, hi: c.l, t: vs[i].t };
-    else if (a.l > c.h) g = { dir: -1, lo: c.h, hi: a.l, t: vs[i].t };
+    if (a.h < c.l) g = { dir: 1, lo: a.h, hi: c.l, t: o.t, body: Math.abs(o.c - o.o) };
+    else if (a.l > c.h) g = { dir: -1, lo: c.h, hi: a.l, t: o.t, body: Math.abs(o.c - o.o) };
     if (!g) continue;
     let fill = false; for (const v of vs) { if (v.t > g.t && v.l <= g.hi && v.h >= g.lo) { fill = true; break; } }
     if (!fill) out.push(g);
   }
-  return out.sort((x, y) => (y.hi - y.lo) - (x.hi - x.lo)).slice(0, 4);   // los 4 mayores
+  // puntúa: tamaño del hueco + CUERPO de la vela que lo generó + a favor de la tendencia dominante
+  const td = dir === 'up' ? 1 : dir === 'down' ? -1 : 0;
+  out.forEach((g) => { g.score = (g.hi - g.lo) + g.body * 1.6 + (g.dir === td ? (g.hi - g.lo) * 1.5 : 0); });
+  return out.sort((x, y) => y.score - x.score).slice(0, 5);
 }
 function proyectar(d) {
-  const s = stats(d); if (!s || s.thin) return { nFvg: 0, nSr: 0 };
+  const s = stats(d); if (!s || s.thin) return { nFvg: 0, best: null };
   N.dibujos = N.dibujos || [];
   const own = d._id;
-  // 1) canal de regresión
+  // 1) canal de regresión (tendencia media del tramo + ±2σ)
   if (!N.dibujos.some((x) => x._owner === own && x.tipo === 'regresion'))
     N.dibujos.push({ tipo: 'regresion', _owner: own, color: '#a78bfa', rgb: '167,139,250', grosor: 2, pts: [{ t: s.vs[0].t, p: s.vs[0].c }, { t: s.vs[s.vs.length - 1].t, p: s.vs[s.vs.length - 1].c }] });
-  // 2) soporte y resistencia anclados (nacen en el swing y conectan con el borde derecho del rango)
-  const sr = [{ p: s.hi, t: s.hiT, c: '#ff5c7a', r: '255,92,122' }, { p: s.lo, t: s.loT, c: '#2bd47a', r: '43,212,122' }];
-  for (const e of sr) if (!N.dibujos.some((x) => x._owner === own && x.tipo === 'linea' && Math.abs(x.pts[0].p - e.p) < 1e-9))
-    N.dibujos.push({ tipo: 'linea', _owner: own, color: e.c, rgb: e.r, grosor: 1.4, pts: [{ t: e.t, p: e.p }, { t: s.t1, p: e.p }] });
-  // 3) FVGs no vulnerados (rectángulos de zona hasta el borde del rango)
-  const gaps = fvgsNoVulnerados(s.vs); let nF = 0;
+  // 2) FVGs no vulnerados (rectángulos). El mejor (vela con cuerpo + a favor de la tendencia) va resaltado.
+  const gaps = fvgsNoVulnerados(s.vs, s.dir), best = gaps[0] || null;
   for (const g of gaps) { if (N.dibujos.some((x) => x._owner === own && x.tipo === 'rect' && Math.abs(x.pts[0].p - g.hi) < 1e-9)) continue;
-    const c = g.dir > 0 ? '#2bd47a' : '#ff5c7a', r = g.dir > 0 ? '43,212,122' : '255,92,122';
-    N.dibujos.push({ tipo: 'rect', _owner: own, color: c, rgb: r, grosor: 1, pts: [{ t: g.t, p: g.hi }, { t: s.t1, p: g.lo }] }); nF++;
+    const esBest = g === best, c = g.dir > 0 ? '#2bd47a' : '#ff5c7a', r = g.dir > 0 ? '43,212,122' : '255,92,122';
+    N.dibujos.push({ tipo: 'rect', _owner: own, color: c, rgb: r, grosor: esBest ? 2 : 1, intensidad: esBest ? 2.4 : 1, pts: [{ t: g.t, p: g.hi }, { t: s.t1, p: g.lo }] });
   }
   try { if (window.__nvGuardarDib) window.__nvGuardarDib(); } catch (_) {}
-  return { nFvg: gaps.length, nSr: sr.length };
+  return { nFvg: gaps.length, best };
 }
 
 /* ───────── efecto de escritura ───────── */
@@ -226,8 +239,8 @@ const CSS = `
 function css() { if (document.getElementById('ria-css')) return; const s = document.createElement('style'); s.id = 'ria-css'; s.textContent = CSS; document.head.appendChild(s); }
 const SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 5L19 9.5l-5 1.5L12 16l-2-5-5-1.5L10 8z"/></svg>';
 const TXT = {
-  en: { sub: 'Market analyst', ph: 'Ask about this range…', p1: 'Explain this price evolution', p2: "Discover what's behind this move", p3: 'Analyze the technical indicators', hi: 'Range selected. Pick one below, or ask me anything — including what is happening right now.' },
-  es: { sub: 'Analista de mercado', ph: 'Pregunta sobre este rango…', p1: 'Explica esta evolución de precios', p2: 'Descubre qué hay detrás de este movimiento', p3: 'Analiza los indicadores técnicos', hi: 'Rango seleccionado. Elige una opción o pregúntame lo que quieras, incluso qué está pasando ahora mismo.' },
+  en: { sub: 'Not financial advice or recommendation', ph: 'Ask about this range…', p1: 'Explain this price evolution', p2: "Discover what's behind this move", p3: 'Analyze the technical indicators', hi: 'Range selected. Pick one below, or ask me anything, including what is happening right now.' },
+  es: { sub: 'Not financial advice or recommendation', ph: 'Pregunta sobre este rango…', p1: 'Explica esta evolución de precios', p2: 'Descubre qué hay detrás de este movimiento', p3: 'Analiza los indicadores técnicos', hi: 'Rango seleccionado. Elige una opción o pregúntame lo que quieras, incluso qué está pasando ahora mismo.' },
 };
 
 let actual = null;
@@ -246,7 +259,7 @@ export function verificarRangoIA() {
   if (actual && !ids.has(actual._own)) cerrar(false);
 }
 
-export function abrirRangoIA(d, redibujar) {
+export function abrirRangoIA(d, redibujar, pos) {
   css();
   if (!d._id) d._id = ++UID;
   const s = stats(d);
@@ -278,15 +291,21 @@ export function abrirRangoIA(d, redibujar) {
       const p = b.dataset.p; addU(b.querySelector('span').textContent);
       if (p === '1') addAI(narrEvolucion(s));
       else if (p === '2') addAI(narrEventos(s));
-      else { const pr = proyectar(d); try { if (redibujar) redibujar(); } catch (_) {} addAI(narrIndicadores(s, pr.nFvg, pr.nSr)); }
+      else { const pr = proyectar(d); try { if (redibujar) redibujar(); } catch (_) {} addAI(narrIndicadores(s, pr.nFvg, pr.best)); }
     });
     const inp = wrap.querySelector('.ria-in'), enviar = () => { const q = inp.value.trim(); if (!q) return; inp.value = ''; addU(q); addAI(responder(q, s)); };
     wrap.querySelector('.ria-send').onclick = enviar;
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviar(); });
   };
+  document.body.appendChild(wrap);   // PRIMERO al DOM: si no, la escritura ve isConnected=false y la burbuja queda vacía (el "punto raro")
   render();
   arrastrable(wrap);   // una sola vez (sobrevive a los re-render del toggle de idioma)
-  document.body.appendChild(wrap);
+  // Colocar cerca del rango (a su derecha si cabe, si no a su izquierda), no fijo tapando la watchlist.
+  if (pos && isFinite(pos.rightX)) {
+    const W = wrap.offsetWidth || 336, top = Math.max(8, Math.min(innerHeight - 160, pos.top || 92));
+    let left = pos.rightX + 14; if (left + W > innerWidth - 8) left = (pos.leftX || pos.rightX) - W - 14; left = Math.max(8, left);
+    wrap.style.right = 'auto'; wrap.style.left = left + 'px'; wrap.style.top = top + 'px';
+  }
   return wrap;
 }
 /* arrastrar el panel por su cabecera (attach único al contenedor; se limpia al cerrar) */

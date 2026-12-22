@@ -7,7 +7,7 @@ import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
 import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=30';
-import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=2';
+import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=4';
 /* Cursor de VARITA MÁGICA: imagen SVG como cursor del sistema (sigue al ratón sin repintar). */
 const WAND_CURSOR = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><line x1='5' y1='25' x2='19' y2='11' stroke='%23c9a6ff' stroke-width='2.6' stroke-linecap='round'/><path d='M22 3l1.3 3.5 3.5 1.3-3.5 1.3L22 13l-1.3-3.6-3.5-1.3 3.5-1.3z' fill='%23ffe24a' stroke='%23ffb300' stroke-width='.5'/></svg>\") 22 6, auto";
 
@@ -525,7 +525,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (!colocando) { const a = dibXYa(x, y, true); N.dib = { tipo: t, pts: [a, { ...a }], ...estiloNuevo(t) }; colocando = true; dibujar(); return true; }
       N.dib.pts[1] = dibXYa(x, y, true); const d = N.dib; N.dib = null; colocando = false;
       N.dibujos.push(d); guardarDib(); finDib(N.dibujos.length - 1);
-      if (t === 'rangoia') { try { abrirRangoIA(d, dibujar); } catch (_) {} }   // al cerrar el intervalo, abre el panel de IA
+      if (t === 'rangoia') { try { const rc = cv.getBoundingClientRect(), ax = dibAxy(d.pts[0]).x, bx = dibAxy(d.pts[1]).x; abrirRangoIA(d, dibujar, { rightX: Math.max(ax, bx) + rc.left, leftX: Math.min(ax, bx) + rc.left, top: rc.top + 56 }); } catch (_) { try { abrirRangoIA(d, dibujar); } catch (_) {} } }   // abre el panel cerca del rango
       return true;
     }
     if (unPunto(t)) { N.dibujos.push({ tipo: t, pts: [dibXYa(x, y, true)], ...estiloNuevo(t) }); guardarDib(); finDib(N.dibujos.length - 1); return true; }
