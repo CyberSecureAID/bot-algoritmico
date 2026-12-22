@@ -15,7 +15,7 @@ import * as wallet from './wallet.js?v=130';
 import { montarBarra } from './niveles/barra.js?v=44';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
-import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=18';   // indicadores de Multichart (overlays + oscilador)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=19';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=7';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=9';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
@@ -925,7 +925,7 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=208');
+        const mu = await import('./muros.js?v=209');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;

@@ -21,7 +21,7 @@ import * as D from '../sweep/datos.js?v=5';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=9';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
-import { montarCapaInd } from '../indicadores/capa.js?v=18';
+import { montarCapaInd } from '../indicadores/capa.js?v=19';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';
 import * as ST from './smart-trend.js?v=2';   // motor Smart Trend Advanced
 

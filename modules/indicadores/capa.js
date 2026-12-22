@@ -49,6 +49,36 @@ function dibujarVolumenGeo(g, geo, velas, cursor) {
     g.fillStyle = '#eaecef'; g.textBaseline = 'middle'; g.fillText(txt, bx + 8, by + 9); g.restore();
   }
 }
+/* Volume Profile de ÁREA: histograma HORIZONTAL del volumen por nivel de precio (distribuido por el rango de
+   cada vela), verde (velas alcistas) / rojo (bajistas), con la línea del POC (nivel de mayor volumen). Dibuja
+   a la IZQUIERDA. Yp(precio)->y lo da cada camino (LWC: serie.priceToCoordinate; canvas: geo.Yp). */
+function dibujarVolProfile(g, velas, Yp, plotW) {
+  if (!velas || velas.length < 5 || typeof Yp !== 'function') return;
+  let lo = Infinity, hi = -Infinity;
+  for (const c of velas) { if (c.low < lo) lo = c.low; if (c.high > hi) hi = c.high; }
+  if (!(hi > lo)) return;
+  const N = 48, binH = (hi - lo) / N, up = new Array(N).fill(0), dn = new Array(N).fill(0);
+  for (const c of velas) {
+    const vol = c.volume || 0; if (vol <= 0) continue;
+    const i0 = Math.max(0, Math.floor((c.low - lo) / binH)), i1 = Math.min(N - 1, Math.floor((c.high - lo) / binH));
+    const nb = Math.max(1, i1 - i0 + 1), per = vol / nb, isUp = c.close >= c.open;
+    for (let i = i0; i <= i1; i++) { if (isUp) up[i] += per; else dn[i] += per; }
+  }
+  let maxV = 0, pocI = 0; for (let i = 0; i < N; i++) { const t = up[i] + dn[i]; if (t > maxV) { maxV = t; pocI = i; } }
+  if (maxV <= 0) return;
+  const maxW = Math.max(40, (plotW || 300) * 0.20), cU = '46,232,106', cD = '255,91,110';
+  g.save();
+  for (let i = 0; i < N; i++) {
+    const t = up[i] + dn[i]; if (t <= 0) continue;
+    const y0 = Yp(lo + (i + 1) * binH), y1 = Yp(lo + i * binH); if (y0 == null || y1 == null) continue;
+    const y = Math.min(y0, y1), h = Math.max(1, Math.abs(y1 - y0) - 1), w = (t / maxV) * maxW, wU = (up[i] / t) * w, a = (i === pocI) ? 0.5 : 0.3;
+    g.fillStyle = `rgba(${cU},${a})`; g.fillRect(0, y, wU, h);
+    g.fillStyle = `rgba(${cD},${a})`; g.fillRect(wU, y, w - wU, h);
+  }
+  const yPoc = Yp(lo + (pocI + 0.5) * binH);
+  if (yPoc != null) { g.strokeStyle = 'rgba(232,184,75,.7)'; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(0, yPoc); g.lineTo(maxW + 6, yPoc); g.stroke(); g.setLineDash([]); }
+  g.restore();
+}
 
 let LC = (typeof window !== 'undefined' && window.LightweightCharts) || null;
 const baseId = (k) => String(k).split('#')[0];
@@ -228,6 +258,7 @@ function dibujarInds(pane) {
   // Recorta al area de ploteo: el indicador NUNCA se dibuja sobre el eje de precios (derecha).
   let psW = 0; try { psW = pane.chart.priceScale('right').width() || 0; } catch (_) {}
   const plotW = Math.max(10, W - psW);
+  if (pane._vpOn) { try { dibujarVolProfile(g, v, (pr) => { try { const c = pane.serie.priceToCoordinate(pr); return c == null ? null : c; } catch (_) { return null; } }, plotW); } catch (_) {} }
   // Posicion por INDICE logico: sirve para lineas desplazadas y para la nube adelantada al futuro.
   const XL = (idx) => { try { const c = ts.logicalToCoordinate(idx); return c == null ? null : c; } catch (_) { return null; } };
   g.save(); g.beginPath(); g.rect(0, 0, plotW, H); g.clip();
@@ -416,13 +447,15 @@ function defDe(pane, key) { return (pane.drawDefs && pane.drawDefs[baseId(key)])
 
 function menuInd(pane) {
   cerrarMenu();
-  const activo = (d) => d.id === 'vol' ? !!pane._volOn : (d.tipo === 'ovl' ? [...pane.ovl].some((k) => baseId(k) === d.id) : (pane.oscKs || []).some((k) => baseId(k) === d.id));
+  const activo = (d) => d.id === 'vol' ? !!pane._volOn : d.id === 'volprofile' ? !!pane._vpOn : (d.tipo === 'ovl' ? [...pane.ovl].some((k) => baseId(k) === d.id) : (pane.oscKs || []).some((k) => baseId(k) === d.id));
   const es = !!(pane._lang && pane._lang() === 'es');   // INGLÉS por defecto; español solo si la sección está en 'es'
   const rows = INDICADORES.filter((d) => !(pane._excluir || []).includes(d.id)).map((d) => { const c = (pane.cfg && pane.cfg[d.id]) || d.estilo; return `<button class="mc-irow${activo(d) ? ' on' : ''}" data-id="${d.id}" data-tipo="${d.tipo}" data-grp="${d.grupo}"><i class="dot" style="background:${c.col}"></i><span class="nm">${d.nom}</span><span class="tag">${d.tipo === 'ovl' ? (es ? 'Precio' : 'Price') : 'Panel'}</span><span class="ck">✓</span></button>`; }).join('');
+  // Volume Profile: fila SINTÉTICA (solo en esta capa; no está en la librería compartida para no aparecer roto en Multichart/Spot).
+  const rowsVP = (pane._excluir || []).includes('volprofile') ? '' : `<button class="mc-irow${pane._vpOn ? ' on' : ''}" data-id="volprofile" data-tipo="ovl" data-grp="Volume"><i class="dot" style="background:#49b6ff"></i><span class="nm">Volume Profile</span><span class="tag">${es ? 'Precio' : 'Price'}</span><span class="ck">✓</span></button>`;
   // Pestaña PREMIUM (opcional, la pide la sección en host.premium): abre las estrategias/indicadores de pago.
   const prem = pane._premium ? `<button class="mc-cat mc-prem" data-prem="1"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M3 8l4.6 3.2L12 4.6l4.4 6.6L21 8l-1.7 10.4H4.7L3 8z"/></svg> ${esc(pane._premium.label || 'Premium')}</button>` : '';
   const sidebar = CATS_IND.map(([k, lblEn, lblEs], i) => `<button class="mc-cat${i === 0 ? ' on' : ''}" data-cat="${k}">${es ? lblEs : lblEn}</button>`).join('') + prem;
-  const m = modal(es ? 'Indicadores' : 'Indicators', `<div class="mc-isearch-wrap"><input class="mc-isearch" placeholder="${es ? 'Buscar indicador...' : 'Search indicator...'}"><span class="mc-icount"></span></div><div class="mc-ind-wrap"><div class="mc-ind-cats">${sidebar}</div><div class="bxc mc-ibody">${rows}</div></div>`);
+  const m = modal(es ? 'Indicadores' : 'Indicators', `<div class="mc-isearch-wrap"><input class="mc-isearch" placeholder="${es ? 'Buscar indicador...' : 'Search indicator...'}"><span class="mc-icount"></span></div><div class="mc-ind-wrap"><div class="mc-ind-cats">${sidebar}</div><div class="bxc mc-ibody">${rows}${rowsVP}</div></div>`);
   const body = m.querySelector('.mc-ibody'), search = m.querySelector('.mc-isearch'), count = m.querySelector('.mc-icount');
   let cat = 'all';
   const filtrar = () => {
@@ -443,7 +476,10 @@ function menuInd(pane) {
   });
   search.oninput = filtrar; filtrar(); setTimeout(() => { try { search.focus(); } catch (_) {} }, 40);
   body.querySelectorAll('.mc-irow').forEach((row) => row.onclick = () => {
-    const id = row.dataset.id, def = buscarInd(id); if (!def) return;
+    const id = row.dataset.id;
+    // Volume Profile es sintético (solo existe en esta capa, no en la librería compartida): se maneja antes de buscarInd.
+    if (id === 'volprofile') { pane._vpOn = !pane._vpOn; row.classList.toggle('on', pane._vpOn); rastrearCursorCapa(pane); recalc(pane); marcarBtnInd(pane); if (pane._vpOn) m.remove(); return; }
+    const def = buscarInd(id); if (!def) return;
     // VOLUMEN: en vez del histograma rígido en panel aparte, el volumen INTERACTIVO de Catalyst (hover/zoom),
     // abajo del gráfico principal. No usa panel ni serie: se dibuja en la capa fx. Activable, off por defecto.
     if (id === 'vol') { pane._volOn = !pane._volOn; row.classList.toggle('on', pane._volOn); rastrearCursorCapa(pane); recalc(pane); marcarBtnInd(pane); if (pane._volOn) m.remove(); return; }
@@ -548,7 +584,7 @@ function quitarInd(pane, id) {
   recalc(pane); marcarBtnInd(pane);
 }
 
-function indActivo(pane) { return pane.ovl.size > 0 || !!(pane.oscKs && pane.oscKs.length) || !!pane._volOn; }
+function indActivo(pane) { return pane.ovl.size > 0 || !!(pane.oscKs && pane.oscKs.length) || !!pane._volOn || !!pane._vpOn; }
 
 function decimales(p) { p = Math.abs(+p || 0); if (p >= 1000) return 0; if (p >= 1) return 2; if (p >= 0.01) return 4; if (p >= 0.0001) return 6; return 8; }
 
@@ -566,11 +602,11 @@ function _tick(ts) {
   _panels.forEach((p) => {
     if (!p._vivo) return;
     if (p._canvas) {
-      const act = (p.ind && (p.ind.ovl.length || p.ind.nubes.length)) || p.oscR || p._volOn;
+      const act = (p.ind && (p.ind.ovl.length || p.ind.nubes.length)) || p.oscR || p._volOn || p._vpOn;
       if (act || p._drewOvl) { try { dibujarIndsCanvas(p); } catch (_) {} p._drewOvl = !!act; }
       return;
     }
-    const hasOvl = (p.ind && (p.ind.ovl.length || p.ind.nubes.length)) || p._volOn;
+    const hasOvl = (p.ind && (p.ind.ovl.length || p.ind.nubes.length)) || p._volOn || p._vpOn;
     if (hasOvl || p._drewOvl) { try { dibujarInds(p); } catch (_) {} p._drewOvl = !!hasOvl; }
     if (p._slots && p._slots.length) { try { actualizarOscLeg(p); } catch (_) {} }
   });
@@ -603,7 +639,7 @@ export function montarCapaInd(host) {
     _excluir: host.excluir || []   // ids de indicadores que esta sección NO ofrece (p.ej. VWAP Pro ya trae volumen de serie)
   };
   // Restaura indicadores activos tras reconstruir el chart (cambio de tf/moneda). Compatible con estado viejo (oscK).
-  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, pane._maxOsc) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; pane._volOn = !!host.estado.volOn; } catch (_) {} }
+  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, pane._maxOsc) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; pane._volOn = !!host.estado.volOn; pane._vpOn = !!host.estado.vpOn; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
   const btn = _hallarBtn(host.el);
   if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalc(pane); menuInd(pane); };
@@ -618,7 +654,7 @@ export function montarCapaInd(host) {
     // Lista de indicadores ACTIVOS con su tipo y parámetros resueltos, para que un analista pueda razonar
     // sobre el conjunto (media de N, MACD, CCI...). Aditivo: no cambia nada del comportamiento existente.
     activos: () => { try { return indsActivos(pane).map(({ key, def }) => { const c = cfgDe(pane, key); const par = {}; (def.params || []).forEach((p) => { par[p.k] = (c && c[p.k] != null) ? c[p.k] : p.def; }); const len = (def.params && def.params[0]) ? par[def.params[0].k] : null; return { id: def.id, nom: def.nom, tipo: def.tipo, grupo: def.grupo, params: par, len }; }); } catch (_) { return []; } },
-    estado: () => ({ ovl: [...pane.ovl], oscKs: [...(pane.oscKs || [])], oscK: osc0(pane), cfg: pane.cfg, volOn: !!pane._volOn }),
+    estado: () => ({ ovl: [...pane.ovl], oscKs: [...(pane.oscKs || [])], oscK: osc0(pane), cfg: pane.cfg, volOn: !!pane._volOn, vpOn: !!pane._vpOn }),
     destruir: () => { pane._vivo = false; _panels.delete(pane); try { desmontarTodosOsc(pane); } catch (_) {} cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { fx.remove(); } catch (_) {} }
   };
   if (host.estado) { refrescar(); try { recalc(pane); } catch (_) {} }
@@ -671,6 +707,7 @@ function dibujarIndsCanvas(pane) {
   g.restore();
   // VOLUMEN interactivo (indicador 'vol') en el camino canvas: mismo efecto que Catalyst, con geo. Aislado.
   if (pane._volOn) { try { dibujarVolumenGeo(g, G, v, pane._cursor); } catch (_) {} }
+  if (pane._vpOn) { try { dibujarVolProfile(g, v, Yp, x1); } catch (_) {} }
   const oscTop = (G.oscTop != null) ? G.oscTop : y1, oscBot = (G.oscBot != null) ? G.oscBot : y1;
   if (pane.oscR && oscBot > oscTop + 12) { try { dibujarOscStrip(g, pane, XL, x1, oscTop, oscBot); posicionarOscUI(pane, x1, oscTop, oscBot); } catch (_) {} }
   else if (pane.oscUI) { try { pane.oscUI.wrap.style.display = 'none'; } catch (_) {} }
@@ -754,7 +791,7 @@ export function montarCapaCanvas(host) {
     velas: [], ovl: new Set(), oscKs: [], cfg: {}, ind: { ovl: [], nubes: [] },
     oscR: null, oscDef: null, oscCfg: null, _lastOscAct: false, _maxOsc: 1, _lang: host.lang || (() => 'en'), _vivo: true, _oscFrac: 0.26
   };
-  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, 1) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; pane._volOn = !!host.estado.volOn; } catch (_) {} }
+  if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, 1) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; pane._volOn = !!host.estado.volOn; pane._vpOn = !!host.estado.vpOn; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
   const btn = _hallarBtn(host.el);
   if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalcCanvas(pane); menuInd(pane); };
@@ -766,7 +803,7 @@ export function montarCapaCanvas(host) {
     hayActivos: () => { try { return indActivo(pane); } catch (_) { return false; } },
     oscActivo: () => !!osc0(pane),
     oscFrac: () => pane._oscFrac || 0.26,
-    estado: () => ({ ovl: [...pane.ovl], oscKs: [...(pane.oscKs || [])], oscK: osc0(pane), cfg: pane.cfg, volOn: !!pane._volOn }),
+    estado: () => ({ ovl: [...pane.ovl], oscKs: [...(pane.oscKs || [])], oscK: osc0(pane), cfg: pane.cfg, volOn: !!pane._volOn, vpOn: !!pane._vpOn }),
     destruir: () => { pane._vivo = false; _panels.delete(pane); cerrarMenu(); try { cerrarLegPop(pane); } catch (_) {} try { if (pane.oscUI) pane.oscUI.wrap.remove(); } catch (_) {} try { fx.remove(); } catch (_) {} }
   };
   host._capa = api;
