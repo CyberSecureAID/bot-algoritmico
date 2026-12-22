@@ -41,7 +41,7 @@ const ABI_ERC20 = [
 
 let _ethers = null;
 async function E() {
-  if (!_ethers) _ethers = await import('../../assets/js/vendor/ethers-6.13.4.min.js?v=126');
+  if (!_ethers) _ethers = await import('../../assets/js/vendor/ethers-6.13.4.min.js?v=129');
   return _ethers;
 }
 let _lector = null;

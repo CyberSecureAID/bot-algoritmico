@@ -2,7 +2,7 @@
    Web: sidebar 256px + KPIs + grid. Móvil: menú hamburguesa + tarjetas apiladas.
    Dark-first, números tabulares, color solo para estado financiero. */
 import * as datos from './panel-datos.js?v=5';
-import * as wallet from '../wallet.js?v=125';
+import * as wallet from '../wallet.js?v=130';
 
 const $ = (id) => document.getElementById(id);
 let _css = false;

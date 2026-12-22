@@ -10,8 +10,8 @@
 //   #15ff00  volumen bajo        (verde)
 //   #0037ff  bloque bajista      (azul)
 
-import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
-import * as wallet from './wallet.js?v=129';
+import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from './wallet.js?v=130';
 import { montarBarra } from './niveles/barra.js?v=44';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
@@ -21,7 +21,7 @@ import { abrirSelectorPares } from './niveles/selector-pares.js?v=9';   // selec
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=8';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
+import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO

@@ -2,8 +2,8 @@
    monedas de la wallet (con logo), Recibir (QR), y herramientas repartidas:
    Colector de polvo y Alertas de precio. */
 
-import { IC } from './iconos.js?v=20';
-import * as wallet from '../wallet.js?v=129';
+import { IC } from './iconos.js?v=21';
+import * as wallet from '../wallet.js?v=130';
 import { money, cantidad, logoDe } from './fmt.js?v=3';
 
 const $ = (id) => document.getElementById(id);

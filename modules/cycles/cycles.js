@@ -16,7 +16,7 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN de las ventanas de ayuda / avisos
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de las ventanas de ayuda / avisos
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;

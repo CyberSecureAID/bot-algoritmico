@@ -3,10 +3,10 @@
    el mapa de logos y el árbitro por defecto. Es autónomo (solo exporta
    listarOfertas). Extraído de market.js. */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
-import * as wallet from '../wallet.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from '../wallet.js?v=130';
 import { esc, num, f18, simbolo, corto, traducir, firmante } from './util.js?v=1';
-import { msg, cerrar } from './ui.js?v=1';
+import { msg, cerrar } from './ui.js?v=2';
 import { distanciaEn } from './ubicacion.js?v=1';
 import { lee } from './contrato.js?v=1';
 import { pedirPerfilRapido } from './dialogos.js?v=1';

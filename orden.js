@@ -68,7 +68,7 @@ function buscarMoneda(MONEDAS, simb) {
 }
 
 let _tr = null;
-try { import('./idioma.js?v=127').then((m) => { _tr = m; }).catch(() => {}); } catch (_) {}
+try { import('./idioma.js?v=168').then((m) => { _tr = m; }).catch(() => {}); } catch (_) {}
 const T = (t) => { try { return _tr ? _tr.t(t) : t; } catch (_) { return t; } };
 
 const fmt = (p) => {
@@ -134,7 +134,7 @@ leerOrdenesGuardadas().forEach((o) => {
 export async function sincronizarOrdenes(cuenta) {
   const ords = leerOrdenesGuardadas();
   if (!cuenta || !ords.length) return false;
-  let gb; try { gb = await import('./gridbot.js?v=125'); } catch (_) { return false; }
+  let gb; try { gb = await import('./gridbot.js?v=209'); } catch (_) { return false; }
   let cambio = false;
   for (const o of ords) {
     if (!(o && o.base && o.quote && o.botId != null)) continue;
@@ -396,8 +396,8 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
   (async () => {
     try {
       const tk = await import('./tokens.js?v=125');
-      const gb = await import('./gridbot.js?v=125');
-      const w = await import('./wallet.js?v=125');
+      const gb = await import('./gridbot.js?v=209');
+      const w = await import('./wallet.js?v=130');
       /* [CORREGIDO] Se llamaba a `w.cuenta()`, que no existe: la
          función es `cuentaActual()`. Por eso siempre decía que la
          wallet estaba desconectada aunque estuviera conectada. */
@@ -630,9 +630,9 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
    lo que ya está desplegado.
    ══════════════════════════════════════════════════════════════ */
 async function ponerOrdenReal({ cfg, precio, cant, vender, sl, alPaso }) {
-  const gb = await import('./gridbot.js?v=125');
+  const gb = await import('./gridbot.js?v=209');
   const tk = await import('./tokens.js?v=125');
-  const w  = await import('./wallet.js?v=125');
+  const w  = await import('./wallet.js?v=130');
 
   /* ══════════════════════════════════════════════════════════
      [REESCRITO] Antes se montaba la configuración a mano y la
@@ -1098,8 +1098,8 @@ export function pedirCancelar(orden, alCancelar) {
     si.disabled = true;
     si.textContent = T('Firma en tu wallet…');
     try {
-      const gb = await import('./gridbot.js?v=125');
-      const w = await import('./wallet.js?v=125');
+      const gb = await import('./gridbot.js?v=209');
+      const w = await import('./wallet.js?v=130');
       const cuenta = (w.cuentaActual && w.cuentaActual()) || null;
       if (!cuenta) throw new Error(T('Conecta tu wallet.'));
       /* El contrato cancela por par de tokens, que es lo que se

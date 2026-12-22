@@ -8,7 +8,7 @@ import { T } from './i18n.js?v=1';
 import { esc, fmt } from './util.js?v=3';
 import { PARES, pintarIcono } from './config.js?v=2';
 import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './alertas.js?v=4';
-import { discEs, botonIdiomaDisc } from '../disc-idioma.js?v=4';   // botón ES / EN (misma preferencia global que los avisos)
+import { discEs, botonIdiomaDisc } from '../disc-idioma.js?v=168';   // botón ES / EN (misma preferencia global que los avisos)
 
 const $ = (id) => document.getElementById(id);
 

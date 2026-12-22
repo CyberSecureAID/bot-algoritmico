@@ -2,7 +2,7 @@
    % 24h y barra de búsqueda. Lo usan Operar (moneda/limit), el balance de
    Inicio y las alertas de precio. Datos: cache de Mercados (mv-cg) + CoinGecko. */
 
-import { IC } from './iconos.js?v=1';
+import { IC } from './iconos.js?v=21';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const LOGO_ESP = { EUR: 'https://flagcdn.com/w80/eu.png', GBP: 'https://flagcdn.com/w80/gb.png', PAXG: 'https://assets.coingecko.com/coins/images/9519/small/paxgold.png' };

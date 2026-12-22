@@ -17,7 +17,7 @@ import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cru
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
 import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=8';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -1354,7 +1354,7 @@ function seleccionarMoneda(id){ const p=SP.find(x=>x.id===id); if(!p)return;
 async function obWalletTotal(){
   const box=document.getElementById('ob-mwal'), v=document.getElementById('ob-mwalv'); if(!box||!v)return;
   let cuenta=null;
-  try{ const w=await import(new URL('../../assets/js/wallet.js?v=125', import.meta.url).href); cuenta=(w.cuentaActual&&w.cuentaActual())||null; }catch(_){}
+  try{ const w=await import(new URL('../../assets/js/wallet.js?v=130', import.meta.url).href); cuenta=(w.cuentaActual&&w.cuentaActual())||null; }catch(_){}
   if(!cuenta&&window.ethereum){ try{ const cs=await window.ethereum.request({method:'eth_accounts'}); if(cs&&cs.length)cuenta=cs[0]; }catch(_){} }
   if(!cuenta){ box.style.display='none'; return; }
   box.style.display=''; v.textContent='…';

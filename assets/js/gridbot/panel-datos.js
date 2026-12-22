@@ -1,8 +1,8 @@
 /* panel-datos.js — Capa de datos del panel admin. Lee de los contratos desplegados.
    Verificación de owner ON-CHAIN: si la wallet no es owner, no devuelve nada. */
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
-import * as wallet from '../wallet.js?v=125';
-import * as fperfil from '../firebase-perfil.js?v=1';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from '../wallet.js?v=130';
+import * as fperfil from '../firebase-perfil.js?v=2';
 
 // Direcciones oficiales (proxies)
 export const DIR = {

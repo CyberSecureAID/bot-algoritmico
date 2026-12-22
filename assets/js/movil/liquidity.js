@@ -10,8 +10,8 @@
 //   #15ff00  volumen bajo        (verde)
 //   #0037ff  bloque bajista      (azul)
 
-import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
-import * as wallet from './wallet.js?v=129';
+import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from './wallet.js?v=130';
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO

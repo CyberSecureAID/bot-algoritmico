@@ -3,10 +3,10 @@
    acciones (confirmar, cancelar, disputar, calificar) cableadas en wireOps.
    Recibe listarOfertas por initOperaciones. Extraído de market.js. */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
-import * as wallet from '../wallet.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from '../wallet.js?v=130';
 import { esc, num, f18, simbolo, fechaExacta, traducir, firmante } from './util.js?v=1';
-import { msg, overlay, cerrar } from './ui.js?v=1';
+import { msg, overlay, cerrar } from './ui.js?v=2';
 import { confirmar, pedirEstrellas, pedirMotivo } from './dialogos.js?v=1';
 import { lee } from './contrato.js?v=1';
 import { MARKET, ABI, ESTADOS } from './config.js?v=1';

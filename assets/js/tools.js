@@ -12,9 +12,9 @@ const _tipoNumCC = () => (window.matchMedia('(max-width: 760px)').matches ? 'tex
 //   · Colector de polvo — junta los restos de monedas y los pasa a una sola
 //   · Alertas de precio — avisa cuando una moneda llega a un precio
 
-import * as ethers from './vendor/ethers-6.13.4.min.js?v=125';
-import * as wallet from './wallet.js?v=129';
-import * as gb from './gridbot.js?v=126';
+import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from './wallet.js?v=130';
+import * as gb from './gridbot.js?v=209';
 import { MONEDAS } from './tokens.js?v=125';
 
 const $ = (id) => document.getElementById(id);

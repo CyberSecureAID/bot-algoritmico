@@ -20,7 +20,7 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Analysis · b
 
 import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=7';
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la

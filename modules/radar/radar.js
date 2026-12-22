@@ -13,7 +13,7 @@
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=9';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=22';
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
 const $ = (id) => document.getElementById(id);
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;

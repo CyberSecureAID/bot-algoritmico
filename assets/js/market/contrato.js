@@ -2,7 +2,7 @@
    RPCs (si un nodo falla, prueba el siguiente). Usado por todos los paneles.
    Extraído de market.js. */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
 import { MARKET, ABI, RPCS } from './config.js?v=1';
 
 let _i = 0;

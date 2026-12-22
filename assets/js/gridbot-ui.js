@@ -7,11 +7,11 @@
 
 import * as gb from './gridbot.js?v=209';
 import { t } from './idioma.js?v=168';
-import * as wallet from './wallet.js?v=129';
+import * as wallet from './wallet.js?v=130';
 import { MONEDAS, LISTA_TODAS } from './tokens.js?v=125';
-import * as perfil from './perfil.js?v=132';
+import * as perfil from './perfil.js?v=133';
 import * as tutorial from './tutorial.js?v=125';
-import * as market from './market.js?v=127';
+import * as market from './market.js?v=134';
 import * as avisos from './avisos.js?v=125';
 import * as grafica from './grafica.js?v=125';
 import * as extras from './extras.js?v=201';

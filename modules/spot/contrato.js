@@ -24,7 +24,7 @@
    resolverToken() SOLO usa direcciones verificadas (tokens.js + tokens-bsc-extra.js, lista
    oficial de PancakeSwap) y devuelve null cuando no puede resolverla. */
 
-import { MONEDAS } from '../../assets/js/tokens.js';
+import { MONEDAS } from '../../assets/js/tokens.js?v=125';
 import { cuentaActual, proveedorActivo } from '../../assets/js/wallet.js?v=130';
 import { EXTRA } from '../../assets/js/niveles/tokens-bsc-extra.js?v=2';
 import { candidatasV2, candidatasV3, multicall, ROUTER_V2, QUOTER_V3 } from '../../assets/js/niveles/liquidez-dex.js?v=5';
@@ -57,7 +57,7 @@ const ABI_ERC20 = [
 
 let _ethers = null;
 async function E() {
-  if (!_ethers) _ethers = await import('../../assets/js/vendor/ethers-6.13.4.min.js?v=126');
+  if (!_ethers) _ethers = await import('../../assets/js/vendor/ethers-6.13.4.min.js?v=129');
   return _ethers;
 }
 /* Lector: provider SOLO lectura por RPC publico de BSC (no pasa por MetaMask). staticNetwork

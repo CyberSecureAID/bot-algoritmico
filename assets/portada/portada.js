@@ -65,7 +65,7 @@ async function cargarLogosPrecios() {
   try {
     const [{ LOGOS }, { moneda }, { BASES, QUOTES }] = await Promise.all([
       import(J + 'gridbot/estado.js?v=1'),
-      import(J + 'gridbot/util.js?v=1'),
+      import(J + 'gridbot/util.js?v=3'),
       import(J + 'gridbot/config.js?v=1')
     ]);
     const ids = [...new Set([...BASES, ...QUOTES].map((id) => moneda(id) && moneda(id).cg).filter(Boolean))];
@@ -88,7 +88,7 @@ async function estiloBase() {
   if (baseLista) return;
   const [est, util] = await Promise.all([
     import(J + 'gridbot/estilos.js?v=202'),
-    import(J + 'gridbot/util.js?v=1')
+    import(J + 'gridbot/util.js?v=3')
   ]);
   // NO se toca el body. Antes se le ponía id='colmena-app' y eso aplicaba
   // los estilos de la app a TODA la portada, colapsando el hero y montando
@@ -106,7 +106,7 @@ async function estiloBase() {
 }
 
 async function wallet() {
-  if (!W) W = await import(J + 'wallet.js?v=129');
+  if (!W) W = await import(J + 'wallet.js?v=130');
   return W;
 }
 
@@ -115,7 +115,7 @@ const PUERTAS = {
      Antes se montaba aqui encima de la app de bots y compartia su CSS, su wallet.js y
      su motor: por eso cualquier cambio en los bots rompia el swap. Ahora se navega. */
   swap: () => { location.href = '/modules/swap/swap'; },
-  market:  async () => (await import(J + 'market.js?v=126')).abrirMarket(),
+  market:  async () => (await import(J + 'market.js?v=134')).abrirMarket(),
   liq:     async () => (await import(J + 'liquidity.js?v=153')).abrirLiquidity(),
   pools:   async () => (await import(J + 'liquidity.js?v=153')).abrirPools(),
   heat:    async () => (await import(J + 'muros.js?v=145')).abrirMuros(),
@@ -123,10 +123,10 @@ const PUERTAS = {
   tools:   async (tid) => (await import(J + 'tools.js?v=131')).abrirTools(tid),
   academy: async () => { location.href = '/modules/academy/academy'; },
   aportar: async () => (await import(J + 'aportar.js?v=15')).abrirAportar(),
-  perfil:  async () => (await import(J + 'perfil.js?v=131')).abrirPerfil(),
+  perfil:  async () => (await import(J + 'perfil.js?v=133')).abrirPerfil(),
   analisis: async () => {
     const w = await wallet();
-    const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=126');
+    const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=129');
     const m = await import(new URL('modules/analysis/analisis.js?v=511', document.baseURI).href);
     await m.abrirAnalisis('hero', w, ethers);
   }
@@ -664,7 +664,7 @@ try {
 (async () => {
   let idi;
   try {
-    idi = await import(J + 'idioma.js?v=165');
+    idi = await import(J + 'idioma.js?v=168');
     idi.arrancarIdioma();
   } catch (e) {
     console.warn('[portada] idioma:', e);

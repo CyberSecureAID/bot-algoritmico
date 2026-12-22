@@ -15,8 +15,8 @@
  * que a efectos del usuario es exactamente desconectarse.
  */
 
-import { RED, LISTA_MONEDAS, desdeBase } from './tokens.js';
-import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
+import { RED, LISTA_MONEDAS, desdeBase } from './tokens.js?v=125';
+import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 
 const CLAVE_SALIDA = 'bolita.desconectado';
 

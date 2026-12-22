@@ -34,7 +34,7 @@ const LOTE = 5;                        // cotizaciones por eth_call: los RPC pub
 const TTL = 10 * 60e3, CLAVE = 'df-liquidez-dex-v3';   // v3: medicion con ida y vuelta (la cache vieja no la tiene)
 let _ethers = null, _mem = null, _memTs = 0, _prom = null;
 
-async function ethers() { if (!_ethers) _ethers = await import('../vendor/ethers-6.13.4.min.js?v=126'); return _ethers; }
+async function ethers() { if (!_ethers) _ethers = await import('../vendor/ethers-6.13.4.min.js?v=129'); return _ethers; }
 
 /* ── Dirección BSC de una moneda del catálogo (tokens.js + tokens-bsc-extra.js; BTC = BTCB, BNB = WBNB) ── */
 let _mon = null;

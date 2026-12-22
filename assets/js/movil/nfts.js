@@ -3,7 +3,7 @@
    Método: escanea eventos Transfer hacia/desde la dirección, verifica propiedad
    (ownerOf) y resuelve metadata (tokenURI). */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
 
 const RPCS = ['https://bsc-dataseed.binance.org', 'https://bsc-rpc.publicnode.com', 'https://bsc-dataseed1.defibit.io'];
 const TRANSFER = ethers.id('Transfer(address,address,uint256)');

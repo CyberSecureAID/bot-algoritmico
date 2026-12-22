@@ -2,9 +2,9 @@
    pedir motivo de disputa, calificar con estrellas y perfil rápido. Varios
    escriben en el contrato (disputa, rating, perfil). Extraído de market.js. */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
 import { firmante, traducir } from './util.js?v=1';
-import { cerrar, msg } from './ui.js?v=1';
+import { cerrar, msg } from './ui.js?v=2';
 import { lee } from './contrato.js?v=1';
 import { MARKET, ABI } from './config.js?v=1';
 

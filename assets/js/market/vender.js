@@ -2,14 +2,14 @@
    publicar), depósito de fianza y creación de la oferta en el contrato.
    Abre el asistente de venta. Extraído de market.js. */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
-import * as wallet from '../wallet.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from '../wallet.js?v=130';
 import { f18, firmante, num, traducir } from './util.js?v=1';
-import { msg } from './ui.js?v=1';
+import { msg } from './ui.js?v=2';
 import { activarUbicacion, quitarUbicacion } from './ubicacion.js?v=1';
 import { lee } from './contrato.js?v=1';
-import { abrirAsistente } from './asistente-venta.js?v=1';
-import { listarOfertas } from './ofertas.js?v=1';
+import { abrirAsistente } from './asistente-venta.js?v=2';
+import { listarOfertas } from './ofertas.js?v=3';
 import { MARKET, USDT, ABI, ERC20, MONEDAS } from './config.js?v=1';
 
 const $ = (id) => document.getElementById(id);

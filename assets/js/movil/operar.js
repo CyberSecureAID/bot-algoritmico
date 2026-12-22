@@ -7,10 +7,10 @@
    ejecucion dependia del keeper de Cloudflare). Las ordenes limite ya abiertas siguen listadas en
    "Mis ordenes" SOLO para cancelarlas. Accesos arriba: alerta, graficas y ⋮ (Herramientas). */
 
-import { IC } from './iconos.js?v=1';
-import { t } from '../idioma.js?v=164';
+import { IC } from './iconos.js?v=21';
+import { t } from '../idioma.js?v=168';
 import { abrirPicker } from './picker.js?v=1';
-import { abrirAlerta } from './alerta.js?v=2';
+import { abrirAlerta } from './alerta.js?v=21';
 import { precio as fmtPrecio, money, cantidad, logoDe } from './fmt.js?v=3';
 
 const $ = (id) => document.getElementById(id);
@@ -208,7 +208,7 @@ async function pintarPanel(t) {
     let ordenes = [];
     try {
       const o = await import('../orden.js?v=151');
-      const w = await import('../wallet.js?v=129');
+      const w = await import('../wallet.js?v=130');
       const cuenta = w.cuentaActual && w.cuentaActual();
       if (o.sincronizarOrdenes && cuenta) await o.sincronizarOrdenes(cuenta);
       if (o.ordenesPuestas) ordenes = (o.ordenesPuestas() || []).filter((x) => x.modo !== 'aviso' && x.botId != null);
@@ -356,8 +356,8 @@ async function cancelarOrden(o, el) {
   if (!o) return;
   if (el) el.innerHTML = `<div class="op-loading"><span class="op-spin"></span>Cancelling the order…</div>`;
   try {
-    const gb = await import('../gridbot.js?v=126');
-    const w = await import('../wallet.js?v=129');
+    const gb = await import('../gridbot.js?v=209');
+    const w = await import('../wallet.js?v=130');
     const cuenta = w.cuentaActual && w.cuentaActual();
     if (cuenta && o.base && o.quote && o.botId != null && gb.claveBot && gb.cancelarRejillaK) {
       const clave = gb.claveBot(cuenta, o.base, o.quote, o.botId);
@@ -715,8 +715,8 @@ export async function abrirHistorialMovil() {
   const body = d.querySelector('#mh-body');
   let gb, cuenta;
   try {
-    gb = await import('../gridbot.js?v=126');
-    const w = await import('../wallet.js?v=129');
+    gb = await import('../gridbot.js?v=209');
+    const w = await import('../wallet.js?v=130');
     cuenta = w.cuentaActual && w.cuentaActual();
   } catch (_) {}
   if (!cuenta) { body.innerHTML = `<div class="mh-vacio">Connect your wallet to see your history.</div>`; return; }

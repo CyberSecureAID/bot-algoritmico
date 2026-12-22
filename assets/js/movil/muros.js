@@ -21,7 +21,7 @@
 //     precio. Es alguien grande partiendo su orden para no mover el
 //     mercado. Es la señal más fuerte que existe en el libro.
 
-import * as ethers from './vendor/ethers-6.13.4.min.js?v=126';
+import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

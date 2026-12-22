@@ -68,7 +68,7 @@ function buscarMoneda(MONEDAS, simb) {
 }
 
 let _tr = null;
-try { import('./idioma.js?v=129').then((m) => { _tr = m; }).catch(() => {}); } catch (_) {}
+try { import('./idioma.js?v=168').then((m) => { _tr = m; }).catch(() => {}); } catch (_) {}
 const T = (t) => { try { return _tr ? _tr.t(t) : t; } catch (_) { return t; } };
 
 const fmt = (p) => {
@@ -539,8 +539,8 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
   let _bal = null;   // saldos crudos, para recomputar el poder cuando cambia el precio
   async function leerPoder() {
     const tk = await import('./tokens.js?v=125');
-    const gb = await import('./gridbot.js?v=126');
-    const w = await import('./wallet.js?v=125');
+    const gb = await import('./gridbot.js?v=209');
+    const w = await import('./wallet.js?v=130');
     let cuenta = (w.cuentaActual && w.cuentaActual()) || null;
     if (!cuenta && window.ethereum) { try { const cs = await window.ethereum.request({ method: 'eth_accounts' }); if (cs && cs.length) cuenta = cs[0]; } catch (_) {} }
     if (!cuenta) return { conectado: false };
@@ -812,9 +812,9 @@ function abrirFicha(cx, cy, cfg, precio, vender) {
    lo que ya está desplegado.
    ══════════════════════════════════════════════════════════════ */
 async function ponerOrdenReal({ cfg, precio, cant, vender, sl, alPaso }) {
-  const gb = await import('./gridbot.js?v=126');
+  const gb = await import('./gridbot.js?v=209');
   const tk = await import('./tokens.js?v=125');
-  const w  = await import('./wallet.js?v=125');
+  const w  = await import('./wallet.js?v=130');
 
   /* ══════════════════════════════════════════════════════════
      [REESCRITO] Antes se montaba la configuración a mano y la
@@ -1040,7 +1040,7 @@ let _vigila = null;
 export async function sincronizarOrdenes(cuenta) {
   const ords = leerOrdenesGuardadas();
   if (!cuenta || !ords.length) return [];
-  let gb; try { gb = await import('./gridbot.js?v=126'); } catch (_) { return []; }
+  let gb; try { gb = await import('./gridbot.js?v=209'); } catch (_) { return []; }
   const hechas = [];
   for (const o of ords) {
     if (!(o && o.base && o.quote && o.botId != null)) continue;
@@ -1065,7 +1065,7 @@ function arrancarVigilanteOrdenes() {
   _vigOrd = setInterval(async () => {
     try {
       if (!leerOrdenesGuardadas().length) return;
-      const w = await import('./wallet.js?v=125');
+      const w = await import('./wallet.js?v=130');
       const cuenta = (w.cuentaActual && w.cuentaActual()) || null;
       if (!cuenta) return;
       const hechas = await sincronizarOrdenes(cuenta);
@@ -1214,7 +1214,7 @@ let _spotC = null;
 async function abrirRealSpot({ par, simb, lado, amountUsdt, mark, ok }) {
   try {
     if (!_spotC) _spotC = await import(new URL('../../modules/spot/contrato.js?v=16', import.meta.url).href);
-    const w = await import('./wallet.js?v=125');
+    const w = await import('./wallet.js?v=130');
     const cuenta = (w.cuentaActual && w.cuentaActual()) || null;
     if (!cuenta) return { motivo: 'no wallet' };
     const parObj = { id: par, coin: par, simbolo: simb || par };
@@ -1226,7 +1226,7 @@ async function abrirRealSpot({ par, simb, lado, amountUsdt, mark, ok }) {
     // (se deja que la cadena decida, como antes): nunca frenamos una operacion real por un fallo de RPC.
     let pagar = 'USDT', monto = amountUsdt;
     try {
-      const gb = await import('./gridbot.js?v=126');
+      const gb = await import('./gridbot.js?v=209');
       const USDT = '0x55d398326f99059fF775485246999027B3197955';
       const usdtBal = Number(gb.fmt(await gb.balanceToken(USDT, cuenta), 18));
       if (usdtBal >= amountUsdt) { pagar = 'USDT'; monto = amountUsdt; }
@@ -1670,8 +1670,8 @@ export function pedirCancelar(orden, alCancelar) {
     si.disabled = true;
     si.textContent = T('Firma en tu wallet…');
     try {
-      const gb = await import('./gridbot.js?v=126');
-      const w = await import('./wallet.js?v=125');
+      const gb = await import('./gridbot.js?v=209');
+      const w = await import('./wallet.js?v=130');
       const cuenta = (w.cuentaActual && w.cuentaActual()) || null;
       if (!cuenta) throw new Error(T('Conecta tu wallet.'));
       /* El contrato cancela por par de tokens, que es lo que se

@@ -47,10 +47,10 @@ async function decimalesDe(gb, token) {
 /* Suma el saldo de las tres stablecoins, cada una con SUS decimales reales. */
 async function leerSaldoTotal() {
   try {
-    const wallet = await import('./wallet.js?v=128');
+    const wallet = await import('./wallet.js?v=130');
     const cuenta = wallet.cuentaActual && wallet.cuentaActual();
     if (!cuenta) return null;                        // sin wallet → se esconde
-    const gb = await import('./gridbot.js?v=130');
+    const gb = await import('./gridbot.js?v=209');
     if (!gb.balanceToken || !gb.fmt) return null;
 
     let total = 0;
@@ -143,7 +143,7 @@ export function iniciarSaldoFuturos() {
     const mo = new MutationObserver(() => refrescar());
     mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   } catch (_) {}
-  import('./wallet.js?v=128').then((w) => {
+  import('./wallet.js?v=130').then((w) => {
     try { if (w.alCambiar) w.alCambiar(() => refrescar()); } catch (_) {}
   }).catch(() => {});
   if (_timer) clearInterval(_timer);

@@ -2,7 +2,7 @@
    formateo de números y fechas, símbolo de token y traducción de errores
    a lenguaje llano. Extraído de market.js sin cambiar la lógica. */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
 import { TOKENS } from './config.js?v=1';
 
 export async function firmante() { return new ethers.BrowserProvider(window.ethereum).getSigner(); }

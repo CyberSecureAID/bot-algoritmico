@@ -22,7 +22,7 @@ import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../asse
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=16';
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';
 import * as ST from './smart-trend.js?v=2';   // motor Smart Trend Advanced
 
 const $ = (id) => document.getElementById(id);

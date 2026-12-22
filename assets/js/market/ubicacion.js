@@ -3,10 +3,10 @@
    compartir/ocultar la ubicación en el contrato. Usado por los paneles y
    los asistentes. Extraído de market.js. */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
-import * as wallet from '../wallet.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from '../wallet.js?v=130';
 import { firmante, traducir } from './util.js?v=1';
-import { msg, dialogo } from './ui.js?v=1';
+import { msg, dialogo } from './ui.js?v=2';
 import { MARKET, ABI } from './config.js?v=1';
 
 let _panelVender = () => {};

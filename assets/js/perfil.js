@@ -1,6 +1,6 @@
 // perfil.js — Panel de cuenta por wallet. Módulo independiente (no toca la lógica existente).
-import * as gb from './gridbot.js?v=126';
-import * as wallet from './wallet.js?v=129';
+import * as gb from './gridbot.js?v=209';
+import * as wallet from './wallet.js?v=130';
 import * as fperfil from './firebase-perfil.js?v=2';
 import { reducirImagen } from './gridbot/listing.js?v=13';
 import * as avisos from './avisos.js?v=125';
@@ -494,7 +494,7 @@ export async function abrirPerfil() {
     const bot = $('pf-globo');
     if (!bot) return;
     try {
-      const idi = await import('./idioma.js?v=164');
+      const idi = await import('./idioma.js?v=168');
       const tx = $('pf-globo-tx');
       if (tx) tx.textContent = idi.idiomaActual().toUpperCase();
 

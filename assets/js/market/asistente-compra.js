@@ -3,10 +3,10 @@
    y lo crea en el contrato). Recibe listarOfertas y lee por
    initAsistenteCompra. Extraído de market.js. */
 
-import * as ethers from '../vendor/ethers-6.13.4.min.js?v=125';
-import * as wallet from '../wallet.js?v=125';
+import * as ethers from '../vendor/ethers-6.13.4.min.js?v=129';
+import * as wallet from '../wallet.js?v=130';
 import { firmante, esc, num, traducir } from './util.js?v=1';
-import { marco, cerrarWiz, wmsg, msg } from './ui.js?v=1';
+import { marco, cerrarWiz, wmsg, msg } from './ui.js?v=2';
 import { MARKET, USDT, USDC, ABI, COBROS, NOMBRE_MONEDA } from './config.js?v=1';
 import { infoToken as _infoTok, esDireccion as _esDir } from '../gridbot/mercado.js?v=3';
 

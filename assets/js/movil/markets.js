@@ -6,7 +6,7 @@
    Datos: CoinGecko /coins/markets (logo + precio + %24h, una sola llamada,
    cacheado 5 min). Binance de respaldo para precio. Todo defensivo. */
 
-import { IC } from './iconos.js?v=1';
+import { IC } from './iconos.js?v=21';
 import { logoDe } from './fmt.js?v=3';
 
 const $ = (id) => document.getElementById(id);

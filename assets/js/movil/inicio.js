@@ -1,9 +1,9 @@
 /* movil/inicio.js — Pantalla 1 (Inicio). */
 
 import { IC } from './iconos.js?v=21';
-import * as wallet from '../wallet.js?v=129';
+import * as wallet from '../wallet.js?v=130';
 import { money, money0, cantidad, logoDe } from './fmt.js?v=3';
-import * as fperfil from '../firebase-perfil.js?v=1';
+import * as fperfil from '../firebase-perfil.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const LS = { ojo: 'mv-ojo', denom: 'mv-denom' };
