@@ -338,7 +338,7 @@ function conectarOrdenes() {
   let oc = $('vd-ord'); if (!oc) { oc = document.createElement('canvas'); oc.id = 'vd-ord'; oc.className = 'vd-ord'; wrap.appendChild(oc); } S._ordCv = oc;
   if (wrap.dataset.ordLoading || wrap.dataset.ordChart) return;
   wrap.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=150', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=151', import.meta.url).href).then((od) => {
     S._od = od;
     od.conectar({
       canvas: wrap, capturaDoc: true,

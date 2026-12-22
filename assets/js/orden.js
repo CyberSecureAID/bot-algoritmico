@@ -1221,15 +1221,23 @@ async function abrirRealSpot({ par, simb, lado, amountUsdt, mark, ok }) {
     if (!_spotC.operableOnchain(parObj)) return { motivo: 'no on-chain pool' };
     if (!(_spot && _spot.abrirMercado)) return { motivo: 'Spot engine not ready' };
     // ¿Con que pagar? USDT si hay; si no, BNB (valorado con el precio BNBUSDT de Binance).
+    // PRE-CHEQUEO DE SALDO: si leemos AMBOS saldos y ninguno alcanza, se bloquea ANTES de firmar
+    // para no hacer gastar gas en una tx que revierte seguro. Si una lectura falla, NO se bloquea
+    // (se deja que la cadena decida, como antes): nunca frenamos una operacion real por un fallo de RPC.
     let pagar = 'USDT', monto = amountUsdt;
     try {
       const gb = await import('./gridbot.js?v=126');
       const USDT = '0x55d398326f99059fF775485246999027B3197955';
       const usdtBal = Number(gb.fmt(await gb.balanceToken(USDT, cuenta), 18));
-      if (!(usdtBal >= amountUsdt)) {
+      if (usdtBal >= amountUsdt) { pagar = 'USDT'; monto = amountUsdt; }
+      else {
         let bnbPx = 0; try { const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BNBUSDT'); bnbPx = +((await r.json()).price) || 0; } catch (_) {}
         const bnbBal = Number(gb.fmt(await gb.saldoNativoBNB(cuenta), 18));
         if (bnbPx > 0 && bnbBal * bnbPx >= amountUsdt * 1.01) { pagar = 'BNB'; monto = amountUsdt / bnbPx; }
+        else if (bnbPx > 0 && isFinite(usdtBal) && isFinite(bnbBal)) {
+          // ambos saldos leidos y ninguno alcanza: no mandamos a firmar una tx condenada a revertir
+          return { error: `Not enough balance. You need about ${amountUsdt.toFixed(2)} USDT (or the same in BNB) and your wallet does not have it.` };
+        }
       }
     } catch (_) {}
     if (ok) { ok.disabled = true; ok.textContent = 'Confirm in your wallet…'; }

@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=205');
+        const mu = await import('./muros.js?v=206');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=185');
+        const sl = await import('./niveles.js?v=186');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1378,7 +1378,7 @@ function dibujar() {
   /* Órdenes desde el gráfico: clic derecho o toque largo. */
   if (!cv.dataset.ordenOk) {
     cv.dataset.ordenOk = '1';
-    import('./orden.js?v=150').then((od) => {
+    import('./orden.js?v=151').then((od) => {
       od.conectar({
         canvas: cv,
         cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return sobreTachuela(lx, ly) ? 'pointer' : (lx > cv.clientWidth - 56) ? 'ns-resize' : (ly > cv.clientHeight - 24 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)

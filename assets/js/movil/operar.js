@@ -207,7 +207,7 @@ async function pintarPanel(t) {
     // 2) Órdenes de gridbot (1 nivel) que ya tuvieras: se siguen mostrando hasta que se llenen/cancelen.
     let ordenes = [];
     try {
-      const o = await import('../orden.js?v=150');
+      const o = await import('../orden.js?v=151');
       const w = await import('../wallet.js?v=129');
       const cuenta = w.cuentaActual && w.cuentaActual();
       if (o.sincronizarOrdenes && cuenta) await o.sincronizarOrdenes(cuenta);
@@ -364,7 +364,7 @@ async function cancelarOrden(o, el) {
       await gb.cancelarRejillaK(clave);         // cancela el bot on-chain (libera cupo)
     }
   } catch (_) {}
-  try { const ordn = await import('../orden.js?v=150'); if (ordn.cancelar) ordn.cancelar(o.id); } catch (_) {}
+  try { const ordn = await import('../orden.js?v=151'); if (ordn.cancelar) ordn.cancelar(o.id); } catch (_) {}
   pintarPanel('ord');
 }
 
@@ -501,7 +501,7 @@ async function cargarPrecio() {
 async function operar(lado) {
   // ¿Se puede comerciar esta moneda en la plataforma?
   let ok = true;
-  try { const o = await import('../orden.js?v=150'); if (o.sePuedeOperar) ok = await o.sePuedeOperar(_par.id); } catch (_) {}
+  try { const o = await import('../orden.js?v=151'); if (o.sePuedeOperar) ok = await o.sePuedeOperar(_par.id); } catch (_) {}
   if (!ok) { mensaje('Solo para análisis', `${_par.id} is available to analyze on the charts, but cannot be traded on the platform.`); return; }
   // Al vender, ¿tiene saldo de esa moneda?
   if (lado === 'sell') {
