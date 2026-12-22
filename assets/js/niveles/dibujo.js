@@ -105,15 +105,17 @@ function dibujarUno(g, d, x1, y1, sel) {
   if (d.tipo === 'linea' || d.tipo === 'flecha') {
     if (!A || !B) return;
     const est = d.flechaEstilo || 'normal';
-    const lw = d.tipo === 'flecha' ? (est === 'thin' ? gr * 0.7 : est === 'wide' ? gr * 1.9 : gr) : gr;
+    const lwMap = { normal: 1, thin: 0.45, wide: 2.4, marker: 0.75, double: 1, sharp: 1 };
+    const lw = d.tipo === 'flecha' ? gr * (lwMap[est] || 1) : gr;
     g.shadowColor = `rgba(${rgb},.55)`; g.shadowBlur = 6;
-    g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash);
+    g.strokeStyle = col; g.lineWidth = Math.max(1, lw); g.setLineDash(dash);
     g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke();
     g.setLineDash([]); g.shadowBlur = 0;
     if (d.tipo === 'flecha') {
-      const hMap = { normal: 8 + lw * 2, thin: 6 + lw * 2, wide: 12 + lw * 2, marker: 15 + lw * 1.5, double: 8 + lw * 2, sharp: 17 + lw * 1.3 };
-      const sMap = { normal: 0.42, thin: 0.42, wide: 0.5, marker: 0.58, double: 0.42, sharp: 0.26 };
-      const h = hMap[est] || (8 + lw * 2), sp = sMap[est] || 0.42;
+      // normal; thin=punta pequeña; wide=punta grande; marker=cabeza gorda; double=en ambos extremos; sharp=punta larga y fina
+      const hMap = { normal: 10 + lw * 2, thin: 7 + lw * 1.5, wide: 15 + lw * 1.6, marker: 19 + lw * 2, double: 10 + lw * 2, sharp: 23 + lw };
+      const sMap = { normal: 0.42, thin: 0.4, wide: 0.48, marker: 0.66, double: 0.42, sharp: 0.19 };
+      const h = hMap[est] || (10 + lw * 2), sp = sMap[est] || 0.42;
       const punta = (P, ang) => { g.fillStyle = col; g.beginPath(); g.moveTo(P.x, P.y); g.lineTo(P.x - h * Math.cos(ang - sp), P.y - h * Math.sin(ang - sp)); g.lineTo(P.x - h * Math.cos(ang + sp), P.y - h * Math.sin(ang + sp)); g.closePath(); g.fill(); };
       const ang = Math.atan2(B.y - A.y, B.x - A.x);
       punta(B, ang);
@@ -271,12 +273,17 @@ function dibujarUno(g, d, x1, y1, sel) {
     g.fillStyle = `rgba(${rgb},.10)`; g.fillRect(x, y, w, h);
     g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.strokeRect(x, y, w, h); g.setLineDash([]);
     anclas([A, B]);
-  } else if (d.tipo === 'circulo' || d.tipo === 'elipse') {
+  } else if (d.tipo === 'circulo') {
     if (!A || !B) return;
     const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y), w = Math.abs(B.x - A.x), h = Math.abs(B.y - A.y);
-    let rx = w / 2, ry = h / 2; if (d.tipo === 'circulo') { rx = ry = Math.min(w, h) / 2; }
     g.fillStyle = `rgba(${rgb},.10)`; g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash);
-    g.beginPath(); g.ellipse(x + w / 2, y + h / 2, Math.max(1, rx), Math.max(1, ry), 0, 0, 6.283); g.fill(); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(x + w / 2, y + h / 2, Math.max(1, Math.min(w, h) / 2), 0, 6.283); g.fill(); g.stroke(); g.setLineDash([]);
+    anclas([A, B]);
+  } else if (d.tipo === 'elipse') {   // óvalo = rectángulo con bordes MUY redondeados (píldora)
+    if (!A || !B) return;
+    const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y), w = Math.max(1, Math.abs(B.x - A.x)), h = Math.max(1, Math.abs(B.y - A.y));
+    g.fillStyle = `rgba(${rgb},.10)`; g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash);
+    redondeado(g, x, y, w, h, Math.min(w, h) / 2); g.fill(); g.stroke(); g.setLineDash([]);
     anclas([A, B]);
   } else if (d.tipo === 'triangulo') {
     if (!A || !B) return;
@@ -286,9 +293,16 @@ function dibujarUno(g, d, x1, y1, sel) {
     anclas([A, B]);
   } else if (d.tipo === 'curva' || d.tipo === 'dcurva') {   // curva (3 puntos): simple o doble (S)
     const C = d.pts[2] ? dibAxy(d.pts[2]) : null; if (!A || !B) return;
-    const E = C || B, sm = [], NS = 18;
+    const E = C || B, sm = [], NS = 24;
+    let c1 = null, c2 = null;
+    if (d.tipo === 'dcurva' && C) {   // S: controles a 1/4 y 3/4 de A->E, desplazados en sentidos OPUESTOS según B
+      const dx = E.x - A.x, dy = E.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const amp = ((B.x - A.x) * nx + (B.y - A.y) * ny) * 1.6;
+      c1 = { x: A.x + dx * 0.25 + nx * amp, y: A.y + dy * 0.25 + ny * amp };
+      c2 = { x: A.x + dx * 0.75 - nx * amp, y: A.y + dy * 0.75 - ny * amp };
+    }
     for (let i = 0; i <= NS; i++) { const t = i / NS, mt = 1 - t;
-      if (d.tipo === 'dcurva' && C) sm.push({ x: mt * mt * mt * A.x + 3 * mt * mt * t * B.x + 3 * mt * t * t * B.x + t * t * t * E.x, y: mt * mt * mt * A.y + 3 * mt * mt * t * A.y + 3 * mt * t * t * C.y + t * t * t * E.y });
+      if (c1) sm.push({ x: mt * mt * mt * A.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * E.x, y: mt * mt * mt * A.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * E.y });
       else sm.push({ x: mt * mt * A.x + 2 * mt * t * B.x + t * t * E.x, y: mt * mt * A.y + 2 * mt * t * B.y + t * t * E.y }); }
     g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = 4;
     g.beginPath(); sm.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
@@ -387,20 +401,29 @@ function dibujarUno(g, d, x1, y1, sel) {
     const est = d.brushEstilo || 'basic';
     const P = d.pts.map((pt) => dibAxy(pt));
     g.lineJoin = 'round'; g.lineCap = 'round';
-    if (est === 'line') {                                    // línea perfecta: del primer al último punto
-      g.strokeStyle = col; g.lineWidth = gr + 0.4; g.beginPath(); g.moveTo(P[0].x, P[0].y); g.lineTo(P[P.length - 1].x, P[P.length - 1].y); g.stroke();
+    if (est === 'line') {                                    // trazo RECTO: segmentos rectos; nuevo vértice al cambiar de dirección
+      const simp = [P[0]]; let last = P[0];
+      for (let k = 1; k < P.length - 1; k++) {
+        const a = Math.atan2(P[k].y - last.y, P[k].x - last.x), b = Math.atan2(P[k + 1].y - P[k].y, P[k + 1].x - P[k].x);
+        let da = Math.abs(a - b); if (da > Math.PI) da = 6.2832 - da;
+        if (da > 0.35 && Math.hypot(P[k].x - last.x, P[k].y - last.y) > 8) { simp.push(P[k]); last = P[k]; }
+      }
+      simp.push(P[P.length - 1]);
+      g.strokeStyle = col; g.lineWidth = gr + 0.4; g.beginPath(); simp.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
     } else if (est === 'highlighter') {                      // resaltador: grueso y translúcido
       g.save(); g.globalAlpha = 0.3; g.strokeStyle = col; g.lineWidth = Math.max(10, gr * 4); g.lineCap = 'butt';
       g.beginPath(); P.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.restore();
     } else if (est === 'double') {                           // doble línea paralela
       const off = Math.max(3, gr + 2);
       [-off, off].forEach((s) => { g.strokeStyle = col; g.lineWidth = Math.max(1, gr * 0.8); g.beginPath(); P.forEach((p, k) => k ? g.lineTo(p.x, p.y + s) : g.moveTo(p.x, p.y + s)); g.stroke(); });
-    } else {                                                 // 'basic' y 'smooth' (sin temblor, curvas suaves)
-      g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = est === 'smooth' ? 2 : 4;
-      g.strokeStyle = col; g.lineWidth = gr + 0.4; g.beginPath(); g.moveTo(P[0].x, P[0].y);
-      if (est === 'smooth' && P.length > 2) { for (let k = 1; k < P.length - 1; k++) { g.quadraticCurveTo(P[k].x, P[k].y, (P[k].x + P[k + 1].x) / 2, (P[k].y + P[k + 1].y) / 2); } g.lineTo(P[P.length - 1].x, P[P.length - 1].y); }
-      else { for (let k = 1; k < P.length; k++) g.lineTo(P[k].x, P[k].y); }
-      g.stroke(); g.shadowBlur = 0;
+    } else if (est === 'smooth') {                           // estabilizado: promedia los puntos (quita el temblor de la mano)
+      let S = P;
+      for (let pass = 0; pass < 5; pass++) S = S.map((p, k) => (k === 0 || k === S.length - 1) ? p : { x: (S[k - 1].x + p.x * 2 + S[k + 1].x) / 4, y: (S[k - 1].y + p.y * 2 + S[k + 1].y) / 4 });
+      g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = 3; g.strokeStyle = col; g.lineWidth = gr + 0.4;
+      g.beginPath(); S.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.shadowBlur = 0;
+    } else {                                                 // 'basic': trazo libre
+      g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = 4; g.strokeStyle = col; g.lineWidth = gr + 0.4;
+      g.beginPath(); P.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.shadowBlur = 0;
     }
   } else if (d.tipo === 'marca') {
     if (!A) return;

@@ -6,7 +6,9 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=28';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=29';
+/* Cursor de VARITA MÁGICA: imagen SVG como cursor del sistema (sigue al ratón sin repintar). */
+const WAND_CURSOR = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><line x1='5' y1='25' x2='19' y2='11' stroke='%23c9a6ff' stroke-width='2.6' stroke-linecap='round'/><path d='M22 3l1.3 3.5 3.5 1.3-3.5 1.3L22 13l-1.3-3.6-3.5-1.3 3.5-1.3z' fill='%23ffe24a' stroke='%23ffb300' stroke-width='.5'/></svg>\") 22 6, auto";
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,9 +48,9 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       mraf = parts.length ? requestAnimationFrame(tick) : null;
     };
     const burst = (cx, cy) => {
-      const n = 14 + (Math.random() * 10 | 0);
-      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = 3 + Math.random() * 7;
-        parts.push({ e: EMO[Math.random() * EMO.length | 0], x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4, rot: Math.random() * 6.283, vr: (Math.random() - 0.5) * 0.3, sz: 18 + Math.random() * 16, life: 95 + Math.random() * 55 }); }
+      const n = 34 + (Math.random() * 24 | 0);   // bastantes cositas por clic
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = 2.5 + Math.random() * 9;
+        parts.push({ e: EMO[Math.random() * EMO.length | 0], x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 5, rot: Math.random() * 6.283, vr: (Math.random() - 0.5) * 0.35, sz: 16 + Math.random() * 20, life: 100 + Math.random() * 60 }); }
       if (!mraf) mraf = requestAnimationFrame(tick);
     };
     window.addEventListener('pointerdown', (e) => { if (N.herr === 'cursor' && N.cursorTipo === 'magia') burst(e.clientX, e.clientY); }, true);
@@ -124,7 +126,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       tools.classList.toggle('forz', N.herr !== 'cursor');   // no se oculta con herramienta activa
     }
     let cur = 'crosshair';
-    if (N.herr === 'cursor') cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'cruz' || !N.cursorTipo ? 'crosshair' : 'none');
+    if (N.herr === 'cursor') cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'magia' ? WAND_CURSOR : (N.cursorTipo === 'cruz' || !N.cursorTipo ? 'crosshair' : 'none'));
     else if (N.herr === 'borrar') cur = 'crosshair';
     cv.style.cursor = cur;
   };
@@ -238,7 +240,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       ['punto', 'Dot', 'M12 11.5a.5.5 0 100 1 .5.5 0 000-1z'],
       ['flecha', 'Arrow', 'M5 3l7 17 2-7 7-2z'],
       ['presentacion', 'Presentation', 'M7 5v14l11-7z'],
-      ['magia', 'Magic', 'M14 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM6 13l.7 2 2 .7-2 .7L6 19l-.7-2-2-.7 2-.7z']];
+      ['magia', 'Magic', 'M4 20L14 10M17 3l1 2.6 2.6 1-2.6 1L17 11l-1-2.6-2.6-1 2.6-1z']];
     pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.cursorTipo === it[0] ? 'on' : ''}" data-c="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; N.cursorTipo = b.dataset.c; seleccionar('cursor'); cerrarPopups(); });
   };
@@ -398,10 +400,9 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const tipoDel = (N.sel >= 0 && N.dibujos[N.sel]) ? N.dibujos[N.sel].tipo : N.herr;
         if (N.sel >= 0) { N.dibujos.splice(N.sel, 1); N.sel = -1; }
         else { for (let k = N.dibujos.length - 1; k >= 0; k--) if (N.dibujos[k].tipo === N.herr) { N.dibujos.splice(k, 1); break; } }
-        // Market Levels Point (marca): tras borrar, dejar seleccionado el ULTIMO
-        // punto que queda, para que la barrita siga visible y se puedan borrar
-        // varios seguidos (antes solo se podia borrar el ultimo una vez).
-        if (tipoDel === 'marca') { for (let k = N.dibujos.length - 1; k >= 0; k--) if (N.dibujos[k].tipo === 'marca') { N.sel = k; break; } }
+        // Tras borrar, dejar seleccionado el ÚLTIMO dibujo que queda DEL MISMO TIPO, para que la
+        // barrita (cestico) siga visible y se puedan borrar varios seguidos sin recurrir a la goma.
+        if (tipoDel) { for (let k = N.dibujos.length - 1; k >= 0; k--) if (N.dibujos[k].tipo === tipoDel) { N.sel = k; break; } }
         guardarDib(); cerrarPopups(); construirTopbar(); dibujar(); return;
       }
       if (a === 'fijar') { N.fijar = !N.fijar; construirTopbar(); }
@@ -773,6 +774,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   /* La cruz sigue al cursor (o dibuja/arrastra según el modo) */
   cv.addEventListener('mousemove', (e) => {
     const p = loc(e);
+    N.cruz = { x: Math.round(p.x), y: Math.round(p.y) };   // SIEMPRE, también al arrastrar/panear: así el cursor (dot/presentación) nunca se congela
     if (N._arrancarPulsoFib) N._arrancarPulsoFib();   // si hay un fib/Gann (aunque venga guardado), asegura la iluminación
     if (dibujando) { moverDib(p.x, p.y); return; }
     if (colocando && N.dib) { N.dib.pts[N.dib.pts.length - 1] = dibXYa(p.x, p.y, true); N.cruz = { x: Math.round(p.x), y: Math.round(p.y) }; dibujar(); return; }
@@ -787,7 +789,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (N._copyHits && N._copyHits.some((h) => p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h)) { cv.style.cursor = 'pointer'; dibujar(); return; }
     // cursor: manito sobre un dibujo, editar sobre las líneas de una posición
     if (N.herr === 'cursor' && !enEscala(p.x) && !enEjeX(p.x, p.y)) {
-      let cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'cruz' || !N.cursorTipo ? 'crosshair' : 'none');
+      let cur = N.cursorTipo === 'flecha' ? 'default' : (N.cursorTipo === 'magia' ? WAND_CURSOR : (N.cursorTipo === 'cruz' || !N.cursorTipo ? 'crosshair' : 'none'));
       const ck = canalAnchoEn(p.x, p.y);
       const k = ck >= 0 ? -1 : dibujoEn(p.x, p.y);
       if (ck >= 0) cur = 'ns-resize';

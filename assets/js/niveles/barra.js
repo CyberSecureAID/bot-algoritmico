@@ -20,8 +20,8 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=42';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=28';
+import { gestos } from './interaccion.js?v=43';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=29';
 import { estilos } from './estilos.js?v=11';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
@@ -165,14 +165,15 @@ export function montarBarra(host, opciones = {}) {
         g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(cx, cy, 3.5, 0, 6.283); g.fill();
         g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 7, 0, 6.283); g.stroke();
       } else if (tipoC === 'presentacion') {   // punto rojo translúcido suave (para grabar vídeos)
-        g.fillStyle = 'rgba(255,64,64,.45)'; g.beginPath(); g.arc(cx, cy, 8, 0, 6.283); g.fill();
-        g.fillStyle = 'rgba(255,64,64,.9)'; g.beginPath(); g.arc(cx, cy, 3.2, 0, 6.283); g.fill();
+        g.fillStyle = 'rgba(255,60,60,.22)'; g.beginPath(); g.arc(cx, cy, 20, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,60,60,.45)'; g.beginPath(); g.arc(cx, cy, 13, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,50,50,.92)'; g.beginPath(); g.arc(cx, cy, 6, 0, 6.283); g.fill();
       } else if (tipoC === 'horiz') {
         g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
         g.beginPath(); g.moveTo(0, cy); g.lineTo(geo.x1, cy); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = '#eaecef'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 9, cy - 3); g.lineTo(cx + 9, cy - 3); g.moveTo(cx - 9, cy + 3); g.lineTo(cx + 9, cy + 3); g.stroke();
       } else if (tipoC === 'vert') {
         g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
         g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, geo.y1); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = '#eaecef'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 3, cy - 9); g.lineTo(cx - 3, cy + 9); g.moveTo(cx + 3, cy - 9); g.lineTo(cx + 3, cy + 9); g.stroke();
       } else if (tipoC !== 'flecha' && tipoC !== 'magia' && !_enCur) {   // cruz: línea doble (solo con herramienta activa)
         g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
         g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, geo.y1); g.stroke();
@@ -207,7 +208,7 @@ export function montarBarra(host, opciones = {}) {
   /* El canvas solo captura cuando hace falta. */
   const modoCaptura = (x, y) => {
     if (N.herr !== 'cursor') return true;         // herramienta activa: dibuja
-    if (N.cursorTipo === 'punto' || N.cursorTipo === 'horiz' || N.cursorTipo === 'vert' || N.cursorTipo === 'presentacion') return true;   // cursor dibujado por nosotros: captura para seguirlo (magia NO: el gráfico se usa normal, solo brotan emojis)
+    if (N.cursorTipo && N.cursorTipo !== 'cruz') return true;   // cualquier cursor NO-cruz (punto/horiz/vert/flecha/presentacion/magia): captura para mostrarlo/seguirlo
     if (N.sel >= 0 || N.dib) return true;         // editando un dibujo
     if (x != null && N._copyHits && N._copyHits.some((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)) return true;   // sobre el boton de copiar precio de una posicion: captura para poder clicarlo
     // Sobre un boton de la TARJETA de posicion (ocultar "-", reabrir, flechas): capturar para poder
