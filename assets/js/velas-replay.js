@@ -288,7 +288,7 @@ export function crearReplay(o) {
   const programar = () => { clearInterval(R.timer); R.timer = null; if (R.on && R.on.playing) R.timer = setInterval(tick, msSub()); };
   // Solo la FECHA (sin hora ni conteo de velas): deja sitio a los controles de trading demo.
   const texto = () => { const v = velas(); const c = v.length ? leer(v[Math.max(0, R.on.idx - 1)]) : null; const d = c ? new Date(c.time * 1000) : null; return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : ''; };
-  const DEMO = _crearDemo({ host: $h, es, activo: () => !!R.on, precio: () => { const c = R.viva || (R.on ? std(R.on.idx - 1) : null); return c ? c.close : 0; }, vela: () => R.on ? std(R.on.idx - 1) : null, barMs: () => { const v = velas(); return ((v.length > 1 ? (leer(v[1]).time - leer(v[0]).time) : 3600) || 3600) * 1000; }, par: () => NIV.par });
+  const DEMO = _crearDemo({ host: $h, es, activo: () => !!R.on, precio: () => { const c = R.vivaStd || (R.on ? std(R.on.idx - 1) : null); return (c && c.close > 0) ? c.close : 0; }, vela: () => R.on ? std(R.on.idx - 1) : null, barMs: () => { const v = velas(); return ((v.length > 1 ? (leer(v[1]).time - leer(v[0]).time) : 3600) || 3600) * 1000; }, par: () => NIV.par });
 
   function tick() {
     if (!R.on || !R.on.playing) return;
@@ -298,15 +298,15 @@ export function crearReplay(o) {
     const c = std(S.idx - 1); S.sub++;
     const px = S.path[S.sub - 1]; S.hi = Math.max(S.hi, px, c.open); S.lo = Math.min(S.lo, px, c.open);
     const parcial = { time: c.time, open: c.open, high: S.hi, low: S.lo, close: px, volume: (c.volume || 0) * S.sub / SUBS };
-    if (S.sub >= SUBS) { S.sub = 0; R.viva = null; aplicar(null); const el = $h().querySelector('.vr-rep .lbl'); if (el) el.textContent = texto(); }
-    else { R.viva = escribir(parcial, v[S.idx - 1]); vivo(R.viva); }
+    if (S.sub >= SUBS) { S.sub = 0; R.viva = null; R.vivaStd = null; aplicar(null); const el = $h().querySelector('.vr-rep .lbl'); if (el) el.textContent = texto(); }
+    else { R.vivaStd = parcial; R.viva = escribir(parcial, v[S.idx - 1]); vivo(R.viva); }
     const cd = $h().querySelector('.vr-rep .cd'); if (cd) { const rest = (SUBS - S.sub) * msSub() / 1000; cd.querySelector('b').textContent = rest >= 60 ? Math.floor(rest / 60) + ':' + String(Math.round(rest % 60)).padStart(2, '0') : rest.toFixed(1) + 's'; cd.querySelector('i').style.setProperty('--p', (S.sub / SUBS).toFixed(3)); }
     o.alPaso && o.alPaso(S.sub ? parcial : c, S.sub === 0);
     if (DEMO.activa) { DEMO.chequear(S.hi, S.lo); DEMO.render(); }
   }
   function paso() {
     if (!R.on) return; const v = velas();
-    if (R.on.sub) { R.on.sub = 0; R.viva = null; aplicar(null); barra(); return; }
+    if (R.on.sub) { R.on.sub = 0; R.viva = null; R.vivaStd = null; aplicar(null); barra(); return; }
     if (R.on.idx >= v.length) { R.on.playing = false; barra(); DEMO.fin(); return; }
     R.on.idx++; aplicar(null); barra();
     if (DEMO.activa) { const c = std(R.on.idx - 1); DEMO.chequear(c.high, c.low); DEMO.render(); }
@@ -351,7 +351,7 @@ export function crearReplay(o) {
   function iniciar(i) {
     finPick(); const v = velas(); if (!v.length) return;
     DEMO.iniciar(!R.on);
-    R.on = { idx: Math.max(1, Math.min(v.length - 1, i)), playing: false, vel: 1, sub: 0 }; R.viva = null;
+    R.on = { idx: Math.max(1, Math.min(v.length - 1, i)), playing: false, vel: 1, sub: 0 }; R.viva = null; R.vivaStd = null;
     if (o.boton) o.boton.classList.add('on');
     aplicar(null); barra();
     try { ch() && ch().timeScale().scrollToPosition(4, false); } catch (_) {}
@@ -362,7 +362,7 @@ export function crearReplay(o) {
     if (o.boton) o.boton.classList.remove('on');
     if (!R.on) return;
     DEMO.salir(silencio);   // antes de anular R.on: el precio de cierre sale de la vela actual
-    R.on = null; R.viva = null;
+    R.on = null; R.viva = null; R.vivaStd = null;
     if (!silencio) { try { o.alSalir ? o.alSalir() : o.aplicar(velas(), null); } catch (_) {} }
   }
   function confirmar(que, cb) {

@@ -19,7 +19,7 @@ import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=16';   // 
 import { pintarCruceta } from './niveles/cruceta.js?v=6';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=7';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=8';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
 
@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=203');
+        const mu = await import('./muros.js?v=204');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=183');
+        const sl = await import('./niveles.js?v=184');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1355,9 +1355,15 @@ function dibujar() {
     try { V._rep && V._rep.destruir(); } catch (_) {}
     V._rep = crearReplay({ host: caja, indiceEn: (x) => { const G = V._geo; if (!G || !G.paso) return null; const i = Math.round((x - G.paso / 2) / G.paso + (G.desde || 0)); return (i >= 1 && i < V._velasFull().length) ? i : null; }, boton: $('lq-replay'), getVelas: () => V._velasFull(),
       leer: (c) => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v }), escribir: (p) => ({ t: p.time, o: p.open, h: p.high, l: p.low, c: p.close, v: p.volume, vb: 0 }),
-      aplicar: (vis, viva) => { const m = construirMapa(vis); if (m) V.mapa = m; else if (V.mapa) V.mapa.velas = vis; V.desde = Math.max(0, vis.length - V.ancho); if (V._capa) try { V._capa.recalc(); } catch (_) {} dibujar(); },
+      aplicar: (vis, viva) => { const m = construirMapa(vis); if (m) V.mapa = m; else if (V.mapa) V.mapa.velas = vis;
+        /* Vista: al arrancar deja 6 velas de aire a la derecha; después conserva el margen que el usuario dejó al arrastrar
+           (antes se pegaba al divisor de proyección en cada vela nueva). Si el usuario está mirando historial, no se mueve. */
+        const prev = V._repLen; V._repLen = vis.length;
+        if (prev == null) V.desde = Math.max(0, vis.length - V.ancho + 6);
+        else if (V.desde + V.ancho >= prev) V.desde = Math.max(0, V.desde + (vis.length - prev));
+        if (V._capa) try { V._capa.recalc(); } catch (_) {} dibujar(); },
       vivo: (c) => { if (V.mapa && V.mapa.velas && V.mapa.velas.length) V.mapa.velas[V.mapa.velas.length - 1] = c; dibujar(); },
-      alSalir: () => { const all = V._velasFull(); const m = construirMapa(all); if (m) V.mapa = m; V.desde = Math.max(0, all.length - V.ancho); if (V._capa) try { V._capa.recalc(); } catch (_) {} dibujar(); } });
+      alSalir: () => { V._repLen = null; const all = V._velasFull(); const m = construirMapa(all); if (m) V.mapa = m; V.desde = Math.max(0, all.length - V.ancho); if (V._capa) try { V._capa.recalc(); } catch (_) {} dibujar(); } });
     // Capa de indicadores de Multichart (overlays + oscilador en sub-panel)
     try { V._capa = montarCapaCanvas({ body: caja, el: document.getElementById('lq-ind'), getVelas: () => ((V.mapa && V.mapa.velas) || []).map((v) => ({ time: v.t, open: v.o, high: v.h, low: v.l, close: v.c, volume: v.v })), getGeo: () => { const G = V._geo; if (!G || G.paso == null) return null; return { XL: (i) => (i - G.desde) * G.paso + G.paso / 2, Yp: (pr) => G.y1 - G.y1 * ((pr - G.pMin) / Math.max(1e-12, G.pMax - G.pMin)), x1: G.xVelas, y1: G.y1, oscTop: G.oscTop, oscBot: G.oscBot }; }, redibujar: () => dibujar() }); } catch (_) { V._capa = null; }
   }
