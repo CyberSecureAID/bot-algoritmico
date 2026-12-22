@@ -39,7 +39,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 let _par = 'BTC';
 
 const M = {
-  tf: '1h', velas: [], precio: 0, data: { live: [], dead: [], triangles: [] },
+  tf: '5m', velas: [], precio: 0, data: { live: [], dead: [], triangles: [] },
   ancho: window.innerWidth < 760 ? 70 : 120, desplaz: 0, zoomY: 1, offsetY: 0,
   _geo: null, _cursor: null, _modoPos: null, _posAuto: null, _posSig: null, _posEdit: null,
   verZonas: true, showFvg: false, _fvgData: null, _fvgKey: '',   // Reactions (indicador default, ON) · FVG (desequilibrios, OFF)
@@ -190,10 +190,10 @@ export async function abrirReaction() {
   { const bS = $('rz-pos-single'), bD = $('rz-pos-double'), bSh = $('rz-share');
     const set = (modo) => { M._modoPos = (M._modoPos === modo) ? null : modo; bS.classList.toggle('on', M._modoPos === 'single'); bD.classList.toggle('on', M._modoPos === 'double'); if (bSh) bSh.disabled = !M._modoPos; M._posAuto = null; M._posEdit = null; M._posExcl = null; cerrarPosCfgRz(); if (!M._modoPos) M.desplaz = 0; dibujar(); };
     bS.onclick = () => set('single'); bD.onclick = () => set('double'); }
-  // Reactions: activa/desactiva el indicador por defecto (las zonas moradas + punteras). ON por defecto.
-  { const rb = $('rz-react'); if (rb) rb.onclick = () => { M.verZonas = !M.verZonas; rb.classList.toggle('on', M.verZonas); dibujar(); }; }
-  // FVG (desequilibrios): mismo botón que Sweep. OFF por defecto. Con FVG activo, Single/Double ubican las posiciones sobre los FVG más fuertes.
-  { const fb = $('rz-fvg'); if (fb) fb.onclick = () => { M.showFvg = !M.showFvg; fb.classList.toggle('on', M.showFvg); M._posAuto = null; dibujar(); }; }
+  // Reactions ↔ FVG son MUTUAMENTE EXCLUYENTES: activar uno apaga el otro (no pueden estar los dos). Reactions ON por defecto.
+  { const rb = $('rz-react'); if (rb) rb.onclick = () => { M.verZonas = !M.verZonas; if (M.verZonas) { M.showFvg = false; const f = $('rz-fvg'); if (f) f.classList.remove('on'); } rb.classList.toggle('on', M.verZonas); M._posAuto = null; dibujar(); }; }
+  // FVG (desequilibrios): mismo botón que Sweep. Al activarlo se apaga Reactions. Con FVG activo, Single/Double ubican las posiciones sobre los FVG más fuertes.
+  { const fb = $('rz-fvg'); if (fb) fb.onclick = () => { M.showFvg = !M.showFvg; if (M.showFvg) { M.verZonas = false; const r = $('rz-react'); if (r) r.classList.remove('on'); } fb.classList.toggle('on', M.showFvg); M._posAuto = null; dibujar(); }; }
 
   ponerLogos();
   cargarVelas();
@@ -258,6 +258,7 @@ function pal() { return { fondo: '#0a0e14', rejilla: 'rgba(255,255,255,.04)', in
 function dibujar() {
   const cv = $('rz-cv'), zona = $('rz-graf'); if (!cv || !zona) return;
   const W = zona.clientWidth, H = zona.clientHeight; if (W < 50 || H < 50) return;
+  M._copyHits = [];   // botones de copiar precio (eje): se reconstruyen en cada repintado, igual que en Smart Pools/Chart
 
   if (!cv.dataset.listo) {
     engancharGestos(cv);
@@ -581,12 +582,12 @@ function posicionesDeNiveles() {
   const mk = (tipo, pe, d, slot) => {
     const corto = tipo === 'corto';
     const sl = corto ? pe + d : pe - d;                  // stop = una altura de caja
-    const pT = corto ? pe - 2 * d : pe + 2 * d;          // take profit = el doble
+    const pT = corto ? pe - 1.5 * d : pe + 1.5 * d;      // take profit = 1.5x el riesgo (relación 1:1.5, más probabilidad de éxito)
     const b0 = slotX(slot);
     // Color de las rayas de precio: principal blanco, respaldo (doble) dorado,
     // para distinguir los precios de una operación y de la otra.
     const lineCol = slot === 0 ? '#eaecef' : '#E8B84B';
-    return { tipo, pe, pStop: sl, pTarget: pT, b0, b1: b0 + W, rr: 2, oculto: true, cardPos: 'izq', slot, lineCol };
+    return { tipo, pe, pStop: sl, pTarget: pT, b0, b1: b0 + W, rr: 1.5, oculto: true, cardPos: 'izq', slot, lineCol };
   };
   if (sup) {
     const d = sup.depth, base = sup.p - d;               // base de la zona de resistencia (zBot)
@@ -654,9 +655,9 @@ function posicionesDeFVG() {
   const out = [];
   const mk = (tipo, pe, d, slot) => {
     const corto = tipo === 'corto';
-    const sl = corto ? pe + d : pe - d, pT = corto ? pe - 2 * d : pe + 2 * d;
+    const sl = corto ? pe + d : pe - d, pT = corto ? pe - 1.5 * d : pe + 1.5 * d;   // 1:1.5
     const b0 = slotX(slot), lineCol = slot === 0 ? '#eaecef' : '#E8B84B';
-    return { tipo, pe, pStop: sl, pTarget: pT, b0, b1: b0 + W, rr: 2, oculto: true, cardPos: 'izq', slot, lineCol };
+    return { tipo, pe, pStop: sl, pTarget: pT, b0, b1: b0 + W, rr: 1.5, oculto: true, cardPos: 'izq', slot, lineCol };
   };
   if (bear) { const d = Math.max(1e-9, grosor(bear)); out.push(mk('corto', bear.bottom, d, 0)); if (doble) out.push(mk('corto', bear.bottom + d, d, 1)); }
   if (bull) { const d = Math.max(1e-9, grosor(bull)); out.push(mk('largo', bull.top, d, 0)); if (doble) out.push(mk('largo', bull.top - d, d, 1)); }
@@ -673,6 +674,30 @@ function _anclaTarjetaRZ(pos, x, w, yt, ye, ys, cw, ch, x1, y1) {
   else { cx = x + w + 12; cy = cyMid - ch / 2; }
   cx = Math.max(4, Math.min(x1 - cw - 4, cx)); cy = Math.max(4, Math.min(y1 - ch - 4, cy));
   return { cx, cy };
+}
+
+/* Botón COPIAR precio (dos hojas) en pastilla oscura, centrado en (cx,cy). Igual que el de Chart/Smart Pools. */
+function iconoCopiarRz(g, cx, cy, col) {
+  const rgb = _hex2rgb(col);
+  g.save();
+  g.fillStyle = 'rgba(11,15,22,.92)'; redondeado(g, cx - 9, cy - 9, 18, 18, 5); g.fill();
+  g.strokeStyle = `rgba(${rgb},.5)`; g.lineWidth = 1; redondeado(g, cx - 9, cy - 9, 18, 18, 5); g.stroke();
+  g.strokeStyle = col; g.lineWidth = 1.2; g.lineJoin = 'round'; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(cx - 4, cy + 1); g.lineTo(cx - 4, cy - 5); g.lineTo(cx + 2, cy - 5); g.stroke();
+  g.beginPath(); redondeado(g, cx - 2, cy - 2, 7, 7, 1.5); g.stroke();
+  g.restore();
+}
+/* Copia el precio al portapapeles y muestra un "Copied" fugaz junto al cursor (igual que en Chart). */
+function copiarPrecioRz(p, cx, cy) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(p)); } catch (_) {}
+  try {
+    const t = document.createElement('div');
+    t.textContent = 'Copied ' + p;
+    t.style.cssText = 'position:fixed;z-index:2147483647;left:' + (cx + 12) + 'px;top:' + (cy - 10) + 'px;background:rgba(12,17,24,.97);color:#eaecef;font:700 11px ui-monospace,monospace;padding:4px 8px;border:1px solid rgba(232,184,75,.5);border-radius:7px;pointer-events:none;transition:opacity .4s;opacity:1';
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; }, 500);
+    setTimeout(() => { t.remove(); }, 950);
+  } catch (_) {}
 }
 
 /* Dibujo FIEL de la herramienta de posición de Heat Pools. */
@@ -702,7 +727,9 @@ function dibujarPosicion(g, P) {
     g.save();
     [['TP', pT, yt], ['EN', pe, ye], ['SL', pS, ys]].forEach(([lab, pr, yy]) => {
       g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = `rgba(${lcRGB},.85)`;
-      g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1, yy); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(x + w, yy); g.lineTo(x1 - 22, yy); g.stroke(); g.setLineDash([]);   // hueco para el botón de copiar
+      iconoCopiarRz(g, x1 - 11, yy, lc);   // botón COPIAR precio: manito al pasar el cursor, clic copia (igual que Chart)
+      (M._copyHits || (M._copyHits = [])).push({ x: x1 - 21, y: yy - 9, w: 21, h: 18, p: fmt(pr).replace(/,/g, '') });
       g.fillStyle = lc; redondeado(g, x1 + 2, yy - 8, mDer - 4, 16, 4); g.fill();
       g.fillStyle = '#0b0e12'; g.font = '800 8px ui-monospace,monospace'; g.textAlign = 'left';
       g.fillText(`${lab} ${fmt(pr)}`, x1 + 5, yy + 3);
@@ -804,6 +831,8 @@ function engancharGestos(cv) {
   cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
   cv.addEventListener('mousedown', (e) => {
     const r = cv.getBoundingClientRect(); const lx = e.clientX - r.left, ly = e.clientY - r.top;
+    // Copiar precio desde el eje: si el clic cae en un botón de copiar de una posición, copia y listo.
+    if (M._copyHits) { const hc = M._copyHits.find((h) => lx >= h.x && lx <= h.x + h.w && ly >= h.y && ly <= h.y + h.h); if (hc) { copiarPrecioRz(hc.p, e.clientX, e.clientY); return; } }
     // Posiciones automáticas: expandir / minimizar / mover su tarjeta (igual que Heat Pools)
     for (const P of (M._posAuto || [])) {
       if (P.oculto && dRz(lx, ly, P._miniBtn)) { P.oculto = false; dibujar(); return; }
@@ -845,6 +874,7 @@ function engancharGestos(cv) {
           }
         }
       }
+      if (!cur && M._copyHits && M._copyHits.some((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)) cur = 'pointer';   // sobre el botón de copiar precio del eje → manito
       cv.style.cursor = cur || (enEscala(x) ? 'ns-resize' : (enEjeX(x, y) ? 'ew-resize' : 'crosshair'));   // precios → ↕ · fechas → ↔
       dibujarCruzRZ(); if (M._geo) rzVivo(); return;   // cruz al instante; velas throttled
     }
@@ -979,7 +1009,7 @@ function mostrarPosCfgRz(P) {
   };
 }
 function compartirSenal() {
-  const pos = (M._posAuto || posicionesDeNiveles()).filter((p) => !p.oculto);
+  const pos = (M._posAuto || (M.showFvg ? posicionesDeFVG() : posicionesDeNiveles())).filter((p) => !p.oculto);
   const sh = $('rz-share');
   const flash = (m) => { if (sh) { const t = sh.dataset.base || sh.textContent; sh.dataset.base = t; sh.textContent = m; setTimeout(() => { sh.textContent = t; }, 1500); } };
   if (!pos.length) { flash('No signals'); return; }
@@ -990,7 +1020,7 @@ function compartirSenal() {
   const ents = pos.map((p) => dec(p.pe)), sls = pos.map((p) => dec(p.pStop)), tps = pos.map((p) => dec(p.pTarget));
   const n = ents.length;
   const lista = (arr) => arr.map((v, i) => `${i + 1}: ${v}`).join('\n');
-  const txt = `REACTION ZONES: SIGNAL\n\n${par.id} · ${M.tf} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD  1:2\n\n${WEB} · Reaction Zones`;
+  const txt = `REACTION ZONES: SIGNAL\n\n${par.id} · ${M.tf} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD  1:1.5\n\n${WEB} · Reaction Zones`;
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => flash('Copied ✓')).catch(() => {});
 
   const chart = $('rz-cv');
