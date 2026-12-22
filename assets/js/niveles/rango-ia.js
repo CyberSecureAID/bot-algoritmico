@@ -4,7 +4,7 @@
    escenarios por palabras clave en inglés y español (EN por defecto, botón EN/ES). Panel arrastrable; al
    cerrarlo o borrar el rango se eliminan también sus proyecciones. */
 import { N } from './estado.js?v=1';
-import { _tfMs } from './dibujo.js?v=31';
+import { _tfMs } from './dibujo.js?v=32';
 
 const BOT2 = new URL('../../img/file_1-sellada.webp', import.meta.url).href;   // avatar del Bot 2 (assets/img)
 let LANG = 'en';
@@ -247,6 +247,7 @@ let actual = null;
 function cerrar(borrarRango) {
   if (!actual) return; const w = actual; const own = w._own, redib = w._redib;
   try { if (w._cleanDrag) w._cleanDrag(); } catch (_) {}
+  try { if (w._watch) clearInterval(w._watch); } catch (_) {}
   w.remove(); actual = null;
   if (borrarRango && N.dibujos) { N.dibujos = N.dibujos.filter((x) => x._id !== own && x._owner !== own); try { if (window.__nvGuardarDib) window.__nvGuardarDib(); } catch (_) {} try { if (redib) redib(); } catch (_) {} }
 }
@@ -300,6 +301,10 @@ export function abrirRangoIA(d, redibujar, pos) {
   document.body.appendChild(wrap);   // PRIMERO al DOM: si no, la escritura ve isConnected=false y la burbuja queda vacía (el "punto raro")
   render();
   arrastrable(wrap);   // una sola vez (sobrevive a los re-render del toggle de idioma)
+  /* ANCLADO a su sección: si la gráfica donde se invocó desaparece o se oculta (Back al lobby u otra sección),
+     el panel se auto-elimina. Antes se quedaba flotando en el lobby. */
+  wrap._host = (pos && pos.host) || null;
+  if (wrap._host) wrap._watch = setInterval(() => { try { const h = wrap._host; if (!h || !h.getClientRects || h.getClientRects().length === 0) cerrar(false); } catch (_) {} }, 600);
   // Colocar cerca del rango (a su derecha si cabe, si no a su izquierda), no fijo tapando la watchlist.
   if (pos && isFinite(pos.rightX)) {
     const W = wrap.offsetWidth || 336, top = Math.max(8, Math.min(innerHeight - 160, pos.top || 92));

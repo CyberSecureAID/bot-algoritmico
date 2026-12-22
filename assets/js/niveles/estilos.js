@@ -274,6 +274,9 @@ export function estilos() {
   .nv-host .nv-tools-scroll{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
   .nv-host .nv-tools-scroll::-webkit-scrollbar{display:none}
   .nv-host .nv-tools-foot{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
+  /* [portátil] Caja BASE de los popups/flyouts por .nv-host, para donde no hay #xx-overlay propio (modal de Order Block). */
+  .nv-host .nv-pop{position:absolute;z-index:10001;padding:8px;border-radius:12px;background:linear-gradient(180deg,rgba(24,30,40,.97),rgba(14,18,26,.97));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.13);box-shadow:0 16px 44px rgba(0,0,0,.62)}
+  .nv-host .nv-pop-fly{display:flex;flex-direction:column;gap:2px;width:196px;max-height:min(70vh,560px);overflow-y:auto;scrollbar-width:thin}
   /* [escala general] TAMAÑO ÚNICO de la barra vertical en TODAS las secciones, igual que Catalyst.
      Va por .nv-host (lo pone montarBarra) con !important para ganarle al CSS propio de cada sección
      (#cat-overlay, #it-overlay, #nv-overlay, #ch-overlay...). Normal 30px; compacta 26px cuando la
@@ -291,8 +294,10 @@ export function estilos() {
     display:none;align-items:center;gap:3px;padding:4px 5px;border-radius:12px;max-width:86%;flex-wrap:wrap;
     background:rgba(13,17,24,.92);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
     border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.5)}
-  .nv-host .nv-favs-grip{display:grid;place-items:center;width:14px;height:28px;flex:0 0 auto;color:#5c6672;cursor:grab;border-radius:5px}
-  .nv-host .nv-favs-grip:hover{color:#aeb6c2;background:rgba(255,255,255,.06)}
+  .nv-host .nv-favs-x{display:grid;place-items:center;width:20px;height:26px;flex:0 0 auto;border:none;background:transparent;padding:0;color:#7a828e;cursor:pointer;border-radius:6px;transition:color .14s,background .14s}
+  .nv-host .nv-favs-x:hover{color:#ff6b7f;background:rgba(255,107,127,.12)}
+  .nv-host .nv-favs-grip{display:inline-flex;align-items:center;justify-content:center;width:16px;height:26px;flex:0 0 auto;color:#5c6672;cursor:grab;border-radius:5px}
+  .nv-host .nv-favs-grip:hover{color:#9aa4b0}
   .nv-host .nv-favs-grip:active{cursor:grabbing}
   .nv-host .nv-fav-item{width:30px;height:30px;flex:0 0 auto;border-radius:8px;border:none;padding:0;background:transparent;color:#aeb6c2;cursor:pointer;display:grid;place-items:center;transition:background .14s,color .14s}
   .nv-host .nv-fav-item svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -303,10 +308,10 @@ export function estilos() {
   .nv-fav-star{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:none;background:transparent;padding:0;border-radius:6px;color:#5c6672;cursor:pointer;display:grid;place-items:center;transition:color .14s,background .14s;z-index:2}
   .nv-fav-star:hover{color:#E8B84B;background:rgba(232,184,75,.16)}
   .nv-fav-star.on{color:#E8B84B}
-  .nv-host .nv-fav-hover{position:absolute;z-index:10002;transform:translateY(-50%);display:flex;align-items:center;gap:8px;
-    padding:4px 6px 4px 11px;border-radius:9px;background:rgba(20,25,34,.97);border:1px solid rgba(255,255,255,.1);
-    box-shadow:0 8px 22px rgba(0,0,0,.5);white-space:nowrap}
-  .nv-host .nv-fav-hn{font:600 12px "Plus Jakarta Sans",system-ui,sans-serif;color:#dce1e8}
+  /* Popover de herramienta simple (al clic): nombre + estrella A LA DERECHA, con espacio (no encima del texto). */
+  .nv-pop.nv-pop-fav{display:flex;align-items:center;gap:12px;padding:5px 7px 5px 12px;white-space:nowrap}
+  .nv-pop-fav .nv-pf-name{font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;color:#dce1e8}
+  .nv-pop-fav .nv-fav-star{position:static;transform:none;width:24px;height:24px}
   /* ── Barra de ajustes horizontal (arriba) ── */
   #nv-overlay .nv-tool{position:relative}
   #nv-overlay .nv-topbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:10000;
