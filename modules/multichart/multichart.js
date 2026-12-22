@@ -13,7 +13,7 @@
 import { estilos } from './estilos.js?v=23';
 import * as D from '../trading-demo/datos.js?v=3';
 import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=9';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=55';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=56';
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (uno por panel)
 import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=30';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';

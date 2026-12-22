@@ -7,7 +7,7 @@ import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
 import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=30';
-import { abrirRangoIA, hintRangoIA } from './rango-ia.js?v=1';
+import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=2';
 /* Cursor de VARITA MÁGICA: imagen SVG como cursor del sistema (sigue al ratón sin repintar). */
 const WAND_CURSOR = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><line x1='5' y1='25' x2='19' y2='11' stroke='%23c9a6ff' stroke-width='2.6' stroke-linecap='round'/><path d='M22 3l1.3 3.5 3.5 1.3-3.5 1.3L22 13l-1.3-3.6-3.5-1.3 3.5-1.3z' fill='%23ffe24a' stroke='%23ffb300' stroke-width='.5'/></svg>\") 22 6, auto";
 
@@ -61,6 +61,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
      fotograma: el navegador dibuja cuando puede, no cuando se lo
      pedimos. Es lo que hace TradingView. */
   try { if (typeof window !== 'undefined') window.__nvGuardarDib = guardarDib; } catch (_) {}   // lo usa rango-ia.js al proyectar el canal
+  // Al borrar un AI Range: quita también sus proyecciones (canal/soportes/FVGs) y cierra su panel.
+  const limpiarRangoIA = (dd) => { if (dd && dd.tipo === 'rangoia') { N.dibujos = (N.dibujos || []).filter((x) => x._owner !== dd._id); try { cerrarRangoIA(dd); } catch (_) {} } };
   let pendiente = false;
   const refrescar = () => {
     if (pendiente) return;
@@ -401,8 +403,10 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       }
       if (a === 'del') {
         const tipoDel = (N.sel >= 0 && N.dibujos[N.sel]) ? N.dibujos[N.sel].tipo : N.herr;
-        if (N.sel >= 0) { N.dibujos.splice(N.sel, 1); N.sel = -1; }
-        else { for (let k = N.dibujos.length - 1; k >= 0; k--) if (N.dibujos[k].tipo === N.herr) { N.dibujos.splice(k, 1); break; } }
+        let borrado = null;
+        if (N.sel >= 0) { borrado = N.dibujos[N.sel]; N.dibujos.splice(N.sel, 1); N.sel = -1; }
+        else { for (let k = N.dibujos.length - 1; k >= 0; k--) if (N.dibujos[k].tipo === N.herr) { borrado = N.dibujos[k]; N.dibujos.splice(k, 1); break; } }
+        limpiarRangoIA(borrado);
         // Tras borrar, dejar seleccionado el ÚLTIMO dibujo que queda DEL MISMO TIPO, para que la
         // barrita (cestico) siga visible y se puedan borrar varios seguidos sin recurrir a la goma.
         if (tipoDel) { for (let k = N.dibujos.length - 1; k >= 0; k--) if (N.dibujos[k].tipo === tipoDel) { N.sel = k; break; } }
@@ -600,6 +604,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     const chico = Math.abs(gb.x1 - gb.x0) < 6 && Math.abs(gb.y1 - gb.y0) < 6;
     if (chico) { const k = dibujoEn(goma.x0, goma.y0); if (k >= 0) N.dibujos.splice(k, 1); }
     else N.dibujos = N.dibujos.filter((d) => { const bb = bboxDe(d); return !(bb && bb.x0 < gb.x1 && bb.x1 > gb.x0 && bb.y0 < gb.y1 && bb.y1 > gb.y0); });
+    try { verificarRangoIA(); } catch (_) {}
     goma = null; N.gomaBox = null; guardarDib(); dibujar();
   };
 
@@ -910,7 +915,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (e.touches.length === 1) {
       const p = loc(e, e.touches[0]);
       if (N.herr !== 'cursor' && N.herr !== 'borrar' && !enEscala(p.x)) { if (iniciarDib(p.x, p.y)) { arr = false; return; } }
-      if (N.herr === 'borrar' && !enEscala(p.x)) { const k = dibujoEn(p.x, p.y); if (k >= 0) { N.dibujos.splice(k, 1); guardarDib(); dibujar(); } arr = false; return; }
+      if (N.herr === 'borrar' && !enEscala(p.x)) { const k = dibujoEn(p.x, p.y); if (k >= 0) { N.dibujos.splice(k, 1); try { verificarRangoIA(); } catch (_) {} guardarDib(); dibujar(); } arr = false; return; }
       if (N.herr === 'cursor' && !enEscala(p.x)) { if (iniciarArrastre(p.x, p.y)) { arr = false; return; } }
       tx = e.touches[0].clientX; arr = true; modo = 'x';
     } else if (e.touches.length === 2) {
