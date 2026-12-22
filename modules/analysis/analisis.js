@@ -225,7 +225,7 @@ const PREFETCH = {
   pools:    new URL('../../assets/js/liquidity.js?v=224', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=207', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=188', import.meta.url).href,
-  inst:     new URL('../institutional/institutional.js?v=104', import.meta.url).href,
+  inst:     new URL('../institutional/institutional.js?v=105', import.meta.url).href,
   react:    new URL('../reaction/reaction.js?v=93', import.meta.url).href,
   demo:     new URL('../trading-demo/trading-demo.js?v=75', import.meta.url).href,
   multi:    new URL('../multichart/multichart.js?v=97', import.meta.url).href,
@@ -263,7 +263,7 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=221')).abrirPools();
     else if (abre === 'heat')   await (await import(base + 'muros.js?v=204')).abrirMuros();
     else if (abre === 'levels') await (await import(base + 'niveles.js?v=188')).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=104', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=105', import.meta.url).href)).abrirInstitutional();
     else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=93', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=75', import.meta.url).href)).abrirDemo();
     else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=97', import.meta.url).href)).abrirMulti();

@@ -24,7 +24,7 @@ import { abrirVWAPWin } from '../catalyst/vwap.js?v=6';     // la MISMA ventana 
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=9';   // tipo de vela + replay (los mismos de Chart)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=9';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarCapaInd } from '../indicadores/capa.js?v=16';
+import { montarCapaInd } from '../indicadores/capa.js?v=17';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
@@ -573,7 +573,7 @@ function pintarChart() {
     vivo: (c) => { try { S.serieVela.update(c); } catch (_) {} pintarPrecioVivo(c.close); },
     alSalir: () => { S.velasDib = S._velasFull().map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume })); pintarChart(); try { S.chart.timeScale().scrollToRealTime(); } catch (_) {} } });
   // Capa de indicadores (los 50 de Multichart), montada sobre este chart.
-  try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: document.getElementById('it-cv'), el: document.getElementById('it-ind'), getVelas: () => S.velas, estado: est }); } catch (_) { S._capa = null; }
+  try { const est = S._capa && S._capa.estado(); if (S._capa) S._capa.destruir(); S._capa = montarCapaInd({ chart, serie: vela, body: document.getElementById('it-cv'), el: document.getElementById('it-ind'), getVelas: () => S.velas, estado: est, excluir: ['vol'] }); } catch (_) { S._capa = null; }
   try { S._aj = montarAjustes({ host: document.getElementById('it-cv'), getChart: () => S.chart, getSeries: () => [S.serieVela], caps: { cursor: false } }); } catch (_) {}
   S._eDispC = null; S._eTarget = null; if (S._eRaf) { cancelAnimationFrame(S._eRaf); S._eRaf = null; }   // reinicia el easing de la vela en vivo al reconstruir
   S.serieVol = null;   // el volumen ya no es una serie: lo pinta el módulo de Catalyst (volumen.js) en la capa fx, con hover (zoom + volumen real de la vela)

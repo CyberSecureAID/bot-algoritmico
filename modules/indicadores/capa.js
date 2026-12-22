@@ -377,7 +377,7 @@ function menuInd(pane) {
   cerrarMenu();
   const activo = (d) => d.tipo === 'ovl' ? [...pane.ovl].some((k) => baseId(k) === d.id) : (pane.oscKs || []).some((k) => baseId(k) === d.id);
   const es = !!(pane._lang && pane._lang() === 'es');   // INGLÉS por defecto; español solo si la sección está en 'es'
-  const rows = INDICADORES.map((d) => { const c = (pane.cfg && pane.cfg[d.id]) || d.estilo; return `<button class="mc-irow${activo(d) ? ' on' : ''}" data-id="${d.id}" data-tipo="${d.tipo}" data-grp="${d.grupo}"><i class="dot" style="background:${c.col}"></i><span class="nm">${d.nom}</span><span class="tag">${d.tipo === 'ovl' ? (es ? 'Precio' : 'Price') : 'Panel'}</span><span class="ck">✓</span></button>`; }).join('');
+  const rows = INDICADORES.filter((d) => !(pane._excluir || []).includes(d.id)).map((d) => { const c = (pane.cfg && pane.cfg[d.id]) || d.estilo; return `<button class="mc-irow${activo(d) ? ' on' : ''}" data-id="${d.id}" data-tipo="${d.tipo}" data-grp="${d.grupo}"><i class="dot" style="background:${c.col}"></i><span class="nm">${d.nom}</span><span class="tag">${d.tipo === 'ovl' ? (es ? 'Precio' : 'Price') : 'Panel'}</span><span class="ck">✓</span></button>`; }).join('');
   // Pestaña PREMIUM (opcional, la pide la sección en host.premium): abre las estrategias/indicadores de pago.
   const prem = pane._premium ? `<button class="mc-cat mc-prem" data-prem="1"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M3 8l4.6 3.2L12 4.6l4.4 6.6L21 8l-1.7 10.4H4.7L3 8z"/></svg> ${esc(pane._premium.label || 'Premium')}</button>` : '';
   const sidebar = CATS_IND.map(([k, lblEn, lblEs], i) => `<button class="mc-cat${i === 0 ? ' on' : ''}" data-cat="${k}">${es ? lblEs : lblEn}</button>`).join('') + prem;
@@ -555,7 +555,8 @@ export function montarCapaInd(host) {
     chart: host.chart, serie: host.serie, fx, body, el: host.el,
     velas: [], ovl: new Set(), oscKs: [], cfg: {}, ind: { ovl: [], nubes: [] },
     _slots: [], _oscLegs: [], _oscSetKey: null, _maxOsc: host.maxOsc || 1, _lang: host.lang || (() => 'en'), _vivo: true,
-    _hit: [], _hoverClic: !!host.hoverClic, _premium: host.premium || null
+    _hit: [], _hoverClic: !!host.hoverClic, _premium: host.premium || null,
+    _excluir: host.excluir || []   // ids de indicadores que esta sección NO ofrece (p.ej. VWAP Pro ya trae volumen de serie)
   };
   // Restaura indicadores activos tras reconstruir el chart (cambio de tf/moneda). Compatible con estado viejo (oscK).
   if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, pane._maxOsc) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; } catch (_) {} }
