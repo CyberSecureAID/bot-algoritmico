@@ -37,10 +37,10 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools �
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=7';
 import { gestos } from './niveles/interaccion.js?v=33';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=5';
-import { dibujar, initRender } from './niveles/render.js?v=41';
+import { dibujar, initRender } from './niveles/render.js?v=42';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay } from './velas-replay.js?v=8';   // tipo de vela + replay (los mismos de Chart)
-import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=9';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=3';
 
 const $ = (id) => document.getElementById(id);

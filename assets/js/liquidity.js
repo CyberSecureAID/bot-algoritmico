@@ -16,8 +16,8 @@ import { montarBarra } from './niveles/barra.js?v=44';   // la misma barra de he
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=16';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=6';
-import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from './niveles/cruceta.js?v=7';
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=9';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=8';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=204');
+        const mu = await import('./muros.js?v=205');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=184');
+        const sl = await import('./niveles.js?v=185');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1378,7 +1378,7 @@ function dibujar() {
   /* Órdenes desde el gráfico: clic derecho o toque largo. */
   if (!cv.dataset.ordenOk) {
     cv.dataset.ordenOk = '1';
-    import('./orden.js?v=149').then((od) => {
+    import('./orden.js?v=150').then((od) => {
       od.conectar({
         canvas: cv,
         cursorBase: (cx, cy) => { const r = cv.getBoundingClientRect(); const lx = cx - r.left, ly = cy - r.top; return sobreTachuela(lx, ly) ? 'pointer' : (lx > cv.clientWidth - 56) ? 'ns-resize' : (ly > cv.clientHeight - 24 ? 'ew-resize' : 'crosshair'); },   // eje precios ↕, eje fechas ↔, plot cruz (orden.js lo respeta)

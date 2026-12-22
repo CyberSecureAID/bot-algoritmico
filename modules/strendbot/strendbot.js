@@ -10,9 +10,9 @@
  * Lo propio del bot: umbral amarillo, 6 EMAs, Limit 1/2/3 + TP1/TP2, dashboard (abajo a la DERECHA, apagado
  * por default), señales BUY/SELL confirmadas a dos velas que disparan la campana, y "Show me the entry".
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=6';
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=8';
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=9';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=20';
@@ -368,7 +368,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=25', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=27', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
@@ -772,7 +772,7 @@ let _od = null, _zonasOd = [];
 function conectarOrdenes() {
   const cv = $('stb-cvwrap'); if (!cv || cv.dataset.ordLoading || cv.dataset.ordChart) return;
   cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=149', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=150', import.meta.url).href).then((od) => {
     _od = od;
     od.conectar({
       canvas: cv, capturaDoc: true,

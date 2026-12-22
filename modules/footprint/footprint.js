@@ -18,12 +18,12 @@ import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=9';   // selector de monedas compartido (el de Liquidity Pools)
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */
-try { import(new URL('../../assets/js/orden.js?v=149', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
+try { import(new URL('../../assets/js/orden.js?v=150', import.meta.url).href).then((m) => { _od = m; }).catch(() => {}); } catch (_) {}
 
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const LOGO_ALT = new URL('../../assets/img/cco-full.webp', import.meta.url).href;

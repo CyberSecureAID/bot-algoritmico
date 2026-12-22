@@ -842,11 +842,11 @@ async function arrancarWallet() {
 
 /* Carga perezosa del cableado on chain (no trae ethers hasta que de verdad se opera). */
 let _spC = null;
-async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v=15'); return _spC; }
+async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v=16'); return _spC; }
 
 /* ── Puente al KEEPER (Worker de Cloudflare) para TP/SL/limite automaticos ── */
 let _spK = null;
-async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=11'); return _spK; }
+async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=12'); return _spK; }
 /* Sin keeper (diciembre 2026): el TP y el SL son ALERTAS locales (suenan, notifican y marcan la
    posicion); el cierre lo firma el usuario. Aqui solo quedan lecturas on chain con throttle. */
 let _reconKT = 0;
@@ -1527,7 +1527,7 @@ function _colocarSpotReal({ precio, cant, vender, modo, lado }) {
 }
 async function abrirSetPosDemo(px, cx, cy) {
   try {
-    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=149', import.meta.url).href);
+    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=150', import.meta.url).href);
     const cfg = {
       canvas: $('sp-cv'),
       par: () => (S.par && (S.par.coin || S.par.id)) || '',
@@ -2014,7 +2014,7 @@ function _spotOperable(p) {
   return _opSet.has(p.id);
 }
 async function _cargarOperables() {
-  try { const S2 = await import('../../assets/js/niveles/selector-pares.js?v=8'); const set = await S2.operables(); if (set && set.size) _opSet = set; } catch (_) {}
+  try { const S2 = await import('../../assets/js/niveles/selector-pares.js?v=9'); const set = await S2.operables(); if (set && set.size) _opSet = set; } catch (_) {}
 }
 /* Pools muertos o mal valorados: misma regla que la guarda POOL_MALO de contrato.js (5 % entre el precio marginal del
    pool y el precio real de Binance) y que el selector de Analisis. Caso real: Binance-Peg EOS a 0.058 con EOS a 0.78:
@@ -2023,7 +2023,7 @@ const DESV_POOL = 0.05;
 async function _idsNoOperables(lista) {
   const fuera = new Set();
   try {
-    const L = await (await import('../../assets/js/niveles/liquidez-dex.js?v=4')).liquidez();
+    const L = await (await import('../../assets/js/niveles/liquidez-dex.js?v=5')).liquidez();
     const syms = lista.filter((p) => p.s && !/^0x/.test(p.s)).map((p) => p.s);
     let T = {};
     try { const r = await fetch(`https://api.binance.com/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(syms))}`); const j = await r.json(); if (Array.isArray(j)) j.forEach((t) => { T[t.symbol] = +t.price; }); } catch (_) {}

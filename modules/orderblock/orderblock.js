@@ -11,9 +11,9 @@ import * as D from './datos.js?v=10';
    logos (misma que Multichart/VWAP Pro), velas y stream en vivo, y el catálogo PARES/TFS. */
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=3';
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=2';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
-import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=9';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarCapaInd } from '../indicadores/capa.js?v=16';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
 import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=8';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
@@ -1475,7 +1475,7 @@ function cablearOrden(host){
     od.clicCancelar(host,()=>_ordZonas,()=>{});
   }catch(_){} };
   if(_od){ wire(_od); return; }
-  import(new URL('../../assets/js/orden.js?v=149', import.meta.url).href).then(wire).catch(()=>{});
+  import(new URL('../../assets/js/orden.js?v=150', import.meta.url).href).then(wire).catch(()=>{});
 }
 function velasOB(){ return (mRep && mRep.activo()) ? mRep.velasVisibles() : mKl; }   // velas que ven los indicadores (en replay, solo las visibles)
 async function cargarChart(){ if(!mSeries||!mCoin)return; if(mRep && (mRep.activo()||mRep.eligiendo())) mRep.salir(true);

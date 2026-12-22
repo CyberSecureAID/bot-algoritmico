@@ -12,9 +12,9 @@
  * cada señal con un rombo (gradiente de opacidad por tendencia) y proyecta la entrada más reciente
  * (stop bajo la blanca, objetivo 1:1.5) cuando se pulsa "Show me the entry".
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=6';
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=9';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from '../sweep/datos.js?v=5';
@@ -338,7 +338,7 @@ function conectarOrdenes() {
   let oc = $('vd-ord'); if (!oc) { oc = document.createElement('canvas'); oc.id = 'vd-ord'; oc.className = 'vd-ord'; wrap.appendChild(oc); } S._ordCv = oc;
   if (wrap.dataset.ordLoading || wrap.dataset.ordChart) return;
   wrap.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=149', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=150', import.meta.url).href).then((od) => {
     S._od = od;
     od.conectar({
       canvas: wrap, capturaDoc: true,

@@ -16,7 +16,7 @@
  *   cerrarSelector() · parDe(id) · pintarLogoPar(el)
  */
 import { PARES, pintarIcono } from './config.js?v=2';
-import { liquidez, nivelDe, fmtImpacto, REF_USDT } from './liquidez-dex.js?v=4';
+import { liquidez, nivelDe, fmtImpacto, REF_USDT } from './liquidez-dex.js?v=5';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ES = () => { try { return (navigator.language || '').toLowerCase().startsWith('es'); } catch (_) { return false; } };

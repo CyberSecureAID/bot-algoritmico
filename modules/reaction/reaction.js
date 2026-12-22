@@ -13,7 +13,7 @@
 
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=44';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=9';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=20';
@@ -270,7 +270,7 @@ function dibujar() {
     // N.dibujos quedaba undefined → al soltar un trazo, soltarDib() reventaba
     // (push sobre undefined) y la barra quedaba congelada. Lo garantizamos aquí.
     try { N.seccion = 'reaction'; N.par = _par; cargarDib(); } catch (_) { N.dibujos = N.dibujos || []; }
-    import('../../assets/js/orden.js?v=149').then((od) => {
+    import('../../assets/js/orden.js?v=150').then((od) => {
       od.conectar({
         canvas: cv,
         precioEn: (y) => { if (!M._geo) return 0; const { pMin, pMax, y1 } = M._geo; return pMin + (pMax - pMin) * ((y1 - y) / y1); },

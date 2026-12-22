@@ -27,7 +27,7 @@
 import { MONEDAS } from '../../assets/js/tokens.js';
 import { cuentaActual, proveedorActivo } from '../../assets/js/wallet.js?v=130';
 import { EXTRA } from '../../assets/js/niveles/tokens-bsc-extra.js?v=2';
-import { candidatasV2, candidatasV3, multicall, ROUTER_V2, QUOTER_V3 } from '../../assets/js/niveles/liquidez-dex.js?v=4';
+import { candidatasV2, candidatasV3, multicall, ROUTER_V2, QUOTER_V3 } from '../../assets/js/niveles/liquidez-dex.js?v=5';
 import { avisoImpacto, avisoSilenciado, UMBRAL_BPS } from '../../assets/js/aviso-impacto.js?v=2';
 
 export const SPOT_ADDR = '0xfC3c9516665Ab36D8E56e0797F4392FbFc073c11';   // proxy SpotDF (verificado)
