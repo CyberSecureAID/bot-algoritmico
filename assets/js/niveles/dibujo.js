@@ -8,6 +8,26 @@ import { fmt, redondeado, _hex2rgb } from './util.js?v=3';
 import { calcularATR } from './motor.js?v=2';
 
 export const DIB_FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+
+/* CONFIGURACIONES de Fibonacci (presets). Cada una: niveles (f), colores vivos por nivel, etiquetas a la
+   DERECHA (SL/Entry/TP; null = muestra el número), y franjas (rellenos entre niveles). Nombres épicos salvo el
+   estándar. Se despliegan en una ventanita al lado del botón de Fibonacci (como las líneas de tendencia). */
+const _FC = { rojo: '#ff4d4d', amar: '#ffd23f', verde: '#27e04f', naranja: '#ff9f1c', gris: '#d6deea', teal: '#2ee8c6', azul: '#49b6ff' };
+export const FIB_PRESETS = [
+  { id: 'estandar', nombre: 'Estándar', niveles: [1, 0.786, 0.618, 0.5, 0.382, 0.236, 0],
+    colores: [_FC.rojo, _FC.naranja, _FC.amar, _FC.verde, _FC.teal, _FC.azul, _FC.gris], etiquetas: null, franjas: true },
+  { id: 'halcon', nombre: 'Halcón', niveles: [1, 0.786, 0.618, 0],
+    colores: [_FC.rojo, _FC.amar, _FC.amar, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
+  { id: 'titan', nombre: 'Titán', niveles: [1.243, 1, 0.79, 0.59, 0.18, 0],
+    colores: [_FC.rojo, _FC.rojo, _FC.verde, _FC.verde, _FC.verde, _FC.gris], etiquetas: ['SL 2', 'SL 1', 'Entry 2', 'Entry 1', 'TP1', 'TP2'], franjas: true },
+  { id: 'lobo', nombre: 'Lobo', niveles: [1, 0.83, 0.618, 0],
+    colores: [_FC.rojo, _FC.naranja, _FC.naranja, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
+  { id: 'fenix', nombre: 'Fénix', niveles: [1, 0.83, 0.618, 0.32, 0],
+    colores: [_FC.rojo, _FC.naranja, _FC.naranja, _FC.verde, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP1', 'TP2'], franjas: true },
+  { id: 'espartano', nombre: 'Espartano', niveles: [1, 0.786, 0.65, 0.5, 0],
+    colores: [_FC.rojo, _FC.amar, _FC.amar, _FC.amar, _FC.verde], etiquetas: ['SL', 'Entry 3', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
+];
+export const fibPreset = (id) => FIB_PRESETS.find((p) => p.id === id) || FIB_PRESETS[0];
 export const _tfMs = () => {
   const v = N.velas;
   if (!v || v.length < 2) return 3600000;
@@ -245,17 +265,35 @@ function dibujarUno(g, d, x1, y1, sel) {
     if (!A || !B) return;
     const p0 = d.pts[0].p, p1 = d.pts[1].p;
     const niveles = d.niveles || DIB_FIBS;
-    const x = Math.min(A.x, B.x), w = Math.abs(B.x - A.x) || (x1 - x);
+    const etiquetas = d.etiquetas || null;   // SL/Entry/TP a la derecha; null = número
+    const x = Math.min(A.x, B.x), w = Math.abs(B.x - A.x) || (x1 - x), xR = x + w;
+    const colAt = (k) => d.colores ? (d.colores[k] || col) : col;
+    const ys = niveles.map((f) => N._geo.Y(p0 + (p1 - p0) * f));
+    // FRANJAS: relleno tenue entre niveles consecutivos (color del nivel superior de cada banda)
+    if (d.franjas !== false) {
+      g.globalAlpha = d.intensidad || 1;
+      for (let k = 0; k < niveles.length - 1; k++) {
+        const y0b = ys[k], y1b = ys[k + 1]; if (y0b == null || y1b == null) continue;
+        g.fillStyle = `rgba(${_hex2rgb(colAt(k))},.10)`; g.fillRect(x, Math.min(y0b, y1b), w, Math.abs(y1b - y0b));
+      }
+      g.globalAlpha = 1;
+    }
+    // LÍNEAS de nivel + etiqueta al lado DERECHO (pastilla con el label, o el número en Estándar). Sin número encima de la línea.
     niveles.forEach((f, k) => {
-      const pf = p0 + (p1 - p0) * f, yf = N._geo.Y(pf);
-      const cc = d.colores ? (d.colores[k] || col) : `hsl(${18 + k * 33},82%,62%)`;
-      g.strokeStyle = cc; g.lineWidth = 1.2; g.globalAlpha = d.intensidad || 1;
-      g.beginPath(); g.moveTo(x, yf); g.lineTo(x + w, yf); g.stroke(); g.globalAlpha = 1;
-      g.fillStyle = cc; g.font = '8.5px ui-monospace,monospace';
-      g.fillText(`${(f * 100).toFixed(1)}%  ${fmt(pf)}`, x + 4, yf - 3);
+      const yf = ys[k], cc = colAt(k); if (yf == null) return;
+      g.strokeStyle = cc; g.lineWidth = 1.4; g.globalAlpha = d.intensidad || 1;
+      g.beginPath(); g.moveTo(x, yf); g.lineTo(xR, yf); g.stroke(); g.globalAlpha = 1;
+      const lab = etiquetas ? (etiquetas[k] || '') : `${(f * 100).toFixed(1).replace(/\.0$/, '')}%`;
+      if (lab) {
+        g.font = '800 9px ui-monospace,monospace'; const tw = g.measureText(lab).width;
+        g.fillStyle = cc; redondeado(g, xR + 3, yf - 7.5, tw + 10, 15, 3.5); g.fill();
+        g.fillStyle = '#0b0e12'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, xR + 8, yf + 0.5);
+        g.textBaseline = 'alphabetic';
+      }
     });
-    g.strokeStyle = `rgba(${rgb},.5)`; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(A.x, B.y); g.stroke();
+    // Línea DIAGONAL punteada del punto de inicio a la proyección del otro (nuestra; TradingView no la tiene).
+    g.save(); g.strokeStyle = `rgba(${rgb},.6)`; g.lineWidth = 1; g.setLineDash([5, 4]);
+    g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); g.setLineDash([]); g.restore();
     anclas([A, B]);
   } else if (d.tipo === 'brush') {
     if (d.pts.length < 2) { if (A) { g.fillStyle = col; g.beginPath(); g.arc(A.x, A.y, gr * 0.7, 0, 6.283); g.fill(); } return; }

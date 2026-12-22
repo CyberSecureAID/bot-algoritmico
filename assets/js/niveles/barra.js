@@ -20,9 +20,9 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=33';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=20';
-import { estilos } from './estilos.js?v=6';
+import { gestos } from './interaccion.js?v=34';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=21';
+import { estilos } from './estilos.js?v=7';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
    ids en los dos botones de acción para no duplicar ids en la página. */
@@ -33,7 +33,7 @@ export const BARRA_HTML = `
     <button class="nv-tool" data-h="marca" title="Marker (leaves points)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7"/></svg></button>
     <button class="nv-tool nv-tool-fly" data-h="linea" data-fly="lineas" title="Lines"><svg viewBox="0 0 24 24"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.8" fill="currentColor" stroke="none"/><circle cx="20" cy="5" r="1.8" fill="currentColor" stroke="none"/></svg><b class="nv-fly-mark"></b></button>
     <button class="nv-tool" data-h="rect" title="Rectangle / zone"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg></button>
-    <button class="nv-tool" data-h="fib" title="Fibonacci"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 14h18M3 19h18" opacity=".9"/></svg></button>
+    <button class="nv-tool nv-tool-fly" data-h="fib" data-fly="fibs" title="Fibonacci"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 14h18M3 19h18" opacity=".9"/></svg><b class="nv-fly-mark"></b></button>
     <button class="nv-tool" data-h="flecha" title="Arrow"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-7M19 5v7"/></svg></button>
     <button class="nv-tool" data-h="brush" title="Brush (freehand)"><svg viewBox="0 0 24 24"><path d="M3 21c3 0 3-3 6-3s3 3 6 0 3-6 6-6"/><path d="M14 5l5 5-2 2-5-5z"/></svg></button>
     <button class="nv-tool" data-h="texto" title="Text"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg></button>

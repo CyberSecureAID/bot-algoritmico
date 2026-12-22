@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS } from './dibujo.js?v=20';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=21';
 
 const $ = (id) => document.getElementById(id);
 
@@ -208,10 +208,30 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.cursorTipo === it[0] ? 'on' : ''}" data-c="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; N.cursorTipo = b.dataset.c; seleccionar('cursor'); cerrarPopups(); });
   };
+  /* Desplegable de CONFIGURACIONES de Fibonacci (como el de líneas de tendencia). Cada una fija niveles, colores
+     vivos y etiquetas SL/Entry/TP; al dibujar se copian al fib. La edición de niveles sigue en su popup propio. */
+  const flyFibs = (anchor) => {
+    const pop = crearPop(anchor, false, 'fibs'); pop.classList.add('nv-pop-fly');
+    const curId = N.estilo.fibPreset || 'estandar';
+    pop.innerHTML = '<div class="nv-fl-h">FIBONACCI</div>' + FIB_PRESETS.map((p) => {
+      const barras = (p.colores || []).slice(0, 6).map((c) => `<i style="background:${c}"></i>`).join('');
+      return `<button class="nv-fl nv-fl-fib ${curId === p.id ? 'on' : ''}" data-fp="${p.id}"><span class="nv-fib-mini">${barras}</span><span>${p.nombre}</span></button>`;
+    }).join('');
+    pop.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-fp]'); if (!b) return;
+      const p = fibPreset(b.dataset.fp);
+      N.estilo.fibPreset = p.id; N.estilo.fibNiveles = p.niveles.slice();
+      N.estilo.fibColores = p.colores ? p.colores.slice() : null;
+      N.estilo.fibEtiquetas = p.etiquetas ? p.etiquetas.slice() : null;
+      N.estilo.fibFranjas = p.franjas !== false;
+      seleccionar('fib'); cerrarPopups();
+    });
+  };
 
   if (tools) {
     tools.querySelectorAll('.nv-tool[data-h]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.fly === 'lineas') { if (popActual === 'lineas') { cerrarPopups(); return; } flyLineas(b); return; }
+      if (b.dataset.fly === 'fibs') { if (popActual === 'fibs') { cerrarPopups(); return; } flyFibs(b); return; }
       if (b.dataset.fly === 'cursores') {
         /* [FIX] Con una herramienta activa (pincel, goma, lo que sea), el boton del cursor
            VUELVE al cursor directamente. Antes abria el desplegable de tipos de cursor y la
@@ -334,7 +354,13 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   const estiloNuevo = (tipo) => {
     const e = { color: N.estilo.color, rgb: N.estilo.rgb || rgbDe(N.estilo.color), grosor: N.estilo.grosor, punteado: N.estilo.punteado, tam: N.estilo.tam };
-    if (tipo === 'fib' && N.estilo.fibNiveles) e.niveles = N.estilo.fibNiveles.slice();
+    if (tipo === 'fib') {   // copia la configuración elegida (niveles, colores vivos, etiquetas SL/Entry/TP, franjas) al fib
+      const _fp = fibPreset(N.estilo.fibPreset || 'estandar');
+      e.niveles = (N.estilo.fibNiveles || _fp.niveles).slice();
+      e.colores = (N.estilo.fibColores || _fp.colores || null); if (e.colores) e.colores = e.colores.slice();
+      e.etiquetas = (N.estilo.fibEtiquetas || _fp.etiquetas || null); if (e.etiquetas) e.etiquetas = e.etiquetas.slice();
+      e.franjas = (N.estilo.fibFranjas !== undefined) ? N.estilo.fibFranjas : (_fp.franjas !== false);
+    }
     if (tipo === 'marca') { e.color = N.estilo.colorMarca || '#ffd400'; e.rgb = rgbDe(e.color); }   // amarillo intenso por defecto
     if (tipo === 'poslarga' || tipo === 'poscorta') {
       e.cTarget = N.estilo.cTarget || '#2ee86a'; e.cEntry = N.estilo.cEntry || '#eaecef'; e.cStop = N.estilo.cStop || '#ff3b52';
