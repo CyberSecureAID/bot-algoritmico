@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=21';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=22';
 
 const $ = (id) => document.getElementById(id);
 
@@ -506,6 +506,17 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     for (let i = 0; i < d.pts.length; i++) { const P = dibAxy(d.pts[i]); if (Math.hypot(x - P.x, y - P.y) < 9) return i; }
     return -1;
   };
+  /* Fibonacci: ¿el cursor está sobre la línea horizontal de un extremo (nivel 1 o nivel 0),
+     fuera del círculo? Devuelve el índice del punto para estirarlo SOLO en vertical (ns-resize). */
+  const fibLineaEn = (d, x, y) => {
+    if (d.tipo !== 'fib' || !d.pts[0] || !d.pts[1]) return -1;
+    const A = dibAxy(d.pts[0]), B = dibAxy(d.pts[1]);
+    const xmin = Math.min(A.x, B.x) - 2, xmax = Math.max(A.x, B.x) + 2;
+    if (x < xmin || x > xmax) return -1;
+    if (Math.abs(y - A.y) < 6 && Math.hypot(x - A.x, y - A.y) > 9) return 0;
+    if (Math.abs(y - B.y) < 6 && Math.hypot(x - B.x, y - B.y) > 9) return 1;
+    return -1;
+  };
   /* ¿el cursor está sobre el borde (banda sup/inf) de un canal? Permite estirar
      el ancho agarrando la propia línea, no solo el tirador del centro. Se dejan
      libres 12px en cada extremo para poder mover los puntos del canal. */
@@ -560,6 +571,10 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         if (posZonaEn(d, x, y)) { arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true; }   // banda verde (entry->TP) o roja (entry->SL): arrastra la posicion ENTERA a donde sea
       }
       if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(x - d._wHandle.x, y - d._wHandle.y) < 10) || canalBordeEn(d, x, y))) { arrAncho = { idx: k }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }   // ancho: tirador del centro O arrastrar el borde
+      if (d.tipo === 'fib') {   // esquinas = redimensiona (x+y); línea sup/inf absoluta = estira SOLO vertical
+        const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
+        const li = fibLineaEn(d, x, y); if (li >= 0) { arrPunto = { idx: k, i: li, soloY: true }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
+      }
       if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'].includes(d.tipo)) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
@@ -587,7 +602,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     }
     if (arrPunto) {
       const d = N.dibujos[arrPunto.idx]; if (!d) return;
-      d.pts[arrPunto.i] = dibXYa(x, y, true);
+      if (arrPunto.soloY) { const pt = d.pts[arrPunto.i]; d.pts[arrPunto.i] = { t: pt.t, p: dibXYa(x, y, false).p }; }   // estirado vertical: conserva el tiempo, solo cambia el precio
+      else d.pts[arrPunto.i] = dibXYa(x, y, true);
       dibujar(); return;
     }
     if (arrAncho) {   // estira/encoge el ancho del canal (banda), en vertical
@@ -638,6 +654,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const d = N.dibujos[k]; cur = 'grab';
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop' || ln === 'entry') cur = 'ns-resize'; else cur = 'grab'; }   // entrada y TP/SL: sube/baja; banda verde/roja: manito para arrastrar toda la posicion
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
+        else if (d.tipo === 'fib') { if (extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize'; else if (fibLineaEn(d, p.x, p.y) >= 0) cur = 'ns-resize'; }
         else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;

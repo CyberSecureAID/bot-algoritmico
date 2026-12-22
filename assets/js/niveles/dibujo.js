@@ -12,19 +12,19 @@ export const DIB_FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 /* CONFIGURACIONES de Fibonacci (presets). Cada una: niveles (f), colores vivos por nivel, etiquetas a la
    DERECHA (SL/Entry/TP; null = muestra el número), y franjas (rellenos entre niveles). Nombres épicos salvo el
    estándar. Se despliegan en una ventanita al lado del botón de Fibonacci (como las líneas de tendencia). */
-const _FC = { rojo: '#ff4d4d', amar: '#ffd23f', verde: '#27e04f', naranja: '#ff9f1c', gris: '#d6deea', teal: '#2ee8c6', azul: '#49b6ff' };
+const _FC = { rojo: '#ff1f44', amar: '#ffd23f', verde: '#25ef6a', naranja: '#ff9e2c', gris: '#cdd7e6', teal: '#2ee8c6', azul: '#49b6ff', verdeClaro: '#7dfaa8' };
 export const FIB_PRESETS = [
-  { id: 'estandar', nombre: 'Estándar', niveles: [1, 0.786, 0.618, 0.5, 0.382, 0.236, 0],
+  { id: 'estandar', nombre: 'Standard', niveles: [1, 0.786, 0.618, 0.5, 0.382, 0.236, 0],
     colores: [_FC.rojo, _FC.naranja, _FC.amar, _FC.verde, _FC.teal, _FC.azul, _FC.gris], etiquetas: null, franjas: true },
-  { id: 'halcon', nombre: 'Halcón', niveles: [1, 0.786, 0.618, 0],
+  { id: 'halcon', nombre: 'Falcon', niveles: [1, 0.786, 0.618, 0],
     colores: [_FC.rojo, _FC.amar, _FC.amar, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
-  { id: 'titan', nombre: 'Titán', niveles: [1.243, 1, 0.79, 0.59, 0.18, 0],
+  { id: 'titan', nombre: 'Titan', niveles: [1.243, 1, 0.79, 0.59, 0.18, 0],
     colores: [_FC.rojo, _FC.rojo, _FC.verde, _FC.verde, _FC.verde, _FC.gris], etiquetas: ['SL 2', 'SL 1', 'Entry 2', 'Entry 1', 'TP1', 'TP2'], franjas: true },
-  { id: 'lobo', nombre: 'Lobo', niveles: [1, 0.83, 0.618, 0],
+  { id: 'lobo', nombre: 'Wolf', niveles: [1, 0.83, 0.618, 0],
     colores: [_FC.rojo, _FC.naranja, _FC.naranja, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
-  { id: 'fenix', nombre: 'Fénix', niveles: [1, 0.83, 0.618, 0.32, 0],
+  { id: 'fenix', nombre: 'Phoenix', niveles: [1, 0.83, 0.618, 0.32, 0],
     colores: [_FC.rojo, _FC.naranja, _FC.naranja, _FC.verde, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP1', 'TP2'], franjas: true },
-  { id: 'espartano', nombre: 'Espartano', niveles: [1, 0.786, 0.65, 0.5, 0],
+  { id: 'espartano', nombre: 'Spartan', niveles: [1, 0.786, 0.65, 0.5, 0],
     colores: [_FC.rojo, _FC.amar, _FC.amar, _FC.amar, _FC.verde], etiquetas: ['SL', 'Entry 3', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
 ];
 export const fibPreset = (id) => FIB_PRESETS.find((p) => p.id === id) || FIB_PRESETS[0];
@@ -268,30 +268,39 @@ function dibujarUno(g, d, x1, y1, sel) {
     const etiquetas = d.etiquetas || null;   // SL/Entry/TP a la derecha; null = número
     const x = Math.min(A.x, B.x), w = Math.abs(B.x - A.x) || (x1 - x), xR = x + w;
     const colAt = (k) => d.colores ? (d.colores[k] || col) : col;
-    const ys = niveles.map((f) => N._geo.Y(p0 + (p1 - p0) * f));
-    // FRANJAS: relleno tenue entre niveles consecutivos (color del nivel superior de cada banda)
+    const al = (d.intensidad != null) ? d.intensidad : 1;
+    // nivel 1 = PRIMER punto (p0), nivel 0 = SEGUNDO punto (p1): la proyección va en el sentido del trazo
+    // (de arriba a abajo = bajista: SL arriba, TP abajo; de abajo a arriba = alcista: al revés).
+    const ys = niveles.map((f) => N._geo.Y(p1 + (p0 - p1) * f));
+    // FRANJAS vivas: la zona que va hacia el TP en VERDE claro, la del SL en ROJO, entre entradas su propio color.
     if (d.franjas !== false) {
-      g.globalAlpha = d.intensidad || 1;
       for (let k = 0; k < niveles.length - 1; k++) {
         const y0b = ys[k], y1b = ys[k + 1]; if (y0b == null || y1b == null) continue;
-        g.fillStyle = `rgba(${_hex2rgb(colAt(k))},.10)`; g.fillRect(x, Math.min(y0b, y1b), w, Math.abs(y1b - y0b));
+        let fill = colAt(k);
+        if (etiquetas) {
+          const up = etiquetas[k] || '', lo = etiquetas[k + 1] || '';
+          if (/TP/i.test(lo)) fill = _FC.verdeClaro;      // entrada -> take profit
+          else if (/SL/i.test(up)) fill = _FC.rojo;       // entrada -> stop loss
+        }
+        g.globalAlpha = al; g.fillStyle = `rgba(${_hex2rgb(fill)},.14)`; g.fillRect(x, Math.min(y0b, y1b), w, Math.abs(y1b - y0b)); g.globalAlpha = 1;
       }
-      g.globalAlpha = 1;
     }
-    // LÍNEAS de nivel + etiqueta al lado DERECHO (pastilla con el label, o el número en Estándar). Sin número encima de la línea.
+    // LÍNEAS con iluminación leve + etiqueta al lado DERECHO (label SL/Entry/TP, o el % en Standard). Sin número encima.
     niveles.forEach((f, k) => {
       const yf = ys[k], cc = colAt(k); if (yf == null) return;
-      g.strokeStyle = cc; g.lineWidth = 1.4; g.globalAlpha = d.intensidad || 1;
-      g.beginPath(); g.moveTo(x, yf); g.lineTo(xR, yf); g.stroke(); g.globalAlpha = 1;
+      g.save(); g.globalAlpha = al; g.strokeStyle = cc; g.lineWidth = 1.5;
+      g.shadowColor = `rgba(${_hex2rgb(cc)},.85)`; g.shadowBlur = 5;
+      g.beginPath(); g.moveTo(x, yf); g.lineTo(xR, yf); g.stroke(); g.restore();
       const lab = etiquetas ? (etiquetas[k] || '') : `${(f * 100).toFixed(1).replace(/\.0$/, '')}%`;
       if (lab) {
-        g.font = '800 9px ui-monospace,monospace'; const tw = g.measureText(lab).width;
+        g.save(); g.font = '800 9px ui-monospace,monospace'; const tw = g.measureText(lab).width;
+        g.shadowColor = `rgba(${_hex2rgb(cc)},.7)`; g.shadowBlur = 6;
         g.fillStyle = cc; redondeado(g, xR + 3, yf - 7.5, tw + 10, 15, 3.5); g.fill();
-        g.fillStyle = '#0b0e12'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, xR + 8, yf + 0.5);
-        g.textBaseline = 'alphabetic';
+        g.shadowBlur = 0; g.fillStyle = '#0b0e12'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, xR + 8, yf + 0.5);
+        g.restore(); g.textBaseline = 'alphabetic';
       }
     });
-    // Línea DIAGONAL punteada del punto de inicio a la proyección del otro (nuestra; TradingView no la tiene).
+    // Diagonal punteada del nivel 1 (primer punto) a la proyección del 0 (segundo): sale del 1 y llega al 0.
     g.save(); g.strokeStyle = `rgba(${rgb},.6)`; g.lineWidth = 1; g.setLineDash([5, 4]);
     g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); g.setLineDash([]); g.restore();
     anclas([A, B]);
