@@ -233,6 +233,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       ['#', 'CHANNELS'], ['canal', 'Parallel channel', 'M3 16L21 4M3 20L21 8'], ['regresion', 'Regression trend', 'M3 17L21 7M3 13L21 3M3 21L21 11'], ['plano', 'Flat top/bottom', 'M3 18L21 6M3 18h18'],
       ['#', 'PITCHFORKS'], ['horq', 'Pitchfork', 'M3 20L13 10M8 5l10 10M3 15l9 9M13 10l6-6'], ['schiff', 'Schiff pitchfork', 'M3 20L13 10M8 5l10 10M3 15l9 9M13 10l6-6M3 12l5-7'], ['mschiff', 'Modified Schiff', 'M3 20L13 10M8 5l10 10M3 15l9 9M13 10l6-6M6 9l2-4']];
     pop.innerHTML = items.map((it) => it[0] === '#' ? `<div class="nv-fl-h">${it[1]}</div>` : `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    estrellar(pop);
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const mk = anchor; mk.dataset.h = b.dataset.h; mk.title = b.querySelector('span').textContent; seleccionar(b.dataset.h); cerrarPopups(); });
   };
   const flyCursores = (anchor) => {
@@ -246,6 +247,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       ['presentacion', 'Presentation', 'M7 5v14l11-7z'],
       ['magia', 'Magic', 'M4 20L14 10M17 3l1 2.6 2.6 1-2.6 1L17 11l-1-2.6-2.6-1 2.6-1z']];
     pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.cursorTipo === it[0] ? 'on' : ''}" data-c="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    estrellar(pop);
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; N.cursorTipo = b.dataset.c; seleccionar('cursor'); cerrarPopups(); });
   };
   /* Desplegable de FLECHAS: 6 estilos (mismo tipo 'flecha', cambia la punta/grosor). */
@@ -260,6 +262,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       ['double', 'Double arrow', 'M5 19L19 5M5 13v6h6M19 11V5h-6'],
       ['sharp', 'Sharp arrow', 'M4 20L20 4M20 4l-8 1 1 8z']];
     pop.innerHTML = '<div class="nv-fl-h">ARROWS</div>' + items.map((it) => `<button class="nv-fl ${N.herr === 'flecha' && cur === it[0] ? 'on' : ''}" data-ar="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    estrellar(pop);
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-ar]'); if (!b) return; N.estilo.flechaEstilo = b.dataset.ar; seleccionar('flecha'); cerrarPopups(); });
   };
   /* Desplegable de PINCELES: 5 estilos (mismo tipo 'brush', cambia grosor/opacidad/trazo). */
@@ -273,6 +276,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       ['line', 'Straight', 'M4 20L20 4'],
       ['double', 'Double line', 'M4 18L18 4M7 20L21 6']];
     pop.innerHTML = '<div class="nv-fl-h">BRUSH</div>' + items.map((it) => `<button class="nv-fl ${N.herr === 'brush' && cur === it[0] ? 'on' : ''}" data-br="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    estrellar(pop);
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-br]'); if (!b) return; N.estilo.brushEstilo = b.dataset.br; seleccionar('brush'); cerrarPopups(); });
   };
   /* Desplegable de FORMAS: rectángulo (sin settings) + círculo, elipse, triángulo. */
@@ -289,6 +293,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       ['arco', 'Arc', 'M4 18a8 8 0 0 1 16 0'],
       ['poli', 'Polyline', 'M3 17l5-6 4 3 4-7 5 4']];
     pop.innerHTML = '<div class="nv-fl-h">SHAPES</div>' + items.map((it) => `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    estrellar(pop);
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const mk = anchor; mk.dataset.h = b.dataset.h; seleccionar(b.dataset.h); cerrarPopups(); });
   };
   /* Desplegable de CONFIGURACIONES de Fibonacci (como el de líneas de tendencia). Cada una fija niveles, colores
@@ -312,6 +317,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       html += `<button class="nv-fl nv-fl-fib ${curId === p.id ? 'on' : ''}" data-fp="${p.id}">${fibThumb(p)}<span>${p.nombre}</span></button>`;
     });
     pop.innerHTML = html;
+    estrellar(pop);
     pop.addEventListener('click', (e) => {
       const b = e.target.closest('[data-fp]'); if (!b) return;
       const p = fibPreset(b.dataset.fp);
@@ -322,6 +328,106 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       N.estilo.fibInicioEn0 = !!p.inicioEn0; N.estilo.fibFondo = !!p.fondo;   // Gann: proyecta desde 0 y con fondo
       seleccionar('fib'); cerrarPopups();
     });
+  };
+
+  /* ═══════════════ FAVORITOS (estrellitas + barra horizontal, estilo TradingView) ═══════════════
+     El usuario marca con una estrella cualquier herramienta (o variante: cada flecha, cada Fibonacci,
+     cada forma, cada cursor...) y aparece como acceso directo en una barra HORIZONTAL abajo, que se
+     puede arrastrar por su asa de 6 puntos y se guarda en el navegador (localStorage). Clic en un
+     favorito activa esa herramienta con su estilo. Compartido entre secciones (misma clave). */
+  const FAV_KEY = 'cco-favoritos', FAVPOS_KEY = 'cco-favoritos-pos';
+  const STAR_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="none"><path d="M12 3.2l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.3 6.9 18.9 8 13.2 3.7 9.2l5.8-.7z"/></svg>';
+  const GRIP_SVG = '<svg viewBox="0 0 12 20" width="8" height="15" fill="currentColor" stroke="none"><circle cx="3.5" cy="4" r="1.3"/><circle cx="8.5" cy="4" r="1.3"/><circle cx="3.5" cy="10" r="1.3"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="3.5" cy="16" r="1.3"/><circle cx="8.5" cy="16" r="1.3"/></svg>';
+  const leerFavs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch (_) { return []; } };
+  const guardarFavsLS = (a) => { try { localStorage.setItem(FAV_KEY, JSON.stringify(a)); } catch (_) {} };
+  const esFav = (id) => leerFavs().some((f) => f.id === id);
+  const toggleFav = (desc) => { if (!desc || !desc.id) return; const a = leerFavs(); const i = a.findIndex((f) => f.id === desc.id); if (i >= 0) a.splice(i, 1); else a.push(desc); guardarFavsLS(a); renderFavs(); };
+  // Aplica un preset de Fibonacci (misma lógica que flyFibs) para poder activarlo desde un favorito.
+  const aplicarFibPreset = (id) => { const p = fibPreset(id); if (!p) return; N.estilo.fibPreset = p.id; N.estilo.fibNiveles = p.niveles.slice(); N.estilo.fibColores = p.colores ? p.colores.slice() : null; N.estilo.fibEtiquetas = p.etiquetas ? p.etiquetas.slice() : null; N.estilo.fibFranjas = p.franjas !== false; N.estilo.fibInicioEn0 = !!p.inicioEn0; N.estilo.fibFondo = !!p.fondo; };
+  // Descriptor de un botón de flyout (variante): id único + cómo activarlo + icono.
+  const descDeFlyout = (btn) => {
+    const svg = (btn.querySelector('svg') || {}).outerHTML || '', sp = btn.querySelector('span'), titulo = (sp ? sp.textContent : btn.title) || '';
+    if (btn.dataset.ar != null) return { id: 'flecha:' + btn.dataset.ar, prop: 'flechaEstilo', val: btn.dataset.ar, h: 'flecha', titulo, svg };
+    if (btn.dataset.br != null) return { id: 'brush:' + btn.dataset.br, prop: 'brushEstilo', val: btn.dataset.br, h: 'brush', titulo, svg };
+    if (btn.dataset.c != null) return { id: 'cursor:' + btn.dataset.c, prop: 'cursorTipo', val: btn.dataset.c, h: 'cursor', titulo, svg };
+    if (btn.dataset.fp != null) return { id: 'fib:' + btn.dataset.fp, preset: btn.dataset.fp, h: 'fib', titulo, svg };
+    if (btn.dataset.h != null) return { id: btn.dataset.h, h: btn.dataset.h, titulo, svg };
+    return null;
+  };
+  // Descriptor de un botón SIMPLE de la barra vertical (sin flyout): cestico, imán, goma, posición, regla, texto, marca, AI.
+  const descDeTool = (btn) => {
+    const svg = (btn.querySelector('svg') || {}).outerHTML || '', titulo = btn.title || '';
+    if (btn.dataset.h) return { id: btn.dataset.h, h: btn.dataset.h, titulo, svg };
+    if (btn.classList.contains('nv-tool-iman')) return { id: 'iman', accion: 'iman', titulo, svg };
+    if (btn.classList.contains('nv-tool-limpiar')) return { id: 'limpiar', accion: 'limpiar', titulo, svg };
+    return null;
+  };
+  // Activa un favorito (replica el gesto original de su herramienta/variante).
+  const activarFav = (f) => {
+    if (!f) return;
+    if (f.prop === 'cursorTipo') { N.cursorTipo = f.val; seleccionar('cursor'); return; }
+    if (f.prop === 'flechaEstilo') { N.estilo.flechaEstilo = f.val; seleccionar('flecha'); return; }
+    if (f.prop === 'brushEstilo') { N.estilo.brushEstilo = f.val; seleccionar('brush'); return; }
+    if (f.preset) { aplicarFibPreset(f.preset); seleccionar('fib'); return; }
+    if (f.accion === 'iman') { const b = tools && tools.querySelector('.nv-tool-iman'); if (b) b.click(); return; }
+    if (f.accion === 'limpiar') { const b = tools && tools.querySelector('.nv-tool-limpiar'); if (b) b.click(); return; }
+    if (f.h) { if (f.h === N.herr && f.h !== 'cursor') seleccionar('cursor'); else seleccionar(f.h); }
+  };
+  // Añade una estrella a cada botón de un flyout ya pintado.
+  const estrellar = (pop) => {
+    pop.querySelectorAll('.nv-fl').forEach((btn) => {
+      const d = descDeFlyout(btn); if (!d) return;
+      const st = document.createElement('button');
+      st.className = 'nv-fav-star' + (esFav(d.id) ? ' on' : ''); st.type = 'button'; st.title = 'Favorito'; st.innerHTML = STAR_SVG;
+      st.addEventListener('click', (e) => { e.stopPropagation(); toggleFav(d); st.classList.toggle('on', esFav(d.id)); });
+      btn.classList.add('nv-fl-star'); btn.appendChild(st);
+    });
+  };
+  // Ventanita al pasar el cursor por una herramienta simple: nombre + estrella (como TradingView).
+  let favHover = null, favHoverT = null;
+  const ocultarHover = () => { clearTimeout(favHoverT); if (favHover) { favHover.remove(); favHover = null; } };
+  const mostrarHover = (btn, d) => {
+    if (!grafEl) return; ocultarHover();
+    const r = btn.getBoundingClientRect(), gr = grafEl.getBoundingClientRect();
+    favHover = document.createElement('div'); favHover.className = 'nv-fav-hover';
+    favHover.innerHTML = `<span class="nv-fav-hn">${d.titulo || ''}</span><button type="button" class="nv-fav-star${esFav(d.id) ? ' on' : ''}" title="Favorito">${STAR_SVG}</button>`;
+    favHover.style.left = (r.right - gr.left + 8) + 'px'; favHover.style.top = (r.top - gr.top + r.height / 2) + 'px';
+    grafEl.appendChild(favHover);
+    favHover.querySelector('.nv-fav-star').addEventListener('click', (e) => { e.stopPropagation(); toggleFav(d); const s = favHover && favHover.querySelector('.nv-fav-star'); if (s) s.classList.toggle('on', esFav(d.id)); });
+    favHover.addEventListener('mouseenter', () => clearTimeout(favHoverT));
+    favHover.addEventListener('mouseleave', () => { favHoverT = setTimeout(ocultarHover, 160); });
+  };
+  // Barra horizontal de favoritos (abajo, arrastrable, persistida).
+  let favBar = null;
+  const colocarFavBarGuardada = () => { try { const p = JSON.parse(localStorage.getItem(FAVPOS_KEY) || 'null'); if (p && favBar) { favBar.style.left = p.left; favBar.style.top = p.top; favBar.style.right = 'auto'; favBar.style.bottom = 'auto'; favBar.style.transform = 'none'; } } catch (_) {} };
+  const wireFavDrag = () => {
+    if (!favBar || favBar._drag) return; favBar._drag = true;
+    favBar.addEventListener('mousedown', (e) => {
+      const grip = e.target.closest('.nv-favs-grip'); if (!grip) return; e.preventDefault(); e.stopPropagation();
+      const gr = grafEl.getBoundingClientRect(), br = favBar.getBoundingClientRect(), ox = e.clientX - br.left, oy = e.clientY - br.top;
+      const mover = (ev) => { let nx = ev.clientX - gr.left - ox, ny = ev.clientY - gr.top - oy; nx = Math.max(0, Math.min(gr.width - favBar.offsetWidth, nx)); ny = Math.max(0, Math.min(gr.height - favBar.offsetHeight, ny)); favBar.style.left = nx + 'px'; favBar.style.top = ny + 'px'; favBar.style.right = 'auto'; favBar.style.bottom = 'auto'; favBar.style.transform = 'none'; };
+      const soltar = () => { document.removeEventListener('mousemove', mover); document.removeEventListener('mouseup', soltar); try { localStorage.setItem(FAVPOS_KEY, JSON.stringify({ left: favBar.style.left, top: favBar.style.top })); } catch (_) {} };
+      document.addEventListener('mousemove', mover); document.addEventListener('mouseup', soltar);
+    });
+  };
+  const renderFavs = () => {
+    if (!grafEl) return;
+    const favs = leerFavs();
+    if (!favBar) { favBar = document.createElement('div'); favBar.className = 'nv-favs'; grafEl.appendChild(favBar); colocarFavBarGuardada(); }
+    if (!favs.length) { favBar.style.display = 'none'; favBar.innerHTML = ''; return; }
+    favBar.style.display = 'flex';
+    favBar.innerHTML = `<span class="nv-favs-grip" title="Mover">${GRIP_SVG}</span>` + favs.map((f, i) => `<button type="button" class="nv-fav-item${(f.h && f.h === N.herr) ? ' on' : ''}" data-i="${i}" title="${(f.titulo || '').replace(/"/g, '')}">${f.svg || ''}</button>`).join('');
+    favBar.querySelectorAll('.nv-fav-item').forEach((b) => b.addEventListener('click', () => { const f = leerFavs()[+b.dataset.i]; activarFav(f); renderFavs(); }));
+    wireFavDrag();
+  };
+  const initFavoritos = () => {
+    // Ventanita con estrella en las herramientas SIMPLES (sin flyout): cestico, imán, goma, posición, regla, texto, marca, AI.
+    tools.querySelectorAll('.nv-tool:not([data-fly])').forEach((btn) => {
+      const d = descDeTool(btn); if (!d) return;
+      btn.addEventListener('mouseenter', () => { clearTimeout(favHoverT); favHoverT = setTimeout(() => mostrarHover(btn, d), 300); });
+      btn.addEventListener('mouseleave', () => { favHoverT = setTimeout(ocultarHover, 180); });
+    });
+    renderFavs();
   };
 
   if (tools) {
@@ -374,6 +480,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (e && e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6) return;
       cerrarBarra();
     });
+    try { initFavoritos(); } catch (_) {}
   }
   if (topbar) {
     topbar.addEventListener('mousedown', (e) => e.stopPropagation());
