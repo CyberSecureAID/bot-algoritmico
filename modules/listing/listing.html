@@ -47,7 +47,7 @@
   #pt .lt-top{position:fixed;top:0;left:0;right:0;height:300px;z-index:0;pointer-events:none;opacity:.8;background:url('./img/header.webp') center top/cover no-repeat;
     -webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%)}
   /* Escenario: el panel centrado, con aire bajo la cinta. */
-  #pt .lt-stage{position:relative;z-index:2;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:112px 16px 48px}
+  #pt .lt-stage{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:72px 16px 40px}
   #pt .lt-stage > #lt-slot{width:100%;max-width:720px;display:flex;justify-content:center}
   /* Cristal sobre el fondo: el panel del listing se oscurece un poco para leerse sobre la imagen. */
   #pt #lt-panel{backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}
@@ -90,7 +90,7 @@
 
     </nav>
 
-    <div class="pt-hdr__a"><span class="sw-wallet" id="sw-wallet"><span class="sw-wp"></span><span class="sw-wl">Wallet</span><span class="sw-wd" id="sw-cuenta"></span></span></div>
+    <div class="pt-hdr__a"><span class="sw-wallet" id="sw-wallet"><span class="sw-wp"></span><span class="sw-wl" id="sw-wlabel">Wallet</span><span class="sw-wd" id="sw-cuenta"></span></span></div>
   </div>
 </header>
   <main class="lt-stage"><div id="lt-slot"></div></main>
@@ -100,7 +100,8 @@
 
 <script type="module">
   import * as wallet from '../swap/wallet.js';
-  import { montarListing, inyectarCSS } from '../swap/listing.js';
+  import * as mercado from '../swap/mercado.js';
+  import { montarListing, inyectarCSS } from '../swap/listing.js?v=2';
   import { avisoListing } from '../swap/aviso.js';
   import { brasas } from './chispas.js';
 
@@ -111,8 +112,28 @@
     if (!quieto && lienzo) brasas(lienzo);
   } catch (e) { console.warn('[listing] chispas:', e); }
 
-  const caps = document.getElementById('sw-wallet'), cta = document.getElementById('sw-cuenta');
-  const pinta = () => { const c = wallet.cuentaActual(); if (c) { cta.textContent = c.slice(0, 6) + '…' + c.slice(-4); caps.classList.add('on'); } else { caps.classList.remove('on'); } };
+  const caps = document.getElementById('sw-wallet'), cta = document.getElementById('sw-cuenta'), wlabel = document.getElementById('sw-wlabel');
+  const CANDADO_SEG = 30 * 86400;   // la garantía del token listado dura 30 días desde que se creó (protege a los compradores)
+  /* El chip de arriba a la derecha muestra los ÚLTIMOS 4 de la wallet y, si la persona ya pagó por listar su token,
+     el tiempo que le queda de GARANTÍA (los 30 días desde que lo subió). Si aún no ha listado, solo la wallet. */
+  const pinta = async () => {
+    const c = wallet.cuentaActual();
+    if (!c) { caps.classList.remove('on'); return; }
+    const last4 = c.slice(-4);
+    cta.textContent = '…' + last4; if (wlabel) wlabel.textContent = 'Wallet'; caps.classList.add('on');
+    try {
+      const mis = await mercado.misListados(c);
+      const now = Math.floor(Date.now() / 1000);
+      let restante = 0;
+      (mis || []).forEach((m) => { if (m && m.activo && m.creado) { const r = m.creado + CANDADO_SEG - now; if (r > restante) restante = r; } });
+      if (restante > 0) {
+        const dias = Math.ceil(restante / 86400);
+        const t = dias >= 1 ? (dias + 'd') : (Math.max(1, Math.ceil(restante / 3600)) + 'h');
+        if (wlabel) wlabel.textContent = 'Guaranteed';
+        cta.textContent = '…' + last4 + ' · ' + t;
+      }
+    } catch (_) {}
+  };
 
   const slot = document.getElementById('lt-slot');
   const montar = async () => {

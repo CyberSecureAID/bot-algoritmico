@@ -13,7 +13,7 @@
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=22';
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 
 const $ = (id) => document.getElementById(id);
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
@@ -254,7 +254,7 @@ function cerrar() {
 function discOK() { try { return localStorage.getItem('radar_disc_ok') === '1'; } catch (_) { return false; } }
 function mostrarDisc() {
   const host = $('rd-overlay') || document.body; if (host.querySelector('#rd-disc')) return;
-  const es = discEs(S.lang);
+  const es = discEs(false);
   const T = es ? { h: 'Aviso importante', p1: 'Radar es una herramienta de análisis con fines exclusivamente informativos y educativos. Aplica las reglas de S Trend Bot 2.0 al mercado y ordena los resultados: no son recomendaciones ni asesoría financiera, de inversión, legal ni fiscal. DecFreedom no garantiza ningún resultado, beneficio ni rendimiento.', p2: 'Operar con apalancamiento conlleva un riesgo muy alto y puedes perder la totalidad de tu capital. Cada análisis, interpretación y decisión es TUYA y solo tú respondes por ella.', p3: 'En la máxima medida que permita la ley, DecFreedom, sus dueños, colaboradores y afiliados quedan exonerados de toda responsabilidad por cualquier pérdida, daño, reclamación o demanda derivada del uso de esta herramienta. Al continuar aceptas este aviso y los Términos y Condiciones.', chk: 'He leído y acepto este aviso y los Términos y Condiciones. Entiendo que el radar no garantiza ningún resultado y que uso la herramienta bajo mi entera responsabilidad.', ok: 'Aceptar' }
     : { h: 'Important notice', p1: 'Radar is an analysis tool for informational and educational purposes only. It applies the S Trend Bot 2.0 rules to the market and ranks the results: they are not recommendations nor financial, investment, legal or tax advice. DecFreedom does not guarantee any result, profit or performance.', p2: 'Trading with leverage carries a very high risk and you may lose all of your capital. Every analysis, interpretation and decision is YOURS and you alone are responsible for it.', p3: 'To the maximum extent permitted by law, DecFreedom, its owners, contributors and affiliates are released from any liability for any loss, damage, claim or lawsuit arising from the use of this tool. By continuing you accept this notice and the Terms and Conditions.', chk: 'I have read and I accept this notice and the Terms and Conditions. I understand the radar guarantees no result and that I use the tool entirely at my own risk.', ok: 'Accept' };
   const m = document.createElement('div'); m.className = 'rd-discov'; m.id = 'rd-disc';

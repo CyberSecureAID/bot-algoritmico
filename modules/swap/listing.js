@@ -25,7 +25,9 @@ function inyectarCSS() {
   .lt-back{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;flex:none}
   .lt-back:hover{border-color:var(--gold-soft);color:var(--gold)}
   .lt-title{font-family:var(--display);font-weight:700;font-size:18px;color:var(--ink)}
-  .lt-how{display:inline-flex !important;align-items:center;gap:5px;background:rgba(232,184,75,.1) !important;border:1px solid var(--gold-soft) !important;color:var(--gold) !important;border-radius:10px !important;padding:6px 11px !important;font-size:11.5px;font-weight:700;cursor:pointer;font-family:var(--display);white-space:nowrap}
+  .lt-how{display:inline-flex !important;align-items:center;gap:5px;background:rgba(232,184,75,.1) !important;border:1px solid var(--gold-soft) !important;color:var(--gold) !important;border-radius:10px !important;padding:6px 11px !important;font-size:11.5px;font-weight:700;cursor:pointer;font-family:var(--display);white-space:nowrap;transition:background .12s,transform .06s,box-shadow .12s;-webkit-tap-highlight-color:transparent}
+  .lt-how:hover{background:rgba(232,184,75,.18) !important;border-color:var(--gold) !important}
+  .lt-how:active{transform:translateY(1px) scale(.97);background:rgba(232,184,75,.26) !important;box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
   .lt-how svg{stroke:var(--gold)}
   .lt-body{padding:0 18px 14px;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;overflow-y:auto}
   #lt-panel{max-height:calc(100vh - 84px)}  /* con muchos tokens, el cuerpo hace scroll en vez de salirse de la pantalla */

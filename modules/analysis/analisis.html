@@ -66,20 +66,24 @@
 
   const J = new URL('../../assets/js/', document.baseURI).href;
   (async () => {
-    let W = null, ethers = null;
-    try { W = await import(J + 'wallet.js?v=129'); } catch (_) {}
-    // La reconexion de la wallet corre EN PARALELO, sin bloquear la grafica: los
-    // datos de mercado son publicos y no dependen de la wallet (igual que en Spot).
-    // window.__walletLista avisa a la pildora de suscripcion cuando termina.
+    // ARRANQUE EN PARALELO: antes los módulos se cargaban EN CASCADA
+    // (wallet -> ethers [pesado] -> estilos -> analisis), así que el catálogo
+    // no aparecía hasta sumar las cuatro descargas (de ahí el "negro" de 2-3 s).
+    // Ahora se piden todos a la vez y la espera es la del más lento, no la suma.
+    const imp = (u) => import(u).catch(() => null);
+    const [W, ethers, est, util, m] = await Promise.all([
+      imp(J + 'wallet.js?v=129'),
+      imp(J + 'vendor/ethers-6.13.4.min.js?v=126'),
+      imp(J + 'gridbot/estilos.js?v=202'),
+      imp(J + 'gridbot/util.js?v=1'),
+      imp('./analisis.js?v=504')
+    ]);
+    // La reconexion de la wallet corre EN PARALELO, sin bloquear nada (los datos de
+    // mercado son publicos). window.__walletLista avisa a la pildora de suscripcion.
     try { if (W && W.reconectarSiProcede) W.reconectarSiProcede().catch(() => {}); } catch (_) {}
-    try { ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=126'); } catch (_) {}
     // Estilo base (variables de color y contexto para los modales de wallet/cobro).
     try {
-      const [est, util] = await Promise.all([
-        import(J + 'gridbot/estilos.js?v=202'),
-        import(J + 'gridbot/util.js?v=1')
-      ]);
-      est.inyectarEstilo(util.tipoNum);
+      if (est && util) est.inyectarEstilo(util.tipoNum);
       if (!document.getElementById('cco-scope')) {
         const sc = document.createElement('div'); sc.id = 'cco-scope'; sc.className = 'colmena-app-scope';
         document.body.appendChild(sc);
@@ -87,7 +91,7 @@
     } catch (_) {}
     // La seccion. abrirAnalisis revisa el acceso de pago igual que desde la portada.
     try {
-      const m = await import('./analisis.js?v=503');
+      if (!m) throw new Error('analisis.js no cargo');
       await m.abrirAnalisis('hero', W, ethers);
     } catch (e) {
       console.warn('analisis:', e);

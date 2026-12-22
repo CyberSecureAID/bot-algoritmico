@@ -39,6 +39,30 @@
 
   window.NP_BOT_KB_EN = { bot: botEN, kb: [
     {
+      topic: 'list your token',
+      keys: ['list my token', 'list your token', 'how do i list my token', 'list a token', 'upload my token', 'sell my token', 'put my token for sale', 'listing', 'how to list', 'i want to list', 'publish my token', 'add my token'],
+      answer: [
+        "**List Your Token** lets you put your own BNB Smart Chain token up for sale on DecFreedom. You set the contract, name, logo, how many tokens you sell and the price in US dollars; buyers find it in the **Swap** and pay the BNB equivalent.\n\nListing costs **$25 (one time, in BNB)**. It is fully non custodial: a public contract handles it and you sign from your wallet.",
+        "In **List Your Token** you upload your BSC coin to sell it here. You give the contract, a USD price and an amount, and it is published in the **Swap** for anyone to buy with BNB.\n\nIt has a one time cost of **$25 in BNB** and a **30 day guarantee** to keep buyers safe."
+      ],
+      opciones: [
+        { label: 'How much does it cost?', q: 'how much to list a token' },
+        { label: "What's the guarantee?", q: 'what is the listed token guarantee' }
+      ]
+    },
+    {
+      topic: 'how much to list',
+      keys: ['how much to list a token', 'how much to list', 'listing price', 'cost to list', 'is listing free', 'listing fee'],
+      answer: ["Listing your token costs **$25 one time**, paid in BNB when you publish it. There is no monthly fee for the listing. After that, each purchase is paid by the buyer in BNB and you withdraw your earnings from your wallet."],
+      opciones: [{ label: "What's the guarantee?", q: 'what is the listed token guarantee' }]
+    },
+    {
+      topic: 'listed token guarantee',
+      keys: ['what is the listed token guarantee', 'token guarantee', '30 day lock', '30 day protection', 'how long is the guarantee', 'guarantee days', 'guaranteed'],
+      answer: ["When you list your token there is a **30 day guarantee**: during that time your earnings stay locked in the contract, as protection for whoever buys. After 30 days you can withdraw freely.\n\nTop right, next to your wallet, you see the **days left** on that guarantee."],
+      opciones: []
+    },
+    {
       topic: 'what bots are there',
       keys: ['what bots are there', 'what bots', 'the 4 bots', 'the four bots', 'bots', 'list of bots', 'which bots', 'kinds of bots', 'types of bots', 'bot types'],
       answer: [

@@ -20,7 +20,7 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Analysis · b
 
 import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=7';
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la
@@ -221,24 +221,24 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=25', import.meta.url).href,
-  pools:    new URL('../../assets/js/liquidity.js?v=216', import.meta.url).href,
-  heat:     new URL('../../assets/js/muros.js?v=199', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=179', import.meta.url).href,
-  inst:     new URL('../institutional/institutional.js?v=96', import.meta.url).href,
-  react:    new URL('../reaction/reaction.js?v=83', import.meta.url).href,
-  demo:     new URL('../trading-demo/trading-demo.js?v=68', import.meta.url).href,
-  multi:    new URL('../multichart/multichart.js?v=89', import.meta.url).href,
-  cycles:   new URL('../cycles/cycles.js?v=33', import.meta.url).href,
-  foot:     new URL('../footprint/footprint.js?v=39', import.meta.url).href,
-  scalp:    new URL('../superscalper/superscalper.js?v=84', import.meta.url).href,
-  obliq:    new URL('../orderblock/orderblock.js?v=68', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=173', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=60', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=46', import.meta.url).href,
-  radar: new URL('../radar/radar.js?v=25', import.meta.url).href,
-  confluence: new URL('../confluence/confluence.js?v=34', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=13', import.meta.url).href
+  chart:    new URL('../chart/chart.js?v=26', import.meta.url).href,
+  pools:    new URL('../../assets/js/liquidity.js?v=217', import.meta.url).href,
+  heat:     new URL('../../assets/js/muros.js?v=200', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=180', import.meta.url).href,
+  inst:     new URL('../institutional/institutional.js?v=97', import.meta.url).href,
+  react:    new URL('../reaction/reaction.js?v=84', import.meta.url).href,
+  demo:     new URL('../trading-demo/trading-demo.js?v=69', import.meta.url).href,
+  multi:    new URL('../multichart/multichart.js?v=90', import.meta.url).href,
+  cycles:   new URL('../cycles/cycles.js?v=34', import.meta.url).href,
+  foot:     new URL('../footprint/footprint.js?v=40', import.meta.url).href,
+  scalp:    new URL('../superscalper/superscalper.js?v=85', import.meta.url).href,
+  obliq:    new URL('../orderblock/orderblock.js?v=69', import.meta.url).href,
+  catalyst: new URL('../catalyst/catalyst.js?v=174', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=61', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=47', import.meta.url).href,
+  radar: new URL('../radar/radar.js?v=26', import.meta.url).href,
+  confluence: new URL('../confluence/confluence.js?v=35', import.meta.url).href,
+  veredicto: new URL('../veredicto/veredicto.js?v=14', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -259,24 +259,24 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=25', import.meta.url).href)).abrirChart();
-    else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=216')).abrirPools();
-    else if (abre === 'heat')   await (await import(base + 'muros.js?v=199')).abrirMuros();
-    else if (abre === 'levels') await (await import(base + 'niveles.js?v=179')).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=96', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=83', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=68', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=89', import.meta.url).href)).abrirMulti();
-    else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=33', import.meta.url).href)).abrirCycles();
-    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=39', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=84', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=68', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=173', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=60', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=46', import.meta.url).href)).abrirSTrendBot();
-    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=25', import.meta.url).href)).abrirRadar();
-    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=34', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=13', import.meta.url).href)).abrirVeredicto();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=26', import.meta.url).href)).abrirChart();
+    else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=217')).abrirPools();
+    else if (abre === 'heat')   await (await import(base + 'muros.js?v=200')).abrirMuros();
+    else if (abre === 'levels') await (await import(base + 'niveles.js?v=180')).abrirNiveles();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=97', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=84', import.meta.url).href)).abrirReaction();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=69', import.meta.url).href)).abrirDemo();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=90', import.meta.url).href)).abrirMulti();
+    else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=34', import.meta.url).href)).abrirCycles();
+    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=40', import.meta.url).href)).abrirFootprint();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=85', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=69', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=174', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=61', import.meta.url).href)).abrirSweep();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=47', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=26', import.meta.url).href)).abrirRadar();
+    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=35', import.meta.url).href)).abrirConfluence();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=14', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
@@ -509,10 +509,10 @@ function mostrarDisclaimer(reView) {
   const sel = document.getElementById('an-sel'); if (!sel) return;
   if (!reView) { try { if (localStorage.getItem(DISC_KEY)) return; } catch (_) {} }
   const old = sel.querySelector('#an-disc'); if (old) old.remove();
-  const es = discEs(false);
   const m = document.createElement('div');
   m.className = 'an-modal'; m.id = 'an-disc';
-  const P = es ? {
+  // Textos por idioma (se re-pintan EN EL SITIO al cambiar idioma, sin recrear el modal: sin pestañazo).
+  const txt = (es) => es ? {
     p1: 'DecFreedom ofrece herramientas de análisis, indicadores y estrategias solo con fines informativos y educativos. Nada de esto es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado, ganancia ni rendimiento. Operar con activos digitales conlleva un riesgo alto y puedes perder parte o todo tu capital. Cada decisión es tuya y solo tú eres responsable de ella.',
     p2: 'Algunas herramientas incluyen un <b>analista</b>. El analista está solo para <b>apoyar tu propio análisis profesional</b> con una lectura en vivo del mercado, en palabras claras. No es un asesor financiero, no garantiza ninguna ganancia ni resultado y nunca te dice qué comprar o vender. Tómalo como soporte, nunca como una recomendación.',
     p3: '<b>Operar desde estas herramientas.</b> Clic derecho sobre una gráfica para poner una alerta de precio o abrir una posición <b>a mercado</b> (larga o corta). Las posiciones las ejecuta, de forma no custodial, el mismo contrato público de Spot que mueve la sección Spot, y aparecen en <b>Spot › Posiciones</b>. No hay órdenes límite: usa alertas de precio. El contrato convierte lo que pagas (USDT o BNB) y cada transacción se firma en tu wallet.',
@@ -535,20 +535,29 @@ function mostrarDisclaimer(reView) {
       <div class="an-disc-box">
         <img class="an-disc-top" src="${DISCLAIMER_IMG}" alt="">
         <img class="an-disc-fl" src="${DISCLAIMER_IMG}" alt="">
-        <p>${P.p1}</p>
-        <p>${P.p2}</p>
-        <p>${P.p3}</p>
-        <p>${P.p4}</p>
+        <p class="an-disc-p1"></p>
+        <p class="an-disc-p2"></p>
+        <p class="an-disc-p3"></p>
+        <p class="an-disc-p4"></p>
         ${reView ? '' : `<label class="an-disc-chk" style="display:flex;align-items:flex-start;gap:10px;margin:2px 0 14px;cursor:pointer;font-size:12.5px;line-height:1.5;color:#d4dae1">
           <input type="checkbox" id="an-disc-agree" style="flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#E8B84B;cursor:pointer">
-          <span>${P.chk}</span>
+          <span class="an-disc-chk-t"></span>
         </label>`}
-        <button class="an-pay gold an-disc-ok" id="an-disc-ok"${reView ? '' : ' disabled style="opacity:.45;cursor:not-allowed"'}>${reView ? P.close : P.ok}</button>
+        <button class="an-pay gold an-disc-ok" id="an-disc-ok"${reView ? '' : ' disabled style="opacity:.45;cursor:not-allowed"'}></button>
       </div>
     </div>`;
   sel.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
-  botonIdiomaDisc(m.querySelector('.an-disc-card'), es, () => { m.remove(); mostrarDisclaimer(reView); }, { izq: !!reView });
+  // Pinta/re-pinta el texto en el idioma actual y coloca el botón de idioma junto a la X (arriba a la derecha).
+  const pintar = () => {
+    const es = discEs(false), P = txt(es);
+    m.querySelector('.an-disc-p1').innerHTML = P.p1; m.querySelector('.an-disc-p2').innerHTML = P.p2;
+    m.querySelector('.an-disc-p3').innerHTML = P.p3; m.querySelector('.an-disc-p4').innerHTML = P.p4;
+    const ct = m.querySelector('.an-disc-chk-t'); if (ct) ct.innerHTML = P.chk;
+    const ok = m.querySelector('#an-disc-ok'); if (ok) ok.textContent = reView ? P.close : P.ok;
+    botonIdiomaDisc(m.querySelector('.an-disc-card'), es, pintar, { alx: reView });   // alx: a la IZQUIERDA de la X (ambos arriba a la derecha)
+  };
+  pintar();
   const cerrar = () => { m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
   if (reView) {
     const x = m.querySelector('.an-modal-x'); if (x) x.onclick = cerrar;
@@ -995,7 +1004,7 @@ const CSS = `
 #an-sel .an-disc-link svg{opacity:.85;flex:0 0 auto}
 /* modal disclaimer */
 #an-sel .an-disc-card{max-width:600px;padding:0}
-#an-sel .an-disc-box{display:flow-root;padding:24px 26px 22px;text-align:left}
+#an-sel .an-disc-box{display:flow-root;padding:54px 26px 22px;text-align:left}
 #an-sel .an-disc-top{display:none}
 #an-sel .an-disc-fl{float:right;width:132px;height:132px;margin:2px 0 8px 20px;shape-outside:margin-box;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
 #an-sel .an-disc-box p{font-size:12.8px;line-height:1.65;color:#c4ccd4;margin:0 0 12px}
@@ -1010,7 +1019,7 @@ const CSS = `
   #an-sel .an-srv-info{padding:18px}
   #an-sel .an-colab-card{padding:0 18px 20px}
   #an-sel .an-colab-corona{max-width:230px}
-  #an-sel .an-disc-box{padding:18px;text-align:center}
+  #an-sel .an-disc-box{padding:54px 18px 18px;text-align:center}
   #an-sel .an-disc-box p{text-align:left}
   #an-sel .an-disc-fl{display:none}
   #an-sel .an-disc-top{display:block;width:100px;margin:2px auto 12px}

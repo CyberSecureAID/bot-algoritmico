@@ -9,10 +9,10 @@ function css() {
   if (_css) return; _css = true;
   const st = document.createElement('style'); st.id = 'disc-lang-css';
   st.textContent = `
-  .disc-lang{position:absolute;top:10px;right:10px;z-index:5;width:36px;height:36px;border-radius:10px;border:1px solid #3a4250;background:#12161c;color:#E8B84B;font:800 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .disc-lang{position:absolute;top:12px;right:12px;z-index:6;width:34px;height:34px;border-radius:9px;border:1px solid #3a4250;background:#12161c;color:#E8B84B;font:800 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
   .disc-lang:hover{border-color:#C9A84B;background:#1b1407;color:#ffd978}
-  .disc-lang.izq{right:auto;left:10px}
-  .disc-lang.alx{right:56px}`;   /* pegado a la IZQUIERDA de la X de cerrar (ventanas de ayuda) */
+  .disc-lang.izq{right:auto;left:12px}
+  .disc-lang.alx{right:54px}`;   /* pegado a la IZQUIERDA de la X de cerrar (34px X en right:12 -> 12+34+8=54) */
   document.head.appendChild(st);
 }
 /* ¿El aviso va en español? Manda la elección guardada; si no hay, el idioma que diga la sección. */

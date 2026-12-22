@@ -31,7 +31,7 @@ import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selec
 import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=5';
 import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
+import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Heat Pools · build 2026-11-03h (bases lejanas del impulso)'); } catch (_) {}
 
 const $ = (id) => document.getElementById(id);
@@ -4077,7 +4077,7 @@ function abrirAnalista() {
   d.innerHTML = `<div class="mu-bg"></div>
     <div class="an-c" style="--an:${col}">
       <div class="an-top">
-        <img class="an-ava" src="assets/img/jesus-avatar.webp" alt="">
+        <img class="an-ava" src="assets/img/jesus-avatar.webp?v=2" alt="">
         <div class="an-top-t">
           <div class="an-nombre">Analyst</div>
           <div class="an-estado" id="an-estado">en línea</div>
@@ -4298,7 +4298,7 @@ function exportarAnalisis(a) {
   img.onload = () => { g.save(); g.beginPath(); g.arc(66, 58, 30, 0, 6.283); g.clip(); g.drawImage(img, 36, 28, 60, 60); g.restore();
     g.strokeStyle = 'rgba(232,184,75,.7)'; g.lineWidth = 2; g.beginPath(); g.arc(66, 58, 30, 0, 6.283); g.stroke(); pintar(); };
   img.onerror = () => { g.fillStyle = '#E8B84B'; g.beginPath(); g.arc(66, 58, 30, 0, 6.283); g.fill(); pintar(); };
-  img.src = 'assets/img/jesus-avatar.webp';
+  img.src = 'assets/img/jesus-avatar.webp?v=2';
 }
 
 /* Ancla de la tarjeta (idéntica a Smart Levels). */

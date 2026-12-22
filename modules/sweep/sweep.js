@@ -22,7 +22,7 @@ import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream We
 import { montarCapaInd } from '../indicadores/capa.js?v=15';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=18';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 
 /* Logos de divisa que faltaban en el catálogo (¥ JPY, A$ AUD): se añaden al MISMO objeto ICONOS que lee el
    selector compartido y la cabecera, con el mismo estilo de moneda que € y £. Así cada divisa tiene su logo,
@@ -370,7 +370,7 @@ function discSweepOK() { try { return localStorage.getItem('sweep_disc_ok') === 
 function mostrarDiscSweep() {
   const host = $('sw-overlay') || document.body;
   if (host.querySelector('#sw-disc')) return;
-  const es = discEs(S.lang);
+  const es = discEs(false);
   const T = es ? {
     p1: 'DecFreedom ofrece herramientas de análisis, indicadores y estrategias solo con fines informativos y educativos. Nada de esto es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado, beneficio ni rendimiento. Operar conlleva un riesgo alto y puedes perder parte o todo tu capital.',
     p2: 'Cada análisis, interpretación y decisión es TUYA, y solo tú eres responsable de ella. El analista y los indicadores solo acompañan tu propio análisis: nunca te dicen qué comprar o vender ni garantizan beneficio alguno.',
@@ -582,7 +582,7 @@ function colorPopNivel(anchor, obj) {
 function cerrarComoFunciona() { const m = $('sw-modal'); if (m) m.remove(); }
 function abrirComoFunciona() {
   cerrarComoFunciona();
-  const es = discEs(S.lang !== 'en');
+  const es = (S.lang === 'es');   // el "how it works" sigue el idioma de la sección (su botón), no el del disclaimer
   const cuerpo = es ? `
     <p><b style="color:#eef4fb">Sweep Reversal</b> es una estrategia de reversión que aprovecha la <b>caza de liquidez</b>: el precio barre un máximo o mínimo importante, atrapa a los que entraron tarde y revierte. La entrada se afina con un <b>FVG</b> (desequilibrio de 3 velas) y un objetivo <b>1:2</b>.</p>
     <h4>Cuándo usarla</h4>

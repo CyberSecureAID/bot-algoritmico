@@ -31,7 +31,7 @@ import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, 
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=9';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=15';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Confluence · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 
 /* La MISMA barra de dibujo de las otras secciones (Smart/Heat/Liquidity Pools):
@@ -1984,7 +1984,7 @@ function montarVentanas() {
 function mostrarDisclaimer(reView) {
   if (!reView) { try { if (localStorage.getItem(DISC_KEY)) return; } catch (_) {} }
   const old = document.getElementById('it-disc'); if (old) old.remove();
-  const es = discEs(anIdioma());
+  const es = discEs(false);
   const m = document.createElement('div'); m.className = 'it-modal'; m.id = 'it-disc';
   if (es) m.innerHTML = `<div class="it-modal-bg"></div><div class="it-modal-card">
     ${reView ? '<button class="it-modal-x" aria-label="Cerrar">✕</button>' : ''}

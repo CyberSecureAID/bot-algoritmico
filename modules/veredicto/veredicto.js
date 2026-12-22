@@ -22,7 +22,7 @@ import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../asse
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=15';
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';
 import * as ST from './smart-trend.js?v=2';   // motor Smart Trend Advanced
 
 const $ = (id) => document.getElementById(id);
@@ -89,6 +89,9 @@ function estilos() {
   .vd-showme{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:9px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
   .vd-showme:hover{filter:brightness(1.07)}
   .vd-showme.on{background:#1b1407;color:#E8B84B;border:1px solid #C9A84B;box-shadow:none}
+  .vd-shared{background:#12161c;color:#E8B84B;border:1px solid #3a4250;box-shadow:none}
+  .vd-shared:hover{filter:none;border-color:#C9A84B;background:#1b1407}
+  .vd-shared.on{background:#1b1407;color:#ffd978;border:1px solid #C9A84B}
   .vd-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#0d1117}
   .vd-cd b{font:800 13px 'IBM Plex Mono',monospace;color:#e8eef5;letter-spacing:.02em;min-width:46px;text-align:right}
   .vd-cd-ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn), #2b3139 0);position:relative;flex:0 0 auto}
@@ -174,6 +177,7 @@ const IC_HELP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" str
 const IC_CLOCK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>';
 const IC_BELL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
 const IC_EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5 5 12 5s10.5 7 10.5 7-3.5 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const IC_STACK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg>';
 
 /* ═══════════════ apertura ═══════════════ */
 export async function abrirVeredicto() {
@@ -192,6 +196,7 @@ export async function abrirVeredicto() {
       <div class="vd-pxbox"><b class="vd-px" id="vd-px"></b><span class="vd-chg" id="vd-chg"></span></div>
       <div class="vd-spacer"></div>
       <button class="vd-showme" id="vd-showme" title="Show the most recent entry">${IC_EYE}<span id="vd-showme-t">Show me the entry</span></button>
+      <button class="vd-showme vd-shared" id="vd-shared" title="Project up to 3 staggered entries from price to the white line">${IC_STACK}<span id="vd-shared-t">Shared Entry</span></button>
       <button class="vd-ico vd-bell" id="vd-bell" title="Alert on new long/short signal">${IC_BELL}</button>
       <div class="vd-cd" id="vd-cd" title="Next candle"><span class="vd-cd-ring" id="vd-cd-ring"></span><b id="vd-cd-v">--:--</b></div>
       <button class="vd-ico ob-indbtn" id="vd-ind" data-ind title="Indicators">I</button>
@@ -212,6 +217,7 @@ export async function abrirVeredicto() {
   $('vd-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('vd-tfsel')); };
   { const bl = $('vd-bell'); if (bl) { bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; } }
   { const sm = $('vd-showme'); if (sm) sm.onclick = (e) => { e.stopPropagation(); toggleEntrada(); }; }
+  { const sh = $('vd-shared'); if (sh) sh.onclick = (e) => { e.stopPropagation(); toggleCompartidas(); }; }
   { const hb = $('vd-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   $('vd-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
@@ -554,6 +560,8 @@ function _mkPosReal(largo, entry, stop, target, t0, barMs) {
   return { tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true, _showEntry: true };   // oculto: la tarjeta grande arranca COLAPSADA (insignia S/L); el usuario la despliega al tocarla
 }
 function haySimShowEntry() { return (NIV.dibujos || []).some((d) => d && d._showEntry); }
+function haySingle() { return (NIV.dibujos || []).some((d) => d && d._showEntry && !d._shared); }
+function haySharedEntries() { return (NIV.dibujos || []).some((d) => d && d._showEntry && d._shared); }
 function quitarShowEntry() { try { const a = NIV.dibujos || []; const k = a.filter((d) => !(d && d._showEntry)); if (k.length !== a.length) { NIV.dibujos = k; NIV.sel = -1; } } catch (_) {} S._proy = null; }
 /* Operación proyectada en el PRECIO ACTUAL según la tendencia vigente: entrada = último precio,
    stop un poco al otro lado de la media BLANCA (arriba en corto, abajo en largo), objetivo 1:1.5. */
@@ -578,15 +586,50 @@ function proyectarPos(proy) {
   S._proy = proy; S._vlineT0 = performance.now();
 }
 function toggleEntrada() {
-  if (haySimShowEntry()) { quitarShowEntry(); renderShowme(); renderEstado(); return; }
+  if (haySingle()) { quitarShowEntry(); renderShowme(); renderEstado(); return; }
   const proy = _proyActual();
   if (!proy) { flashShowme(S.lang === 'es' ? 'Sin señal aún' : 'No signal yet'); return; }
-  proyectarPos(proy); renderShowme(); renderEstado();
+  proyectarPos(proy); renderShowme(); renderEstado();   // proyectarPos limpia las compartidas si las había
 }
 /* Auto-proyecta la operación cuando aparece una señal nueva (misma dinámica que la campana). */
 function autoProyectar() { const proy = _proyActual(); if (proy) { proyectarPos(proy); renderShowme(); } }
-function renderShowme() { const on = haySimShowEntry(), sm = $('vd-showme'), t = $('vd-showme-t'); if (sm) sm.classList.toggle('on', on); if (t) t.textContent = on ? (S.lang === 'es' ? 'Ocultar entrada' : 'Hide entry') : (S.lang === 'es' ? 'Muéstrame la entrada' : 'Show me the entry'); }
+function renderShowme() { const on = haySingle(), sm = $('vd-showme'), t = $('vd-showme-t'); if (sm) sm.classList.toggle('on', on); if (t) t.textContent = on ? (S.lang === 'es' ? 'Ocultar entrada' : 'Hide entry') : (S.lang === 'es' ? 'Muéstrame la entrada' : 'Show me the entry'); renderShared(); }
 function flashShowme(msg) { const t = $('vd-showme-t'); if (!t) return; t.textContent = msg; clearTimeout(t._ft); t._ft = setTimeout(() => renderShowme(), 1300); }
+/* ── Entradas COMPARTIDAS: hasta 3 operaciones escalonadas desde el precio actual hasta la línea blanca, una al
+   lado de otra (no superpuestas), como "Split entries" de S Trend Bot. El stop de cada una es la entrada de la
+   siguiente; la última para justo al otro lado de la blanca. Cada una busca 1:rr. Segundo toque las quita. ── */
+function renderShared() { const on = haySharedEntries(), sh = $('vd-shared'), t = $('vd-shared-t'); if (sh) sh.classList.toggle('on', on); if (t) t.textContent = on ? (S.lang === 'es' ? 'Ocultar compartidas' : 'Hide shared') : (S.lang === 'es' ? 'Entrada compartida' : 'Shared Entry'); }
+function flashShared(msg) { const t = $('vd-shared-t'); if (!t) return; t.textContent = msg; clearTimeout(t._ft); t._ft = setTimeout(() => renderShared(), 1300); }
+function toggleCompartidas() {
+  if (haySharedEntries()) { quitarShowEntry(); renderShowme(); renderEstado(); return; }
+  mostrarCompartidas();
+}
+function mostrarCompartidas() {
+  const base = _proyActual(); if (!base) { flashShared(S.lang === 'es' ? 'Sin señal aún' : 'No signal yet'); return; }
+  const { long, entry, blanca: white, rr } = base, v = S.velas;
+  // GUARDA DE LADO: para repartir del precio a la blanca, la blanca debe estar en el lado del stop
+  // (debajo en largo, encima en corto). Si el precio ya quedó del otro lado (banda degenerada), la
+  // geometría se invertiría (objetivo y stop al revés -> colores verde/rojo donde no van). En ese caso
+  // caemos a UNA sola entrada proyectada por _proyActual (que ya se autocorrige). Igual si la banda es corta.
+  const band = Math.abs(entry - white);
+  const ladoOK = long ? (white < entry) : (white > entry);
+  if (!ladoOK || !(band > 0) || band / entry < 0.012) { proyectarPos(base); renderShowme(); renderEstado(); flashShared(S.lang === 'es' ? 'Rango corto: 1 entrada' : 'Short range: 1 entry'); return; }
+  const N = (band / entry >= 0.045) ? 3 : 2;                       // máximo 3, nunca más
+  const slFinal = base.sl;                                          // stop final ya correcto (justo al otro lado de la blanca)
+  const step = (white - entry) / N;                                // firmado y con lado OK: largo baja hacia la blanca, corto sube
+  const barMs = _barMs(), t0base = v[v.length - 1].time * 1000, OFF = 21;   // 21 velas entre cada caja: no se pisan
+  quitarShowEntry(); NIV.dibujos = NIV.dibujos || [];
+  for (let i = 0; i < N; i++) {
+    const e_i = entry + step * i;
+    const stop_i = (i < N - 1) ? (entry + step * (i + 1)) : slFinal;
+    const risk = Math.abs(e_i - stop_i); if (!(risk > 0)) continue;
+    const tgt_i = long ? e_i + rr * risk : e_i - rr * risk;        // objetivo SIEMPRE en el lado correcto -> colores correctos
+    const d = _mkPosReal(long, e_i, stop_i, tgt_i, t0base + barMs * OFF * i, barMs); d._shared = true;
+    NIV.dibujos.push(d);
+  }
+  try { S.chart.timeScale().scrollToPosition(OFF * N + 4, true); } catch (_) {}
+  S._proy = null; renderShowme(); renderShared(); renderEstado();
+}
 
 /* ═══════════════ Configuración del indicador Smart Trend (clic en las medias) ═══════════════ */
 /* ¿el cursor está sobre la media rápida (e) o la lenta/blanca? Devuelve 'e' | 'blanca' | null. */
@@ -927,7 +970,7 @@ function estiloAlerta() {
 function cerrarComoFunciona() { const m = $('vd-modal'); if (m) m.remove(); }
 function abrirComoFunciona() {
   cerrarComoFunciona();
-  const es = discEs(S.lang !== 'en');
+  const es = (S.lang === 'es');   // el "how it works" sigue el idioma de la sección (su propio botón), NO el del disclaimer
   const cuerpo = es ? `
     <p><b style="color:#eef4fb">The Verdict</b> lee la tendencia de la cripto que elijas con el sistema <b>Smart Trend</b> y te dice, de forma sencilla, cuándo hay oportunidad de comprar o de vender.</p>
     <h4>1 · Las líneas</h4>
@@ -966,7 +1009,7 @@ function abrirComoFunciona() {
 function discOK() { try { return localStorage.getItem('veredicto_disc_ok') === '1'; } catch (_) { return false; } }
 function mostrarDisc() {
   const host = $('vd-overlay') || document.body; if (host.querySelector('#vd-disc')) return;
-  const es = discEs(S.lang);
+  const es = discEs(false);
   const T = es ? { p1: 'DecFreedom ofrece herramientas de análisis, indicadores y estrategias solo con fines informativos y educativos. Nada de esto es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado. Operar conlleva un riesgo alto y puedes perder parte o todo tu capital.', p2: 'Cada análisis y decisión es TUYA, y solo tú eres responsable de ella. Las herramientas solo acompañan tu propio análisis: nunca te dicen qué comprar o vender ni garantizan beneficio alguno.', p3: 'En la máxima medida que permita la ley, DecFreedom, sus dueños y afiliados no se hacen responsables de ninguna pérdida derivada del uso de la plataforma. Al continuar aceptas este aviso y los Términos y Condiciones.', chk: 'He leído y acepto este aviso y los Términos y Condiciones. Entiendo que estas herramientas no garantizan ningún resultado y que las uso bajo mi entera responsabilidad.', ok: 'Aceptar' }
     : { p1: 'DecFreedom provides analytical tools, indicators and strategies for informational and educational purposes only. Nothing here is financial, investment, legal or tax advice, and we do not guarantee any result. Trading carries substantial risk and you may lose part or all of your capital.', p2: 'Every analysis and decision is YOURS, and you alone are responsible for it. The tools only support your own analysis: they never tell you what to buy or sell and guarantee no profit whatsoever.', p3: 'To the maximum extent permitted by law, DecFreedom, its owners and affiliates accept no liability for any loss arising from the use of the platform. By continuing you accept this notice and the Terms and Conditions.', chk: 'I have read and I accept this notice and the Terms and Conditions. I understand these tools do not guarantee any result and that I use them entirely at my own risk.', ok: 'Accept' };
   const m = document.createElement('div'); m.className = 'vd-discov'; m.id = 'vd-disc';

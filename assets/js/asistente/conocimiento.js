@@ -22,7 +22,7 @@ window.NP_BOT_KB = {
   bot: {
     name:   'Jesús',
     role:   'Asistente de DecFreedom',
-    avatar: 'assets/img/jesus-avatar.webp',
+    avatar: 'assets/img/jesus-avatar.webp?v=2',
 
     /* Cada saludo se presenta y termina llevando al usuario a un terreno
        donde sabemos responder. Los botones hacen el resto: en vez de
@@ -616,6 +616,30 @@ window.NP_BOT_KB = {
      Van PRIMERO para que ganen a los temas generales.
      ══════════════════════════════════════════════════════════════ */
   kb: [
+    {
+      topic: 'listar tu token',
+      keys: ['listar mi token', 'listar token', 'list your token', 'como listo mi token', 'subir mi token', 'subir mi moneda', 'poner mi token a la venta', 'vender mi token', 'listing', 'como listar', 'quiero listar', 'publicar mi token', 'anadir mi token', 'añadir mi token', 'listar una moneda'],
+      answer: [
+        '**List Your Token** te deja poner tu propio token de BNB Smart Chain a la venta en DecFreedom. Indicas el contrato, el nombre, el logo, cuántos tokens vendes y el precio en dólares; los compradores lo encuentran en el **Swap** y te pagan el equivalente en BNB.\n\nListarlo cuesta **$25 (una sola vez, en BNB)**. Todo es no custodial: lo gestiona un contrato público y tú firmas desde tu wallet.',
+        'En **List Your Token** subes tu moneda de BSC para venderla aquí. Pones contrato, precio en USD y cantidad, y queda publicada en el **Swap** para que cualquiera la compre con BNB.\n\nTiene un coste único de **$25 en BNB** y una **garantía de 30 días** para dar seguridad a los compradores.'
+      ],
+      opciones: [
+        { label: '¿Cuánto cuesta?', q: 'cuanto cuesta listar un token' },
+        { label: '¿Qué es la garantía?', q: 'que es la garantia del token listado' }
+      ]
+    },
+    {
+      topic: 'cuanto cuesta listar',
+      keys: ['cuanto cuesta listar un token', 'cuanto cuesta listar', 'precio de listar', 'cuanto vale listar', 'coste de listar', 'es gratis listar', 'cuanto cuesta subir mi token'],
+      answer: ['Listar tu token cuesta **$25 una sola vez**, que se pagan en BNB al publicarlo. No hay mensualidad por el listado. Después, cada compra la paga el comprador en BNB y tú retiras tus ganancias desde tu wallet.'],
+      opciones: [{ label: '¿Qué es la garantía?', q: 'que es la garantia del token listado' }]
+    },
+    {
+      topic: 'garantia del token listado',
+      keys: ['que es la garantia del token listado', 'garantia del token', 'candado de 30 dias', 'proteccion de 30 dias', 'cuanto dura la garantia', 'dias de garantia', 'guaranteed'],
+      answer: ['Al listar tu token hay una **garantía de 30 días**: durante ese tiempo tus ganancias quedan bloqueadas en el contrato, como protección para quien compra. Pasados los 30 días retiras con total libertad.\n\nArriba a la derecha, junto a tu wallet, ves los **días que te quedan** de esa garantía.'],
+      opciones: []
+    },
     {
       topic: 'liquidity pools',
       keys: ['liquidity pools', 'liquidity pool', 'que es liquidity pools',

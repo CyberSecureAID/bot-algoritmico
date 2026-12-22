@@ -21,7 +21,7 @@ import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selec
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=5';
 import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=3';   // botón ES / EN de la ventana de ayuda
+import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=4';   // botón ES / EN de la ventana de ayuda
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -932,7 +932,7 @@ async function portada() {
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=179');
+        const sl = await import('./niveles.js?v=180');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }

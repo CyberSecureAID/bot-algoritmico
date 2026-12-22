@@ -19,7 +19,7 @@ import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */
@@ -128,7 +128,7 @@ function tickTimer() {
 function discFootprint(reView) {
   if (!reView) { try { if (localStorage.getItem('fp-disc-v2') === '1') return; } catch (_) {} }   // clave nueva: fuerza reaceptar la versión exonerante completa
   const vieja = document.querySelector('.fp-disc'); if (vieja) vieja.remove();
-  const es = discEs((S.an && S.an.lang) ? S.an.lang : idiomaIni());
+  const es = discEs(false);
   const T = es ? {
     h: 'Antes de empezar',
     p1: 'Footprint Pro es una herramienta de análisis de flujo de órdenes con fines informativos y educativos. Nada de lo que ves aquí es asesoría financiera, de inversión, legal ni fiscal, y no garantizamos ningún resultado, beneficio ni rendimiento. Operar activos digitales conlleva un riesgo alto y puedes perder parte o todo tu capital. Cada decisión es tuya y eres el único responsable de ella.',

@@ -23,7 +23,7 @@ import * as EST from './estrategia.js?v=22';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=7';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -337,7 +337,7 @@ function discOK() { try { return localStorage.getItem('strendbot_disc_ok') === '
 function mostrarDisc() {
   const host = $('stb-overlay') || document.body;
   if (host.querySelector('#stb-disc')) return;
-  const es = discEs(S.lang);
+  const es = discEs(false);
   const T = es ? {
     p1: 'S Trend Bot 2.0 es una herramienta de análisis y señales con fines exclusivamente informativos y educativos. Sus señales BUY y SELL, niveles, órdenes límite y objetivos son cálculos automáticos sobre el precio: no son recomendaciones ni asesoría financiera, de inversión, legal ni fiscal. DecFreedom no garantiza ningún resultado, beneficio ni rendimiento.',
     p2: 'El analista solo es apoyo para seguir el sistema; no garantiza beneficios de ningún tipo ni te dice qué comprar o vender. Operar con apalancamiento conlleva un riesgo muy alto y puedes perder la totalidad de tu capital. Cada análisis, interpretación y decisión es TUYA y solo tú respondes por ella.',
@@ -723,7 +723,7 @@ function flechaUna(g, W, H, sm, k, total) {   // devuelve true cuando la animaci
 function cerrarComoFunciona() { const m = $('stb-modal'); if (m) m.remove(); }
 function abrirComoFunciona() {
   cerrarComoFunciona();
-  const es = discEs(S.lang !== 'en'), lev = S.bot.in.lev || 10;
+  const es = (S.lang === 'es'), lev = S.bot.in.lev || 10;
   const cuerpo = es ? `
     <p><b style="color:#eef4fb">S Trend Bot 2.0</b> es un sistema de seguimiento de tendencia: una línea amarilla, el <b>umbral de la tendencia</b> (SuperTrend con ATR 2 y multiplicador 19), acompaña al precio. Pincharlo con una mecha no vale nada. Cuando una vela <b>cierra al otro lado</b> el ciclo cambia y aparece <b>BUY</b> o <b>SELL</b> en la gráfica; la <b>alerta</b> salta cuando la <b>siguiente</b> vela nace y cierra también al otro lado.</p>
     <h4>Cuándo usarlo</h4><p>Temporalidades de <b>45m en adelante</b>; <b>45m y 1H</b> son las ideales (es donde el sistema reacciona mejor). Las menores no están disponibles porque ahí el sistema no es consistente.</p>
