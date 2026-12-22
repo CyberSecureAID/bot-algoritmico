@@ -222,9 +222,9 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
   chart:    new URL('../chart/chart.js?v=49', import.meta.url).href,
-  pools:    new URL('../../assets/js/liquidity.js?v=240', import.meta.url).href,
-  heat:     new URL('../../assets/js/muros.js?v=222', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=201', import.meta.url).href,
+  pools:    new URL('../../assets/js/liquidity.js?v=241', import.meta.url).href,
+  heat:     new URL('../../assets/js/muros.js?v=223', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=202', import.meta.url).href,
   inst:     new URL('../institutional/institutional.js?v=107', import.meta.url).href,
   react:    new URL('../reaction/reaction.js?v=107', import.meta.url).href,
   demo:     new URL('../trading-demo/trading-demo.js?v=89', import.meta.url).href,

@@ -24,7 +24,7 @@
 // Preferimos callar que inventar una señal.
 
 import { pivotes, tendencia, detectarRango, calcularNiveles, detectarImpulso, detectarEstructuras, calcularTendencia, detectarDobles, marea, calcularATR, construirPlan, traerVelas } from './niveles/motor.js?v=2';
-import { estilos } from './niveles/estilos.js?v=14';
+import { estilos } from './niveles/estilos.js?v=15';
 import { N } from './niveles/estado.js?v=1';
 import { PARES, TFS } from './niveles/config.js?v=2';
 import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, cargarDib } from './niveles/dibujo.js?v=30';

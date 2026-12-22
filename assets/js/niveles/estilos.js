@@ -264,6 +264,17 @@ export function estilos() {
   @media(max-width:760px){ #nv-overlay .nv-tools{left:5px;padding:4px;gap:2px}
     #nv-overlay .nv-tool{width:29px;height:29px}
     #nv-overlay .nv-tool svg{width:16px;height:16px} }
+  /* [escala general] TAMAÑO ÚNICO de la barra vertical en TODAS las secciones, igual que Catalyst.
+     Va por .nv-host (lo pone montarBarra) con !important para ganarle al CSS propio de cada sección
+     (#cat-overlay, #it-overlay, #nv-overlay, #ch-overlay...). Normal 30px; compacta 26px cuando la
+     gráfica es baja (mismo criterio de Catalyst), para que quepan TODAS las herramientas sin cortarse
+     ni hacer scroll. El .nv-compacta lo activa barra.js por altura del host. */
+  .nv-host .nv-tool{width:30px!important;height:30px!important;border-radius:9px!important}
+  .nv-host .nv-tool svg{width:18px!important;height:18px!important}
+  .nv-host .nv-tools.nv-compacta{gap:1px!important;padding:3px!important}
+  .nv-host .nv-tools.nv-compacta .nv-tool{width:26px!important;height:26px!important;border-radius:7px!important}
+  .nv-host .nv-tools.nv-compacta .nv-tool svg{width:15px!important;height:15px!important}
+  .nv-host .nv-tools.nv-compacta .nv-tool-sep{margin:2px 4px!important}
   /* ── Barra de ajustes horizontal (arriba) ── */
   #nv-overlay .nv-tool{position:relative}
   #nv-overlay .nv-topbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:10000;

@@ -13,7 +13,7 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, colGrid } from '../../assets/js/ajustes-grafica.js?v=6';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=9';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=57';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=58';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';

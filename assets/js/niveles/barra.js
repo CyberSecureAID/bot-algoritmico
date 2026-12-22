@@ -22,7 +22,7 @@
 import { N } from './estado.js?v=1';
 import { gestos } from './interaccion.js?v=47';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=30';
-import { estilos } from './estilos.js?v=14';
+import { estilos } from './estilos.js?v=15';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
    ids en los dos botones de acción para no duplicar ids en la página. */
@@ -136,6 +136,14 @@ export function montarBarra(host, opciones = {}) {
   cv.className = 'nv-cvh';
   Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', zIndex: '5', pointerEvents: 'none' });
   host.appendChild(cv);
+
+  /* [escala general] Barra COMPACTA cuando la gráfica es baja, EXACTO como Catalyst (umbral <600px):
+     encoge las herramientas para que quepan TODAS sin scroll ni cortarse. Antes solo Catalyst lo hacía
+     (por eso su barra nunca se cortaba y las demás sí). Ahora lo hereda cualquier sección que monte la barra. */
+  const ajustarCompacta = () => { try { tools.classList.toggle('nv-compacta', (host.clientHeight || 0) < 600); } catch (_) {} };
+  ajustarCompacta();
+  if (window.ResizeObserver) { try { const ro = new ResizeObserver(ajustarCompacta); ro.observe(host); host._nvRo = ro; } catch (_) {} }
+  else { window.addEventListener('resize', ajustarCompacta); }
 
   let geo = null, velasRef = [];
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
