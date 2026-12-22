@@ -20,6 +20,7 @@ import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=6';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=12';
+import { detectarFVG, dibujarFVG } from '../../assets/js/fvg-overlay.js?v=1';   // mismo FVG de Sweep Reversal, compartido
 import { R as REB, rReset, rEvaluar, rDibujar } from './estrategia-rebote.js?v=6';   // motor BIDIRECCIONAL de Rebote (estrategias 3 y 4)
 import { leerIndicadores, balanceIndicadores } from './lectura-indicadores.js?v=2';   // el analista LEE los indicadores que el usuario encienda (incluido el Worden)
 import { mensajeRebote } from './analista-rebote.js?v=6';                            // analista ESPECIALIZADO del Rebote
@@ -64,7 +65,7 @@ const IC = {
 /* Temporalidades servidas como en Liquidity Pools: un boton con la TF actual que
    abre un menu en rejilla de 3 columnas con todas. */
 const TFS = [{ id: '1m', n: '1m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '4h', n: '4H' }, { id: '6h', n: '6H' }, { id: '1D', n: '1D' }, { id: '48h', n: '48H' }, { id: '1W', n: '1W' }];
-const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, maType: 'SMA', source: 'close', offset: 0, col: null, colUp: null, colLo: null, grosor: null, estilo: 'solid', estiloUp: 'solid', estiloLo: 'solid', fondo: 0, ilum: true, precision: 'default', labels: false, status: true, statusInputs: true, waitClose: true, oculto: false, diaHL: false }, maCfg: {}, vwapCfg: { on: false, volOn: false, source: 'hlc3', bands: false, bandK: 2, col: null, volUp: null, volDn: null, ilum: true }, trendPlus: false, feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
+const S = { tf: '15m', estr: ESTRATEGIAS[0], activo: D.ACTIVOS[0], lang: 'en', anOpen: true, chart: null, serie: null, ind: {}, indU: {}, anyTf: false, bbCfg: { period: 20, k: 2, maType: 'SMA', source: 'close', offset: 0, col: null, colUp: null, colLo: null, grosor: null, estilo: 'solid', estiloUp: 'solid', estiloLo: 'solid', fondo: 0, ilum: true, precision: 'default', labels: false, status: true, statusInputs: true, waitClose: true, oculto: false, diaHL: false }, maCfg: {}, vwapCfg: { on: false, volOn: false, source: 'hlc3', bands: false, bandK: 2, col: null, volUp: null, volDn: null, ilum: true }, trendPlus: false, showFvg: false, _fvgData: null, _fvgKey: '', feed: [], seq: 0, lastKey: '', velas: [], pin: null, barra: null, _raf: null, ovOpen: false, opc: { sym: null, cargando: false, error: null, data: null, exp: 0, gen: 0 } };
 
 /* Cada FAMILIA de estrategia mira indicadores distintos: por eso la grafica cambia
    de verdad al pasar de una a otra. */
@@ -148,6 +149,7 @@ export async function abrirCatalyst() {
       <div class="cat-top-r">
         <button class="cat-s1ban" id="cat-s1ban" style="display:none" title="Go to 15m to complete the setup"><i></i>Go <em>15m</em></button>
         <button class="cat-ico cat-anbtn" id="cat-anbtn" title="Bot 5 (analyst)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
+        <button class="cat-ico" id="cat-fvg" title="Mark FVG (imbalances)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="5" rx="1"/><rect x="13" y="15" width="8" height="5" rx="1"/><path d="M7 9v6M17 9v6" opacity=".5"/></svg></button>
         <button class="cat-tplus" id="cat-tplus" title="Second-opinion trend line (opposite direction)">Trend<i>+</i></button>
         <span class="cat-src" id="cat-src" title="Fuente de datos / Data source"></span>
         <button class="cat-ico" id="cat-ovbtn" title="Overview · broker option chain">${IC.overview}</button>
@@ -175,6 +177,8 @@ export async function abrirCatalyst() {
   $('cat-back').onclick = cerrar;
   $('cat-anytf').onclick = menuAnyTf;
   $('cat-tplus').onclick = () => { S.trendPlus = !S.trendPlus; S._tpKey = null; if (S.trendPlus) S._tpGen = (S._tpGen || 0) + 1; $('cat-tplus').classList.toggle('on', S.trendPlus); };
+  // FVG (desequilibrios): mismo botón que Sweep Reversal. OFF por defecto en Catalyst; aplica a las 3 estrategias (vive en la barra superior, no se resetea al cambiar de estrategia).
+  { const fb = $('cat-fvg'); if (fb) fb.onclick = () => { S.showFvg = !S.showFvg; fb.classList.toggle('on', S.showFvg); }; }
   $('cat-s1ban').onclick = s1Pop;
   refrescarAnyTf();
   $('cat-anbtn').onclick = () => { if (S.ovOpen) { S.ovOpen = false; S.anOpen = true; } else { S.anOpen = !S.anOpen; } refrescarOv(); pintarAnalista(); };
@@ -524,6 +528,14 @@ function pintarFx() {
     }
   } catch (e) { console.error('[cat] vwap', e); }   // VWAP de sesion (modulo); el volumen va aparte
   try { if (S.bbCfg && S.bbCfg.diaHL) dibujarMaxMinDia(g, W, H, { velas: S.velas, serie: S.serie, chart: S.chart }); } catch (e) { console.error('[cat] maxmin-dia', e); }   // maximo/minimo del DIA LOCAL (modulo)
+  // FVG (desequilibrios), MISMO de Sweep Reversal. Cacheado: detecta solo cuando cambian las velas (pintarFx corre en RAF).
+  try {
+    if (S.showFvg && S.velas && S.velas.length > 2) {
+      const k = S.velas.length + ':' + S.velas[S.velas.length - 1].time + ':' + (S.activo && S.activo.s);
+      if (k !== S._fvgKey) { S._fvgKey = k; S._fvgData = detectarFVG(S.velas); }
+      dibujarFVG(g, W, H, S.chart, S.serie, S._fvgData);
+    }
+  } catch (e) { console.error('[cat] fvg', e); }
   try { if (esS1()) s1Dibujar(g, W, H, S.velas, S.chart, S.serie, x1, S._r20); } catch (e) { console.error('[cat] s1Dibujar', e); }   // linea de tendencia
   try { if (esRebote()) rDibujar(g, W, H, S.serie, S.chart, x1); } catch (e) { console.error('[cat] rDibujar', e); }   // Rebote: MM20 diaria + estado
   try {
