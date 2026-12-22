@@ -14,18 +14,24 @@ export const DIB_FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
    estándar. Se despliegan en una ventanita al lado del botón de Fibonacci (como las líneas de tendencia). */
 const _FC = { rojo: '#ff1f44', amar: '#ffd23f', verde: '#25ef6a', naranja: '#ff9e2c', gris: '#cdd7e6', teal: '#2ee8c6', azul: '#49b6ff', verdeClaro: '#7dfaa8' };
 export const FIB_PRESETS = [
-  { id: 'estandar', nombre: 'Standard', niveles: [1, 0.786, 0.618, 0.5, 0.382, 0.236, 0],
+  // Retrocesos de Fibonacci (nivel 1 = primer clic, nivel 0 = segundo). Nombres por el tipo de setup.
+  { id: 'estandar', grupo: 'FIBONACCI', nombre: 'Standard', niveles: [1, 0.786, 0.618, 0.5, 0.382, 0.236, 0],
     colores: [_FC.rojo, _FC.naranja, _FC.amar, _FC.verde, _FC.teal, _FC.azul, _FC.gris], etiquetas: null, franjas: true },
-  { id: 'halcon', nombre: 'Falcon', niveles: [1, 0.786, 0.618, 0],
+  { id: 'halcon', grupo: 'FIBONACCI', nombre: 'Dual Entry', niveles: [1, 0.786, 0.618, 0],
     colores: [_FC.rojo, _FC.amar, _FC.amar, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
-  { id: 'titan', nombre: 'Titan', niveles: [1.243, 1, 0.79, 0.59, 0.18, 0],
-    colores: [_FC.rojo, _FC.rojo, _FC.verde, _FC.verde, _FC.verde, _FC.gris], etiquetas: ['SL 2', 'SL 1', 'Entry 2', 'Entry 1', 'TP1', 'TP2'], franjas: true },
-  { id: 'lobo', nombre: 'Wolf', niveles: [1, 0.83, 0.618, 0],
+  { id: 'titan', grupo: 'FIBONACCI', nombre: 'Pro Grid', niveles: [1.243, 1, 0.79, 0.59, 0.18, 0],
+    colores: [_FC.rojo, _FC.rojo, _FC.amar, _FC.amar, _FC.verde, _FC.verde], etiquetas: ['SL 2', 'SL 1', 'Entry 2', 'Entry 1', 'TP1', 'TP2'], franjas: true },
+  { id: 'lobo', grupo: 'FIBONACCI', nombre: 'Deep Entry', niveles: [1, 0.83, 0.618, 0],
     colores: [_FC.rojo, _FC.naranja, _FC.naranja, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
-  { id: 'fenix', nombre: 'Phoenix', niveles: [1, 0.83, 0.618, 0.32, 0],
+  { id: 'fenix', grupo: 'FIBONACCI', nombre: 'Dual Target', niveles: [1, 0.83, 0.618, 0.32, 0],
     colores: [_FC.rojo, _FC.naranja, _FC.naranja, _FC.verde, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP1', 'TP2'], franjas: true },
-  { id: 'espartano', nombre: 'Spartan', niveles: [1, 0.786, 0.65, 0.5, 0],
+  { id: 'espartano', grupo: 'FIBONACCI', nombre: 'Triple Entry', niveles: [1, 0.786, 0.65, 0.5, 0],
     colores: [_FC.rojo, _FC.amar, _FC.amar, _FC.amar, _FC.verde], etiquetas: ['SL', 'Entry 3', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
+  // Cuadrículas de Gann (nivel 0 = primer clic; proyecta hacia abajo con fondo). No son Fibonacci.
+  { id: 'gann1', grupo: 'GANN', nombre: 'Gann Setup', inicioEn0: true, fondo: true, niveles: [0, 0.255, 0.535, 1.2],
+    colores: [_FC.rojo, _FC.amar, _FC.amar, _FC.verde], etiquetas: ['SL', 'Entry 2', 'Entry 1', 'TP'], franjas: true },
+  { id: 'gann2', grupo: 'GANN', nombre: 'Gann Range', inicioEn0: true, fondo: true, niveles: [0, 0.255, 0.535, 0.835],
+    colores: [_FC.amar, _FC.amar, _FC.amar, _FC.amar], etiquetas: null, franjas: true },
 ];
 export const fibPreset = (id) => FIB_PRESETS.find((p) => p.id === id) || FIB_PRESETS[0];
 export const _tfMs = () => {
@@ -269,9 +275,16 @@ function dibujarUno(g, d, x1, y1, sel) {
     const x = Math.min(A.x, B.x), w = Math.abs(B.x - A.x) || (x1 - x), xR = x + w;
     const colAt = (k) => d.colores ? (d.colores[k] || col) : col;
     const al = (d.intensidad != null) ? d.intensidad : 1;
-    // nivel 1 = PRIMER punto (p0), nivel 0 = SEGUNDO punto (p1): la proyección va en el sentido del trazo
-    // (de arriba a abajo = bajista: SL arriba, TP abajo; de abajo a arriba = alcista: al revés).
-    const ys = niveles.map((f) => N._geo.Y(p1 + (p0 - p1) * f));
+    // inicioEn0 (Gann): nivel 0 = PRIMER punto, crece hacia el SEGUNDO. Fib normal: nivel 1 = primer punto, 0 = segundo.
+    const ys = niveles.map((f) => N._geo.Y(d.inicioEn0 ? (p0 + (p1 - p0) * f) : (p1 + (p0 - p1) * f)));
+    // Iluminación que respira (lenta, suave; no neón): el halo crece y mengua despacio.
+    const _ph = 0.5 + 0.5 * Math.sin(performance.now() / 560);
+    const _glow = 1.2 + _ph * 4.3, _glowA = (0.18 + _ph * 0.42).toFixed(3);
+    // FONDO (Gann): capa oscura translúcida tras toda la cuadrícula.
+    if (d.fondo && ys.length) {
+      const yT = Math.min(...ys), yB = Math.max(...ys);
+      g.globalAlpha = al; g.fillStyle = 'rgba(8,11,17,.34)'; g.fillRect(x, yT, w, yB - yT); g.globalAlpha = 1;
+    }
     // FRANJAS vivas: la zona que va hacia el TP en VERDE claro, la del SL en ROJO, entre entradas su propio color.
     if (d.franjas !== false) {
       for (let k = 0; k < niveles.length - 1; k++) {
@@ -285,16 +298,16 @@ function dibujarUno(g, d, x1, y1, sel) {
         g.globalAlpha = al; g.fillStyle = `rgba(${_hex2rgb(fill)},.14)`; g.fillRect(x, Math.min(y0b, y1b), w, Math.abs(y1b - y0b)); g.globalAlpha = 1;
       }
     }
-    // LÍNEAS con iluminación leve + etiqueta al lado DERECHO (label SL/Entry/TP, o el % en Standard). Sin número encima.
+    // LÍNEAS con iluminación que respira + etiqueta al lado DERECHO (label SL/Entry/TP, o el % en Standard). Sin número encima.
     niveles.forEach((f, k) => {
       const yf = ys[k], cc = colAt(k); if (yf == null) return;
       g.save(); g.globalAlpha = al; g.strokeStyle = cc; g.lineWidth = 1.5;
-      g.shadowColor = `rgba(${_hex2rgb(cc)},.85)`; g.shadowBlur = 5;
+      g.shadowColor = `rgba(${_hex2rgb(cc)},${_glowA})`; g.shadowBlur = _glow;
       g.beginPath(); g.moveTo(x, yf); g.lineTo(xR, yf); g.stroke(); g.restore();
       const lab = etiquetas ? (etiquetas[k] || '') : `${(f * 100).toFixed(1).replace(/\.0$/, '')}%`;
       if (lab) {
         g.save(); g.font = '800 9px ui-monospace,monospace'; const tw = g.measureText(lab).width;
-        g.shadowColor = `rgba(${_hex2rgb(cc)},.7)`; g.shadowBlur = 6;
+        g.shadowColor = `rgba(${_hex2rgb(cc)},${_glowA})`; g.shadowBlur = _glow + 1;
         g.fillStyle = cc; redondeado(g, xR + 3, yf - 7.5, tw + 10, 15, 3.5); g.fill();
         g.shadowBlur = 0; g.fillStyle = '#0b0e12'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, xR + 8, yf + 0.5);
         g.restore(); g.textBaseline = 'alphabetic';

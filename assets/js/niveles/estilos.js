@@ -311,7 +311,8 @@ export function estilos() {
   .nv-fl-h{font:700 9px ui-monospace,monospace;letter-spacing:.9px;color:#5c6672;padding:7px 10px 3px;text-transform:uppercase}
   #nv-overlay .nv-fl:hover{background:rgba(255,255,255,.08)}
   #nv-overlay .nv-fl.on{background:rgba(34,211,238,.16);color:#22d3ee}
-  #nv-overlay .nv-fl-fib{height:38px}
+  #nv-overlay .nv-fl-fib{height:40px}
+  #nv-overlay .nv-fib-thumb{flex:0 0 auto;width:30px;height:24px;border-radius:4px;background:#0b0e13;border:1px solid rgba(255,255,255,.1)}
   #nv-overlay .nv-fib-mini{display:flex;flex-direction:column;justify-content:center;gap:2px;width:22px;height:24px;flex:0 0 auto}
   #nv-overlay .nv-fib-mini i{display:block;height:2.5px;border-radius:2px;width:100%}
   #nv-overlay .nv-tool-fly{position:relative}

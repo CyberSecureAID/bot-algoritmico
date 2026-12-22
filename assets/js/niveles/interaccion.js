@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=22';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=23';
 
 const $ = (id) => document.getElementById(id);
 
@@ -210,13 +210,25 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   /* Desplegable de CONFIGURACIONES de Fibonacci (como el de líneas de tendencia). Cada una fija niveles, colores
      vivos y etiquetas SL/Entry/TP; al dibujar se copian al fib. La edición de niveles sigue en su popup propio. */
+  // Mini dibujo del patrón (líneas de nivel con su color + diagonal), para que se entienda qué se elige.
+  const fibThumb = (p) => {
+    const n = p.niveles || [], mn = Math.min.apply(null, n), mx = Math.max.apply(null, n), rng = (mx - mn) || 1, W = 30, H = 24;
+    const ln = n.map((f, i) => {
+      const yy = p.inicioEn0 ? (2 + (H - 4) * ((f - mn) / rng)) : (2 + (H - 4) * ((mx - f) / rng));
+      const c = (p.colores && p.colores[i]) || '#8a93a6';
+      return `<line x1="2" y1="${yy.toFixed(1)}" x2="${W - 2}" y2="${yy.toFixed(1)}" stroke="${c}" stroke-width="1.5"/>`;
+    }).join('');
+    return `<svg class="nv-fib-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><line x1="3" y1="3" x2="${W - 3}" y2="${H - 3}" stroke="#7d8798" stroke-width="1" stroke-dasharray="2 2"/>${ln}</svg>`;
+  };
   const flyFibs = (anchor) => {
     const pop = crearPop(anchor, false, 'fibs'); pop.classList.add('nv-pop-fly');
     const curId = N.estilo.fibPreset || 'estandar';
-    pop.innerHTML = '<div class="nv-fl-h">FIBONACCI</div>' + FIB_PRESETS.map((p) => {
-      const barras = (p.colores || []).slice(0, 6).map((c) => `<i style="background:${c}"></i>`).join('');
-      return `<button class="nv-fl nv-fl-fib ${curId === p.id ? 'on' : ''}" data-fp="${p.id}"><span class="nv-fib-mini">${barras}</span><span>${p.nombre}</span></button>`;
-    }).join('');
+    let html = '', grupo = '';
+    FIB_PRESETS.forEach((p) => {
+      if (p.grupo && p.grupo !== grupo) { grupo = p.grupo; html += `<div class="nv-fl-h">${grupo}</div>`; }
+      html += `<button class="nv-fl nv-fl-fib ${curId === p.id ? 'on' : ''}" data-fp="${p.id}">${fibThumb(p)}<span>${p.nombre}</span></button>`;
+    });
+    pop.innerHTML = html;
     pop.addEventListener('click', (e) => {
       const b = e.target.closest('[data-fp]'); if (!b) return;
       const p = fibPreset(b.dataset.fp);
@@ -224,6 +236,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       N.estilo.fibColores = p.colores ? p.colores.slice() : null;
       N.estilo.fibEtiquetas = p.etiquetas ? p.etiquetas.slice() : null;
       N.estilo.fibFranjas = p.franjas !== false;
+      N.estilo.fibInicioEn0 = !!p.inicioEn0; N.estilo.fibFondo = !!p.fondo;   // Gann: proyecta desde 0 y con fondo
       seleccionar('fib'); cerrarPopups();
     });
   };
@@ -360,6 +373,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       e.colores = (N.estilo.fibColores || _fp.colores || null); if (e.colores) e.colores = e.colores.slice();
       e.etiquetas = (N.estilo.fibEtiquetas || _fp.etiquetas || null); if (e.etiquetas) e.etiquetas = e.etiquetas.slice();
       e.franjas = (N.estilo.fibFranjas !== undefined) ? N.estilo.fibFranjas : (_fp.franjas !== false);
+      e.inicioEn0 = (N.estilo.fibInicioEn0 !== undefined) ? N.estilo.fibInicioEn0 : !!_fp.inicioEn0;   // Gann
+      e.fondo = (N.estilo.fibFondo !== undefined) ? N.estilo.fibFondo : !!_fp.fondo;
     }
     if (tipo === 'marca') { e.color = N.estilo.colorMarca || '#ffd400'; e.rgb = rgbDe(e.color); }   // amarillo intenso por defecto
     if (tipo === 'poslarga' || tipo === 'poscorta') {
@@ -377,6 +392,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (N.herr !== 'marca' && N.herr !== 'brush' && !N.fijar) { N.herr = 'cursor'; N.sel = idx; marcarBoton(); }
     else if (N.herr === 'marca' || N.herr === 'brush') { N.sel = idx; }   // brush/marca siguen activos, pero selecciona el ultimo trazo para que el toolbar muestre el cestico (borrar)
     construirTopbar(); dibujar();
+    if (N._arrancarPulsoFib) N._arrancarPulsoFib();   // si se creó un fib/Gann, arranca la iluminación
   };
   let inputTexto = null;   // { inp, x, y } mientras se escribe, o null
   const cerrarTexto = (guardar) => {
@@ -622,6 +638,20 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   const soltarArrastre = () => { if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) guardarDib(); arrDib = -1; arrXY = null; arrLin = null; arrBorde = null; arrPunto = null; arrAncho = null; };
   marcarBoton(); construirTopbar();
+
+  /* Iluminación que respira: redibuja despacio SOLO mientras haya un fib/Gann visible y la
+     pestaña activa, para que el halo suave suba y baje sin gastar CPU cuando no hace falta. */
+  let _pulsoRAF = null, _pulsoT = 0;
+  const hayFib = () => (N.dibujos || []).some((d) => d.tipo === 'fib');
+  const pulso = (t) => {
+    if (document.hidden || !document.body.contains(cv) || !hayFib()) { _pulsoRAF = null; return; }
+    if (t - _pulsoT > 60) { _pulsoT = t; if (!dibujando && arrDib < 0 && !arrPunto && !arrLin && !arrBorde && !arrAncho) dibujar(); }   // ~16 fps (respirado lento), nunca pisa un arrastre
+    _pulsoRAF = requestAnimationFrame(pulso);
+  };
+  const arrancarPulso = () => { if (!_pulsoRAF && hayFib()) _pulsoRAF = requestAnimationFrame(pulso); };
+  N._arrancarPulsoFib = arrancarPulso;   // lo llama finDib al crear un fib
+  arrancarPulso();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) arrancarPulso(); });
 
   cv.addEventListener('wheel', (e) => {
     e.preventDefault();
