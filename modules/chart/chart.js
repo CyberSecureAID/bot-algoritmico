@@ -18,7 +18,7 @@ import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=16';
-import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=8';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
+import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=9';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
 
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -650,7 +650,8 @@ function velasVisibles() { return S.replay ? S.velas.slice(0, S.replay.idx) : S.
 function toggleReplay() { if (S.replay || S._repPick) { salirReplay(); return; } S._repPick = true; $('ch-replay').classList.add('on'); pista('Click on the chart where the replay should start'); lineaPick(true); }
 function lineaPick(on) { if (on) { if (!S._repLinea) S._repLinea = crearLineaPick($('ch-cvwrap')); } else if (S._repLinea) { S._repLinea.quitar(); S._repLinea = null; } }
 /* Trading DEMO dentro del replay (opcional, solo dibujo; nunca toca el contrato ni el clic derecho). */
-function demoRep() { if (!S._demoRep) S._demoRep = crearDemoReplay({ host: () => $('ch-cvwrap'), es: () => false, activo: () => !!S.replay, precio: () => { const R = S.replay; if (!R) return 0; const c = S.velas[R.idx - 1]; return R.sub && R.path ? R.path[R.sub - 1] : (c ? c.close : 0); }, vela: () => S.replay ? S.velas[S.replay.idx - 1] : null, barMs: () => (S.velas.length > 1 ? (S.velas[1].time - S.velas[0].time) : 3600) * 1000, par: () => S.activo && S.activo.s }); return S._demoRep; }
+function demoRep() { if (!S._demoRep) S._demoRep = crearDemoReplay({ host: () => $('ch-cvwrap'), es: () => false, activo: () => !!S.replay, precio: () => { const R = S.replay; if (!R) return 0; const c = S.velas[R.idx - 1]; return R.sub && R.path ? R.path[R.sub - 1] : (c ? c.close : 0); }, vela: () => S.replay ? S.velas[S.replay.idx - 1] : null, barMs: () => (S.velas.length > 1 ? (S.velas[1].time - S.velas[0].time) : 3600) * 1000, par: () => S.activo && S.activo.s,
+    finReplay: () => !!(S.replay && S.replay.idx >= S.velas.length), pedirInicio: () => { S.replay.playing = false; programarReplay(); S._repPick = true; pista('Click on the chart where the replay should start'); lineaPick(true); } }); return S._demoRep; }
 function iniciarReplayEn(i) {
   S._repPick = false; pista(''); lineaPick(false); demoRep().iniciar(!S.replay);
   S.replay = { idx: i, playing: false, vel: 1, sub: 0 };
@@ -798,7 +799,7 @@ async function captura() {
 
 /* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
 let _hub = null;
-async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=511', import.meta.url).href); return _hub; }
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=512', import.meta.url).href); return _hub; }
 function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
 function renderPremium() {
   const lista = premiumLista();

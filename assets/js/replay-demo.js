@@ -14,7 +14,7 @@
 
 import { N as NIV } from './niveles/estado.js?v=1';
 
-const FEE = 0.0004;
+const FEE = 0;   // el replay es para PROBAR estrategias: sin comision. Antes cobraba 0,04%x2 y abrir+cerrar sin moverse el precio restaba ~8 USD (10x sobre 1000) sin que el usuario hubiera "operado".
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 let _id = 1; const nid = () => 'r' + Date.now().toString(36) + (_id++);
 const dec = (x) => { const a = Math.abs(+x || 0); return a >= 1000 ? 2 : a >= 1 ? 4 : a >= 0.01 ? 6 : 8; };
@@ -130,11 +130,15 @@ function crearCapa(host, M, mark, alCambiar) {
       if (!p.tp) { const bw = 30, bx = rx - bw; botonCuadro(g, bx, ey - 9, bw, 18, '#2ee86a', 'TP', true); handles.push({ id: p.id, cual: 'tp', creating: true, x0: bx - 4, x1: bx + bw + 4, y0: ey - 11, y1: ey + 11 }); rx = bx - 6; }
       ['tp', 'sl'].forEach((cual) => {
         const set = p[cual]; if (!set) return; const y = Y(set); if (y == null) return; const col = cual === 'tp' ? '#2ee86a' : '#ff5b6e';
-        const bw = 30, bh = 18, bx = pr - bw - 2;
+        // Layout (como set position): tirador [TP] a la IZQUIERDA (arrastrable, cursor manita) · etiqueta TP precio · X a la DERECHA para quitar SOLO ese nivel.
+        const xw = 18, xx = pr - xw - 2;
+        botonAspa(g, xx, y - 9, xw, 18, col + 'aa', col);
+        handles.push({ id: p.id, quitarTPSL: cual, x0: xx - 4, x1: pr, y0: y - 10, y1: y + 10 });
+        const labLeft = etiqueta(g, xx - 6, y, (cual === 'tp' ? 'TP ' : 'SL ') + fmtP(set), col, '#04210f');
+        const bw = 30, bh = 18, bx = labLeft - 6 - bw;
         g.save(); g.setLineDash([7, 4]); g.strokeStyle = col; g.lineWidth = 1.5; g.shadowColor = col; g.shadowBlur = 3 + 7 * gp; g.beginPath(); g.moveTo(0, y); g.lineTo(bx - 4, y); g.stroke(); g.setLineDash([]); g.restore();
-        etiqueta(g, bx - 4, y, (cual === 'tp' ? 'TP ' : 'SL ') + fmtP(set), col, '#04210f');
         botonCuadro(g, bx, y - bh / 2, bw, bh, col, cual.toUpperCase(), false);
-        handles.push({ id: p.id, cual, x0: bx - 6, x1: pr, y0: y - 10, y1: y + 10 });
+        handles.push({ id: p.id, cual, drag: true, x0: bx - 6, x1: labLeft, y0: y - 10, y1: y + 10 });   // tirador + etiqueta: arrastrable (se puede re-agarrar siempre)
       });
     });
   }
@@ -144,13 +148,14 @@ function crearCapa(host, M, mark, alCambiar) {
   function empezar(h, clientY) {
     if (h.cerrarPos) { const mk = mark(); const r = M.cerrar(h.cerrarPos, mk, 'manual'); if (r) alCambiar(r); return; }
     const p = M.ST.pos.find((x) => x.id === h.id); if (!p) return;
+    if (h.quitarTPSL) { M.setTPSL(p.id, h.quitarTPSL === 'tp' ? 0 : (p.tp || 0), h.quitarTPSL === 'sl' ? 0 : (p.sl || 0)); alCambiar(null); return; }   // X: quita SOLO ese TP o SL, la posicion sigue abierta
     if (h.creating) { const r = host.getBoundingClientRect(); let px = P(clientY - r.top); if (!(px > 0)) px = p.entrada * (h.cual === 'tp' ? (p.lado === 'long' ? 1.01 : 0.99) : (p.lado === 'long' ? 0.99 : 1.01)); fijar(p, h.cual, px); }
     drag = { id: h.id, cual: h.cual };
   }
   function mover(clientY) { if (!drag) return; const r = host.getBoundingClientRect(); const px = P(clientY - r.top); const p = M.ST.pos.find((x) => x.id === drag.id); if (p && px > 0) fijar(p, drag.cual, px); }
   function soltar() { if (drag) { drag = null; fx.style.pointerEvents = 'none'; alCambiar(null); } }
   // Ratón: la capa deja pasar todo a la gráfica y solo "despierta" sobre un tirador (como Trading Demo).
-  const onMove = (e) => { if (drag) return; const h = handleEn(e.clientX, e.clientY); fx.style.pointerEvents = h ? 'auto' : 'none'; fx.style.cursor = h ? (h.cerrarPos ? 'pointer' : 'ns-resize') : ''; };
+  const onMove = (e) => { if (drag) return; const h = handleEn(e.clientX, e.clientY); fx.style.pointerEvents = h ? 'auto' : 'none'; fx.style.cursor = h ? ((h.cerrarPos || h.quitarTPSL) ? 'pointer' : (h.creating ? 'pointer' : 'grab')) : ''; };
   const onDown = (e) => { const h = handleEn(e.clientX, e.clientY); if (!h) return; e.stopPropagation(); e.preventDefault(); empezar(h, e.clientY); };
   const onWinMove = (e) => mover(e.clientY);
   // Táctil: no hay hover, así que se escucha touchstart en el host en fase de captura y se detiene si toca un tirador.
@@ -189,6 +194,9 @@ export function crearDemoReplay(cx) {
     b.querySelector('[data-a="short"]').onclick = () => abrir('short');
   }
   function abrir(lado) {
+    // Si el replay ya llego a la ultima vela (se acabo la grafica), NO abrir al precio actual: volver a pedir el
+    // punto de inicio (mensaje + linea de pick), para empezar una nueva sesion de testing desde donde se elija.
+    if (cx.finReplay && cx.finReplay()) { if (cx.pedirInicio) cx.pedirInicio(); return; }
     const mk = precio(); if (!(mk > 0) || !hayNiv()) return;
     const b = cx.host().querySelector('.vr-rep, .ch-rep'); if (b) { const ic = b.querySelector('.fld.cap input'), il = b.querySelector('.fld.lev input'); if (ic) ic.onchange(); if (il) il.onchange(); }
     const c = cx.vela ? cx.vela() : null;
@@ -213,8 +221,9 @@ export function crearDemoReplay(cx) {
     const nW = H.filter((h) => h.pnl > 0).length, nL = H.length - nW, wr = Math.round(nW / H.length * 100), tot = TR.M.realizado || H.reduce((s, h) => s + h.pnl, 0);
     const mins = Math.round((cx.barMs() || 3600000) / 60000), tfTxt = mins >= 10080 ? Math.round(mins / 10080) + 'W' : mins >= 1440 ? Math.round(mins / 1440) + 'D' : mins >= 60 ? Math.round(mins / 60) + 'H' : mins + 'M';
     let par = ''; try { par = cx.par() || ''; } catch (_) {} const sym = String(par || NIV.par || '').toUpperCase() + '  ·  ' + tfTxt;
-    const W = 1000, rowH = 34, head = 150, foot = 160, Hc = head + H.length * rowH + foot;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = Hc; const g = cv.getContext('2d');
+    const W = 1000, rowH = 34, head = 150, foot = 160, Hc = head + H.length * rowH + foot;   // alto adaptativo: una fila por operacion (70 trades caben sin recortar)
+    const SC = 2;   // render a 2x para nitidez en pantallas retina y al ampliar la imagen
+    const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = Hc * SC; const g = cv.getContext('2d'); g.scale(SC, SC);
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, Hc);
     g.fillStyle = '#E8B84B'; g.font = '800 30px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('BAR REPLAY · DEMO RESULTS', 40, 58);
     g.fillStyle = '#9aa7b5'; g.font = '600 15px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(sym + '   ·   ' + new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), 40, 88);

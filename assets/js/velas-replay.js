@@ -18,7 +18,7 @@
    ============================================================================ */
 
 import { N as NIV } from './niveles/estado.js?v=1';
-import { crearDemoReplay as _crearDemo } from './replay-demo.js?v=1';
+import { crearDemoReplay as _crearDemo } from './replay-demo.js?v=2';
 
 export const TIPOS = ['velas', 'huecas', 'barras', 'ha', 'linea', 'marcadores', 'escalon', 'area', 'base', 'hlc', 'columnas', 'renko'];
 export const TIPO_NOM = { velas: 'Candles', huecas: 'Hollow candles', barras: 'Bars', ha: 'Heikin Ashi', linea: 'Line', marcadores: 'Line with markers', escalon: 'Step line', area: 'Area', base: 'Baseline', hlc: 'HLC area', columnas: 'Columns', renko: 'Renko' };
@@ -63,9 +63,7 @@ function css() {
   .vr-conf .row button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .vr-conf .row button.go{background:linear-gradient(180deg,#E8B84B,#C9A84B);color:#1a1405;border-color:transparent}
   .vr-pickline{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #E8B84B;pointer-events:none;z-index:6;animation:vrpl 1s ease-in-out infinite}
-  .vr-pickline::after{content:'';position:absolute;left:-7px;top:50%;width:12px;height:12px;border-radius:50%;border:2px solid #E8B84B;transform:translateY(-50%);animation:vrpp 1s ease-out infinite}
   @keyframes vrpl{0%,100%{opacity:.35}50%{opacity:1}}
-  @keyframes vrpp{0%{transform:translateY(-50%) scale(.6);opacity:1}100%{transform:translateY(-50%) scale(2.2);opacity:0}}
   .vr-res{position:fixed;inset:0;z-index:2147483001;background:rgba(3,5,8,.74);display:grid;place-items:center;padding:16px}
   .vr-res .bx{width:min(620px,100%);max-height:92vh;overflow:auto;padding:14px;border-radius:16px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 50px rgba(0,0,0,.6);color:#d7dde6;font:500 13px 'Plus Jakarta Sans',system-ui,sans-serif}
   .vr-res canvas{width:100%;height:auto;border-radius:10px;display:block}
@@ -267,7 +265,7 @@ export function crearLineaPick(h) {
   return { quitar() { try { h.removeEventListener('mousemove', mv); h.removeEventListener('touchmove', tm); ln.remove(); } catch (_) {} } };
 }
 
-export { crearDemoReplay } from './replay-demo.js?v=1';   // trading DEMO del replay (motor + overlay de posiciones como Trading Demo)
+export { crearDemoReplay } from './replay-demo.js?v=2';   // trading DEMO del replay (motor + overlay de posiciones como Trading Demo)
 
 export function crearReplay(o) {
   css();
@@ -288,7 +286,8 @@ export function crearReplay(o) {
   const programar = () => { clearInterval(R.timer); R.timer = null; if (R.on && R.on.playing) R.timer = setInterval(tick, msSub()); };
   // Solo la FECHA (sin hora ni conteo de velas): deja sitio a los controles de trading demo.
   const texto = () => { const v = velas(); const c = v.length ? leer(v[Math.max(0, R.on.idx - 1)]) : null; const d = c ? new Date(c.time * 1000) : null; return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : ''; };
-  const DEMO = _crearDemo({ host: $h, es, activo: () => !!R.on, precio: () => { const c = R.vivaStd || (R.on ? std(R.on.idx - 1) : null); return (c && c.close > 0) ? c.close : 0; }, vela: () => R.on ? std(R.on.idx - 1) : null, barMs: () => { const v = velas(); return ((v.length > 1 ? (leer(v[1]).time - leer(v[0]).time) : 3600) || 3600) * 1000; }, par: () => NIV.par });
+  const DEMO = _crearDemo({ host: $h, es, activo: () => !!R.on, precio: () => { const c = R.vivaStd || (R.on ? std(R.on.idx - 1) : null); return (c && c.close > 0) ? c.close : 0; }, vela: () => R.on ? std(R.on.idx - 1) : null, barMs: () => { const v = velas(); return ((v.length > 1 ? (leer(v[1]).time - leer(v[0]).time) : 3600) || 3600) * 1000; }, par: () => NIV.par,
+    finReplay: () => !!(R.on && R.on.idx >= velas().length), pedirInicio: () => { R.on.playing = false; programar(); empezarPick(); } });
 
   function tick() {
     if (!R.on || !R.on.playing) return;

@@ -18,7 +18,7 @@ import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../in
 import { montarCapaInd } from '../indicadores/capa.js?v=16';
 import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=6';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=8';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=9';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
