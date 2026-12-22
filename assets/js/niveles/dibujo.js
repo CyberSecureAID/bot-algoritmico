@@ -278,7 +278,10 @@ function dibujarUno(g, d, x1, y1, sel) {
     // inicioEn0 (Gann): nivel 0 = PRIMER punto, crece hacia el SEGUNDO. Fib normal: nivel 1 = primer punto, 0 = segundo.
     const ys = niveles.map((f) => N._geo.Y(d.inicioEn0 ? (p0 + (p1 - p0) * f) : (p1 + (p0 - p1) * f)));
     // Límites REALES dibujados (incluye niveles fuera de [0,1] como 1.243): para agarrar/estirar todo el rango.
-    d._fx0 = x; d._fx1 = xR; d._fy0 = Math.min.apply(null, ys); d._fy1 = Math.max.apply(null, ys);
+    const _ysF = ys.filter((v) => Number.isFinite(v));
+    d._fx0 = x; d._fx1 = xR;
+    d._fy0 = _ysF.length ? Math.min.apply(null, _ysF) : null;
+    d._fy1 = _ysF.length ? Math.max.apply(null, _ysF) : null;
     // Iluminación que respira (lenta, suave; no neón): halo base visible + sube y baja despacio.
     const _ph = 0.5 + 0.5 * Math.sin(performance.now() / 560);
     const _glow = 2.6 + _ph * 4, _glowA = (0.34 + _ph * 0.4).toFixed(3);

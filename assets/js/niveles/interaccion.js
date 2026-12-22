@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=24';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=25';
 
 const $ = (id) => document.getElementById(id);
 
@@ -358,9 +358,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         }
       }
       else if ((d.tipo === 'rect' || d.tipo === 'regla' || d.tipo === 'fib') && A && B) {
-        let x0, x1b, y0, y1b;
-        if (d.tipo === 'fib' && d._fx0 != null) { x0 = Math.min(d._fx0, d._fx1); x1b = Math.max(d._fx0, d._fx1); y0 = d._fy0; y1b = d._fy1; }   // rango REAL (incluye 1.243 y 1.2 de Gann)
-        else { x0 = Math.min(A.x, B.x); x1b = Math.max(A.x, B.x); y0 = Math.min(A.y, B.y); y1b = Math.max(A.y, B.y); }
+        let x0 = Math.min(A.x, B.x), x1b = Math.max(A.x, B.x), y0 = Math.min(A.y, B.y), y1b = Math.max(A.y, B.y);
+        if (d.tipo === 'fib' && Number.isFinite(d._fy0) && Number.isFinite(d._fy1)) { y0 = Math.min(y0, d._fy0); y1b = Math.max(y1b, d._fy1); }   // AMPLÍA con el rango real (1.243 / Gann), nunca lo reduce
         hit = x >= x0 - 8 && x <= x1b + 8 && y >= y0 - 8 && y <= y1b + 8;
       }
       else if (d.tipo === 'texto' && A) { const w = d._w || 42, fs = d._fs || 13; hit = x >= A.x - 7 && x <= A.x + w && y >= A.y - fs - 3 && y <= A.y + 8; }
@@ -530,7 +529,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   /* Fibonacci: ¿el cursor está sobre la línea horizontal de un extremo (nivel 1 o nivel 0),
      fuera del círculo? Devuelve el índice del punto para estirarlo SOLO en vertical (ns-resize). */
   const fibLineaEn = (d, x, y) => {
-    if (d.tipo !== 'fib' || !d.pts[0] || !d.pts[1] || d._fx0 == null) return -1;
+    if (d.tipo !== 'fib' || !d.pts[0] || !d.pts[1] || !Number.isFinite(d._fy0) || !Number.isFinite(d._fy1)) return -1;
     if (x < Math.min(d._fx0, d._fx1) - 2 || x > Math.max(d._fx0, d._fx1) + 2) return -1;
     const A = dibAxy(d.pts[0]), B = dibAxy(d.pts[1]);
     const anclaArriba = A.y <= B.y ? 0 : 1, anclaAbajo = anclaArriba === 0 ? 1 : 0;

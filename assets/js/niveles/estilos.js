@@ -251,9 +251,9 @@ export function estilos() {
     transition:transform .22s ease,opacity .22s ease}
   #nv-overlay .nv-tools.nv-oculta.abierta,#nv-overlay .nv-tools.nv-oculta.forz{transform:translate(0,-50%);opacity:1;pointer-events:auto}
   #nv-overlay .nv-tools-tab{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:9996;pointer-events:none;
-    width:9px;height:66px;border-radius:0 8px 8px 0;
-    background:linear-gradient(180deg,rgba(34,211,238,.65),rgba(232,184,75,.6));
-    box-shadow:2px 0 12px rgba(0,0,0,.5),inset -1px 0 0 rgba(255,255,255,.25);transition:opacity .2s}
+    width:12px;height:94px;border-radius:0 9px 9px 0;
+    background:linear-gradient(180deg,#22d3ee 0%,#8b5cf6 36%,#e8b84b 68%,#22d3ee 100%);
+    box-shadow:2px 0 16px rgba(34,211,238,.5),0 0 12px rgba(139,92,246,.35),inset -1px 0 0 rgba(255,255,255,.4);transition:opacity .2s}
   #nv-overlay .nv-tools.abierta ~ .nv-tools-tab,#nv-overlay .nv-tools.forz ~ .nv-tools-tab{opacity:0;pointer-events:none}
   @media(max-width:760px){ #nv-overlay .nv-tools{left:5px;padding:4px;gap:2px}
     #nv-overlay .nv-tool{width:29px;height:29px}

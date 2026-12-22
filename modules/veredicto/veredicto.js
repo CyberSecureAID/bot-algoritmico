@@ -15,7 +15,7 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=9';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=48';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=49';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from '../sweep/datos.js?v=5';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=9';
