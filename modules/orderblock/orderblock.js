@@ -15,6 +15,8 @@ import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-
 import { montarCapaInd } from '../indicadores/capa.js?v=19';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=60';   // barra vertical de dibujo (la misma del resto) en la gráfica emergente
+import { N as NIVOB } from '../../assets/js/niveles/estado.js?v=1';   // estado compartido (seccion para los dibujos de esta ventana)
 import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=9';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
@@ -34,6 +36,7 @@ const LIB=new URL('../trading-demo/vendor/lightweight-charts.standalone.producti
 function lib(){ return window.LightweightCharts?Promise.resolve(window.LightweightCharts):new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=LIB; s.onload=()=>res(window.LightweightCharts); s.onerror=rej; document.head.appendChild(s); }); }
 let mRep=null;   // replay de la gráfica emergente
 let LC=null, mChart=null, mSeries=null, mTF='4h', mCoin=null, mKl=[], mVP=null, mRO=null, mRAF=0, mStream=null, mMenuDoc=null, mSR=[], mVPon=false, mCur=null;
+let _obBarra=null;   // barra vertical de dibujo de la gráfica emergente
 let _obCapa=null, _obCapaEst=null;   // capa de indicadores de Multichart
 let mEDispC=null, mEDispH=null, mEDispL=null, mETarget=null, mERaf=0;   // easing de la vela en formación (fluidez tipo Footprint)
 /* La vela en formación crece con fluidez: el valor mostrado persigue al real con
@@ -1301,6 +1304,7 @@ function cerrarDetalle(){ try{ if(mRO)mRO.disconnect(); }catch(_){} mRO=null;
   try{ if(mStream)mStream.cerrar(); }catch(_){} mStream=null; try{ mRep && mRep.destruir(); }catch(_){} mRep=null;
   try{ if(mDepthStream)mDepthStream.cerrar(); }catch(_){} mDepthStream=null; mHeat=[]; mMode='vp';
   if(mMenuDoc){ document.removeEventListener('click',mMenuDoc); mMenuDoc=null; }
+  try{ _obBarra && _obBarra.desmontar && _obBarra.desmontar(); }catch(_){} _obBarra=null;
   try{ if(mChart)mChart.remove(); }catch(_){} mChart=mSeries=null; mVP=null; mKl=[]; mCoin=null; mSR=[]; _ordZonas=[]; mCur=null;
   if(mERaf){ try{ cancelAnimationFrame(mERaf); }catch(_){} mERaf=0; } mETarget=null; mEDispC=null;
   const w=document.getElementById('ob-mwrap'); if(w)w.remove();
@@ -1456,6 +1460,8 @@ function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host
   mRO=new ResizeObserver(()=>{ if(mChart&&host)mChart.applyOptions({width:host.clientWidth,height:host.clientHeight}); }); mRO.observe(host);
   // Capa de indicadores (los 50 de Multichart), sobre el chart emergente.
   try { if(_obCapa){ try{ _obCapaEst=_obCapa.estado(); }catch(_){} _obCapa.destruir(); } _obCapa=montarCapaInd({ chart:mChart, serie:mSeries, body:host, el:document.getElementById('ob-mind'), getVelas:()=>velasOB(), estado:_obCapaEst }); }catch(_){ _obCapa=null; }
+  // Barra vertical de dibujo (la misma del resto). Puede superponerse a las tarjetas de la izquierda: el usuario la usa un momento.
+  try{ NIVOB.seccion='orderblock'; _obBarra=montarBarra(host); }catch(_){ _obBarra=null; }
   if(!mRAF) mRAF=requestAnimationFrame(modalLoop);
 }
 /* Clic derecho (Set Position / Alerta) en la grafica emergente, reusando el nucleo
@@ -1534,7 +1540,28 @@ function dibujarCruzOB(){
     fmtFecha:(t)=>{ const dd=new Date(t*1000); return dd.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
   }, mCur);
 }
-function modalLoop(){ if(!document.getElementById('ob-mwrap')){ mRAF=0; return; } try{ dibujarRed(); }catch(_){} try{ dibujarOverlay(); }catch(_){} mRAF=requestAnimationFrame(modalLoop); }
+/* Geometría (precio↔píxel, vela↔píxel) para la barra de dibujo, MISMA receta que Chart/Catalyst. */
+function geoBarOB(){
+  const host=document.getElementById('ob-mchart'), v=velasOB();
+  if(!mChart||!mSeries||!host||!v.length) return null;
+  let ts; try{ ts=mChart.timeScale(); }catch(_){ return null; }
+  const W=host.clientWidth, H=host.clientHeight;
+  let x1; try{ x1=ts.width(); }catch(_){ x1=W; } if(!(x1>0)) x1=W;
+  let y1=H; try{ const pn=mChart.panes(); y1=(pn&&pn[0])?pn[0].getHeight():H; }catch(_){ y1=H; } if(!(y1>0)) y1=H;
+  let vr; try{ vr=ts.getVisibleLogicalRange(); }catch(_){ vr=null; } if(!vr) return null;
+  const nV=v.length, iA=Math.max(0,Math.min(nV-1,Math.ceil(vr.from))), iB=Math.max(0,Math.min(nV-1,iA+1));
+  let paso,b; const xA=ts.logicalToCoordinate(iA), xB=ts.logicalToCoordinate(iB);
+  if(xA==null||xB==null||iB===iA){ paso=(ts.options().barSpacing)||7; b=(xA!=null)?xA-paso*iA:0; } else { paso=(xB-xA)/(iB-iA); b=xA-paso*iA; }
+  if(!(paso>0)) paso=7;
+  const pri=0.5-b/paso, ancho=x1/paso, fin=pri+ancho;
+  const pMax=mSeries.coordinateToPrice(0), pMin=mSeries.coordinateToPrice(y1);
+  if(pMax==null||pMin==null) return null;
+  const Y=(pp)=>{ const c=mSeries.priceToCoordinate(pp); return (c==null)?(y1*(pMax-pp)/((pMax-pMin)||1)):c; };
+  return { W,H,x1,y1,pMin,pMax,Y,ancho,paso,fin };
+}
+function modalLoop(){ if(!document.getElementById('ob-mwrap')){ mRAF=0; return; } try{ dibujarRed(); }catch(_){} try{ dibujarOverlay(); }catch(_){}
+  if(_obBarra){ const gb=geoBarOB(); if(gb){ try{ NIVOB.seccion='orderblock'; _obBarra.redibujar(gb, velasOB().map(v=>({t:v.time,o:v.open,h:v.high,l:v.low,c:v.close,v:v.volume})), (mCoin&&mCoin.sym)||''); }catch(_){} } }
+  mRAF=requestAnimationFrame(modalLoop); }
 /* Trazo organico de un cable: cubica (0,y0)->(x1,y1) con tangentes horizontales en
    ambos extremos (entra plano, como los strands del radar) + una ondulacion suave que
    vale 0 en las puntas, para que ondee vivo sin despegarse del origen ni del bloque. */

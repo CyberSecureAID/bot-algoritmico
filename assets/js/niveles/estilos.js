@@ -264,6 +264,16 @@ export function estilos() {
   @media(max-width:760px){ #nv-overlay .nv-tools{left:5px;padding:4px;gap:2px}
     #nv-overlay .nv-tool{width:29px;height:29px}
     #nv-overlay .nv-tool svg{width:16px;height:16px} }
+  /* [portátil] Posición y aspecto BASE de la barra por .nv-host, para que funcione también donde NO hay
+     un #xx-overlay propio (p. ej. la gráfica emergente de Order Block). Las reglas por sección (con id)
+     ganan a esta por especificidad, así que no altera Catalyst/Chart/Smart Pools. */
+  .nv-host .nv-tools{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:12;
+    display:flex;flex-direction:column;gap:3px;padding:4px;border-radius:13px;max-height:calc(100% - 24px);
+    background:rgba(13,17,24,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 34px rgba(0,0,0,.55)}
+  .nv-host .nv-tools-scroll{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+  .nv-host .nv-tools-scroll::-webkit-scrollbar{display:none}
+  .nv-host .nv-tools-foot{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
   /* [escala general] TAMAÑO ÚNICO de la barra vertical en TODAS las secciones, igual que Catalyst.
      Va por .nv-host (lo pone montarBarra) con !important para ganarle al CSS propio de cada sección
      (#cat-overlay, #it-overlay, #nv-overlay, #ch-overlay...). Normal 30px; compacta 26px cuando la
