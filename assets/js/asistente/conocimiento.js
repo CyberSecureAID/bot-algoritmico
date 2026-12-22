@@ -617,6 +617,21 @@ window.NP_BOT_KB = {
      ══════════════════════════════════════════════════════════════ */
   kb: [
     {
+      topic: 'referidos',
+      keys: ['referidos', 'referido', 'referral', 'enlace de referido', 'link de referido', 'invitar amigos', 'programa de referidos', 'como gano por invitar', 'ganar invitando', 'comision por referido'],
+      answer: [
+        'DecFreedom tiene **programa de referidos**. Compartes tu **enlace** (se arma solo desde tu wallet) y quien entra por él queda ligado a tu wallet **on-chain**, de forma fija: nadie lo puede robar ni reasignar.\n\nGanas una parte de lo que paguen tus referidos, **en BNB y automáticamente**, dentro de la misma transacción. Es no custodial: nosotros nunca tocamos los fondos.',
+        'Tu **enlace de referido** sale de tu propia wallet, así que primero conéctala. Lo encuentras en el botón **Referral** (en Analysis) y en la Terminal. Quien llegue por tu enlace queda asociado a ti para siempre y tú cobras tu parte en BNB, sin reclamar nada a mano.'
+      ],
+      opciones: [{ label: '¿Cómo consigo mi enlace?', q: 'como consigo mi enlace de referido' }]
+    },
+    {
+      topic: 'conseguir enlace de referido',
+      keys: ['como consigo mi enlace de referido', 'donde esta mi enlace de referido', 'como obtengo mi link de referido', 'no me sale el enlace de referido'],
+      answer: ['Conecta tu wallet y abre **Referral** (está en Analysis, junto al catálogo, y también en la Terminal). Ahí aparece tu enlace listo para copiar. **Sin la wallet conectada el enlace no está disponible**, porque se genera a partir de tu dirección.'],
+      opciones: []
+    },
+    {
       topic: 'listar tu token',
       keys: ['listar mi token', 'listar token', 'list your token', 'como listo mi token', 'subir mi token', 'subir mi moneda', 'poner mi token a la venta', 'vender mi token', 'listing', 'como listar', 'quiero listar', 'publicar mi token', 'anadir mi token', 'añadir mi token', 'listar una moneda'],
       answer: [

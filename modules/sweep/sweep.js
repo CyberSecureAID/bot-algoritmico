@@ -15,7 +15,7 @@ import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=42';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import * as D from './datos.js?v=4';
+import * as D from './datos.js?v=5';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
@@ -50,6 +50,9 @@ const TFS = [
   { id: '10m', n: '10m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '45m', n: '45m' },
   { id: '1h', n: '1H' }, { id: '2h', n: '2H' }, { id: '3h', n: '3H' }, { id: '4h', n: '4H' }
 ];
+// Temporalidades grandes SOLO para cripto (las divisas no las necesitan). Binance/espejo las sirve (6h nativa,
+// 8h agregada de 4h, 1D nativa). En divisas (forex) la lista se queda hasta 4H.
+const TFS_CRI = [{ id: '6h', n: '6H' }, { id: '8h', n: '8H' }, { id: '1D', n: '1D' }];
 const S = {
   // dos slots con atenuado (como Catalyst): izquierda forex (EUR), derecha cripto (Bitcoin por defecto).
   slotDiv: { id: 'EUR', s: 'EURUSDT', td: 'EUR/USD', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
@@ -80,7 +83,8 @@ function esForex() { return (S.activo.grupo || 'cripto') !== 'cripto'; }
 // (EURUSDT), un par cripto de baja liquidez: sus velas en TF pequeñas salían ruidosas/"rotas", imposibles de
 // analizar. Volver a forex deja el EUR/USD como las demás divisas: velas limpias de forex de verdad.
 function esBinance(a) { a = a || S.activo; return (a.grupo || 'cripto') === 'cripto'; }
-function tfsVisibles() { return TFS; }   // EUR usa feed forex real (Twelve Data): todas las TF sirven, 1m incluido
+// Cripto: añade 6H/8H/1D. Divisas (forex): se quedan hasta 4H (no necesitan TFs tan grandes).
+function tfsVisibles() { return esBinance() ? TFS.concat(TFS_CRI) : TFS; }
 function parLabel(a) { return (a.grupo === 'divisa' || a.grupo === 'materia') ? (a.n || a.td || (a.id + '/USD')) : (a.id + '/USDT'); }
 function simboloDato(a) { return esBinance(a) ? a.s : (a.td || (a.id + '/USD')); }   // cripto -> par Binance (BTCUSDT); divisas (EUR, GBP, JPY, AUD) -> símbolo Twelve Data forex (EUR/USD)
 
@@ -596,6 +600,8 @@ function abrirComoFunciona() {
       <li>Baja a <b>15m (5m en cripto)</b>, activa <b>FVG</b> y mira el desequilibrio que dejó el movimiento.</li>
       <li>Entra en el retroceso al FVG. <b>Stop</b> al otro lado del nivel barrido; <b>objetivo 1:2</b> (ganas el doble de lo que arriesgas).</li>
     </ol>
+    <h4>Elegir un buen FVG</h4>
+    <p>Si decides tomar un FVG por tu cuenta, fíjate en la <b>vela que lo creó</b>: debe ser una <b>vela fuerte, con buen cuerpo</b>, no una velita pequeña (y tampoco una exageradamente gigante). Los FVG que deja una vela con cuerpo grande tienen <b>más probabilidad y mayor porcentaje de éxito</b>.</p>
     <div class="sw-modal-dis">Esto no es asesoría financiera y no garantiza ningún beneficio. Si te sales de la estrategia (otra temporalidad, otro activo o forzar entradas) es bajo tu responsabilidad. Arriesga solo lo que estés dispuesto a perder.</div>`
   : `
     <p><b style="color:#eef4fb">Sweep Reversal</b> is a reversal strategy that exploits the <b>liquidity grab</b>: price sweeps a key high or low, traps late entries and reverses. The entry is refined with an <b>FVG</b> (3-candle imbalance) and a <b>1:2</b> target.</p>
@@ -610,6 +616,8 @@ function abrirComoFunciona() {
       <li>Drop to <b>15m (5m on crypto)</b>, turn on <b>FVG</b> and read the imbalance the move left.</li>
       <li>Enter on the retrace into the FVG. <b>Stop</b> beyond the swept level; <b>1:2 target</b> (twice what you risk).</li>
     </ol>
+    <h4>Picking a good FVG</h4>
+    <p>If you choose to take an FVG on your own, look at the <b>candle that created it</b>: it should be a <b>strong candle with a solid body</b>, not a tiny one (and not a wildly huge one either). FVGs left by a candle with a big body have a <b>higher probability and success rate</b>.</p>
     <div class="sw-modal-dis">This is not financial advice and guarantees no profit. Going off-strategy (another timeframe, another asset, forcing entries) is your responsibility. Risk only what you can afford to lose.</div>`;
   const ov = document.createElement('div'); ov.className = 'sw-modal'; ov.id = 'sw-modal';
   ov.innerHTML = `<div class="sw-modal-box"><div class="sw-modal-h"><b>Sweep Reversal · ${es ? 'cómo funciona' : 'how it works'}</b><button class="sw-modal-x" id="sw-modal-x">✕</button></div><div class="sw-modal-b">${cuerpo}</div></div>`;
@@ -969,13 +977,14 @@ function elegir(par) {
   if (obj.grupo === 'divisa' || obj.grupo === 'materia') S.slotDiv = obj; else S.slotCri = obj;
   try { quitarAuto(); } catch (_) {} S.modoPos = null; refreshSD();   // quita proyecciones Single/Double del símbolo anterior
   S.activo = obj; S.velas = []; S._vistaSet = false; S.nivOver = {}; S.nivFijo = null; S.nivCustom = []; S.nivHide = {}; S.nivSel = null; S.showMe = null; S._smAnim = null; try { cerrarBarraNivel(); } catch (_) {} cerrarStream();   // nueva moneda: limpia niveles propios/detectados, el máx/mín congelado, la flecha y corta el stream viejo
+  if (obj.grupo !== 'cripto' && TFS_CRI.some((t) => t.id === S.tf)) S.tf = '1h';   // una divisa no tiene 6H/8H/1D: vuelve a una TF válida
   pintarCoin(); pintarSelActivo(); pintarTfs(); try { resetConfirmaciones(); } catch (_) {}
   const sp = $('sw-spin'); if (sp) sp.style.display = 'grid';
   cargar();
 }
 
 /* ═══════════════ temporalidades ═══════════════ */
-function pintarTfs() { const el = $('sw-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[8]).n; }
+function pintarTfs() { const el = $('sw-tfsel-n'); if (el) el.textContent = (tfsVisibles().find((t) => t.id === S.tf) || TFS[8]).n; }
 let _menu = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
 function menuTfs(ancla) {

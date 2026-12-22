@@ -221,7 +221,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=27', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=28', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=218', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=201', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=181', import.meta.url).href,
@@ -233,12 +233,12 @@ const PREFETCH = {
   foot:     new URL('../footprint/footprint.js?v=41', import.meta.url).href,
   scalp:    new URL('../superscalper/superscalper.js?v=86', import.meta.url).href,
   obliq:    new URL('../orderblock/orderblock.js?v=70', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=175', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=62', import.meta.url).href,
+  catalyst: new URL('../catalyst/catalyst.js?v=176', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=63', import.meta.url).href,
   strendbot: new URL('../strendbot/strendbot.js?v=48', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=26', import.meta.url).href,
   confluence: new URL('../confluence/confluence.js?v=36', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=15', import.meta.url).href
+  veredicto: new URL('../veredicto/veredicto.js?v=16', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -259,7 +259,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=27', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=28', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(base + 'liquidity.js?v=218')).abrirPools();
     else if (abre === 'heat')   await (await import(base + 'muros.js?v=201')).abrirMuros();
     else if (abre === 'levels') await (await import(base + 'niveles.js?v=181')).abrirNiveles();
@@ -271,12 +271,12 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=41', import.meta.url).href)).abrirFootprint();
     else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=86', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=70', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=175', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=62', import.meta.url).href)).abrirSweep();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=176', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=63', import.meta.url).href)).abrirSweep();
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=48', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=26', import.meta.url).href)).abrirRadar();
     else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=36', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=15', import.meta.url).href)).abrirVeredicto();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=16', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
@@ -437,11 +437,17 @@ function abrirCarrito() {
 /* Colaboracion: terceros que quieran VENDER su estrategia/indicador/bot aqui.
    Es por CORREO (@gmail del footer): el formulario abre el correo del usuario con
    los datos listos; les respondemos por el mismo correo. Reutiliza la corona. */
-const COLAB_EMAIL = 'supportdecfreedom@gmail.com';
 const CORONA = 'assets/portada/img/analisis-pro.webp';
+let _walletRef = null;   // módulo de wallet (lo fija abrirSelector) para armar el enlace de referido
+/* Sección REFERIDOS (antes "Colaboración"/email). El enlace se arma con el dominio actual + ?ref=<wallet>.
+   Sin wallet conectada no hay enlace: botón para conectar. La mecánica on-chain (quién refirió a quién, y el
+   pago al referidor) vive en el contrato, igual que el programa de referidos de la Terminal. */
 function abrirColaboracion() {
   const sel = document.getElementById('an-sel'); if (!sel) return;
   const old = sel.querySelector('#an-colab-m'); if (old) old.remove();
+  let w = ''; try { w = (_walletRef && _walletRef.cuentaActual && _walletRef.cuentaActual()) || ''; } catch (_) {}
+  const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : location.href.split('?')[0];
+  const link = w ? `${base}?ref=${w}` : '';
   const m = document.createElement('div');
   m.className = 'an-modal'; m.id = 'an-colab-m';
   m.innerHTML = `
@@ -449,28 +455,26 @@ function abrirColaboracion() {
     <div class="an-modal-card an-colab-card">
       <button class="an-modal-x" aria-label="Close">${ICO.x}</button>
       <img class="an-colab-corona" src="${CORONA}" alt="">
-      <div class="an-colab-mailbox">
-        <a class="an-colab-addr" href="mailto:${COLAB_EMAIL}?subject=${encodeURIComponent('Collaboration proposal')}">${esc(COLAB_EMAIL)}</a>
-        <button class="an-colab-copy" id="cf-copy" type="button" aria-label="Copy email">${ICO.copy}</button>
-      </div>
-      <p class="an-colab-sub">If you have a profitable strategy or a trading indicator that you want to sell on our platform, get in touch with us by email. We will need you to send us the following information:</p>
+      <h3 class="an-colab-title">Referral program</h3>
+      <p class="an-colab-sub">Share your link. Anyone who joins DecFreedom through it is tied to your wallet on-chain, and you earn a share of what they pay, in BNB, automatically.</p>
+      ${link
+        ? `<div class="an-colab-mailbox"><span class="an-colab-addr" id="an-ref-link">${esc(link)}</span><button class="an-colab-copy" id="an-ref-copy" type="button" aria-label="Copy link">${ICO.copy}</button></div>`
+        : `<button class="an-pay gold an-colab-mail" id="an-ref-connect" type="button">Connect your wallet to get your link</button>`}
       <ul class="an-colab-list">
-        <li>What it is: a strategy or an indicator.</li>
-        <li>Profitability history that we can study.</li>
-        <li>Risk and reward ratio.</li>
-        <li>How it works, and on which markets and timeframes.</li>
-        <li>A way for us to verify it, such as a public backtest.</li>
-        <li>The price you would propose. We work with monthly and annual plans, so the final price is agreed together.</li>
+        <li>Your referral link is built from your own wallet address.</li>
+        <li>Referrals are recorded on-chain against your wallet, set once: impossible to steal or reassign.</li>
+        <li>Non-custodial: we never touch the funds; your share lands in your wallet by itself.</li>
       </ul>
-      <a class="an-pay gold an-colab-mail" href="mailto:${COLAB_EMAIL}?subject=${encodeURIComponent('Collaboration proposal')}">Email us</a>
     </div>`;
   sel.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
   const cerrar = () => { m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
   m.querySelector('.an-modal-x').onclick = cerrar;
   m.querySelector('.an-modal-bg').onclick = cerrar;
-  const cp = m.querySelector('#cf-copy');
-  if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(COLAB_EMAIL); } catch (_) {} cp.classList.add('ok'); cp.innerHTML = ICO.check; setTimeout(() => { cp.classList.remove('ok'); cp.innerHTML = ICO.copy; }, 1500); };
+  const cp = m.querySelector('#an-ref-copy');
+  if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(link); } catch (_) {} cp.classList.add('ok'); cp.innerHTML = ICO.check; setTimeout(() => { cp.classList.remove('ok'); cp.innerHTML = ICO.copy; }, 1500); };
+  const cc = m.querySelector('#an-ref-connect');
+  if (cc) cc.onclick = async () => { try { if (_walletRef && _walletRef.conectar) await _walletRef.conectar(); } catch (_) {} cerrar(); setTimeout(abrirColaboracion, 250); };
 }
 
 /* "How it works": explica qué es la sección de Analysis y cómo crece, con acceso
@@ -488,8 +492,8 @@ function abrirComoFunciona() {
       <h2 class="an-how-h">The Analysis desk</h2>
       <p class="an-how-p">A section built for professional traders: high frequency, professional grade analysis, the best of the best and nothing filler. One subscription unlocks every tool in here, and the desk keeps growing, with new tools arriving over time.</p>
       <p class="an-how-p">Trade right from any chart. Open a long or a short at market in one tap, and the desk reads whatever you hold and shows your buying power already converted, live, into the coin you are looking at. No wallet juggling and no leaving to swap: if you only hold BNB you still see what you can open in that coin, and the conversion happens the moment you open. Once you are in, your live profit shows right on the chart, measured in the coin you sold on a short and in percent on a long. Drag a take profit and a stop loss straight onto the chart and we sound an alert the moment price hits them, so you always close on your own terms.</p>
-      <p class="an-how-p">Already run a tool that works? If you can prove it is profitable, with a public backtest and the numbers to back it, we want it here. Reach us through Collaboration to show it and add it to the platform.</p>
-      <button class="an-pay gold an-how-colab" type="button">${ICO.colab}<span>Open Collaboration</span></button>
+      <p class="an-how-p">Bring people in and earn. Share your referral link, built from your own wallet, and you earn a share in BNB of what everyone you bring pays, automatically and on-chain. Open Referral to get your link.</p>
+      <button class="an-pay gold an-how-colab" type="button">${ICO.colab}<span>Open Referral</span></button>
     </div>`;
   sel.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
@@ -582,6 +586,7 @@ function mostrarDisclaimer(reView) {
 }
 
 export function abrirSelector(origen, wallet, ethers) {
+  _walletRef = wallet;   // para el enlace de referido (?ref=<wallet>)
   const prev = document.getElementById('an-sel'); if (prev) prev.remove();
 
   const ov = document.createElement('div');
@@ -612,7 +617,7 @@ export function abrirSelector(origen, wallet, ethers) {
   // ── Catalogo: buscador + dos chips (Strategies / Indicators). Sin banda negra, sin brand, sin selects. ──
   const catHeadHTML = `
     <div class="an-cat-hd">
-      <button class="an-colab" id="an-colab" type="button">${ICO.colab}<span>Collaboration</span></button>
+      <button class="an-colab" id="an-colab" type="button">${ICO.colab}<span>Referral</span></button>
       <label class="an-search">${ICO.search}<input id="an-q" type="search" autocomplete="off" placeholder="Search for a tool, indicator or strategy..."></label>
       <button class="an-cartbtn" id="an-cartbtn" type="button" aria-label="How it works" title="How it works">${ICO.help}</button>
     </div>`;
@@ -795,8 +800,9 @@ const CSS = `
 #an-sel .pt-logo img{height:40px;width:auto}
 #an-sel .pt-nav{display:flex;align-items:center;gap:2px;flex:0 1 auto;margin-left:14px}
 #an-sel .pt-nav__i{position:relative}
-#an-sel .pt-nav__b{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:500;color:var(--ink2);padding:8px 11px;border-radius:8px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9);transition:color .15s,background .15s;cursor:pointer}
+#an-sel .pt-nav__b{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:500;color:var(--ink2);padding:8px 11px;border-radius:8px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9);transition:color .15s,background .15s,transform .08s;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #an-sel .pt-nav__b:hover{color:var(--ink);background:rgba(255,255,255,.045)}
+#an-sel .pt-nav__b:active{transform:scale(.92);background:rgba(232,184,75,.16);color:var(--gold)}
 #an-sel .pt-nav__b svg{width:10px;height:10px;opacity:.55;transition:transform .2s}
 #an-sel .pt-nav__i:hover .pt-nav__b svg{transform:rotate(180deg)}
 #an-sel .pt-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:300;min-width:200px;padding:7px;background:var(--surf);border:1px solid var(--line2);border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.6);opacity:0;visibility:hidden;transform:translateY(-5px);transition:opacity .17s,transform .17s,visibility .17s}
@@ -951,6 +957,8 @@ const CSS = `
 #an-sel .an-colab-card{max-width:480px;padding:0 26px 26px;text-align:center}
 #an-sel .an-colab-corona{display:block;width:100%;max-width:300px;height:auto;margin:8px auto 2px;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5))}
 #an-sel .an-colab-t{font-size:23px;font-weight:900;color:#eaecef;margin:0 0 8px}
+#an-sel .an-colab-title{text-align:center;font-family:'Chakra Petch',system-ui,sans-serif;font-size:19px;color:#E8B84B;margin:4px 0 8px;letter-spacing:.02em}
+#an-sel .an-colab-addr{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#d4dae1}
 #an-sel .an-colab-sub{text-align:left;font-size:13px;line-height:1.6;color:#c4ccd4;margin:2px 0 12px}
 #an-sel .an-colab-list{text-align:left;margin:0 0 18px;padding:0 0 0 20px;display:flex;flex-direction:column;gap:7px}
 #an-sel .an-colab-list li{font-size:12.5px;line-height:1.5;color:#c4ccd4}

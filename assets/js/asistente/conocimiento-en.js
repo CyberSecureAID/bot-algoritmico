@@ -39,6 +39,21 @@
 
   window.NP_BOT_KB_EN = { bot: botEN, kb: [
     {
+      topic: 'referral',
+      keys: ['referral', 'referrals', 'referral link', 'invite friends', 'referral program', 'how do i earn referring', 'earn by inviting', 'referral commission'],
+      answer: [
+        "DecFreedom has a **referral program**. You share your **link** (built from your own wallet) and anyone who joins through it is tied to your wallet **on-chain**, set once: nobody can steal or reassign it.\n\nYou earn a share of whatever your referrals pay, **in BNB and automatically**, inside the same transaction. It is non custodial: we never touch the funds.",
+        "Your **referral link** comes from your own wallet, so connect it first. You will find it in the **Referral** button (in Analysis) and in the Terminal. Anyone who arrives through your link stays tied to you for good, and your share lands in your wallet in BNB with no manual claiming."
+      ],
+      opciones: [{ label: 'How do I get my link?', q: 'how do i get my referral link' }]
+    },
+    {
+      topic: 'get referral link',
+      keys: ['how do i get my referral link', 'where is my referral link', 'i cant see my referral link'],
+      answer: ["Connect your wallet and open **Referral** (it is in Analysis, next to the catalog, and also in the Terminal). Your link shows there, ready to copy. **Without a connected wallet the link is not available**, because it is generated from your address."],
+      opciones: []
+    },
+    {
       topic: 'list your token',
       keys: ['list my token', 'list your token', 'how do i list my token', 'list a token', 'upload my token', 'sell my token', 'put my token for sale', 'listing', 'how to list', 'i want to list', 'publish my token', 'add my token'],
       answer: [

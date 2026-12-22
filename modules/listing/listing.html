@@ -28,7 +28,7 @@
      y la cinta son los MISMOS archivos del modulo Swap, porque son el mismo servicio visto desde otra pagina:
      una sola verdad, nada duplicado. El fondo y las particulas son los de la antigua seccion Bots. -->
 <link rel="stylesheet" href="../swap/estilos.css">
-<link rel="stylesheet" href="../swap/cinta.css?v=4">
+<link rel="stylesheet" href="../swap/cinta.css?v=5">
 <style>
   :root{
     --bg:#05070a; --ink:#eaecef; --ink-2:#b7bdc6; --ink-3:#7d8794;
@@ -46,15 +46,21 @@
     background-size:auto,auto,cover;background-position:center,center,center center;background-repeat:no-repeat}
   #pt .lt-top{position:fixed;top:0;left:0;right:0;height:300px;z-index:0;pointer-events:none;opacity:.8;background:url('./img/header.webp') center top/cover no-repeat;
     -webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%)}
-  /* Escenario: el panel centrado, con aire bajo la cinta. */
-  #pt .lt-stage{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:72px 16px 40px}
+  /* Escenario: el panel CENTRADO de verdad. El panel se limita a la altura de la pantalla y su cuerpo hace
+     scroll por dentro si hace falta; así la página NO hace scroll y la ventana queda centrada en todas las alturas. */
+  #pt .lt-stage{position:relative;z-index:2;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
   #pt .lt-stage > #lt-slot{width:100%;max-width:720px;display:flex;justify-content:center}
-  /* Cristal sobre el fondo: el panel del listing se oscurece un poco para leerse sobre la imagen. */
-  #pt #lt-panel{backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}
+  #pt #lt-panel{max-height:calc(100dvh - 48px)}
+  /* WEB: sin foto detrás del panel; CRISTAL real (fondo semitransparente + desenfoque del fondo de la sección). */
+  #pt #lt-panel{background:linear-gradient(180deg,rgba(23,29,37,.72),rgba(13,17,23,.82));backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
+  #pt #lt-panel::after{display:none}
   @media(max-width:760px){
     #pt .lt-fondo{background-image:radial-gradient(120% 75% at 50% 0%,rgba(232,184,75,.06),transparent 58%),linear-gradient(180deg,#0a0e13,#05070a 55%)}
     #pt .lt-top,#pt-chispas{display:none}
-    #pt .lt-stage{padding:84px 10px 32px}
+    #pt .lt-stage{padding:16px 10px}
+    /* MÓVIL: se deja la foto detrás del panel como estaba (se reactiva el ::after del panel). */
+    #pt #lt-panel{background:linear-gradient(180deg,#171d25,#0d1117)}
+    #pt #lt-panel::after{display:block}
   }
 </style>
 </head>

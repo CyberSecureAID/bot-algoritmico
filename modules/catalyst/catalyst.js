@@ -30,7 +30,7 @@ const esS1 = () => !!(S.estr && S.estr.id === 'cambio-alza');   // la ESTRATEGIA
 const esRebote = () => !!(S.estr && S.estr.id === 'rebote');   // REBOTE en el punto medio diario: UNA estrategia BIDIRECCIONAL (CALL al alza / PUT a la baja), el motor decide el sentido
 const esIman = () => !!(S.estr && S.estr.id === 'iman');   // EFECTO IMÁN: UNA estrategia BIDIRECCIONAL (Overshoot -> PUT / Oversell -> CALL), el motor decide el sentido
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-import * as D from './datos.js?v=20';
+import * as D from './datos.js?v=21';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // kline WebSocket de Binance (el shim lo enruta al espejo): VELA EN STREAM para cripto, como en Sweep/Multichart
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=42';

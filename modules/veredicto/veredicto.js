@@ -17,7 +17,7 @@ import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=42';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import * as D from '../sweep/datos.js?v=4';
+import * as D from '../sweep/datos.js?v=5';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
@@ -45,7 +45,7 @@ const TFS = [
 ];
 const HRS_TF = { '1m': 1 / 60, '2m': 1 / 30, '3m': 0.05, '5m': 1 / 12, '10m': 1 / 6, '15m': 0.25, '30m': 0.5, '45m': 0.75, '1h': 1, '2h': 2, '3h': 3, '4h': 4, '6h': 6, '8h': 8, '12h': 12, '1D': 24, '48h': 48, '1W': 168 };
 const BINANCE_IV = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '1D': '1d', '1W': '1w' };
-const AGG_LOCAL = { '8h': { base: '4h', sec: 28800 }, '12h': { base: '4h', sec: 43200 } };   // 8h/12h se agregan desde 4h nativo (más historia para la EMA 200)
+const AGG_LOCAL = { '8h': { base: '4h', sec: 28800 }, '12h': { base: '6h', sec: 43200 } };   // 8h desde 4h (500 velas), 12h desde 6h (500 velas): máxima historia para que la EMA 200 converja
 
 const S = {
   activo: { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' },   // The Verdict arranca en Bitcoin
@@ -411,7 +411,7 @@ function estST() {
   // alerta por nueva señal (long/short)
   const u = res && ST.ultimaSenal(res);
   const t = u ? u.time : null;
-  if (t !== S._lastSigTime) { const prev = S._lastSigTime; S._lastSigTime = t; if (prev != null && t != null && u) { if (S.alertOn) dispararAlerta(u.side); try { autoProyectar(); } catch (_) {} } }
+  if (t !== S._lastSigTime) { const prev = S._lastSigTime; S._lastSigTime = t; if (prev != null && t != null && u) { if (S.alertOn) dispararAlerta(u.side); } }   // la campana avisa; NO se auto-proyecta nada (los botones solo se activan al tocarlos)
   // la proyección persiste hasta que el precio toca SL o TP; ahí se retira sola
   if (S._proy) { try { const r = ST.resolver(S._proy, v); if (r.estado !== 'abierta') { quitarShowEntry(); renderShowme(); } } catch (_) {} }
   renderEstado();
@@ -803,7 +803,9 @@ async function cargar(soft) {
     if (!soft) { clearTimeout(S._retry); S._retry = setTimeout(() => { if (!S.velas.length) cargar(); }, 3000); }
   }
 }
-function vistaDefecto() { try { const n = S.velas.length; if (n > 3 && S.chart) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 3 }); } catch (_) {} }
+/* Ventana por defecto ADAPTATIVA: nunca muestra más barras de las que tienen EMA 200 calculada, así la media
+   blanca cubre SIEMPRE toda la vista en cualquier temporalidad (en TFs con poca historia no se ve "cortada"). */
+function vistaDefecto() { try { const n = S.velas.length; if (!(n > 3) || !S.chart) return; const cubiertas = n - (S.cfg.largo || 200); const mostrar = Math.min(130, Math.max(40, cubiertas - 4)); S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - mostrar), to: n + 3 }); } catch (_) {} }
 function saneaVelas(v) { if (!Array.isArray(v) || !v.length) return v || []; const m = new Map(); for (const c of v) { if (!c || c.time == null || !(c.close > 0)) continue; m.set(c.time, c); } return Array.from(m.values()).sort((a, b) => a.time - b.time); }
 function conectarVelas(v) { if (!Array.isArray(v) || v.length < 2) return v || []; for (let i = 1; i < v.length; i++) { const o = v[i - 1].close, c = v[i]; if (!(o > 0) || !c) continue; v[i] = { ...c, open: o, high: Math.max(c.high, o), low: Math.min(c.low, o) }; } return v; }
 

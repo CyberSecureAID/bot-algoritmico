@@ -47,8 +47,8 @@ const BASE = 'https://api.twelvedata.com';
 const TF_MAP = { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '2h': '2h', '4h': '4h', '1D': '1day', '1W': '1week' };
 /* Temporalidades que Twelve Data NO sirve nativas: se AGREGAN desde un intervalo base
    (3m = 3x1min, 6h = 6x1h, 48h = 2x1day), agrupando por tiempo. Asi existen sin inventar dato. */
-const TF_AGG = { '3m': { base: '1m', mult: 3 }, '6h': { base: '1h', mult: 6 }, '48h': { base: '1D', mult: 2 } };
-const TF_SEC = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '1D': 86400, '48h': 172800, '1W': 604800 };
+const TF_AGG = { '3m': { base: '1m', mult: 3 }, '6h': { base: '1h', mult: 6 }, '8h': { base: '4h', mult: 2 }, '48h': { base: '1D', mult: 2 } };
+const TF_SEC = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '8h': 28800, '1D': 86400, '48h': 172800, '1W': 604800 };
 /* TTL de caché: intradía corto, diario/semanal largo. Protege los créditos y hace
    que moverse entre acciones y temporalidades no dispare una petición cada vez. */
 const TTL = { '1m': 60e3, '3m': 90e3, '5m': 90e3, '15m': 150e3, '30m': 240e3, '1h': 300e3, '2h': 600e3, '4h': 900e3, '6h': 600e3, '1D': 1800e3, '48h': 1800e3, '1W': 3600e3 };

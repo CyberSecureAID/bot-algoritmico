@@ -115,3 +115,6 @@
 @media(max-width:1000px){#cco-volver .pt-nav.pt-nav--open .pt-nav__b.lp-on::before,#cco-volver .pt-nav.pt-nav--open .pt-nav__b.lp-on::after{display:none}
   #cco-volver .pt-nav.pt-nav--open .pt-nav__b.lp-on{background:rgba(232,184,75,.1)}}
 
+
+#pt .pt-nav__b{transition:color .15s,background .15s,transform .08s!important;-webkit-tap-highlight-color:transparent}
+#pt .pt-nav__b:active{transform:scale(.92);background:rgba(232,184,75,.16);color:var(--gold)}
