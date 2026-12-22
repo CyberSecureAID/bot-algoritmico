@@ -11,7 +11,7 @@
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=9';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=51';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=52';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=8';

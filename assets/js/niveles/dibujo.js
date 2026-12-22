@@ -322,6 +322,12 @@ function dibujarUno(g, d, x1, y1, sel) {
       d._poly = [p[0], p[1], p[2], p[3], p[0]];
     } else { g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); d._poly = [A, B]; }
     g.setLineDash([]); anclas(C ? [A, B, C] : [A, B]);
+  } else if (d.tipo === 'poli') {   // polilínea: un vértice por clic
+    if (d.pts.length < 2) { if (A) { g.fillStyle = col; g.beginPath(); g.arc(A.x, A.y, 3, 0, 6.283); g.fill(); } return; }
+    const P = d.pts.map((pt) => dibAxy(pt));
+    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = 4;
+    g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
+    d._poly = P; anclas(P);
   } else if (d.tipo === 'fib') {
     if (!A || !B) return;
     const p0 = d.pts[0].p, p1 = d.pts[1].p;

@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=27';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=28';
 
 const $ = (id) => document.getElementById(id);
 
@@ -246,7 +246,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       ['triangulo', 'Triangle', 'M12 5L21 19H3z'],
       ['curva', 'Curve', 'M3 18C8 18 9 7 14 7'],
       ['dcurva', 'Double curve', 'M3 18C8 18 6 10 12 10s4-8 9-8'],
-      ['arco', 'Arc', 'M4 18a8 8 0 0 1 16 0']];
+      ['arco', 'Arc', 'M4 18a8 8 0 0 1 16 0'],
+      ['poli', 'Polyline', 'M3 17l5-6 4 3 4-7 5 4']];
     pop.innerHTML = '<div class="nv-fl-h">SHAPES</div>' + items.map((it) => `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const mk = anchor; mk.dataset.h = b.dataset.h; seleccionar(b.dataset.h); cerrarPopups(); });
   };
@@ -389,7 +390,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       else if ((d.tipo === 'info' || d.tipo === 'angulo' || d.tipo === 'plano') && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 8 || (d.tipo === 'plano' && Math.abs(y - A.y) < 8 && x >= Math.min(A.x, B.x) && x <= Math.max(A.x, B.x));
       else if (d.tipo === 'regresion' && A && B && d._reg) { const R = d._reg; hit = [R.m, R.u, R.l].some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8); }
       else if ((d.tipo === 'horq' || d.tipo === 'schiff' || d.tipo === 'mschiff') && d._horq) hit = d._horq.some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8);
-      else if ((d.tipo === 'curva' || d.tipo === 'dcurva' || d.tipo === 'arco' || d.tipo === 'rrect') && d._poly) hit = d._poly.some((p, i) => i > 0 && distSeg(x, y, d._poly[i - 1].x, d._poly[i - 1].y, p.x, p.y) < 8);
+      else if ((d.tipo === 'curva' || d.tipo === 'dcurva' || d.tipo === 'arco' || d.tipo === 'rrect' || d.tipo === 'poli') && d._poly) hit = d._poly.some((p, i) => i > 0 && distSeg(x, y, d._poly[i - 1].x, d._poly[i - 1].y, p.x, p.y) < 8);
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
         // La tarjeta minimizada (d.oculto) solo oculta el cuadro de stats: las lineas, las zonas y la geometria
         // (_pos) SIGUEN dibujadas y visibles, asi que la posicion debe seguir agarrandose/moviendose/redimensionandose.
@@ -490,9 +491,28 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       N.dib.pts[2] = a; const d = N.dib; N.dib = null; colocando = false;
       N.dibujos.push(d); guardarDib(); finDib(N.dibujos.length - 1); return true;
     }
+    if (t === 'poli') {   // POLILÍNEA: un clic por vértice; cierra con doble clic o clic cerca del primer punto
+      const a = dibXYa(x, y, true);
+      if (!colocando) { N.dib = { tipo: 'poli', pts: [a, { ...a }], ...estiloNuevo(t) }; colocando = true; dibujar(); return true; }
+      const P0 = dibAxy(N.dib.pts[0]), Pc = dibAxy(a);
+      if (N.dib.pts.length >= 3 && Math.hypot(Pc.x - P0.x, Pc.y - P0.y) < 10) { N.dib.pts[N.dib.pts.length - 1] = { ...N.dib.pts[0] }; finPoli(true); return true; }   // clic en el inicio: cierra el bucle
+      N.dib.pts[N.dib.pts.length - 1] = a; N.dib.pts.push({ ...a }); dibujar(); return true;
+    }
     if (t === 'brush') { N.dib = { tipo: 'brush', pts: [dibXYa(x, y, false)], ...estiloNuevo(t) }; dibujando = true; return true; }
     if (dosPuntos(t)) { const a = dibXYa(x, y, true); N.dib = { tipo: t, pts: [a, { ...a }], ...estiloNuevo(t) }; dibujando = true; return true; }
     return false;
+  };
+  /* Termina la polilínea. cerrar=true (clic en el inicio): conserva el bucle. cerrar=false (doble clic):
+     quita el punto flotante del cursor y los vértices repetidos que deja el doble clic. */
+  const finPoli = (cerrar) => {
+    if (!colocando || !N.dib || N.dib.tipo !== 'poli') return false;
+    if (!cerrar) {
+      if (N.dib.pts.length > 2) N.dib.pts.pop();   // flotante que sigue al cursor
+      while (N.dib.pts.length > 2) { const a = dibAxy(N.dib.pts[N.dib.pts.length - 1]), b = dibAxy(N.dib.pts[N.dib.pts.length - 2]); if (Math.hypot(a.x - b.x, a.y - b.y) < 6) N.dib.pts.pop(); else break; }
+    }
+    const d = N.dib; N.dib = null; colocando = false;
+    if (d.pts.length >= 2) { N.dibujos.push(d); guardarDib(); finDib(N.dibujos.length - 1); } else dibujar();
+    return true;
   };
   const moverDib = (x, y) => { if (!dibujando || !N.dib) return; if (N.dib.tipo === 'brush') N.dib.pts.push(dibXYa(x, y, false)); else N.dib.pts[1] = dibXYa(x, y, true); dibujar(); };
   const soltarDib = () => {
@@ -647,7 +667,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
         const li = fibLineaEn(d, x, y); if (li >= 0) { arrPunto = { idx: k, i: li, soloY: true }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
       }
-      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect'].includes(d.tipo)) {
+      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect', 'poli'].includes(d.tipo)) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
       arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true;
@@ -742,7 +762,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop' || ln === 'entry') cur = 'ns-resize'; else cur = 'grab'; }   // entrada y TP/SL: sube/baja; banda verde/roja: manito para arrastrar toda la posicion
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
         else if (d.tipo === 'fib') { if (extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize'; else if (fibLineaEn(d, p.x, p.y) >= 0) cur = 'ns-resize'; }
-        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
+        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect', 'poli'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;
     } else if (enEscala(p.x)) { cv.style.cursor = 'ns-resize'; }   // sobre la escala: cursor visible, nunca oculto
@@ -761,6 +781,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   });
 
   cv.addEventListener('dblclick', () => {
+    if (finPoli()) return;   // doble clic cierra la polilínea en curso (no resetea el zoom)
     N.vista.ancho = window.innerWidth < 760 ? 80 : 130;
     N.vista.desde = 0;
     N.vista.zoomY = 1;
