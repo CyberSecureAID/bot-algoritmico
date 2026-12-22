@@ -45,6 +45,18 @@ import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, re
 
 const $ = (id) => document.getElementById(id);
 
+/* Calendario económico: misma vía SEGURA que Liquidity Pools y Heat Pools. Si news.js todavía no está
+   cargado en esta página (Smart Pools se abre sin él), lo carga al vuelo y luego abre. Antes el botón
+   llamaba a window.abrirCalendario directo y, sin news.js, no hacía nada (clic muerto). */
+function abrirCalendarioSeguro() {
+  const fn = () => { try { window.abrirCalendario && window.abrirCalendario(); } catch (_) {} };
+  if (typeof window.abrirCalendario === 'function') { fn(); return; }
+  if (document.getElementById('news-js-lazy')) { setTimeout(abrirCalendarioSeguro, 300); return; }
+  const s = document.createElement('script'); s.id = 'news-js-lazy'; s.src = 'assets/js/news.js?v=10';
+  s.onload = fn;
+  document.head.appendChild(s);
+}
+
 
 
 
@@ -194,7 +206,7 @@ export async function abrirNiveles() {
   d.querySelector('.nv-bg').onclick = cerrar;
   { const bk = $('nv-back'); if (bk) bk.onclick = cerrar; }
   $('nv-ayuda').onclick = () => ayuda();
-  { const cb = $('nv-cal'); if (cb) cb.onclick = () => { try { window.abrirCalendario && window.abrirCalendario(); } catch (_) {} }; }
+  { const cb = $('nv-cal'); if (cb) cb.onclick = () => abrirCalendarioSeguro(); }
   { const pb = $('nv-perfil'); if (pb) pb.onclick = () => { N.verPerfil = !N.verPerfil; pb.classList.toggle('on', N.verPerfil); dibujar(); }; }
   { const tb = $('nv-tend'); if (tb) tb.onclick = () => { N.verTendencia = !N.verTendencia; tb.classList.toggle('on', N.verTendencia); dibujar(); }; }
   $('nv-foto').onclick = () => guardarImagen(N.par, N.tf);
