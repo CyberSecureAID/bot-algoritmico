@@ -2136,7 +2136,7 @@ function estilos() {
   .cat-bbwin .cat-bw-h{display:flex;align-items:center;gap:8px;padding:13px 14px;border-bottom:1px solid #222a33}
   .cat-bbwin .cat-bw-h b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:16px;color:#eaecef;letter-spacing:.03em}
   .cat-bbwin .cat-bw-sp{flex:1}
-  .cat-bbwin .cat-bw-lang{background:rgba(255,255,255,.05);border:1px solid #2b333d;border-radius:8px;color:#c9d1d9;font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 10px;cursor:pointer}
+  .cat-bbwin .cat-bw-lang{background:rgba(255,255,255,.05);border:1px solid #2b333d;border-radius:8px;color:#c9d1d9;font-family:inherit;font-size:11.5px;font-weight:700;height:28px;padding:0 10px;box-sizing:border-box;display:inline-flex;align-items:center;cursor:pointer}
   .cat-bbwin .cat-bw-lang:hover{background:rgba(255,255,255,.1)}
   .cat-bbwin .cat-bw-x{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:#8b95a1;font-size:14px;cursor:pointer}
   .cat-bbwin .cat-bw-x:hover{background:rgba(255,255,255,.08);color:#eaecef}

@@ -49,7 +49,7 @@ const AGG_LOCAL = { '8h': { base: '4h', sec: 28800 }, '12h': { base: '4h', sec: 
 
 const S = {
   activo: { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' },   // The Verdict arranca en Bitcoin
-  tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
+  tf: '15m', velas: [], chart: null, serie: null, LC: null, barra: null,
   lang: 'en', sideOpen: true, gen: 0, _fetchAt: 0,
   alertOn: 0, _audioCtx: null, _lastSigTime: null,   // campana: avisa cuando aparece una señal long/short
   _st: null, _stKey: '', _proy: null, _vlineT0: 0,    // resultado del motor, proyección mostrada, animación de la vertical
@@ -453,18 +453,24 @@ function dibujarST(g, W, H) {
   res.senales.forEach((sg) => {
     if (sg.i < iA || sg.i > iB) return;
     const largo = sg.side === 'long', x = X(sg.i); if (x == null) return;
-    const base = largo ? v[sg.i].low : v[sg.i].high; let y = Y(base); if (y == null) return;
-    const bob = Math.sin(now / 700 + sg.i * 0.5) * 2.2;
-    const off = 15; y += largo ? (off + bob) : -(off + bob);
+    const c = v[sg.i], anchorP = largo ? c.low : c.high;   // la vela que DISPARA la señal; el rombo cuelga de su extremo
+    const yAnchor = Y(anchorP); if (yAnchor == null) return;
     // opacidad: TODOS bien visibles. El primero de la racha a tope; los siguientes bajan poco (nunca apagados)
     let alpha = Math.max(0.6, 1 - sg.k * 0.12);
     if (sg.ultimoDeRun) alpha = Math.max(alpha, 0.85);
     // pico adaptativo: cerca de la media BLANCA -> pico corto; lejos -> pico MÁS estirado
     const whiteVal = res.blanca[sg.i];
     let tip = 16;
-    if (whiteVal != null && rango) { const frac = Math.min(1, Math.abs(base - whiteVal) / (rango * 0.3)); tip = 13 + frac * 22; }
-    dibujarRombo(g, x, y, largo, alpha, now, tip);
-    if (sg.k === 0) dibujarEtiquetaSenal(g, x, y, tip, largo, now);   // etiqueta SOLO en el primer rombo de cada tendencia
+    if (whiteVal != null && rango) { const frac = Math.min(1, Math.abs(anchorP - whiteVal) / (rango * 0.3)); tip = 13 + frac * 22; }
+    // SACAR el rombo fuera del cluster de velas: por encima (short) / por debajo (long) de la vela Y de ambas
+    // medias, sin pisarlas; una línea punteada fina + un puntito en la vela lo conectan con su vela.
+    const yW = res.blanca[sg.i] != null ? Y(res.blanca[sg.i]) : yAnchor, yE = res.e[sg.i] != null ? Y(res.e[sg.i]) : yAnchor;
+    const bob = Math.sin(now / 700 + sg.i * 0.5) * 2.0, margin = 26;
+    let yR = largo ? (Math.max(yAnchor, yW, yE) + margin + bob) : (Math.min(yAnchor, yW, yE) - margin - bob);
+    yR = Math.max(12, Math.min(y1 - 12, yR));   // nunca fuera de la gráfica
+    dibujarConector(g, x, yAnchor, yR, largo, largo ? S.cfg.cLong : S.cfg.cShort, alpha);
+    dibujarRombo(g, x, yR, largo, alpha, now, tip);
+    if (sg.k === 0) dibujarEtiquetaSenal(g, x, yR, tip, largo, now);   // etiqueta SOLO en el primer rombo de cada tendencia
   });
 
   // ── Línea vertical animada en la confluencia de la entrada mostrada (la posición real la dibuja el sistema
@@ -475,6 +481,20 @@ function dibujarST(g, W, H) {
 }
 /* Aclara un color (mezcla con blanco) para el brillo superior del rombo. */
 function aclarar(hex, amt) { const n = parseInt(String(hex || '#ffffff').replace('#', ''), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; const m = (c) => Math.round(c + (255 - c) * amt); return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')'; }
+/* Conecta el rombo (sacado fuera del cluster) con la vela que lo disparó: un puntito en el extremo de la
+   vela (high en short, low en long) y una línea punteada FINA del color del rombo hasta su borde cercano.
+   Da orden: en vez de un reguero de rombos entre las velas, cada señal cuelga de su vela por un hilo. */
+function dibujarConector(g, x, yAnchor, yR, largo, col, alpha) {
+  const corto = 6;                                   // mismo "pico corto" que usa el rombo
+  const yEdge = largo ? (yR - corto) : (yR + corto); // borde del rombo que mira a la vela
+  g.save();
+  g.globalAlpha = Math.min(1, alpha + 0.1);
+  g.strokeStyle = col; g.lineWidth = 1.1; g.setLineDash([2, 4]);
+  g.beginPath(); g.moveTo(x, yAnchor); g.lineTo(x, yEdge); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = col; g.beginPath(); g.arc(x, yAnchor, 2.6, 0, Math.PI * 2); g.fill();   // puntito en la vela
+  g.restore();
+}
 /* Rombo: long = verde con la punta de ABAJO estirada; short = rojo con la de ARRIBA estirada.
    tip = largo del pico estirado (adaptativo a la distancia a la media blanca). Colores desde S.cfg. */
 function dibujarRombo(g, x, y, largo, alpha, now, tip) {
@@ -754,7 +774,7 @@ function elegir(par) {
   const sp = $('vd-spin'); if (sp) sp.style.display = 'grid';
   cargar();
 }
-function pintarTfs() { const el = $('vd-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[8]).n; }
+function pintarTfs() { const el = $('vd-tfsel-n'); if (el) el.textContent = (TFS.find((t) => t.id === S.tf) || TFS[5]).n; }
 let _menu = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
 function menuTfs(ancla) {
@@ -912,22 +932,26 @@ function abrirComoFunciona() {
     <p><b style="color:#eef4fb">The Verdict</b> lee la tendencia de la cripto que elijas con el sistema <b>Smart Trend</b> y te dice, de forma sencilla, cuándo hay oportunidad de comprar o de vender.</p>
     <h4>1 · Las líneas</h4>
     <p>La línea <b style="color:#eef4fb">blanca</b> es la tendencia de fondo (va lenta). La línea <b style="color:#E8B84B">dorada</b> y su banda azul son las medias rápidas que detectan el giro. Toca cualquier línea para abrir sus <b>ajustes</b> (longitud, colores…).</p>
-    <h4>2 · Las señales</h4>
-    <p>Un <b style="color:#1ef257">rombo verde</b> es una oportunidad de <b>LARGO</b> (apostar a que sube). Un <b style="color:#ff0000">rombo rojo</b> es una de <b>CORTO</b> (a que baja). Mientras la tendencia siga, salen varios; el primero de cada tendencia lleva etiqueta LONG o SHORT.</p>
-    <h4>3 · Cómo operar</h4>
-    <p>Pulsa <b>Show me the entry</b> y te dibuja la operación en el <b>precio actual</b>: entrada, <b>stop</b> al otro lado de la línea blanca y <b>objetivo a 1:1.5</b> (ganas 1,5 por cada 1 que arriesgas). Luego solo esperas: si el precio llega al objetivo, salió bien; si toca el stop, se cierra, y la operación se quita sola.</p>
-    <h4>4 · Avisos y operar en Spot</h4>
+    <h4>2 · Qué es cada rombo</h4>
+    <p>Cada <b style="color:#1ef257">rombo verde</b> es luz verde para abrir un <b>LARGO</b> (a que sube) y cada <b style="color:#ff0000">rombo rojo</b>, para abrir un <b>CORTO</b> (a que baja). O sea: <b>donde sale un rombo, ya puedes abrir la operación</b> en esa dirección. La primera alerta válida de LONG o SHORT marca la tendencia; de ahí en adelante solo operas a favor de ella.</p>
+    <h4>3 · Cómo operar bien</h4>
+    <p>Tras la etiqueta de LONG o SHORT, aprovecha el primer, segundo o tercer rombo (<b>como mucho cinco</b>). No abras de forma compulsiva: si sigues abriendo rombo tras rombo, tarde o temprano el mercado frena y gira. Busca siempre una relación <b>riesgo:beneficio de 1:1.5</b>. Y si los rombos se <b>alejan mucho de la línea blanca</b>, deja de tomar posiciones: cuando el precio se separa tanto, suele volver a buscarla y baja la probabilidad de acierto.</p>
+    <h4>4 · Si cambia la tendencia</h4>
+    <p>Si estás en un corto y al lado aparece una etiqueta de <b>LONG</b> (o al revés), <b>cierra lo que tienes y abre en la nueva dirección</b>, siguiendo esa entrada. Para verla, pulsa <b>Show me the entry</b> y te dibuja la operación en el <b>precio actual</b>: entrada, <b>stop</b> al otro lado de la línea blanca y <b>objetivo a 1:1.5</b>. Si el precio toca el objetivo, salió bien; si toca el stop, se cierra, y la posición se quita sola.</p>
+    <h4>5 · Avisos y operar en Spot</h4>
     <p>Activa la <b>campana</b> y te avisa (sonido + notificación) cuando aparezca una señal nueva. Con <b>clic derecho</b> (o mantener pulsado en el móvil) abres el menú para operar en Spot, poner una alerta o colocar una posición.</p>
     <div class="vd-modal-dis">Es análisis y apoyo, no una promesa. Ningún resultado está garantizado. Usa siempre stop y arriesga solo lo que puedas perder.</div>`
   : `
     <p><b style="color:#eef4fb">The Verdict</b> reads the trend of the coin you pick with the <b>Smart Trend</b> system and tells you, in plain terms, when there is an opportunity to buy or to sell.</p>
     <h4>1 · The lines</h4>
     <p>The <b style="color:#eef4fb">white</b> line is the background trend (it moves slowly). The <b style="color:#E8B84B">gold</b> line and its blue band are the fast moving averages that catch the turn. Tap any line to open its <b>settings</b> (length, colors…).</p>
-    <h4>2 · The signals</h4>
-    <p>A <b style="color:#1ef257">green rhombus</b> is a <b>LONG</b> opportunity (betting it goes up). A <b style="color:#ff0000">red rhombus</b> is a <b>SHORT</b> (betting it goes down). While the trend holds, several appear; the first of each trend carries a LONG or SHORT label.</p>
-    <h4>3 · How to trade it</h4>
-    <p>Tap <b>Show me the entry</b> and it draws the trade at the <b>current price</b>: entry, <b>stop</b> on the far side of the white line and <b>target at 1:1.5</b> (you make 1.5 for every 1 you risk). Then you just wait: if price reaches the target it worked, if it hits the stop it closes, and the trade removes itself.</p>
-    <h4>4 · Alerts and Spot trading</h4>
+    <h4>2 · What each rhombus means</h4>
+    <p>Every <b style="color:#1ef257">green rhombus</b> is a green light to open a <b>LONG</b> (betting it goes up) and every <b style="color:#ff0000">red rhombus</b>, to open a <b>SHORT</b> (betting it goes down). In other words, <b>wherever a rhombus appears you can already open the trade</b> in that direction. The first valid LONG or SHORT alert sets the trend; from then on you only trade in its favor.</p>
+    <h4>3 · How to trade it well</h4>
+    <p>After the LONG or SHORT label, take the first, second or third rhombus (<b>five at most</b>). Do not open compulsively: if you keep opening rhombus after rhombus, sooner or later the market stalls and turns. Always aim for a <b>risk:reward of 1:1.5</b>. And if the rhombi drift <b>far from the white line</b>, stop taking positions: when price stretches that far it tends to snap back to it, so the odds drop.</p>
+    <h4>4 · When the trend flips</h4>
+    <p>If you are in a short and a <b>LONG</b> label appears next to it (or the other way around), <b>close what you hold and open in the new direction</b>, following that entry. To see it, tap <b>Show me the entry</b> and it draws the trade at the <b>current price</b>: entry, <b>stop</b> on the far side of the white line and <b>target at 1:1.5</b>. If price reaches the target it worked, if it hits the stop it closes, and the position removes itself.</p>
+    <h4>5 · Alerts and Spot trading</h4>
     <p>Turn on the <b>bell</b> and it pings you (sound + notification) when a new signal appears. <b>Right-click</b> (or long-press on mobile) opens the menu to trade Spot, set an alert or place a position.</p>
     <div class="vd-modal-dis">This is analysis and support, not a promise. No result is guaranteed. Always use a stop and risk only what you can afford to lose.</div>`;
   const ov = document.createElement('div'); ov.className = 'vd-modal'; ov.id = 'vd-modal';
