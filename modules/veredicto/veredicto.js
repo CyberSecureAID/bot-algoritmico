@@ -23,7 +23,7 @@ import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeL
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=15';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=3';
-import * as ST from './smart-trend.js?v=1';   // motor Smart Trend Advanced
+import * as ST from './smart-trend.js?v=2';   // motor Smart Trend Advanced
 
 const $ = (id) => document.getElementById(id);
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -45,7 +45,7 @@ const TFS = [
 ];
 const HRS_TF = { '1m': 1 / 60, '2m': 1 / 30, '3m': 0.05, '5m': 1 / 12, '10m': 1 / 6, '15m': 0.25, '30m': 0.5, '45m': 0.75, '1h': 1, '2h': 2, '3h': 3, '4h': 4, '6h': 6, '8h': 8, '12h': 12, '1D': 24, '48h': 48, '1W': 168 };
 const BINANCE_IV = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '1D': '1d', '1W': '1w' };
-const AGG_LOCAL = { '8h': 8, '12h': 12 };   // multiplicador en horas desde 1h (se agrega aquí, sin tocar la capa de datos)
+const AGG_LOCAL = { '8h': { base: '4h', sec: 28800 }, '12h': { base: '4h', sec: 43200 } };   // 8h/12h se agregan desde 4h nativo (más historia para la EMA 200)
 
 const S = {
   activo: { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' },   // The Verdict arranca en Bitcoin
@@ -195,7 +195,6 @@ export async function abrirVeredicto() {
       <button class="vd-ico vd-bell" id="vd-bell" title="Alert on new long/short signal">${IC_BELL}</button>
       <div class="vd-cd" id="vd-cd" title="Next candle"><span class="vd-cd-ring" id="vd-cd-ring"></span><b id="vd-cd-v">--:--</b></div>
       <button class="vd-ico ob-indbtn" id="vd-ind" data-ind title="Indicators">I</button>
-      <button class="vd-ico" id="vd-clkbtn" title="Sessions" ></button>
       <button class="vd-ico" id="vd-exp" title="Export image">${IC_EXP}</button>
     </div>
     <div class="vd-stage">
@@ -206,18 +205,6 @@ export async function abrirVeredicto() {
         <div class="vd-wm"><img src="${LOGO}" alt=""></div>
         <div class="vd-spin" id="vd-spin">Loading market data…</div>
       </div>
-      <aside class="vd-side" id="vd-side">
-        <div class="vd-st-h" style="border-top:none">SMART TREND</div>
-        <div class="vd-st" id="vd-st">
-          <div class="vd-st-row" id="vd-st-trend-row"><span>Trend</span><b id="vd-st-trend">—</b></div>
-          <div class="vd-st-row" id="vd-st-last-row"><span>Last signal</span><b id="vd-st-last">—</b></div>
-          <div class="vd-st-proy" id="vd-st-proy" hidden>
-            <div class="vd-st-row"><span>Entry</span><b id="vd-st-e">—</b></div>
-            <div class="vd-st-row sl"><span id="vd-st-sl-lbl">Stop</span><b id="vd-st-sl">—</b></div>
-            <div class="vd-st-row tp"><span>Target 1:1.5</span><b id="vd-st-tp">—</b></div>
-          </div>
-        </div>
-      </aside>
     </div>`;
   document.body.appendChild(ov);
   $('vd-back').onclick = cerrar;
@@ -226,10 +213,9 @@ export async function abrirVeredicto() {
   { const bl = $('vd-bell'); if (bl) { bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; } }
   { const sm = $('vd-showme'); if (sm) sm.onclick = (e) => { e.stopPropagation(); toggleEntrada(); }; }
   { const hb = $('vd-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
-  { const ck = $('vd-clkbtn'); if (ck) { ck.innerHTML = IC_CLOCK; ck.classList.toggle('on', !!S.sideOpen); ck.onclick = (e) => { e.stopPropagation(); S.sideOpen = !S.sideOpen; renderSide(); }; } }
   $('vd-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
-  pintarCoin(); pintarTfs(); renderSide(); renderShowme();
+  pintarCoin(); pintarTfs(); renderShowme();
   tick1s(); if (!S._clk) S._clk = setInterval(tick1s, 1000);
   await montarChart();
   NIV.seccion = 'veredicto';
@@ -545,7 +531,7 @@ function roundRect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPat
 function _barMs() { const v = S.velas; return ((v && v.length > 1 ? (v[1].time - v[0].time) : 3600) || 3600) * 1000; }
 function _mkPosReal(largo, entry, stop, target, t0, barMs) {
   const W = 18;   // ancho del recuadro de la posición (en velas)
-  return { tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, oculto: false, _auto: true, _showEntry: true };
+  return { tipo: largo ? 'poslarga' : 'poscorta', pts: [{ t: t0, p: entry }, { t: t0 + barMs * W, p: target }], pTarget: target, pStop: stop, grosor: 2, intensidad: 1, oculto: true, _auto: true, _showEntry: true };   // oculto: la tarjeta grande arranca COLAPSADA (insignia S/L); el usuario la despliega al tocarla
 }
 function haySimShowEntry() { return (NIV.dibujos || []).some((d) => d && d._showEntry); }
 function quitarShowEntry() { try { const a = NIV.dibujos || []; const k = a.filter((d) => !(d && d._showEntry)); if (k.length !== a.length) { NIV.dibujos = k; NIV.sel = -1; } } catch (_) {} S._proy = null; }
@@ -665,13 +651,15 @@ function estiloCfgST() {
 
 /* ═══════════════ datos ═══════════════ */
 function fijarVelaViva(c) { if (!(c && c.close > 0) || !S.serie) return; try { S.serie.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }); } catch (_) {} }
-/* Agrega localmente 8h/12h desde 1h (sin tocar la capa de datos compartida). */
+/* Agrega localmente 8h/12h desde 4h (NO desde 1h): Binance corta cada petición en 1000 velas, así que 1h daba
+   solo ~125 velas de 8h y la EMA 200 nunca convergía (se veía "flotando" lejos del precio). Desde 4h, 1000 velas
+   base = 500 de 8h / 333 de 12h: suficiente historia para una EMA 200 real. */
 async function pedirVelas(symbol, tf, limit) {
-  const m = AGG_LOCAL[tf];
-  if (!m) return D.velas(symbol, tf, limit, true);
-  const r = await D.velas(symbol, '1h', Math.min(5000, (limit + 2) * m), true);
+  const ag = AGG_LOCAL[tf];
+  if (!ag) return D.velas(symbol, tf, limit, true);
+  const r = await D.velas(symbol, ag.base, 1000, true);
   if (!r || !r.velas || !r.velas.length) return r || { velas: [] };
-  const sec = m * 3600, mapa = new Map(), out = [];
+  const sec = ag.sec, mapa = new Map(), out = [];
   for (const v of r.velas) { const b = Math.floor(v.time / sec) * sec; let gg = mapa.get(b); if (!gg) { gg = { time: b, open: v.open, high: v.high, low: v.low, close: v.close, volume: v.volume || 0 }; mapa.set(b, gg); out.push(gg); } else { gg.high = Math.max(gg.high, v.high); gg.low = Math.min(gg.low, v.low); gg.close = v.close; gg.volume += (v.volume || 0); } }
   out.sort((a, b) => a.time - b.time);
   return { velas: out.slice(-limit), agg: true };
@@ -680,7 +668,7 @@ async function cargar(soft) {
   const sp = $('vd-spin'); if (sp && !soft) sp.style.display = 'grid';
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
-    const rv = await pedirVelas(simboloDato(S.activo), S.tf, 500);
+    const rv = await pedirVelas(simboloDato(S.activo), S.tf, 1000);   // 1000 velas: la EMA 200 converge antes de la ventana visible
     if (gen !== S.gen) return;
     const velas = (rv && rv.velas) || [];
     if (!velas.length) {
@@ -777,7 +765,7 @@ function menuTfs(ancla) {
   const r = ancla.getBoundingClientRect(), w = m.offsetWidth || 210;
   m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.addEventListener('click', (e) => e.stopPropagation());
-  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarMenu(); S._rep.confirmar(S.lang === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; } quitarShowEntry(); renderShowme(); S.tf = b.dataset.tf; S._vistaSet = false; S._st = null; S._stKey = ''; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('vd-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
+  m.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { if (S._rep && (S._rep.activo() || S._rep.eligiendo())) { cerrarMenu(); S._rep.confirmar(S.lang === 'es' ? 'cambiar la temporalidad' : 'change the timeframe', () => b.onclick()); return; } quitarShowEntry(); renderShowme(); S.tf = b.dataset.tf; S._vistaSet = false; S._st = null; S._stKey = ''; S._lastSigTime = null; cerrarStream(); pintarTfs(); cerrarMenu(); const sp = $('vd-spin'); if (sp) sp.style.display = 'grid'; cargar(); });
   setTimeout(() => document.addEventListener('click', cerrarMenu, { once: true }), 10);
 }
 
@@ -981,7 +969,76 @@ function _lienzoCompleto() {
   try { const nv = $('vd-cvwrap').querySelector('.nv-cvh'); if (nv && nv.width) bg.drawImage(nv, 0, 0, cw, ch); } catch (_) {}   // dibujos del usuario (posiciones, líneas)
   return base;
 }
+/* Posiciones (larga/corta) en la gráfica y sus niveles efectivos (entrada/stop/objetivo). */
+function posicionesActivas() { return (NIV.dibujos || []).filter((d) => d && (d.tipo === 'poslarga' || d.tipo === 'poscorta')); }
+function _efSenal(d) {
+  const pe = d.pts[0].p, largo = d.tipo === 'poslarga';
+  const geo = NIV._geo, vr = (geo && geo.pMax > geo.pMin) ? (geo.pMax - geo.pMin) : Math.abs(pe) * 0.02;
+  const off = Math.min(Math.abs(pe) * 0.01, vr * 0.12) || Math.abs(pe) * 0.01;
+  const pT = (d.pTarget != null) ? d.pTarget : pe + (largo ? off : -off);
+  const pS = (d.pStop != null) ? d.pStop : pe - (largo ? off : -off) * 0.5;
+  return { largo, pe, pT, pS };
+}
+/* Export: si HAY una posición en la gráfica, se exporta como SEÑAL (panel con Entry/Stop/TP + R:R y marca),
+   igual que el resto de secciones. Si NO hay, se exporta la foto normal de la gráfica. */
 async function exportar() {
+  if (!S.chart || !S.serie) return;
+  const pos = posicionesActivas();
+  if (pos.length) { try { return await exportarSenal(pos); } catch (_) {} }
+  return exportarNormal();
+}
+async function exportarSenal(pos) {
+  const chart = _lienzoCompleto(); if (!chart) return exportarNormal();
+  const sym = S.activo.id || '';
+  const hora = new Date().toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' });
+  const precio = (S.velas && S.velas.length) ? fmtPrecio(S.velas[S.velas.length - 1].close) : '—';
+  const sig = pos.map(_efSenal);
+  const ents = sig.map((s) => fmtPrecio(s.pe)), sls = sig.map((s) => fmtPrecio(s.pS)), tps = sig.map((s) => fmtPrecio(s.pT));
+  const n = ents.length;
+  const rrv = sig[0] ? (Math.abs(sig[0].pT - sig[0].pe) / (Math.abs(sig[0].pe - sig[0].pS) || 1)) : 1.5;
+  const W = 1180, BG = '#0a0d12';
+  const chartH = chart.width ? Math.round(W * (chart.height / chart.width)) : 0;
+  const padX = 54, headH = 156, rowH = 56, rrH = 92, footH = 84;
+  const H = chartH + headH + n * rowH + rrH + footH;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const coin = await _cargarLogoActivo();
+  const marca = (BRAND_IMG && BRAND_IMG.complete && BRAND_IMG.naturalWidth) ? BRAND_IMG : await cargarImgCORS(BRAND);
+  g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  try { g.drawImage(chart, 0, 0, W, chartH); } catch (_) {}
+  const y0 = chartH;
+  g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y0 + 0.5); g.lineTo(W, y0 + 0.5); g.stroke();
+  const ls = 72, lx = padX, ly = y0 + 30;
+  g.save(); g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, 6.2832); g.closePath(); g.fillStyle = coin ? '#ffffff' : '#141b25'; g.fill();
+  if (coin) { g.clip(); try { g.drawImage(coin, lx, ly, ls, ls); } catch (_) {} g.restore(); }
+  else { g.restore(); g.fillStyle = '#E8B84B'; g.font = '800 30px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sym || '?', lx + ls / 2, ly + ls / 2 + 1); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; }
+  g.strokeStyle = 'rgba(232,184,75,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, 6.2832); g.stroke();
+  const tx = lx + ls + 24;
+  g.textAlign = 'left'; g.fillStyle = '#E8B84B'; g.font = '800 40px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('The', tx, y0 + 56);
+  const hw = g.measureText('The ').width; g.fillStyle = '#e8ecf2'; g.fillText(' Verdict', tx + hw, y0 + 56);
+  g.fillStyle = '#8b95a1'; g.font = '600 18px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(`${parLabel(S.activo)}    ·    ${String(S.tf).toUpperCase()}    ·    ${hora} UTC    ·    Price ${precio}`, tx, y0 + 88);
+  const colBlock = 250, xs = [padX, Math.round(W / 2 - colBlock / 2), W - padX - colBlock];
+  const cols = [['ENTRY', ents, '#e8ecf2'], ['STOP LOSS', sls, '#ff5b6e'], ['TAKE PROFIT', tps, '#2ee86a']];
+  const colY = y0 + headH;
+  cols.forEach((c, ci) => {
+    const cxx = xs[ci]; g.textAlign = 'left';
+    g.fillStyle = c[2]; g.font = '800 20px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText(c[0], cxx, colY);
+    g.strokeStyle = c[2]; g.globalAlpha = .3; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cxx, colY + 13); g.lineTo(cxx + colBlock, colY + 13); g.stroke(); g.globalAlpha = 1;
+    c[1].forEach((v, i) => { const ry = colY + 46 + i * rowH; g.fillStyle = '#5a6570'; g.font = '700 17px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(String(i + 1), cxx, ry); g.fillStyle = '#eef2f6'; g.font = '800 27px "IBM Plex Mono",ui-monospace,monospace'; g.fillText(v, cxx + 32, ry + 2); });
+  });
+  const rry = colY + 46 + n * rowH + 40; g.textAlign = 'center';
+  g.fillStyle = '#8b95a1'; g.font = '700 18px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('RISK : REWARD', W / 2 - 60, rry);
+  g.fillStyle = '#E8B84B'; g.font = '800 26px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('1 : ' + rrv.toFixed(1), W / 2 + 90, rry + 1);
+  const fy = H - footH;
+  g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(0, fy, W, footH);
+  g.strokeStyle = 'rgba(232,184,75,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, fy + 0.5); g.lineTo(W, fy + 0.5); g.stroke();
+  g.textAlign = 'left'; g.textBaseline = 'middle'; let dx = padX;
+  if (marca && marca.naturalWidth) { const mh = 46, mw = marca.naturalWidth * (mh / marca.naturalHeight); try { g.drawImage(marca, padX, fy + (footH - mh) / 2, mw, mh); } catch (_) {} dx = padX + mw + 18; }
+  g.fillStyle = '#dfe5ec'; g.font = '700 19px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('decfreedom.com', dx, fy + footH / 2 + 1);
+  g.fillStyle = '#E8B84B'; g.font = '800 19px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'right'; g.fillText('The Verdict', W - padX, fy + footH / 2 + 1);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  try { const a = document.createElement('a'); a.download = `DecFreedom-TheVerdict-SIGNAL-${sym}-${S.tf}-${Date.now()}.png`; a.href = cv.toDataURL('image/png'); a.click(); } catch (_) {}
+}
+async function exportarNormal() {
   if (!S.chart || !S.serie) return;
   const shot = _lienzoCompleto(); if (!shot) return;
   const W = shot.width, H = shot.height, top = Math.max(56, Math.round(H * 0.085)), sym = S.activo.id || '';

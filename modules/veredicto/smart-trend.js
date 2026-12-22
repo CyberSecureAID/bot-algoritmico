@@ -23,18 +23,19 @@
 
 export const DEF = { corto: 20, largo: 200, filtro: true, rr: 1.5, pad: 0.0015 };
 
-/* EMA recursiva sembrada con el primer valor (misma familia que el resto de la plataforma).
-   Devuelve un array con null donde aún no hay dato. */
+/* EMA con CALENTAMIENTO correcto (como TradingView): se siembra con la SMA de las primeras `len` muestras y
+   antes de eso devuelve null (no se dibuja). Así la media NO aparece "pegada" al primer precio ni flotando
+   lejos del gráfico cuando hay pocas velas: solo se traza donde ya es una EMA de verdad y converge. */
 export function ema(src, len) {
   const n = src.length, out = new Array(n).fill(null);
   if (!n || !(len > 0)) return out;
   const k = 2 / (len + 1);
-  let prev = null;
+  let prev = null, sum = 0, cnt = 0, seeded = false;
   for (let i = 0; i < n; i++) {
     const x = src[i];
-    if (x == null || !isFinite(x)) { out[i] = prev; continue; }
-    prev = (prev == null) ? x : (x * k + prev * (1 - k));
-    out[i] = prev;
+    if (x == null || !isFinite(x)) { out[i] = seeded ? prev : null; continue; }
+    if (!seeded) { sum += x; cnt++; if (cnt >= len) { prev = sum / len; seeded = true; out[i] = prev; } else out[i] = null; continue; }
+    prev = x * k + prev * (1 - k); out[i] = prev;
   }
   return out;
 }
