@@ -27,7 +27,7 @@ import { pivotes, tendencia, detectarRango, calcularNiveles, detectarImpulso, de
 import { estilos } from './niveles/estilos.js?v=10';
 import { N } from './niveles/estado.js?v=1';
 import { PARES, TFS } from './niveles/config.js?v=2';
-import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, cargarDib } from './niveles/dibujo.js?v=26';
+import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, cargarDib } from './niveles/dibujo.js?v=27';
 import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './niveles/alertas.js?v=4';
 import { guardarImagen } from './niveles/imagen.js?v=4';
 import { panelMarea } from './niveles/panel.js?v=3';
@@ -35,9 +35,9 @@ import { T } from './niveles/i18n.js?v=1';
 import { analizar } from './niveles/asistente.js?v=6';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=7';
-import { gestos } from './niveles/interaccion.js?v=39';
+import { gestos } from './niveles/interaccion.js?v=40';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=5';
-import { dibujar, initRender } from './niveles/render.js?v=49';
+import { dibujar, initRender } from './niveles/render.js?v=50';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay } from './velas-replay.js?v=9';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=9';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
@@ -101,7 +101,7 @@ export async function abrirNiveles() {
   _yaTrazado = false;   // la animación de trazado solo en la primera carga
   N.vista = { desde: 0, ancho: window.innerWidth < 760 ? 80 : 130, zoomY: 1, offsetY: 0 };
   N.herr = 'cursor';          // herramienta activa
-  N.imant = (N.imant !== false); // imán a las velas (por defecto sí)
+  N.imant = (N.imant === true); // imán a las velas: APAGADO por defecto (el usuario lo enciende); N es compartido, así no se filtra a las secciones
   N.fijar = !!N.fijar;        // mantener la herramienta activa tras dibujar
   N.cursorTipo = N.cursorTipo || 'cruz';   // cruz | punto | flecha
   N.mareaMin = true;   // el panel Marea arranca siempre recogido

@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=26';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=27';
 
 const $ = (id) => document.getElementById(id);
 
@@ -240,9 +240,13 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     const pop = crearPop(anchor, false, 'shapes'); pop.classList.add('nv-pop-fly');
     const items = [
       ['rect', 'Rectangle', 'M4 6h16v12H4z'],
+      ['rrect', 'Rotated rectangle', 'M3 10l7-5 11 4-7 5z'],
       ['circulo', 'Circle', 'M12 4a8 8 0 100 16 8 8 0 000-16z'],
       ['elipse', 'Ellipse', 'M12 7c5 0 9 2.2 9 5s-4 5-9 5-9-2.2-9-5 4-5 9-5z'],
-      ['triangulo', 'Triangle', 'M12 5L21 19H3z']];
+      ['triangulo', 'Triangle', 'M12 5L21 19H3z'],
+      ['curva', 'Curve', 'M3 18C8 18 9 7 14 7'],
+      ['dcurva', 'Double curve', 'M3 18C8 18 6 10 12 10s4-8 9-8'],
+      ['arco', 'Arc', 'M4 18a8 8 0 0 1 16 0']];
     pop.innerHTML = '<div class="nv-fl-h">SHAPES</div>' + items.map((it) => `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const mk = anchor; mk.dataset.h = b.dataset.h; seleccionar(b.dataset.h); cerrarPopups(); });
   };
@@ -385,6 +389,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       else if ((d.tipo === 'info' || d.tipo === 'angulo' || d.tipo === 'plano') && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 8 || (d.tipo === 'plano' && Math.abs(y - A.y) < 8 && x >= Math.min(A.x, B.x) && x <= Math.max(A.x, B.x));
       else if (d.tipo === 'regresion' && A && B && d._reg) { const R = d._reg; hit = [R.m, R.u, R.l].some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8); }
       else if ((d.tipo === 'horq' || d.tipo === 'schiff' || d.tipo === 'mschiff') && d._horq) hit = d._horq.some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8);
+      else if ((d.tipo === 'curva' || d.tipo === 'dcurva' || d.tipo === 'arco' || d.tipo === 'rrect') && d._poly) hit = d._poly.some((p, i) => i > 0 && distSeg(x, y, d._poly[i - 1].x, d._poly[i - 1].y, p.x, p.y) < 8);
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
         // La tarjeta minimizada (d.oculto) solo oculta el cuadro de stats: las lineas, las zonas y la geometria
         // (_pos) SIGUEN dibujadas y visibles, asi que la posicion debe seguir agarrandose/moviendose/redimensionandose.
@@ -465,7 +470,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   };
   const unPunto = (t) => t === 'rayo' || t === 'vert' || t === 'marca' || t === 'hray' || t === 'cruzl';
   const dosPuntos = (t) => t === 'linea' || t === 'canal' || t === 'rect' || t === 'fib' || t === 'flecha' || t === 'regla' || t === 'poslarga' || t === 'poscorta' || t === 'info' || t === 'ext' || t === 'angulo' || t === 'regresion' || t === 'plano' || t === 'circulo' || t === 'elipse' || t === 'triangulo';
-  const tresPuntos = (t) => t === 'horq' || t === 'schiff' || t === 'mschiff';   // tridentes: clic A, clic B, clic C (TradingView)
+  const tresPuntos = (t) => t === 'horq' || t === 'schiff' || t === 'mschiff' || t === 'curva' || t === 'dcurva' || t === 'arco' || t === 'rrect';   // 3 clics: A, B, C
   let dibujando = false, colocando = false;
   const iniciarDib = (x, y) => {
     const t = N.herr;
@@ -642,7 +647,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
         const li = fibLineaEn(d, x, y); if (li >= 0) { arrPunto = { idx: k, i: li, soloY: true }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
       }
-      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo'].includes(d.tipo)) {
+      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect'].includes(d.tipo)) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
       arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true;
@@ -737,7 +742,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop' || ln === 'entry') cur = 'ns-resize'; else cur = 'grab'; }   // entrada y TP/SL: sube/baja; banda verde/roja: manito para arrastrar toda la posicion
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
         else if (d.tipo === 'fib') { if (extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize'; else if (fibLineaEn(d, p.x, p.y) >= 0) cur = 'ns-resize'; }
-        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
+        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;
     } else if (enEscala(p.x)) { cv.style.cursor = 'ns-resize'; }   // sobre la escala: cursor visible, nunca oculto

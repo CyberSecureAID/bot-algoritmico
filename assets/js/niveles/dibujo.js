@@ -284,6 +284,44 @@ function dibujarUno(g, d, x1, y1, sel) {
     g.fillStyle = `rgba(${rgb},.10)`; g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash);
     g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x, y + h); g.lineTo(x + w, y + h); g.closePath(); g.fill(); g.stroke(); g.setLineDash([]);
     anclas([A, B]);
+  } else if (d.tipo === 'curva' || d.tipo === 'dcurva') {   // curva (3 puntos): simple o doble (S)
+    const C = d.pts[2] ? dibAxy(d.pts[2]) : null; if (!A || !B) return;
+    const E = C || B, sm = [], NS = 18;
+    for (let i = 0; i <= NS; i++) { const t = i / NS, mt = 1 - t;
+      if (d.tipo === 'dcurva' && C) sm.push({ x: mt * mt * mt * A.x + 3 * mt * mt * t * B.x + 3 * mt * t * t * B.x + t * t * t * E.x, y: mt * mt * mt * A.y + 3 * mt * mt * t * A.y + 3 * mt * t * t * C.y + t * t * t * E.y });
+      else sm.push({ x: mt * mt * A.x + 2 * mt * t * B.x + t * t * E.x, y: mt * mt * A.y + 2 * mt * t * B.y + t * t * E.y }); }
+    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = 4;
+    g.beginPath(); sm.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
+    d._poly = sm; anclas(C ? [A, B, C] : [A, B]);
+  } else if (d.tipo === 'arco') {   // arco circular por 3 puntos (pasa por B)
+    const C = d.pts[2] ? dibAxy(d.pts[2]) : null; if (!A || !B) return;
+    let sm = [];
+    if (C) {
+      const ax = A.x, ay = A.y, bx = B.x, by = B.y, cx = C.x, cy = C.y, d2 = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+      if (Math.abs(d2) < 1e-6) sm = [A, B, C];
+      else {
+        const ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d2;
+        const uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d2;
+        const r = Math.hypot(ax - ux, ay - uy), a0 = Math.atan2(ay - uy, ax - ux), a1 = Math.atan2(cy - uy, cx - ux);
+        const samp = (f, t) => { const s = []; for (let i = 0; i <= 22; i++) { const a = f + (t - f) * i / 22; s.push({ x: ux + r * Math.cos(a), y: uy + r * Math.sin(a) }); } return s; };
+        let t1 = a1; while (t1 <= a0) t1 += 6.2832; let t2 = a1; while (t2 >= a0) t2 -= 6.2832;
+        const s1 = samp(a0, t1), s2 = samp(a0, t2);
+        sm = (Math.hypot(s1[11].x - bx, s1[11].y - by) <= Math.hypot(s2[11].x - bx, s2[11].y - by)) ? s1 : s2;   // el sentido que pasa por B
+      }
+    } else sm = [A, B];
+    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = 4;
+    g.beginPath(); sm.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
+    d._poly = sm; anclas(C ? [A, B, C] : [A, B]);
+  } else if (d.tipo === 'rrect') {   // rectángulo rotado: borde A->B, C fija el ancho perpendicular
+    const C = d.pts[2] ? dibAxy(d.pts[2]) : null; if (!A || !B) return;
+    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.fillStyle = `rgba(${rgb},.10)`;
+    if (C) {
+      const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, hh = (C.x - B.x) * nx + (C.y - B.y) * ny;
+      const p = [{ x: A.x, y: A.y }, { x: B.x, y: B.y }, { x: B.x + nx * hh, y: B.y + ny * hh }, { x: A.x + nx * hh, y: A.y + ny * hh }];
+      g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.closePath(); g.fill(); g.stroke();
+      d._poly = [p[0], p[1], p[2], p[3], p[0]];
+    } else { g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); d._poly = [A, B]; }
+    g.setLineDash([]); anclas(C ? [A, B, C] : [A, B]);
   } else if (d.tipo === 'fib') {
     if (!A || !B) return;
     const p0 = d.pts[0].p, p1 = d.pts[1].p;

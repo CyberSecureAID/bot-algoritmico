@@ -86,7 +86,7 @@ export async function abrirNiveles(par) {
   _yaTrazado = false;   // la animación de trazado solo en la primera carga
   N.vista = { desde: 0, ancho: window.innerWidth < 760 ? 80 : 130, zoomY: 1, offsetY: 0 };
   N.herr = 'cursor';          // herramienta activa
-  N.imant = (N.imant !== false); // imán a las velas (por defecto sí)
+  N.imant = (N.imant === true); // imán a las velas: APAGADO por defecto
   N.fijar = !!N.fijar;        // mantener la herramienta activa tras dibujar
   N.cursorTipo = N.cursorTipo || 'cruz';   // cruz | punto | flecha
   N.mareaMin = true;   // el panel Marea arranca siempre recogido

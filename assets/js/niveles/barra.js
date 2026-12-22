@@ -20,8 +20,8 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=39';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=26';
+import { gestos } from './interaccion.js?v=40';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=27';
 import { estilos } from './estilos.js?v=10';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
@@ -155,20 +155,21 @@ export function montarBarra(host, opciones = {}) {
        pinta SU cruz nativa; al activar una herramienta el canvas captura el
        ratón y esa cruz desaparece. Aquí la reponemos: cruz punteada + el
        precio a la derecha, para ver dónde caerá la línea antes de soltar. */
-    if (N.cruz && N.herr && N.herr !== 'cursor' &&
+    const _enCur = (N.herr === 'cursor');   // en modo cursor: dot/arrow SÍ se ven; la cruz la pone la gráfica nativa
+    if (N.cruz && N.herr && (!_enCur || N.cursorTipo === 'punto' || N.cursorTipo === 'flecha') &&
         N.cruz.x >= 0 && N.cruz.x <= geo.x1 && N.cruz.y >= 0 && N.cruz.y <= geo.y1) {
       const cx = N.cruz.x, cy = N.cruz.y, tipoC = N.cursorTipo || 'cruz';
       g.save();
       if (tipoC === 'punto') {
         g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(cx, cy, 3.5, 0, 6.283); g.fill();
         g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 7, 0, 6.283); g.stroke();
-      } else if (tipoC !== 'flecha') {
+      } else if (tipoC !== 'flecha' && !_enCur) {
         g.strokeStyle = 'rgba(255,255,255,.22)'; g.setLineDash([4, 4]); g.lineWidth = 1;
         g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, geo.y1); g.stroke();
         g.beginPath(); g.moveTo(0, cy); g.lineTo(geo.x1, cy); g.stroke();
         g.setLineDash([]);
       }
-      if (tipoC !== 'flecha' && (geo.W - geo.x1) > 24) {
+      if (tipoC !== 'flecha' && !_enCur && (geo.W - geo.x1) > 24) {
         const pC = geo.pMin + (geo.pMax - geo.pMin) * ((geo.y1 - cy) / geo.y1);
         if (isFinite(pC)) {
           g.fillStyle = '#2b3139'; g.fillRect(geo.x1 + 2, cy - 10, (geo.W - geo.x1) - 5, 20);
