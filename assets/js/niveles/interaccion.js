@@ -6,7 +6,7 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=25';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=26';
 
 const $ = (id) => document.getElementById(id);
 
@@ -208,6 +208,44 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     pop.innerHTML = items.map((it) => `<button class="nv-fl ${N.cursorTipo === it[0] ? 'on' : ''}" data-c="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
     pop.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; N.cursorTipo = b.dataset.c; seleccionar('cursor'); cerrarPopups(); });
   };
+  /* Desplegable de FLECHAS: 6 estilos (mismo tipo 'flecha', cambia la punta/grosor). */
+  const flyArrows = (anchor) => {
+    const pop = crearPop(anchor, false, 'arrows'); pop.classList.add('nv-pop-fly');
+    const cur = N.estilo.flechaEstilo || 'normal';
+    const items = [
+      ['normal', 'Arrow', 'M5 19L19 5M19 5h-7M19 5v7'],
+      ['thin', 'Thin arrow', 'M4 20L20 4M20 4h-5M20 4v5'],
+      ['wide', 'Wide arrow', 'M5 19L16 8M16 6l4 4-7 1z'],
+      ['marker', 'Arrow marker', 'M4 20L14 10M13 5l6 6-8 2z'],
+      ['double', 'Double arrow', 'M5 19L19 5M5 13v6h6M19 11V5h-6'],
+      ['sharp', 'Sharp arrow', 'M4 20L20 4M20 4l-8 1 1 8z']];
+    pop.innerHTML = '<div class="nv-fl-h">ARROWS</div>' + items.map((it) => `<button class="nv-fl ${N.herr === 'flecha' && cur === it[0] ? 'on' : ''}" data-ar="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    pop.addEventListener('click', (e) => { const b = e.target.closest('[data-ar]'); if (!b) return; N.estilo.flechaEstilo = b.dataset.ar; seleccionar('flecha'); cerrarPopups(); });
+  };
+  /* Desplegable de PINCELES: 5 estilos (mismo tipo 'brush', cambia grosor/opacidad/trazo). */
+  const flyBrush = (anchor) => {
+    const pop = crearPop(anchor, false, 'brushes'); pop.classList.add('nv-pop-fly');
+    const cur = N.estilo.brushEstilo || 'basic';
+    const items = [
+      ['basic', 'Brush', 'M4 20c4 0 4-4 8-4s4 4 8-4'],
+      ['highlighter', 'Highlighter', 'M4 15h16M5 15l3-7h8l3 7'],
+      ['smooth', 'Smooth', 'M4 18c5 0 5-11 9-11s4 11 7 11'],
+      ['line', 'Straight', 'M4 20L20 4'],
+      ['double', 'Double line', 'M4 18L18 4M7 20L21 6']];
+    pop.innerHTML = '<div class="nv-fl-h">BRUSH</div>' + items.map((it) => `<button class="nv-fl ${N.herr === 'brush' && cur === it[0] ? 'on' : ''}" data-br="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    pop.addEventListener('click', (e) => { const b = e.target.closest('[data-br]'); if (!b) return; N.estilo.brushEstilo = b.dataset.br; seleccionar('brush'); cerrarPopups(); });
+  };
+  /* Desplegable de FORMAS: rectángulo (sin settings) + círculo, elipse, triángulo. */
+  const flyShapes = (anchor) => {
+    const pop = crearPop(anchor, false, 'shapes'); pop.classList.add('nv-pop-fly');
+    const items = [
+      ['rect', 'Rectangle', 'M4 6h16v12H4z'],
+      ['circulo', 'Circle', 'M12 4a8 8 0 100 16 8 8 0 000-16z'],
+      ['elipse', 'Ellipse', 'M12 7c5 0 9 2.2 9 5s-4 5-9 5-9-2.2-9-5 4-5 9-5z'],
+      ['triangulo', 'Triangle', 'M12 5L21 19H3z']];
+    pop.innerHTML = '<div class="nv-fl-h">SHAPES</div>' + items.map((it) => `<button class="nv-fl ${N.herr === it[0] ? 'on' : ''}" data-h="${it[0]}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${it[2]}"/></svg><span>${it[1]}</span></button>`).join('');
+    pop.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; const mk = anchor; mk.dataset.h = b.dataset.h; seleccionar(b.dataset.h); cerrarPopups(); });
+  };
   /* Desplegable de CONFIGURACIONES de Fibonacci (como el de líneas de tendencia). Cada una fija niveles, colores
      vivos y etiquetas SL/Entry/TP; al dibujar se copian al fib. La edición de niveles sigue en su popup propio. */
   // Mini dibujo del patrón (líneas de nivel con su color + diagonal), para que se entienda qué se elige.
@@ -245,6 +283,9 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     tools.querySelectorAll('.nv-tool[data-h]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.fly === 'lineas') { if (popActual === 'lineas') { cerrarPopups(); return; } flyLineas(b); return; }
       if (b.dataset.fly === 'fibs') { if (popActual === 'fibs') { cerrarPopups(); return; } flyFibs(b); return; }
+      if (b.dataset.fly === 'arrows') { if (popActual === 'arrows') { cerrarPopups(); return; } flyArrows(b); return; }
+      if (b.dataset.fly === 'brushes') { if (popActual === 'brushes') { cerrarPopups(); return; } flyBrush(b); return; }
+      if (b.dataset.fly === 'shapes') { if (popActual === 'shapes') { cerrarPopups(); return; } flyShapes(b); return; }
       if (b.dataset.fly === 'cursores') {
         /* [FIX] Con una herramienta activa (pincel, goma, lo que sea), el boton del cursor
            VUELVE al cursor directamente. Antes abria el desplegable de tipos de cursor y la
@@ -357,7 +398,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
           hit = x >= x0 - 8 && x <= x1b + 8 && y >= y0 - 8 && y <= y1b + 8;
         }
       }
-      else if ((d.tipo === 'rect' || d.tipo === 'regla' || d.tipo === 'fib') && A && B) {
+      else if ((d.tipo === 'rect' || d.tipo === 'regla' || d.tipo === 'fib' || d.tipo === 'circulo' || d.tipo === 'elipse' || d.tipo === 'triangulo') && A && B) {
         let x0 = Math.min(A.x, B.x), x1b = Math.max(A.x, B.x), y0 = Math.min(A.y, B.y), y1b = Math.max(A.y, B.y);
         if (d.tipo === 'fib' && Number.isFinite(d._fy0) && Number.isFinite(d._fy1)) { y0 = Math.min(y0, d._fy0); y1b = Math.max(y1b, d._fy1); }   // AMPLÍA con el rango real (1.243 / Gann), nunca lo reduce
         hit = x >= x0 - 8 && x <= x1b + 8 && y >= y0 - 8 && y <= y1b + 8;
@@ -385,7 +426,10 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       e.cTarget = N.estilo.cTarget || '#2ee86a'; e.cEntry = N.estilo.cEntry || '#eaecef'; e.cStop = N.estilo.cStop || '#ff3b52';
       e.intensidad = N.estilo.intensidad != null ? N.estilo.intensidad : 1;
     }
-    if (tipo === 'rect') e.intensidad = N.estilo.intensidad != null ? N.estilo.intensidad : 1;
+    if (tipo === 'rect' || tipo === 'circulo' || tipo === 'elipse' || tipo === 'triangulo') e.intensidad = N.estilo.intensidad != null ? N.estilo.intensidad : 1;
+    if (tipo === 'flecha') e.flechaEstilo = N.estilo.flechaEstilo || 'normal';   // estilo de punta elegido en el desplegable
+    if (tipo === 'brush') e.brushEstilo = N.estilo.brushEstilo || 'basic';       // estilo de pincel elegido
+    if (tipo === 'texto') e.tam = N.estilo.tamTexto || 15;                        // tamaño propio del texto (no el del marcador)
     return e;
   };
   const finDib = (idx) => {
@@ -412,13 +456,15 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     grafEl.appendChild(inp);
     inp.style.left = Math.max(4, Math.min(grafEl.clientWidth - 200, x)) + 'px';
     inp.style.top = Math.max(4, y - 14) + 'px';
+    const _ts = N.estilo.tamTexto || 15; inp.style.fontSize = _ts + 'px'; inp.style.fontWeight = '700';   // se ve del MISMO tamaño con que quedará dibujado (WYSIWYG)
+    inp.style.color = N.estilo.color || '#eaecef';
     inputTexto = { inp, x, y };
     setTimeout(() => inp.focus(), 0);
     inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') cerrarTexto(true); else if (ev.key === 'Escape') cerrarTexto(false); });
     inp.addEventListener('blur', () => setTimeout(() => cerrarTexto(true), 0));
   };
   const unPunto = (t) => t === 'rayo' || t === 'vert' || t === 'marca' || t === 'hray' || t === 'cruzl';
-  const dosPuntos = (t) => t === 'linea' || t === 'canal' || t === 'rect' || t === 'fib' || t === 'flecha' || t === 'regla' || t === 'poslarga' || t === 'poscorta' || t === 'info' || t === 'ext' || t === 'angulo' || t === 'regresion' || t === 'plano';
+  const dosPuntos = (t) => t === 'linea' || t === 'canal' || t === 'rect' || t === 'fib' || t === 'flecha' || t === 'regla' || t === 'poslarga' || t === 'poscorta' || t === 'info' || t === 'ext' || t === 'angulo' || t === 'regresion' || t === 'plano' || t === 'circulo' || t === 'elipse' || t === 'triangulo';
   const tresPuntos = (t) => t === 'horq' || t === 'schiff' || t === 'mschiff';   // tridentes: clic A, clic B, clic C (TradingView)
   let dibujando = false, colocando = false;
   const iniciarDib = (x, y) => {
@@ -596,7 +642,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
         const li = fibLineaEn(d, x, y); if (li >= 0) { arrPunto = { idx: k, i: li, soloY: true }; cv.style.cursor = 'ns-resize'; dibujar(); return true; }
       }
-      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'].includes(d.tipo)) {
+      if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo'].includes(d.tipo)) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
       arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true;
@@ -691,7 +737,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
         if (d.tipo === 'poslarga' || d.tipo === 'poscorta') { const ln = posLineaEn(d, p.x, p.y); if (posBordeEn(d, p.x, p.y)) cur = 'ew-resize'; else if (ln === 'target' || ln === 'stop' || ln === 'entry') cur = 'ns-resize'; else cur = 'grab'; }   // entrada y TP/SL: sube/baja; banda verde/roja: manito para arrastrar toda la posicion
         else if (d.tipo === 'canal' && ((d._wHandle && Math.hypot(p.x - d._wHandle.x, p.y - d._wHandle.y) < 10) || canalBordeEn(d, p.x, p.y))) cur = 'ns-resize';
         else if (d.tipo === 'fib') { if (extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize'; else if (fibLineaEn(d, p.x, p.y) >= 0) cur = 'ns-resize'; }
-        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
+        else if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo'].includes(d.tipo) && extremoEn(d, p.x, p.y) >= 0) cur = 'nwse-resize';
       }
       cv.style.cursor = cur;
     } else if (enEscala(p.x)) { cv.style.cursor = 'ns-resize'; }   // sobre la escala: cursor visible, nunca oculto

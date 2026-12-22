@@ -104,16 +104,20 @@ function dibujarUno(g, d, x1, y1, sel) {
 
   if (d.tipo === 'linea' || d.tipo === 'flecha') {
     if (!A || !B) return;
+    const est = d.flechaEstilo || 'normal';
+    const lw = d.tipo === 'flecha' ? (est === 'thin' ? gr * 0.7 : est === 'wide' ? gr * 1.9 : gr) : gr;
     g.shadowColor = `rgba(${rgb},.55)`; g.shadowBlur = 6;
-    g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash);
+    g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash);
     g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke();
     g.setLineDash([]); g.shadowBlur = 0;
     if (d.tipo === 'flecha') {
-      const ang = Math.atan2(B.y - A.y, B.x - A.x), h = 8 + gr * 2;
-      g.fillStyle = col; g.beginPath(); g.moveTo(B.x, B.y);
-      g.lineTo(B.x - h * Math.cos(ang - 0.42), B.y - h * Math.sin(ang - 0.42));
-      g.lineTo(B.x - h * Math.cos(ang + 0.42), B.y - h * Math.sin(ang + 0.42));
-      g.closePath(); g.fill();
+      const hMap = { normal: 8 + lw * 2, thin: 6 + lw * 2, wide: 12 + lw * 2, marker: 15 + lw * 1.5, double: 8 + lw * 2, sharp: 17 + lw * 1.3 };
+      const sMap = { normal: 0.42, thin: 0.42, wide: 0.5, marker: 0.58, double: 0.42, sharp: 0.26 };
+      const h = hMap[est] || (8 + lw * 2), sp = sMap[est] || 0.42;
+      const punta = (P, ang) => { g.fillStyle = col; g.beginPath(); g.moveTo(P.x, P.y); g.lineTo(P.x - h * Math.cos(ang - sp), P.y - h * Math.sin(ang - sp)); g.lineTo(P.x - h * Math.cos(ang + sp), P.y - h * Math.sin(ang + sp)); g.closePath(); g.fill(); };
+      const ang = Math.atan2(B.y - A.y, B.x - A.x);
+      punta(B, ang);
+      if (est === 'double') punta(A, ang + Math.PI);   // flecha en ambos extremos
       anclas([A, B]);
     } else {
       [A, B].forEach((P) => { g.fillStyle = col; g.beginPath(); g.arc(P.x, P.y, 3, 0, 6.283); g.fill(); });
@@ -267,6 +271,19 @@ function dibujarUno(g, d, x1, y1, sel) {
     g.fillStyle = `rgba(${rgb},.10)`; g.fillRect(x, y, w, h);
     g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash); g.strokeRect(x, y, w, h); g.setLineDash([]);
     anclas([A, B]);
+  } else if (d.tipo === 'circulo' || d.tipo === 'elipse') {
+    if (!A || !B) return;
+    const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y), w = Math.abs(B.x - A.x), h = Math.abs(B.y - A.y);
+    let rx = w / 2, ry = h / 2; if (d.tipo === 'circulo') { rx = ry = Math.min(w, h) / 2; }
+    g.fillStyle = `rgba(${rgb},.10)`; g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash);
+    g.beginPath(); g.ellipse(x + w / 2, y + h / 2, Math.max(1, rx), Math.max(1, ry), 0, 0, 6.283); g.fill(); g.stroke(); g.setLineDash([]);
+    anclas([A, B]);
+  } else if (d.tipo === 'triangulo') {
+    if (!A || !B) return;
+    const x = Math.min(A.x, B.x), y = Math.min(A.y, B.y), w = Math.abs(B.x - A.x), h = Math.abs(B.y - A.y);
+    g.fillStyle = `rgba(${rgb},.10)`; g.strokeStyle = col; g.lineWidth = gr; g.setLineDash(dash);
+    g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x, y + h); g.lineTo(x + w, y + h); g.closePath(); g.fill(); g.stroke(); g.setLineDash([]);
+    anclas([A, B]);
   } else if (d.tipo === 'fib') {
     if (!A || !B) return;
     const p0 = d.pts[0].p, p1 = d.pts[1].p;
@@ -323,10 +340,24 @@ function dibujarUno(g, d, x1, y1, sel) {
     anclas([A, B]);
   } else if (d.tipo === 'brush') {
     if (d.pts.length < 2) { if (A) { g.fillStyle = col; g.beginPath(); g.arc(A.x, A.y, gr * 0.7, 0, 6.283); g.fill(); } return; }
-    g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = 4;
-    g.strokeStyle = col; g.lineWidth = gr + 0.4; g.beginPath();
-    d.pts.forEach((pt, k) => { const P = dibAxy(pt); if (k === 0) g.moveTo(P.x, P.y); else g.lineTo(P.x, P.y); });
-    g.stroke(); g.shadowBlur = 0;
+    const est = d.brushEstilo || 'basic';
+    const P = d.pts.map((pt) => dibAxy(pt));
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    if (est === 'line') {                                    // línea perfecta: del primer al último punto
+      g.strokeStyle = col; g.lineWidth = gr + 0.4; g.beginPath(); g.moveTo(P[0].x, P[0].y); g.lineTo(P[P.length - 1].x, P[P.length - 1].y); g.stroke();
+    } else if (est === 'highlighter') {                      // resaltador: grueso y translúcido
+      g.save(); g.globalAlpha = 0.3; g.strokeStyle = col; g.lineWidth = Math.max(10, gr * 4); g.lineCap = 'butt';
+      g.beginPath(); P.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.restore();
+    } else if (est === 'double') {                           // doble línea paralela
+      const off = Math.max(3, gr + 2);
+      [-off, off].forEach((s) => { g.strokeStyle = col; g.lineWidth = Math.max(1, gr * 0.8); g.beginPath(); P.forEach((p, k) => k ? g.lineTo(p.x, p.y + s) : g.moveTo(p.x, p.y + s)); g.stroke(); });
+    } else {                                                 // 'basic' y 'smooth' (sin temblor, curvas suaves)
+      g.shadowColor = `rgba(${rgb},.4)`; g.shadowBlur = est === 'smooth' ? 2 : 4;
+      g.strokeStyle = col; g.lineWidth = gr + 0.4; g.beginPath(); g.moveTo(P[0].x, P[0].y);
+      if (est === 'smooth' && P.length > 2) { for (let k = 1; k < P.length - 1; k++) { g.quadraticCurveTo(P[k].x, P[k].y, (P[k].x + P[k + 1].x) / 2, (P[k].y + P[k + 1].y) / 2); } g.lineTo(P[P.length - 1].x, P[P.length - 1].y); }
+      else { for (let k = 1; k < P.length; k++) g.lineTo(P[k].x, P[k].y); }
+      g.stroke(); g.shadowBlur = 0;
+    }
   } else if (d.tipo === 'marca') {
     if (!A) return;
     const rr = Math.max(13, d.tam ? d.tam + 6 : 15);
@@ -347,7 +378,7 @@ function dibujarUno(g, d, x1, y1, sel) {
     if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(A.x, A.y, rr + 4, 0, 6.283); g.stroke(); }
   } else if (d.tipo === 'texto') {
     if (!A) return;
-    const fs = d.tam || 13;
+    const fs = d.tam || 15;
     g.font = `bold ${fs}px "Plus Jakarta Sans", system-ui, sans-serif`;
     const tw = g.measureText(d.txt || '…').width;
     const bh = fs + 10, by = A.y - Math.round(fs * 0.82);

@@ -13,9 +13,9 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=9';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=49';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=50';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=25';
+import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=26';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=19';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
