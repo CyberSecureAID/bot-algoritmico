@@ -8,7 +8,7 @@
    se vean identicos. NO toca Multichart (sigue con su propia copia).
    Montaje: montarCapaInd({ chart, serie, body, el, getVelas }).
    ============================================================================ */
-import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=7';
+import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=8';
 import { abrirBarraInd } from '../indicadores/ui.js?v=8';
 import { estilos as estilosMC } from '../multichart/estilos.js?v=23';
 
@@ -33,7 +33,8 @@ function notiCapa(pane, msgEn, msgEs) {
   requestAnimationFrame(() => n.classList.add('in'));
   setTimeout(() => { n.classList.remove('in'); setTimeout(() => { try { n.remove(); } catch (_) {} }, 260); }, 3400);
 }
-const CATS_IND = [['all', 'Todos'], ['Trend', 'Medias / Tendencia'], ['Volume', 'Volumen'], ['Volatility', 'Volatilidad'], ['Momentum', 'Osciladores']];
+// [clave, etiqueta EN, etiqueta ES]. El popup sale en INGLÉS por defecto; solo en español si la sección está en 'es'.
+const CATS_IND = [['all', 'All', 'Todos'], ['Trend', 'Moving averages / Trend', 'Medias / Tendencia'], ['Volume', 'Volume', 'Volumen'], ['Volatility', 'Volatility', 'Volatilidad'], ['Momentum', 'Oscillators', 'Osciladores']];
 const IC = { x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -119,7 +120,7 @@ function sincronizarOscSlot(pane, slot, def, c, r) {
   const op = (c.op != null ? c.op : 100) / 100, lsN = c.ls === 'dotted' ? 1 : c.ls === 'dashed' ? 2 : 0;
   if (S2.hist && r.hist) {
     const v = pane.velas, h = []; let prev = null;
-    for (let i = 0; i < r.hist.length; i++) { const hv = r.hist[i]; if (hv == null) continue; const j = i + (c.desp || 0); const t = v[j] && v[j].time; if (t == null) continue; const col = r.histMom ? ((prev == null || hv >= prev) ? 'rgba(46,232,106,.62)' : 'rgba(255,91,110,.62)') : (hv >= 0 ? 'rgba(46,232,106,.55)' : 'rgba(255,91,110,.55)'); prev = hv; h.push({ time: t, value: hv, color: col }); }
+    for (let i = 0; i < r.hist.length; i++) { const hv = r.hist[i]; if (hv == null) continue; const j = i + (c.desp || 0); const t = v[j] && v[j].time; if (t == null) continue; const col = (r.histCols && r.histCols[i]) ? r.histCols[i] : (r.histMom ? ((prev == null || hv >= prev) ? 'rgba(46,232,106,.62)' : 'rgba(255,91,110,.62)') : (hv >= 0 ? 'rgba(46,232,106,.55)' : 'rgba(255,91,110,.55)')); prev = hv; h.push({ time: t, value: hv, color: col }); }
     try { S2.hist.setData(h); } catch (_) {}
   }
   const wrp = (s, li) => { let d = transformar(s, c); if (c.warp && c.warp[li]) d = aplicarWarp(d, c.warp[li]); return d; };
@@ -358,7 +359,7 @@ function actualizarOscLeg(pane) {
     if (!el) { el = document.createElement('div'); el.className = 'mc-chip mc-oscleg'; pane.body.appendChild(el); pane._oscLegs[i] = el; }
     if (el._key !== slot.key || el._nom !== nom) {
       el._key = slot.key; el._nom = nom; el.style.color = c.col;
-      el.innerHTML = `<i style="background:${c.col}"></i><span class="mc-oscnm">${nom}</span><span class="mc-oscval"></span><button class="mc-chipx" title="Quitar indicador">${IC.x}</button>`;
+      el.innerHTML = `<i style="background:${c.col}"></i><span class="mc-oscnm">${nom}</span><span class="mc-oscval"></span><button class="mc-chipx" title="${(pane._lang && pane._lang() === 'es') ? 'Quitar indicador' : 'Remove indicator'}">${IC.x}</button>`;
       const bx = el.querySelector('.mc-chipx'); if (bx) bx.onclick = (e) => { e.stopPropagation(); quitarInd(pane, slot.key); };
       el.onclick = (e) => { if (e.target.closest('.mc-chipx')) return; abrirBarraDe(pane, slot.key); };
     }
@@ -375,17 +376,18 @@ function defDe(pane, key) { return (pane.drawDefs && pane.drawDefs[baseId(key)])
 function menuInd(pane) {
   cerrarMenu();
   const activo = (d) => d.tipo === 'ovl' ? [...pane.ovl].some((k) => baseId(k) === d.id) : (pane.oscKs || []).some((k) => baseId(k) === d.id);
-  const rows = INDICADORES.map((d) => { const c = (pane.cfg && pane.cfg[d.id]) || d.estilo; return `<button class="mc-irow${activo(d) ? ' on' : ''}" data-id="${d.id}" data-tipo="${d.tipo}" data-grp="${d.grupo}"><i class="dot" style="background:${c.col}"></i><span class="nm">${d.nom}</span><span class="tag">${d.tipo === 'ovl' ? 'Precio' : 'Panel'}</span><span class="ck">✓</span></button>`; }).join('');
+  const es = !!(pane._lang && pane._lang() === 'es');   // INGLÉS por defecto; español solo si la sección está en 'es'
+  const rows = INDICADORES.map((d) => { const c = (pane.cfg && pane.cfg[d.id]) || d.estilo; return `<button class="mc-irow${activo(d) ? ' on' : ''}" data-id="${d.id}" data-tipo="${d.tipo}" data-grp="${d.grupo}"><i class="dot" style="background:${c.col}"></i><span class="nm">${d.nom}</span><span class="tag">${d.tipo === 'ovl' ? (es ? 'Precio' : 'Price') : 'Panel'}</span><span class="ck">✓</span></button>`; }).join('');
   // Pestaña PREMIUM (opcional, la pide la sección en host.premium): abre las estrategias/indicadores de pago.
   const prem = pane._premium ? `<button class="mc-cat mc-prem" data-prem="1"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M3 8l4.6 3.2L12 4.6l4.4 6.6L21 8l-1.7 10.4H4.7L3 8z"/></svg> ${esc(pane._premium.label || 'Premium')}</button>` : '';
-  const sidebar = CATS_IND.map(([k, lbl], i) => `<button class="mc-cat${i === 0 ? ' on' : ''}" data-cat="${k}">${lbl}</button>`).join('') + prem;
-  const m = modal('Indicadores', `<div class="mc-isearch-wrap"><input class="mc-isearch" placeholder="Buscar indicador..."><span class="mc-icount"></span></div><div class="mc-ind-wrap"><div class="mc-ind-cats">${sidebar}</div><div class="bxc mc-ibody">${rows}</div></div>`);
+  const sidebar = CATS_IND.map(([k, lblEn, lblEs], i) => `<button class="mc-cat${i === 0 ? ' on' : ''}" data-cat="${k}">${es ? lblEs : lblEn}</button>`).join('') + prem;
+  const m = modal(es ? 'Indicadores' : 'Indicators', `<div class="mc-isearch-wrap"><input class="mc-isearch" placeholder="${es ? 'Buscar indicador...' : 'Search indicator...'}"><span class="mc-icount"></span></div><div class="mc-ind-wrap"><div class="mc-ind-cats">${sidebar}</div><div class="bxc mc-ibody">${rows}</div></div>`);
   const body = m.querySelector('.mc-ibody'), search = m.querySelector('.mc-isearch'), count = m.querySelector('.mc-icount');
   let cat = 'all';
   const filtrar = () => {
     const q = search.value.trim().toLowerCase(); let n = 0;
     body.querySelectorAll('.mc-irow').forEach((b) => { const def = buscarInd(b.dataset.id); const okc = cat === 'all' || b.dataset.grp === cat; const okq = !q || (def && def.nom.toLowerCase().indexOf(q) >= 0); const show = okc && okq; b.style.display = show ? '' : 'none'; if (show) n++; });
-    if (count) count.textContent = n + ' indicadores';
+    if (count) count.textContent = n + (es ? ' indicadores' : ' indicators');
   };
   m.querySelectorAll('.mc-cat').forEach((btn) => btn.onclick = () => {
     if (btn.dataset.prem) {   // PREMIUM: las tarjetas de pago se pintan EN ESTA MISMA ventana (sin abrir otra)
@@ -641,7 +643,7 @@ function dibujarOscStrip(g, pane, XL, x1, top, bot) {
   const Yo = (val) => top + oscH - oscH * ((val - lo) / Math.max(1e-12, hi - lo));
   (def.ref || []).forEach((rv) => { const y = Yo(rv); if (y < top || y > bot) return; g.strokeStyle = 'rgba(255,255,255,.16)'; g.setLineDash([3, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '9px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(String(rv), 3, y - 2); });
   const paso = Math.abs((XL(1) || 0) - (XL(0) || 0)) || 6, bw = Math.max(1, paso * 0.34);
-  if (r.hist) { const y0 = Yo(0); for (let i = 0; i < r.hist.length; i++) { const hv = r.hist[i]; if (hv == null) continue; const x = XL(i + dsp); if (x == null || x < 0 || x > x1) continue; const y = Yo(hv); g.fillStyle = hv >= 0 ? 'rgba(46,232,106,.5)' : 'rgba(255,91,110,.5)'; g.fillRect(x - bw, Math.min(y, y0), bw * 2, Math.abs(y - y0) || 1); } }
+  if (r.hist) { const y0 = Yo(0); for (let i = 0; i < r.hist.length; i++) { const hv = r.hist[i]; if (hv == null) continue; const x = XL(i + dsp); if (x == null || x < 0 || x > x1) continue; const y = Yo(hv); g.fillStyle = (r.histCols && r.histCols[i]) ? r.histCols[i] : (hv >= 0 ? 'rgba(46,232,106,.5)' : 'rgba(255,91,110,.5)'); g.fillRect(x - bw, Math.min(y, y0), bw * 2, Math.abs(y - y0) || 1); } }
   const linea = (arr, col) => { if (!arr) return; g.strokeStyle = col; g.lineWidth = 1.4; g.lineJoin = 'round'; g.beginPath(); let st = false; for (let i = 0; i < arr.length; i++) { const val = arr[i]; if (val == null) { st = false; continue; } const x = XL(i + dsp); if (x == null || x < 0 || x > x1) { st = false; continue; } const y = Yo(val); if (!st) { g.moveTo(x, y); st = true; } else g.lineTo(x, y); } g.stroke(); };
   linea(r.serie3, r.col3 || '#49b6ff'); linea(r.serie2, r.col2 || '#ff8fbf'); linea(r.serie, c.col || '#5b8cff');
   g.fillStyle = c.col || '#9fb0c8'; g.font = '700 9px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(nomInd(def, c), 6, top + 12);
@@ -666,7 +668,7 @@ function oscUICanvas(pane) {
   Object.assign(wrap.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '5' });
   const grip = document.createElement('div'); grip.className = 'mc-oscgrip';
   Object.assign(grip.style, { position: 'absolute', height: '9px', cursor: 'ns-resize', pointerEvents: 'auto' });
-  const x = document.createElement('button'); x.className = 'mc-oscx'; x.type = 'button'; x.title = 'Cerrar oscilador';
+  const x = document.createElement('button'); x.className = 'mc-oscx'; x.type = 'button'; x.title = (pane._lang && pane._lang() === 'es') ? 'Cerrar oscilador' : 'Close oscillator';
   Object.assign(x.style, { position: 'absolute', width: '20px', height: '18px', cursor: 'pointer', pointerEvents: 'auto' });
   x.innerHTML = IC.x;
   wrap.appendChild(grip); wrap.appendChild(x); pane.body.appendChild(wrap);

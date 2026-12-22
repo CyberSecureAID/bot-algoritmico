@@ -7,7 +7,7 @@
  *
  * La lectura se hace en la ÚLTIMA VELA CERRADA (n-1), no en la que se está formando: así el veredicto es
  * ESTABLE y no parpadea en cada tick. */
-import { calcular, buscarInd, cfgInicial, nombreInd } from '../indicadores/libreria.js?v=7';
+import { calcular, buscarInd, cfgInicial, nombreInd } from '../indicadores/libreria.js?v=8';
 
 export { buscarInd, cfgInicial, nombreInd };
 

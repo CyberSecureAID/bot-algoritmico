@@ -14,7 +14,7 @@
    Tres vistas de celda: 'bidask', 'delta', 'profile'. Zoom rueda, pan arrastre,
    tooltip por celda, ajuste automático de precio. Sin librerías. */
 
-import { colVela } from '../../assets/js/ajustes-grafica.js?v=5';
+import { colVela } from '../../assets/js/ajustes-grafica.js?v=6';
 import { ticks as ticksPrecio, EJE } from '../../assets/js/precio.js?v=2';   // eje de precios UNIFORME (marcas y tipografía)   // la vela superpuesta usa los colores compartidos (iguales a Confluence)
 
 const C = {

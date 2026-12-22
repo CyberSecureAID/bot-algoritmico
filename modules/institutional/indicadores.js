@@ -47,17 +47,20 @@ export function vwap(velas) {
    cada ancla y las bandas son la desviación estándar ponderada por volumen desde el ancla. Ancla según la temporalidad:
    intradía → cada día (UTC); diario → cada semana; semanal o más → cada mes. Antes se calculaba una media móvil de 100
    velas con bandas, que se veía como unas Bollinger y no como un VWAP. `win` se conserva por compatibilidad (ignorado). */
-export function vwapBands(velas, mult = 2, win, src = 'hlc3') {
+export function vwapBands(velas, mult = 2, win, src = 'hlc3', anchor = 'auto') {
   const mid = [], up = [], lo = [];
   const n = velas.length; if (!n) return { mid, up, lo };
   const dt = n > 1 ? (velas[1].time - velas[0].time) : 3600;
-  // Ancla por temporalidad para que el VWAP se vea LIMPIO (pocos reinicios en la vista) en TODAS las
-  // temporalidades, no solo en 1h. Se alarga el periodo cuanto más grande es la vela, para que cada tramo
-  // tenga suficientes velas (antes 12h/diario/semanal salían como un serrucho):
-  //   ≤30m → diario · 45m–2h → semanal · 3h–12h → mensual · 1D–2D → trimestral · semanal+ → anual.
-  const ancla = (t) => { const d = new Date(t * 1000), Y = d.getUTCFullYear(), M = d.getUTCMonth(), D = d.getUTCDate();
+  // Ancla del VWAP. 'auto' la elige por temporalidad para que se vea LIMPIO (pocos reinicios) en TODAS las
+  // temporalidades:  ≤30m → diario · 45m–2h → semanal · 3h–12h → mensual · 1D–2D → trimestral · semanal+ → anual.
+  // El usuario puede forzarla en los ajustes: daily / weekly / monthly / yearly.
+  const ancla = (t) => { const d = new Date(t * 1000), Y = d.getUTCFullYear(), M = d.getUTCMonth(), D = d.getUTCDate(), dow = (d.getUTCDay() + 6) % 7;
+    if (anchor === 'daily') return Date.UTC(Y, M, D);
+    if (anchor === 'weekly') return Date.UTC(Y, M, D - dow);
+    if (anchor === 'monthly') return Date.UTC(Y, M, 1);
+    if (anchor === 'yearly') return Date.UTC(Y, 0, 1);
     if (dt <= 1800) return Date.UTC(Y, M, D);
-    if (dt <= 7200) { const dow = (d.getUTCDay() + 6) % 7; return Date.UTC(Y, M, D - dow); }
+    if (dt <= 7200) return Date.UTC(Y, M, D - dow);
     if (dt <= 43200) return Date.UTC(Y, M, 1);
     if (dt <= 172800) return Date.UTC(Y, Math.floor(M / 3) * 3, 1);
     return Date.UTC(Y, 0, 1); };

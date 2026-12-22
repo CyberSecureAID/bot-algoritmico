@@ -10,7 +10,7 @@
    colgados. Generica: recibe la config de la instancia + callbacks.
    ────────────────────────────────────────────────────────────────────────── */
 
-import { OPC_UNIV } from './libreria.js?v=7';
+import { OPC_UNIV } from './libreria.js?v=8';
 /* Misma paleta que la barra de herramientas (niveles). */
 const PALETA = ['#22d3ee', '#38bdf8', '#2ee86a', '#a3e635', '#ffd400', '#E8B84B', '#f59e0b', '#ff3b52', '#fb7185', '#a78bfa', '#e879f9', '#94a3b8', '#ffffff'];
 let _bar = null, _pop = null, _docCerra = null;

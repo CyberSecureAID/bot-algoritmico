@@ -38,7 +38,7 @@ import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos
 import { gestos } from './niveles/interaccion.js?v=31';
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=5';
 import { dibujar, initRender } from './niveles/render.js?v=39';
-import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=5';
+import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay } from './velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=8';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=3';

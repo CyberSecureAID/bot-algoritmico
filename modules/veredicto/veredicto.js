@@ -13,7 +13,7 @@
  * (stop bajo la blanca, objetivo 1:1.5) cuando se pulsa "Show me the entry".
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=6';
-import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=5';
+import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=8';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=42';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
@@ -21,7 +21,7 @@ import * as D from '../sweep/datos.js?v=4';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
-import { montarCapaInd } from '../indicadores/capa.js?v=15';
+import { montarCapaInd } from '../indicadores/capa.js?v=16';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';
 import * as ST from './smart-trend.js?v=2';   // motor Smart Trend Advanced
 
@@ -435,6 +435,9 @@ function dibujarST(g, W, H) {
     const flush = () => { if (seg.length > 1) { g.beginPath(); seg.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); for (let k = seg.length - 1; k >= 0; k--) g.lineTo(seg[k][0], seg[k][2]); g.closePath(); g.fill(); } seg = []; };
     for (let i = iA; i <= iB; i++) { if (ea[i] == null || eb[i] == null) { flush(); continue; } const x = X(i), ya = Y(ea[i]), yb = Y(eb[i]); if (x == null || ya == null || yb == null) { flush(); continue; } seg.push([x, ya, yb]); } flush(); }
 
+  // ── Barras tipo volumen de la media BLANCA hacia las velas (detrás de las medias y de los conectores) ──
+  dibujarBarrasVol(g, res, v, iA, iB, X, Y, now);
+
   // ── Medias con "iluminación random" muy leve (brillo que recorre la línea) ──
   const linea = (arr, color, w, glow, fuerza) => {
     let pen = false; g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -499,6 +502,39 @@ function dibujarConector(g, x, yAnchor, yR, largo, col, alpha) {
   g.beginPath(); g.moveTo(x, yAnchor); g.lineTo(x, yEdge); g.stroke();
   g.setLineDash([]);
   g.fillStyle = col; g.beginPath(); g.arc(x, yAnchor, 2.6, 0, Math.PI * 2); g.fill();   // puntito en la vela
+  g.restore();
+}
+/* Barras tipo "volumen" que nacen de la media BLANCA hacia las velas: SÓLIDAS pegadas a la blanca y se
+   desvanecen antes de tocar la vela (nunca la pisan). Verdes si la tendencia sube (amarilla por encima de la
+   blanca), rojas si baja. Donde la vela llena el canal (hueco pequeño) no hay barra. Se iluminan EN CADENA
+   siguiendo el MISMO barrido que la iluminación de la blanca ("como pasar el dedo por un piano"). Van detrás de
+   las medias y de los conectores punteados de los rombos (se dibujan antes). */
+function dibujarBarrasVol(g, res, v, iA, iB, X, Y, now) {
+  const w = res.blanca, e = res.e; if (!w || !e) return;
+  const span = Math.max(1, iB - iA), win = 22;
+  const head = iA + ((now / 32) % (span + win * 2)) - win;        // mismo barrido que la iluminación de la blanca
+  let paso = 6; { const xa = X(iA), xb = X(iA + 1); if (xa != null && xb != null) paso = Math.abs(xb - xa) || 6; }
+  const bw = Math.max(1.4, paso * 0.5);
+  g.save();
+  for (let i = iA; i <= iB; i++) {
+    const wv = w[i], ev = e[i], c = v[i]; if (wv == null || ev == null || !c) continue;
+    const x = X(i); if (x == null) continue;
+    const yW = Y(wv); if (yW == null) continue;
+    const up = ev > wv;                                           // amarilla sobre la blanca -> sube -> verde; si no, rojo
+    const yCand = up ? Y(c.low) : Y(c.high); if (yCand == null) continue;   // borde de la vela más cercano a la blanca
+    if (up && !(yCand < yW)) continue;                           // en alcista la vela va ARRIBA (yCand<yW); si no, sin barra
+    if (!up && !(yCand > yW)) continue;                          // en bajista, ABAJO (yCand>yW)
+    if (Math.abs(yCand - yW) < 4) continue;                      // la vela llena el canal: no hay sitio para la barra
+    const d0 = Math.abs(i - head), k = d0 > win ? 0 : (1 - d0 / win);
+    const aMax = 0.18 + 0.34 * k;                                // base visible + realce al pasar el barrido (cadena/piano)
+    const col = up ? '46,232,106' : '255,59,82';
+    const grad = g.createLinearGradient(0, yW, 0, yCand);        // SÓLIDO en la blanca -> TRANSPARENTE hacia la vela
+    grad.addColorStop(0, `rgba(${col},${aMax.toFixed(3)})`);
+    grad.addColorStop(0.45, `rgba(${col},${(aMax * 0.6).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = grad;
+    const yTop = Math.min(yW, yCand); g.fillRect(x - bw / 2, yTop, bw, Math.abs(yCand - yW));
+  }
   g.restore();
 }
 /* Rombo: long = verde con la punta de ABAJO estirada; short = rojo con la de ARRIBA estirada.
@@ -821,6 +857,7 @@ function pintarTfs() { const el = $('vd-tfsel-n'); if (el) el.textContent = (TFS
 let _menu = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
 function menuTfs(ancla) {
+  if (_menu) { cerrarMenu(); return; }   // toggle: segundo clic en el botón cierra el menú
   cerrarMenu();
   const m = document.createElement('div'); m.className = 'vd-tfmenu-wrap'; _menu = m;
   m.innerHTML = `<div class="vd-tfmenu">` + TFS.map((t) => `<button class="vd-tfi ${t.id === S.tf ? 'on' : ''}" data-tf="${t.id}">${t.n}</button>`).join('') + `</div>`;

@@ -10,7 +10,7 @@
      reaplicarInd()    cuando la gráfica se reconstruye (recrea las series).
      refrescarInd()    cuando llega una vela nueva (actualiza los datos).            */
 
-import { INDICADORES, calcular as _calcular, cfgInicial as _cfgInicial, buscarInd as _buscarInd, transformar, nombreInd as _nombreInd } from '../indicadores/libreria.js?v=7';
+import { INDICADORES, calcular as _calcular, cfgInicial as _cfgInicial, buscarInd as _buscarInd, transformar, nombreInd as _nombreInd } from '../indicadores/libreria.js?v=8';
 import { abrirBarraInd } from '../indicadores/ui.js?v=7';
 
 const LS = 'sp-indicadores';

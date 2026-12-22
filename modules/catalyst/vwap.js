@@ -165,6 +165,7 @@ export function abrirVWAPWin(host, cfg, onChange, lang) {
   (host || document.body).appendChild(bd); (host || document.body).appendChild(w);
   const emit = () => { try { onChange && onChange(); } catch (_) {} };
   const SRC = [['hlc3', 'HLC3'], ['hl2', 'HL2'], ['ohlc4', 'OHLC4'], ['close', T('Close', 'Cierre')]];
+  const ANCHOR = [['auto', T('Auto', 'Auto')], ['daily', T('Daily', 'Diario')], ['weekly', T('Weekly', 'Semanal')], ['monthly', T('Monthly', 'Mensual')]];
   const seg = (val, opts, attr) => `<span class="cat-vw-seg" data-seg="${attr}">` + opts.map(([v2, l]) => `<button type="button" data-v="${v2}" class="${String(val) === String(v2) ? 'on' : ''}">${l}</button>`).join('') + `</span>`;
   const tog = (on, f) => `<button type="button" class="cat-bw-tog ${on ? 'on' : ''}" data-t="${f}"><i></i></button>`;
   const dots = (cur, f, extra) => `<span class="cat-vw-dots" data-dot="${f}">` + (extra || []).concat(PAL).map((c) => `<button type="button" data-c="${c}" class="${String(cur || '') === String(c) ? 'on' : ''}" style="background:rgb(${c})"></button>`).join('') + `</span>`;
@@ -213,9 +214,11 @@ export function abrirVWAPWin(host, cfg, onChange, lang) {
         <div class="cat-bw-sec">VWAP</div>
         <div class="cat-bw-r"><span>${T('Show VWAP', 'Mostrar VWAP')}</span>${tog(c.on, 'on')}</div>
         <div class="cat-bw-r"><span>${T('Source', 'Fuente')}</span>${seg(c.source || 'hlc3', SRC, 'source')}</div>
+        <div class="cat-bw-r"><span>${T('Anchor', 'Anclaje')}</span>${seg(c.anchor || 'auto', ANCHOR, 'anchor')}</div>
         <div class="cat-bw-r"><span>${T('Deviation bands', 'Bandas de desviacion')}</span>${tog(c.bands, 'bands')}</div>
         <div class="cat-bw-r"><span>${T('Band multiplier', 'Multiplicador de banda')}</span>${spin('bandK', c.bandK || 2)}</div>
         <div class="cat-bw-r"><span>${T('Line color', 'Color de linea')}</span>${dots(c.col || COL, 'col')}</div>
+        <div class="cat-bw-r"><span>${T('Line width', 'Grosor de linea')}</span>${spin('lw', c.lw || 2)}</div>
         <div class="cat-bw-r"><span>${T('Illumination', 'Iluminacion')}</span>${tog(c.ilum !== false, 'ilum')}</div>
         <div class="cat-bw-sec">${T('VOLUME', 'VOLUMEN')}</div>
         <div class="cat-bw-r"><span>${T('Show volume', 'Mostrar volumen')}</span>${tog(c.volOn, 'volOn')}</div>

@@ -9,7 +9,7 @@
 import { leerVWAP, scoreVWAP, ladoVWAP } from '../institutional/vwap-analista.js?v=8';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS } from '../strendbot/estrategia.js?v=22';
 import { leerConfluencia } from '../confluence/indicadores.js?v=3';
-import { buscarInd, cfgInicial } from '../indicadores/libreria.js?v=7';
+import { buscarInd, cfgInicial } from '../indicadores/libreria.js?v=8';
 import { tendenciaDominante } from '../catalyst/deteccion.js?v=11';   // Catalyst: tendencia estructural (alcista/bajista)
 
 /* Peso de cada herramienta en el dictamen (fiabilidad relativa). S Trend manda (tendencia + niveles reales). */

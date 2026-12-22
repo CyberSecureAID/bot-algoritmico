@@ -12,7 +12,7 @@
  * Todo es REAL: cada control cambia la gráfica al instante y queda guardado.
  *
  * Cómo lo usa un módulo (sin tocar su lógica de datos):
- *   import { montarAjustes, colVela, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=5';
+ *   import { montarAjustes, colVela, pintarVela, pintarGrid } from '../../assets/js/ajustes-grafica.js?v=6';
  *   · lightweight-charts:  const aj = montarAjustes({ host, getChart: () => S.chart, getSeries: () => [S.serie] });
  *       y después de (re)crear la serie llama aj.aplicar(). Usa applyOptions: NO toca los datos ni el stream.
  *   · canvas propio:       montarAjustes({ host, onCambio: () => dibujar() }); y al pintar usa pintarVela()/pintarGrid()
@@ -230,7 +230,9 @@ export function restablecer(parte) {
 }
 
 /* ───────────────────────── idioma ───────────────────────── */
-function lang(e) { try { const l = e && e.getLang ? e.getLang() : null; if (l) return l === 'es' ? 'es' : 'en'; } catch (_) {} try { return (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'; } catch (_) { return 'en'; } }
+// INGLÉS por defecto en toda la plataforma. Solo español si la sección lo pide explícitamente con getLang()==='es'
+// (p. ej. cuando el usuario cambió esa sección a español). Antes caía al idioma del navegador y salía en español.
+function lang(e) { try { const l = e && e.getLang ? e.getLang() : null; if (l) return l === 'es' ? 'es' : 'en'; } catch (_) {} return 'en'; }
 function tx(e, k) { return (I18N[lang(e)] || I18N.en)[k] || k; }
 
 /* ───────────────────────── popup ───────────────────────── */

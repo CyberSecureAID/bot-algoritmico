@@ -20,15 +20,15 @@ import { estilos } from './estilos.js?v=21';
 import * as D from './datos.js?v=7';
 import { leerVWAP, scoreVWAP, ladoVWAP } from './vwap-analista.js?v=8';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
-import { abrirVWAPWin } from '../catalyst/vwap.js?v=5';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
+import { abrirVWAPWin } from '../catalyst/vwap.js?v=6';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=5';   // tipo de vela + replay (los mismos de Chart)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=8';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarCapaInd } from '../indicadores/capa.js?v=15';
+import { montarCapaInd } from '../indicadores/capa.js?v=16';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=6';   // cruceta UNIFORME de toda la seccion
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
-  vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=9';
+  vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=10';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=15';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=4';   // botón ES / EN del aviso
@@ -559,7 +559,7 @@ function pintarChart() {
   // reconstruye, pero #it-cv persiste).
   if (!S._cruzWired) {
     S._cruzWired = true;
-    cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); const lx = e.clientX - r.left, ly = e.clientY - r.top; S._cursor = { x: lx, y: ly }; dibujarCruzIT(); let pw = 64, th = 26; try { pw = S.chart.priceScale('right').width() || 64; } catch (_) {} try { th = S.chart.timeScale().height() || 26; } catch (_) {} cv.style.cursor = (lx > r.width - pw) ? 'ns-resize' : (ly > r.height - th ? 'ew-resize' : 'crosshair'); });   // cursor TradingView: cruz en plot, ↕ en eje precios, ↔ en eje fechas
+    cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); const lx = e.clientX - r.left, ly = e.clientY - r.top; S._cursor = { x: lx, y: ly }; dibujarCruzIT(); let pw = 64, th = 26; try { pw = S.chart.priceScale('right').width() || 64; } catch (_) {} try { th = S.chart.timeScale().height() || 26; } catch (_) {} cv.style.cursor = (lx > r.width - pw) ? 'ns-resize' : (ly > r.height - th ? 'ew-resize' : (S._vwapHover ? 'pointer' : 'crosshair')); });   // cursor TradingView: cruz en plot, ↕ eje precios, ↔ eje fechas; MANITO sobre el VWAP (indica que es clickable)
     cv.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruzIT(); fijarHoverVWAP(null); });
     cv.addEventListener('mousedown', (e) => { if (e.button === 0) S._vwapDown = { x: e.clientX, y: e.clientY }; });
     cv.addEventListener('click', (e) => { if (!S._vwapHover || (S.conf && S.conf.on)) return; const d = S._vwapDown; if (d && (Math.abs(e.clientX - d.x) > 5 || Math.abs(e.clientY - d.y) > 5)) return; e.stopPropagation(); abrirAjustesVWAP(); });
@@ -604,7 +604,7 @@ function pintarChart() {
     if (S.ind.KAMA) linea('KAMA 10', 'KAMA', kama(V, 10), '#fb7185', 0, 2);
     // ── Overlays con bandas / tendencia (coloreados; sin marcas L/S) ──
     S.vwapCfg.on = !!S.ind.VWAP;   // el menú de indicadores y la ventana de ajustes comparten el mismo interruptor
-    if (S.ind.VWAP) { const C = S.vwapCfg, vb = vwapBands(V, C.bands === false ? 0 : (+C.bandK || 2), undefined, C.source || 'hlc3'); S._vwapFx = vb; linea('VWAP', 'VWAP', vb.mid, `rgb(${C.col || '198,120,221'})`, 0, 2, { lastValueVisible: true, title: 'VWAP' }); if (C.bands !== false) { linea(null, null, vb.up, `rgba(${C.col || '198,120,221'},.5)`); linea(null, null, vb.lo, `rgba(${C.col || '198,120,221'},.5)`); } }
+    if (S.ind.VWAP) { const C = S.vwapCfg, vb = vwapBands(V, C.bands === false ? 0 : (+C.bandK || 2), undefined, C.source || 'hlc3', C.anchor || 'auto'); S._vwapFx = vb; const lw = +C.lw || 2; linea('VWAP', 'VWAP', vb.mid, `rgb(${C.col || '198,120,221'})`, 0, lw, { lastValueVisible: true, title: 'VWAP' }); if (C.bands !== false) { linea(null, null, vb.up, `rgba(${C.col || '198,120,221'},.5)`); linea(null, null, vb.lo, `rgba(${C.col || '198,120,221'},.5)`); } }
     if (false) { const vb = vwapBands(V, 2); S._vwapFx = vb; linea('VWAP', 'VWAP', vb.mid, '#c678dd', 0, 2, { lastValueVisible: true, title: 'VWAP' }); linea(null, null, vb.up, 'rgba(198,120,221,.5)'); linea(null, null, vb.lo, 'rgba(198,120,221,.5)'); }   // tag "VWAP" morado en la línea central (no toca la iluminación)
     if (S.ind.BOLL) { const b = bollinger(V, 20, 2); linea('Bollinger', 'BOLL', b.middle, 'rgba(150,160,175,.6)'); linea(null, null, b.upper, 'rgba(120,180,255,.65)'); linea(null, null, b.lower, 'rgba(120,180,255,.65)'); }
     if (S.ind.DONCH) { const d = donchian(V, 20); linea('Donchian', 'DONCH', d.upper, 'rgba(232,184,75,.6)'); linea(null, null, d.lower, 'rgba(232,184,75,.6)'); }

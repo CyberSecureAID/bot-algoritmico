@@ -14,7 +14,7 @@
 
 import { PARES, TFS, velas, ticker, tickSize, aggTradesHist, streamTrades, logos, tfMs, subVelas } from './datos-trades.js?v=7';
 import { crearRender } from './render.js?v=17';
-import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=5';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
+import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
 import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=8';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
@@ -501,6 +501,7 @@ function menuCoin(ancla) {
   } });
 }
 function menuTF(ancla) {
+  if (document.querySelector('.fp-tfmenu')) { cerrarPops(); return; }   // toggle: segundo clic cierra
   cerrarPops();
   const m = document.createElement('div'); m.className = 'fp-menu fp-tfmenu';
   m.innerHTML = TFS.map((t) => `<button class="fp-tfi ${t.id === S.tf ? 'on' : ''}" data-tf="${esc(t.id)}">${esc(t.n)}</button>`).join('');
