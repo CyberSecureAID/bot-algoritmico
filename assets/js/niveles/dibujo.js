@@ -12,7 +12,7 @@ export const DIB_FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 /* CONFIGURACIONES de Fibonacci (presets). Cada una: niveles (f), colores vivos por nivel, etiquetas a la
    DERECHA (SL/Entry/TP; null = muestra el número), y franjas (rellenos entre niveles). Nombres épicos salvo el
    estándar. Se despliegan en una ventanita al lado del botón de Fibonacci (como las líneas de tendencia). */
-const _FC = { rojo: '#ff1f44', amar: '#ffd23f', verde: '#25ef6a', naranja: '#ff9e2c', gris: '#cdd7e6', teal: '#2ee8c6', azul: '#49b6ff', verdeClaro: '#7dfaa8' };
+const _FC = { rojo: '#ff2748', amar: '#ffe23a', verde: '#22ff6e', naranja: '#ffa62a', gris: '#cdd7e6', teal: '#2ee8c6', azul: '#49b6ff', verdeClaro: '#86ffb0' };
 export const FIB_PRESETS = [
   // Retrocesos de Fibonacci (nivel 1 = primer clic, nivel 0 = segundo). Nombres por el tipo de setup.
   { id: 'estandar', grupo: 'FIBONACCI', nombre: 'Standard', niveles: [1, 0.786, 0.618, 0.5, 0.382, 0.236, 0],
@@ -277,13 +277,14 @@ function dibujarUno(g, d, x1, y1, sel) {
     const al = (d.intensidad != null) ? d.intensidad : 1;
     // inicioEn0 (Gann): nivel 0 = PRIMER punto, crece hacia el SEGUNDO. Fib normal: nivel 1 = primer punto, 0 = segundo.
     const ys = niveles.map((f) => N._geo.Y(d.inicioEn0 ? (p0 + (p1 - p0) * f) : (p1 + (p0 - p1) * f)));
-    // Iluminación que respira (lenta, suave; no neón): el halo crece y mengua despacio.
+    // Límites REALES dibujados (incluye niveles fuera de [0,1] como 1.243): para agarrar/estirar todo el rango.
+    d._fx0 = x; d._fx1 = xR; d._fy0 = Math.min.apply(null, ys); d._fy1 = Math.max.apply(null, ys);
+    // Iluminación que respira (lenta, suave; no neón): halo base visible + sube y baja despacio.
     const _ph = 0.5 + 0.5 * Math.sin(performance.now() / 560);
-    const _glow = 1.2 + _ph * 4.3, _glowA = (0.18 + _ph * 0.42).toFixed(3);
-    // FONDO (Gann): capa oscura translúcida tras toda la cuadrícula.
-    if (d.fondo && ys.length) {
-      const yT = Math.min(...ys), yB = Math.max(...ys);
-      g.globalAlpha = al; g.fillStyle = 'rgba(8,11,17,.34)'; g.fillRect(x, yT, w, yB - yT); g.globalAlpha = 1;
+    const _glow = 2.6 + _ph * 4, _glowA = (0.34 + _ph * 0.4).toFixed(3);
+    // FONDO (Gann): capa oscura MUY tenue tras la cuadrícula (no tapa las velas).
+    if (d.fondo) {
+      g.globalAlpha = al; g.fillStyle = 'rgba(8,11,17,.11)'; g.fillRect(x, d._fy0, w, d._fy1 - d._fy0); g.globalAlpha = 1;
     }
     // FRANJAS vivas: la zona que va hacia el TP en VERDE claro, la del SL en ROJO, entre entradas su propio color.
     if (d.franjas !== false) {
@@ -295,7 +296,7 @@ function dibujarUno(g, d, x1, y1, sel) {
           if (/TP/i.test(lo)) fill = _FC.verdeClaro;      // entrada -> take profit
           else if (/SL/i.test(up)) fill = _FC.rojo;       // entrada -> stop loss
         }
-        g.globalAlpha = al; g.fillStyle = `rgba(${_hex2rgb(fill)},.14)`; g.fillRect(x, Math.min(y0b, y1b), w, Math.abs(y1b - y0b)); g.globalAlpha = 1;
+        g.globalAlpha = al; g.fillStyle = `rgba(${_hex2rgb(fill)},.08)`; g.fillRect(x, Math.min(y0b, y1b), w, Math.abs(y1b - y0b)); g.globalAlpha = 1;
       }
     }
     // LÍNEAS con iluminación que respira + etiqueta al lado DERECHO (label SL/Entry/TP, o el % en Standard). Sin número encima.
