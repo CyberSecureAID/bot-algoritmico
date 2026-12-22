@@ -93,7 +93,7 @@
 **Qué se rompe:** añadir aquí una función irreversible convierte una herramienta segura en un arma.
 
 ### 14. Configuración de producción
-`CNAME` (`criptocubaoficial.com`) · `manifest-aurex.webmanifest` · `.nojekyll` · el bloque anti-clickjacking de `index.html` · el fallback de 20 s.
+`CNAME` (`decfreedom.com`) · `manifest-aurex.webmanifest` · `.nojekyll` · el bloque anti-clickjacking de `index.html` · el fallback de 20 s.
 **Qué se rompe:** borrar `.nojekyll` hace que GitHub Pages ignore rutas; tocar el manifest rompe la PWA instalada de los usuarios; quitar el anti-iframe reabre la vía de clickjacking para firmas falsas.
 
 ---

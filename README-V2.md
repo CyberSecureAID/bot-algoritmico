@@ -16,7 +16,7 @@
   en **BNB Smart Chain** (chainId 56), PancakeSwap V3. El dinero nunca sale de la
   wallet del usuario.
 - **Web producción:** https://cybersecureaid.github.io/bot-algoritmico/ ·
-  **Repo:** `CyberSecureAID/bot-algoritmico` · **CNAME:** criptocubaoficial.com
+  **Repo:** `CyberSecureAID/bot-algoritmico` · **CNAME:** decfreedom.com
 - **Idioma:** todo en **español**. (En el entorno de pruebas la app tiene un i18n
   que traduce español→inglés, por eso las capturas de desarrollo salen en inglés;
   en el teléfono real sale en español.)

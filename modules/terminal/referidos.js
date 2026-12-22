@@ -136,7 +136,7 @@ export function abrirReferidos() {
         <div class="tg-ref-stat"><b id="tg-ref-g">—</b><span>Earned so far (BNB)</span></div>
       </div>
       ${bloqueEnlace}
-      <p class="tg-ref-note"><b>Safe by design.</b> Your referrals are recorded on-chain against your wallet, set once and impossible to steal or reassign. Non-custodial: we never touch the funds. <b>"Earned so far" is what your referrals have already paid you — not a forecast. What you earn depends entirely on how much they trade, and we promise no amount.</b> The same referral program is rolling out across more of the platform.</p>
+      <p class="tg-ref-note"><b>Safe by design.</b> Your referrals are recorded on-chain against your wallet, set once and impossible to steal or reassign. Non-custodial: we never touch the funds. <b>"Earned so far" is what your referrals have already paid you, not a forecast. What you earn depends entirely on how much they trade, and we promise no amount.</b> The same referral program is rolling out across more of the platform.</p>
       <span class="tg-ref-msg" id="tg-ref-msg"></span>
     </div>`;
   document.body.appendChild(ov);
@@ -162,9 +162,9 @@ export function abrirReferidos() {
   // Compartir (Web Share si existe)
   const sh = ov.querySelector('#tg-ref-sh');
   if (sh) sh.onclick = async () => {
-    const data = { title: 'DecFreedom Terminal', text: 'Trade newborn tokens on the DecFreedom Terminal — join with my link:', url: link };
+    const data = { title: 'DecFreedom Terminal', text: 'Trade newborn tokens on the DecFreedom Terminal, join with my link:', url: link };
     try { if (navigator.share) { await navigator.share(data); return; } } catch (_) { return; }
-    try { await navigator.clipboard.writeText(link); msg.className = 'tg-ref-msg ok'; msg.textContent = 'Link copied — share it anywhere.'; } catch (_) {}
+    try { await navigator.clipboard.writeText(link); msg.className = 'tg-ref-msg ok'; msg.textContent = 'Link copied. Share it anywhere.'; } catch (_) {}
   };
 
   // Estadisticas on-chain (si hay wallet)

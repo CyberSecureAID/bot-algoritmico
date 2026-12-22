@@ -31,8 +31,8 @@
   sueltes jerga sin explicar. Él leyó "Hola mundo" de Cloudflare como un "test" y se
   frustró: hay que aclarar cada término y evitar que sienta que estamos "probando a ver
   si funciona".
-- Dominio oficial: decfreedom.com. NUNCA debe aparecer en el código criptocubaoficial.com.
-- userEmail jesuskuba175@gmail.com es PRIVADO.
+- Dominio oficial: decfreedom.com. NUNCA debe aparecer en el código decfreedom.com.
+- userEmail support@decfreedom.com es PRIVADO.
 
 ---
 

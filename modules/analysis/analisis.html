@@ -96,7 +96,7 @@
     } catch (e) {
       console.warn('analisis:', e);
       document.body.insertAdjacentHTML('beforeend',
-        '<div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#a7b0bb;font-family:var(--display)">No se pudo cargar esta seccion. Recarga la pagina.</div>');
+        '<div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#a7b0bb;font-family:var(--display)">Could not load this section. Reload the page.</div>');
     }
     const c = document.getElementById('cargando');
     if (c) { c.style.transition = 'opacity .25s'; c.style.opacity = '0'; setTimeout(() => c.remove(), 260); }

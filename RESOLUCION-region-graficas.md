@@ -14,7 +14,7 @@
 ## El proyecto en cuatro líneas
 
 - Plataforma cripto **DecFreedom**. Dominio oficial: **decfreedom.com**. El dominio
-  temporal **criptocubaoficial.com NO debe aparecer** en código activo ni en enlaces.
+  temporal **decfreedom.com NO debe aparecer** en código activo ni en enlaces.
 - Red: **BNB Smart Chain** (BSC), moneda **BNB**. Front estático (HTML + JS por
   módulos en `modules/` y `assets/js/`), con cache busting por `?v=N` en los imports.
 - Entrega: **NO git**. Los cambios se entregan por **ZIP o archivo suelto**, con solo

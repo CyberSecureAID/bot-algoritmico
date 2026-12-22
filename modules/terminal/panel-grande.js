@@ -1304,7 +1304,7 @@ function pintarDer(it, ctx) {
       <div class="tg-al-set"><span class="tg-al-d">$</span><input id="tg-al-price" type="text" inputmode="decimal" autocomplete="off" placeholder="0.0"></div>
       <div class="tg-al-presets" id="tg-al-presets"></div>
       <div class="tg-al-custom"><span class="lb">or move</span><input id="tg-al-pct" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 35 or -15"><button class="tg-al-pctgo" id="tg-al-pctgo" type="button">Apply %</button></div>
-      <div class="tg-al-hint" id="tg-al-hint">Tap a move, type a target or a %. You get a notification when it is hit — it is not an order and never touches your funds.</div>
+      <div class="tg-al-hint" id="tg-al-hint">Tap a move, type a target or a %. You get a notification when it is hit, it is not an order and never touches your funds.</div>
       <button class="tg-al-go" id="tg-al-set" type="button">Set price alert</button>
     </div>
     <div class="tg-balrow" id="tg-balrow"></div>
@@ -1316,7 +1316,7 @@ function pintarDer(it, ctx) {
     const m = b.dataset.op, mk = $('tg-op-market'), al = $('tg-op-alert'); if (mk) mk.hidden = m !== 'market'; if (al) al.hidden = m !== 'alert';
   }; });
   if (oper) montarMercado(it);
-  else { const mk = $('tg-op-market'); if (mk) mk.innerHTML = `<div class="tg-soon">${it.red === 'tron' ? 'Tron token — trading is not available here yet. You can still set price alerts below.' : 'Not tradable here yet. You can still set price alerts.'}</div>`; }
+  else { const mk = $('tg-op-market'); if (mk) mk.innerHTML = `<div class="tg-soon">${it.red === 'tron' ? 'Tron token: trading is not available here yet. You can still set price alerts below.' : 'Not tradable here yet. You can still set price alerts.'}</div>`; }
   const setA = $('tg-al-set'), inA = $('tg-al-price'), pctIn = $('tg-al-pct'), pctGo = $('tg-al-pctgo');
   if (inA) inA.placeholder = precioGrafBig() > 0 ? fmtTxt(precioGrafBig()) : '0.0';
   const sim = esc(it.simbolo || 'it');

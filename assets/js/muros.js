@@ -3188,7 +3188,7 @@ function ayuda() {
   d.id = 'mu-ayuda-box';
   d.innerHTML = `<div class="mu-bg"></div>
     <div class="mua-c">
-      <button class="mua-x" id="mua-x" aria-label="Cerrar">✕</button>
+      <button class="mua-x" id="mua-x" aria-label="Close">✕</button>
       <div class="mua-eyebrow">Heat Pools</div>
       <div id="mua-cuerpo"></div>
     </div>`;
@@ -4082,7 +4082,7 @@ function abrirAnalista() {
           <div class="an-nombre">Analyst</div>
           <div class="an-estado" id="an-estado">en línea</div>
         </div>
-        <button class="mv-x" aria-label="Cerrar">\u2715</button>
+        <button class="mv-x" aria-label="Close">\u2715</button>
       </div>
       <div class="an-chat" id="an-chat"></div>
       <div class="an-acc" id="an-acc"></div>
@@ -4746,7 +4746,7 @@ function validarVolumen() {
   d.id = 'mu-val-box';
   d.innerHTML = `<div class="mu-bg"></div>
     <div class="mv-c">
-      <button class="mv-x" aria-label="Cerrar">\u2715</button>
+      <button class="mv-x" aria-label="Close">\u2715</button>
       <div class="mv-eyebrow">Volumen \u00b7 ${esc(base)} \u00b7 ${esc(M.tf)}</div>
       <h3 class="mv-t">Volumen negociado en tiempo real</h3>
       <p class="mv-d">Estas son las cifras de <b>volumen real en d\u00f3lares</b> que sostienen las zonas detectadas. Cada zona muestra el capital acumulado que ha pasado por ese rango de precio.</p>

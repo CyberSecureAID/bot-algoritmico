@@ -5,7 +5,7 @@
 
 ---
 
-**Subject: Evidence package — criptocubaoficial.com (Ticket 91XN4Z-64DX3 / #1440814)**
+**Subject: Evidence package — decfreedom.com (Ticket 91XN4Z-64DX3 / #1440814)**
 
 Hello,
 
@@ -14,7 +14,7 @@ Thank you for the detailed list of requirements. Below is the complete evidence 
 **1. Responsible entity and contact**
 
 Operator: Jesús, alias @JesusDevTrader. Lead developer and domain registrant.
-Contact email: yamicelanvivesqui@gmail.com
+Contact email: support@decfreedom.com
 GitHub: https://github.com/CyberSecureAID
 
 We are a two-person team and we are not anonymous. My public profiles:
@@ -103,4 +103,4 @@ This is a decentralised application in active development, with fully public sou
 
 Best regards,
 Jesús (@JesusDevTrader)
-Operator, criptocubaoficial.com
+Operator, decfreedom.com

@@ -1987,7 +1987,7 @@ function mostrarDisclaimer(reView) {
   const es = discEs(false);
   const m = document.createElement('div'); m.className = 'it-modal'; m.id = 'it-disc';
   if (es) m.innerHTML = `<div class="it-modal-bg"></div><div class="it-modal-card">
-    ${reView ? '<button class="it-modal-x" aria-label="Cerrar">✕</button>' : ''}
+    ${reView ? '<button class="it-modal-x" aria-label="Close">✕</button>' : ''}
     <div class="it-disc-box">
       <img class="it-disc-seal" src="${SELLO}" alt="" onerror="this.style.display='none'">
       <h3>VWAP Pro</h3>

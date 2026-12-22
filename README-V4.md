@@ -16,7 +16,7 @@
   El dinero **nunca sale** de la wallet del usuario; los permisos son por monto exacto
   y revocables.
 - **Web producción:** https://cybersecureaid.github.io/bot-algoritmico/
-- **Repo web:** `CyberSecureAID/bot-algoritmico` · **CNAME:** `criptocubaoficial.com`
+- **Repo web:** `CyberSecureAID/bot-algoritmico` · **CNAME:** `decfreedom.com`
 - **Repo keeper (Cloudflare Worker):** `CyberSecureAID/bolita-keeper`
   (archivo `src/worker.js`), endpoint tipo `bolita-keeper-bot…workers.dev`.
 - **Marca:** dorado `#E8B84B` + negro. **Idioma:** todo en **español** (en el entorno

@@ -358,7 +358,7 @@ Todo en INGLÉS por defecto. Dark-first. Responsive (móvil: hamburguesa, pero a
       corregir DEX, ver salud de proveedores. Todo con firma (queda en la blockchain).
 
 ### 4.4-bis. MetaMask: dominio marcado y parpadeo (de esta sesión)
-- [ ] **Dominio "criptocubaoficial.com" marcado como malicioso** en MetaMask (falso positivo). Se reportó en
+- [ ] **Dominio "decfreedom.com" marcado como malicioso** en MetaMask (falso positivo). Se reportó en
       https://github.com/MetaMask/eth-phishing-detect/issues pidiendo su retiro. Revisar respuesta en el issue.
       El dominio es temporal (falta nombre/marca definitiva de la plataforma).
 - [ ] **Parpadeo "probable que falle"**: era el gasLimit fijo. Ahora el swap usa `estimateGas` + 35% de margen

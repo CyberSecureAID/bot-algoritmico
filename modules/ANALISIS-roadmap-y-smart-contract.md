@@ -1,7 +1,7 @@
 # DecFreedom · Sección Análisis — Hoja de ruta y Smart Contract
 
 > Documento de contexto y especificación técnica.
-> Dominio oficial: **decfreedom.com**. Dominio temporal, no válido, que NO debe usarse en enlaces ni comunicaciones: criptocubaoficial.com.
+> Dominio oficial: **decfreedom.com**. Dominio temporal, no válido, que NO debe usarse en enlaces ni comunicaciones: decfreedom.com.
 > Red: **BNB Smart Chain** (chainId `0x38`). Moneda de cobro: **BNB** (precios fijados en USD y convertidos con el oráculo del sitio).
 > Última actualización: noviembre 2026.
 
@@ -504,7 +504,7 @@ Fase 2 (cuando el contrato esté desplegado):
 
 ## 9. Datos clave
 
-**Dominio:** oficial `decfreedom.com` · temporal y no válido (no usar) `criptocubaoficial.com`.
+**Dominio:** oficial `decfreedom.com` · temporal y no válido (no usar) `decfreedom.com`.
 
 **Owner raíz / deployer / tesorería (hoy owner1 y owner2 a la vez):**
 `0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d`

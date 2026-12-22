@@ -11,10 +11,10 @@
 
 | Dato | Valor |
 |---|---|
-| Dominio actual (provisional) | criptocubaoficial.com |
+| Dominio actual (provisional) | decfreedom.com |
 | Registrador del dominio | Hostinger |
 | Operador | Jesús — alias `@JesusDevTrader` |
-| Correo de contacto | yamicelanvivesqui@gmail.com |
+| Correo de contacto | support@decfreedom.com |
 | GitHub (código público) | https://github.com/CyberSecureAID/bot-algoritmico |
 | Wallet de desarrollo marcada | `0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d` |
 | Red | BNB Smart Chain (chainId 56) |

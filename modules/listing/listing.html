@@ -48,9 +48,11 @@
     -webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%)}
   /* Escenario: el panel CENTRADO de verdad. El panel se limita a la altura de la pantalla y su cuerpo hace
      scroll por dentro si hace falta; así la página NO hace scroll y la ventana queda centrada en todas las alturas. */
-  #pt .lt-stage{position:relative;z-index:2;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+  /* La cinta (.pt-hdr) es sticky y mide 58px: el escenario debe RESTARLA, si no header + 100dvh supera la
+     pantalla, la pagina hace scroll y el panel (centrado) queda por debajo del header, "pegado abajo". */
+  #pt .lt-stage{position:relative;z-index:2;min-height:calc(100dvh - 58px);display:flex;align-items:center;justify-content:center;padding:24px 16px}
   #pt .lt-stage > #lt-slot{width:100%;max-width:720px;display:flex;justify-content:center}
-  #pt #lt-panel{max-height:calc(100dvh - 48px)}
+  #pt #lt-panel{max-height:calc(100dvh - 90px)}   /* 58px cinta + 32px padding: el panel cabe sin desbordar; con muchos tokens el cuerpo (.lt-body) hace scroll interno */
   /* WEB: sin foto detrás del panel; CRISTAL real (fondo semitransparente + desenfoque del fondo de la sección). */
   #pt #lt-panel{background:linear-gradient(180deg,rgba(23,29,37,.72),rgba(13,17,23,.82));backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
   #pt #lt-panel::after{display:none}

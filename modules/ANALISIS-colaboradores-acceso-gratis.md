@@ -1,7 +1,7 @@
 # DecFreedom · Análisis — Wallets colaboradoras (acceso gratuito)
 
 > Complemento del documento `ANALISIS-roadmap-y-smart-contract.md`.
-> Dominio oficial: **decfreedom.com**. No usar criptocubaoficial.com.
+> Dominio oficial: **decfreedom.com**. No usar decfreedom.com.
 > Este rol vive **dentro del mismo contrato** AnálisisPagos; no es un contrato aparte.
 
 ---

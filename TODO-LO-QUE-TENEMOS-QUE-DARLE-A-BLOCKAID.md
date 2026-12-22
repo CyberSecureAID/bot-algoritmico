@@ -4,14 +4,14 @@
 
 Última actualización: 10 de octubre de 2026.
 Wallet owner / deployer: `0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d`
-Sitio actual: criptocubaoficial.com (en BNB Smart Chain, chainId 56)
+Sitio actual: decfreedom.com (en BNB Smart Chain, chainId 56)
 
 ---
 
 ## 1. LO QUE BLOCKAID NOS PIDE (su correo, textual)
 
 > Hi Jesús,
-> Thank you for consolidating the package on criptocubaoficial.com and 0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d. We compared it with the material from 28 September and 2 October, including the four connection screenshots.
+> Thank you for consolidating the package on decfreedom.com and 0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d. We compared it with the material from 28 September and 2 October, including the four connection screenshots.
 > The warning stays in place. This site is classified as a high-risk automated-trading product, not as a drain that fires when a wallet connects. The screenshots show a normal account connection and an unchanged balance. They also show the live page still presented as Cripto Cuba Oficial, with a 5,000 USDT prize pool, grid bots, swaps, and a P2P market. A connection that only reveals the account and balances does not change that classification. We are not marking your deployment wallet benign, and we are not asking you to publish a DNS record as the step that would clear this host.
 > Another review needs these items live on the site:
 > - Pages that no longer present the product as official Cuban crypto, unless you can document a real affiliation.

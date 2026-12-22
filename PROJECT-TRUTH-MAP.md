@@ -30,7 +30,7 @@ Se ejecutaron además tres análisis mecánicos:
 
 **CriptoCuba Oficial** es una plataforma **no custodial** de bots de trading y análisis técnico sobre **BNB Smart Chain (chainId 56)**, que opera contra **PancakeSwap V3**. El capital del usuario nunca sale de su wallet: los contratos reciben un *allowance* por monto exacto, revocable desde el perfil. Lo único que el usuario deja depositado en el contrato es un **tanque de BNB para gas**, retirable. `[HECHO — README.md §1, gridbot.js cabecera]`
 
-Técnicamente es una **SPA de JavaScript vanilla con módulos ES nativos, sin build, sin bundler, sin backend propio y sin `package.json`**, servida como sitio estático desde GitHub Pages con dominio propio `criptocubaoficial.com`. Toda la lógica corre en el navegador; los datos son on-chain (RPC público de BSC vía ethers v6) más tres APIs públicas gratuitas (Binance, CoinGecko, y un widget de calendario económico). `[HECHO]`
+Técnicamente es una **SPA de JavaScript vanilla con módulos ES nativos, sin build, sin bundler, sin backend propio y sin `package.json`**, servida como sitio estático desde GitHub Pages con dominio propio `decfreedom.com`. Toda la lógica corre en el navegador; los datos son on-chain (RPC público de BSC vía ethers v6) más tres APIs públicas gratuitas (Binance, CoinGecko, y un widget de calendario económico). `[HECHO]`
 
 La única pieza fuera del navegador y de la cadena es el **keeper**: un Cloudflare Worker en un repositorio aparte (`CyberSecureAID/bolita-keeper`, **no incluido en este ZIP**) que cada minuto revisa precios y dispara las órdenes de los bots. `[HECHO — README.md §4, README-V3 §1, README-V4 §4]`
 
@@ -50,7 +50,7 @@ Y tiene un tercer problema, el que motiva este encargo, que **no está documenta
 ```
 NAVEGADOR DEL USUARIO
 │
-├─ index.html  (GitHub Pages → CNAME criptocubaoficial.com)
+├─ index.html  (GitHub Pages → CNAME decfreedom.com)
 │    ├─ styles.css            ← tokens :root (--gold, --display, --sans, --mono)
 │    ├─ asistente.css
 │    ├─ news.js (clásico, no módulo) → window.abrirCalendario()
@@ -132,7 +132,7 @@ NAVEGADOR DEL USUARIO
 | `index.html` | 14 KB | **CRÍTICO** — único HTML del proyecto. Entrada, PWA, anti-clickjacking, fallback a 20 s, carga diferida del asistente. |
 | `sw.js` | 3,8 KB | **CRÍTICO** — service worker, caché `aurex-v128`. |
 | `manifest-aurex.webmanifest` | 1 KB | PWA. Nombre "Cripto Cuba Oficial". |
-| `CNAME` | 21 B | `criptocubaoficial.com` |
+| `CNAME` | 21 B | `decfreedom.com` |
 | `robots.txt` / `sitemap.xml` | — | ⚠️ **Ambos apuntan al dominio VIEJO** `cybersecureaid.github.io/bot-algoritmico/`, no al CNAME. `[HECHO]` |
 | `.nojekyll` | 0 B | Necesario para GitHub Pages. |
 | `orden.js` | 64 KB | 🟡 **HUÉRFANO** — duplicado viejo de `assets/js/orden.js`. 151 líneas de diferencia. README-V3 §0 dice explícitamente: *"el de la raíz es duplicado viejo: NO tocar"*. `[HECHO]` |

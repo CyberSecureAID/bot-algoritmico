@@ -463,7 +463,7 @@ descritos en las secciones 1 a 13.
 suscripción, dentro de la sección Liquidity. Es la parte en desarrollo
 activo y la que se enseña a inversores.
 
-- **Dominio en producción:** https://criptocubaoficial.com
+- **Dominio en producción:** https://decfreedom.com
 - **Red:** BNB Smart Chain (sin cambios)
 - **Idioma:** inglés por defecto; español y portugués a elección del
   usuario desde su perfil
