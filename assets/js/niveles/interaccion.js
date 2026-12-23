@@ -5,7 +5,7 @@
 
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
-import { T } from './i18n.js?v=7';
+import { T } from './i18n.js?v=9';
 import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=33';
 import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=8';
 /* Cursor de VARITA MÁGICA: imagen SVG como cursor del sistema (sigue al ratón sin repintar). */

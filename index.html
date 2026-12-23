@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=228">
+<link rel="stylesheet" href="assets/portada/portada.css?v=231">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -262,8 +262,8 @@ if ('serviceWorker' in navigator) {
       <div class="pt-rise">
         <p class="pt-eye">Trading profesional</p>
         <h2>Diecisiete herramientas de análisis.<br>Un solo pago las abre todas.</h2>
-        <p class="pt-body">La sección de Análisis reúne herramientas de nivel institucional sobre datos reales de mercado: flujo de órdenes vela a vela, mapas de liquidez, zonas de reacción, seguimiento de tendencia con radar de todo el mercado y un veredicto que cruza todas las señales. Todo se calcula en tu navegador, sin cuenta y sin que tu dinero pase por nosotros.</p>
-        <p class="pt-body">Empieza gratis: el Chart completo y el Trading Demo no cuestan nada y no piden wallet. Si quieres el resto, un pase de 12 USD al mes o 100 USD al año desbloquea las diecisiete, y cada herramienta nueva que añadamos entra en el mismo pase.</p>
+        <p class="pt-body">Flujo de órdenes vela a vela, mapas de liquidez, zonas de reacción, radar de tendencia de todo el mercado y un veredicto que cruza todas las señales. Nivel institucional, en tu navegador, sin cuenta.</p>
+        <p class="pt-body">Empieza gratis con el Chart y el Trading Demo. Un solo pase abre las diecisiete, y cada herramienta nueva entra en el mismo pase.</p>
         <a class="pt-lnk" href="/app?abrir=analisis" data-abrir="analisis">Abrir Análisis <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><use href="#arr"/></svg></a>
       </div>
 
@@ -273,7 +273,7 @@ if ('serviceWorker' in navigator) {
           <figcaption>Footprint Pro</figcaption>
         </figure></a>
         <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
-          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/portada/img/interfaz.webp" alt="Liquidity Pools" loading="lazy"></div></div>
+          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-pools.webp" alt="Liquidity Pools" loading="lazy"></div></div>
           <figcaption>Liquidity Pools</figcaption>
         </figure></a>
         <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
@@ -292,22 +292,22 @@ if ('serviceWorker' in navigator) {
       <div class="pt-tool">
         <h3>Gratis para empezar</h3>
         <em>Chart y Trading Demo</em>
-        <p>Un chart técnico completo con 50 indicadores y repetición de velas, y una mesa de práctica donde marcas tu operación y el precio real decide. Sin wallet y sin pagar.</p>
+        <p>Gráfica profesional completa y mesa de práctica con precio real. Sin wallet.</p>
       </div>
       <div class="pt-tool">
         <h3>Flujo y liquidez</h3>
-        <em>Footprint Pro, Liquidity Pools, Heat Pools, Sweep Reversal</em>
-        <p>Compra contra venta en cada precio, mapas de liquidaciones, muros del libro en vivo y barridos de liquidez que suelen preceder al giro.</p>
+        <em>dónde está el dinero</em>
+        <p>Compra contra venta en cada precio, mapas de liquidez y barridos que anticipan el giro.</p>
       </div>
       <div class="pt-tool">
         <h3>Estructura y decisión</h3>
-        <em>Order Block, Reaction Zones, Smart Pools, The Verdict</em>
-        <p>Bloques de órdenes, zonas donde el precio reaccionó antes, soportes y resistencias con analistas en vivo y un veredicto que cruza todas las señales en una sola lectura.</p>
+        <em>cuándo entrar y cuándo salir</em>
+        <p>Zonas de reacción, bloques de órdenes, analistas en vivo y un veredicto final.</p>
       </div>
       <div class="pt-tool">
         <h3>Un pase, todo dentro</h3>
-        <em>12 USD al mes o 100 USD al año</em>
-        <p>Pagas en BNB desde tu wallet y el contrato reparte el cobro en la misma transacción. Los días que te queden se suman al renovar. No es asesoría financiera y ninguna herramienta garantiza resultados.</p>
+        <em>12 USD al mes · 100 USD al año</em>
+        <p>Pagas desde tu wallet. Los días que te queden se suman al renovar.</p>
       </div>
     </div>
 
@@ -328,24 +328,18 @@ if ('serviceWorker' in navigator) {
 <section class="pt-sec pt-bg" id="activos">
   <div class="pt-art" style="background-image:url('assets/portada/img/activos.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
-    <div class="pt-split">
+    <div class="pt-split pt-split--spot">
       <div class="pt-rise">
         <p class="pt-eye">Spot</p>
-        <h2>Largo o corto, sin apalancamiento<br>y sin que nadie toque tu dinero.</h2>
-        <p class="pt-body">Spot abre posiciones sobre cualquier moneda de la gráfica pagando con lo que tengas en tu wallet de BNB Chain. En largo, compras la moneda y la recibes en tu wallet. En corto, el contrato convierte tu pago a USDT, te lo entrega como colateral y guarda cuánta moneda compraría ese USDT hoy; al cerrar, si la moneda bajó, compras más de la que había de referencia y esa diferencia es tu ganancia, en la propia moneda.</p>
-        <p class="pt-body">Nada de margen, liquidaciones ni intereses: no puedes perder más de lo que pusiste. Una firma por operación, ruta automática entre PancakeSwap V2 y V3 eligiendo la que más devuelve, y solo tú puedes cerrar tu posición. Spot no cobra ninguna comisión; el gas va a la red.</p>
+        <h2>Compra la subida.<br>Gana con la bajada.</h2>
+        <p class="pt-body">Spot te deja abrir en largo o en corto sobre cualquier moneda, desde tu wallet y sin apalancamiento: nunca pierdes más de lo que pones y nadie puede liquidarte.</p>
+        <p class="pt-body">Un corto que acierta te devuelve más moneda de la que tenías. Una firma por operación, la mejor ruta de precio buscada por el contrato en el momento de ejecutar, take profit y stop loss a mano, y la posición es solo tuya: nadie más puede cerrarla. Sin comisión de plataforma.</p>
         <a class="pt-lnk" href="/modules/spot/spot">Abrir Spot <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
       </div>
-      <div class="pt-rise">
-        <div class="pt-coins" id="px">
-          <div class="pt-coin"><svg width="26" height="26" viewBox="0 0 30 30"><use href="#btc"/></svg><div><b>BTCB</b></div></div>
-          <div class="pt-coin"><svg width="26" height="26" viewBox="0 0 30 30"><use href="#eth"/></svg><div><b>ETH</b></div></div>
-          <div class="pt-coin"><svg width="26" height="26" viewBox="0 0 30 30"><use href="#bnb"/></svg><div><b>BNB</b></div></div>
-          <div class="pt-coin"><svg width="26" height="26" viewBox="0 0 30 30"><use href="#sol"/></svg><div><b>SOL</b></div></div>
-          <div class="pt-coin"><svg width="26" height="26" viewBox="0 0 30 30"><use href="#xrp"/></svg><div><b>XRP</b></div></div>
-        </div>
-        <p class="pt-body" style="font-size:13px;margin:14px 0 0;max-width:none">Y cualquier otra moneda de BNB Chain con liquidez real en PancakeSwap. Antes de operar, el contrato mide el impacto en el precio y la interfaz te avisa si la liquidez es baja.</p>
-      </div>
+      <a class="pt-shot-link pt-rise" href="/modules/spot/spot"><figure>
+        <div class="pt-shot"><div class="pt-shot__in"><img class="pt-shot--wide" src="assets/portada/img/spot.webp" alt="Spot" loading="lazy"></div></div>
+        <figcaption>Spot · largo y corto con análisis en vivo</figcaption>
+      </figure></a>
     </div>
   </div>
 </section>
@@ -356,71 +350,53 @@ if ('serviceWorker' in navigator) {
      funciones en dos columnas. Las dos capturas se turnan encima. -->
 <section class="pt-sec pt-bg" id="ecosistema">
   <div class="pt-art pt-soft" style="background-image:url('assets/portada/img/ecosistema.webp')" aria-hidden="true"></div>
-  <div class="pt-wrap">
-    <p class="pt-eye">Ecosistema</p>
-    <h2>Más que un exchange,<br><em>es tu ecosistema cripto.</em></h2>
-    <p class="pt-lede">Cada servicio es un contrato público y verificado, con su precio escrito en el código.<br>Nada se cobra fuera de la cadena y nada se guarda en nuestras manos.</p>
+  <div class="pt-wrap"><div class="pt-split">
 
-    <div class="pt-eco">
-      <article class="pt-ecoi pt-rise" style="background-image:url('modules/launchpad/img/fondo-launchpad.webp')">
-        <div class="pt-ecoi__in">
-          <span class="pt-ecoi__tag">Launchpad</span>
-          <h3>Crea tu moneda en un minuto, con contrato verificado.</h3>
-          <p>Por unos 5 USD en BNB, el Launchpad despliega tu token BEP-20 desde una fábrica pública: sin función de acuñar más, sin pausas ocultas y con el código ya verificado en BscScan. Tu moneda nace con su propia interfaz dentro de la plataforma y puedes ponerla a la venta en el Swap al momento.</p>
-          <ul class="pt-ecoi__pts"><li>Precio fijado en el contrato, con tope de 50 USD que el owner no puede superar.</li><li>El creador es el único dueño del token; DecFreedom no puede tocar su suministro.</li><li>Espacios destacados opcionales, 30 días, por contrato aparte.</li></ul>
-          <a class="pt-lnk" href="/modules/launchpad/launchpad">Abrir Launchpad <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
-        </div>
-      </article>
-
-      <article class="pt-ecoi pt-rise" style="background-image:url('modules/listing/img/fondo.webp')">
-        <div class="pt-ecoi__in">
-          <span class="pt-ecoi__tag">List Your Token</span>
-          <h3>Pon tu moneda a la venta con garantía de devolución de 30 días.</h3>
-          <p>Listas tu token con su logo, fijas el precio y lo vendes directamente desde el Swap. El contrato retiene lo cobrado durante 30 días: en ese plazo cualquier comprador puede devolver lo que compró y recuperar su BNB. Pasado el candado, retiras tus ganancias con una comisión del 5 %.</p>
-          <ul class="pt-ecoi__pts"><li>Listado: 25 USD en BNB. Tokens sobrantes: siempre tuyos, sin comisión.</li><li>Desde la versión 2.1 el owner no puede tocar ganancias ni tokens de nadie: el contrato lo rechaza.</li><li>Tú respondes por tu token: DecFreedom no lo revisa ni lo respalda.</li></ul>
-          <a class="pt-lnk" href="/modules/listing/listing">Listar mi token <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
-        </div>
-      </article>
-
-      <article class="pt-ecoi pt-rise" style="background-image:url('assets/portada/img/swap-bg.webp')">
-        <div class="pt-ecoi__in">
-          <span class="pt-ecoi__tag">Terminal</span>
-          <h3>Las monedas recién nacidas, con el riesgo a la vista.</h3>
-          <p>El Terminal lee los tokens nuevos de BNB Chain y te enseña, antes de comprar, lo que su contrato permite hoy: si se puede vender, qué impuestos tiene, si el dueño puede acuñar o pausar, y quién es ese dueño. Es una lectura automática de datos públicos, no una recomendación ni una auditoría.</p>
-          <ul class="pt-ecoi__pts"><li>Compra y venta desde tu wallet por PancakeSwap, en una sola transacción. Comisión del 1 %, con tope del 1 % escrito en el código.</li><li>Los tokens nuevos son el activo más arriesgado de cripto: la mayoría pierde todo su valor en horas.</li><li>Alertas de precio y posiciones son información, no órdenes.</li></ul>
-          <a class="pt-lnk" href="/modules/terminal/terminal">Abrir Terminal <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
-        </div>
-      </article>
-
-      <article class="pt-ecoi pt-rise" style="background-image:url('assets/portada/img/shield-hero.webp')">
-        <div class="pt-ecoi__in">
-          <span class="pt-ecoi__tag">Shield</span>
-          <h3>Revisa tu wallet, revoca permisos y duerme tranquilo.</h3>
-          <p>Shield lee tu wallet y te muestra qué contratos tienen permiso para mover tus monedas, cuánto, y desde cuándo. Revocas en un clic, firmando tú. Incluye un chequeo de salud de la wallet y un simulador de transacciones. Nunca pide tu clave ni tu frase.</p>
-          <ul class="pt-ecoi__pts"><li>Acceso: 5 USD en BNB por 30 días, repartidos en la misma transacción.</li><li>Si usaste el Spot antiguo, aquí revocas su permiso en segundos.</li></ul>
-          <a class="pt-lnk" href="/modules/shield/shield">Abrir Shield <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
-        </div>
-      </article>
-
-      <article class="pt-ecoi pt-rise" style="background-image:url('assets/portada/img/analisis.webp')">
-        <div class="pt-ecoi__in">
-          <span class="pt-ecoi__tag">Academia</span>
-          <h3>Cuatro clases en vídeo para entender lo que operas.</h3>
-          <p>Cripto, gráficas, estrategia y gestión del riesgo, en orden y a tu ritmo. Es formación, no asesoría: ninguna clase te dice qué comprar. La comunidad sigue en Telegram.</p>
-          <a class="pt-lnk" href="/modules/academy/academy">Entrar en la Academia <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
-        </div>
-      </article>
-
-      <article class="pt-ecoi pt-rise" style="background-image:url('assets/portada/img/swap-bg.webp')">
-        <div class="pt-ecoi__in">
-          <span class="pt-ecoi__tag">Swap</span>
-          <h3>Intercambia entre activos sin salir de tu wallet.</h3>
-          <p>El motor de swap cotiza varias rutas en BNB Chain y ejecuta la mejor, desde tu wallet y de vuelta a tu wallet en una transacción. La comisión la fija el contrato: hoy es 0 % y nunca puede pasar del 1 %, tope escrito en el código.</p>
-          <a class="pt-lnk" href="/app?abrir=swap" data-abrir="swap">Abrir Swap <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
-        </div>
-      </article>
+    <div class="pt-duo pt-rise" aria-hidden="true">
+      <img src="assets/portada/img/app-cta.webp" alt="">
     </div>
-  </div>
+
+    <div class="pt-rise">
+      <p class="pt-eye">Ecosistema</p>
+      <h2>Todo lo que necesitas,<br>sin salir de tu wallet.</h2>
+      <p class="pt-lede">Cada servicio es un contrato público y verificado. Tú firmas, tú controlas, nosotros ponemos las herramientas.</p>
+      <div class="pt-rule"></div>
+
+      <div class="pt-svcs">
+        <a class="pt-svc" href="/modules/launchpad/launchpad">
+          <span class="pt-svc__k">Launchpad</span>
+          <b>Crea tu moneda en un minuto</b>
+          <span>Token verificado, sin trucos ocultos, con su propia página dentro de la plataforma. Desde 5 USD.</span>
+        </a>
+        <a class="pt-svc" href="/modules/listing/listing">
+          <span class="pt-svc__k">List Your Token</span>
+          <b>Véndela con garantía de 30 días</b>
+          <span>Pon tu moneda a la venta con logo y precio. Tus compradores pueden devolverla durante 30 días: confianza que vende.</span>
+        </a>
+        <a class="pt-svc" href="/modules/terminal/terminal">
+          <span class="pt-svc__k">Terminal</span>
+          <b>Las monedas nuevas, con rayos X</b>
+          <span>Antes de comprar, ves lo que el contrato permite de verdad: vender, impuestos, dueño. Opera desde tu wallet.</span>
+        </a>
+        <a class="pt-svc" href="/modules/shield/shield">
+          <span class="pt-svc__k">Shield</span>
+          <b>Tu wallet, blindada</b>
+          <span>Mira qué contratos pueden tocar tus monedas y córtalos en un clic. Chequeo de salud y simulador incluidos.</span>
+        </a>
+        <a class="pt-svc" href="/app?abrir=swap" data-abrir="swap">
+          <span class="pt-svc__k">Swap</span>
+          <b>Cambia activos al mejor precio</b>
+          <span>Varias rutas cotizadas, la mejor ejecutada, de tu wallet a tu wallet en una transacción.</span>
+        </a>
+        <a class="pt-svc" href="/modules/academy/academy">
+          <span class="pt-svc__k">Academia</span>
+          <b>Entiende lo que operas</b>
+          <span>Cuatro clases en vídeo: cripto, gráficas, estrategia y riesgo. Formación, nunca asesoría.</span>
+        </a>
+      </div>
+    </div>
+
+  </div></div>
 </section>
 
 <!-- ══ CIERRE ══ -->
@@ -625,7 +601,7 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=567"></script>
+<script type="module" src="assets/portada/portada.js?v=569"></script>
 <script src="assets/js/contracts-data.js?v=27"></script>
 <script src="assets/js/contracts-view.js?v=18"></script>
 <script src="assets/js/ledger.js?v=2"></script>

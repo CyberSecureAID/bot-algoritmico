@@ -695,17 +695,26 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 @media(max-width:900px){#pt .pt-tools4{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){#pt .pt-tools4{grid-template-columns:1fr}}
 
-/* ── Ecosistema: tarjetas de servicio ── */
-#pt #ecosistema .pt-lede{margin-bottom:0}
-#pt .pt-eco{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:clamp(24px,3vw,36px)}
-#pt .pt-ecoi{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background-size:cover;background-position:center;min-height:300px;display:flex}
-#pt .pt-ecoi::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.9) 55%,#000 100%)}
-#pt .pt-ecoi__in{position:relative;z-index:1;padding:22px 22px 20px;display:flex;flex-direction:column;gap:10px;width:100%}
-#pt .pt-ecoi__tag{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-#pt .pt-ecoi h3{font-family:var(--disp);font-size:clamp(17px,1.5vw,21px);line-height:1.22;margin:0;color:var(--ink)}
-#pt .pt-ecoi p{font-size:13.5px;line-height:1.62;color:var(--ink2);margin:0}
-#pt .pt-ecoi__pts{margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:var(--ink3)}
-#pt .pt-ecoi__pts li{margin:2px 0}
-#pt .pt-ecoi__pts li::marker{color:var(--gold)}
-#pt .pt-ecoi .pt-lnk{margin-top:auto;padding-top:6px}
-@media(max-width:900px){#pt .pt-eco{grid-template-columns:1fr}#pt .pt-ecoi{min-height:0}}
+
+
+/* ── Spot: foto grande con bisel dorado ── */
+#pt .pt-split--spot{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+#pt .pt-shot img.pt-shot--wide{aspect-ratio:1366/750}
+#pt .pt-split--spot figcaption{margin-top:9px;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+
+/* ── Ecosistema: fichas de servicio con bisel dorado ── */
+#pt .pt-svcs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}
+#pt .pt-svc{position:relative;display:flex;flex-direction:column;gap:5px;padding:14px 15px 13px;border-radius:11px;text-decoration:none;color:inherit;
+  background:linear-gradient(155deg,rgba(232,184,75,.55) 0%,rgba(232,184,75,.12) 28%,rgba(0,0,0,.5) 60%,rgba(232,184,75,.3) 100%);
+  box-shadow:0 12px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);transition:transform .3s cubic-bezier(.22,.85,.3,1),box-shadow .3s}
+#pt .pt-svc::before{content:"";position:absolute;inset:1.5px;border-radius:9.5px;background:linear-gradient(180deg,rgba(14,17,22,.96),rgba(6,8,11,.98));z-index:0}
+#pt .pt-svc>*{position:relative;z-index:1}
+#pt .pt-svc:hover{transform:translateY(-4px) scale(1.012);box-shadow:0 20px 40px rgba(0,0,0,.7),0 0 0 1px rgba(232,184,75,.25)}
+#pt .pt-svc__k{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+#pt .pt-svc b{font-family:var(--disp);font-size:14.5px;line-height:1.25;color:var(--ink)}
+#pt .pt-svc span:last-child{font-size:12.5px;line-height:1.55;color:var(--ink3)}
+@media(max-width:900px){#pt .pt-split--spot{grid-template-columns:1fr}}
+@media(max-width:560px){#pt .pt-svcs{grid-template-columns:1fr}}
+#pt .pt-split--spot>*{min-width:0}
+#pt .pt-split--spot .pt-shot-link{display:block}
+#pt .pt-split--spot figure{margin:0}
