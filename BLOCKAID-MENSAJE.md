@@ -62,7 +62,7 @@ Verification link format for any address: https://bscscan.com/address/<address>#
 
 The site is static and is published by GitHub Pages directly from the `main` branch of the public repository **https://github.com/CyberSecureAID/bot-algoritmico**, with no build, bundling or minification step. Every file your browser loads from decfreedom.com/<path> is the file at the same <path> in the deployed commit, so any file can be compared byte for byte.
 
-The Transparency page shows this live, read from the GitHub API at load time: the **deployed commit**, its **commit time**, the **GitHub Pages deployment time**, and a direct link to the repository tree at that commit so the match can be made file by file. At the time of writing: commit `55908a6d0000408e5652b25534374a6547db3849` (main), GitHub Pages deployment of the previous commit `b33d0ec6` recorded at 2026-12-23 03:37 UTC, with `55908a6d` publishing right after. Public deployment history: https://github.com/CyberSecureAID/bot-algoritmico/deployments
+The Transparency page shows this live, read from the GitHub API at load time: the **deployed commit**, its **commit time**, the **GitHub Pages deployment time**, and a direct link to the repository tree at that commit so the match can be made file by file. The current values are the ones shown on https://decfreedom.com/transparency at the moment you open it (we keep deploying improvements, so we prefer you read them live rather than from this email). Public deployment history: https://github.com/CyberSecureAID/bot-algoritmico/deployments
 
 **5. The transactions a user signs after connecting, with an example hash for each**
 
