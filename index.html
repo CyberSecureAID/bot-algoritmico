@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=237">
+<link rel="stylesheet" href="assets/portada/portada.css?v=239">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -361,14 +361,14 @@ if ('serviceWorker' in navigator) {
         <svg class="pt-tree__svg" aria-hidden="true"></svg>
         <div class="pt-node--hub" data-node="hub" aria-hidden="true"><img src="assets/portada/img/wallet-eco.webp" alt=""></div>
         <a class="pt-node" data-node="a" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-node__k">Analysis</span><b>Seventeen pro tools</b><span>One pass opens them all.</span></a>
-        <a class="pt-node" data-node="b" href="/modules/spot/spot"><span class="pt-node__k">Spot</span><b>Long or short, no leverage</b><span>Only you can close your position.</span></a>
-        <a class="pt-node" data-node="c" href="/app?abrir=swap" data-abrir="swap"><span class="pt-node__k">Swap</span><b>Best price, one transaction</b><span>Wallet to wallet. Nothing held.</span></a>
-        <a class="pt-node" data-node="d" href="/modules/launchpad/launchpad"><span class="pt-node__k">Launchpad</span><b>Create your coin in a minute</b><span>Verified token, your own page.</span></a>
-        <a class="pt-node" data-node="e" href="/modules/listing/listing"><span class="pt-node__k">List Your Token</span><b>Sell with a 30 day guarantee</b><span>Buyers can return it. Trust that sells.</span></a>
-        <a class="pt-node" data-node="f" href="/modules/terminal/terminal"><span class="pt-node__k">Terminal</span><b>New coins, under X rays</b><span>See what a contract allows before you buy.</span></a>
-        <a class="pt-node" data-node="g" href="/aportar"><span class="pt-node__k">Staking</span><b>Rewards from real activity</b><span>Every service feeds the pool.</span></a>
+        <a class="pt-node" data-node="b" href="/modules/spot/spot"><span class="pt-node__k">Spot</span><b>Long or short</b><span>Only you can close your position.</span></a>
+        <a class="pt-node" data-node="c" href="/app?abrir=swap" data-abrir="swap"><span class="pt-node__k">Swap</span><b>Best price, one tx</b><span>Wallet to wallet. Nothing held.</span></a>
+        <a class="pt-node" data-node="d" href="/modules/launchpad/launchpad"><span class="pt-node__k">Launchpad</span><b>Create your coin</b><span>Verified token, your own page, in a minute.</span></a>
+        <a class="pt-node" data-node="e" href="/modules/listing/listing"><span class="pt-node__k">List Your Token</span><b>Sell it, guaranteed</b><span>Buyers can return it for 30 days.</span></a>
+        <a class="pt-node" data-node="f" href="/modules/terminal/terminal"><span class="pt-node__k">Terminal</span><b>New coins, X rayed</b><span>See what a contract allows before you buy.</span></a>
+        <a class="pt-node" data-node="g" href="/aportar"><span class="pt-node__k">Staking</span><b>Rewards that are real</b><span>Every service feeds the pool.</span></a>
         <a class="pt-node" data-node="h" href="/modules/shield/shield"><span class="pt-node__k">Shield</span><b>Your wallet, armoured</b><span>Cut off any contract in one click.</span></a>
-        <a class="pt-node" data-node="i" href="/modules/academy/academy"><span class="pt-node__k">Academy</span><b>Understand what you trade</b><span>Education, never advice.</span></a>
+        <a class="pt-node" data-node="i" href="/modules/academy/academy"><span class="pt-node__k">Academy</span><b>Learn to trade</b><span>Four classes. Never advice.</span></a>
       </div>
     </div>
 
@@ -581,6 +581,7 @@ if ('serviceWorker' in navigator) {
 <script src="assets/js/contracts-data.js?v=27"></script>
 <script src="assets/js/contracts-view.js?v=19"></script>
 <script src="assets/js/ledger.js?v=2"></script>
+<script src="assets/js/menu-ctx.js?v=1" defer></script>
 <script>(function(){var T=document.getElementById('pt-tree');if(!T)return;var svg=T.querySelector('svg');var NS='http://www.w3.org/2000/svg';
 function draw(){var r=T.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);svg.innerHTML='';var hub=T.querySelector('[data-node="hub"]').getBoundingClientRect();var hx=hub.left-r.left+hub.width/2,hy=hub.top-r.top+hub.height/2;
  T.querySelectorAll('a.pt-node').forEach(function(n,i){var b=n.getBoundingClientRect();var x=b.left-r.left+b.width/2,y=b.top-r.top+b.height/2;var mx=(hx+x)/2;var d='M'+hx+' '+hy+' C'+mx+' '+hy+', '+mx+' '+y+', '+x+' '+y;
