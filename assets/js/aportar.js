@@ -55,10 +55,12 @@ const MONEDAS=[
 ];
 const ESTABLES={USDT:1,USDC:1,DAI:1};
 const PLANES=[
-  {seg:30*86400,n:'30D',apr:'12.8%',min:'50'},
-  {seg:90*86400,n:'90D',apr:'16.4%',min:'100'},
-  {seg:180*86400,n:'180D',apr:'20.7%',min:'500'},
-  {seg:365*86400,n:'1Y',apr:'28.9%',min:'1,000',pop:true}
+  /* Sin APR inventado: el contrato reparte lo que la plataforma genera, a prorrata del valor en USD
+     depositado, y el plazo NO cambia el peso de la recompensa (solo cuándo puedes retirar). */
+  {seg:30*86400,n:'30D',apr:'Variable',min:'50'},
+  {seg:90*86400,n:'90D',apr:'Variable',min:'100'},
+  {seg:180*86400,n:'180D',apr:'Variable',min:'500'},
+  {seg:365*86400,n:'1Y',apr:'Variable',min:'1,000'}
 ];
 
 let _modo='stake',_moneda=MONEDAS[0],_plan=PLANES[3],_hold=true,_css=false;
@@ -258,8 +260,8 @@ const TIPS={
 
   hold:'Choose how your capital rests. "Keep in your coin": if you deposit BNB it stays BNB. you also gain if its price rises (and bear the risk if it falls). "Convert to USDT": your value is fixed in USDT. stable, no price risk, but you do not gain from price moves. Either way, you can only withdraw at the end of the lock period.',
   como:'Your liquidity backs the platform\'s trading. When someone trades futures with leverage, your funds are the counterpart that makes it possible. you never lose your capital, because a trader\'s profit comes from the market move, and a trader\'s loss tops up the loan. You earn from fees: on every open, close and funding the fee is split 50/50 with the platform; on a liquidation, 75% tops up the liquidity and the remaining 25% is split 50/50. In total, stakers receive 20% of everything the whole platform generates, plus 50% of everything futures generates. shared by how much you provide. Your coin is returned in the same coin you deposited.',
-  apr:'The APR is an estimate based on recent activity, not a fixed promise. Real rewards depend on how much people trade. More activity means more rewards; quiet periods mean less.',
-  plan:'Longer lock periods earn a higher estimated APR. Your funds stay locked until the period ends; you cannot withdraw before maturity.'
+  apr:'There is no fixed or estimated APR. The contract distributes a share of what the platform actually charges, in proportion to the USD value you have staked, and the lock period does not change that share: it only sets when you can withdraw. If the platform charges little, rewards are small. Everything distributed so far is public in the accounting contract.',
+  plan:'The lock period only sets when you can withdraw your capital; it does not raise your share of rewards. Your funds stay locked until the period ends; you cannot withdraw before maturity. Unstaking pays a 1% fee set in the Tarifas contract.'
 };
 
 function comoModal(){
@@ -335,7 +337,7 @@ export function montarAportar(cont){
           <div class="stat"><div class="h"><span class="ic">${IC.coins}</span>Your capital ${iBtn('cap')}</div><div class="v mono" id="sk-mycap">$0.00</div><div class="d">Staked by you</div></div>
           <div class="stat"><div class="h"><span class="ic">${IC.gift}</span><span class="lg">Accrued rewards</span><span class="sm">Rewards</span> ${iBtn('rew')}</div><div class="v mono" id="sk-myrew">$0.00</div><div class="d">Ready to claim</div></div>
           <div class="stat"><div class="h"><span class="ic">${IC.trend}</span><span class="lg">Est. in 1 year</span><span class="sm">Est. 1yr</span> ${iBtn('y1')}</div><div class="v mono" id="sk-my1y" style="font-size:13px;color:var(--ink3)">Waiting for data</div><div class="d">At current activity</div></div>
-          <div class="stat"><div class="h"><span class="ic">${IC.pct}</span>Est. APR ${iBtn('apr')}</div><div class="v" id="sk-apr">Variable</div><div class="d">Based on activity</div></div>
+          <div class="stat"><div class="h"><span class="ic">${IC.pct}</span>Reward rate ${iBtn('apr')}</div><div class="v" id="sk-apr">Variable</div><div class="d">Share of real platform fees</div></div>
         </div>
         <div class="panel">
           <div class="tabs"><button class="on" data-m="stake">Stake</button><button data-m="unstake">Unstake</button></div>
@@ -371,7 +373,7 @@ function body(){
         <div><div class="lbl">Amount ${iBtn('amount')}</div><div class="amt"><input id="sk-in" inputmode="decimal" placeholder="0.00"><span class="max" id="sk-max">MAX</span></div><div class="amtsub"><span id="sk-usd">$0.00</span><span class="bal2" id="sk-bal">Balance: 0.00</span></div></div>
       </div>
       <div class="lbl">Lock plan ${iBtn('plan')}</div>
-      <div class="plans">${PLANES.map((p,i)=>`<div class="plan${p===_plan?' on':''}" data-i="${i}">${p.pop?'<span class="pop">Popular</span>':''}<div class="d">${p.n}</div><div class="apr">${p.apr}</div><div class="ap">Est. APR</div><div class="mn">Min. ${p.min} ${_moneda.s}</div></div>`).join('')}</div>
+      <div class="plans">${PLANES.map((p,i)=>`<div class="plan${p===_plan?' on':''}" data-i="${i}">${p.pop?'<span class="pop">Popular</span>':''}<div class="d">${p.n}</div><div class="apr">${p.apr}</div><div class="ap">Reward rate</div><div class="mn">Min. ${p.min} ${_moneda.s}</div></div>`).join('')}</div>
       <div class="lbl">Hold your capital as ${iBtn('hold')}</div>
       <div class="opts">
         <div class="opt${_hold?' on':''}" data-h="1"><div class="t"><span class="dt"></span><b>Keep in ${_moneda.s}</b> ${iBtn('keep')}</div><p>You also gain if the price rises. You bear price risk if it falls.</p></div>
