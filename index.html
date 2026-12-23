@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=227">
+<link rel="stylesheet" href="assets/portada/portada.css?v=228">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -356,40 +356,71 @@ if ('serviceWorker' in navigator) {
      funciones en dos columnas. Las dos capturas se turnan encima. -->
 <section class="pt-sec pt-bg" id="ecosistema">
   <div class="pt-art pt-soft" style="background-image:url('assets/portada/img/ecosistema.webp')" aria-hidden="true"></div>
-  <div class="pt-wrap"><div class="pt-split">
+  <div class="pt-wrap">
+    <p class="pt-eye">Ecosistema</p>
+    <h2>Más que un exchange,<br><em>es tu ecosistema cripto.</em></h2>
+    <p class="pt-lede">Cada servicio es un contrato público y verificado, con su precio escrito en el código.<br>Nada se cobra fuera de la cadena y nada se guarda en nuestras manos.</p>
 
-    <div class="pt-duo pt-rise" aria-hidden="true">
-      <img src="assets/portada/img/app-cta.webp" alt="">
+    <div class="pt-eco">
+      <article class="pt-ecoi pt-rise" style="background-image:url('modules/launchpad/img/fondo-launchpad.webp')">
+        <div class="pt-ecoi__in">
+          <span class="pt-ecoi__tag">Launchpad</span>
+          <h3>Crea tu moneda en un minuto, con contrato verificado.</h3>
+          <p>Por unos 5 USD en BNB, el Launchpad despliega tu token BEP-20 desde una fábrica pública: sin función de acuñar más, sin pausas ocultas y con el código ya verificado en BscScan. Tu moneda nace con su propia interfaz dentro de la plataforma y puedes ponerla a la venta en el Swap al momento.</p>
+          <ul class="pt-ecoi__pts"><li>Precio fijado en el contrato, con tope de 50 USD que el owner no puede superar.</li><li>El creador es el único dueño del token; DecFreedom no puede tocar su suministro.</li><li>Espacios destacados opcionales, 30 días, por contrato aparte.</li></ul>
+          <a class="pt-lnk" href="/modules/launchpad/launchpad">Abrir Launchpad <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
+        </div>
+      </article>
+
+      <article class="pt-ecoi pt-rise" style="background-image:url('modules/listing/img/fondo.webp')">
+        <div class="pt-ecoi__in">
+          <span class="pt-ecoi__tag">List Your Token</span>
+          <h3>Pon tu moneda a la venta con garantía de devolución de 30 días.</h3>
+          <p>Listas tu token con su logo, fijas el precio y lo vendes directamente desde el Swap. El contrato retiene lo cobrado durante 30 días: en ese plazo cualquier comprador puede devolver lo que compró y recuperar su BNB. Pasado el candado, retiras tus ganancias con una comisión del 5 %.</p>
+          <ul class="pt-ecoi__pts"><li>Listado: 25 USD en BNB. Tokens sobrantes: siempre tuyos, sin comisión.</li><li>Desde la versión 2.1 el owner no puede tocar ganancias ni tokens de nadie: el contrato lo rechaza.</li><li>Tú respondes por tu token: DecFreedom no lo revisa ni lo respalda.</li></ul>
+          <a class="pt-lnk" href="/modules/listing/listing">Listar mi token <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
+        </div>
+      </article>
+
+      <article class="pt-ecoi pt-rise" style="background-image:url('assets/portada/img/swap-bg.webp')">
+        <div class="pt-ecoi__in">
+          <span class="pt-ecoi__tag">Terminal</span>
+          <h3>Las monedas recién nacidas, con el riesgo a la vista.</h3>
+          <p>El Terminal lee los tokens nuevos de BNB Chain y te enseña, antes de comprar, lo que su contrato permite hoy: si se puede vender, qué impuestos tiene, si el dueño puede acuñar o pausar, y quién es ese dueño. Es una lectura automática de datos públicos, no una recomendación ni una auditoría.</p>
+          <ul class="pt-ecoi__pts"><li>Compra y venta desde tu wallet por PancakeSwap, en una sola transacción. Comisión del 1 %, con tope del 1 % escrito en el código.</li><li>Los tokens nuevos son el activo más arriesgado de cripto: la mayoría pierde todo su valor en horas.</li><li>Alertas de precio y posiciones son información, no órdenes.</li></ul>
+          <a class="pt-lnk" href="/modules/terminal/terminal">Abrir Terminal <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
+        </div>
+      </article>
+
+      <article class="pt-ecoi pt-rise" style="background-image:url('assets/portada/img/shield-hero.webp')">
+        <div class="pt-ecoi__in">
+          <span class="pt-ecoi__tag">Shield</span>
+          <h3>Revisa tu wallet, revoca permisos y duerme tranquilo.</h3>
+          <p>Shield lee tu wallet y te muestra qué contratos tienen permiso para mover tus monedas, cuánto, y desde cuándo. Revocas en un clic, firmando tú. Incluye un chequeo de salud de la wallet y un simulador de transacciones. Nunca pide tu clave ni tu frase.</p>
+          <ul class="pt-ecoi__pts"><li>Acceso: 5 USD en BNB por 30 días, repartidos en la misma transacción.</li><li>Si usaste el Spot antiguo, aquí revocas su permiso en segundos.</li></ul>
+          <a class="pt-lnk" href="/modules/shield/shield">Abrir Shield <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
+        </div>
+      </article>
+
+      <article class="pt-ecoi pt-rise" style="background-image:url('assets/portada/img/analisis.webp')">
+        <div class="pt-ecoi__in">
+          <span class="pt-ecoi__tag">Academia</span>
+          <h3>Cuatro clases en vídeo para entender lo que operas.</h3>
+          <p>Cripto, gráficas, estrategia y gestión del riesgo, en orden y a tu ritmo. Es formación, no asesoría: ninguna clase te dice qué comprar. La comunidad sigue en Telegram.</p>
+          <a class="pt-lnk" href="/modules/academy/academy">Entrar en la Academia <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
+        </div>
+      </article>
+
+      <article class="pt-ecoi pt-rise" style="background-image:url('assets/portada/img/swap-bg.webp')">
+        <div class="pt-ecoi__in">
+          <span class="pt-ecoi__tag">Swap</span>
+          <h3>Intercambia entre activos sin salir de tu wallet.</h3>
+          <p>El motor de swap cotiza varias rutas en BNB Chain y ejecuta la mejor, desde tu wallet y de vuelta a tu wallet en una transacción. La comisión la fija el contrato: hoy es 0 % y nunca puede pasar del 1 %, tope escrito en el código.</p>
+          <a class="pt-lnk" href="/app?abrir=swap" data-abrir="swap">Abrir Swap <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
+        </div>
+      </article>
     </div>
-
-    <div class="pt-rise">
-      <h2>Más que un exchange,<br><em>es tu ecosistema cripto.</em></h2>
-      <p class="pt-lede">Opera, analiza, intercambia y aprende.<br>Todo en una sola plataforma, sin salir de tu wallet.</p>
-
-      <div class="pt-rule"></div>
-
-      <div class="pt-feats">
-        <a class="pt-feat" href="/modules/listing/listing">
-          <div class="pt-feat__i"><svg width="24" height="24" viewBox="0 0 24 24"><use href="#bar"/></svg></div>
-          <div><b>List Your Token</b><span>Pon tu moneda a la venta<br>en el Swap, sin permiso</span></div>
-        </a>
-        <a class="pt-feat" href="/app?abrir=swap" data-abrir="swap">
-          <div class="pt-feat__i"><svg width="24" height="24" viewBox="0 0 24 24"><use href="#swp"/></svg></div>
-          <div><b>Swap integrado</b><span>Intercambia entre activos<br>sin salir de la plataforma</span></div>
-        </a>
-        <a class="pt-feat" href="/app?abrir=analisis" data-abrir="analisis">
-          <div class="pt-feat__i"><svg width="24" height="24" viewBox="0 0 24 24"><use href="#rdr"/></svg></div>
-          <div><b>Herramientas de análisis</b><span>Smart Levels, Lógica Estructural<br>y Liquidity Pools</span></div>
-        </a>
-        <a class="pt-feat" href="/app?abrir=academy" data-abrir="academy">
-          <div class="pt-feat__i"><svg width="24" height="24" viewBox="0 0 24 24"><use href="#bok"/></svg></div>
-          <div><b>Academia</b><span>Formación con acceso<br>gestionado por contrato</span></div>
-        </a>
-      </div>
-
-    </div>
-
-  </div></div>
+  </div>
 </section>
 
 <!-- ══ CIERRE ══ -->
@@ -594,8 +625,8 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=566"></script>
-<script src="assets/js/contracts-data.js?v=26"></script>
+<script type="module" src="assets/portada/portada.js?v=567"></script>
+<script src="assets/js/contracts-data.js?v=27"></script>
 <script src="assets/js/contracts-view.js?v=18"></script>
 <script src="assets/js/ledger.js?v=2"></script>
 <script>try{if(window.Ledger)Ledger.montar("libro");}catch(e){}</script>

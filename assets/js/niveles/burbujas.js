@@ -9,7 +9,7 @@
    activo). Los textos vienen como { en, es } desde asistente.js. */
 
 import { N } from './estado.js?v=1';
-import { T } from './i18n.js?v=6';
+import { T } from './i18n.js?v=7';
 import { esc, fmt } from './util.js?v=4';
 
 const $ = (id) => document.getElementById(id);

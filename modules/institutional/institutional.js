@@ -41,7 +41,7 @@ async function cargarBarra() {
   if (_montarBarra) return _montarBarra;
   try {
     const [mb, est, dib] = await Promise.all([
-      import(new URL('../../assets/js/niveles/barra.js?v=70', import.meta.url).href),
+      import(new URL('../../assets/js/niveles/barra.js?v=71', import.meta.url).href),
       import(new URL('../../assets/js/niveles/estado.js?v=1', import.meta.url).href),
       import(new URL('../../assets/js/niveles/dibujo.js?v=33', import.meta.url).href)
     ]);
@@ -1255,7 +1255,7 @@ function conectarOrdenesChart() {
   // pintarChart lo reintenta (antes un fallo puntual lo dejaba roto para siempre).
   if (cv.dataset.ordChart || cv.dataset.ordLoading) return;
   cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=157', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=158', import.meta.url).href).then((od) => {
     _od = od;
     od.conectar({
       canvas: cv,
