@@ -103,6 +103,8 @@ export function guardarTipo(t, clave) { try { localStorage.setItem(_llaveTipo(cl
 /* ───────── ventana emergente de tipos (la misma de Chart) ───────── */
 let _menu = null, _menuAncla = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } if (_menuAncla) { try { _menuAncla.classList.remove('on'); } catch (_) {} } _menuAncla = null; document.removeEventListener('click', cerrarMenu); }
+// Abrir otra ventana del top bar cierra el menú de tipo de vela (se superponían en todas las secciones).
+try { if (typeof document !== 'undefined' && !document.__tipoCerrarReg) { document.__tipoCerrarReg = true; document.addEventListener('nv-cerrar-flotantes', () => { try { cerrarMenu(); } catch (_) {} }); } } catch (_) {}
 export function abrirMenuTipos({ ancla, actual, onPick, excluir, es } = {}) {
   css(); cerrarMenu();
   const nom = es ? TIPO_NOM_ES : TIPO_NOM, lista = TIPOS.filter((t) => !(excluir || []).includes(t));
@@ -124,6 +126,7 @@ export function botonTipo(el, { serie, onCambio, excluir, es, clave } = {}) {
   if (!el.innerHTML.trim()) el.innerHTML = IC.velas;
   if (!el.title) el.title = es ? 'Tipo de gráfica' : 'Chart type';
   el.onclick = (e) => { e.stopPropagation(); if (_menu && _menuAncla === el) { cerrarMenu(); el.classList.remove('on'); return; }   // mismo botón → cerrar (toggle)
+    try { document.dispatchEvent(new CustomEvent('nv-cerrar-flotantes')); } catch (_) {}   // al abrir, cierra las otras ventanas flotantes
     el.classList.add('on'); abrirMenuTipos({ ancla: el, actual: serie ? serie.tipo : tipoGuardado(clave), excluir, es, onPick: (t) => { guardarTipo(t, clave); if (serie) serie.cambiarTipo(t); onCambio && onCambio(t); } }); };
 }
 

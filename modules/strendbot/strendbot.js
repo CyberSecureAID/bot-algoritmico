@@ -12,16 +12,16 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=9';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=62';
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=10';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=63';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=32';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
-import { montarCapaInd } from '../indicadores/capa.js?v=19';
+import { montarCapaInd } from '../indicadores/capa.js?v=20';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
 import * as EST from './estrategia.js?v=22';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=8';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=9';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=10';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
@@ -368,7 +368,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=30', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=31', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');

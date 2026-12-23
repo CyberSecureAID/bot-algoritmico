@@ -21,14 +21,14 @@
 
    Datos: solo Binance SPOT (klines OHLCV + stream), regla de CLAUDE.md. Default 1H. */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=62';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=63';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=9';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
 import { N } from '../../assets/js/niveles/estado.js?v=1';
 import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=32';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=19';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=20';
 import { montarAjustes, pintarVela, pintarGrid, colVela, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=9';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=10';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 

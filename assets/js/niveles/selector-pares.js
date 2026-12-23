@@ -140,11 +140,14 @@ export function cerrarSelector() {
   if (abierto) { _cerradoAncla = _ancla; _cerradoEn = Date.now(); }
   document.querySelectorAll('.psel-menu').forEach((x) => x.remove()); _ancla = null;
 }
+// Abrir CUALQUIER otra ventana del top bar (tipo, indicadores, búsqueda...) cierra el selector de monedas: se superponían.
+try { if (typeof document !== 'undefined' && !document.__pselCerrarReg) { document.__pselCerrarReg = true; document.addEventListener('nv-cerrar-flotantes', () => { try { cerrarSelector(); } catch (_) {} }); } } catch (_) {}
 
 export function abrirSelectorPares(anclaje, opts = {}) {
   inyectarCSS();
   // Tocar el MISMO botón con el menú abierto: se cierra y punto (también si el clic del documento lo acaba de cerrar).
   if (anclaje && ((_ancla === anclaje && document.querySelector('.psel-menu')) || (_cerradoAncla === anclaje && Date.now() - _cerradoEn < 80))) { cerrarSelector(); _cerradoAncla = null; return null; }
+  try { document.dispatchEvent(new CustomEvent('nv-cerrar-flotantes')); } catch (_) {}   // al abrir el selector, cierra las otras ventanas flotantes
   cerrarSelector(); _cerradoAncla = null; _ancla = anclaje || null;
   const es = ES();
   const lista = (opts.lista || PARES).filter((p) => !opts.soloCripto || (p.grupo || 'cripto') === 'cripto');

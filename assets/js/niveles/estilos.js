@@ -309,8 +309,9 @@ export function estilos() {
   .nv-fav-star:hover{color:#E8B84B;background:rgba(232,184,75,.16)}
   .nv-fav-star.on{color:#E8B84B}
   /* Popover de herramienta simple (al clic): nombre + estrella A LA DERECHA, con espacio (no encima del texto). */
-  .nv-pop.nv-pop-fav{display:flex;align-items:center;gap:12px;padding:5px 7px 5px 12px;white-space:nowrap}
-  .nv-pop-fav .nv-pf-name{font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;color:#dce1e8}
+  .nv-pop.nv-pop-fav{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 12px;white-space:nowrap;cursor:pointer;transition:border-color .14s,box-shadow .14s,background .14s}
+  .nv-pop.nv-pop-fav:hover{border-color:rgba(34,211,238,.55);box-shadow:0 16px 44px rgba(0,0,0,.62),0 0 0 1px rgba(34,211,238,.35);background:linear-gradient(180deg,rgba(28,36,48,.98),rgba(16,22,30,.98))}
+  .nv-pop-fav .nv-pf-name{font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;color:#dce1e8;pointer-events:none}
   .nv-pop-fav .nv-fav-star{position:static;transform:none;width:24px;height:24px}
   /* ── Barra de ajustes horizontal (arriba) ── */
   #nv-overlay .nv-tool{position:relative}

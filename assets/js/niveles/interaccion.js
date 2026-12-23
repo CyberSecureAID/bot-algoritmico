@@ -7,7 +7,7 @@ import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=1';
 import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=32';
-import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=6';
+import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=7';
 /* Cursor de VARITA MÁGICA: imagen SVG como cursor del sistema (sigue al ratón sin repintar). */
 const WAND_CURSOR = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><line x1='5' y1='25' x2='19' y2='11' stroke='%23c9a6ff' stroke-width='2.6' stroke-linecap='round'/><path d='M22 3l1.3 3.5 3.5 1.3-3.5 1.3L22 13l-1.3-3.6-3.5-1.3 3.5-1.3z' fill='%23ffe24a' stroke='%23ffb300' stroke-width='.5'/></svg>\") 22 6, auto";
 
@@ -393,7 +393,11 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (!d) return;
     const pop = crearPop(btn, false, 'favtool'); pop.classList.add('nv-pop-fav');
     pop.innerHTML = `<span class="nv-pf-name">${(d.titulo || '').replace(/</g, '')}</span><button type="button" class="nv-fav-star${esFav(d.id) ? ' on' : ''}" title="Favorito">${STAR_SVG}</button>`;
-    pop.querySelector('.nv-fav-star').addEventListener('click', (e) => { e.stopPropagation(); toggleFav(d); const s = pop.querySelector('.nv-fav-star'); if (s) s.classList.toggle('on', esFav(d.id)); });
+    // CENTRAR verticalmente sobre el botón (antes salía desfasado hacia abajo, desconectado del botón).
+    requestAnimationFrame(() => { try { const gr = grafEl.getBoundingClientRect(), ar = btn.getBoundingClientRect(), ph = pop.offsetHeight || 34; let t = ar.top - gr.top + ar.height / 2 - ph / 2; t = Math.max(6, Math.min(gr.height - ph - 6, t)); pop.style.top = t + 'px'; } catch (_) {} });
+    // Clic en la ventanita = confirmar y cerrar (doble confirmación; la activación por clic de la barra se mantiene).
+    pop.querySelector('.nv-fav-star').addEventListener('click', (e) => { e.stopPropagation(); toggleFav(d); cerrarPopups(); });
+    pop.addEventListener('click', () => cerrarPopups());
   };
   // Barra horizontal de favoritos (abajo, arrastrable, persistida).
   let favBar = null;
@@ -538,7 +542,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       else if (d.tipo === 'regresion' && A && B && d._reg) { const R = d._reg; hit = [R.m, R.u, R.l].some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8); }
       else if ((d.tipo === 'horq' || d.tipo === 'schiff' || d.tipo === 'mschiff') && d._horq) hit = d._horq.some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8);
       else if ((d.tipo === 'curva' || d.tipo === 'dcurva' || d.tipo === 'arco' || d.tipo === 'rrect' || d.tipo === 'poli') && d._poly) hit = d._poly.some((p, i) => i > 0 && distSeg(x, y, d._poly[i - 1].x, d._poly[i - 1].y, p.x, p.y) < 8);
-      else if (d.tipo === 'rangoia' && A && B) { hit = Math.abs(x - A.x) < 8 || Math.abs(x - B.x) < 8; }   // cerca de cualquiera de las dos líneas verticales
+      else if (d.tipo === 'rangoia' && A && B) { hit = x >= Math.min(A.x, B.x) - 8 && x <= Math.max(A.x, B.x) + 8; }   // TODA la zona del rango (manito para mover / reabrir el robot); los extremos redimensionan
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
         // La tarjeta minimizada (d.oculto) solo oculta el cuadro de stats: las lineas, las zonas y la geometria
         // (_pos) SIGUEN dibujadas y visibles, asi que la posicion debe seguir agarrandose/moviendose/redimensionandose.
@@ -791,7 +795,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
   const girarPos = (pos, dir) => { const i = Math.max(0, ORDEN_POS.indexOf(pos || 'der')); return ORDEN_POS[(i + dir + ORDEN_POS.length) % ORDEN_POS.length]; };
 
   /* Arrastrar un dibujo, una línea/borde de posición, o un extremo de regla/rect */
-  let arrDib = -1, arrXY = null, arrLin = null, arrBorde = null, arrPunto = null, arrAncho = null;
+  let arrDib = -1, arrXY = null, arrLin = null, arrBorde = null, arrPunto = null, arrAncho = null, arrOrig = null, arrMoved = false;
   const iniciarArrastre = (x, y) => {
     // 1) Botones de las tarjetas de posición (hide / flechas / mini para volver a mostrar)
     for (let k = N.dibujos.length - 1; k >= 0; k--) {
@@ -821,7 +825,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       if (['regla', 'rect', 'canal', 'linea', 'flecha', 'info', 'ext', 'angulo', 'regresion', 'plano', 'horq', 'schiff', 'mschiff', 'circulo', 'elipse', 'triangulo', 'curva', 'dcurva', 'arco', 'rrect', 'poli', 'rangoia'].includes(d.tipo)) {
         const ei = extremoEn(d, x, y); if (ei >= 0) { arrPunto = { idx: k, i: ei }; cv.style.cursor = 'nwse-resize'; dibujar(); return true; }
       }
-      arrDib = k; arrXY = { x, y }; cv.style.cursor = 'grabbing'; dibujar(); return true;
+      arrDib = k; arrXY = { x, y }; arrOrig = { x, y }; arrMoved = false; cv.style.cursor = 'grabbing'; dibujar(); return true;
     }
     dibujar(); return false;
   };
@@ -856,6 +860,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       dibujar(); return;
     }
     if (arrDib < 0 || !arrXY || !N.dibujos[arrDib]) return;
+    if (arrOrig && Math.hypot(x - arrOrig.x, y - arrOrig.y) > 4) arrMoved = true;   // hubo arrastre real (no un clic)
     const a = dibXYa(arrXY.x, arrXY.y, false), b = dibXYa(x, y, false);
     const dt = b.t - a.t, dp = b.p - a.p;
     const d = N.dibujos[arrDib];
@@ -863,7 +868,13 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     if (d.pTarget != null) d.pTarget += dp; if (d.pStop != null) d.pStop += dp;
     arrXY = { x, y }; dibujar();
   };
-  const soltarArrastre = () => { if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) guardarDib(); arrDib = -1; arrXY = null; arrLin = null; arrBorde = null; arrPunto = null; arrAncho = null; };
+  const soltarArrastre = () => {
+    // Clic (sin arrastrar) sobre la zona de un AI Range: reabre el robot (antes solo se podía desde el borde).
+    const dd = (arrDib >= 0) ? N.dibujos[arrDib] : null, reabrir = (!arrMoved && dd && dd.tipo === 'rangoia');
+    if (arrDib >= 0 || arrLin || arrBorde || arrPunto || arrAncho) guardarDib();
+    arrDib = -1; arrXY = null; arrOrig = null; arrMoved = false; arrLin = null; arrBorde = null; arrPunto = null; arrAncho = null;
+    if (reabrir) { try { const rc = cv.getBoundingClientRect(), ax = dibAxy(dd.pts[0]).x, bx = dibAxy(dd.pts[1]).x; abrirRangoIA(dd, dibujar, { rightX: Math.max(ax, bx) + rc.left, leftX: Math.min(ax, bx) + rc.left, top: rc.top + 56, host: grafEl }); } catch (_) { try { abrirRangoIA(dd, dibujar, { host: grafEl }); } catch (_) {} } }
+  };
   marcarBoton(); construirTopbar();
 
   /* Iluminación que respira: redibuja despacio SOLO mientras haya un fib/Gann visible y la

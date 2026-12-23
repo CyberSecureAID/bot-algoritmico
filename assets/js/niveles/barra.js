@@ -20,9 +20,9 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=50';
+import { gestos } from './interaccion.js?v=51';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=32';
-import { estilos } from './estilos.js?v=18';
+import { estilos } from './estilos.js?v=19';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
    ids en los dos botones de acción para no duplicar ids en la página. */
@@ -170,7 +170,14 @@ export function montarBarra(host, opciones = {}) {
         N.cruz.x >= 0 && N.cruz.x <= geo.x1 && N.cruz.y >= 0 && N.cruz.y <= geo.y1) {
       const cx = N.cruz.x, cy = N.cruz.y, tipoC = _ct;
       g.save();
-      if (tipoC === 'punto') {
+      if (N.herr === 'rangoia') {   // AI Range activo: línea morada ANIMADA (marching ants) horizontal + guía vertical, color del rango
+        const off = -(performance.now() / 45) % 20;
+        g.setLineDash([10, 8]); g.lineDashOffset = off;
+        g.strokeStyle = 'rgba(167,139,250,.95)'; g.lineWidth = 1.7; g.shadowColor = 'rgba(167,139,250,.7)'; g.shadowBlur = 8;
+        g.beginPath(); g.moveTo(0, cy); g.lineTo(geo.x1, cy); g.stroke(); g.shadowBlur = 0;
+        g.strokeStyle = 'rgba(167,139,250,.55)'; g.lineWidth = 1; g.setLineDash([4, 5]); g.lineDashOffset = off;
+        g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, geo.y1); g.stroke(); g.setLineDash([]);
+      } else if (tipoC === 'punto') {
         g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(cx, cy, 3.5, 0, 6.283); g.fill();
         g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 7, 0, 6.283); g.stroke();
       } else if (tipoC === 'presentacion') {   // punto rojo translúcido suave (para grabar vídeos)
@@ -206,13 +213,14 @@ export function montarBarra(host, opciones = {}) {
      host se desmonta), asi no gasta bateria cuando no hace falta. */
   let _animOn = false;
   const hayCanal = () => ((N.dibujos || []).some((d) => d.tipo === 'canal')) || (N.dib && N.dib.tipo === 'canal');
+  const hayAnim = () => hayCanal() || N.herr === 'rangoia';   // también anima mientras AI Range esté activo (cursor morado)
   const animLoop = () => {
     if (!_animOn) return;
-    if (!host.isConnected || !hayCanal()) { _animOn = false; return; }
+    if (!host.isConnected || !hayAnim()) { _animOn = false; return; }
     try { pintar(); } catch (_) {}
     requestAnimationFrame(animLoop);
   };
-  const kickAnim = () => { if (!_animOn && hayCanal()) { _animOn = true; requestAnimationFrame(animLoop); } };
+  const kickAnim = () => { if (!_animOn && hayAnim()) { _animOn = true; requestAnimationFrame(animLoop); } };
 
   /* El canvas solo captura cuando hace falta. */
   const modoCaptura = (x, y) => {

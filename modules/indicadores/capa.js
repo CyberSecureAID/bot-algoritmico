@@ -128,6 +128,8 @@ function _estiloBtnInd() {
   (document.head || document.documentElement).appendChild(st);
 }
 function cerrarMenu() { if (_menu) { try { _menu.remove(); } catch (_) {} _menu = null; } }
+// Abrir CUALQUIER otra ventana del top bar cierra el menú de indicadores (y viceversa): se superponían.
+try { document.addEventListener('nv-cerrar-flotantes', () => { try { cerrarMenu(); } catch (_) {} }); } catch (_) {}
 function modal(titulo, innerHTML) {
   const old = document.getElementById('mc-modal'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'mc-modal'; m.id = 'mc-modal';
@@ -642,7 +644,7 @@ export function montarCapaInd(host) {
   if (host.estado) { try { pane.ovl = new Set(host.estado.ovl || []); pane.oscKs = host.estado.oscKs ? host.estado.oscKs.slice(0, pane._maxOsc) : (host.estado.oscK ? [host.estado.oscK] : []); pane.cfg = host.estado.cfg || {}; pane._volOn = !!host.estado.volOn; pane._vpOn = !!host.estado.vpOn; } catch (_) {} }
   const refrescar = () => { try { pane.velas = host.getVelas() || []; } catch (_) { pane.velas = []; } };
   const btn = _hallarBtn(host.el);
-  if (btn) btn.onclick = (e) => { e.stopPropagation(); refrescar(); recalc(pane); menuInd(pane); };
+  if (btn) btn.onclick = (e) => { e.stopPropagation(); try { document.dispatchEvent(new CustomEvent('nv-cerrar-flotantes')); } catch (_) {} refrescar(); recalc(pane); menuInd(pane); };
   rastrearCursorCapa(pane); _panels.add(pane); _arrancarRAF();
   const api = {
     recalc: () => { refrescar(); try { recalc(pane); } catch (_) {} },

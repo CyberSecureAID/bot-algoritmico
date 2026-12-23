@@ -287,7 +287,7 @@ export function abrirRangoIA(d, redibujar, pos) {
     const addU = (x) => { const m = document.createElement('div'); m.className = 'ria-m ria-u'; m.textContent = x; msgs.appendChild(m); msgs.scrollTop = msgs.scrollHeight; };
     addAI(s && !s.thin ? T().hi : thinMsg());
     wrap.querySelector('.ria-lang').onclick = () => { LANG = LANG === 'es' ? 'en' : 'es'; render(); };
-    wrap.querySelector('.ria-x').onclick = () => cerrar(true);
+    wrap.querySelector('.ria-x').onclick = () => cerrar(false);   // la X cierra SOLO el panel; el rango se queda (clic en la zona lo reabre). Para borrar: goma o cestico.
     wrap.querySelectorAll('.ria-chip').forEach((b) => b.onclick = () => {
       const p = b.dataset.p; addU(b.querySelector('span').textContent);
       if (p === '1') addAI(narrEvolucion(s));

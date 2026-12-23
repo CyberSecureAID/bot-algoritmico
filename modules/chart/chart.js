@@ -12,13 +12,13 @@
  */
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, colGrid } from '../../assets/js/ajustes-grafica.js?v=6';
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=9';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=62';
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=10';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=63';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
-import { montarCapaInd } from '../indicadores/capa.js?v=19';
-import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=9';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
+import { montarCapaInd } from '../indicadores/capa.js?v=20';
+import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=10';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
 
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -81,6 +81,8 @@ const S = {
 };
 
 const CHEV = '<svg class="ch-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+// Logo OFICIAL de Binance (diamante dorado de cuadrados), no la "B" negra.
+const BIN_LOGO = '<svg class="binlg" viewBox="0 0 126.6 126.6" width="13" height="13" aria-hidden="true"><path fill="#F0B90B" d="M38.7 53.2 63.3 28.6l24.6 24.6 14.3-14.3L63.3 0 24.4 38.9zM0 63.3l14.3-14.3 14.3 14.3-14.3 14.3zM38.7 73.4 63.3 98l24.6-24.6 14.3 14.3-38.9 38.9-38.9-38.9zM98 63.3l14.3-14.3 14.3 14.3-14.3 14.3zM77.8 63.3 63.3 48.8 52.6 59.5l-1.2 1.2-2.6 2.5 14.5 14.5 14.5-14.5z"/></svg>';
 const IC = {
   back: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   plus: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -216,6 +218,8 @@ function estilos() {
   .ch-pop{position:fixed;z-index:4300;width:280px;padding:12px;border-radius:14px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 44px rgba(0,0,0,.55);font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#d7dde6}
   .ch-pop h4{margin:0 0 8px;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb}
   .ch-pop input{width:100%;height:36px;box-sizing:border-box;border-radius:9px;border:1px solid #2b3139;background:#05070a;color:#eef4fb;font:700 14px 'IBM Plex Mono',monospace;padding:0 10px;outline:none}
+  .ch-pop input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  .ch-pop input::-webkit-outer-spin-button,.ch-pop input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   .ch-pop input:focus{border-color:#C9A84B}
   .ch-pop .row{display:flex;gap:8px;margin-top:10px}
   .ch-pop .row button{flex:1;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
@@ -297,15 +301,25 @@ export async function abrirChart() {
   $('ch-back').onclick = cerrar;
   // Moneda: el selector compartido (rápido, el de siempre). Lupa/"+": la ventana GRANDE de búsqueda (nombre o par).
   const abrirSel = async (ancla) => { if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } const lista = await listaMercado(); abrirSelectorPares(ancla, { actual: S.activo.id, soloCripto: true, analisis: true, lista, alSeleccionar: (id, p) => elegir(p || lista.find((x) => x.id === id)) }); };
-  $('ch-coin').onclick = (e) => { e.stopPropagation(); abrirSel($('ch-coin')); };
-  $('ch-search').onclick = (e) => { e.stopPropagation(); modalMercado({ onPick: (p) => elegir(p) }); };
-  $('ch-tfsel').onclick = (e) => { e.stopPropagation(); menuTfs($('ch-tfsel')); };
-  $('ch-replay').onclick = (e) => { e.stopPropagation(); toggleReplay(); };
-  $('ch-alert').onclick = (e) => { e.stopPropagation(); pedirPermisoNotif(); popAlerta($('ch-alert')); };
+  // Abrir CUALQUIER ventana del top bar cierra las demás (antes se superponían y se buggeaban). Escala general
+  // vía el evento 'nv-cerrar-flotantes' que escuchan el selector de monedas, el menú de tipo y los indicadores.
+  const cerrarMenusTop = () => {
+    try { cerrarSelector(); } catch (_) {} try { cerrarTz(); } catch (_) {} try { cerrarTipos(); } catch (_) {}
+    try { cerrarMenu(); } catch (_) {} try { cerrarPopAlerta(); } catch (_) {}
+    try { document.querySelectorAll('.ch-modal').forEach((m) => m.remove()); } catch (_) {}
+    try { if (S._capa && S._capa.cerrarPanel) S._capa.cerrarPanel(); } catch (_) {}
+    try { document.dispatchEvent(new CustomEvent('nv-cerrar-flotantes')); } catch (_) {}
+  };
+  $('ch-coin').onclick = (e) => { e.stopPropagation(); const ab = !!document.querySelector('.psel-menu'); cerrarMenusTop(); if (!ab) abrirSel($('ch-coin')); };
+  $('ch-search').onclick = (e) => { e.stopPropagation(); cerrarMenusTop(); modalMercado({ onPick: (p) => elegir(p) }); };
+  $('ch-tfsel').onclick = (e) => { e.stopPropagation(); const ab = !!_menu; cerrarMenusTop(); if (!ab) menuTfs($('ch-tfsel')); };
+  $('ch-replay').onclick = (e) => { e.stopPropagation(); cerrarMenusTop(); toggleReplay(); };
+  $('ch-alert').onclick = (e) => { e.stopPropagation(); cerrarMenusTop(); pedirPermisoNotif(); popAlerta($('ch-alert')); };
   $('ch-shot').onclick = (e) => { e.stopPropagation(); captura(); };
-  $('ch-gear').onclick = (e) => { e.stopPropagation(); abrirAjustes(); };
-  $('ch-tipo').onclick = (e) => { e.stopPropagation(); if (_tiposMenu) { cerrarTipos(); return; } menuTipos($('ch-tipo')); };   // mismo botón → abre/cierra (toggle)
-  $('ch-clock').onclick = (e) => { e.stopPropagation(); menuTz($('ch-clock')); };
+  $('ch-gear').onclick = (e) => { e.stopPropagation(); cerrarMenusTop(); abrirAjustes(); };
+  $('ch-tipo').onclick = (e) => { e.stopPropagation(); const ab = !!_tiposMenu; cerrarMenusTop(); if (!ab) menuTipos($('ch-tipo')); };   // toggle + cierra las demás
+  $('ch-clock').onclick = (e) => { e.stopPropagation(); const ab = !!_tzMenu; cerrarMenusTop(); if (!ab) menuTz($('ch-clock')); };
+  try { const ib = $('ch-ind'); if (ib) ib.addEventListener('click', () => cerrarMenusTop(), true); } catch (_) {}   // al abrir Indicators, cierra las otras (fase captura, antes del handler de la capa)
   $('ch-sidebtn').onclick = () => { S.sideOn = !S.sideOn; $('ch-side').classList.toggle('off', !S.sideOn); $('ch-sidebtn').classList.toggle('on', S.sideOn); };
   ov.querySelectorAll('.ch-tab').forEach((b) => b.onclick = () => { S.sideTab = b.dataset.tab; ov.querySelectorAll('.ch-tab').forEach((x) => x.classList.toggle('on', x === b)); renderSide(); });
   ov.querySelectorAll('[data-rng]').forEach((b) => b.onclick = () => aplicarRango(b.dataset.rng));
@@ -799,7 +813,7 @@ async function captura() {
 
 /* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
 let _hub = null;
-async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=539', import.meta.url).href); return _hub; }
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=540', import.meta.url).href); return _hub; }
 function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
 function renderPremium() {
   const lista = premiumLista();
@@ -872,7 +886,7 @@ function modalMercado({ onPick, modoAdd } = {}) {
     if (filtro === 'wl') l = l.filter((p) => S.wl.includes(p.id)); else if (filtro === 'top') l = l.slice(0, 100);
     if (q) l = l.filter((p) => (p.id + ' ' + p.n + ' ' + p.s).toLowerCase().includes(q));
     l = l.slice(0, 200);
-    lst.innerHTML = l.length ? l.map((p) => `<button class="ch-mr" data-id="${p.id}"><i class="lg" data-cg="${p.cg || ''}" data-ico="${p.ico || ''}">${p.cg || p.ico ? '' : p.id[0]}</i><div class="t"><b>${p.s}</b><span>${p.n} / TetherUS<em>SPOT CRYPTO</em></span></div><span class="ex"><i>B</i>BINANCE</span><span class="add ${S.wl.includes(p.id) ? 'on' : ''}" data-add="${p.id}" title="${S.wl.includes(p.id) ? 'In your watchlist' : 'Add to watchlist'}">${S.wl.includes(p.id) ? '✓' : '+'}</span></button>`).join('') : '<div class="ch-mk-empty">No symbols match.</div>';
+    lst.innerHTML = l.length ? l.map((p) => `<button class="ch-mr" data-id="${p.id}"><i class="lg" data-cg="${p.cg || ''}" data-ico="${p.ico || ''}">${p.cg || p.ico ? '' : p.id[0]}</i><div class="t"><b>${p.s}</b><span>${p.n} / TetherUS<em>SPOT CRYPTO</em></span></div><span class="ex">${BIN_LOGO}BINANCE</span><span class="add ${S.wl.includes(p.id) ? 'on' : ''}" data-add="${p.id}" title="${S.wl.includes(p.id) ? 'In your watchlist' : 'Add to watchlist'}">${S.wl.includes(p.id) ? '✓' : '+'}</span></button>`).join('') : '<div class="ch-mk-empty">No symbols match.</div>';
     lst.querySelectorAll('i.lg[data-cg]').forEach((i) => { if (i.dataset.cg || i.dataset.ico) { try { pintarLogoPar(i); } catch (_) {} } });
     lst.querySelectorAll('.ch-mr').forEach((b) => b.onclick = (e) => {
       const p = lista.find((x) => x.id === b.dataset.id); if (!p) return;
