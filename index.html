@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=239">
+<link rel="stylesheet" href="assets/portada/portada.css?v=240">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -259,7 +259,7 @@ if ('serviceWorker' in navigator) {
   <div class="pt-wrap">
     <div class="pt-split">
 
-      <div class="pt-rise">
+      <div class="pt-rise pt-rise--left">
         <p class="pt-eye">Trading profesional</p>
         <h2>Diecisiete herramientas de análisis.<br>Un solo pago las abre todas.</h2>
         <p class="pt-body">Flujo de órdenes vela a vela, mapas de liquidez, zonas de reacción, radar de tendencia de todo el mercado y un veredicto que cruza todas las señales. Nivel institucional, en tu navegador, sin cuenta.</p>
@@ -267,20 +267,20 @@ if ('serviceWorker' in navigator) {
         <a class="pt-lnk" href="/app?abrir=analisis" data-abrir="analisis">Abrir Análisis <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><use href="#arr"/></svg></a>
       </div>
 
-      <div class="pt-shots pt-rise">
-        <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
+      <div class="pt-shots">
+        <a class="pt-shot-link pt-rise" href="/app?abrir=analisis" data-abrir="analisis"><figure>
           <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-footprint.webp" alt="Footprint Pro" loading="lazy"></div></div>
           <figcaption>Footprint Pro</figcaption>
         </figure></a>
-        <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
+        <a class="pt-shot-link pt-rise pt-rise--right" href="/app?abrir=analisis" data-abrir="analisis"><figure>
           <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-pools.webp" alt="Liquidity Pools" loading="lazy" style="object-position:center 62%"></div></div>
           <figcaption>Liquidity Pools</figcaption>
         </figure></a>
-        <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
+        <a class="pt-shot-link pt-rise pt-rise--d2" href="/app?abrir=analisis" data-abrir="analisis"><figure>
           <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-strendbot.webp" alt="S Trend 2.0" loading="lazy"></div></div>
           <figcaption>S Trend 2.0</figcaption>
         </figure></a>
-        <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
+        <a class="pt-shot-link pt-rise pt-rise--right" href="/app?abrir=analisis" data-abrir="analisis"><figure>
           <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-orderblock.webp" alt="Order Block Liquidity" loading="lazy"></div></div>
           <figcaption>Order Block Liquidity</figcaption>
         </figure></a>
@@ -288,23 +288,23 @@ if ('serviceWorker' in navigator) {
 
     </div>
 
-    <div class="pt-tools pt-tools4 pt-rise">
-      <div class="pt-tool">
+    <div class="pt-tools pt-tools4">
+      <div class="pt-tool pt-rise">
         <h3>Gratis para empezar</h3>
         <em>Chart y Trading Demo</em>
         <p>Gráfica profesional completa y mesa de práctica con precio real. Sin wallet.</p>
       </div>
-      <div class="pt-tool">
+      <div class="pt-tool pt-rise pt-rise--d1">
         <h3>Flujo y liquidez</h3>
         <em>dónde está el dinero</em>
         <p>Compra contra venta en cada precio, mapas de liquidez y barridos que anticipan el giro.</p>
       </div>
-      <div class="pt-tool">
+      <div class="pt-tool pt-rise pt-rise--d2">
         <h3>Estructura y decisión</h3>
         <em>cuándo entrar y cuándo salir</em>
         <p>Zonas de reacción, bloques de órdenes, analistas en vivo y un veredicto final.</p>
       </div>
-      <div class="pt-tool">
+      <div class="pt-tool pt-rise pt-rise--d3">
         <h3>Un pase, todo dentro</h3>
         <em>12 USD al mes · 100 USD al año</em>
         <p>Pagas desde tu wallet. Los días que te queden se suman al renovar.</p>
@@ -315,31 +315,32 @@ if ('serviceWorker' in navigator) {
 </section>
 
 <!-- ══ PILARES ══ -->
-<section class="pt-sec pt-alt">
-  <div class="pt-wrap"><div class="pt-pil pt-rise">
-    <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#blt"/></svg><h3>Análisis en tiempo real</h3><p>Velas y profundidad reales, calculadas en tu navegador. Sin intermediarios y sin retrasos añadidos.</p></div>
-    <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#shd"/></svg><h3>Sin custodia, de verdad</h3><p>No hay depósito ni saldo en cuenta. El contrato solo mueve lo que autorizaste.</p></div>
-    <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#glb"/></svg><h3>Acceso sin fronteras</h3><p>Sin registro, sin documentos y sin aprobación. Conectas tu wallet y estás dentro.</p></div>
-    <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#dev"/></svg><h3>Web y móvil</h3><p>La misma plataforma en el ordenador y en el teléfono, desde el navegador.</p></div>
-  </div></div>
-</section>
 
 <!-- ══ ACTIVOS ══ -->
 <section class="pt-sec pt-bg" id="activos">
   <div class="pt-art pt-art--still" style="background-image:url('assets/portada/img/fondo-swap.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
     <div class="pt-split pt-split--spot">
-      <div class="pt-rise">
+      <div class="pt-rise pt-rise--left">
         <p class="pt-eye">Spot</p>
         <h2>Largo o corto.<br>Sin apalancamiento.</h2>
         <p class="pt-body">Abre en largo o en corto sobre cualquier moneda desde tu wallet. Nunca pierdes más de lo que pones, nadie puede liquidarte y solo tú puedes cerrar tu posición. Take profit y stop loss a mano, una firma por operación y sin comisión de plataforma.</p>
         <a class="pt-lnk" href="/modules/spot/spot">Abrir Spot <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
       </div>
-      <a class="pt-shot-link pt-rise pt-spotshot" href="/modules/spot/spot"><figure>
+      <a class="pt-shot-link pt-rise pt-rise--right pt-spotshot" href="/modules/spot/spot"><figure>
         <div class="pt-shot"><div class="pt-shot__in"><img class="pt-shot--wide" src="assets/portada/img/spot.webp" alt="Spot" loading="lazy"></div></div>
       </figure></a>
     </div>
   </div>
+</section>
+
+<section class="pt-sec pt-alt">
+  <div class="pt-wrap"><div class="pt-pil pt-rise">
+    <div class="pt-pil__i pt-rise"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#blt"/></svg><h3>Análisis en tiempo real</h3><p>Velas y profundidad reales, calculadas en tu navegador. Sin intermediarios y sin retrasos añadidos.</p></div>
+    <div class="pt-pil__i pt-rise pt-rise--d1"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#shd"/></svg><h3>Sin custodia, de verdad</h3><p>No hay depósito ni saldo en cuenta. El contrato solo mueve lo que autorizaste.</p></div>
+    <div class="pt-pil__i pt-rise pt-rise--d2"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#glb"/></svg><h3>Acceso sin fronteras</h3><p>Sin registro, sin documentos y sin aprobación. Conectas tu wallet y estás dentro.</p></div>
+    <div class="pt-pil__i pt-rise pt-rise--d3"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#dev"/></svg><h3>Web y móvil</h3><p>La misma plataforma en el ordenador y en el teléfono, desde el navegador.</p></div>
+  </div></div>
 </section>
 
 <!-- ══ ECOSISTEMA ══
@@ -583,12 +584,33 @@ if ('serviceWorker' in navigator) {
 <script src="assets/js/ledger.js?v=2"></script>
 <script src="assets/js/menu-ctx.js?v=1" defer></script>
 <script>(function(){var T=document.getElementById('pt-tree');if(!T)return;var svg=T.querySelector('svg');var NS='http://www.w3.org/2000/svg';
-function draw(){var r=T.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);svg.innerHTML='';var hub=T.querySelector('[data-node="hub"]').getBoundingClientRect();var hx=hub.left-r.left+hub.width/2,hy=hub.top-r.top+hub.height/2;
- T.querySelectorAll('a.pt-node').forEach(function(n,i){var b=n.getBoundingClientRect();var x=b.left-r.left+b.width/2,y=b.top-r.top+b.height/2;var mx=(hx+x)/2;var d='M'+hx+' '+hy+' C'+mx+' '+hy+', '+mx+' '+y+', '+x+' '+y;
-  var p1=document.createElementNS(NS,'path');p1.setAttribute('d',d);p1.setAttribute('class','pt-tree__l');svg.appendChild(p1);
-  var p2=document.createElementNS(NS,'path');p2.setAttribute('d',d);p2.setAttribute('class','pt-tree__f');p2.style.animationDelay=(i*.7)+'s';svg.appendChild(p2);
-  n.onmouseenter=function(){p1.classList.add('on');};n.onmouseleave=function(){p1.classList.remove('on');};});}
-var t;function go(){clearTimeout(t);t=setTimeout(draw,60);}window.addEventListener('resize',go);window.addEventListener('load',draw);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);draw();})();</script>
+/* Ramas orgánicas: cada conexión es una forma rellena cuyo grosor nace ancho en la wallet, se afina a mitad de camino
+   y vuelve a engrosar al llegar a la tarjeta, con pequeñas ramificaciones ciegas por el camino. Determinista (misma semilla). */
+function rnd(seed){var x=Math.sin(seed*9301+49297)*233280;return x-Math.floor(x);}
+function bez(p0,p1,p2,p3,t){var u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];}
+function ribbon(p0,p1,p2,p3,w0,w1,w2,seed){var N=28,L=[],R=[];for(var i=0;i<=N;i++){var t=i/N,a=bez(p0,p1,p2,p3,t),b=bez(p0,p1,p2,p3,Math.min(1,t+.01));var dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;var nx=-dy/n,ny=dx/n;
+  var w=t<.5?w0+(w1-w0)*(t/.5):w1+(w2-w1)*((t-.5)/.5);w*=1+.18*Math.sin(t*9+seed)*(1-Math.abs(t-.5)*2);
+  L.push([a[0]+nx*w/2,a[1]+ny*w/2]);R.push([a[0]-nx*w/2,a[1]-ny*w/2]);}
+  var d='M'+L[0][0].toFixed(1)+' '+L[0][1].toFixed(1);for(var i=1;i<L.length;i++)d+=' L'+L[i][0].toFixed(1)+' '+L[i][1].toFixed(1);for(var i=R.length-1;i>=0;i--)d+=' L'+R[i][0].toFixed(1)+' '+R[i][1].toFixed(1);return d+' Z';}
+function el(tag,attrs){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e;}
+function draw(){var r=T.getBoundingClientRect();if(r.width<10)return;svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);svg.innerHTML='';
+ var defs=el('defs',{});var g=el('linearGradient',{id:'ptg',gradientUnits:'userSpaceOnUse',x1:r.width/2,y1:r.height/2,x2:r.width/2,y2:0});
+ g.appendChild(el('stop',{offset:'0',"stop-color":'#f1c45c',"stop-opacity":'.95'}));g.appendChild(el('stop',{offset:'.45',"stop-color":'#E8B84B',"stop-opacity":'.35'}));g.appendChild(el('stop',{offset:'1',"stop-color":'#E8B84B',"stop-opacity":'.55'}));defs.appendChild(g);svg.appendChild(defs);
+ var hub=T.querySelector('[data-node="hub"]').getBoundingClientRect();var hx=hub.left-r.left+hub.width/2,hy=hub.top-r.top+hub.height/2,hr=hub.width/2-6;
+ T.querySelectorAll('a.pt-node').forEach(function(n,i){var b=n.getBoundingClientRect();var x=b.left-r.left+b.width/2,y=b.top-r.top+b.height/2;
+  var ang=Math.atan2(y-hy,x-hx);var p0=[hx+Math.cos(ang)*hr,hy+Math.sin(ang)*hr];var dist=Math.hypot(x-hx,y-hy);
+  var sway=(rnd(i+1)-.5)*dist*.5;var c1=[p0[0]+Math.cos(ang)*dist*.35-Math.sin(ang)*sway,p0[1]+Math.sin(ang)*dist*.35+Math.cos(ang)*sway];
+  var c2=[x-Math.cos(ang)*dist*.3+Math.sin(ang)*sway*.4,y-Math.sin(ang)*dist*.3-Math.cos(ang)*sway*.4];var p3=[x,y];
+  var grad=el('radialGradient',{id:'ptr'+i,gradientUnits:'userSpaceOnUse',cx:hx,cy:hy,r:dist});grad.appendChild(el('stop',{offset:'0',"stop-color":'#f7db8d',"stop-opacity":'.95'}));grad.appendChild(el('stop',{offset:'.5',"stop-color":'#E8B84B',"stop-opacity":'.3'}));grad.appendChild(el('stop',{offset:'1',"stop-color":'#E8B84B',"stop-opacity":'.6'}));defs.appendChild(grad);
+  var main=el('path',{d:ribbon(p0,c1,c2,p3,7,1.4,3.2,i),fill:'url(#ptr'+i+')','class':'pt-br'});svg.appendChild(main);
+  /* ramificaciones ciegas */
+  var nb=2+Math.floor(rnd(i+11)*2);for(var k=0;k<nb;k++){var t=.18+rnd(i*7+k)*.6;var a=bez(p0,c1,c2,p3,t),a2=bez(p0,c1,c2,p3,t+.02);var da=Math.atan2(a2[1]-a[1],a2[0]-a[0])+(rnd(i*13+k)>.5?1:-1)*(.7+rnd(i*17+k)*.6);var len=18+rnd(i*19+k)*34;
+    var q3=[a[0]+Math.cos(da)*len,a[1]+Math.sin(da)*len];var q1=[a[0]+Math.cos(da)*len*.4,a[1]+Math.sin(da)*len*.4];var q2=[a[0]+Math.cos(da+.4)*len*.75,a[1]+Math.sin(da+.4)*len*.75];
+    svg.appendChild(el('path',{d:ribbon(a,q1,q2,q3,2.2,1,.3,k),fill:'rgba(232,184,75,.35)','class':'pt-br pt-br--s'}));}
+  var line='M'+p0[0]+' '+p0[1]+' C'+c1[0]+' '+c1[1]+', '+c2[0]+' '+c2[1]+', '+x+' '+y;
+  var p2=el('path',{d:line,'class':'pt-tree__f'});p2.style.animationDelay=(i*.55)+'s';svg.appendChild(p2);
+  n.onmouseenter=function(){main.classList.add('on');};n.onmouseleave=function(){main.classList.remove('on');};});}
+var t;function go(){clearTimeout(t);t=setTimeout(draw,60);}window.addEventListener('resize',go);window.addEventListener('load',draw);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);draw();setTimeout(draw,800);})();</script>
 <script>try{if(window.Ledger)Ledger.montar("libro");}catch(e){}</script>
 <script>try{if(window.CCView){
   var _l=document.getElementById("ccx-list"); if(_l) CCView.renderList(_l);
