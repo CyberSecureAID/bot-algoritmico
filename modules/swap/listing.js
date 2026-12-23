@@ -324,7 +324,11 @@ async function refrescar() {
   if (!c) { body.innerHTML = htmlFormulario(); wireFormulario(); if (toggle) toggle.style.display = 'none'; return; }
   let mis = [];
   try { mis = await mercado.misListados(c); } catch (_) {}
-  const activos = mis.filter(m => m.activo);
+  /* CAUSA RAÍZ del "Delete listing no hace nada": el contrato solo marca `activo=false` dentro de retirarTokens, y esa
+     función exige cantidad > 0. Un listado con 0 tokens y 0 ganancia (todo vendido y ganancia ya retirada) se queda
+     `activo=true` para siempre, el front lo seguía mostrando y el usuario no podía salir de "Your Listed Token" ni
+     volver a listar. Aquí un listado vacío (0 tokens y 0 ganancia) se considera CERRADO. */
+  const activos = mis.filter(m => m.activo && !(m.enVenta === 0n && m.ganancia === 0n));
   // Cargar los logos desde Firestore para los tokens que no traen logo on-chain.
   try {
     const addrs = activos.map(m => m.token);
@@ -508,6 +512,7 @@ async function accionDelete(id) {
           alertBonito('You still have earnings on this listing. Please withdraw your earnings first, then delete.'); return;
         }
         if (item.enVenta > 0n) { await mercado.retirarTokens(id, item.enVenta); }
+        // Con 0 tokens y 0 ganancia no hay nada que mover: el listado ya cuenta como cerrado y desaparece al refrescar.
         await refrescar();
       } catch (e) { alertBonito(traducirError(e)); }
     }
