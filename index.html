@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=225">
+<link rel="stylesheet" href="assets/portada/portada.css?v=226">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -399,6 +399,39 @@ if ('serviceWorker' in navigator) {
   </div>
 </section>
 
+
+<!-- ══ LIBRO PÚBLICO · Contabilidad on chain ══ -->
+<section class="pt-sec pt-bg" id="libro">
+  <div class="pt-art pt-right" style="background-image:url('assets/portada/img/mapa.webp')" aria-hidden="true"></div>
+  <div class="pt-wrap">
+    <p class="pt-eye">Libro público</p>
+    <div class="lb-head">
+      <div>
+        <h2>Lo que la plataforma ha cobrado, en cadena y a la vista.</h2>
+        <p class="pt-body">Cada contrato que cobra algo lo reporta a un contrato de contabilidad público. Estas cifras se leen de ahí en este momento, no de una base de datos nuestra. Es lo que una empresa publica en su informe anual, solo que aquí lo publica la blockchain, todos los días.</p>
+      </div>
+      <a class="pt-btn pt-ghost" href="https://bscscan.com/address/0x7FdE85E0bD53208F380980cfE317A9D4982434Ab#readProxyContract" target="_blank" rel="noopener">Leer el contrato en BscScan</a>
+    </div>
+    <div class="pt-stats lb-stats" id="lb-stats">
+      <div class="pt-stat"><b id="lb-ops">…</b><span>Operaciones registradas</span></div>
+      <div class="pt-stat"><b id="lb-wal">…</b><span>Wallets distintas</span></div>
+      <div class="pt-stat"><b id="lb-gen">…</b><span>Cobrado por la plataforma en total, USD</span></div>
+      <div class="pt-stat"><b id="lb-mes-act">…</b><span>Cobrado este mes, USD</span></div>
+    </div>
+    <div class="lb-grid">
+      <div class="lb-card">
+        <h3>Por servicio</h3>
+        <div id="lb-serv" class="lb-serv"><div class="lb-row"><span class="lb-n">Leyendo la cadena…</span></div></div>
+      </div>
+      <div class="lb-card">
+        <h3>Últimos meses</h3>
+        <div id="lb-mes" class="lb-mes"></div>
+        <p class="lb-note">Qué cuenta aquí: las comisiones y suscripciones que cobran los contratos. Qué no cuenta: el volumen que mueven los usuarios (nunca pasa por nosotros), el gas (va a la red) ni nada fuera de la cadena. La plataforma es joven y las cifras son pequeñas; preferimos enseñarlas a esconderlas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 </main>
 
 
@@ -553,9 +586,11 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=563"></script>
+<script type="module" src="assets/portada/portada.js?v=564"></script>
 <script src="assets/js/contracts-data.js?v=26"></script>
 <script src="assets/js/contracts-view.js?v=18"></script>
+<script src="assets/js/ledger.js?v=2"></script>
+<script>try{if(window.Ledger)Ledger.montar("libro");}catch(e){}</script>
 <script>try{if(window.CCView){
   var _l=document.getElementById("ccx-list"); if(_l) CCView.renderList(_l);
   var _cb=document.getElementById("ccx-commit-badge"); if(_cb) CCView.mountCommit(_cb,"gold");
@@ -567,7 +602,7 @@ if ('serviceWorker' in navigator) {
 }}catch(e){console.warn("contracts view:",e);}</script>
 
 <!-- Aviso de riesgo (general), sale una vez a cada visitante -->
-<script src="assets/js/disclaimer.js?v=6"></script>
+<script src="assets/js/disclaimer.js?v=7"></script>
 
 
 </body>

@@ -85,7 +85,7 @@
       + '<div class="cc-disc-fl"><img src="' + SEAL + '" alt="Disclaimer seal" width="' + SEAL_D + '" height="' + SEAL_D + '"></div>'
       + '<div class="cc-disc-h">' + WARN + 'Risk notice</div>'
       + '<p class="cc-disc-t">This is a decentralized platform, and we never hold or move your funds: you alone control your wallet and your keys.</p>'
-      + '<p class="cc-disc-t">Nothing we offer guarantees a fixed return, a profit, or the safety of your capital, in the short or long term. Crypto is a volatile, variable market and you can lose part or all of what you put in, so use only money you can afford to lose. Our bots and tools execute only the parameters you choose: they do not predict the market or ensure any result, and past or simulated results never guarantee future ones.</p>'
+      + '<p class="cc-disc-t">Nothing we offer guarantees a fixed return, a profit, or the safety of your capital, in the short or long term. Crypto is a volatile, variable market and you can lose part or all of what you put in, so use only money you can afford to lose. Our tools only show information and execute the exact operation you sign: they do not predict the market or ensure any result, and past or simulated results never guarantee future ones.</p>'
       + '<p class="cc-disc-t last">This is not financial, investment, legal, or tax advice. You are responsible for your own decisions and for how you use these tools, and we are not liable for your losses or for any misuse. Every contract we run is public and verifiable on BscScan.</p>'
       + '<div class="cc-disc-a">'
       +   '<button class="cc-disc-btn" type="button" id="cc-disc-ok">I understand</button>'

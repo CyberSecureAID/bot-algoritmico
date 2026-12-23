@@ -663,3 +663,30 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 
 #pt .pt-nav__b{transition:color .15s,background .15s,transform .08s!important;-webkit-tap-highlight-color:transparent}
 #pt .pt-nav__b:active{transform:scale(.92);background:rgba(232,184,75,.16);color:var(--gold)}
+
+/* ── Libro público (Contabilidad on chain) ── */
+#pt .lb-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 32px;align-items:end}
+#pt .lb-head .pt-body{margin-bottom:0;max-width:62ch}
+#pt .pt-ghost{background:transparent;color:var(--gold);border:1px solid rgba(232,184,75,.45);box-shadow:none;text-shadow:none}
+#pt .pt-ghost:hover{border-color:var(--gold);background:rgba(232,184,75,.06)}
+#pt .lb-stats{margin-top:clamp(22px,2.6vw,34px)}
+#pt .lb-bar{display:flex;height:5px;margin-top:10px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.07)}
+#pt .lb-bar i{display:block;height:100%;width:0;transition:width .8s ease}
+#pt .lb-bar .s{background:#2ebd85}#pt .lb-bar .o{background:var(--gold)}
+#pt .lb-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:14px}
+#pt .lb-card{background:rgba(0,0,0,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px}
+#pt .lb-card h3{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0 0 12px;font-weight:600}
+#pt .lb-row{display:grid;grid-template-columns:minmax(0,130px) 1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.05);font-size:12.5px}
+#pt .lb-row:first-child{border-top:0}
+#pt .lb-n{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pt .lb-track{height:5px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+#pt .lb-track i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#f7db8d);min-width:2px}
+#pt .lb-v{font-family:var(--mono);color:var(--gold);font-size:12px;min-width:68px;text-align:right}
+#pt .lb-o{font-family:var(--mono);color:var(--ink3);font-size:11px;min-width:54px;text-align:right}
+#pt .lb-m{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.05);font-size:12px;font-family:var(--mono);color:var(--ink2)}
+#pt .lb-m:first-child{border-top:0}
+#pt .lb-m b{color:var(--ink);font-weight:600}
+#pt .lb-note{font-size:12px;line-height:1.6;color:var(--ink3);margin:14px 0 0;padding-top:12px;border-top:1px dashed rgba(255,255,255,.08)}
+#pt #libro.lb-err .pt-stat b{color:var(--ink3);font-size:14px}
+@media(max-width:900px){#pt .lb-head{grid-template-columns:1fr}#pt .lb-grid{grid-template-columns:1fr}}
+@media(max-width:560px){#pt .lb-row{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}#pt .lb-track{grid-column:1/-1;order:3}#pt .lb-o{display:none}#pt .lb-m{grid-template-columns:auto auto;font-size:11.5px}}
