@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=232">
+<link rel="stylesheet" href="assets/portada/portada.css?v=236">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -326,20 +326,19 @@ if ('serviceWorker' in navigator) {
 
 <!-- ══ ACTIVOS ══ -->
 <section class="pt-sec pt-bg" id="activos">
-  <div class="pt-art" style="background-image:url('assets/portada/img/fondo-swap.webp')" aria-hidden="true"></div>
-  <div class="pt-wrap">
-    <div class="pt-split pt-split--spot">
-      <div class="pt-rise">
-        <p class="pt-eye">Spot</p>
-        <h2>Compra la subida.<br>Gana con la bajada.</h2>
-        <p class="pt-body">Spot te deja abrir en largo o en corto sobre cualquier moneda, desde tu wallet y sin apalancamiento: nunca pierdes más de lo que pones y nadie puede liquidarte.</p>
-        <p class="pt-body">Un corto que acierta te devuelve más moneda de la que tenías. Una firma por operación, la mejor ruta de precio buscada por el contrato en el momento de ejecutar, take profit y stop loss a mano, y la posición es solo tuya: nadie más puede cerrarla. Sin comisión de plataforma.</p>
-        <a class="pt-lnk" href="/modules/spot/spot">Abrir Spot <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
-      </div>
-      <a class="pt-shot-link pt-rise" href="/modules/spot/spot"><figure>
-        <div class="pt-shot"><div class="pt-shot__in"><img class="pt-shot--wide" src="assets/portada/img/spot.webp" alt="Spot" loading="lazy"></div></div>
-        <figcaption>Spot · largo y corto con análisis en vivo</figcaption>
-      </figure></a>
+  <div class="pt-art pt-soft" style="background-image:url('assets/portada/img/fondo-swap.webp')" aria-hidden="true"></div>
+  <div class="pt-wrap pt-spotwrap">
+    <div class="pt-spothead pt-rise">
+      <p class="pt-eye">Spot</p>
+      <h2>Compra la subida.<br>Gana con la bajada.</h2>
+    </div>
+    <a class="pt-shot-link pt-rise pt-spotshot" href="/modules/spot/spot"><figure>
+      <div class="pt-shot"><div class="pt-shot__in"><img class="pt-shot--wide" src="assets/portada/img/spot.webp" alt="Spot" loading="lazy"></div></div>
+    </figure></a>
+    <div class="pt-spotcols pt-rise">
+      <p class="pt-body">Spot te deja abrir en largo o en corto sobre cualquier moneda, desde tu wallet y sin apalancamiento: nunca pierdes más de lo que pones y nadie puede liquidarte.</p>
+      <p class="pt-body">Un corto que acierta te devuelve más moneda de la que tenías. Una firma por operación, la mejor ruta de precio buscada por el contrato en el momento de ejecutar, take profit y stop loss a mano, y la posición es solo tuya: nadie más puede cerrarla. Sin comisión de plataforma.</p>
+      <a class="pt-lnk" href="/modules/spot/spot">Abrir Spot <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
     </div>
   </div>
 </section>
@@ -360,16 +359,16 @@ if ('serviceWorker' in navigator) {
       <p class="pt-eye">Ecosistema</p>
       <div class="pt-tree" id="pt-tree">
         <svg class="pt-tree__svg" aria-hidden="true"></svg>
-        <div class="pt-node pt-node--hub" data-node="hub">
-          <svg width="26" height="26" viewBox="0 0 20 20"><use href="#wal"/></svg>
-          <b>Your wallet</b><span>You sign. You hold the keys.</span>
-        </div>
-        <a class="pt-node" data-node="a" href="/modules/launchpad/launchpad"><span class="pt-node__k">Launchpad</span><b>Create your coin in a minute</b><span>Verified token, your own page. From 5 USD.</span></a>
-        <a class="pt-node" data-node="b" href="/modules/listing/listing"><span class="pt-node__k">List Your Token</span><b>Sell it with a 30 day guarantee</b><span>Buyers can return it. Trust that sells.</span></a>
-        <a class="pt-node" data-node="c" href="/modules/terminal/terminal"><span class="pt-node__k">Terminal</span><b>New coins, under X rays</b><span>See what a contract really allows before you buy.</span></a>
-        <a class="pt-node" data-node="d" href="/modules/shield/shield"><span class="pt-node__k">Shield</span><b>Your wallet, armoured</b><span>Cut off any contract in one click.</span></a>
-        <a class="pt-node" data-node="e" href="/app?abrir=swap" data-abrir="swap"><span class="pt-node__k">Swap</span><b>Best price, one transaction</b><span>Wallet to wallet. Nothing held.</span></a>
-        <a class="pt-node" data-node="f" href="/modules/academy/academy"><span class="pt-node__k">Academy</span><b>Understand what you trade</b><span>Four classes. Education, never advice.</span></a>
+        <div class="pt-node--hub" data-node="hub" aria-hidden="true"><img src="assets/portada/img/wallet-eco.webp" alt=""></div>
+        <a class="pt-node" data-node="a" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-node__k">Analysis</span><b>Seventeen pro tools</b><span>One pass opens them all.</span></a>
+        <a class="pt-node" data-node="b" href="/modules/spot/spot"><span class="pt-node__k">Spot</span><b>Long or short, no leverage</b><span>Only you can close your position.</span></a>
+        <a class="pt-node" data-node="c" href="/app?abrir=swap" data-abrir="swap"><span class="pt-node__k">Swap</span><b>Best price, one transaction</b><span>Wallet to wallet. Nothing held.</span></a>
+        <a class="pt-node" data-node="d" href="/modules/launchpad/launchpad"><span class="pt-node__k">Launchpad</span><b>Create your coin in a minute</b><span>Verified token, your own page.</span></a>
+        <a class="pt-node" data-node="e" href="/modules/listing/listing"><span class="pt-node__k">List Your Token</span><b>Sell with a 30 day guarantee</b><span>Buyers can return it. Trust that sells.</span></a>
+        <a class="pt-node" data-node="f" href="/modules/terminal/terminal"><span class="pt-node__k">Terminal</span><b>New coins, under X rays</b><span>See what a contract allows before you buy.</span></a>
+        <a class="pt-node" data-node="g" href="/aportar"><span class="pt-node__k">Staking</span><b>Rewards from real activity</b><span>Every service feeds the pool.</span></a>
+        <a class="pt-node" data-node="h" href="/modules/shield/shield"><span class="pt-node__k">Shield</span><b>Your wallet, armoured</b><span>Cut off any contract in one click.</span></a>
+        <a class="pt-node" data-node="i" href="/modules/academy/academy"><span class="pt-node__k">Academy</span><b>Understand what you trade</b><span>Education, never advice.</span></a>
       </div>
     </div>
 
@@ -394,12 +393,12 @@ if ('serviceWorker' in navigator) {
 
 <!-- ══ LIBRO PÚBLICO · Contabilidad on chain ══ -->
 <section class="pt-sec pt-bg" id="libro">
-  <div class="pt-art" style="background-image:url('assets/portada/img/activos.webp')" aria-hidden="true"></div>
+  <div class="pt-art pt-soft" style="background-image:url('assets/portada/img/textura.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
     <p class="pt-eye">Public ledger</p>
     <div class="lb-head">
       <div>
-        <h2>What the platform has charged, on chain and in plain sight.</h2>
+        <h2>Our income, on chain.</h2>
         <p class="pt-body">Every contract that charges anything reports it to a public accounting contract. These figures are read from it right now, not from a database of ours. It is what a company publishes in its annual report, except here the blockchain publishes it, every day.</p>
       </div>
       <a class="pt-btn pt-ghost" href="https://bscscan.com/address/0x7FdE85E0bD53208F380980cfE317A9D4982434Ab#readProxyContract" target="_blank" rel="noopener">Read the contract on BscScan</a>
@@ -455,7 +454,7 @@ if ('serviceWorker' in navigator) {
 
       <div><h4>Plataforma</h4><ul>
         <li><a href="/app?abrir=academy" data-abrir="academy">Academia</a></li>
-        <li><a href="/transparency">Contratos</a></li>
+        <li><a href="/transparency">Contracts</a></li>
       </ul></div>
 
       <div class="pt-foot__j">
