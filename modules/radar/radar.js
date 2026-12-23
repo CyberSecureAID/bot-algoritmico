@@ -236,10 +236,18 @@ export async function abrirRadar() {
   $('rd-an').onclick = () => { const sd = $('rd-side'); if (sd) sd.style.display = sd.style.display === 'none' ? '' : 'none'; };
   { const bl = $('rd-bell'); bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; }
   { const lb = $('rd-lang'); lb.onclick = (e) => { e.stopPropagation(); S.lang = S.lang === 'en' ? 'es' : 'en'; renderTodo(); }; }
-  pintarFiltros(); pintarTfs(); renderKpis(); renderAnalista();
-  tick1s(); if (!S._clk) S._clk = setInterval(tick1s, 1000);
-  escanear();
-  if (!discOK()) mostrarDisc();
+  // Si CUALQUIER paso del montaje falla, no dejamos un rd-overlay a medias (overlay fijo que congela la pantalla
+  // y, en modo overlay sobre la portada, bloquea su scroll para siempre): lo quitamos y propagamos el error para
+  // que quien abrió el radar (p.ej. el bot) restaure su propia vista.
+  try {
+    pintarFiltros(); pintarTfs(); renderKpis(); renderAnalista();
+    tick1s(); if (!S._clk) S._clk = setInterval(tick1s, 1000);
+    escanear();
+    if (!discOK()) mostrarDisc();
+  } catch (e) {
+    try { cerrar(); } catch (_) {} try { const o = $('rd-overlay'); if (o) o.remove(); } catch (_) {}
+    throw e;
+  }
 }
 function cerrar() {
   S._gen++; S.escaneando = false;
@@ -382,7 +390,7 @@ function sparkline(cv, f) {
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=72', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=73', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');

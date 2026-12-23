@@ -221,7 +221,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=54', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=55', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=248', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=230', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=209', import.meta.url).href,
@@ -235,8 +235,8 @@ const PREFETCH = {
   obliq:    new URL('../orderblock/orderblock.js?v=81', import.meta.url).href,
   catalyst: new URL('../catalyst/catalyst.js?v=198', import.meta.url).href,
   sweep:    new URL('../sweep/sweep.js?v=86', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=72', import.meta.url).href,
-  radar: new URL('../radar/radar.js?v=33', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=73', import.meta.url).href,
+  radar: new URL('../radar/radar.js?v=35', import.meta.url).href,
   confluence: new URL('../confluence/confluence.js?v=59', import.meta.url).href,
   veredicto: new URL('../veredicto/veredicto.js?v=40', import.meta.url).href
 };
@@ -259,7 +259,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=54', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=55', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=248', import.meta.url).href)).abrirPools();
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=230', import.meta.url).href)).abrirMuros();
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=209', import.meta.url).href)).abrirNiveles();
@@ -273,8 +273,8 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=81', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=198', import.meta.url).href)).abrirCatalyst();
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=86', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=72', import.meta.url).href)).abrirSTrendBot();
-    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=33', import.meta.url).href)).abrirRadar();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=73', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=35', import.meta.url).href)).abrirRadar();
     else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=59', import.meta.url).href)).abrirConfluence();
     else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=40', import.meta.url).href)).abrirVeredicto();
   } catch (e) {

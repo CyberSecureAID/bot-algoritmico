@@ -368,13 +368,19 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=33', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=35', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
     const volver = () => { if (document.getElementById('rd-overlay')) return; clearInterval(t); try { obs.disconnect(); } catch (_) {} const o = $('stb-overlay'); if (o) o.style.display = ''; };
     const obs = new MutationObserver(volver); obs.observe(document.body, { childList: true }); const t = setInterval(volver, 500);
-  } catch (e) { if (ov) ov.style.display = ''; try { console.warn('[stb] radar', e); } catch (_) {} }
+  } catch (e) {
+    // Limpieza total ante cualquier fallo del radar: quitar un rd-overlay a medias (si no, queda un overlay fijo que
+    // congela la pantalla y bloquea el scroll de la portada) y DEVOLVER el bot visible. Nunca dejar al usuario sin vista.
+    try { const rd = document.getElementById('rd-overlay'); if (rd) rd.remove(); } catch (_) {}
+    if (ov) ov.style.display = '';
+    try { console.warn('[stb] radar', e); } catch (_) {}
+  }
   finally { S._radarAbriendo = false; }
 }
 function remontarCapa() {   // la capa de indicadores cuelga de la serie: al cambiar el tipo de vela se vuelve a montar con su estado
@@ -395,6 +401,9 @@ function cerrar() {
   try { S.chart && S.chart.remove(); } catch (_) {} S.chart = null; S._stUp = S._stDn = S._rxR = S._rxG = null;
   window.removeEventListener('resize', onResize);
   try { const st = document.getElementById('stb-alert-stack'); if (st) st.remove(); } catch (_) {}
+  // Defensa: si quedó un overlay del Radar colgando (abierto desde el bot), quitarlo también. Si no, al cerrar el bot
+  // sobreviviría un overlay fijo a pantalla completa que, en modo overlay sobre la portada, le bloquea el scroll.
+  try { const rd = document.getElementById('rd-overlay'); if (rd) rd.remove(); } catch (_) {}
   const ov = $('stb-overlay'); if (ov) ov.remove();
 }
 
