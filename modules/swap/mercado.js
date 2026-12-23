@@ -16,6 +16,7 @@ const ABI = [
   'function pagadoPor(uint256,address) view returns (uint256)',
   'function retirarGanancia(uint256 id)',
   'function retirarTokens(uint256 id,uint256 cantidad)',
+  'function cerrar(uint256 id)',
   'function reponer(uint256 id,uint256 cantidad)',
   'function setPrecio(uint256 id,uint256 precio)',
   'function setLogo(uint256 id,string logo)',
@@ -151,6 +152,8 @@ export async function comprar(id, cantidadTokenBI, valueBNB) {
 }
 export async function retirarGanancia(id) { const c = await cEscribe(); return esperar(await enviar(c, 'retirarGanancia', [id])); }
 export async function retirarTokens(id, cantBI) { const c = await cEscribe(); return esperar(await enviar(c, 'retirarTokens', [id, cantBI])); }
+/* v2.1: cierra on chain un listado vacío (0 tokens y 0 ganancia). En el contrato anterior no existe: el que llama debe tolerar el fallo. */
+export async function cerrar(id) { const c = await cEscribe(); return esperar(await enviar(c, 'cerrar', [id])); }
 export async function reponer(id, cantBI) { const c = await cEscribe(); return esperar(await enviar(c, 'reponer', [id, cantBI])); }
 export async function setPrecio(id, precioBI) { const c = await cEscribe(); return esperar(await enviar(c, 'setPrecio', [id, precioBI])); }
 export async function setLogo(id, logo) { const c = await cEscribe(); return esperar(await enviar(c, 'setLogo', [id, logo])); }

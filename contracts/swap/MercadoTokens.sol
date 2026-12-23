@@ -4,13 +4,16 @@ pragma solidity ^0.8.22;
 /*═══════════════════════════════════════════════════════════════════════
   MercadoTokens — Listado libre de tokens (sin liquidez) para vender en el swap.
   ═══════════════════════════════════════════════════════════════════════
-  · Cualquiera lista SU token: paga $12 en BNB, envía los tokens al contrato,
+  · v2.1 (dic 2026): el owner YA NO puede tocar fondos de usuarios. `rescatar*`
+    solo mueve el SOBRANTE (lo que no pertenece a ningún listado), calculado
+    on chain con `deudaBNB` y `enVentaPorToken`.
+  · Cualquiera lista SU token: paga $25 en BNB, envía los tokens al contrato,
     pone precio y elige recibir en BNB o USDT. Nombre, símbolo y contrato son
     obligatorios (sirven de búsqueda).
   · Los compradores pagan (BNB o USDT según el listado) y reciben los tokens.
     El pago se acumula a nombre del vendedor dentro del contrato.
-  · El vendedor retira cuando quiere: GANANCIAS (con 3% de comisión, repartida
-    1% staking / 1% owner1 / 1% owner2) y TOKENS sobrantes (sin comisión).
+  · El vendedor retira cuando quiere: GANANCIAS (con 5% de comisión, repartida
+    1% staking / 2% owner1 / 2% owner2) y TOKENS sobrantes (sin comisión).
   · Ganancia no retirada en 2 AÑOS pasa al staking (recompensa a los stakers).
     Los tokens NO caducan: siempre son del vendedor.
   · Estos tokens NO se operan en futuros ni spot: solo se intercambian aquí.
@@ -177,6 +180,7 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
         if (bytes(simboloAnclado[p.token]).length > 0) sim = simboloAnclado[p.token];
         L.vendedor = msg.sender; L.token = p.token; L.nombre = nom; L.simbolo = sim; L.logo = p.logo;
         L.precio = p.precio; L.enVenta = recibido;
+        enVentaPorToken[p.token] += recibido;
         L.creado = uint64(block.timestamp); L.ultimoRetiro = uint64(block.timestamp); L.activo = true;
         listadosDe[msg.sender].push(id);
         listadosPorToken[p.token].push(id);
@@ -216,8 +220,8 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
         require(coste > 0, "coste 0");
         require(msg.value >= coste, "BNB insuficiente");
         if (msg.value > coste) { (bool ok,)=payable(msg.sender).call{value: msg.value - coste}(""); require(ok); }
-        L.ganancia += coste;
-        L.enVenta -= cantidadToken;
+        L.ganancia += coste; deudaBNB += coste;
+        L.enVenta -= cantidadToken; enVentaPorToken[L.token] -= cantidadToken;
         pagadoPor[id][msg.sender] += coste;
         compradoPor[id][msg.sender] += cantidadToken;
         L.token.sTransfer(msg.sender, cantidadToken);
@@ -247,8 +251,8 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
         // actualizar contadores con lo recibido
         compradoPor[id][msg.sender] = comprado - recibido;
         pagadoPor[id][msg.sender] = pagado - aDevolver;
-        L.ganancia -= aDevolver;
-        L.enVenta += recibido;   // vuelve al inventario del vendedor
+        L.ganancia -= aDevolver; deudaBNB -= aDevolver;
+        L.enVenta += recibido; enVentaPorToken[L.token] += recibido;   // vuelve al inventario del vendedor
         // pagar el BNB de vuelta al comprador
         (bool ok,)=payable(msg.sender).call{value: aDevolver}(""); require(ok);
         emit Devuelto(id, msg.sender, recibido, aDevolver);
@@ -262,7 +266,7 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
         require(block.timestamp >= uint256(L.creado) + CANDADO, "fondos bloqueados 30 dias");
         uint256 bruto = L.ganancia;
         require(bruto > 0, "sin ganancia");
-        L.ganancia = 0;
+        L.ganancia = 0; deudaBNB -= bruto;
         L.ultimoRetiro = uint64(block.timestamp);
         uint256 com = (bruto * comisionRetiroBps) / BPS;
         uint256 neto = bruto - com;
@@ -276,10 +280,18 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
         Listado storage L = listados[id];
         require(L.vendedor == msg.sender, "no vendedor");
         require(cantidad > 0 && cantidad <= L.enVenta, "cantidad");
-        L.enVenta -= cantidad;
+        L.enVenta -= cantidad; enVentaPorToken[L.token] -= cantidad;
         L.token.sTransfer(msg.sender, cantidad);
         if (L.enVenta == 0 && L.ganancia == 0) { L.activo = false; emit ListadoCerrado(id); }
         emit TokensRetirados(id, msg.sender, cantidad);
+    }
+
+    /* ─────────── Cerrar un listado ya vacío (0 tokens y 0 ganancia) ─────────── */
+    function cerrar(uint256 id) external {
+        Listado storage L = listados[id];
+        require(L.vendedor == msg.sender, "no vendedor");
+        require(L.activo && L.enVenta == 0 && L.ganancia == 0, "aun tiene tokens o ganancia");
+        L.activo = false; emit ListadoCerrado(id);
     }
 
     /* ─────────── Reponer tokens a un listado existente (sin pagar de nuevo) ─────────── */
@@ -289,7 +301,8 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
         require(L.activo && cantidad > 0, "datos");
         uint256 antes = IERC20M(L.token).balanceOf(address(this));
         L.token.sFrom(msg.sender, address(this), cantidad);
-        L.enVenta += IERC20M(L.token).balanceOf(address(this)) - antes;
+        uint256 recibido = IERC20M(L.token).balanceOf(address(this)) - antes;
+        L.enVenta += recibido; enVentaPorToken[L.token] += recibido;
     }
 
     /* ─────────── Cambiar precio / logo del listado ─────────── */
@@ -303,9 +316,10 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
         Listado storage L = listados[id];
         require(L.ganancia > 0, "sin ganancia");
         require(block.timestamp >= uint256(L.ultimoRetiro) + DOS_ANuOS, "aun no");
-        uint256 monto = L.ganancia; L.ganancia = 0; L.ultimoRetiro = uint64(block.timestamp);
+        require(staking != address(0), "sin staking");
+        uint256 monto = L.ganancia; L.ganancia = 0; deudaBNB -= monto; L.ultimoRetiro = uint64(block.timestamp);
         // la ganancia vieja va al staking (envuelta a WBNB) como recompensa
-        if (staking != address(0)) { IWBNBM(WBNB).deposit{value: monto}(); _depositarStaking(WBNB, monto); }
+        IWBNBM(WBNB).deposit{value: monto}(); _depositarStaking(WBNB, monto);
         emit GananciaAlStaking(id, monto);
     }
 
@@ -367,9 +381,7 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
     }
     function _depositarStaking(address token, uint256 monto) internal {
         // aprobar y depositar como recompensa (bpsAStakers=10000). Si falla, no revierte el flujo.
-        (bool okA,) = token.call(abi.encodeWithSelector(IERC20M.transfer.selector, staking, 0)); okA;
-        try IERC20M(token).transfer(staking, 0) {} catch {}
-        // usar approve+depositarRecompensa
+        // approve + depositarRecompensa
         (bool ok1,) = token.call(abi.encodeWithSignature("approve(address,uint256)", staking, monto));
         ok1;
         (bool ok2,) = staking.call(abi.encodeWithSignature("depositarRecompensa(address,uint256,uint16)", token, monto, uint16(10000)));
@@ -380,7 +392,7 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
     function setOwner2(address a) external soloOwner { owner2 = a; emit Param("owner2", a); }
     function setStaking(address a) external soloOwner { staking = a; emit Param("staking", a); }
     function setOraculo(address a) external soloOwner { oraculo = a; emit Param("oraculo", a); }
-    function setCostoListado(uint256 usd2dec) external soloOwner { costoListadoUSD = usd2dec; }
+    function setCostoListado(uint256 usd2dec) external soloOwner { require(usd2dec <= 10000, "max $100"); costoListadoUSD = usd2dec; }
     function setComisionRetiro(uint256 bps) external soloOwner { require(bps <= 1000, "max 10%"); comisionRetiroBps = bps; }
     function setPausado(bool p) external soloOwner { pausado = p; }
     function setContabilidad(address a) external soloOwner { contabilidad = a; }
@@ -399,11 +411,25 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
     function transferirOwner(address n) external soloOwner { require(n != address(0)); ownerPendiente = n; emit Param("ownerPendiente", n); }
     function aceptarOwner() external { require(msg.sender == ownerPendiente); owner = ownerPendiente; ownerPendiente = address(0); emit Param("owner", owner); }
 
-    /* Rescate: recupera SOLO tokens/BNB atascados que no pertenezcan a ningún
-       listado (polvo, envíos por error). No toca lo que está a la venta ni las
-       ganancias (esos viven en los listados y solo el vendedor los retira). */
-    function rescatarBNB(address para, uint256 monto) external soloOwner noReentrada { require(para != address(0)); (bool ok,)=payable(para).call{value: monto}(""); require(ok); }
-    function rescatarToken(address token, address para, uint256 monto) external soloOwner noReentrada { require(para != address(0)); token.sTransfer(para, monto); }
+    /* Rescate v2.1: SOLO el sobrante que no pertenece a nadie (BNB o tokens enviados
+       por error). Lo que es de los usuarios está contabilizado en `deudaBNB` (ganancias
+       pendientes) y `enVentaPorToken` (tokens a la venta) y el contrato se niega a tocarlo. */
+    function sobranteBNB() public view returns (uint256) { uint256 b = address(this).balance; return b > deudaBNB ? b - deudaBNB : 0; }
+    function sobranteToken(address token) public view returns (uint256) { uint256 b = IERC20M(token).balanceOf(address(this)); uint256 d = enVentaPorToken[token]; return b > d ? b - d : 0; }
+    function rescatarBNB(address para, uint256 monto) external soloOwner noReentrada { require(para != address(0)); require(monto <= sobranteBNB(), "fondos de usuarios"); (bool ok,)=payable(para).call{value: monto}(""); require(ok); }
+    function rescatarToken(address token, address para, uint256 monto) external soloOwner noReentrada { require(para != address(0)); require(monto <= sobranteToken(token), "tokens de usuarios"); token.sTransfer(para, monto); }
+
+    /* Migración a v2.1: suma lo que ya es de los usuarios en los listados existentes
+       para que los contadores arranquen correctos. Se ejecuta UNA vez (reinitializer). */
+    function initializeV2() external reinitializer(2) soloOwner {
+        uint256 d = 0;
+        for (uint256 i = 1; i <= totalListados; i++) {
+            Listado storage L = listados[i];
+            d += L.ganancia;
+            enVentaPorToken[L.token] += L.enVenta;
+        }
+        deudaBNB = d;
+    }
 
     receive() external payable {}
     // Seguridad (añadidos AL FINAL para no romper el storage en el upgrade):
@@ -418,5 +444,8 @@ contract MercadoTokens is Initializable, UUPSUpgradeable {
     mapping(address => string) public nombreAnclado;   // nombre forzado (ej. "USDT.z")
     mapping(address => string) public simboloAnclado;  // símbolo forzado (ej. "USDT.z")
     address public contabilidad;   // el "contable" central (reporta actividad). 0 = desactivado. (AL FINAL: no rompe storage)
-    uint256[31] private __gap;
+    // v2.1 (AL FINAL): lo que pertenece a los usuarios. El owner no puede tocarlo.
+    uint256 public deudaBNB;                          // suma de todas las ganancias pendientes de los vendedores (wei)
+    mapping(address => uint256) public enVentaPorToken; // tokens a la venta por contrato de token
+    uint256[29] private __gap;
 }

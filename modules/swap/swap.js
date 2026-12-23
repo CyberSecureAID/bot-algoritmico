@@ -9,7 +9,7 @@ import { num, escT, moneda, enCristiano, fmtPrecioUSD, icoInner, modalBusy, moda
 import { LOGOS, LOGO_ST } from './estado.js';
 import { APP, BASES } from './config.js';
 // listing.js ya no se monta aqui: List Your Token vive en /modules/listing/listing (misma logica, pagina propia).
-import * as mercadoTK from './mercado.js';
+import * as mercadoTK from './mercado.js?v=2';
 import * as flogosTK from './firebase-logos.js';
 
 const $ = (id) => document.getElementById(id);

@@ -1,7 +1,7 @@
 /* listing.js: Panel "List your token" que se despliega al lado del Swap.
    Dos vistas: formulario (aún no listó) y lista de tokens listados (ya listó).
    Estilo idéntico al swap (mismo fondo, dorado, glass). Web y base para móvil. */
-import * as mercado from './mercado.js';
+import * as mercado from './mercado.js?v=2';
 import * as flogos from './firebase-logos.js';
 import * as wallet from './wallet.js';
 import * as ethers from './ethers.min.js';
@@ -512,7 +512,7 @@ async function accionDelete(id) {
           alertBonito('You still have earnings on this listing. Please withdraw your earnings first, then delete.'); return;
         }
         if (item.enVenta > 0n) { await mercado.retirarTokens(id, item.enVenta); }
-        // Con 0 tokens y 0 ganancia no hay nada que mover: el listado ya cuenta como cerrado y desaparece al refrescar.
+        else if (item.activo) { try { await mercado.cerrar(id); } catch (_) { /* contrato anterior sin cerrar(): el front ya lo trata como cerrado */ } }
         await refrescar();
       } catch (e) { alertBonito(traducirError(e)); }
     }
