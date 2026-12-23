@@ -1681,6 +1681,16 @@ window.NP_BOT_KB = {
 
     /* ══════════════ CONTACTO ══════════════ */
     {
+      topic: 'bots retirados',
+      boost: 1.6,
+      keys: ['bot', 'bots', 'grid bot', 'gridbot', 'rejilla', 'cuadricula', 'dca', 'acumulador', 'cash out', 'cashout', 'crear bot', 'mis bots',
+             'trading automatico', 'bot de trading', 'bots de trading', 'robot de trading', 'configuraciones rentables', 'suscripcion del bot', 'abrir un bot'],
+      answer: [
+        'Los **bots de trading** (Smart Grid, DCA, Acumulador y Cash Out) se **retiraron en diciembre de 2026** y ya no forman parte de DecFreedom. No hay trading automático en la plataforma.\n\nLo que hay hoy: **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Spot** y la sección de **Análisis** (herramientas profesionales de análisis con suscripción: 12 USD al mes o 100 USD al año, un pago abre todas). Todo no custodial: cada operación la firmas tú desde tu wallet. ¿Te cuento de alguna?'
+      ],
+      opciones: [{ label: '¿Qué es Análisis?', q: 'liquidity pools' }, { label: 'Swap', q: 'swap' }]
+    },
+    {
       topic: 'redes sociales',
       keys: ['redes', 'redes sociales', 'red social', 'social', 'social media', 'sus redes', 'vuestras redes', 'nuestras redes',
              'siguenos', 'os sigo', 'los sigo', 'donde los sigo', 'donde seguirlos', 'donde los encuentro', 'donde publican',

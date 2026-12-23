@@ -49,9 +49,9 @@ export async function abrirAnalisis(origen, wallet, ethers) {
 
 // Abre una herramienta spot reusando los modulos de la web (sin duplicar logica).
 async function abrirTool(abre) {
-  if (abre === 'pools')  return (await import(new URL('../liquidity.js?v=250', import.meta.url).href)).abrirPools();
-  if (abre === 'heat')   return (await import(new URL('../muros.js?v=231', import.meta.url).href)).abrirMuros();
-  if (abre === 'levels') return (await import(new URL('../niveles.js?v=211', import.meta.url).href)).abrirNiveles();
+  if (abre === 'pools')  return (await import(new URL('../liquidity.js?v=251', import.meta.url).href)).abrirPools();
+  if (abre === 'heat')   return (await import(new URL('../muros.js?v=232', import.meta.url).href)).abrirMuros();
+  if (abre === 'levels') return (await import(new URL('../niveles.js?v=212', import.meta.url).href)).abrirNiveles();
 }
 
 export function abrirSelector(origen, wallet, ethers) {

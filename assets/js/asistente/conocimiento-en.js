@@ -523,6 +523,16 @@
       contactCard: true
     },
     {
+      topic: 'bots retired',
+      boost: 1.6,
+      keys: ['bot', 'bots', 'grid bot', 'gridbot', 'grid', 'dca', 'accumulator', 'cash out', 'cashout', 'create a bot', 'my bots',
+             'automated trading', 'trading bot', 'trading bots', 'auto trading', 'bot subscription', 'open a bot'],
+      answer: [
+        "The **trading bots** (Smart Grid, DCA, Accumulator and Cash Out) were **retired in December 2026** and are no longer part of DecFreedom. There is no automated trading on the platform.\n\nWhat we offer today: **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Spot** and the **Analysis** section (professional analysis tools on a subscription: 12 USD a month or 100 USD a year, one payment unlocks all). Everything is non custodial: you sign every action from your own wallet. Want to hear about any of them?"
+      ],
+      opciones: []
+    },
+    {
       topic: 'social media',
       keys: ['social', 'social media', 'socials', 'your socials', 'our socials', 'networks', 'social networks',
              'follow you', 'where do i follow', 'where to follow', 'follow', 'official accounts', 'official channels',

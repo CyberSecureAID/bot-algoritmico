@@ -314,10 +314,10 @@ if ('serviceWorker' in navigator) {
 <!-- ══ PILARES ══ -->
 <section class="pt-sec pt-alt">
   <div class="pt-wrap"><div class="pt-pil pt-rise">
-    <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#blt"/></svg><h3>Ejecución automática</h3><p>Un servicio vigila el precio y dispara tus órdenes aunque tengas el teléfono apagado.</p></div>
+    <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#blt"/></svg><h3>Análisis en tiempo real</h3><p>Velas y profundidad reales, calculadas en tu navegador. Sin intermediarios y sin retrasos añadidos.</p></div>
     <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#shd"/></svg><h3>Sin custodia, de verdad</h3><p>No hay depósito ni saldo en cuenta. El contrato solo mueve lo que autorizaste.</p></div>
     <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#glb"/></svg><h3>Acceso sin fronteras</h3><p>Sin registro, sin documentos y sin aprobación. Conectas tu wallet y estás dentro.</p></div>
-    <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#dev"/></svg><h3>Web y móvil</h3><p>La misma plataforma en el ordenador y en el teléfono, instalable como aplicación.</p></div>
+    <div class="pt-pil__i"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#dev"/></svg><h3>Web y móvil</h3><p>La misma plataforma en el ordenador y en el teléfono, desde el navegador.</p></div>
   </div></div>
 </section>
 
@@ -414,7 +414,7 @@ if ('serviceWorker' in navigator) {
     <div class="pt-foot__g">
       <div class="pt-foot__b">
         <div class="pt-logo"><img src="assets/img/cco-movil.webp" alt="DecFreedom" width="170" height="110"></div>
-        <p>Trading automático en tu propia wallet. Tú controlas tus activos.</p>
+        <p>Análisis y trading no custodial desde tu propia wallet. Tú controlas tus activos.</p>
         <div class="pt-soc">
           <a href="https://t.me/DecFreedom" target="_blank" rel="noopener" aria-label="Telegram"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#tg"/></svg></a>
           <a href="https://x.com/DecFreedom" target="_blank" rel="noopener" aria-label="X"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#xx"/></svg></a>
@@ -507,10 +507,10 @@ if ('serviceWorker' in navigator) {
     // que app.html. Antes la portada solo cargaba la española y el motor
     // viejo, por eso el chatbot siempre hablaba español aquí.
     var kbEs = document.createElement('script');
-    kbEs.src = 'assets/js/asistente/conocimiento.js?v=135';
+    kbEs.src = 'assets/js/asistente/conocimiento.js?v=136';
     kbEs.onload = function () {
       var kbEn = document.createElement('script');
-      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=11';
+      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=12';
       var arrancarMotor = function () {
         var m = document.createElement('script');
         m.src = 'assets/js/asistente/motor.js?v=135';
@@ -560,7 +560,7 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=559"></script>
+<script type="module" src="assets/portada/portada.js?v=560"></script>
 <script src="assets/js/contracts-data.js?v=19"></script>
 <script src="assets/js/contracts-view.js?v=14"></script>
 <script>try{if(window.CCView){
