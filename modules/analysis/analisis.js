@@ -139,6 +139,8 @@ const CAT_NOMBRE = { strategy:'Strategy', indicator:'Indicator', analysis:'Analy
    solo la vista; el contrato tendra la misma tabla. */
 const MES_BASE = 12;     // USD/mes · UN pago desbloquea TODA la sección
 const ANIO_BASE = 100;   // USD/año · UN pago desbloquea TODA la sección
+// Referidos: el contrato (Terminal.sol, refBps=1000) paga al referidor el 10% de CADA pago de su referido, en BNB.
+const REF_PCT = 10;      // % del pago del referido que gana el referidor (= refBps 1000/10000). NO tocar sin cambiar el contrato.
 const DESC_MES  = [0, 0.15, 0.30];     // 1,2,3 servicios (tope 30% con las 3)
 const DESC_ANIO = [0, 0.25, 0.50];     // 1,2,3 servicios (tope 50% con las 3)
 const descPorCantidad = (tabla, n) => tabla[Math.min(Math.max(n, 1), tabla.length) - 1];
@@ -221,7 +223,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=56', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=57', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=249', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=230', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=210', import.meta.url).href,
@@ -259,7 +261,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=56', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=57', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=249', import.meta.url).href)).abrirPools();
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=230', import.meta.url).href)).abrirMuros();
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=210', import.meta.url).href)).abrirNiveles();
@@ -459,7 +461,12 @@ function abrirColaboracion() {
     <div class="an-modal-card an-colab-card">
       <button class="an-modal-x" aria-label="Close">${ICO.x}</button>
       <h3 class="an-colab-title">Referral program</h3>
-      <p class="an-colab-sub">Share your link. Anyone who joins DecFreedom through it is tied to your wallet on the blockchain, and you earn a share of what they pay, in BNB, automatically.</p>
+      <p class="an-colab-sub">Share your link. Anyone who joins DecFreedom through it is tied to your wallet on the blockchain, and you earn <b>${REF_PCT}% of every payment they make</b>, in BNB, automatically, every time they pay.</p>
+      <div class="an-colab-earn">
+        <div class="an-colab-earn-row"><span>Your referral takes the <b>monthly</b> plan ($${MES_BASE})</span><b class="an-colab-earn-v">you earn $${(MES_BASE * REF_PCT / 100).toFixed(2)}</b></div>
+        <div class="an-colab-earn-row"><span>Your referral takes the <b>annual</b> plan ($${ANIO_BASE})</span><b class="an-colab-earn-v">you earn $${(ANIO_BASE * REF_PCT / 100).toFixed(0)}</b></div>
+        <p class="an-colab-earn-note">Paid in BNB on every payment they make. The more people you bring and the longer they stay, the more you earn.</p>
+      </div>
       ${link
         ? `<div class="an-colab-mailbox"><span class="an-colab-addr" id="an-ref-link">${esc(link)}</span><button class="an-colab-copy" id="an-ref-copy" type="button" aria-label="Copy link">${ICO.copy}</button></div>`
         : `<button class="an-pay gold an-colab-mail" id="an-ref-connect" type="button">Connect your wallet to get your link</button>`}
@@ -964,6 +971,12 @@ const CSS = `
 #an-sel .an-colab-title{text-align:center;font-family:'Chakra Petch',system-ui,sans-serif;font-size:19px;color:#E8B84B;margin:4px 0 8px;letter-spacing:.02em}
 #an-sel .an-colab-addr{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#d4dae1}
 #an-sel .an-colab-sub{text-align:left;font-size:13px;line-height:1.6;color:#c4ccd4;margin:2px 0 12px}
+#an-sel .an-colab-earn{text-align:left;margin:0 0 14px;padding:12px 14px;border-radius:13px;border:1px solid rgba(232,184,75,.3);background:linear-gradient(180deg,rgba(232,184,75,.09),rgba(232,184,75,.03))}
+#an-sel .an-colab-earn-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12.5px;color:#d4dae1;padding:5px 0}
+#an-sel .an-colab-earn-row+.an-colab-earn-row{border-top:1px solid rgba(232,184,75,.14)}
+#an-sel .an-colab-earn-row>span b{color:#eaecef;font-weight:700}
+#an-sel .an-colab-earn-v{flex:0 0 auto;color:#E8B84B;font-weight:800;font-size:14px;white-space:nowrap}
+#an-sel .an-colab-earn-note{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:#9aa7b5}
 #an-sel .an-colab-list{text-align:left;margin:0 0 18px;padding:0 0 0 20px;display:flex;flex-direction:column;gap:7px}
 #an-sel .an-colab-list li{font-size:12.5px;line-height:1.5;color:#c4ccd4}
 #an-sel .an-colab-list li::marker{color:var(--gold)}

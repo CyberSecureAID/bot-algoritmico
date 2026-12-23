@@ -42,7 +42,7 @@
       topic: 'referral',
       keys: ['referral', 'referrals', 'referral link', 'invite friends', 'referral program', 'how do i earn referring', 'earn by inviting', 'referral commission'],
       answer: [
-        "DecFreedom has a **referral program**. You share your **link** (built from your own wallet) and anyone who joins through it is tied to your wallet **on-chain**, set once: nobody can steal or reassign it.\n\nYou earn a share of whatever your referrals pay, **in BNB and automatically**, inside the same transaction. It is non custodial: we never touch the funds.",
+        "DecFreedom has a **referral program**. You share your **link** (built from your own wallet) and anyone who joins through it is tied to your wallet **on-chain**, set once: nobody can steal or reassign it.\n\nYou earn **10% of every payment** your referrals make, **in BNB and automatically**, on every payment. If they take the **monthly plan ($12)** you earn **$1.20** per referral; if they take the **annual plan ($100)** you earn **$10** per referral. The more you bring and the longer they stay, the more you earn. It is non custodial: we never touch the funds.",
         "Your **referral link** comes from your own wallet, so connect it first. You will find it in the **Referral** button (in Analysis) and in the Terminal. Anyone who arrives through your link stays tied to you for good, and your share lands in your wallet in BNB with no manual claiming."
       ],
       opciones: [{ label: 'How do I get my link?', q: 'how do i get my referral link' }]

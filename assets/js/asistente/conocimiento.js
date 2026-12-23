@@ -634,7 +634,7 @@ window.NP_BOT_KB = {
       topic: 'referidos',
       keys: ['referidos', 'referido', 'referral', 'enlace de referido', 'link de referido', 'invitar amigos', 'programa de referidos', 'como gano por invitar', 'ganar invitando', 'comision por referido'],
       answer: [
-        'DecFreedom tiene **programa de referidos**. Compartes tu **enlace** (se arma solo desde tu wallet) y quien entra por él queda ligado a tu wallet **on-chain**, de forma fija: nadie lo puede robar ni reasignar.\n\nGanas una parte de lo que paguen tus referidos, **en BNB y automáticamente**, dentro de la misma transacción. Es no custodial: nosotros nunca tocamos los fondos.',
+        'DecFreedom tiene **programa de referidos**. Compartes tu **enlace** (se arma solo desde tu wallet) y quien entra por él queda ligado a tu wallet **on-chain**, de forma fija: nadie lo puede robar ni reasignar.\n\nGanas el **10% de cada pago** que hagan tus referidos, **en BNB y automáticamente**, en cada pago. Si toman el plan **mensual ($12)** ganas **$1.20** por referido; si toman el **anual ($100)** ganas **$10** por referido. Cuantos más traigas y más tiempo se queden, más ganas. Es no custodial: nosotros nunca tocamos los fondos.',
         'Tu **enlace de referido** sale de tu propia wallet, así que primero conéctala. Lo encuentras en el botón **Referral** (en Analysis) y en la Terminal. Quien llegue por tu enlace queda asociado a ti para siempre y tú cobras tu parte en BNB, sin reclamar nada a mano.'
       ],
       opciones: [{ label: '¿Cómo consigo mi enlace?', q: 'como consigo mi enlace de referido' }]
