@@ -116,10 +116,13 @@ const PUERTAS = {
      su motor: por eso cualquier cambio en los bots rompia el swap. Ahora se navega. */
   swap: () => { location.href = '/modules/swap/swap'; },
   market:  async () => (await import(J + 'market.js?v=134')).abrirMarket(),
-  liq:     async () => (await import(new URL('../js/liquidity.js?v=249', import.meta.url).href)).abrirLiquidity(),
-  pools:   async () => (await import(new URL('../js/liquidity.js?v=249', import.meta.url).href)).abrirPools(),
-  heat:    async () => (await import(new URL('../js/muros.js?v=230', import.meta.url).href)).abrirMuros(),
-  levels:  async () => (await import(new URL('../js/niveles.js?v=210', import.meta.url).href)).abrirNiveles(),
+  /* Liquidity / Heat / Smart Pools son herramientas PREMIUM de la sección Análisis: se entra por la sección,
+     donde vive la compuerta de acceso del contrato AnalisisPagos. Antes se abrían directo por ?abrir=pools|heat|levels|liq
+     y eso era un punto de fuga (sin pagar). */
+  liq:     async () => PUERTAS.analisis(),
+  pools:   async () => PUERTAS.analisis(),
+  heat:    async () => PUERTAS.analisis(),
+  levels:  async () => PUERTAS.analisis(),
   tools:   async (tid) => (await import(J + 'tools.js?v=131')).abrirTools(tid),
   academy: async () => { location.href = '/modules/academy/academy'; },
   aportar: async () => (await import(J + 'aportar.js?v=15')).abrirAportar(),
@@ -127,7 +130,7 @@ const PUERTAS = {
   analisis: async () => {
     const w = await wallet();
     const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=129');
-    const m = await import(new URL('modules/analysis/analisis.js?v=545', document.baseURI).href);
+    const m = await import(new URL('modules/analysis/analisis.js?v=546', document.baseURI).href);
     await m.abrirAnalisis('hero', w, ethers);
   }
 };

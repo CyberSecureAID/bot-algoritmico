@@ -34,7 +34,7 @@ node flattenA.js && node cmpA.js       # regenera el plano para Remix y comprueb
    - `_contabilidad`: `0x7FdE85E0bD53208F380980cfE317A9D4982434Ab` (Contabilidad)
 3. Apuntar la dirección del **PROXY** (no la de la implementación).
 4. En **Contabilidad**, autorizar al proxy nuevo como reportador (misma operación que se hizo con Terminal). Si no se hace, el cobro funciona igual pero Contabilidad no recibe el reporte.
-5. En el front: pegar la dirección del proxy en `assets/js/contracts-data.js` (entrada `analisispagos`). Mientras esté vacía, la sección sigue en acceso libre.
+5. En el front: pegar la dirección del proxy en `modules/analysis/suscripcion.js` (constante `ANALISIS_PAGOS`) y subir su `?v=`. Mientras esté vacía, la sección sigue en acceso libre temporal (sin compuerta). Después, añadir el contrato al catálogo de Transparencia (`assets/js/contracts-data.js`).
 
 ## Operar después (Remix "At Address" sobre el proxy o BSCScan → Write as Proxy)
 

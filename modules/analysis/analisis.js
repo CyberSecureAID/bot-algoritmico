@@ -21,6 +21,7 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Analysis · b
 import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=7';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
+import * as SUB from './suscripcion.js?v=1';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la
@@ -223,7 +224,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=57', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=58', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=249', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=230', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=210', import.meta.url).href,
@@ -261,7 +262,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=57', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=58', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=249', import.meta.url).href)).abrirPools();
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=230', import.meta.url).href)).abrirMuros();
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=210', import.meta.url).href)).abrirNiveles();
@@ -354,37 +355,58 @@ function toast(txt) {
 
 /* Ventana emergente de un servicio: imagen (de la tarjeta) + que es + precio +
    pago mensual / anual / anadir al carrito. El pago real se conecta al final. */
-export function abrirServicio(h, card) {
+export async function abrirServicio(h, card) {
   const sel = document.getElementById('an-sel'); if (!sel) return;
-  if (h && h.free && h.listo && h.abre) { abrirTool(h.abre, card); return; }   // servicio GRATIS (Chart): se abre directo, sin ventana de cobro
+  if (h && h.free && h.listo && h.abre) { abrirTool(h.abre, card); return; }   // servicio GRATIS: abre directo, sin ventana de cobro
+
+  /* COMPUERTA. Con el contrato activo, la ventana de cobro SOLO tiene permiso de salir si la wallet NO tiene
+     acceso (ni pagado vigente, ni owner, ni colaborador). Quien ya pagó entra DIRECTO, siempre, hasta que venza. */
+  const conContrato = SUB.activo();
+  let est = null;
+  if (conContrato) {
+    const btn = card ? card.querySelector('.an-open') : null; const txt0 = btn ? btn.innerHTML : '';
+    if (btn) { btn.classList.add('load'); btn.textContent = 'Checking…'; }
+    try { est = await SUB.estadoAcceso(_walletRef, _ethersRef); } catch (_) { est = null; }
+    if (btn) { btn.classList.remove('load'); btn.innerHTML = txt0; }
+    if (est && est.acceso && h && h.listo && h.abre) { abrirTool(h.abre, card); return; }
+  }
+
   const old = sel.querySelector('#an-srv'); if (old) old.remove();
-  const mes = MES_BASE, anio = ANIO_BASE;
-  const catTxt = CAT_NOMBRE[h.cat] || '';
-  const media = h.img
+  // Precios: del contrato si está activo (nunca fijos); si no, los base de la vista.
+  let mes = MES_BASE, anio = ANIO_BASE, mesWei = 0n, anioWei = 0n;
+  if (conContrato) { try { const p = await SUB.precios(_walletRef, _ethersRef); if (p.mesUSD > 0) mes = p.mesUSD; if (p.anioUSD > 0) anio = p.anioUSD; mesWei = p.mesWei; anioWei = p.anioWei; } catch (_) {} }
+  const fUSD = (v) => (Math.round(v * 100) / 100).toString().replace(/\.00$/, '');
+  const nPrem = N_PREMIUM();
+  const generico = !h;   // ficha genérica (botón Renew / Subscribe de arriba): sin herramienta concreta
+  const nombre = generico ? 'Analysis desk' : h.nombre;
+  const lema = generico ? `All ${nPrem} premium tools, one payment` : (h.lema || '');
+  const media = generico ? '' : (h.img
     ? `<div class="an-srv-img" data-img="${esc(h.img)}"></div>`
-    : `<div class="an-srv-img ph ph-${esc(h.cat)}"><span class="an-ph-ini">${esc(h.nombre[0])}</span></div>`;
+    : `<div class="an-srv-img ph ph-${esc(h.cat)}"><span class="an-ph-ini">${esc(h.nombre[0])}</span></div>`);
   const m = document.createElement('div');
   m.className = 'an-modal'; m.id = 'an-srv';
   m.innerHTML = `
     <div class="an-modal-bg"></div>
-    <div class="an-modal-card an-srv-card">
+    <div class="an-modal-card an-srv-card${generico ? ' an-srv-gen' : ''}">
       <button class="an-modal-x" aria-label="Close">${ICO.x}</button>
       <div class="an-srv-grid">
         <div class="an-srv-info">
-          <h2 class="an-srv-nom">${esc(h.nombre)}</h2>
-          <p class="an-srv-desc">${esc(h.pitch || h.lema || '')}</p>
+          <h2 class="an-srv-nom">${esc(nombre)}</h2>
+          <p class="an-srv-desc">${esc(lema)}</p>
           <div class="an-srv-precio">
-            <div class="an-pp"><span>Monthly</span><b>$${mes}</b><i data-bnb="${mes}"></i></div>
-            <div class="an-pp best"><span class="an-pp-tag">Most popular</span><span>Annual</span><b>$${anio}</b><i data-bnb="${anio}"></i></div>
+            <div class="an-pp"><span>Monthly</span><b>$${fUSD(mes)}</b><i data-bnb="${mes}"></i></div>
+            <div class="an-pp best"><span class="an-pp-tag">Most popular</span><span>Annual</span><b>$${fUSD(anio)}</b><i data-bnb="${anio}"></i></div>
           </div>
           <div class="an-srv-acts">
-            <button class="an-pay" data-plan="mes">Pay monthly · $${mes}</button>
-            <button class="an-pay gold" data-plan="anio">Pay annual · $${anio}</button>
+            <button class="an-pay" data-plan="mes">Pay monthly · $${fUSD(mes)}</button>
+            <button class="an-pay gold" data-plan="anio">Pay annual · $${fUSD(anio)}</button>
           </div>
-          <div class="an-srv-hint"><b>One payment unlocks everything.</b> Pay for this tool and every tool in the Analysis section unlocks for your whole subscription, 30 days on monthly or a full year on annual. Priced in USD, charged live in BNB.</div>
-          ${h.listo ? '<button class="an-srv-open">Open now</button>' : '<div class="an-srv-soon">Coming soon</div>'}
+          <div class="an-srv-hint"><b>One payment unlocks all ${nPrem} premium tools.</b> Pay here and the whole Analysis section opens for you: 30 days on monthly, a full year on annual. No second checkout anywhere.</div>
+          ${(!conContrato && h && h.listo) ? '<button class="an-srv-open">Open now</button>' : ''}
+          ${(h && !h.listo) ? '<div class="an-srv-soon">Coming soon</div>' : ''}
+          <div class="an-srv-msg" id="an-srv-msg" hidden></div>
         </div>
-        <div class="an-srv-media">${media}</div>
+        ${generico ? '' : `<div class="an-srv-media">${media}</div>`}
       </div>
     </div>`;
   sel.appendChild(m);
@@ -397,8 +419,25 @@ export function abrirServicio(h, card) {
   const cerrar = () => { clearInterval(bnbTmr); m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
   m.querySelector('.an-modal-x').onclick = cerrar;
   m.querySelector('.an-modal-bg').onclick = cerrar;
-  m.querySelectorAll('.an-pay').forEach((b) => b.onclick = () => toast('El pago por servicio se conecta en la ultima fase (contrato).'));
-  if (h.listo && h.abre) prefetchTool(h.abre);   // calienta el módulo mientras el usuario lee la ficha
+  const msg = m.querySelector('#an-srv-msg');
+  const aviso = (t, mal) => { if (!msg) return; msg.textContent = t; msg.classList.toggle('mal', !!mal); msg.hidden = !t; };
+  m.querySelectorAll('.an-pay').forEach((b) => b.onclick = async () => {
+    if (!conContrato) { toast('Payments open with the contract. Everything is free for now.'); return; }
+    const plan = b.dataset.plan === 'anio' ? SUB.PLAN_ANIO : SUB.PLAN_MES;
+    m.querySelectorAll('.an-pay').forEach((x) => { x.disabled = true; });
+    const t0 = b.textContent; b.textContent = 'Confirm in your wallet…'; aviso('');
+    try {
+      await SUB.pagar(plan, _walletRef, _ethersRef);
+      b.textContent = 'Paid ✓';
+      aviso('Payment confirmed. The whole Analysis section is unlocked.');
+      try { actualizarPildora(); } catch (_) {}
+      setTimeout(() => { cerrar(); if (h && h.listo && h.abre) abrirTool(h.abre, card); }, 900);
+    } catch (e) {
+      aviso((e && e.mensaje) || 'Payment failed.', true);
+      b.textContent = t0; m.querySelectorAll('.an-pay').forEach((x) => { x.disabled = false; });
+    }
+  });
+  if (h && h.listo && h.abre) prefetchTool(h.abre);   // calienta el módulo mientras el usuario lee la ficha
   const open = m.querySelector('.an-srv-open');
   if (open) open.onclick = () => { cerrar(); if (h.abre) abrirTool(h.abre, card); };
 }
@@ -445,6 +484,8 @@ function abrirCarrito() {
    los datos listos; les respondemos por el mismo correo. Reutiliza la corona. */
 const CORONA = 'assets/portada/img/analisis-pro.webp';
 let _walletRef = null;   // módulo de wallet (lo fija abrirSelector) para armar el enlace de referido
+let _ethersRef = null;   // ethers (lo fija abrirSelector) para hablar con el contrato de suscripción
+const N_PREMIUM = () => HERRAMIENTAS.filter((h) => !h.free).length;   // herramientas premium que abre UN solo pago
 /* Sección REFERIDOS (antes "Colaboración"/email). El enlace se arma con el dominio actual + ?ref=<wallet>.
    Sin wallet conectada no hay enlace: botón para conectar. La mecánica on-chain (quién refirió a quién, y el
    pago al referidor) vive en el contrato, igual que el programa de referidos de la Terminal. */
@@ -596,8 +637,38 @@ function mostrarDisclaimer(reView) {
   };
 }
 
+/* Píldora de wallet + suscripción (arriba a la derecha). Con el contrato: Owner / Free (colaborador) / "N d" + Renew /
+   Subscribe. Sin contrato: el lector antiguo. Se vuelve a pintar tras cada pago. */
+async function actualizarPildora() {
+  const chip = document.getElementById('an-wpill'); if (!chip) return;
+  const wallet = _walletRef, ethers = _ethersRef;
+  let cuenta = ''; try { cuenta = (wallet && wallet.cuentaActual && wallet.cuentaActual()) || ''; } catch (_) {}
+  if (!cuenta) { chip.hidden = true; return; }
+  const last4 = String(cuenta).slice(-4);
+  let cola = '', boton = '';
+  try {
+    if (SUB.activo()) {
+      const est = await SUB.estadoAcceso(wallet, ethers);
+      if (est.tipo === 'owner') cola = 'Owner';
+      else if (est.tipo === 'colab') cola = 'Free';
+      else if (est.tipo === 'activa') { cola = (est.dias >= 1 ? est.dias + 'd' : '<1d'); boton = 'Renew'; }
+      else if (est.tipo === 'vencida') { cola = 'Expired'; boton = 'Subscribe'; }
+    } else {
+      let dueno = false; try { dueno = await esOwnerAnalisis(wallet, ethers); } catch (_) {}
+      if (dueno) cola = 'Owner';
+      else { const seg = await segundosAnalisis(wallet, ethers); if (seg > 3650 * 86400) cola = 'Full'; else if (seg > 0) { const d = Math.floor(seg / 86400); cola = d >= 1 ? (d + 'd') : '<1d'; } }
+    }
+  } catch (_) {}
+  chip.innerHTML = `<span class="an-w4">${esc(last4)}</span>` + (cola ? `<span class="an-wsep">·</span><span class="an-wd">${esc(cola)}</span>` : '')
+    + (boton ? `<button class="an-wren" type="button">${esc(boton)}</button>` : '');
+  chip.hidden = false;
+  const rb = chip.querySelector('.an-wren'); if (rb) rb.onclick = (e) => { e.stopPropagation(); abrirServicio(null, null); };
+}
+
 export function abrirSelector(origen, wallet, ethers) {
   _walletRef = wallet;   // para el enlace de referido (?ref=<wallet>)
+  _ethersRef = ethers;
+  SUB.capturarReferido();   // si se llegó con ?ref=0x..., queda guardado para el primer pago
   const prev = document.getElementById('an-sel'); if (prev) prev.remove();
 
   const ov = document.createElement('div');
@@ -659,27 +730,11 @@ export function abrirSelector(origen, wallet, ethers) {
   let particulas = null; try { particulas = brasas($('.an-chispas')); } catch (_) {}
   try { leerBNB(wallet, ethers); } catch (_) {}
 
-  // Un SOLO boton: ultimos 4 de la wallet + dias de suscripcion, u "Owner".
+  // Píldora de arriba a la derecha: últimos 4 de la wallet + estado de la suscripción (y botón Renew / Subscribe).
   (async () => {
-    try {
-      // Esperar (sin bloquear la grafica) a que la reconexion automatica de la
-      // wallet termine. reconectarSiProcede marca window.__walletLista al acabar.
-      for (let i = 0; i < 120 && !window.__walletLista; i++) { await new Promise((r) => setTimeout(r, 100)); }
-      let cuenta = ''; try { cuenta = (wallet && wallet.cuentaActual && wallet.cuentaActual()) || ''; } catch (_) {}
-      if (!cuenta) return;
-      const last4 = String(cuenta).slice(-4);
-      const chip = $('#an-wpill'); if (!chip) return;
-      let dueno = false; try { dueno = await esOwnerAnalisis(wallet, ethers); } catch (_) {}
-      let cola = '';
-      if (dueno) cola = 'Owner';
-      else {
-        const seg = await segundosAnalisis(wallet, ethers);
-        if (seg > 3650 * 86400) cola = 'Full';
-        else if (seg > 0) { const d = Math.floor(seg / 86400); cola = d >= 1 ? (d + 'd') : '<1d'; }
-      }
-      chip.innerHTML = `<span class="an-w4">${esc(last4)}</span>` + (cola ? `<span class="an-wsep">·</span><span class="an-wd">${esc(cola)}</span>` : '');
-      chip.hidden = false;
-    } catch (_) {}
+    // Esperar (sin bloquear) a que la reconexión automática de la wallet termine (window.__walletLista).
+    for (let i = 0; i < 120 && !window.__walletLista; i++) { await new Promise((r) => setTimeout(r, 100)); }
+    actualizarPildora();
   })();
 
   const grid = $('#an-grid');
@@ -834,6 +889,8 @@ const CSS = `
 #an-sel .an-wpill .an-w4{letter-spacing:.5px}
 #an-sel .an-wpill .an-wsep{opacity:.5}
 #an-sel .an-wpill .an-wd{color:var(--gold);letter-spacing:.3px}
+#an-sel .an-wpill .an-wren{margin-left:4px;height:24px;padding:0 9px;border-radius:7px;border:1px solid var(--gold-lo);background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 11px var(--sans);letter-spacing:.02em;cursor:pointer}
+#an-sel .an-wpill .an-wren:hover{filter:brightness(1.08)}
 #an-sel .c-contratos{display:inline-flex;align-items:center;height:36px;padding:0 15px;border:1px solid var(--gold);border-radius:9px;color:var(--gold);background:rgba(232,184,75,.08);font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 #an-sel .c-contratos:hover{background:rgba(232,184,75,.16)}
 
@@ -927,7 +984,12 @@ const CSS = `
 #an-sel .an-srv-info{padding:22px 22px 20px;display:flex;flex-direction:column}
 #an-sel .an-srv-info .an-badge{position:static;align-self:flex-start;margin-bottom:12px}
 #an-sel .an-srv-nom{font-size:21px;font-weight:900;color:#eaecef;margin:0 0 8px}
-#an-sel .an-srv-desc{font-size:13px;line-height:1.55;color:#c4ccd4;margin:0 0 14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#an-sel .an-srv-desc{font-size:13.5px;line-height:1.5;color:#c4ccd4;margin:0 0 14px}
+#an-sel .an-srv-gen{max-width:520px}
+#an-sel .an-srv-msg{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;text-align:center;color:#bff0cf;background:rgba(46,232,106,.1);border:1px solid rgba(46,232,106,.35)}
+#an-sel .an-srv-msg.mal{color:#ffc1c8;background:rgba(255,91,110,.1);border-color:rgba(255,91,110,.4)}
+#an-sel .an-srv-msg[hidden]{display:none}
+#an-sel .an-pay:disabled{opacity:.6;cursor:wait}
 #an-sel .an-srv-acts{display:flex;flex-direction:column;gap:9px;margin-top:auto}
 #an-sel .an-pay{display:inline-flex;align-items:center;justify-content:center;height:46px;border-radius:12px;border:1px solid #2a333f;background:linear-gradient(180deg,#1b2027,#0d1117);color:#eaecef;font-family:var(--disp);font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:0 3px 0 #060809;transition:border-color .14s}
 #an-sel .an-pay:hover{border-color:var(--gold-lo)}
