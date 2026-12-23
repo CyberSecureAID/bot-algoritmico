@@ -13,6 +13,7 @@ const GRUPOS = [
   ]},
   { sub: 'Security', items: [
     { k: 'shield', ic: 'shield', t: 'Wallet Shield' },
+    { k: 'transparency', ic: 'stack', t: 'Transparency' },
   ]},
   { sub: 'Analysis charts', items: [
     { k: 'liquidity', ic: 'pool', t: 'Liquidity Pools' },
@@ -26,7 +27,6 @@ const GRUPOS = [
     { k: 'academy', ic: 'book', t: 'Academy' },
     { k: 'perfil', ic: 'user', t: 'Profile' },
     { k: 'idioma', ic: 'transfer', t: 'Language' },
-    { k: 'instalar', ic: 'arrowDown', t: 'Install app' },
     { k: 'soporte', ic: 'support', t: 'Support' },
   ]},
 ];
