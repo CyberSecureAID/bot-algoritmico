@@ -578,7 +578,7 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=572"></script>
+<script type="module" src="assets/portada/portada.js?v=573"></script>
 <script src="assets/js/contracts-data.js?v=27"></script>
 <script src="assets/js/contracts-view.js?v=19"></script>
 <script src="assets/js/ledger.js?v=2"></script>
@@ -601,7 +601,6 @@ function build(){var r=T.getBoundingClientRect();if(r.width<10)return;svg.setAtt
  var grad=el('radialGradient',{id:'ptr',gradientUnits:'userSpaceOnUse',cx:hx,cy:hy,r:Math.max(r.width,r.height)*.55});grad.appendChild(el('stop',{offset:'0',"stop-color":'#f7db8d',"stop-opacity":'.95'}));grad.appendChild(el('stop',{offset:'.55',"stop-color":'#E8B84B',"stop-opacity":'.32'}));grad.appendChild(el('stop',{offset:'1',"stop-color":'#E8B84B',"stop-opacity":'.62'}));defs.appendChild(grad);
  nodes.forEach(function(n,i){var nb=3;for(var k=0;k<nb;k++){var p=el('path',{fill:'url(#ptr)','class':'pt-br'+(k?' pt-br--2':'')});svg.appendChild(p);paths.push({el:p,i:i,k:k,kind:'main'});}
   /* ramita lateral hacia la tarjeta vecina */
-  var p2=el('path',{fill:'rgba(232,184,75,.28)','class':'pt-br pt-br--s'});svg.appendChild(p2);paths.push({el:p2,i:i,k:0,kind:'link'});
   for(var q=0;q<3;q++){var p3=el('path',{fill:'rgba(232,184,75,.3)','class':'pt-br pt-br--s'});svg.appendChild(p3);paths.push({el:p3,i:i,k:q,kind:'twig'});}
   var f=el('path',{'class':'pt-tree__f',fill:'none'});f.style.animationDelay=(i*.5)+'s';svg.appendChild(f);paths.push({el:f,i:i,k:0,kind:'flow'});
   n.onmouseenter=function(){paths.forEach(function(p){if(p.i===i&&p.kind==='main')p.el.classList.add('on');});};n.onmouseleave=function(){paths.forEach(function(p){p.el.classList.remove('on');});};});

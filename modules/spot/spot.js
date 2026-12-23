@@ -15,7 +15,7 @@
    Autónomo: datos, motor y gráfica propios en modules/spot/. Reutiliza sin
    modificar lo compartido: catálogo de monedas, logos, barra de dibujo y wallet. */
 
-import { estilos } from './estilos.js?v=23';
+import { estilos } from './estilos.js?v=24';
 import * as D from './datos.js?v=15';
 import * as M from './motor.js?v=16';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=76';

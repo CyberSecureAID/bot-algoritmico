@@ -35,7 +35,8 @@ function inyectarCSS() {
   #shd .shd-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;background:rgba(5,7,9,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #1c232b;position:relative;z-index:3}
   #shd .shd-bar{position:relative;overflow:hidden}
   #shd .shd-bar::before{content:'';position:absolute;inset:0;z-index:-1;background-image:url('./img/header.webp');background-size:cover;background-position:center;opacity:.55;-webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6));mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.6))}
-  #shd .shd-back{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.04);border:1px solid #29313b;color:#a7b0bb;border-radius:10px;padding:9px 14px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:600}
+  #shd a[class$="-back"],button[class$="-back"]{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif !important;font-weight:600 !important;font-size:13px !important;letter-spacing:0 !important;text-transform:none !important}
+  .shd-back{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.04);border:1px solid #29313b;color:#a7b0bb;border-radius:10px;padding:9px 14px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:600}
   #shd .shd-back:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   #shd .shd-bar-t{font-size:15px;font-weight:800;letter-spacing:.2px}
   #shd .shd-bar-t span{color:var(--gold,#E8B84B)}

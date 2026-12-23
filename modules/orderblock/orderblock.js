@@ -554,29 +554,34 @@ function card(g,c){ const up=c._up, col=up?VERDE:ROSA, hi=up?VHI:RHI, hl=c._hl||
   const vx=x+pad, vy=y+pad+chip+8, vw=w-pad*2, vh=y+h-pad-7-vy;
   // etiqueta de OPORTUNIDAD (dato real): rompe resistencia, recupera soporte o momentum fuerte.
   const zoomed=(z>0.35 && c._mini && c._mini.length>=2);
-  // cuerpo en reposo: HUD con el perfil de volumen REAL (c.vp, 4h) en barras horizontales, el precio actual como
-  // línea punteada con punto, y una banda rayada alrededor del precio. Más transparente en las tarjetas pequeñas.
-  if(!zoomed && vh>14 && Array.isArray(c.vp) && c.vp.length>=4){
-    const A=ci>=2?1:(ci===1?.62:.4);
+  // HUD de la tarjeta (siempre visible, también con zoom): perfil de volumen REAL (c.vp, 4h) en barras finas
+  // horizontales que llenan el cuerpo, el precio actual como línea punteada blanca con punto, una banda rayada
+  // bajo el precio y barras cortas del color contrario pegadas a la derecha por encima del precio.
+  // Más transparente en las tarjetas pequeñas (ci 0 y 1).
+  if(vh>12 && Array.isArray(c.vp) && c.vp.length>=4){
+    const A=ci>=2?1:(ci===1?.6:.38);
     const rows=c.vp, n=rows.length, mx=Math.max(1e-9,...rows), vlo=c.vpLo||0, vhi=c.vpHi||0, pr2=c.price||c.cur||0;
-    const by=vy+(vh*0.08), bh=vh*0.92, rh=bh/n, gapR=Math.max(1,rh*0.28), barH=Math.max(1,rh-gapR);
-    let cur=(vhi>vlo&&pr2>0)?clamp((vhi-pr2)/(vhi-vlo),0,1):0.5;        // 0 arriba, 1 abajo
-    const curRow=cur*n;
+    const by=vy+2, bh=vh-4, rh=bh/n, barH=Math.max(1,rh*0.5);
+    const cur=(vhi>vlo&&pr2>0)?clamp((vhi-pr2)/(vhi-vlo),0,1):0.5, curRow=cur*n;   // fila 0 = precio más alto
+    const ly=by+curRow*rh;
     g.save(); rr(g,vx,by,vw,bh,3); g.clip();
-    for(let i=0;i<n;i++){ const v=rows[n-1-i]/mx; const yy=by+i*rh; const above=i<curRow;   // fila 0 = precio más alto
-      if(!above){ // debajo del precio: barras largas del color de la tarjeta, desde la izquierda
-        const bw2=vw*(0.12+0.8*v); const lg=g.createLinearGradient(vx,0,vx+bw2,0); lg.addColorStop(0,hexA(col,.95*A)); lg.addColorStop(1,hexA(col,.35*A));
-        g.fillStyle=lg; g.fillRect(vx,yy,bw2,barH);
-        g.fillStyle=hexA(hi,.75*A); g.fillRect(vx,yy+barH*0.32,bw2*0.55,Math.max(1,barH*0.26)); }
-      else { // encima del precio: barras cortas del color contrario, pegadas a la derecha
-        const bw2=vw*(0.05+0.3*v); g.fillStyle=hexA(up?ROSA:VERDE,.55*A); g.fillRect(vx+vw-bw2,yy,bw2,barH); }
+    for(let i=0;i<n;i++){ const v=rows[n-1-i]/mx, yy=by+i*rh+(rh-barH)/2, below=i>=curRow;
+      const bw2=vw*(0.08+0.72*v);
+      // barra principal del color de la tarjeta, con brillo. Debajo del precio: más viva y más larga.
+      const al=(below?.95:.5)*A, len=below?bw2:bw2*0.8;
+      const lg=g.createLinearGradient(vx,0,vx+len,0); lg.addColorStop(0,hexA(col,al)); lg.addColorStop(1,hexA(col,al*0.45));
+      if(ci>=2){ g.shadowColor=hexA(col,.55*al); g.shadowBlur=below?6:3; }
+      g.fillStyle=lg; g.fillRect(vx,yy,len,barH); g.shadowBlur=0;
+      if(below){ g.fillStyle=hexA(hi,.85*A); g.fillRect(vx+1,yy+barH*0.3,len*0.5,Math.max(1,barH*0.3)); }
+      // por encima del precio: barra corta del color contrario, a la derecha
+      if(!below){ const rw=vw*(0.04+0.16*v); g.fillStyle=hexA(up?ROSA:VERDE,.7*A); g.fillRect(vx+vw-rw,yy,rw,barH); }
     }
-    // banda rayada alrededor del precio
-    const bandY=by+curRow*rh-rh*1.1, bandH=rh*2.2; g.save(); g.beginPath(); g.rect(vx,bandY,vw,bandH); g.clip();
-    g.strokeStyle=`rgba(190,200,210,${.22*A})`; g.lineWidth=1; for(let xx=vx-bandH;xx<vx+vw;xx+=6){ g.beginPath(); g.moveTo(xx,bandY+bandH); g.lineTo(xx+bandH,bandY); g.stroke(); } g.restore();
-    // línea del precio actual con punto al final
-    const ly=by+curRow*rh; g.strokeStyle=`rgba(236,243,249,${.9*A})`; g.setLineDash([3,3]); g.lineWidth=1.2; g.beginPath(); g.moveTo(vx,ly); g.lineTo(vx+vw-4,ly); g.stroke(); g.setLineDash([]);
-    g.fillStyle=`rgba(255,255,255,${A})`; g.beginPath(); g.arc(vx+vw-3,ly,2.6,0,7); g.fill();
+    // banda rayada justo debajo del precio
+    const bandH=Math.max(rh*1.6,6); g.save(); g.beginPath(); g.rect(vx,ly+1,vw,bandH); g.clip();
+    g.strokeStyle=`rgba(200,210,220,${.28*A})`; g.lineWidth=1; for(let xx=vx-bandH;xx<vx+vw;xx+=5){ g.beginPath(); g.moveTo(xx,ly+1+bandH); g.lineTo(xx+bandH,ly+1); g.stroke(); } g.restore();
+    // precio actual: punteado blanco con punto al final
+    g.strokeStyle=`rgba(240,246,250,${.95*A})`; g.setLineDash([4,3]); g.lineWidth=1.3; g.beginPath(); g.moveTo(vx,ly); g.lineTo(vx+vw-5,ly); g.stroke(); g.setLineDash([]);
+    g.shadowColor=`rgba(255,255,255,${.8*A})`; g.shadowBlur=6; g.fillStyle=`rgba(255,255,255,${A})`; g.beginPath(); g.arc(vx+vw-4,ly,3,0,7); g.fill(); g.shadowBlur=0;
     g.restore();
   }
   if(!zoomed && vh>14){ let bdg=null;
@@ -592,8 +597,8 @@ function card(g,c){ const up=c._up, col=up?VERDE:ROSA, hi=up?VHI:RHI, hl=c._hl||
     data.forEach(k=>{ if(k.low<mlo)mlo=k.low; if(k.high>mhi)mhi=k.high; });
     if(mhi>mlo){ const n=data.length, cw=vw/n, bw=Math.max(1,cw*0.6), yOf=p=>vy+vh-((p-mlo)/(mhi-mlo))*vh;
       for(let i=0;i<n;i++){ const k=data[i], u2=k.close>=k.open, cc=u2?VERDE:ROSA, cx2=vx+i*cw+cw/2;
-        g.strokeStyle=cc; g.globalAlpha=.85; g.lineWidth=1; g.beginPath(); g.moveTo(cx2,yOf(k.high)); g.lineTo(cx2,yOf(k.low)); g.stroke();
-        const oy=yOf(k.open),cyy=yOf(k.close),bt=Math.min(oy,cyy),bh2=Math.max(1,Math.abs(cyy-oy)); g.fillStyle=cc; g.globalAlpha=u2?.9:.82; g.fillRect(cx2-bw/2,bt,bw,bh2); }
+        g.strokeStyle=cc; g.globalAlpha=.3; g.lineWidth=1; g.beginPath(); g.moveTo(cx2,yOf(k.high)); g.lineTo(cx2,yOf(k.low)); g.stroke();
+        const oy=yOf(k.open),cyy=yOf(k.close),bt=Math.min(oy,cyy),bh2=Math.max(1,Math.abs(cyy-oy)); g.fillStyle=cc; g.globalAlpha=.3; g.fillRect(cx2-bw/2,bt,bw,bh2); }
       g.globalAlpha=1;
       const mlvl=(price,tcol,tg)=>{ if(!(price>0)||price<mlo||price>mhi)return; const ly=yOf(price);
         g.strokeStyle=hexA(tcol,.85); g.setLineDash([3,3]); g.lineWidth=1; g.beginPath(); g.moveTo(vx,ly); g.lineTo(vx+vw,ly); g.stroke(); g.setLineDash([]);

@@ -224,7 +224,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=74', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=75', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=262', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=243', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=223', import.meta.url).href,
@@ -235,7 +235,7 @@ const PREFETCH = {
   cycles:   new URL('../cycles/cycles.js?v=41', import.meta.url).href,
   foot:     new URL('../footprint/footprint.js?v=59', import.meta.url).href,
   scalp:    new URL('../superscalper/superscalper.js?v=122', import.meta.url).href,
-  obliq:    new URL('../orderblock/orderblock.js?v=94', import.meta.url).href,
+  obliq:    new URL('../orderblock/orderblock.js?v=95', import.meta.url).href,
   catalyst: new URL('../catalyst/catalyst.js?v=210', import.meta.url).href,
   sweep:    new URL('../sweep/sweep.js?v=98', import.meta.url).href,
   strendbot: new URL('../strendbot/strendbot.js?v=86', import.meta.url).href,
@@ -262,7 +262,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=74', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=75', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=262', import.meta.url).href)).abrirPools();
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=243', import.meta.url).href)).abrirMuros();
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=223', import.meta.url).href)).abrirNiveles();
@@ -273,7 +273,7 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=41', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=59', import.meta.url).href)).abrirFootprint();
     else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=122', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=94', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=95', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=210', import.meta.url).href)).abrirCatalyst();
     else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=98', import.meta.url).href)).abrirSweep();
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=86', import.meta.url).href)).abrirSTrendBot();
@@ -859,7 +859,8 @@ const CSS = `
 #an-sel .pt-hdr::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url('${BANNER}') center/cover no-repeat;opacity:1}
 #an-sel .pt-hdr button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #an-sel .pt-hdr__in{position:relative;z-index:2;display:flex;align-items:center;gap:0;width:100%;max-width:none;margin:0 auto;padding:0 14px}
-#an-sel .sw-back{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 9px;border-radius:9px;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink2);background:rgba(255,255,255,.05);border:1px solid var(--line2);text-shadow:0 1px 4px rgba(0,0,0,.9);margin-right:26px;white-space:nowrap}
+#an-sel a[class$="-back"],button[class$="-back"]{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif !important;font-weight:600 !important;font-size:13px !important;letter-spacing:0 !important;text-transform:none !important}
+  .sw-back{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 9px;border-radius:9px;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink2);background:rgba(255,255,255,.05);border:1px solid var(--line2);text-shadow:0 1px 4px rgba(0,0,0,.9);margin-right:26px;white-space:nowrap}
 #an-sel .sw-back:hover{border-color:var(--gold-lo);color:var(--gold)}
 #an-sel .sw-back svg{width:12px;height:12px}
 #an-sel .pt-logo{flex:0 0 auto;display:flex;align-items:center;text-shadow:0 1px 4px rgba(0,0,0,.9)}

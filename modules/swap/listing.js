@@ -22,6 +22,7 @@ function inyectarCSS() {
   #lt-panel > *{position:relative;z-index:1}
   .lt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px 8px}
   .lt-head-l{display:flex;align-items:center;gap:10px}
+  a[class$="-back"],button[class$="-back"]{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif !important;font-weight:600 !important;font-size:13px !important;letter-spacing:0 !important;text-transform:none !important}
   .lt-back{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;flex:none}
   .lt-back:hover{border-color:var(--gold-soft);color:var(--gold)}
   .lt-title{font-family:var(--display);font-weight:700;font-size:18px;color:var(--ink)}

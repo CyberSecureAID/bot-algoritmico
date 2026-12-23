@@ -19,6 +19,7 @@ export function estilos() {
   /* ── Barra superior ── */
   .sp-top{display:flex; align-items:center; gap:10px; flex:0 0 auto; height:52px; padding:0 12px; background:linear-gradient(180deg,#08090c,#030405); border-bottom:1px solid var(--sp-line); position:relative; z-index:20}
   /* Replica EXACTA del back de Liquidity Pulse (.lq-back), que es el que se ve bien alineado. */
+  a[class$="-back"],button[class$="-back"]{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif !important;font-weight:600 !important;font-size:13px !important;letter-spacing:0 !important;text-transform:none !important}
   .sp-back{display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; height:36px; padding:0 12px 0 9px; border-radius:9px; font-family:var(--sp-disp); font-weight:600; font-size:13px; color:#8b96a3; background:rgba(255,255,255,.05); border:1px solid var(--sp-line2); text-shadow:0 1px 4px rgba(0,0,0,.9); white-space:nowrap; cursor:pointer}
   .sp-back svg{width:12px; height:12px} .sp-back:hover{border-color:var(--sp-gold-soft); color:var(--sp-gold)}
   .sp-demo{font-family:var(--sp-mono); font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#3ee88a; background:rgba(46,232,106,.14); border:1px solid rgba(46,232,106,.45); border-radius:100px; padding:4px 10px; flex:0 0 auto}
