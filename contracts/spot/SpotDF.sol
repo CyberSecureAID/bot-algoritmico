@@ -202,10 +202,11 @@ contract SpotDF is Initializable, UUPSUpgradeable {
     /// @custom:oz-upgrades-unsafe-allow constructor
     constructor() { _disableInitializers(); }
 
-    function initialize(address _owner1, address _owner2, address _staking, address _contabilidad, address _oraculo, address _router, address _usdt) external initializer {
+    /* Spot 2.0 no cobra comision alguna: no se conecta a Staking. (La variable `staking` queda en cero; es legado de layout.) */
+    function initialize(address _owner1, address _owner2, address _contabilidad, address _oraculo, address _router, address _usdt) external initializer {
         if (_owner1 == address(0) || _owner2 == address(0) || _router == address(0) || _usdt == address(0)) revert Params();
         owner1 = _owner1; owner2 = _owner2;
-        staking = _staking; contabilidad = _contabilidad; oraculo = _oraculo;
+        contabilidad = _contabilidad; oraculo = _oraculo;
         router = _router; usdt = _usdt;
         wbnb = IRouterV2(_router).WETH();
         _addOwner(_owner1); _addOwner(_owner2);
