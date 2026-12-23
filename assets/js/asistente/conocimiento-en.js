@@ -288,14 +288,11 @@
     {
       topic: 'what is staking',
       accion: 'aportar',
-      keys: ['what is staking', 'staking', 'stake', 'how does staking work', 'rewards', 'yield',
-             'earn by staking', 'where do staking rewards come from', 'put funds to work', 'apy', 'apr'],
+      keys: ['what is staking', 'staking', 'stake', 'rewards', 'what is rewards', 'how do rewards work', 'how does staking work', 'yield',
+             'earn by staking', 'where do rewards come from', 'put funds to work', 'apy', 'apr', 'claim rewards', 'cashback'],
       answer: [
-        "**Staking** is putting funds in and receiving a share of what the platform generates, split among everyone who takes part.\n\nThe rewards are variable and never promised: they depend on activity and on how many people stake. It's not a fixed interest, and in a given period it can be zero. The funds sit in a public contract."
-      ],
-      opciones: [
-        { label: 'Is it safe?', q: 'is my money safe' },
-        { label: 'What does it cost?', q: 'what does it cost' }
+        'Staking is now called **Rewards**, and there is nothing to deposit.\n\nEvery month, half of what the platform charges across all its services goes into a pool. The pool is split among the wallets that **paid for a service that month**, in proportion to what they paid. When the month closes you claim and receive BNB in your wallet. No deposits, no lock, nobody holds your money.',
+        'Rewards is revenue sharing: use a paid service (Analysis, Shield, Terminal, Launchpad, List Your Token, Swap) and that month you take part in the pool according to what you paid. It is not a fixed yield: if the platform charges little, the pool is small. Everything is visible in the public ledger of the section.'
       ]
     },
     {

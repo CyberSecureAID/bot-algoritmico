@@ -820,7 +820,7 @@ function cabecera() {
     + '<a class="pt-logo" href="/" aria-label="DecFreedom"><img src="../../assets/img/cco-full.webp" alt="DecFreedom" width="150" height="30"></a>'
     + '<nav class="pt-nav" aria-label="Main">'
     + it('/modules/swap/swap', 'Swap') + it('/modules/launchpad/launchpad', 'Launchpad') + it('/modules/listing/listing', 'List Your Token') + it('/modules/terminal/terminal', 'Terminal')
-    + it('/app?abrir=analisis', 'Analysis') + it('/modules/spot/spot', 'Spot') + it('/aportar', 'Staking')
+    + it('/app?abrir=analisis', 'Analysis') + it('/modules/spot/spot', 'Spot') + it('/rewards', 'Rewards')
     + it('/modules/shield/shield', 'Shield', true)
     + it('/app?abrir=academy', 'Academy')
     + '</nav>'

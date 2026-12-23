@@ -935,13 +935,12 @@ window.NP_BOT_KB = {
     },
     {
       topic: 'staking',
-      guia: 'aportar', guiaLabel: 'Guíame en el Staking',
       accion: 'aportar',
-      keys: ['staking', 'stake', 'aportar', 'que es el staking', 'como funciona el staking', 'recompensas',
-             'rendimiento', 'ganar aportando', 'de donde salen las recompensas del staking', 'poner fondos a trabajar'],
+      keys: ['staking', 'stake', 'aportar', 'rewards', 'recompensas', 'que es rewards', 'como funciona rewards', 'que es el staking', 'como funciona el staking',
+             'rendimiento', 'ganar aportando', 'de donde salen las recompensas', 'poner fondos a trabajar', 'reclamar recompensas', 'cashback'],
       answer: [
-        'El Staking es aportar fondos y recibir una parte de lo que genera la plataforma, repartido entre quienes participan.\n\nLas recompensas son variables y nunca están prometidas: dependen de la actividad y de cuánta gente aporte.',
-        'Pones fondos en un contrato público y recibes una parte de lo que la plataforma genera, según tu participación. No es un interés fijo y puede ser cero en un periodo.'
+        'El Staking ahora se llama **Rewards** y ya no hay que depositar nada.\n\nCada mes, la mitad de lo que la plataforma cobra en todos sus servicios va a un fondo. Ese fondo se reparte entre las wallets que **pagaron algún servicio ese mes**, en proporción a lo que pagaron. Al cerrar el mes, reclamas y recibes BNB en tu wallet. Sin depósitos, sin bloqueos, nadie guarda tu dinero.',
+        'Rewards es un reparto de ingresos: usas un servicio de pago (Análisis, Shield, Terminal, Launchpad, List Your Token, Swap) y ese mes participas del fondo según lo que pagaste. No es un rendimiento fijo: si la plataforma cobra poco, el fondo es pequeño. Todo se ve en el libro público de la sección.'
       ]
     },
     {

@@ -1339,7 +1339,7 @@
     launchpad:{ txt: 'Abrir el Launchpad',  ir: function () { location.href = '/modules/launchpad/launchpad'; } },
     terminal: { txt: 'Abrir el Terminal',   ir: function () { location.href = '/modules/terminal/terminal'; } },
     spot:     { txt: 'Abrir el Spot',       ir: function () { location.href = '/modules/spot/spot'; } },
-    aportar:  { txt: 'Abrir el Staking',    ir: function () { location.href = '/aportar'; } },
+    aportar:  { txt: 'Abrir Rewards',    ir: function () { location.href = '/rewards'; } },
     shield:   { txt: 'Abrir Wallet Shield', ir: function () { location.href = '/modules/shield/shield'; } }
   };
   function clic(sel) {

@@ -166,7 +166,7 @@ if ('serviceWorker' in navigator) {
 
       <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/spot/spot">Spot</a></div>
 
-      <div class="pt-nav__i"><a class="pt-nav__b" href="/aportar">Staking</a></div>
+      <div class="pt-nav__i"><a class="pt-nav__b" href="/rewards">Rewards</a></div>
       <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/shield/shield">Shield</a></div>
       <div class="pt-nav__i"><a class="pt-nav__b" href="/app?abrir=academy" data-abrir="academy">Academia</a></div>
 
@@ -202,8 +202,8 @@ if ('serviceWorker' in navigator) {
       <div class="pt-acts pt-acts-img">
         <a class="pt-btn-img" href="/app?abrir=swap" data-abrir="swap" aria-label="Swap">
           <img src="assets/portada/img/boton-swap.webp" alt="Swap" loading="eager"></a>
-        <a class="pt-btn-img" href="/aportar" aria-label="Staking">
-          <img src="assets/portada/img/boton-staking.webp" alt="Staking" loading="eager"></a>
+        <a class="pt-btn-img" href="/rewards" aria-label="Rewards">
+          <img src="assets/portada/img/boton-rewards.webp" alt="Rewards" loading="eager"></a>
       </div>
     </div>
   </div>
@@ -367,7 +367,7 @@ if ('serviceWorker' in navigator) {
         <a class="pt-node" data-node="d" href="/modules/launchpad/launchpad"><span class="pt-node__k">Launchpad</span><b>Create your coin</b><span>Verified token, your own page, in a minute.</span></a>
         <a class="pt-node" data-node="e" href="/modules/listing/listing"><span class="pt-node__k">List Your Token</span><b>Sell it, guaranteed</b><span>Buyers can return it for 30 days.</span></a>
         <a class="pt-node" data-node="f" href="/modules/terminal/terminal"><span class="pt-node__k">Terminal</span><b>New coins, X rayed</b><span>See what a contract allows before you buy.</span></a>
-        <a class="pt-node" data-node="g" href="/aportar"><span class="pt-node__k">Staking</span><b>Rewards that are real</b><span>Every service feeds the pool.</span></a>
+        <a class="pt-node" data-node="g" href="/rewards"><span class="pt-node__k">Rewards</span><b>Share in what we earn</b><span>Every service feeds the pool.</span></a>
         <a class="pt-node" data-node="h" href="/modules/shield/shield"><span class="pt-node__k">Shield</span><b>Your wallet, armoured</b><span>Cut off any contract in one click.</span></a>
         <a class="pt-node" data-node="i" href="/modules/academy/academy"><span class="pt-node__k">Academy</span><b>Learn to trade</b><span>Four classes. Never advice.</span></a>
       </div>
@@ -525,13 +525,13 @@ if ('serviceWorker' in navigator) {
     // que app.html. Antes la portada solo cargaba la española y el motor
     // viejo, por eso el chatbot siempre hablaba español aquí.
     var kbEs = document.createElement('script');
-    kbEs.src = 'assets/js/asistente/conocimiento.js?v=138';
+    kbEs.src = 'assets/js/asistente/conocimiento.js?v=139';
     kbEs.onload = function () {
       var kbEn = document.createElement('script');
-      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=14';
+      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=15';
       var arrancarMotor = function () {
         var m = document.createElement('script');
-        m.src = 'assets/js/asistente/motor.js?v=135';
+        m.src = 'assets/js/asistente/motor.js?v=136';
         document.body.appendChild(m);
       };
       kbEn.onload = arrancarMotor;
@@ -578,11 +578,11 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=573"></script>
-<script src="assets/js/contracts-data.js?v=28"></script>
+<script type="module" src="assets/portada/portada.js?v=574"></script>
+<script src="assets/js/contracts-data.js?v=29"></script>
 <script src="assets/js/contracts-view.js?v=19"></script>
 <script src="assets/js/ledger.js?v=2"></script>
-<script src="assets/js/menu-ctx.js?v=1" defer></script>
+<script src="assets/js/menu-ctx.js?v=2" defer></script>
 <script>(function(){var T=document.getElementById('pt-tree');if(!T)return;var svg=T.querySelector('svg');var NS='http://www.w3.org/2000/svg';
 /* Árbol vivo: de la wallet salen VARIAS ramas hacia cada tarjeta (grosor que nace ancho, se afina y vuelve a engrosar),
    con ramitas laterales que enlazan tarjetas vecinas y brotes ciegos. Todo ondula como una ola (fase por rama) y las

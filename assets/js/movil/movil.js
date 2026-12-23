@@ -11,8 +11,8 @@ import { IC } from './iconos.js?v=21';
 import { pintarInicio } from './inicio.js?v=56';
 import { pintarMercados } from './markets.js?v=53';
 import { pintarOperar, prepararOperar, restaurarBotCard } from './operar.js?v=78';
-import { pintarActivos } from './activos.js?v=55';
-import { abrirMenu } from './menu.js?v=28';
+import { pintarActivos } from './activos.js?v=56';
+import { abrirMenu } from './menu.js?v=29';
 import { abrirBuscar } from './buscar.js?v=24';
 import { abrirAlerta } from './alerta.js?v=21';
 
@@ -86,7 +86,8 @@ async function abrir(clave, arg) {
       case 'perfil':    { const m = await import('../perfil.js?v=142'); m.abrirPerfil && m.abrirPerfil(); if (_movil()) uidEnPerfil(); break; }
       case 'tools':     { inyectarFixTools(); const m = await import('../tools.js?v=131'); m.abrirTools && m.abrirTools(); break; }
       case 'academy':   { location.href = '/modules/academy/academy'; break; }
-      case 'transparency': { location.href = '/transparency'; break; }   // contratos verificados, poderes del owner, PDF   // modulo nuevo con pagina propia
+      case 'transparency': { location.href = '/transparency'; break; }
+      case 'rewards': { location.href = '/rewards'; break; }   // Rewards (antes Staking): pagina comun, se adapta sola   // contratos verificados, poderes del owner, PDF   // modulo nuevo con pagina propia
       case 'niveles':   { inyectarFixGrafica(); const m = await import('../niveles.js?v=223'); m.abrirNiveles && m.abrirNiveles(); break; }
       case 'muros':     { inyectarFixGrafica(); const m = await import('../muros.js?v=243'); m.abrirMuros && m.abrirMuros(); break; }
       case 'liquidity': { inyectarFixGrafica(); const m = await import('../liquidity.js?v=262'); m.abrirLiquidity && m.abrirLiquidity(); break; }

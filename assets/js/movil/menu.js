@@ -22,7 +22,7 @@ const GRUPOS = [
   ]},
   { sub: 'More', items: [
     { k: 'addtoken', ic: 'coins', t: 'Add Token' },
-    { k: 'aportar', ic: 'stack', t: 'Staking' },
+    { k: 'rewards', ic: 'stack', t: 'Rewards' },
     { k: 'tools', ic: 'tools', t: 'Tools' },
     { k: 'academy', ic: 'book', t: 'Academy' },
     { k: 'perfil', ic: 'user', t: 'Profile' },

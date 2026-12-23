@@ -9,4 +9,5 @@
   <url><loc>https://decfreedom.com/transparency</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://decfreedom.com/modules/analysis/analisis</loc></url>
   <url><loc>https://decfreedom.com/modules/listing/listing</loc></url>
+  <url><loc>https://decfreedom.com/rewards</loc><changefreq>weekly</changefreq></url>
 </urlset>

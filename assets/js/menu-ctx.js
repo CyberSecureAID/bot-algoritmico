@@ -1,7 +1,7 @@
 /* Menú de clic derecho del lobby: accesos rápidos en vez del menú del navegador. */
 (function(){
   if(window.__ctxLobby) return; window.__ctxLobby=true;
-  var ITEMS=[['Analysis','/app?abrir=analisis'],['Spot','/modules/spot/spot'],['Swap','/app?abrir=swap'],['Launchpad','/modules/launchpad/launchpad'],['Terminal','/modules/terminal/terminal'],['Staking','/aportar'],['Shield','/modules/shield/shield']];
+  var ITEMS=[['Analysis','/app?abrir=analisis'],['Spot','/modules/spot/spot'],['Swap','/app?abrir=swap'],['Launchpad','/modules/launchpad/launchpad'],['Terminal','/modules/terminal/terminal'],['Rewards','/rewards'],['Shield','/modules/shield/shield']];
   var css='.ctxm{position:fixed;z-index:99999;min-width:168px;padding:6px;border-radius:12px;background:linear-gradient(155deg,rgba(232,184,75,.5),rgba(232,184,75,.1) 30%,rgba(0,0,0,.5) 65%,rgba(232,184,75,.28));box-shadow:0 18px 40px rgba(0,0,0,.7);opacity:0;transform:scale(.92) translateY(-4px);transform-origin:top left;transition:opacity .16s ease,transform .18s cubic-bezier(.22,.85,.3,1);pointer-events:none;font-family:Inter,system-ui,sans-serif}'
    +'.ctxm::before{content:"";position:absolute;inset:1.5px;border-radius:10.5px;background:linear-gradient(180deg,rgba(14,17,22,.98),rgba(6,8,11,.99))}'
    +'.ctxm.on{opacity:1;transform:none;pointer-events:auto}'
