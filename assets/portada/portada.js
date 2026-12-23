@@ -130,7 +130,7 @@ const PUERTAS = {
   analisis: async () => {
     const w = await wallet();
     const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=129');
-    const m = await import(new URL('modules/analysis/analisis.js?v=547', document.baseURI).href);
+    const m = await import(new URL('modules/analysis/analisis.js?v=548', document.baseURI).href);
     await m.abrirAnalisis('hero', w, ethers);
   }
 };
@@ -267,6 +267,7 @@ async function selectorWallet(ancla) {
         + '<b>' + escT(x.nombre) + '</b>'
         + (x.activa ? '<span class="wsel-ok">Conectada</span>' : '') + '</button>').join('')
     + '<button class="wsel-b" data-wc="1"><span class="wsel-i wc">' + QR_SVG + '</span><b>Otra wallet (QR)</b></button>'
+    + (lista.some((x) => x.activa) ? '<button class="wsel-b wsel-off" data-off="1"><span class="wsel-i"></span><b>Desconectar</b></button>' : '')
     + (lista.length === 0 ? '<div class="wsel-v">No hay wallets en este navegador. Usa la opción de arriba para conectar desde tu teléfono.</div>' : '')
     + '</div>';
   document.body.appendChild(d);
@@ -280,6 +281,9 @@ async function selectorWallet(ancla) {
   d.querySelector('.wsel-bg').onclick = cerrar;
   const bwc = d.querySelector('[data-wc]');
   if (bwc) bwc.onclick = () => { cerrar(); w.conectarWalletConnect().then(pintarWallet).catch((e) => aviso(String((e && e.message) || e))); };
+  // Desconectar: suelta la wallet (y revoca el permiso en MetaMask si lo admite) para poder conectar OTRA sin ir a la extensión.
+  const boff = d.querySelector('[data-off]');
+  if (boff) boff.onclick = () => { cerrar(); Promise.resolve(w.desconectar && w.desconectar()).then(pintarWallet).catch(() => pintarWallet()); };
   d.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => {
     const id = b.getAttribute('data-w'); cerrar();
     Promise.resolve().then(() => w.conectarCon(id)).then(pintarWallet)

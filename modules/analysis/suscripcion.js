@@ -85,13 +85,22 @@ export async function pagar(plan, wallet, ethers) {
   let ref = referidoGuardado();
   if (ref && ref.toLowerCase() === cuentaDe(wallet).toLowerCase()) ref = '';   // auto-referido: el contrato lo ignora, ni lo mandamos
   const refAddr = ref || '0x0000000000000000000000000000000000000000';
+  /* Blindaje del envío:
+     · value = precio + 1 %: si el oráculo mueve el precio entre la lectura y el minado, no revierte por PagoInsuf.
+       El contrato devuelve el sobrante (un 1 % nunca llega a otro periodo).
+     · gasLimit calculado por nosotros con un 30 % de holgura: MetaMask en BSC a veces estima corto en llamadas con
+       varios envíos internos (owner1, owner2, referidor, Contabilidad). */
+  const value = wei + wei / 100n;
+  const over = { value };
+  try { const g = await lim(c.subscribe.estimateGas(plan, refAddr, { value })); over.gasLimit = g + g * 30n / 100n; } catch (_) {}
   try {
-    const tx = await c.subscribe(plan, refAddr, { value: wei });
+    const tx = await c.subscribe(plan, refAddr, over);
     const rc = await tx.wait();
     return rc && rc.hash ? rc.hash : tx.hash;
   } catch (e) {
-    const s = String((e && (e.shortMessage || e.reason || e.message)) || '');
-    let mensaje = 'Payment failed.';
+    const s = String((e && (e.shortMessage || e.reason || (e.info && e.info.error && e.info.error.message) || e.message)) || '');
+    try { console.warn('[analisis pago]', e); } catch (_) {}
+    let mensaje = 'Payment failed' + (s ? ': ' + s.slice(0, 140) : '.');
     if (/user rejected|denied|rechaz/i.test(s)) mensaje = 'Payment cancelled.';
     else if (/insufficient funds/i.test(s)) mensaje = 'Not enough BNB in your wallet for this plan plus gas.';
     else if (/YaTieneAcceso/i.test(s)) mensaje = 'This wallet already has free access.';
