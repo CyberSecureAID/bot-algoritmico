@@ -49,7 +49,7 @@ The homepage now opens with the **Transparency** block (first section below the 
 | WalletShield | Yes | 0x24E34b95dBd7786b0d11E00e7FA256A8763B6D05 | 0x470E277CE046B1B822041Dc616e75D0bdfC2D255 |
 | Staking (under revision, not promoted) | Yes (voluntary BNB deposits, withdrawable) | 0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4 | 0x131c136549450C62b431B987745CaA05e493c722 |
 | Tarifas (infrastructure) | No | 0x068729CBB708713266FFdE2374e51db2B063FD7C | 0x04341ADf9C371b2cbB504F6722fF2e4Cce470824 |
-| Contabilidad (infrastructure) | No | 0x7FdE85E0bD53208F380980cfE317A9D4982434Ab | 0x6F3e055b5C8004F76956F26c4a82662Bca812fF3 |
+| Contabilidad (infrastructure) | No | 0x7FdE85E0bD53208F380980cfE317A9D4982434Ab | 0x812EE4AfEbE726497CDE733f1d9B2feb47b56A65 |
 | OraculoPrecios (infrastructure) | No | 0xf51bf11D8C8905bc044B7Fb3B002Bf3F84c977f3 | 0x41d9Cb401F453405f2069f93B8a590FE8A58959e |
 | GasFaucet (gives gas, takes nothing) | No | 0x71763E9Ad60d3D2Baa833496F8b4f8eeD497B65F | 0x440873C885913D756179AA8823B39B9a0680F5D6 |
 | Fabrica, SwapLib, PanelStaking (libraries, no proxy) | No | 0x6D7AE60F16b36736F2bf2a6b8a37C2CB9E03E25f / 0xc19D1Fa6A25fcB0238C15dD5cF94f05DC6F67B9D / 0xE620D5BD60F70CCdFa4493F3a5B794d1BBEbf8d2 | (none) |

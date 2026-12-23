@@ -83,7 +83,7 @@ The homepage now opens with the Transparency block (first section below the hero
 - Contabilidad (infrastructure)
     Takes payments: No
     Proxy: 0x7FdE85E0bD53208F380980cfE317A9D4982434Ab
-    Implementation: 0x6F3e055b5C8004F76956F26c4a82662Bca812fF3
+    Implementation: 0x812EE4AfEbE726497CDE733f1d9B2feb47b56A65
 - OraculoPrecios (infrastructure)
     Takes payments: No
     Proxy: 0xf51bf11D8C8905bc044B7Fb3B002Bf3F84c977f3
