@@ -40,10 +40,11 @@ function estilos(){ if($('rw-css'))return; const s=document.createElement('style
   #rw .rw-eye{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
   #rw h1{font-size:clamp(26px,3vw,36px);line-height:1.05;margin:0;letter-spacing:-.02em}
   #rw .rw-sub{font-size:13.5px;color:#9aa4af;margin:8px 0 0;max-width:70ch;line-height:1.5}
-  #rw .rw-pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.5);font-family:var(--mono);font-size:11px;color:#c9d1d9;white-space:nowrap}
-  #rw .rw-pill i{width:7px;height:7px;border-radius:50%;background:#5fe39a;box-shadow:0 0 10px #5fe39a}
-  #rw .rw-pill.wait i{background:var(--gold);box-shadow:0 0 10px var(--gold);animation:rwp 1.6s ease-in-out infinite}
-  @keyframes rwp{50%{opacity:.35}}
+  #rw .rw-pill{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(8,11,15,.9);font-size:12.5px;color:#c9d1d9;white-space:nowrap}
+  #rw .rw-pill.wait{color:#f7db8d;border-color:rgba(232,184,75,.35)}
+  #rw .rw-bell{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid rgba(232,184,75,.45);background:transparent;color:var(--gold);cursor:pointer}
+  #rw .rw-bell.on{background:rgba(232,184,75,.14);box-shadow:0 0 14px rgba(232,184,75,.25)}
+  #rw .rw-bell svg{width:18px;height:18px}
   #rw .rw-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;border:1px solid #c79426;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);color:#241900;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 4px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 0 rgba(255,255,255,.28);white-space:nowrap}
   #rw .rw-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8f6a1a}
   #rw .rw-btn.g{background:transparent;color:var(--gold);box-shadow:none;border-color:rgba(232,184,75,.45);text-shadow:none}
@@ -96,7 +97,7 @@ export function montarRewards(cont){
     <div class="rw-top">
       <div><p class="rw-eye">Rewards</p><h1>Revenue shared with the wallets that use the platform.</h1>
         <p class="rw-sub">Every service sends part of its fee to this contract. Half goes to the team at once; the other half is the month's pool, split among the wallets that paid that month in proportion to what they paid. No deposits, nothing locked.</p></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rw-pill" id="rw-state"><i></i>Reading the chain…</span><button class="rw-btn g" id="rw-how">How it works</button><button class="rw-btn" id="rw-claim">Claim</button></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rw-pill" id="rw-state">Reading the chain…</span><button class="rw-btn g" id="rw-how">How it works</button><button class="rw-btn" id="rw-claim">Claim</button><button class="rw-bell" id="rw-bell" title="Notify me in this browser when I receive a payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button></div>
     </div>
     <div class="rw-kpis">
       <div class="rw-k"><small id="rw-k1t">Distributed · last 7 days</small><b id="rw-k1">…</b><span id="rw-k1s"></span></div>
@@ -109,13 +110,12 @@ export function montarRewards(cont){
       <div class="rw-card rw-you"><h3>Your month <em id="rw-you-t"></em></h3><div id="rw-you"></div></div>
     </div>
     <div class="rw-card rw-ledger"><h3>Who is earning <em id="rw-led-t">public ledger, live</em></h3><div id="rw-tabla"><div class="rw-empty">Reading the chain…</div></div></div>
-    <p class="rw-foot">Rewards contract ${REWARDS} (formerly Staking). Payments are credited by Contabilidad ${CONTAB}. Figures are read from the chain in your browser. Nothing here is a promise of return: if the platform charges little, the pool is small.</p>
   </div>`;
-  $('rw-how').onclick=como; $('rw-claim').onclick=reclamar;
+  $('rw-how').onclick=como; $('rw-claim').onclick=reclamar; $('rw-bell').onclick=campana; pintarCampana(); setInterval(vigilar,60000);
   chipWallet();
   (async()=>{ await elegirRPC(); cargar(); tu(); })();
   (async()=>{ try{ if(!cuenta()&&wallet.reconectarSiProcede) await wallet.reconectarSiProcede(); }catch(_){} chipWallet(); tu(); })();
-  if(wallet.alCambiar) wallet.alCambiar(()=>{chipWallet();tu();cargar();});
+  if(wallet.alCambiar) wallet.alCambiar(()=>{chipWallet();tu();cargar();pintarCampana();vigilar(true);});
 }
 function chipWallet(){ const h=$('cco-wallet'); if(!h)return; const a=cuenta();
   h.innerHTML=a?`<button class="rw-chip" id="rw-chip" title="Disconnect"><i></i>${corto(a)}</button>`:`<button class="rw-chip" id="rw-chip">Connect wallet</button>`;
@@ -129,7 +129,7 @@ async function cargar(){
   let rev=[]; try{ rev=await Promise.all(meses.map(m=>cb.generadoEnMes(m))); }catch(_){ rev=meses.map(()=>0n); }
   const revN=rev.map(v=>Number(ethers.formatEther(v)));
   if(await esV2()){
-    $('rw-state').innerHTML='<i></i>Live · read from the contract';
+    $('rw-state').textContent='Live. Read from the contract.';
     const mes=await c.mesActual();
     const pools=await Promise.all(meses.map(async m=>{ const [a,b]=await Promise.all([c.fondoMes(m,CERO),c.fondoMes(m,WBNB)]); return Number(ethers.formatEther(a+b)); }));
     const poolsUSD=pools.map(v=>v*px); const i=meses.indexOf(Number(mes)); const mesPool=pools[i]||0, mesUSD=poolsUSD[i]||0;
@@ -145,7 +145,7 @@ async function cargar(){
     await libro(c,px,mes);
   } else {
     const dias=Math.round((Date.UTC(2026,11,25,23,0,0)-Date.now())/864e5);
-    $('rw-state').className='rw-pill wait'; $('rw-state').innerHTML='<i></i>Goes live 25 Dec 2026 · 48 hour upgrade timelock'+(dias>0?' · '+dias+' day'+(dias===1?'':'s')+' left':'');
+    $('rw-state').className='rw-pill wait'; $('rw-state').textContent='Goes live on 25 Dec 2026, when the 48 hour upgrade timelock ends'+(dias>0?' ('+dias+' day'+(dias===1?'':'s')+' left)':'')+'.';
     let gen=0n,stk=0n,ops=0n,wal=0n; try{ [gen,stk,ops,wal]=await Promise.all([cb.generadoTotalUSD(),cb.aStakingTotalUSD(),cb.operacionesTotal(),cb.walletsUnicas()]); }catch(_){}
     const genN=Number(ethers.formatEther(gen)), stkN=Number(ethers.formatEther(stk));
     const mesesAct=Math.max(1,revN.filter(v=>v>0).length); const poolMes=stkN/2/mesesAct;
@@ -198,6 +198,30 @@ async function reclamar(){
     toast('Confirm in your wallet…'); const tx=await c.reclamarRecompensas(); toast('Sent. Waiting for confirmation…'); await tx.wait(); toast('Rewards received in your wallet.'); cargar(); tu();
   }catch(e){ toast((e&&(e.shortMessage||e.reason||e.message)||'Could not claim').slice(0,120)); }
 }
+/* Aviso en el navegador cuando la wallet conectada recibe un pago (reclamable o cobrado sube). Solo mientras la
+   pestaña exista: no hay servidor detrás. Preferencia por wallet en localStorage. */
+const KBELL=a=>'rw-bell-'+(a||'').toLowerCase();
+function bellOn(){ const a=cuenta(); return !!(a&&localStorage.getItem(KBELL(a))==='1'&&'Notification' in window&&Notification.permission==='granted'); }
+function pintarCampana(){ const b=$('rw-bell'); if(!b)return; b.classList.toggle('on',bellOn()); b.title=bellOn()?'Notifications on for this wallet in this browser. Click to turn off.':'Notify me in this browser when this wallet receives a payment'; }
+async function campana(){
+  const a=cuenta(); if(!a){ try{await wallet.conectar();}catch(_){ } chipWallet(); if(!cuenta())return; }
+  if(bellOn()){ localStorage.removeItem(KBELL(cuenta())); pintarCampana(); toast('Notifications off.'); return; }
+  if(!('Notification' in window)){ toast('This browser does not support notifications.'); return; }
+  let p=Notification.permission; if(p!=='granted') p=await Notification.requestPermission();
+  if(p!=='granted'){ toast('Notifications are blocked for this site in your browser.'); return; }
+  localStorage.setItem(KBELL(cuenta()),'1'); pintarCampana(); toast('You will be notified here when this wallet receives a payment.'); vigilar(true);
+}
+let _ultimo=null;
+async function vigilar(reset){
+  if(!bellOn()||!(await esV2()))return; const a=cuenta();
+  try{ const c=new ethers.Contract(REWARDS,ABI,lector()); const [pen,pB,pW]=await Promise.all([c.pendienteRecompensas(a),c.pagadoA(a,CERO),c.pagadoA(a,WBNB)]);
+    const claim=pen.montos.reduce((s,v)=>s+v,0n), rec=pB+pW; const key=a.toLowerCase();
+    if(reset||!_ultimo||_ultimo.key!==key){ _ultimo={key,claim,rec}; return; }
+    if(rec>_ultimo.rec) new Notification('DecFreedom Rewards',{body:'Payment received: '+bnb(ethers.formatEther(rec-_ultimo.rec))+' sent to '+corto(a)+'.',icon:'/assets/img/cco-32.png'});
+    else if(claim>_ultimo.claim) new Notification('DecFreedom Rewards',{body:'You can claim '+bnb(ethers.formatEther(claim))+'. Open Rewards and press Claim.',icon:'/assets/img/cco-32.png'});
+    _ultimo={key,claim,rec};
+  }catch(_){}
+}
 function toast(t){ let e=document.querySelector('#rw .rw-toast'); if(!e){ e=document.createElement('div'); e.className='rw-toast'; $('rw').appendChild(e); } e.textContent=t; clearTimeout(e._t); e._t=setTimeout(()=>e.remove(),4200); }
 function como(){
   if($('rw-modal'))return; const m=document.createElement('div'); m.id='rw-modal'; m.style.cssText='position:fixed;inset:0;z-index:998;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:20px';
@@ -207,6 +231,7 @@ function como(){
     <p style="margin:0 0 8px"><b>Participants.</b> Any wallet that paid for a service during the month. The accounting contract credits each payment in USD when it happens. Team wallets pay nothing, so they never participate.</p>
     <p style="margin:0 0 8px"><b>Split.</b> Your share = what you paid that month ÷ what everyone paid that month. A month with no paying wallets carries its pool to the next.</p>
     <p style="margin:0 0 8px"><b>Claim.</b> After the month closes, one signature sends your BNB to your wallet. Unclaimed months accumulate.</p>
+    <p style="margin:0 0 8px"><b>Contracts.</b> Rewards ${REWARDS} (formerly Staking) · Contabilidad ${CONTAB}. Every figure on this page is read from them in your browser.</p>
     <p style="margin:0"><b>What it is not.</b> Not a deposit, not staking, not a yield product. Nobody can hold or move your money and no return is promised. The team cannot withdraw the pool: the contract refuses.</p>
     <div style="text-align:right;margin-top:12px"><button id="rw-cerrar" style="height:36px;padding:0 14px;border-radius:9px;border:1px solid #c79426;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);color:#241900;font-weight:700;cursor:pointer">Got it</button></div></div>`;
   document.body.appendChild(m); m.onclick=e=>{ if(e.target===m||e.target.id==='rw-cerrar') m.remove(); };
