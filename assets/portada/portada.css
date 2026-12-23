@@ -720,8 +720,13 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 #pt .pt-tree{position:relative;height:560px;margin:0 2%}
 #pt .pt-tree__svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #pt .pt-br{transition:filter .3s,opacity .3s;opacity:.9}
+#pt .pt-br--2{opacity:.6}
 #pt .pt-br.on{filter:drop-shadow(0 0 6px rgba(247,219,141,.8));opacity:1}
-#pt .pt-br--s{opacity:.55}
+#pt .pt-br--s{opacity:.5}
+/* tarjetas flotando (el árbol las sigue porque se redibuja cada cuadro) */
+@media (prefers-reduced-motion:no-preference){#pt a.pt-node{animation:ptFloat 5.2s ease-in-out infinite}#pt [data-node="b"],#pt [data-node="e"],#pt [data-node="h"]{animation-delay:-1.7s}#pt [data-node="c"],#pt [data-node="f"],#pt [data-node="i"]{animation-delay:-3.4s}#pt [data-node="d"],#pt [data-node="g"]{animation-delay:-.9s;animation-duration:6.1s}}
+@keyframes ptFloat{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 7px))}}
+#pt a.pt-node:hover{animation-play-state:paused}
 #pt .pt-tree__f{fill:none;stroke:#f7db8d;stroke-width:1.3;stroke-dasharray:6 160;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(247,219,141,.9));animation:ptFlow 4.2s linear infinite}
 @keyframes ptFlow{from{stroke-dashoffset:166}to{stroke-dashoffset:0}}
 #pt .pt-node{position:absolute;width:30%;display:flex;flex-direction:column;gap:4px;padding:12px 13px 11px;border-radius:11px;text-decoration:none;color:inherit;
