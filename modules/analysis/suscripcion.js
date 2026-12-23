@@ -7,7 +7,7 @@
    │ DIRECCIÓN DEL PROXY: pegar aquí cuando se despliegue. Mientras esté vacía, la sección queda   │
    │ en "acceso libre temporal" (como hoy) y la ventana de cobro muestra "Open now".               │
    └─────────────────────────────────────────────────────────────────────────────────────────────┘ */
-export const ANALISIS_PAGOS = '';
+export const ANALISIS_PAGOS = '0x0BB99AE7882a559E7B1558808ad64e8FC54C72C3';   // proxy desplegado 22 dic 2026 (impl 0xd68c8C47B67f124E6a606DdeAaa3E3624F0e6362)
 
 export const PLAN_MES = 1, PLAN_ANIO = 2;
 const ABI = [
