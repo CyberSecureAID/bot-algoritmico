@@ -221,10 +221,10 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=55', import.meta.url).href,
-  pools:    new URL('../../assets/js/liquidity.js?v=248', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=56', import.meta.url).href,
+  pools:    new URL('../../assets/js/liquidity.js?v=249', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=230', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=209', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=210', import.meta.url).href,
   inst:     new URL('../institutional/institutional.js?v=111', import.meta.url).href,
   react:    new URL('../reaction/reaction.js?v=110', import.meta.url).href,
   demo:     new URL('../trading-demo/trading-demo.js?v=92', import.meta.url).href,
@@ -259,10 +259,10 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=55', import.meta.url).href)).abrirChart();
-    else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=248', import.meta.url).href)).abrirPools();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=56', import.meta.url).href)).abrirChart();
+    else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=249', import.meta.url).href)).abrirPools();
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=230', import.meta.url).href)).abrirMuros();
-    else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=209', import.meta.url).href)).abrirNiveles();
+    else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=210', import.meta.url).href)).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=111', import.meta.url).href)).abrirInstitutional();
     else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=110', import.meta.url).href)).abrirReaction();
     else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=92', import.meta.url).href)).abrirDemo();

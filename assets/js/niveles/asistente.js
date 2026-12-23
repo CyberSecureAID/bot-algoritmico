@@ -141,10 +141,10 @@ export function analizar(par) {
         `En ${tf} la estructura de giros es ${alcC ? 'ascendente' : bajC ? 'descendente' : 'plana'} (neto ${pc(corta.mov)} en 60 velas).`)
   ]);
   const frase24 = elegir([
-    dos(`Last 24h: ${pc(chg24, 2)}, now at ${Math.round(pos24)}% of the day's range (${fmt(l24)}–${fmt(h24)}). Typical candle: ${atrPct.toFixed(2)}%.`,
-        `Últimas 24h: ${pc(chg24, 2)}, ahora en el ${Math.round(pos24)}% del rango del día (${fmt(l24)}–${fmt(h24)}). Vela típica: ${atrPct.toFixed(2)}%.`),
-    dos(`24h change ${pc(chg24, 2)}; price sits ${pos24 > 66 ? 'near the day high' : pos24 < 34 ? 'near the day low' : 'mid-range'} (${fmt(l24)}–${fmt(h24)}). Volatility ${atrPct.toFixed(2)}% per candle.`,
-        `Cambio 24h ${pc(chg24, 2)}; el precio está ${pos24 > 66 ? 'cerca del máximo del día' : pos24 < 34 ? 'cerca del mínimo del día' : 'a media banda'} (${fmt(l24)}–${fmt(h24)}). Volatilidad ${atrPct.toFixed(2)}% por vela.`)
+    dos(`Last 24h: ${pc(chg24, 2)}, now at ${Math.round(pos24)}% of the day's range (${fmt(l24)} to ${fmt(h24)}). Typical candle: ${atrPct.toFixed(2)}%.`,
+        `Últimas 24h: ${pc(chg24, 2)}, ahora en el ${Math.round(pos24)}% del rango del día (${fmt(l24)} a ${fmt(h24)}). Vela típica: ${atrPct.toFixed(2)}%.`),
+    dos(`24h change ${pc(chg24, 2)}; price sits ${pos24 > 66 ? 'near the day high' : pos24 < 34 ? 'near the day low' : 'mid-range'} (${fmt(l24)} to ${fmt(h24)}). Volatility ${atrPct.toFixed(2)}% per candle.`,
+        `Cambio 24h ${pc(chg24, 2)}; el precio está ${pos24 > 66 ? 'cerca del máximo del día' : pos24 < 34 ? 'cerca del mínimo del día' : 'a media banda'} (${fmt(l24)} a ${fmt(h24)}). Volatilidad ${atrPct.toFixed(2)}% por vela.`)
   ]);
   /* Último swing: qué acaba de hacer el precio (ruptura de mínimo/máximo, rebote…) */
   const L2 = zz.bajos.slice(-2), H2 = zz.altos.slice(-2);
@@ -292,7 +292,16 @@ export function analizar(par) {
     if (plan) candidatos.push({ clave: 'doble', largo, plan, doble: d, puntos: 28 + Math.min(20, plan.rr * 5) });
   });
 
-  const validos = candidatos.filter((c) => c.plan.rr >= 1.5).sort((a, b) => b.puntos - a.puntos);
+  /* [T4] Tope de DISTANCIA realista a la temporalidad: no proponer entradas que el precio no va a
+     alcanzar en el futuro cercano. Lo alcanzable escala con la vela típica (ATR): ~4 ATR a unas 20 velas.
+     Antes el impulso aceptaba su zona hasta un 5% FIJO, lo que en 1h es absurdo (el precio no llega).
+     Ahora se descarta cualquier entrada más lejos de ese tope, y entre las válidas se prefieren las
+     MÁS CERCANAS del precio (penalización por distancia), que son las realmente operables. */
+  const maxDistEnt = Math.min(7, Math.max(1.2, atrPct * 4));
+  const distEnt = (pl) => (precio > 0 && pl) ? (Math.abs(precio - pl.entrada) / precio) * 100 : 999;
+  const validos = candidatos
+    .filter((c) => c.plan.rr >= 1.5 && distEnt(c.plan) <= maxDistEnt)
+    .sort((a, b) => (b.puntos - distEnt(b.plan) * 3) - (a.puntos - distEnt(a.plan) * 3));
   const mejor = validos[0] || null;
   const estrRec = (N.estructuras || []).filter((e) => e.tipo === 'bos' || e.tipo === 'choch').sort((a, b) => b.iRot - a.iRot)[0] || null;
 
@@ -310,10 +319,10 @@ export function analizar(par) {
                        dos(`${largo ? 'Long' : 'Short'} setup, ${rr}:1`, `Setup ${largo ? 'largo' : 'corto'}, ${rr}:1`),
                        dos(largo ? 'Demand zone being retested' : 'Supply zone being retested', largo ? 'Zona de demanda en retesteo' : 'Zona de oferta en retesteo')]);
       txt = elegir([
-        dos(`A ${largo ? 'bullish' : 'bearish'} impulse of ${i.pct.toFixed(1)}% in ${i.velas} candles started at ${fmt(i.zonaBaja)}–${fmt(i.zonaAlta)}. Price has come back ${Math.round(i.retroceso)}% of that move and is ${i.enZona ? 'inside' : apc(i.distZona) + ' from'} the origin, ${conMayor.en}. Target ${fmt(plan.objetivo)}, stop ${fmt(plan.stop)}: ${rr} to 1.`,
-            `Un impulso ${largo ? 'alcista' : 'bajista'} del ${i.pct.toFixed(1)}% en ${i.velas} velas arrancó en ${fmt(i.zonaBaja)}–${fmt(i.zonaAlta)}. El precio ha devuelto el ${Math.round(i.retroceso)}% de ese movimiento y está ${i.enZona ? 'dentro de' : 'a ' + apc(i.distZona) + ' de'} el origen, ${conMayor.es}. Objetivo ${fmt(plan.objetivo)}, stop ${fmt(plan.stop)}: ${rr} a 1.`),
-        dos(`The money that pushed price ${i.pct.toFixed(1)}% ${largo ? 'up' : 'down'} entered at ${fmt(i.zonaBaja)}–${fmt(i.zonaAlta)}; price is ${i.enZona ? 'back in that zone' : 'approaching it (' + apc(i.distZona) + ' away)'} after giving back ${Math.round(i.retroceso)}% of the move. Reward ${fmt(plan.objetivo)} vs risk ${fmt(plan.stop)} = ${rr}:1, ${conMayor.en}.`,
-            `El dinero que empujó el precio ${i.pct.toFixed(1)}% ${largo ? 'arriba' : 'abajo'} entró en ${fmt(i.zonaBaja)}–${fmt(i.zonaAlta)}; el precio ${i.enZona ? 'volvió a esa zona' : 'se acerca (a ' + apc(i.distZona) + ')'} tras devolver el ${Math.round(i.retroceso)}% del movimiento. Beneficio ${fmt(plan.objetivo)} vs riesgo ${fmt(plan.stop)} = ${rr}:1, ${conMayor.es}.`)
+        dos(`A ${largo ? 'bullish' : 'bearish'} impulse of ${i.pct.toFixed(1)}% in ${i.velas} candles started at ${fmt(i.zonaBaja)} to ${fmt(i.zonaAlta)}. Price has come back ${Math.round(i.retroceso)}% of that move and is ${i.enZona ? 'inside' : apc(i.distZona) + ' from'} the origin, ${conMayor.en}. Target ${fmt(plan.objetivo)}, stop ${fmt(plan.stop)}: ${rr} to 1.`,
+            `Un impulso ${largo ? 'alcista' : 'bajista'} del ${i.pct.toFixed(1)}% en ${i.velas} velas arrancó en ${fmt(i.zonaBaja)} a ${fmt(i.zonaAlta)}. El precio ha devuelto el ${Math.round(i.retroceso)}% de ese movimiento y está ${i.enZona ? 'dentro de' : 'a ' + apc(i.distZona) + ' de'} el origen, ${conMayor.es}. Objetivo ${fmt(plan.objetivo)}, stop ${fmt(plan.stop)}: ${rr} a 1.`),
+        dos(`The money that pushed price ${i.pct.toFixed(1)}% ${largo ? 'up' : 'down'} entered at ${fmt(i.zonaBaja)} to ${fmt(i.zonaAlta)}; price is ${i.enZona ? 'back in that zone' : 'approaching it (' + apc(i.distZona) + ' away)'} after giving back ${Math.round(i.retroceso)}% of the move. Reward ${fmt(plan.objetivo)} vs risk ${fmt(plan.stop)} = ${rr}:1, ${conMayor.en}.`,
+            `El dinero que empujó el precio ${i.pct.toFixed(1)}% ${largo ? 'arriba' : 'abajo'} entró en ${fmt(i.zonaBaja)} a ${fmt(i.zonaAlta)}; el precio ${i.enZona ? 'volvió a esa zona' : 'se acerca (a ' + apc(i.distZona) + ')'} tras devolver el ${Math.round(i.retroceso)}% del movimiento. Beneficio ${fmt(plan.objetivo)} vs riesgo ${fmt(plan.stop)} = ${rr}:1, ${conMayor.es}.`)
       ]);
       hacer = i.enZona
         ? elegir([dos(`${largo ? 'Buy' : 'Sell'} here with the stop at ${fmt(plan.stop)}. Take part at ${fmt(plan.obj[0].p)}, the rest toward ${fmt(plan.objetivo)}. If a candle closes ${largo ? 'below' : 'above'} ${fmt(plan.stop)}, the idea is dead.`, `${largo ? 'Compra' : 'Vende'} aquí con stop en ${fmt(plan.stop)}. Toma parte en ${fmt(plan.obj[0].p)}, el resto hacia ${fmt(plan.objetivo)}. Si una vela cierra ${largo ? 'debajo de' : 'encima de'} ${fmt(plan.stop)}, la idea murió.`),
