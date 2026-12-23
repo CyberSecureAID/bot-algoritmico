@@ -11,7 +11,7 @@
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=10';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=68';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=69';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=8';
@@ -897,7 +897,7 @@ function combinacionRecomendada() {
 let _od = null, _zonasOd = [];
 function conectarOrdenes() {
   const cv = $('cf-cvwrap'); if (!cv || cv.dataset.ordChart || cv.dataset.ordLoading) return; cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=155', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=156', import.meta.url).href).then((od) => {
     _od = od; od.conectar({ canvas: cv, capturaDoc: true, precioEn: (yy) => { try { const p = S.serie && S.serie.coordinateToPrice(yy); return (p != null && isFinite(p) && p > 0) ? p : 0; } catch (_) { return 0; } }, precioActual: () => { const v = S.velas; return (v && v.length) ? v[v.length - 1].close : 0; }, par: () => S.activo.id, simbolo: () => S.activo.s, repintar: () => {} });
     od.clicCancelar(cv, () => _zonasOd, () => {}); cv.dataset.ordChart = '1'; delete cv.dataset.ordLoading;
   }).catch(() => { delete cv.dataset.ordLoading; });

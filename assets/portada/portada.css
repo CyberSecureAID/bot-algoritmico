@@ -690,3 +690,7 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 #pt #libro.lb-err .pt-stat b{color:var(--ink3);font-size:14px}
 @media(max-width:900px){#pt .lb-head{grid-template-columns:1fr}#pt .lb-grid{grid-template-columns:1fr}}
 @media(max-width:560px){#pt .lb-row{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}#pt .lb-track{grid-column:1/-1;order:3}#pt .lb-o{display:none}#pt .lb-m{grid-template-columns:auto auto;font-size:11.5px}}
+
+#pt .pt-tools4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){#pt .pt-tools4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){#pt .pt-tools4{grid-template-columns:1fr}}
