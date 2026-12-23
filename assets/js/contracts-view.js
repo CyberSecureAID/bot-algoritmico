@@ -72,7 +72,7 @@
    +'.cc-dep-v a{color:#E8B84B}'
    +'.cc-dep-view{display:block;margin-top:16px;text-align:center;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:12.5px;color:#241900;text-decoration:none;border:1px solid #c79426;border-radius:10px;padding:10px;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);box-shadow:0 3px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5)}'
    +'.cc-dep-view:hover{filter:brightness(1.06)}';
-  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rtag.cc-live-ok{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-live-bad{border-color:#ff5b6e;color:#ff8b98;background:rgba(255,91,110,.12)}.cc-card.cc-bad{border-color:#ff5b6e;box-shadow:0 0 0 1px rgba(255,91,110,.35)}.cc-rtag.cc-pay{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-infra{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}';
+  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rtag.cc-live-ok{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-live-bad{border-color:#ff5b6e;color:#ff8b98;background:rgba(255,91,110,.12)}.cc-card.cc-bad{border-color:#ff5b6e;box-shadow:0 0 0 1px rgba(255,91,110,.35)}.cc-rtag.cc-pay{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-infra{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-adm{margin-top:8px;border-top:1px dashed rgba(255,255,255,.08);padding-top:6px}.cc-adm summary{cursor:pointer;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9aa7b5;list-style:none}.cc-adm summary::-webkit-details-marker{display:none}.cc-adm summary::before{content:"+ ";color:#E8B84B}.cc-adm[open] summary::before{content:"\\2212  "}.cc-adm .cc-up{font-size:11px;color:#9aa7b5;margin:6px 0 4px}.cc-adm .cc-up b{color:#e6edf3;font-weight:600}.cc-adm ul{margin:4px 0 6px;padding-left:16px;font-size:11.5px;line-height:1.45}.cc-adm li{margin:2px 0}.cc-adm .cc-can li{color:#c9d2dc}.cc-adm .cc-can li::marker{color:#E8B84B}.cc-adm .cc-not li{color:#9fe0b6}.cc-adm .cc-not li::marker{color:#5fe39a}.cc-adm h5{margin:6px 0 0;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}.cc-adm h5.a{color:#E8B84B}.cc-adm h5.b{color:#5fe39a}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
   /* ── List: name + the two addresses, each on ONE aligned line ── */
@@ -108,11 +108,20 @@
   }
   function renderList(el){
     var D=window.CONTRATOS||[],html="";
+    var admHTML=function(c){
+      var A=(window.CONTRATOS_ADMIN||{})[c.id]; if(!A||c.retirado) return '';
+      var li=function(arr){return arr.map(function(t){return '<li>'+esc(t)+'</li>';}).join('');};
+      return '<details class="cc-adm"><summary>What the owner can and cannot do</summary>'
+        +'<div class="cc-up">Upgrade: <b>'+esc(A.upgrade)+'</b></div>'
+        +'<h5 class="a">The owner can</h5><ul class="cc-can">'+li(A.can)+'</ul>'
+        +'<h5 class="b">The code does not allow, whoever signs</h5><ul class="cc-not">'+li(A.cannot)+'</ul></details>';
+    };
     var card=function(c){
       var h='<div class="cc-card'+(c.retirado?' cc-ret':'')+'" data-id="'+c.id+'"><div class="cc-name"><span class="cc-dot" style="background:'+(COL[c.cat]||'#888')+'"></span>'+c.nombre+(c.retirado?' <span class="cc-rtag">Retired</span>':'')
         +(c.fondos?' <span class="cc-rtag cc-pay" title="'+esc(c.fondos)+'">Takes payments</span>':' <span class="cc-rtag cc-infra">Infrastructure</span>')+'</div>';
       h+=row(c.lib?'Library':(c.impl?'Proxy':'Addr'),c.proxy);
       if(c.impl)h+=row('Impl',c.impl,c.sourcify||('https://repo.sourcify.dev/56/'+c.impl));
+      h+=admHTML(c);
       return h+'</div>';
     };
     D.filter(function(c){return !c.retirado;}).forEach(function(c){html+=card(c);});
@@ -193,9 +202,11 @@
   function downloadReport(){
     var D=(window.CONTRATOS||[]).filter(function(c){return !c.retirado;});
     ghFetch().then(function(d){
+      var admPDF=function(c){var A=(window.CONTRATOS_ADMIN||{})[c.id]; if(!A||c.retirado) return ''; var li=function(arr){return arr.map(function(t){return '<li>'+esc(t)+'</li>';}).join('');};
+        return '<div class="adm"><div><b>Upgrade:</b> '+esc(A.upgrade)+'</div><div><b>The owner can:</b><ul>'+li(A.can)+'</ul></div><div><b>The code does not allow, whoever signs:</b><ul>'+li(A.cannot)+'</ul></div></div>';};
       var hoy=new Date().toISOString().slice(0,16).replace('T',' ')+' UTC';
       var rows=D.map(function(c,i){
-        return '<tr><td>'+(i+1)+'</td><td><b>'+esc(c.nombre)+'</b><div class="d">'+esc(c.servicio||'')+'</div>'+(c.fondos?'<div class="pay">Takes payments: '+esc(c.fondos)+'</div>':'<div class="inf">Infrastructure: holds no user funds.</div>')+'</td>'
+        return '<tr><td>'+(i+1)+'</td><td><b>'+esc(c.nombre)+'</b><div class="d">'+esc(c.servicio||'')+'</div>'+(c.fondos?'<div class="pay">Takes payments: '+esc(c.fondos)+'</div>':'<div class="inf">Infrastructure: holds no user funds.</div>')+admPDF(c)+'</td>'
           +'<td class="m">'+(c.lib?'Library':'Proxy')+'<br><a href="'+bs(c.proxy)+'">'+esc(c.proxy)+'</a>'+(c.impl?'<br><br>Implementation<br><a href="'+bs(c.impl)+'">'+esc(c.impl)+'</a><br><a href="https://repo.sourcify.dev/56/'+esc(c.impl)+'">Sourcify: repo.sourcify.dev/56/'+esc(c.impl)+'</a>':'')+'</td></tr>';
       }).join('');
       var dep=d?('<p><b>Deployed commit:</b> <a href="'+esc(d.url)+'">'+esc(d.sha||d.short)+'</a>'+(d.deployedAt?' · <b>deployed:</b> '+esc(fmtDT(d.deployedAt)):'')+' · <b>committed:</b> '+esc(fmtDT(d.committed||d.date))+'</p>'
@@ -204,7 +215,7 @@
         +'body{font:13px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111;margin:28px;max-width:1000px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px}.sub{color:#555;margin:0 0 14px}'
         +'table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px 9px;vertical-align:top;text-align:left}th{background:#f2f2f2;font-size:12px;text-transform:uppercase;letter-spacing:.04em}'
         +'td.m{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;width:42%;word-break:break-all}a{color:#0645ad;text-decoration:none}.d{color:#444;margin-top:3px;font-size:12px}.pay{color:#8a5a00;margin-top:5px;font-size:12px}.inf{color:#555;margin-top:5px;font-size:12px}code{background:#f2f2f2;padding:1px 4px}'
-        +'@media print{body{margin:10mm}a{color:#000}}</style></head><body>'
+        +'.adm{margin-top:6px;font-size:10.5px;color:#333}.adm ul{margin:2px 0 4px;padding-left:16px}@media print{body{margin:10mm}a{color:#000}}</style></head><body>'
         +'<h1>DecFreedom · Smart contracts in production</h1><p class="sub">Network: BNB Smart Chain (chainId 56) · Generated '+hoy+' · All addresses verified on BscScan (proxy and implementation, bytecode match). Source: decfreedom.com/transparency</p>'
         +'<table><thead><tr><th>#</th><th>Contract</th><th>Addresses (click to open on BscScan)</th></tr></thead><tbody>'+rows+'</tbody></table>'
         +'<h2>Deployment</h2>'+dep
