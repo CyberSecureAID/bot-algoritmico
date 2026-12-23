@@ -13,7 +13,7 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector, parDe } from '../../assets/js/niveles/selector-pares.js?v=10';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=64';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=65';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { guardarDib, cargarDib } from '../../assets/js/niveles/dibujo.js?v=32';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
@@ -368,7 +368,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=35', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=36', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
@@ -781,7 +781,7 @@ let _od = null, _zonasOd = [];
 function conectarOrdenes() {
   const cv = $('stb-cvwrap'); if (!cv || cv.dataset.ordLoading || cv.dataset.ordChart) return;
   cv.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=151', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=152', import.meta.url).href).then((od) => {
     _od = od;
     od.conectar({
       canvas: cv, capturaDoc: true,

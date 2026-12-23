@@ -221,6 +221,30 @@ if ('serviceWorker' in navigator) {
   </div></div>
 </section>
 
+<!-- ══ VERIFICABLE (Transparency) ══ -->
+<style>
+  #verificable .pt-wrap{display:block}
+  #verificable .pt-eye{text-align:center}
+  .ccx{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;margin:14px 0 22px}
+  .ccx .cc-scroll{max-height:360px}
+  .ccx-brain{display:flex;justify-content:center;align-items:center}
+  #ccx-net{max-width:600px}
+  .ccx-left{display:flex;flex-direction:column}
+  .ccx-actions{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px;flex-wrap:wrap}
+  .ccx-actions .pt-btn,.ccx-actions .cc-dep{min-width:210px}
+  @media(max-width:820px){.ccx{grid-template-columns:1fr;gap:26px}.ccx .cc-scroll{max-height:320px}}
+</style>
+<section class="pt-sec pt-bg" id="verificable">
+  <div class="pt-art pt-right" style="background-image:url('assets/portada/img/mapa.webp')" aria-hidden="true"></div>
+  <div class="pt-wrap">
+    <p class="pt-eye">Transparency</p>
+    <div class="ccx">
+      <div class="ccx-left"><div class="cc-panel"><div class="cc-scroll"><div id="ccx-list"></div></div></div><div class="ccx-actions"><a class="pt-btn" href="/transparency">See all contracts <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a><div class="cc-dep-wrap" id="ccx-commit-badge"></div></div></div>
+      <div class="ccx-brain"><canvas id="ccx-net"></canvas></div>
+    </div>
+  </div>
+</section>
+
 <!-- ══ HERRAMIENTAS ══
      Vuelve a la estructura de siempre: texto a la izquierda, capturas a la
      derecha. Las cuatro caben ahí en una rejilla de 2x2 a escala pequeña.
@@ -228,10 +252,10 @@ if ('serviceWorker' in navigator) {
 
      Fondo: assets/portada/img/analisis.webp
      Capturas (assets/portada/img/):
-       interfaz.webp     Liquidity Pools
-       heatpools.webp    Heat Pools
-       smartlevels.webp  Smart Levels
-       estructural.webp  Lógica Estructural Avanzada -->
+       interfaz.webp            Liquidity Pools
+       ../img/serv-tres.webp    Smart Pools
+       ../img/serv-strendbot    S Trend Bot 2.0
+       ../img/serv-orderblock   Order Block Liquidity -->
 <section class="pt-sec pt-bg" id="herramientas">
   <div class="pt-art" style="background-image:url('assets/portada/img/analisis.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
@@ -251,16 +275,16 @@ if ('serviceWorker' in navigator) {
           <figcaption>Liquidity Pools</figcaption>
         </figure></a>
         <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
-          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/portada/img/heatpools.webp" alt="Heat Pools" loading="lazy"></div></div>
-          <figcaption>Heat Pools</figcaption>
+          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-tres.webp" alt="Smart Pools" loading="lazy"></div></div>
+          <figcaption>Smart Pools</figcaption>
         </figure></a>
         <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
-          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/portada/img/smartlevels.webp" alt="Smart Levels" loading="lazy"></div></div>
-          <figcaption>Smart Levels</figcaption>
+          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-strendbot.webp" alt="S Trend Bot 2.0" loading="lazy"></div></div>
+          <figcaption>S Trend Bot 2.0</figcaption>
         </figure></a>
         <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
-          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/portada/img/estructural.webp" alt="Lógica Estructural Avanzada" loading="lazy"></div></div>
-          <figcaption>Lógica Estructural</figcaption>
+          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-orderblock.webp" alt="Order Block Liquidity" loading="lazy"></div></div>
+          <figcaption>Order Block Liquidity</figcaption>
         </figure></a>
       </div>
 
@@ -273,14 +297,14 @@ if ('serviceWorker' in navigator) {
         <p>El mapa de liquidaciones: los precios donde hay posiciones esperando a ser barridas. El precio va a buscarlas.</p>
       </div>
       <div class="pt-tool">
-        <h3>Heat Pools</h3>
-        <em>vea lo que hacen los grandes</em>
-        <p>El libro de órdenes miente: la mayoría de las órdenes grandes son falsas. Vigilamos cada una y le decimos cuáles tienen dinero real detrás.</p>
+        <h3>Smart Pools</h3>
+        <em>dónde comprar y dónde vender</em>
+        <p>Soportes y resistencias reales, con tres analistas que leen la estructura, la tendencia y los niveles en vivo y proponen entradas operables cerca del precio.</p>
       </div>
       <div class="pt-tool">
-        <h3>Smart Levels</h3>
-        <em>dónde comprar y dónde vender</em>
-        <p>Analiza la estructura del mercado y dibuja los niveles exactos de entrada y salida sobre la gráfica, explicándole por qué en cada momento.</p>
+        <h3>S Trend Bot 2.0</h3>
+        <em>sigue el umbral de tendencia</em>
+        <p>Sistema de seguimiento de tendencia sobre cualquier moneda: marca el umbral, avisa del giro y el Radar lo escanea en todo el mercado a la vez.</p>
       </div>
     </div>
 
@@ -364,30 +388,6 @@ if ('serviceWorker' in navigator) {
     </div>
 
   </div></div>
-</section>
-
-<!-- ══ VERIFICABLE (Transparency) ══ -->
-<style>
-  #verificable .pt-wrap{display:block}
-  #verificable .pt-eye{text-align:center}
-  .ccx{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;margin:14px 0 22px}
-  .ccx .cc-scroll{max-height:360px}
-  .ccx-brain{display:flex;justify-content:center;align-items:center}
-  #ccx-net{max-width:600px}
-  .ccx-left{display:flex;flex-direction:column}
-  .ccx-actions{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px;flex-wrap:wrap}
-  .ccx-actions .pt-btn,.ccx-actions .cc-dep{min-width:210px}
-  @media(max-width:820px){.ccx{grid-template-columns:1fr;gap:26px}.ccx .cc-scroll{max-height:320px}}
-</style>
-<section class="pt-sec pt-bg" id="verificable">
-  <div class="pt-art pt-right" style="background-image:url('assets/portada/img/mapa.webp')" aria-hidden="true"></div>
-  <div class="pt-wrap">
-    <p class="pt-eye">Transparency</p>
-    <div class="ccx">
-      <div class="ccx-left"><div class="cc-panel"><div class="cc-scroll"><div id="ccx-list"></div></div></div><div class="ccx-actions"><a class="pt-btn" href="/transparency">See all contracts <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a><div class="cc-dep-wrap" id="ccx-commit-badge"></div></div></div>
-      <div class="ccx-brain"><canvas id="ccx-net"></canvas></div>
-    </div>
-  </div>
 </section>
 
 <!-- ══ CIERRE ══ -->
@@ -560,9 +560,9 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=558"></script>
-<script src="assets/js/contracts-data.js?v=18"></script>
-<script src="assets/js/contracts-view.js?v=13"></script>
+<script type="module" src="assets/portada/portada.js?v=559"></script>
+<script src="assets/js/contracts-data.js?v=19"></script>
+<script src="assets/js/contracts-view.js?v=14"></script>
 <script>try{if(window.CCView){
   var _l=document.getElementById("ccx-list"); if(_l) CCView.renderList(_l);
   var _cb=document.getElementById("ccx-commit-badge"); if(_cb) CCView.mountCommit(_cb,"gold");

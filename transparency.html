@@ -111,36 +111,36 @@
 </section>
 
 <section class="below">
-  <p class="lead">Every contract behind this platform is public and verified on BNB Smart Chain. This is not a loose list; it is an interconnected system where each contract depends on the others. On the left you can verify every address. On the right, the live map of how they connect: hover a node to focus it, drag it to pull it out, or tap any node to open its verified contract on BscScan.</p>
+  <p class="lead">Every contract behind this platform is public and verified on BNB Smart Chain. It is not a loose list but one system where each contract depends on the others. On the left you can verify every address, with its proxy and its implementation. On the right, the live map of how they connect: hover a node to focus it, drag it to pull it out, or tap it to open its verified code on BscScan. Contracts that can take a payment, an approval, a deposit or a subscription are marked <b>Takes payments</b>; the rest are infrastructure and hold no user funds.</p>
 
-  <div class="cc-dl-wrap"><a class="cc-gold-btn" href="#" id="cc-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 12l5 5 5-5M4 20h16"/></svg>Export all contracts (CSV)</a></div>
+  <div class="cc-dl-wrap"><a class="cc-gold-btn" href="#" id="cc-dl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 12l5 5 5-5M4 20h16"/></svg>Download contract report (PDF)</a></div>
 
   <div class="bloques">
     <div class="blq">
       <h3>Verify it yourself</h3>
-      <p>Nothing here asks for trust. Every contract below is deployed on BNB Smart Chain and verified on BscScan, proxy and implementation, with a bytecode match, so you read the exact code that runs. The web app is served to your browser as the same native ES module files published in the repository, with no build, bundling or minification step, so you can open any file the site loads and diff it against GitHub line for line. The full commit history is public. There is no private backend deciding what happens to your funds, and no compiled layer hiding what the code does.</p>
+      <p>Nothing here asks for trust. Every contract is deployed on BNB Smart Chain and verified on BscScan, proxy and implementation, with a bytecode match, so you read the exact code that runs. The web app is served to your browser as the same plain JavaScript module files published in the public repository, with no build, bundling or minification, so you can open any file the site loads and compare it line by line with the deployed commit shown above.</p>
     </div>
     <div class="blq">
       <h3>Your funds never leave your wallet</h3>
-      <p>The platform is non-custodial by design, not by promise. There is no deposit, no pooled balance and no account that holds user funds. Every bot trade, swap, limit order and futures position executes directly from your own wallet through transactions you sign. Token access is granted with ERC-20 approvals scoped to a specific, named router or contract, never an unlimited allowance, and no contract can pull assets from your wallet without your signature for that action. Because nothing is ever held in custody, there is no central balance that could be drained or frozen.</p>
+      <p>The platform is non custodial by design, not by promise. There is no deposit, no pooled balance and no account that holds user funds. Every swap, token listing, launchpad purchase, spot position and subscription is a transaction you sign from your own wallet. Token access is granted with approvals scoped to the specific, named contract, never an unlimited allowance to an unknown address. Subscriptions are paid in BNB and split in that same transaction between the owners and, when there is one, the referrer. Nothing is held for later.</p>
     </div>
     <div class="blq">
-      <h3>Upgrades on a public clock</h3>
-      <p>Each contract is a UUPS proxy (ERC-1967), and upgrade authority sits in one auditable place, the Tarifas contract, under a multi-owner model. No upgrade can take effect instantly. A new implementation is proposed on chain and held for 48 hours before it can be activated, so the exact new bytecode is public and open to review during that window, and both the proposal and the activation are visible on chain. The storage layout is preserved and checked slot by slot on every upgrade, so state cannot be silently rewritten. This is the full control surface, and it is the same for everyone looking at it.</p>
+      <h3>Upgrades are public</h3>
+      <p>Each contract is a UUPS proxy (ERC 1967). Upgrade and admin authority sits in the owner wallet 0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d, with two owner slots in the newer contracts, both held by that wallet today. Every upgrade is an on chain event visible on BscScan, with the new implementation verified before it is activated. OraculoPrecios and Staking additionally enforce a 48 hour public delay before a new implementation can activate. There are no automated trading bots on this platform: that product was retired in December 2026 and its contracts are no longer used.</p>
     </div>
   </div>
 
   <div class="disc"><b>Risk notice.</b> Returns are not guaranteed. Trading crypto assets carries risk of loss, and you can lose part or all of what you put in. Only trade with funds you can afford to lose. This platform does not take custody of your funds: you alone hold your wallet and your keys.</div>
 </section>
 
-<script src="/assets/js/contracts-data.js?v=18"></script>
-<script src="/assets/js/contracts-view.js?v=13"></script>
+<script src="/assets/js/contracts-data.js?v=19"></script>
+<script src="/assets/js/contracts-view.js?v=14"></script>
 <script>
   try{
     if(window.CCView){
       CCView.renderList(document.getElementById('cc-list'));
       CCView.renderBrain(document.getElementById('cc-net'));
-      var _dl=document.getElementById('cc-dl'); if(_dl) _dl.addEventListener('click',function(ev){ev.preventDefault();CCView.downloadCSV();});
+      var _dl=document.getElementById('cc-dl'); if(_dl) _dl.addEventListener('click',function(ev){ev.preventDefault();CCView.downloadReport();});
       CCView.mountCommit(document.getElementById('cc-commit-badge'),'compact');
     }
   }catch(e){console.warn('contracts view:',e);}

@@ -72,7 +72,7 @@
    +'.cc-dep-v a{color:#E8B84B}'
    +'.cc-dep-view{display:block;margin-top:16px;text-align:center;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:12.5px;color:#241900;text-decoration:none;border:1px solid #c79426;border-radius:10px;padding:10px;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);box-shadow:0 3px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5)}'
    +'.cc-dep-view:hover{filter:brightness(1.06)}';
-  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}';
+  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rtag.cc-pay{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-infra{border-color:rgba(170,179,189,.35);color:#9aa7b5}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
   /* ── List: name + the two addresses, each on ONE aligned line ── */
@@ -85,7 +85,8 @@
   function renderList(el){
     var D=window.CONTRATOS||[],html="";
     var card=function(c){
-      var h='<div class="cc-card'+(c.retirado?' cc-ret':'')+'"><div class="cc-name"><span class="cc-dot" style="background:'+(COL[c.cat]||'#888')+'"></span>'+c.nombre+(c.retirado?' <span class="cc-rtag">Retired</span>':'')+'</div>';
+      var h='<div class="cc-card'+(c.retirado?' cc-ret':'')+'"><div class="cc-name"><span class="cc-dot" style="background:'+(COL[c.cat]||'#888')+'"></span>'+c.nombre+(c.retirado?' <span class="cc-rtag">Retired</span>':'')
+        +(c.fondos?' <span class="cc-rtag cc-pay" title="'+esc(c.fondos)+'">Takes payments</span>':' <span class="cc-rtag cc-infra">Infrastructure</span>')+'</div>';
       h+=row(c.lib?'Library':(c.impl?'Proxy':'Addr'),c.proxy);
       if(c.impl)h+=row('Impl',c.impl);
       return h+'</div>';
@@ -162,6 +163,33 @@
     requestAnimationFrame(draw);
   }
 
+  /* ── Informe ordenado (se abre en una pestaña y se guarda como PDF desde el diálogo de impresión).
+       Sustituye al CSV, que salía como una fila de texto imposible de leer. ── */
+  function downloadReport(){
+    var D=(window.CONTRATOS||[]).filter(function(c){return !c.retirado;});
+    ghFetch().then(function(d){
+      var hoy=new Date().toISOString().slice(0,16).replace('T',' ')+' UTC';
+      var rows=D.map(function(c,i){
+        return '<tr><td>'+(i+1)+'</td><td><b>'+esc(c.nombre)+'</b><div class="d">'+esc(c.servicio||'')+'</div>'+(c.fondos?'<div class="pay">Takes payments: '+esc(c.fondos)+'</div>':'<div class="inf">Infrastructure: holds no user funds.</div>')+'</td>'
+          +'<td class="m">'+(c.lib?'Library':'Proxy')+'<br><a href="'+bs(c.proxy)+'">'+esc(c.proxy)+'</a>'+(c.impl?'<br><br>Implementation<br><a href="'+bs(c.impl)+'">'+esc(c.impl)+'</a>':'')+'</td></tr>';
+      }).join('');
+      var dep=d?('<p><b>Deployed commit:</b> <a href="'+esc(d.url)+'">'+esc(d.sha||d.short)+'</a>'+(d.deployedAt?' · <b>deployed:</b> '+esc(fmtDT(d.deployedAt)):'')+' · <b>committed:</b> '+esc(fmtDT(d.committed||d.date))+'</p>'
+        +'<p>The site is static and is served by GitHub Pages straight from the <code>main</code> branch of <a href="https://github.com/'+REPO+'">github.com/'+REPO+'</a>, with no build step: every file your browser loads exists at the same path in that commit. To match a live file, open <code>https://github.com/'+REPO+'/blob/'+esc(d.sha||'main')+'/&lt;path&gt;</code> and compare it with the file served at <code>https://decfreedom.com/&lt;path&gt;</code>.</p>'):'';
+      var html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>DecFreedom · Contract report</title><style>'
+        +'body{font:13px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111;margin:28px;max-width:1000px}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px}.sub{color:#555;margin:0 0 14px}'
+        +'table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px 9px;vertical-align:top;text-align:left}th{background:#f2f2f2;font-size:12px;text-transform:uppercase;letter-spacing:.04em}'
+        +'td.m{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;width:42%;word-break:break-all}a{color:#0645ad;text-decoration:none}.d{color:#444;margin-top:3px;font-size:12px}.pay{color:#8a5a00;margin-top:5px;font-size:12px}.inf{color:#555;margin-top:5px;font-size:12px}code{background:#f2f2f2;padding:1px 4px}'
+        +'@media print{body{margin:10mm}a{color:#000}}</style></head><body>'
+        +'<h1>DecFreedom · Smart contracts in production</h1><p class="sub">Network: BNB Smart Chain (chainId 56) · Generated '+hoy+' · All addresses verified on BscScan (proxy and implementation, bytecode match). Source: decfreedom.com/transparency</p>'
+        +'<table><thead><tr><th>#</th><th>Contract</th><th>Addresses (click to open on BscScan)</th></tr></thead><tbody>'+rows+'</tbody></table>'
+        +'<h2>Deployment</h2>'+dep
+        +'<h2>Custody and risk</h2><p>The platform is non custodial: no contract holds a pooled user balance; every action is a transaction the user signs from their own wallet, and token approvals are scoped to the named contract. Returns are never guaranteed and trading crypto assets can lose part or all of the capital involved.</p>'
+        +'<h2>Admin keys and upgrades</h2><p>Every contract is a UUPS proxy. Upgrade and admin authority sits in the owner wallet 0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d (two owner slots in the newer contracts, both held by that wallet today). Every upgrade is an on chain event visible on BscScan; OraculoPrecios and Staking additionally enforce a 48 hour public delay before a new implementation can activate.</p>'
+        +'<script>setTimeout(function(){try{window.print()}catch(e){}},400)</script></body></html>';
+      var w=window.open('','_blank'); if(!w){alert('Allow pop ups to open the report.');return;}
+      w.document.open(); w.document.write(html); w.document.close();
+    });
+  }
   function csvCell(v){v=(v==null?'':String(v));return '"'+v.replace(/"/g,'""')+'"';}
   function downloadCSV(){
     var D=window.CONTRATOS||[];
@@ -182,8 +210,8 @@
     if(_ghP) return _ghP;
     try{var raw=localStorage.getItem('cc_gh');if(raw){var c=JSON.parse(raw);if(c&&(Date.now()-c.t)<90000){_gh=c.d;return Promise.resolve(c.d);}}}catch(_){}
     var get=function(u){return fetch('https://api.github.com/repos/'+REPO+u).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});};
-    _ghP=Promise.all([get('/commits/main'),get(''),get('/languages')]).then(function(res){
-      var cm=res[0],rp=res[1],lg=res[2];
+    _ghP=Promise.all([get('/commits/main'),get(''),get('/languages'),get('/deployments?environment=github-pages&per_page=1')]).then(function(res){
+      var cm=res[0],rp=res[1],lg=res[2],dp=(res[3]&&res[3][0])||null;
       if(!cm||!cm.sha) return null;
       var msg=(cm.commit&&cm.commit.message)?cm.commit.message.split(String.fromCharCode(10))[0]:'';
       var ver=(cm.commit&&cm.commit.verification)?cm.commit.verification.verified:false;
@@ -193,6 +221,7 @@
         author:(cm.commit&&cm.commit.author)?cm.commit.author.name:'',
         date:(cm.commit&&cm.commit.author)?cm.commit.author.date:'',
         committed:(cm.commit&&cm.commit.committer)?cm.commit.committer.date:'',
+        deployedAt:dp?(dp.updated_at||dp.created_at):'',deploySha:dp?dp.sha:'',
         branch:rp?rp.default_branch:'main',desc:rp?rp.description:'',
         repoCreated:rp?rp.created_at:'',repoPushed:rp?rp.pushed_at:'',
         visibility:rp?(rp.visibility||(rp.private?'private':'public')):'',
@@ -233,6 +262,8 @@
       if(d.msg)h+=row('Message',esc(d.msg));
       if(d.author)h+=row('Author',esc(d.author));
       h+=row('Committed',fmtDT(d.committed||d.date));
+      if(d.deployedAt)h+=row('Deployed (GitHub Pages)',fmtDT(d.deployedAt)+(d.deploySha?' · '+esc(d.deploySha.slice(0,7)):''));
+      h+=row('Match live files','Static site, no build step: every file served at decfreedom.com/&lt;path&gt; is the file at <a href="https://github.com/'+REPO+'/tree/'+esc(d.sha||'main')+'" target="_blank" rel="noopener">github.com/'+esc(REPO)+'/tree/'+esc(d.short)+'</a>/&lt;path&gt;');
       if(d.verified)h+=row('Signature','&#10003; Verified');
       if(d.repoPushed)h+=row('Last push',fmtDT(d.repoPushed));
       if(d.repoCreated)h+=row('Repo created',esc((d.repoCreated||'').slice(0,10)));
@@ -254,5 +285,5 @@
     ghFetch().then(function(d){shaB.textContent=d?d.short:'GitHub';});
   }
 
-  window.CCView={renderList:renderList,renderBrain:renderBrain,downloadCSV:downloadCSV,mountCommit:mountCommit};
+  window.CCView={renderList:renderList,renderBrain:renderBrain,downloadCSV:downloadCSV,downloadReport:downloadReport,mountCommit:mountCommit};
 })();
