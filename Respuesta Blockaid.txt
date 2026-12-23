@@ -76,10 +76,6 @@ The homepage now opens with the Transparency block (first section below the hero
     Takes payments: Yes (voluntary BNB deposits, withdrawable)
     Proxy: 0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4
     Implementation: 0x131c136549450C62b431B987745CaA05e493c722
-- MercadoP2P (under development, no platform fee)
-    Takes payments: Yes (escrow between two users)
-    Proxy: 0x17B47a8Fb97F8980b96c94E4b9137182e0Bf8025
-    Implementation: 0x1e02c7FaBe2e6eeAc8c17a0689C46E6170aCa2a9
 - Tarifas (infrastructure)
     Takes payments: No
     Proxy: 0x068729CBB708713266FFdE2374e51db2B063FD7C
@@ -92,10 +88,6 @@ The homepage now opens with the Transparency block (first section below the hero
     Takes payments: No
     Proxy: 0xf51bf11D8C8905bc044B7Fb3B002Bf3F84c977f3
     Implementation: 0x41d9Cb401F453405f2069f93B8a590FE8A58959e
-- PerfilesP2P (infrastructure)
-    Takes payments: No
-    Proxy: 0xC01B61B702011747B4c0Ee6B5F2d0F2b4B66880c
-    Implementation: 0xCeA7DD129BF53ac7Ac54CAD6bCA70425449e86eD
 - GasFaucet (gives gas, takes nothing)
     Takes payments: No
     Proxy: 0x71763E9Ad60d3D2Baa833496F8b4f8eeD497B65F

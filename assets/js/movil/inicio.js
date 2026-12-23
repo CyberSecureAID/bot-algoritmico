@@ -9,7 +9,6 @@ const $ = (id) => document.getElementById(id);
 const LS = { ojo: 'mv-ojo', denom: 'mv-denom' };
 
 const QUICK = [
-  { k: 'sell',      ic: 'market', t: 'P2P' },
   { k: 'swap',      ic: 'swap',   t: 'Swap' },
   { k: 'launchpad', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4c3 0 6 3 6 6l-6 6-4-4z"/><path d="M10 12l-4 1 2 2 2 2 1-4"/><path d="M6 18l-2 2"/><circle cx="15" cy="9" r="1.3"/></svg>', t: 'Launchpad', tag: 'NEW' },
   { k: 'addtoken',  ic: 'coins',  t: 'List Token' },
@@ -33,7 +32,6 @@ const SERVICIOS = [
   { go: 'niveles',   color: '#E8B84B', ic: 'chart',   kick: 'Smart Levels',    h: 'Analyze and trade',    p: 'Niveles, indicadores y compra/venta al toque en la gráfica.' },
   { go: 'academy',   color: '#4c8dff', ic: 'book',    kick: 'Academia',        h: 'Learn',            p: 'Formación paso a paso para sacarle ventaja al mercado.' },
   { go: 'swap',      color: '#2ebd85', ic: 'swap',    kick: 'Swap',            h: 'Instant',         p: 'Cambia cualquier cripto por otra, sin KYC y no custodial.' },
-  { go: 'market',    color: '#E8B84B', ic: 'market',  kick: 'P2P Market',      h: 'Buy & sell',         p: 'Orders between people, with on-chain escrow as guarantee.' },
   { go: 'addtoken',  color: '#2ebd85', ic: 'coins',     kick: 'Add Token',       h: 'Lista tu cripto',    p: 'Pon a la venta tu propio token en el swap, al precio que elijas.' },
 ];
 

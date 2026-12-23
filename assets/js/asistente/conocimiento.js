@@ -1046,18 +1046,13 @@ window.NP_BOT_KB = {
         'esto que es', 'y esto', 'nunca habia visto esto', 'primera vez aqui'
       ],
       answer: [
-        'DecFreedom es un **ecosistema DeFi no custodial**: un conjunto de herramientas para que tu dinero trabaje en los mercados **sin salir nunca de tu wallet**.\n\nNo es una app de bots: es una plataforma completa con automatización, mercado entre personas, intercambio de monedas, eventos comunitarios y formación.\n\n¿Por dónde quieres que empiece?',
-        'Es un **ecosistema descentralizado** montado sobre BNB Smart Chain. Lo que lo distingue: **nunca custodiamos tu dinero**. Ni registro, ni KYC, ni depósitos.\n\nDentro hay automatización de operaciones, un mercado entre personas, swap y material para aprender.\n\n¿Qué parte te interesa?',
-        'DecFreedom es una plataforma **DeFi no custodial**: automatiza tus operaciones en los mercados financieros mientras tu dinero **sigue siendo tuyo, en tu wallet**.\n\nNo somos un exchange donde depositas. Somos una capa de herramientas sobre la blockchain que tú controlas.\n\n¿Te cuento las partes?'
-      ],
-      more: [
-        'Te lo desgloso. DecFreedom tiene **cuatro patas**:\n\n**1 · Automatización.** Cuatro estrategias distintas, cada una para un momento del mercado:\n· **Smart Grid**: compra abajo y vende arriba, en bucle\n· **Accumulator**: compra más cuanto más baja y vende todo al objetivo\n· **Cash Out**: vende cuando el precio llega a donde marcaste\n· **DCA**: compra una cantidad fija cada cierto tiempo\n\n**2 · Marketplace P2P.** Comprar y vender cripto entre personas de cualquier país, pagando como acordéis. Con fianza, cripto retenida y árbitros.\n\n**3 · Swap.** Intercambio directo entre monedas desde tu wallet.\n\n**4 · Formación.** Cada herramienta explica su economía real: qué la hace rentable, qué puede salir mal y cuánto cuesta.'
+        'DecFreedom es una **plataforma DeFi no custodial** sobre BNB Smart Chain: todo se firma desde tu propia wallet y nunca custodiamos tu dinero. Ni registro, ni KYC, ni depósitos.\n\nQué hay dentro: **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Spot** y la sección de **Análisis** (herramientas profesionales de análisis con capa gratis y capa de pago). No hay bots de trading ni trading automático.',
+        'Es un conjunto de herramientas cripto donde **tú siempre tienes la llave**: Swap, Launchpad, listado de tokens, Terminal, Spot y Análisis. Cada acción es una transacción que firmas desde tu wallet, y los contratos están verificados en BscScan (botón Contracts).'
       ],
       opciones: [
-        { label: 'Los bots',        q: 'que bots hay' },
-        { label: 'El Marketplace',  q: 'que es el marketplace' },
-        { label: '¿Es seguro?',     q: 'es seguro mi dinero' },
-        { label: 'Cómo empiezo',    q: 'como empiezo' }
+        { label: 'Análisis',  q: 'liquidity pools' },
+        { label: 'Swap',      q: 'swap' },
+        { label: 'Spot',      q: 'spot' }
       ]
     },
     {
@@ -1269,25 +1264,14 @@ window.NP_BOT_KB = {
 
     /* ══════════════ OTRAS SECCIONES ══════════════ */
     {
-      topic: 'marketplace',
-      /* Aquí llega tanto quien quiere comprar como quien quiere vender.
-         En vez de adivinar cuál es, se le pregunta y se le dan las dos
-         guías: así nadie acaba en la explicación equivocada. */
-      opciones: [
-        { label: 'Quiero comprar', q: 'guiame para comprar' },
-        { label: 'Quiero vender',  q: 'guiame para vender' },
-        { label: '¿Es seguro?',    q: 'y si el vendedor no libera' }
-      ],
-      accion: 'market',
-      keys: ['marketplace', 'market', 'p2p', 'comprar usdt', 'vender usdt',
-             'comprar cripto', 'cambiar a pesos', 'efectivo', 'transferencia',
-             'que es el marketplace', 'que es el market', 'como funciona el marketplace',
-             'mercado'],
+      topic: 'marketplace retirado',
+      boost: 1.5,
+      keys: ['marketplace', 'market', 'p2p', 'comprar usdt', 'vender usdt', 'comprar cripto', 'cambiar a pesos', 'efectivo', 'transferencia',
+             'que es el marketplace', 'que es el market', 'como funciona el marketplace', 'mercado', 'mercado p2p', 'p2p market', 'fianza', 'disputa'],
       answer: [
-        'El Marketplace es para comprar y vender cripto **entre personas**, pagando como acordéis (transferencia, efectivo, lo que sea).\n\nLa cripto queda bloqueada en el contrato hasta que el pago se confirma, así ninguno de los dos se arriesga.',
-        'Es un mercado entre usuarios. El vendedor deja una fianza, la cripto queda retenida, y solo se libera cuando confirma que recibió el pago.\n\nSi hay problema, se abre una disputa y un árbitro decide.',
-        'Compra y venta directa entre personas, con protección: fianza del vendedor, cripto bloqueada y sistema de disputas.'
-      ]
+        'El **Mercado P2P se retiró** y ya no forma parte de DecFreedom. No hay compra ni venta entre personas en la plataforma.\n\nPara cambiar cripto dentro de tu wallet tienes el **Swap** (no custodial, 0,10 % de comisión). Y si lo que quieres es operar, está **Spot**. ¿Te explico alguno?'
+      ],
+      opciones: [{ label: 'Swap', q: 'swap' }, { label: 'Spot', q: 'spot' }]
     },
     {
       topic: 'swap',

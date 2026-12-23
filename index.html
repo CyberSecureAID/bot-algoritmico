@@ -168,8 +168,6 @@ if ('serviceWorker' in navigator) {
 
       <div class="pt-nav__i"><a class="pt-nav__b" href="/aportar">Staking</a></div>
       <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/shield/shield">Shield</a></div>
-
-      <div class="pt-nav__i"><a class="pt-nav__b" href="/p2p" data-abrir="market">P2P</a></div>
       <div class="pt-nav__i"><a class="pt-nav__b" href="/app?abrir=academy" data-abrir="academy">Academia</a></div>
 
     </nav>
@@ -371,10 +369,6 @@ if ('serviceWorker' in navigator) {
           <div class="pt-feat__i"><svg width="24" height="24" viewBox="0 0 24 24"><use href="#swp"/></svg></div>
           <div><b>Swap integrado</b><span>Intercambia entre activos<br>sin salir de la plataforma</span></div>
         </a>
-        <a class="pt-feat" href="/p2p" data-abrir="market">
-          <div class="pt-feat__i"><svg width="24" height="24" viewBox="0 0 24 24"><use href="#usr"/></svg></div>
-          <div><b>Marketplace P2P</b><span>Compra y vende con confianza,<br>tramos y disputas</span></div>
-        </a>
         <a class="pt-feat" href="/app?abrir=analisis" data-abrir="analisis">
           <div class="pt-feat__i"><svg width="24" height="24" viewBox="0 0 24 24"><use href="#rdr"/></svg></div>
           <div><b>Herramientas de análisis</b><span>Smart Levels, Lógica Estructural<br>y Liquidity Pools</span></div>
@@ -431,7 +425,6 @@ if ('serviceWorker' in navigator) {
         <li><a href="#activos">Activos</a></li>
         <li><a href="/modules/listing/listing">List Your Token</a></li>
         <li><a href="/app?abrir=swap" data-abrir="swap">Swap</a></li>
-        <li><a href="/p2p" data-abrir="market">Market P2P</a></li>
         <li><a href="/app?abrir=analisis" data-abrir="analisis">Liquidity Pools</a></li>
       </ul></div>
 
@@ -507,10 +500,10 @@ if ('serviceWorker' in navigator) {
     // que app.html. Antes la portada solo cargaba la española y el motor
     // viejo, por eso el chatbot siempre hablaba español aquí.
     var kbEs = document.createElement('script');
-    kbEs.src = 'assets/js/asistente/conocimiento.js?v=136';
+    kbEs.src = 'assets/js/asistente/conocimiento.js?v=137';
     kbEs.onload = function () {
       var kbEn = document.createElement('script');
-      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=12';
+      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=13';
       var arrancarMotor = function () {
         var m = document.createElement('script');
         m.src = 'assets/js/asistente/motor.js?v=135';
@@ -560,8 +553,8 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=561"></script>
-<script src="assets/js/contracts-data.js?v=21"></script>
+<script type="module" src="assets/portada/portada.js?v=562"></script>
+<script src="assets/js/contracts-data.js?v=22"></script>
 <script src="assets/js/contracts-view.js?v=14"></script>
 <script>try{if(window.CCView){
   var _l=document.getElementById("ccx-list"); if(_l) CCView.renderList(_l);

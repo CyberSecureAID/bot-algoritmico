@@ -9,7 +9,6 @@ const GRUPOS = [
     { k: 'launchpad', ic: 'coins', t: 'Launchpad' },
     { k: 'terminal', ic: 'candles', t: 'Terminal' },
     { k: 'analisis', ic: 'chart', t: 'Analysis' },
-    { k: 'market', ic: 'market', t: 'P2P' },
     { k: 'spot', ic: 'minichart', t: 'Spot' },
   ]},
   { sub: 'Security', items: [

@@ -8,12 +8,12 @@ import * as wallet from '../wallet.js?v=130';
 import * as gb from '../gridbot.js?v=209';
 import { inyectarMovil } from './estilos.js?v=31';
 import { IC } from './iconos.js?v=21';
-import { pintarInicio } from './inicio.js?v=55';
+import { pintarInicio } from './inicio.js?v=56';
 import { pintarMercados } from './markets.js?v=53';
 import { pintarOperar, prepararOperar, restaurarBotCard } from './operar.js?v=70';
-import { pintarActivos } from './activos.js?v=54';
-import { abrirMenu } from './menu.js?v=26';
-import { abrirBuscar } from './buscar.js?v=23';
+import { pintarActivos } from './activos.js?v=55';
+import { abrirMenu } from './menu.js?v=27';
+import { abrirBuscar } from './buscar.js?v=24';
 import { abrirAlerta } from './alerta.js?v=21';
 
 const $ = (id) => document.getElementById(id);
@@ -82,9 +82,6 @@ async function abrir(clave, arg) {
       case 'alertasTool': abrirAlerta(); break;
       case 'recibir':   abrirRecibir(); break;
       case 'aportar':   { const m = await import('./aportar-movil.js?v=19'); m.abrirAportarMovil(); break; }
-      case 'market':    { inyectarFixMarket(); const m = await import('../market.js?v=134'); m.abrirMarket && m.abrirMarket(); break; }
-      case 'buy':       await abrirMarketTab('mk-t5'); break;
-      case 'sell':      await abrirMarketTab('mk-t2'); break;
       case 'fondos':    abrirMetamaskBuy(); break;
       case 'perfil':    { const m = await import('../perfil.js?v=135'); m.abrirPerfil && m.abrirPerfil(); if (_movil()) uidEnPerfil(); break; }
       case 'tools':     { inyectarFixTools(); const m = await import('../tools.js?v=131'); m.abrirTools && m.abrirTools(); break; }
@@ -249,13 +246,6 @@ function abrirRecibir() {
   const pinta = () => { try { const q = window.qrcode(0, 'M'); q.addData(cuenta); q.make(); $('mv-qr').innerHTML = q.createImgTag(4, 8); const img = $('mv-qr').querySelector('img'); if (img) { img.style.borderRadius = '10px'; img.style.background = '#fff'; img.style.padding = '8px'; } } catch (_) {} };
   if (window.qrcode) pinta();
   else { const sc = document.createElement('script'); sc.src = 'assets/js/vendor/qrcode.js?v=125'; sc.onload = pinta; document.body.appendChild(sc); }
-}
-
-async function abrirMarketTab(tabId) {
-  inyectarFixMarket();
-  const m = await import('../market.js?v=134');
-  if (m.abrirMarket) m.abrirMarket();
-  setTimeout(() => { const t = $(tabId); if (t) t.click(); }, 120);
 }
 
 function abrirMetamaskBuy() {

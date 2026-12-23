@@ -9,7 +9,6 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 const SERVICIOS = [
   { t: 'Swap', k: 'swap', ic: 'swap', d: 'Intercambiar cripto' },
   { t: 'List Your Token', k: 'addtoken', ic: 'coins', d: 'Pon tu moneda a la venta en el Swap' },
-  { t: 'P2P Market', k: 'market', ic: 'market', d: 'Buy and sell peer to peer' },
   { t: 'Wallet Shield', k: 'shield', ic: 'shield', d: 'Check permissions and protect your funds' },
   { t: 'Smart Levels', k: 'niveles', ic: 'chart', d: 'Análisis y operar en gráfica' },
   { t: 'Lógica Estructural Avanzada', k: 'muros', ic: 'candles', d: 'Flujo de órdenes' },

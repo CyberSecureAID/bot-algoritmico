@@ -240,12 +240,12 @@
              'tell me about decfreedom', 'explain the platform', 'what is dec freedom',
              'whats this', 'what is it', 'what services', 'first time here', 'what is this page'],
       answer: [
-        "**DecFreedom** is a non-custodial crypto platform on BNB Smart Chain. Everything runs from your own wallet: there's no deposit and no account balance.\n\nUnder one roof you get trading bots, instant swaps, a token launchpad, a pro terminal, spot trading, staking, a wallet-security Shield and a person-to-person marketplace. Which part do you want to see?"
+        "**DecFreedom** is a non custodial crypto platform on BNB Smart Chain. Everything runs from your own wallet: there is no deposit and no account balance.\n\nWhat you get: **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Spot** and the **Analysis** section (professional analysis tools with a free tier and a paid tier). There are no trading bots and no automated trading."
       ],
       opciones: [
-        { label: 'The bots',   q: 'what bots are there' },
-        { label: 'Is it safe?', q: 'is my money safe' },
-        { label: 'How do I start?', q: 'how do i start' }
+        { label: 'Analysis', q: 'liquidity pools' },
+        { label: 'Swap',     q: 'swap' },
+        { label: 'Spot',     q: 'spot' }
       ]
     },
     {
@@ -290,19 +290,13 @@
 
     /* ══════════════ THE SERVICES ══════════════ */
     {
-      topic: 'what is the marketplace',
-      accion: 'market',
-      keys: ['what is the marketplace', 'marketplace', 'market', 'p2p', 'peer to peer', 'buy usdt',
-             'sell usdt', 'buy crypto', 'sell crypto', 'cash', 'bank transfer', 'how does the marketplace work',
-             'what is p2p', 'buy with cash'],
+      topic: 'marketplace retired',
+      boost: 1.5,
+      keys: ['what is the marketplace', 'marketplace', 'market', 'p2p', 'peer to peer', 'buy usdt', 'sell usdt', 'buy crypto', 'sell crypto', 'cash', 'bank transfer', 'how does the marketplace work', 'p2p market', 'escrow', 'dispute'],
       answer: [
-        "The **Marketplace** is for buying and selling crypto **between people**, paying however you agree (bank transfer, cash, whatever).\n\nThe crypto is locked in the contract until the payment is confirmed, so neither side takes a risk. If there's a problem, a dispute opens and an arbiter decides.",
-        "It's a person-to-person market. The seller posts a bond, the crypto is held, and it's only released when they confirm the payment arrived. Direct buying and selling, with protection."
+        "The **P2P marketplace was retired** and is no longer part of DecFreedom. There is no peer to peer buying or selling on the platform.\n\nTo exchange crypto inside your wallet you have the **Swap** (non custodial, 0.10% fee), and to trade there is **Spot**. Want me to explain either?"
       ],
-      opciones: [
-        { label: 'Is it safe?',  q: 'is my money safe' },
-        { label: 'How do I start?', q: 'how do i start' }
-      ]
+      opciones: []
     },
     {
       topic: 'what is swap',

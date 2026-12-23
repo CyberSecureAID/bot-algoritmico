@@ -36,7 +36,6 @@ export function pintarActivos(host, api) {
       <div class="ac-sub" id="ac-sub"></div>
       <div class="ac-acts">
         <button class="ac-act" id="ac-recv"><span>${IC.arrowDown}</span>Recibir</button>
-        <button class="ac-act" id="ac-market"><span>${IC.market}</span>P2P</button>
         <button class="ac-act" id="ac-swap"><span>${IC.swap}</span>Swap</button>
         <button class="ac-act" id="ac-liq"><span>${IC.market}</span>Staking</button>
       </div>
@@ -56,7 +55,6 @@ export function pintarActivos(host, api) {
   $('ac-support').onclick = () => api.abrir('soporte');
   $('ac-alert').onclick = () => api.abrir('alertasTool');
   $('ac-recv').onclick = () => api.abrir('recibir');
-  $('ac-market').onclick = () => api.abrir('sell');
   $('ac-swap').onclick = () => api.abrir('swap');
   $('ac-liq').onclick = () => api.abrir('aportar');
   $('ac-eye').onclick = () => { _ojo = !_ojo; try { localStorage.setItem('mv-ojo', _ojo ? '1' : '0'); } catch (_) {} pintar(); };

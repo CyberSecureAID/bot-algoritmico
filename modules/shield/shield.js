@@ -821,7 +821,7 @@ function cabecera() {
     + it('/modules/swap/swap', 'Swap') + it('/modules/launchpad/launchpad', 'Launchpad') + it('/modules/listing/listing', 'List Your Token') + it('/modules/terminal/terminal', 'Terminal')
     + it('/app?abrir=analisis', 'Analysis') + it('/modules/spot/spot', 'Spot') + it('/aportar', 'Staking')
     + it('/modules/shield/shield', 'Shield', true)
-    + it('/p2p', 'P2P') + it('/app?abrir=academy', 'Academy')
+    + it('/app?abrir=academy', 'Academy')
     + '</nav>'
     + '<div class="pt-hdr__a"><div class="shd-sub" id="shd-sub" title="Subscription status, read live from the contract"></div></div>'
     + '</div></header>';

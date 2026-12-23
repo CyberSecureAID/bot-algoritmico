@@ -11,7 +11,6 @@ import * as wallet from './wallet.js?v=130';
 import { MONEDAS, LISTA_TODAS } from './tokens.js?v=125';
 import * as perfil from './perfil.js?v=135';
 import * as tutorial from './tutorial.js?v=125';
-import * as market from './market.js?v=134';
 import * as avisos from './avisos.js?v=125';
 import * as grafica from './grafica.js?v=125';
 import * as extras from './extras.js?v=201';
@@ -575,7 +574,6 @@ function wireHeader() {
   if ($('c-off')) $('c-off').onclick = () => wallet.desconectar().catch(() => {});
   if ($('c-perfil')) $('c-perfil').onclick = () => perfil.abrirPerfil();
   tutorial.wireFila(document);
-  if ($('c-market')) $('c-market').onclick = () => { avisos.limpiarPunto(); market.abrirMarket(); };
   /* Si el usuario ya eligió idioma en otra visita, se aplica. Va en
      try por si el módulo no carga: sin él, todo sigue en español. */
   (async () => {
@@ -3267,7 +3265,7 @@ async function arrancar() {
   // funcionan (como el 11 de septiembre).
   if (_movil()) {
     try {
-      const m = await import('./movil/movil.js?v=141');
+      const m = await import('./movil/movil.js?v=142');
       await m.montarMovil({ conectarWallet });
       // El idioma en móvil: wireHeader() (que lo arranca en escritorio) nunca
       // se ejecuta aquí, así que se arranca explícitamente. Inglés por defecto.
