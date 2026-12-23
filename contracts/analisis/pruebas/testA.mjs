@@ -94,6 +94,20 @@ ok(!(await rd('tieneAcceso', [W.user.addr]))[0] && (await rd('diasRestantes', [W
 r = await tx(W.user, P, iA.encodeFunctionData('subscribe(uint8)', [1]), pMes);
 ok(r.ok && (await rd('expira', [W.user.addr]))[0] === NOW + 30n * 86400n, 'pagar vencido: parte de ahora (no de la fecha vieja)');
 
+// 5b. MÚLTIPLOS: 2x anual = 730 días; 3x mensual + pico = 90 días y devuelve el pico; 11x mensual = tope 10 (300 días) y devuelve 1
+{ const multi = { addr: new ethers.Wallet('0x' + '99'.repeat(32)).address, pk: hexToBytes('0x' + '99'.repeat(32)) };
+  await vm.stateManager.putAccount(Address.fromString(multi.addr), Account.fromAccountData({ balance: 10n ** 24n }));
+  let r5 = await tx(multi, P, iA.encodeFunctionData('subscribe(uint8)', [2]), 2n * pAnio);
+  ok(r5.ok && (await rd('expira', [multi.addr]))[0] === NOW + 730n * 86400n, 'MÚLTIPLO: 2x el anual = 2 años (730 días)');
+  const v5 = (await rd('expira', [multi.addr]))[0]; const bm = await bal(multi.addr);
+  r5 = await tx(multi, P, iA.encodeFunctionData('subscribe(uint8)', [1]), 3n * pMes + 777n);
+  ok(r5.ok && (await rd('expira', [multi.addr]))[0] === v5 + 90n * 86400n, 'MÚLTIPLO: 3x el mensual = 90 días (sumados a lo que tenía)');
+  ok(bm - (await bal(multi.addr)) - 3n * pMes < 10n ** 7n, 'solo se cobran los 3 meses; el pico (777 wei) se devuelve (resta = gas)');
+  const v6 = (await rd('expira', [multi.addr]))[0];
+  r5 = await tx(multi, P, iA.encodeFunctionData('subscribe(uint8)', [1]), 11n * pMes);
+  ok(r5.ok && (await rd('expira', [multi.addr]))[0] === v6 + 300n * 86400n, 'TOPE: 11x el mensual cobra 10 (300 días) y devuelve el resto');
+  ok((await rd('diasRestantes', [multi.addr]))[0] === 730n + 90n + 300n, 'diasRestantes = 1120'); }
+
 // 6. REFERIDOS: otro usuario llega con ref -> 20% al ref, 40/40 owners; se fija una vez; sin auto-referido
 const bR = await bal(W.ref.addr); const c1 = await bal(W.owner.addr), c2 = await bal(W.owner2.addr);
 r = await tx(W.otro, P, iA.encodeFunctionData('subscribe(uint8,address)', [2, W.ref.addr]), pAnio); ok(r.ok, 'subscribe anual con referidor');

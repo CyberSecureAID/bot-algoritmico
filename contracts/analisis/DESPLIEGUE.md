@@ -7,6 +7,7 @@ Contrato: `AnalisisPagos.sol` (fuente con imports npm) y `AnalisisPagos_remix.so
 - Cobra la suscripción de TODA la sección Análisis en BNB: **mensual 12 USD (30 días)** y **anual 100 USD (365 días)**, al cambio del OraculoPrecios. Precios editables por el owner (`setPrecio`).
 - **Paga una, usa todas:** `tieneAcceso(wallet)` es la única pregunta que hace el front. Si es `true`, la ventana de cobro NO sale en ninguna herramienta.
 - **Acumula días:** renovar antes de vencer suma los días que quedaban (`expira = max(ahora, expira) + días`).
+- **Múltiplos:** cada múltiplo del precio compra otro periodo (200 USD anual = 2 años; 24 USD mensual = 60 días). Solo se devuelve el pico. Tope 10 periodos por transacción.
 - **Lista blanca:** 11 wallets quemadas en el código (acceso gratis de por vida, no se pueden quitar) + las que el owner agregue con `setColaborador(wallet, true)` o `setColaboradores([..], true)`.
 - **Referidos:** se fijan una vez, sin auto-referido, el contrato decide el reparto. El referidor cobra **20 %** de cada pago de sus referidos (ajustable 0..30 % con `setRefBps`). El resto va 50/50 a owner1 y owner2. Sin referidor, todo a los owners.
 - **Owners:** dos destinos, cambio en dos pasos (`proponerOwner1/2` + `aceptarOwner1/2`). Owners y colaboradores no pagan.
@@ -20,7 +21,7 @@ mkdir /tmp/solbuild && cd /tmp/solbuild && npm init -y
 npm i solc@0.8.24 @openzeppelin/contracts@5.0.2 @openzeppelin/contracts-upgradeable@5.0.2 \
   @ethereumjs/vm@8 @ethereumjs/util@9 @ethereumjs/tx@5 @ethereumjs/common@4 @ethereumjs/evm@3 ethers@6
 cp <repo>/contracts/analisis/AnalisisPagos.sol . && cp <repo>/contracts/analisis/pruebas/* .
-node compileA.js && node testA.mjs     # debe terminar en "TODO OK" (59 comprobaciones)
+node compileA.js && node testA.mjs     # debe terminar en "TODO OK" (64 comprobaciones)
 node flattenA.js && node cmpA.js       # regenera el plano para Remix y comprueba bytecode idéntico
 ```
 

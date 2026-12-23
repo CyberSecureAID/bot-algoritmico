@@ -1035,6 +1035,9 @@ abstract contract ReentrancyGuardUpgradeable is Initializable {
     claves por servicio: tieneAcceso(wallet) es verdadero o falso para todo.
   · ACUMULA DÍAS: nuevoVencimiento = max(ahora, vencimientoActual) + díasComprados.
     Nunca se pierden días pagados (renovar antes de vencer suma).
+  · MÚLTIPLOS: cada múltiplo del precio compra otro periodo completo (200 USD en el
+    plan anual = 2 años; 24 USD en el mensual = 60 días). Solo se devuelve el pico
+    que no llega a otro periodo. Tope de 10 periodos por transacción.
   · LISTA BLANCA (colaboradores): 11 wallets QUEMADAS en el código, con acceso
     gratis de por vida desde el bloque del despliegue, más las que el owner
     agregue después con setColaborador / setColaboradores (fácil desde Remix o
@@ -1077,6 +1080,7 @@ contract AnalisisPagos is Initializable, UUPSUpgradeable, ReentrancyGuardUpgrade
     uint8   public constant PLAN_ANIO   = 2;
     uint256 public constant DIAS_MES    = 30;
     uint256 public constant DIAS_ANIO   = 365;
+    uint256 public constant MAX_PERIODOS = 10;                     // tope por transacción: 10 meses o 10 años de golpe (protege errores de dedo)
 
     /* Colaboradores QUEMADOS: acceso gratis de por vida a toda la sección Análisis.
        Activos desde el primer bloque, sin alta manual, y no se pueden quitar.
@@ -1120,7 +1124,7 @@ contract AnalisisPagos is Initializable, UUPSUpgradeable, ReentrancyGuardUpgrade
     uint256[40] private __gap;                         // espacio para futuros upgrades (consumir desde aquí)
 
     /*──────────────── Eventos ────────────────*/
-    event Suscripcion(address indexed wallet, uint8 indexed plan, uint256 pagadoWei, uint256 expira);
+    event Suscripcion(address indexed wallet, uint8 indexed plan, uint256 periodos, uint256 pagadoWei, uint256 expira);
     event Reparto(address indexed wallet, address indexed referidor, uint256 aReferidor, uint256 aOwner1, uint256 aOwner2);
     event ReferidoFijado(address indexed wallet, address indexed referidor);
     event ColaboradorCambiado(address indexed wallet, bool permitido);
@@ -1234,20 +1238,24 @@ contract AnalisisPagos is Initializable, UUPSUpgradeable, ReentrancyGuardUpgrade
         if (dias == 0) revert Plan();
         uint256 precio = priceWei(plan);
         if (precio == 0) revert Oraculo();
-        if (msg.value < precio) revert PagoInsuf();
+        // MÚLTIPLOS: cuántos periodos completos cubre lo enviado (mínimo 1, tope MAX_PERIODOS).
+        uint256 n = msg.value / precio;
+        if (n == 0) revert PagoInsuf();
+        if (n > MAX_PERIODOS) n = MAX_PERIODOS;
+        uint256 cobro = precio * n;
         _fijarRef(msg.sender, referidor);
 
         // ACUMULACIÓN: lo que quedaba se suma a lo comprado. Nunca se pierden días.
         uint256 base = expira[msg.sender];
         if (base < block.timestamp) base = block.timestamp;
-        uint256 nuevo = base + dias * 86400;
+        uint256 nuevo = base + dias * n * 86400;
         expira[msg.sender] = nuevo;
-        ingresoBNB += precio; suscripciones += 1;
-        emit Suscripcion(msg.sender, plan, precio, nuevo);
+        ingresoBNB += cobro; suscripciones += n;
+        emit Suscripcion(msg.sender, plan, n, cobro, nuevo);
 
-        _repartir(msg.sender, precio);
-        _reportar(msg.sender, precio);
-        if (msg.value > precio) _enviarSeguro(msg.sender, msg.value - precio);   // devuelve el exceso
+        _repartir(msg.sender, cobro);
+        _reportar(msg.sender, cobro);
+        if (msg.value > cobro) _enviarSeguro(msg.sender, msg.value - cobro);   // devuelve solo el pico que no llega a otro periodo
     }
 
     /*═══════════ Reparto: refBps al referidor (si hay), resto 50/50 a los owners ═══════════*/
