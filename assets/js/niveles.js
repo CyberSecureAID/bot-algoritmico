@@ -38,7 +38,7 @@ import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos
 import { gestos } from './niveles/interaccion.js?v=55';
 import { BARRA_HTML } from './niveles/barra.js?v=67';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=8';
-import { dibujar, initRender } from './niveles/render.js?v=64';
+import { dibujar, initRender } from './niveles/render.js?v=65';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay } from './velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=10';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos

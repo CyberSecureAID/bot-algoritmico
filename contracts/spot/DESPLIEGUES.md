@@ -1,4 +1,12 @@
-# Spot · historial de despliegues (BSC mainnet)
+# Despliegues del Spot
+
+## 23 dic 2026 · PROXY NUEVO (el que usa el front)
+- Proxy: `0x18f8d4BCE71CF169Abf3fd7ba799b76069B0CfC6` · Implementación Spot 2.0: `0xBf2924DC65C4340D5F4421A9cd36Dc356bf0223b` (verificada en BscScan y Sourcify).
+- Slot ERC-1967 comprobado en cadena: apunta directamente a la implementación. `initialize` sin `_staking` (el Spot no cobra).
+- Motivo: el proxy anterior `0xfC3c9516665Ab36D8E56e0797F4392FbFc073c11` tenía en su slot un intermediario NO verificado `0x0a8e38d4c79eee6361c00c422e1467d85dbbbe0c` que reenviaba a la lógica pero se tragaba los `upgradeToAndCall` (emitía `Upgraded` sin cambiar el slot) y contenía una función con llave ajena (`0x638a1a25…`) capaz de llamadas arbitrarias. Se consideró comprometido y se RETIRÓ. Usuarios: revocar aprobaciones a `0xfC3c…73c11`.
+- Transparency vigila ahora el slot en vivo de cada proxy y marca en rojo cualquier desajuste.
+
+## Historial anterior (proxy retirado 0xfC3c…73c11)
 
 - Proxy UUPS (dirección fija, la que usa el front): `0xfC3c9516665Ab36D8E56e0797F4392FbFc073c11`
   (ERC-1967 estilo OpenZeppelin 5; las variables del contrato empiezan en el slot 0, ver `pruebas/layout-vivo.md`).

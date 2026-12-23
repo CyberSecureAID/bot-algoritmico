@@ -32,8 +32,8 @@ let _api = null;
 /* ── Lógica de Spot COMPARTIDA con la web (contrato SpotDF + keeper). Carga perezosa.
    El móvil usa la MISMA lógica que Spot web; solo cambia cómo se ve. ── */
 let _spC = null, _spK = null;
-async function _spotContrato() { if (!_spC) _spC = await import('../../../modules/spot/contrato.js?v=16'); return _spC; }
-async function _spotKeeper() { if (!_spK) _spK = await import('../../../modules/spot/keeper-spot.js?v=12'); return _spK; }
+async function _spotContrato() { if (!_spC) _spC = await import('../../../modules/spot/contrato.js?v=17'); return _spC; }
+async function _spotKeeper() { if (!_spK) _spK = await import('../../../modules/spot/keeper-spot.js?v=13'); return _spK; }
 let _spM = null;
 async function _spotMotor() { if (!_spM) _spM = await import('../../../modules/spot/motor.js?v=16'); return _spM; }   // MISMO motor que Spot web (posiciones compartidas)
 function _errMovil(e) { const m = String((e && (e.reason || e.shortMessage || e.message)) || e); if (/user rejected|rejected the request|denied/i.test(m)) return 'You cancelled the transaction.'; if (/insufficient/i.test(m)) return 'Not enough balance or allowance.'; return m.slice(0, 120); }
@@ -207,7 +207,7 @@ async function pintarPanel(t) {
     // 2) Órdenes de gridbot (1 nivel) que ya tuvieras: se siguen mostrando hasta que se llenen/cancelen.
     let ordenes = [];
     try {
-      const o = await import('../orden.js?v=153');
+      const o = await import('../orden.js?v=154');
       const w = await import('../wallet.js?v=130');
       const cuenta = w.cuentaActual && w.cuentaActual();
       if (o.sincronizarOrdenes && cuenta) await o.sincronizarOrdenes(cuenta);
@@ -364,7 +364,7 @@ async function cancelarOrden(o, el) {
       await gb.cancelarRejillaK(clave);         // cancela el bot on-chain (libera cupo)
     }
   } catch (_) {}
-  try { const ordn = await import('../orden.js?v=153'); if (ordn.cancelar) ordn.cancelar(o.id); } catch (_) {}
+  try { const ordn = await import('../orden.js?v=154'); if (ordn.cancelar) ordn.cancelar(o.id); } catch (_) {}
   pintarPanel('ord');
 }
 
@@ -501,7 +501,7 @@ async function cargarPrecio() {
 async function operar(lado) {
   // ¿Se puede comerciar esta moneda en la plataforma?
   let ok = true;
-  try { const o = await import('../orden.js?v=153'); if (o.sePuedeOperar) ok = await o.sePuedeOperar(_par.id); } catch (_) {}
+  try { const o = await import('../orden.js?v=154'); if (o.sePuedeOperar) ok = await o.sePuedeOperar(_par.id); } catch (_) {}
   if (!ok) { mensaje('Solo para análisis', `${_par.id} is available to analyze on the charts, but cannot be traded on the platform.`); return; }
   // Al vender, ¿tiene saldo de esa moneda?
   if (lado === 'sell') {

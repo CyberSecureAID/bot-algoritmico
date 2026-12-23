@@ -842,11 +842,11 @@ async function arrancarWallet() {
 
 /* Carga perezosa del cableado on chain (no trae ethers hasta que de verdad se opera). */
 let _spC = null;
-async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v=16'); return _spC; }
+async function _contratoSpot() { if (!_spC) _spC = await import('./contrato.js?v=17'); return _spC; }
 
 /* ── Puente al KEEPER (Worker de Cloudflare) para TP/SL/limite automaticos ── */
 let _spK = null;
-async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=12'); return _spK; }
+async function _keeperSpot() { if (!_spK) _spK = await import('./keeper-spot.js?v=13'); return _spK; }
 /* Sin keeper (diciembre 2026): el TP y el SL son ALERTAS locales (suenan, notifican y marcan la
    posicion); el cierre lo firma el usuario. Aqui solo quedan lecturas on chain con throttle. */
 let _reconKT = 0;
@@ -1527,7 +1527,7 @@ function _colocarSpotReal({ precio, cant, vender, modo, lado }) {
 }
 async function abrirSetPosDemo(px, cx, cy) {
   try {
-    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=153', import.meta.url).href);
+    if (!_odSpot) _odSpot = await import(new URL('../../assets/js/orden.js?v=154', import.meta.url).href);
     const cfg = {
       canvas: $('sp-cv'),
       par: () => (S.par && (S.par.coin || S.par.id)) || '',

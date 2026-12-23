@@ -1213,7 +1213,7 @@ function toastAlerta(vender, precio) {
 let _spotC = null;
 async function abrirRealSpot({ par, simb, lado, amountUsdt, mark, ok }) {
   try {
-    if (!_spotC) _spotC = await import(new URL('../../modules/spot/contrato.js?v=16', import.meta.url).href);
+    if (!_spotC) _spotC = await import(new URL('../../modules/spot/contrato.js?v=17', import.meta.url).href);
     const w = await import('./wallet.js?v=130');
     const cuenta = (w.cuentaActual && w.cuentaActual()) || null;
     if (!cuenta) return { motivo: 'no wallet' };

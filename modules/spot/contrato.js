@@ -30,7 +30,7 @@ import { EXTRA } from '../../assets/js/niveles/tokens-bsc-extra.js?v=2';
 import { candidatasV2, candidatasV3, multicall, ROUTER_V2, QUOTER_V3 } from '../../assets/js/niveles/liquidez-dex.js?v=5';
 import { avisoImpacto, avisoSilenciado, UMBRAL_BPS } from '../../assets/js/aviso-impacto.js?v=2';
 
-export const SPOT_ADDR = '0xfC3c9516665Ab36D8E56e0797F4392FbFc073c11';   // proxy SpotDF (verificado)
+export const SPOT_ADDR = '0x18f8d4BCE71CF169Abf3fd7ba799b76069B0CfC6';   // proxy NUEVO (23 dic 2026). El anterior 0xfC3c…73c11 quedó retirado: su slot apuntaba a un intermediario no verificado.   // proxy SpotDF (verificado)
 const USDT = '0x55d398326f99059fF775485246999027B3197955';              // USDT BSC (18 dec)
 const WBNB = '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c';
 const RPC = 'https://bsc-rpc.publicnode.com';                            // lector (solo lectura)

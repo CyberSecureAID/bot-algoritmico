@@ -1481,7 +1481,7 @@ function cablearOrden(host){
     od.clicCancelar(host,()=>_ordZonas,()=>{});
   }catch(_){} };
   if(_od){ wire(_od); return; }
-  import(new URL('../../assets/js/orden.js?v=153', import.meta.url).href).then(wire).catch(()=>{});
+  import(new URL('../../assets/js/orden.js?v=154', import.meta.url).href).then(wire).catch(()=>{});
 }
 function velasOB(){ return (mRep && mRep.activo()) ? mRep.velasVisibles() : mKl; }   // velas que ven los indicadores (en replay, solo las visibles)
 async function cargarChart(){ if(!mSeries||!mCoin)return; if(mRep && (mRep.activo()||mRep.eligiendo())) mRep.salir(true);
