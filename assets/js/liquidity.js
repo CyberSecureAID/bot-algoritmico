@@ -12,7 +12,7 @@
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
-import { montarBarra } from './niveles/barra.js?v=66';   // la misma barra de herramientas de Smart Pools
+import { montarBarra } from './niveles/barra.js?v=67';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=20';   // indicadores de Multichart (overlays + oscilador)
@@ -20,7 +20,7 @@ import { pintarCruceta } from './niveles/cruceta.js?v=7';
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=10';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
-import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 
 /* ══════════════════════════════════════════════════════════════
@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=232');
+        const mu = await import('./muros.js?v=233');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=212');
+        const sl = await import('./niveles.js?v=213');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }

@@ -11,7 +11,7 @@
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';
 import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=10';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=66';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=67';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=8';
@@ -19,7 +19,7 @@ import { montarCapaInd } from '../indicadores/capa.js?v=20';
 import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=6';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -953,7 +953,7 @@ function comoFunciona() {
   $('cf-modal-lang').onclick = () => { S.lang = S.lang === 'es' ? 'en' : 'es'; pintarTf(); S._anKey = ''; renderAnalista(); comoFunciona(); };
 }
 
-/* ════════════ export (clon de S Trend Bot: lienzo completo + Share Signal) ════════════ */
+/* ════════════ export (clon de S Trend 2.0: lienzo completo + Share Signal) ════════════ */
 function imgLista(im) { return new Promise((res) => { if (!im) return res(null); if (im.complete && im.naturalWidth) return res(im); im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null); }); }
 function cargarImgCORS(url) { return new Promise((res) => { if (!url) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im.naturalWidth ? im : null); im.onerror = () => res(null); im.src = url; }); }
 // URL del logo de la moneda ACTIVA: el fetch propio, o la caché compartida (aurex-logos), o su ico. Igual que la

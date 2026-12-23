@@ -15,7 +15,7 @@
    tooltip por celda, ajuste automático de precio. Sin librerías. */
 
 import { colVela } from '../../assets/js/ajustes-grafica.js?v=6';
-import { ticks as ticksPrecio, EJE } from '../../assets/js/precio.js?v=2';   // eje de precios UNIFORME (marcas y tipografía)   // la vela superpuesta usa los colores compartidos (iguales a Confluence)
+import { ticks as ticksPrecio, EJE } from '../../assets/js/precio.js?v=3';   // eje de precios UNIFORME (marcas y tipografía)   // la vela superpuesta usa los colores compartidos (iguales a Confluence)
 
 const C = {
   bg: '#0a0e14', grid: 'rgba(255,255,255,.045)', eje: '#6b7681',

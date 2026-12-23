@@ -15,11 +15,11 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=10';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=66';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=67';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from '../sweep/datos.js?v=7';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=20';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';
@@ -632,7 +632,7 @@ function autoProyectar() { const proy = _proyActual(); if (proy) { proyectarPos(
 function renderShowme() { const on = haySingle(), sm = $('vd-showme'), t = $('vd-showme-t'); if (sm) sm.classList.toggle('on', on); if (t) t.textContent = on ? (S.lang === 'es' ? 'Ocultar entrada' : 'Hide entry') : (S.lang === 'es' ? 'Muéstrame la entrada' : 'Show me the entry'); renderShared(); }
 function flashShowme(msg) { const t = $('vd-showme-t'); if (!t) return; t.textContent = msg; clearTimeout(t._ft); t._ft = setTimeout(() => renderShowme(), 1300); }
 /* ── Entradas COMPARTIDAS: hasta 3 operaciones escalonadas desde el precio actual hasta la línea blanca, una al
-   lado de otra (no superpuestas), como "Split entries" de S Trend Bot. El stop de cada una es la entrada de la
+   lado de otra (no superpuestas), como "Split entries" de S Trend 2.0. El stop de cada una es la entrada de la
    siguiente; la última para justo al otro lado de la blanca. Cada una busca 1:rr. Segundo toque las quita. ── */
 function renderShared() { const on = haySharedEntries(), sh = $('vd-shared'), t = $('vd-shared-t'); if (sh) sh.classList.toggle('on', on); if (t) t.textContent = on ? (S.lang === 'es' ? 'Ocultar compartidas' : 'Hide shared') : (S.lang === 'es' ? 'Entrada compartida' : 'Shared Entry'); }
 function flashShared(msg) { const t = $('vd-shared-t'); if (!t) return; t.textContent = msg; clearTimeout(t._ft); t._ft = setTimeout(() => renderShared(), 1300); }

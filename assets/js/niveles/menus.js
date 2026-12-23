@@ -5,9 +5,9 @@
 
 import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=3';
-import { esc, fmt } from './util.js?v=3';
+import { esc, fmt } from './util.js?v=4';
 import { PARES, pintarIcono } from './config.js?v=2';
-import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './alertas.js?v=4';
+import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './alertas.js?v=5';
 import { discEs, botonIdiomaDisc } from '../disc-idioma.js?v=168';   // botón ES / EN (misma preferencia global que los avisos)
 
 const $ = (id) => document.getElementById(id);

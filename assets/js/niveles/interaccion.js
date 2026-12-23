@@ -6,8 +6,8 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=3';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=32';
-import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=7';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=33';
+import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=8';
 /* Cursor de VARITA MÁGICA: imagen SVG como cursor del sistema (sigue al ratón sin repintar). */
 const WAND_CURSOR = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><line x1='5' y1='25' x2='19' y2='11' stroke='%23c9a6ff' stroke-width='2.6' stroke-linecap='round'/><path d='M22 3l1.3 3.5 3.5 1.3-3.5 1.3L22 13l-1.3-3.6-3.5-1.3 3.5-1.3z' fill='%23ffe24a' stroke='%23ffb300' stroke-width='.5'/></svg>\") 22 6, auto";
 

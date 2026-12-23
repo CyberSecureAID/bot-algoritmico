@@ -1,4 +1,4 @@
-/* estrategia.js · S Trend Bot — puerto fiel del indicador Pine "Cycle Identification System v4".
+/* estrategia.js · S Trend 2.0 — puerto fiel del indicador Pine "Cycle Identification System v4".
  *
  * Se engancha al shell (strendbot.js) por registrarEstrategia: el shell llama dibujar(g,W,H,S) cada frame
  * sobre el canvas fx. Recalcula SOLO cuando llegan velas nuevas (S._fetchAt) o cambia un INPUT (S.bot.in).

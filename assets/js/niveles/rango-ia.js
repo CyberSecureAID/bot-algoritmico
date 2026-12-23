@@ -4,7 +4,7 @@
    escenarios por palabras clave en inglés y español (EN por defecto, botón EN/ES). Panel arrastrable; al
    cerrarlo o borrar el rango se eliminan también sus proyecciones. */
 import { N } from './estado.js?v=1';
-import { _tfMs } from './dibujo.js?v=32';
+import { _tfMs } from './dibujo.js?v=33';
 
 const BOT2 = new URL('../../img/file_1-sellada.webp', import.meta.url).href;   // avatar del Bot 2 (assets/img)
 let LANG = 'en';

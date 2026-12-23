@@ -1,19 +1,19 @@
 /* dictamen.js — El Veredicto: funde las lecturas que YA exportan las herramientas de pago en UN solo dictamen.
    No reinventa ninguna: llama a la misma lectura que usa cada sección.
    - VWAP Pro:    leerVWAP + ladoVWAP + scoreVWAP   (modules/institutional/vwap-analista.js)
-   - S Trend Bot: evaluarVelas + estadoDe + referenciaDe (da también entrada/stop/objetivo)
+   - S Trend 2.0: evaluarVelas + estadoDe + referenciaDe (da también entrada/stop/objetivo)
    - Confluence:  leerConfluencia sobre RSI + MACD + Estocástico
    Devuelve { dir, conf, entry, stop, tgt, votos, es:{...}, en:{...} } en el MISMO formato que
    consume el panel del analista (renderAnalista): { v, lead, steps:[], risk }. */
 
 import { leerVWAP, scoreVWAP, ladoVWAP } from '../institutional/vwap-analista.js?v=8';
-import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS } from '../strendbot/estrategia.js?v=22';
+import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS } from '../strendbot/estrategia.js?v=23';
 import { leerConfluencia } from '../confluence/indicadores.js?v=3';
 import { buscarInd, cfgInicial } from '../indicadores/libreria.js?v=8';
 import { tendenciaDominante } from '../catalyst/deteccion.js?v=11';   // Catalyst: tendencia estructural (alcista/bajista)
 
 /* Peso de cada herramienta en el dictamen (fiabilidad relativa). S Trend manda (tendencia + niveles reales). */
-const PESO = { 'S Trend Bot': 1.2, 'VWAP Pro': 1.0, 'Confluence': 1.0, 'Catalyst': 0.8 };
+const PESO = { 'S Trend 2.0': 1.2, 'VWAP Pro': 1.0, 'Confluence': 1.0, 'Catalyst': 0.8 };
 
 function fmt(p) {
   if (p == null || !isFinite(p)) return '--';
@@ -21,7 +21,7 @@ function fmt(p) {
   const d = a >= 1000 ? 2 : a >= 1 ? 2 : a >= 0.1 ? 4 : a >= 0.01 ? 5 : 7;
   return Number(p).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
-const NOM = { 'VWAP Pro': 'VWAP Pro', 'S Trend Bot': 'S Trend Bot', 'Confluence': 'Confluence', 'Catalyst': 'Catalyst' };
+const NOM = { 'VWAP Pro': 'VWAP Pro', 'S Trend 2.0': 'S Trend 2.0', 'Confluence': 'Confluence', 'Catalyst': 'Catalyst' };
 const LADO_ES = { long: 'largo', short: 'corto', wait: 'espera' };
 const LADO_EN = { long: 'long', short: 'short', wait: 'wait' };
 
@@ -43,7 +43,7 @@ function votoSTrend(velas) {
     const lado = (ref && ref.entry != null) ? (ref.bear ? 'short' : 'long') : 'wait';
     // est: 5=rechazo reciente, 4=posición nueva, 3=dentro, 2=toca, 1=cerca, 0=lejos
     const score = est >= 4 ? 90 : est === 3 ? 82 : est === 2 ? 74 : est === 1 ? 58 : 42;
-    return { tool: 'S Trend Bot', lado, score, ref };
+    return { tool: 'S Trend 2.0', lado, score, ref };
   } catch (_) { return null; }
 }
 function votoCatalyst(velas) {
@@ -119,8 +119,8 @@ export function calcularDictamen(velas, precio) {
     leadES = `Tus herramientas no se ponen de acuerdo ahora mismo, así que el dictamen es ESPERAR. Entra solo cuando dos o más apunten al mismo lado.`;
     leadEN = `Your tools do not agree right now, so the verdict is WAIT. Only act when two or more point the same way.`;
   } else {
-    const nivelES = entry != null ? ` Plan de S Trend Bot: entrada ${fmt(entry)}, stop ${fmt(stop)}, objetivo ${fmt(tgt)}.` : '';
-    const nivelEN = entry != null ? ` S Trend Bot plan: entry ${fmt(entry)}, stop ${fmt(stop)}, target ${fmt(tgt)}.` : '';
+    const nivelES = entry != null ? ` Plan de S Trend 2.0: entrada ${fmt(entry)}, stop ${fmt(stop)}, objetivo ${fmt(tgt)}.` : '';
+    const nivelEN = entry != null ? ` S Trend 2.0 plan: entry ${fmt(entry)}, stop ${fmt(stop)}, target ${fmt(tgt)}.` : '';
     leadES = `${acuerdo.length} de ${votos.length} herramientas coinciden en ${dirTxtES} (confianza ${conf}%).${nivelES}`;
     leadEN = `${acuerdo.length} of ${votos.length} tools agree on ${dirTxtEN} (confidence ${conf}%).${nivelEN}`;
   }

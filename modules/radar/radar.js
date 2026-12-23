@@ -1,18 +1,18 @@
 /* radar.js · Radar — el escáner del mercado con nuestros sistemas (sección de Análisis).
  *
- * Vigila los pares USDT de Binance Spot (Top 50 / Top 100 / Todos por volumen de 24 h) y aplica S Trend Bot 2.0 en la
+ * Vigila los pares USDT de Binance Spot (Top 50 / Top 100 / Todos por volumen de 24 h) y aplica S Trend 2.0 en la
  * temporalidad elegida. Responde "qué comprar o vender ahora": BUY/SELL recién confirmadas, monedas en zona premium
  * (precio dentro del rango rojo/verde-amarillo), rechazos del umbral de reacción, retrocesos cerca y el resto esperando.
- * Un toque en una fila abre la moneda en S Trend Bot 2.0 en esa misma temporalidad.
+ * Un toque en una fila abre la moneda en S Trend 2.0 en esa misma temporalidad.
  *
  * REUTILIZA (regla 1 del plan): el núcleo del sistema (estrategia.js: evaluarVelas / estadoDe / referenciaDe), el
  * catálogo y los logos del selector universal (selector-pares.js / config.js), la barra superior, paleta, tipografías,
- * disclaimer, campana (permiso + chime + toast), marca de agua y export del shell aprobado de S Trend Bot. Datos solo de
+ * disclaimer, campana (permiso + chime + toast), marca de agua y export del shell aprobado de S Trend 2.0. Datos solo de
  * Binance Spot por el espejo (el feed-shim reescribe el host), con cola de peticiones para respetar el peso de la API.
  */
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=10';
-import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=22';
+import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=23';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
 const $ = (id) => document.getElementById(id);
@@ -46,7 +46,7 @@ const S = {
 const BRAND_IMG = new Image(); BRAND_IMG.src = BRAND;
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-/* ═══════════════ CSS (misma paleta y componentes que S Trend Bot, prefijo rd-) ═══════════════ */
+/* ═══════════════ CSS (misma paleta y componentes que S Trend 2.0, prefijo rd-) ═══════════════ */
 function estilos() {
   if ($('rd-css')) return;
   const s = document.createElement('style'); s.id = 'rd-css';
@@ -201,7 +201,7 @@ export async function abrirRadar() {
       <button class="rd-back" id="rd-back">${IC_BACK}Back</button>
       <button class="rd-ico" id="rd-help" title="How it works">${IC_HELP}</button>
       <div class="rd-sep"></div>
-      <div class="rd-title"><b>RADAR</b><span>S Trend Bot 2.0 · Binance Spot</span></div>
+      <div class="rd-title"><b>RADAR</b><span>S Trend 2.0 · Binance Spot</span></div>
       <div class="rd-sep"></div>
       <button class="rd-sel" id="rd-tfsel"><b id="rd-tfsel-n">45m</b>${CHEV}</button>
       <span class="rd-sel rd-sel-static" id="rd-unisel" title="Only coins you can trade in Spot on chain from the chart (BSC contract)"><b id="rd-unisel-n">Spot coins</b></span>
@@ -263,8 +263,8 @@ function discOK() { try { return localStorage.getItem('radar_disc_ok') === '1'; 
 function mostrarDisc() {
   const host = $('rd-overlay') || document.body; if (host.querySelector('#rd-disc')) return;
   const es = discEs(false);
-  const T = es ? { h: 'Aviso importante', p1: 'Radar es una herramienta de análisis con fines exclusivamente informativos y educativos. Aplica las reglas de S Trend Bot 2.0 al mercado y ordena los resultados: no son recomendaciones ni asesoría financiera, de inversión, legal ni fiscal. DecFreedom no garantiza ningún resultado, beneficio ni rendimiento.', p2: 'Operar con apalancamiento conlleva un riesgo muy alto y puedes perder la totalidad de tu capital. Cada análisis, interpretación y decisión es TUYA y solo tú respondes por ella.', p3: 'En la máxima medida que permita la ley, DecFreedom, sus dueños, colaboradores y afiliados quedan exonerados de toda responsabilidad por cualquier pérdida, daño, reclamación o demanda derivada del uso de esta herramienta. Al continuar aceptas este aviso y los Términos y Condiciones.', chk: 'He leído y acepto este aviso y los Términos y Condiciones. Entiendo que el radar no garantiza ningún resultado y que uso la herramienta bajo mi entera responsabilidad.', ok: 'Aceptar' }
-    : { h: 'Important notice', p1: 'Radar is an analysis tool for informational and educational purposes only. It applies the S Trend Bot 2.0 rules to the market and ranks the results: they are not recommendations nor financial, investment, legal or tax advice. DecFreedom does not guarantee any result, profit or performance.', p2: 'Trading with leverage carries a very high risk and you may lose all of your capital. Every analysis, interpretation and decision is YOURS and you alone are responsible for it.', p3: 'To the maximum extent permitted by law, DecFreedom, its owners, contributors and affiliates are released from any liability for any loss, damage, claim or lawsuit arising from the use of this tool. By continuing you accept this notice and the Terms and Conditions.', chk: 'I have read and I accept this notice and the Terms and Conditions. I understand the radar guarantees no result and that I use the tool entirely at my own risk.', ok: 'Accept' };
+  const T = es ? { h: 'Aviso importante', p1: 'Radar es una herramienta de análisis con fines exclusivamente informativos y educativos. Aplica las reglas de S Trend 2.0 al mercado y ordena los resultados: no son recomendaciones ni asesoría financiera, de inversión, legal ni fiscal. DecFreedom no garantiza ningún resultado, beneficio ni rendimiento.', p2: 'Operar con apalancamiento conlleva un riesgo muy alto y puedes perder la totalidad de tu capital. Cada análisis, interpretación y decisión es TUYA y solo tú respondes por ella.', p3: 'En la máxima medida que permita la ley, DecFreedom, sus dueños, colaboradores y afiliados quedan exonerados de toda responsabilidad por cualquier pérdida, daño, reclamación o demanda derivada del uso de esta herramienta. Al continuar aceptas este aviso y los Términos y Condiciones.', chk: 'He leído y acepto este aviso y los Términos y Condiciones. Entiendo que el radar no garantiza ningún resultado y que uso la herramienta bajo mi entera responsabilidad.', ok: 'Aceptar' }
+    : { h: 'Important notice', p1: 'Radar is an analysis tool for informational and educational purposes only. It applies the S Trend 2.0 rules to the market and ranks the results: they are not recommendations nor financial, investment, legal or tax advice. DecFreedom does not guarantee any result, profit or performance.', p2: 'Trading with leverage carries a very high risk and you may lose all of your capital. Every analysis, interpretation and decision is YOURS and you alone are responsible for it.', p3: 'To the maximum extent permitted by law, DecFreedom, its owners, contributors and affiliates are released from any liability for any loss, damage, claim or lawsuit arising from the use of this tool. By continuing you accept this notice and the Terms and Conditions.', chk: 'I have read and I accept this notice and the Terms and Conditions. I understand the radar guarantees no result and that I use the tool entirely at my own risk.', ok: 'Accept' };
   const m = document.createElement('div'); m.className = 'rd-discov'; m.id = 'rd-disc';
   m.innerHTML = `<div class="rd-disc-card"><img class="rd-disc-fl" src="${DISC_IMG}" alt="" onerror="this.style.display='none'"><div class="rd-disc-h">${T.h}</div><p>${T.p1}</p><p>${T.p2}</p><p>${T.p3}</p><label class="rd-disc-chk"><input type="checkbox" id="rd-disc-agree"><span>${T.chk}</span></label><button class="rd-disc-ok" id="rd-disc-ok" disabled>${T.ok}</button></div>`;
   host.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
@@ -274,7 +274,7 @@ function mostrarDisc() {
   ok.onclick = () => { if (!chk.checked) return; try { localStorage.setItem('radar_disc_ok', '1'); } catch (_) {} m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
 }
 
-/* ═══════════════ menús (temporalidad y universo), como en S Trend Bot ═══════════════ */
+/* ═══════════════ menús (temporalidad y universo), como en S Trend 2.0 ═══════════════ */
 let _menu = null;
 function cerrarMenu() { if (_menu) { _menu.remove(); _menu = null; } document.removeEventListener('click', cerrarMenu); }
 function montarMenu(ancla, html, cls) {
@@ -293,7 +293,7 @@ function menuUni(ancla) {
 function pintarTfs() { const a = $('rd-tfsel-n'); if (a) a.textContent = (TFS.find((t) => t.id === S.tf) || TFS[0]).n; const b = $('rd-unisel-n'); if (b) b.textContent = (UNIVERSOS.find((u) => u.id === S.uni) || UNIVERSOS[1]).n; }
 function pintarFiltros() {
   const el = $('rd-filters'); if (!el) return; const es = S.lang === 'es', c = contar();
-  el.innerHTML = FILTROS.map(([id, en, esn]) => `<button class="rd-chip ${S.filtro === id ? 'on' : ''}" data-f="${id}">${es ? esn : en}<i>${c[id] != null ? c[id] : ''}</i></button>`).join('') + `<span class="rd-hint">${es ? 'Toca una moneda: se abre en S Trend Bot 2.0' : 'Tap a coin: it opens in S Trend Bot 2.0'}</span>`;
+  el.innerHTML = FILTROS.map(([id, en, esn]) => `<button class="rd-chip ${S.filtro === id ? 'on' : ''}" data-f="${id}">${es ? esn : en}<i>${c[id] != null ? c[id] : ''}</i></button>`).join('') + `<span class="rd-hint">${es ? 'Toca una moneda: se abre en S Trend 2.0' : 'Tap a coin: it opens in S Trend 2.0'}</span>`;
   el.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { S.filtro = b.dataset.f; pintarFiltros(); renderTabla(); });
 }
 
@@ -319,7 +319,7 @@ async function velasPar(sym, tf) {
   const v = j.map((c) => ({ time: Math.floor(c[0] / 1000), open: +c[1], high: +c[2], low: +c[3], close: +c[4], volume: +(c[5] || 0) })).filter((x) => x.close > 0);
   return conectarVelas(ex ? agregarVelas(v, ex.sec) : v);
 }
-/* Analiza un par con el núcleo de S Trend Bot y devuelve la fila del radar. */
+/* Analiza un par con el núcleo de S Trend 2.0 y devuelve la fila del radar. */
 function analizar(u, v) {
   const ST = evaluarVelas(v, DEFAULTS.in); if (!ST) return null;
   const n = v.length; let est = estadoDe(v, ST); if (ST.pos && n - 1 - ST.pos.i <= FRESH_BARS) est = 4; const REF = referenciaDe(v, ST, est), bear = ST.trend === -1, p = ST.pos, c = v[n - 1];
@@ -384,13 +384,13 @@ function sparkline(cv, f) {
   const up = c[c.length - 1] >= c[0]; g.strokeStyle = up ? '#2ee86a' : '#ff5b6e'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.beginPath(); c.forEach((p, i) => i ? g.lineTo(X(i), Y(p)) : g.moveTo(X(i), Y(p))); g.stroke();
   g.fillStyle = up ? '#2ee86a' : '#ff5b6e'; g.beginPath(); g.arc(X(c.length - 1), Y(c[c.length - 1]), 3.2, 0, 7); g.fill();
 }
-/* Abre la moneda en S Trend Bot 2.0. El overlay del radar NO se elimina: se oculta y se vuelve a mostrar cuando el usuario cierra el bot
+/* Abre la moneda en S Trend 2.0. El overlay del radar NO se elimina: se oculta y se vuelve a mostrar cuando el usuario cierra el bot
  * (Back del bot = vuelve al radar). Causa raíz del fallo anterior: analisis.js vigila los elementos que la herramienta añadió al body y,
  * en cuanto el overlay del radar desaparecía, barría también el overlay recién creado del bot y reabría el selector de Análisis. */
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=75', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=76', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');
@@ -398,7 +398,7 @@ async function abrirEnBot(id) {
     const obs = new MutationObserver(volver); obs.observe(document.body, { childList: true }); const t = setInterval(volver, 500);
   } catch (e) {
     if (ov) ov.style.display = '';
-    try { console.warn('[radar] abrir en S Trend Bot', e); } catch (_) {}
+    try { console.warn('[radar] abrir en S Trend 2.0', e); } catch (_) {}
     toast({ accent: 'info', title: S.lang === 'es' ? 'No pude abrir ' + id : 'Could not open ' + id, body: S.lang === 'es' ? 'Vuelve a intentarlo en un momento.' : 'Please try again in a moment.', dur: 6000 });
   } finally { S._abriendo = false; }
 }
@@ -448,7 +448,7 @@ function renderTodo() { pintarFiltros(); renderTabla(); renderKpis(); renderAnal
 /* ═══════════════ cuenta regresiva ═══════════════ */
 function tick1s() { const el = $('rd-cd-v'), ring = $('rd-cd-ring'); if (!el) return; if (S.escaneando) { el.textContent = (S.lang === 'es' ? 'scan ' : 'scan ') + (S.total ? Math.round(100 * S.progreso / S.total) + '%' : ''); if (ring) ring.style.setProperty('--p', S.total ? (S.progreso / S.total).toFixed(3) : 0); return; } const rem = Math.max(0, Math.ceil((S.proximo - Date.now()) / 1000)), m = Math.floor(rem / 60), s = rem % 60; el.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s); if (ring) ring.style.setProperty('--p', (1 - rem / (ESCANEO_MS / 1000)).toFixed(3)); }
 
-/* ═══════════════ campana (clon del sistema de S Trend Bot) ═══════════════ */
+/* ═══════════════ campana (clon del sistema de S Trend 2.0) ═══════════════ */
 function pedirPermisoNotif(cb) { if (!('Notification' in window)) { cb('unsupported'); return; } if (Notification.permission !== 'default') { cb(Notification.permission); return; } let hecho = false; const fin = (p) => { if (hecho) return; hecho = true; cb(p || Notification.permission || 'default'); }; try { const r = Notification.requestPermission(fin); if (r && typeof r.then === 'function') r.then(fin).catch(() => fin('default')); } catch (_) { fin('default'); } }
 function toggleAlerta(btn) {
   S.alertOn = S.alertOn ? 0 : 1; if (btn) btn.classList.toggle('on', !!S.alertOn); if (!S.alertOn) return; const es = S.lang === 'es';
@@ -458,7 +458,7 @@ function toggleAlerta(btn) {
 }
 function avisarSenal(f) {
   const es = S.lang === 'es', L = !f.bear, tf = (TFS.find((x) => x.id === S.tf) || {}).n || S.tf, que = estCorto(f, es), title = f.id + '/USDT · ' + que.toUpperCase() + ' (' + tf + ')';
-  const body = es ? (f.id + ' entró en ' + que + ' a ' + fmt(f.px) + ' (' + (L ? 'largo' : 'corto') + '). Entrada ' + fmt(f.entry) + ' · stop ' + fmt(f.stop) + ' · objetivo ' + fmt(f.tgt) + '. Tócala en la lista y la abro en S Trend Bot 2.0.') : (f.id + ' is now a ' + que + ' at ' + fmt(f.px) + ' (' + (L ? 'long' : 'short') + '). Entry ' + fmt(f.entry) + ' · stop ' + fmt(f.stop) + ' · target ' + fmt(f.tgt) + '. Tap it in the list and I open it in S Trend Bot 2.0.');
+  const body = es ? (f.id + ' entró en ' + que + ' a ' + fmt(f.px) + ' (' + (L ? 'largo' : 'corto') + '). Entrada ' + fmt(f.entry) + ' · stop ' + fmt(f.stop) + ' · objetivo ' + fmt(f.tgt) + '. Tócala en la lista y la abro en S Trend 2.0.') : (f.id + ' is now a ' + que + ' at ' + fmt(f.px) + ' (' + (L ? 'long' : 'short') + '). Entry ' + fmt(f.entry) + ' · stop ' + fmt(f.stop) + ' · target ' + fmt(f.tgt) + '. Tap it in the list and I open it in S Trend 2.0.');
   try { sonar(); } catch (_) {} try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification(title, { body, icon: LOGO, tag: 'rd-' + f.s, renotify: true, silent: true }); n.onclick = () => { try { window.focus(); } catch (_) {} try { n.close(); } catch (_) {} }; setTimeout(() => { try { n.close(); } catch (_) {} }, 12000); } } catch (_) {}
   toast({ accent: L ? 'long' : 'short', title, lead: (L ? 'BUY' : 'SELL') + (es ? ' nueva' : ' new'), body, dur: 14000 });
 }
@@ -494,18 +494,18 @@ function cerrarComoFunciona() { const m = $('rd-modal'); if (m) m.remove(); }
 function abrirComoFunciona() {
   cerrarComoFunciona(); const es = S.lang === 'es';
   const cuerpo = es ? `
-    <p><b style="color:#eef4fb">Radar</b> vigila los pares USDT de Binance Spot y aplica <b>S Trend Bot 2.0</b> a cada uno en la temporalidad elegida. En vez de mirar moneda por moneda, el radar te dice dónde está pasando algo ahora mismo.</p>
+    <p><b style="color:#eef4fb">Radar</b> vigila los pares USDT de Binance Spot y aplica <b>S Trend 2.0</b> a cada uno en la temporalidad elegida. En vez de mirar moneda por moneda, el radar te dice dónde está pasando algo ahora mismo.</p>
     <h4>Estados</h4><p><b>Señal nueva</b>: BUY o SELL confirmada en las últimas velas (se opera con el plan base: Entrada 1 a mercado, 2 y 3 en contra). <b>Rechazo</b>: el precio tocó la línea roja/verde y cerró de vuelta (entrada de continuación). <b>Zona premium</b>: el precio está entre la línea roja/verde y la amarilla (territorio de short o long a favor del sesgo). <b>Tocando</b> y <b>Cerca</b>: prepárate. <b>Sin entrada</b>: nada que hacer. La ★ marca que además rechazó la amarilla hace poco (continuación).</p>
     <h4>Columnas</h4><p><b>Sesgo · desde</b>: ciclo alcista o bajista según la amarilla y hace cuánto salió la señal que lo abrió. <b>Entrada</b>: en una señal nueva, la Entrada 1 del plan base (a mercado en la señal, stop del plan y TP1 +2.5%); en lo demás, a mercado si el precio ya está en la zona o límite en la línea de reacción si hay que esperarlo, con el <b>stop</b> al otro lado de la amarilla y el <b>objetivo</b> según el tamaño del stop (1:2 si es menor del 4%, 1:1.5 hasta el 8%, 1:1 si es mayor). La mini gráfica muestra las últimas 60 velas.</p>
     <h4>Monedas y escaneo</h4><p>Solo las monedas que se pueden operar en Spot on chain desde la gráfica del bot (las que tienen contrato en BSC), ordenadas por volumen de 24 h en Binance Spot. Nunca acciones, oro, estables ni monedas sin liquidez; no se consume ninguna API key. Se vuelve a escanear cada 3 minutos; el reloj lo muestra y un toque escanea ya. Con la <b>campana</b> te aviso con sonido y notificación del navegador cuando una moneda llega a punto de entrada (BUY o SELL nueva, rechazo o zona premium), también con la pestaña en segundo plano.</p>
-    <h4>Abrir una moneda</h4><p>Toca cualquier fila y la abro en S Trend Bot 2.0 en esta temporalidad, con el analista, Señálame la entrada y Entradas escalonadas.</p>
+    <h4>Abrir una moneda</h4><p>Toca cualquier fila y la abro en S Trend 2.0 en esta temporalidad, con el analista, Señálame la entrada y Entradas escalonadas.</p>
     <div class="rd-modal-dis">Esto no es asesoría financiera y no garantiza ningún beneficio. Operar con apalancamiento puede hacerte perder todo tu capital. Cada decisión es tuya.</div>`
   : `
-    <p><b style="color:#eef4fb">Radar</b> watches the USDT pairs on Binance Spot and applies <b>S Trend Bot 2.0</b> to each of them on the chosen timeframe. Instead of checking coin by coin, the radar tells you where something is happening right now.</p>
+    <p><b style="color:#eef4fb">Radar</b> watches the USDT pairs on Binance Spot and applies <b>S Trend 2.0</b> to each of them on the chosen timeframe. Instead of checking coin by coin, the radar tells you where something is happening right now.</p>
     <h4>Statuses</h4><p><b>Fresh signal</b>: a BUY or SELL confirmed in the last candles (traded with the base plan: Entry 1 at market, 2 and 3 against). <b>Rejection</b>: price touched the red/green line and closed back (continuation entry). <b>Premium zone</b>: price is between the red/green line and the yellow one (short or long territory in favour of the bias). <b>Touching</b> and <b>Near</b>: get ready. <b>No trade</b>: nothing to do. The ★ marks a recent rejection of the yellow line as well (continuation).</p>
     <h4>Columns</h4><p><b>Bias · since</b>: bullish or bearish cycle by the yellow line and how long ago the signal that opened it printed. <b>Entry</b>: on a fresh signal, Entry 1 of the base plan (at market on the signal, plan stop and TP1 +2.5%); otherwise at market if price is already in the zone or a limit at the reaction line if it has to come to it, with the <b>stop</b> beyond the yellow line and the <b>target</b> by the stop size (1:2 under 4%, 1:1.5 up to 8%, 1:1 above). The mini chart shows the last 60 candles.</p>
     <h4>Coins and scanning</h4><p>Only the coins you can trade in Spot on chain from the bot's chart (the ones with a BSC contract), ranked by 24h volume on Binance Spot. Never stocks, gold, stablecoins or illiquid coins; no API key is used. It rescans every 3 minutes; the clock shows it and a tap scans now. With the <b>bell</b> I ping you with sound and a browser notification when a coin reaches an entry point (fresh BUY or SELL, rejection or premium zone), also with the tab in the background.</p>
-    <h4>Open a coin</h4><p>Tap any row and I open it in S Trend Bot 2.0 on this timeframe, with the analyst, Show me the entry and Split entries.</p>
+    <h4>Open a coin</h4><p>Tap any row and I open it in S Trend 2.0 on this timeframe, with the analyst, Show me the entry and Split entries.</p>
     <div class="rd-modal-dis">This is not financial advice and guarantees no profit. Trading with leverage can cost you all of your capital. Every decision is yours.</div>`;
   const ov = document.createElement('div'); ov.className = 'rd-modal'; ov.id = 'rd-modal';
   ov.innerHTML = `<div class="rd-modal-box"><div class="rd-modal-h"><b>Radar · ${es ? 'cómo funciona' : 'how it works'}</b><button class="rd-modal-x" id="rd-modal-x">✕</button></div><div class="rd-modal-b">${cuerpo}</div></div>`;
@@ -519,7 +519,7 @@ async function exportar() {
   const W = 1200, top = 118, rowH = 44, foot = 70, H = top + 40 + arr.length * rowH + foot, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const marca = await imgLista(BRAND_IMG);
   g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H); g.fillStyle = '#0b1118'; g.fillRect(0, 0, W, top); g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
-  g.fillStyle = '#E8B84B'; g.font = '800 34px "Plus Jakarta Sans",system-ui,sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('RADAR', 40, 52); const wT = g.measureText('RADAR').width; g.fillStyle = '#e8ecf2'; g.font = '800 20px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('S Trend Bot 2.0 · Binance Spot · ' + tf, 40 + wT + 18, 52);
+  g.fillStyle = '#E8B84B'; g.font = '800 34px "Plus Jakarta Sans",system-ui,sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('RADAR', 40, 52); const wT = g.measureText('RADAR').width; g.fillStyle = '#e8ecf2'; g.font = '800 20px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('S Trend 2.0 · Binance Spot · ' + tf, 40 + wT + 18, 52);
   g.fillStyle = '#8b96a3'; g.font = '600 15px "IBM Plex Mono",monospace'; const fTxt = (FILTROS.find((f) => f[0] === S.filtro) || FILTROS[0])[es ? 2 : 1]; g.fillText((UNIVERSOS.find((u) => u.id === S.uni) || {}).n + '  ·  ' + fTxt + '  ·  ' + new Date().toLocaleString('en-GB') + ' UTC', 40, 84);
   const cols = [[40, es ? 'MONEDA' : 'COIN', 'left'], [330, es ? 'PRECIO' : 'PRICE', 'right'], [420, '24H', 'right'], [470, es ? 'SESGO' : 'BIAS', 'left'], [640, es ? 'ESTADO' : 'STATUS', 'left'], [930, es ? 'ENTRADA' : 'ENTRY', 'right'], [1030, 'STOP', 'right'], [1130, es ? 'OBJETIVO' : 'TARGET', 'right']];
   g.font = '700 12px "IBM Plex Mono",monospace'; g.fillStyle = '#7d8794'; cols.forEach(([x, t, al]) => { g.textAlign = al; g.fillText(t, x, top + 26); }); g.strokeStyle = '#1b222c'; g.beginPath(); g.moveTo(40, top + 34); g.lineTo(W - 40, top + 34); g.stroke();
@@ -531,7 +531,7 @@ async function exportar() {
     g.textAlign = 'right'; g.fillStyle = '#d4dae1'; g.font = '700 14px "IBM Plex Mono",monospace'; g.fillText(fmt(f.entry), 930, y); g.fillStyle = '#ff5b6e'; g.fillText(fmt(f.stop), 1030, y); g.fillStyle = '#2ee86a'; g.fillText(fmt(f.tgt) + '  ' + f.rrTxt, 1130, y); });
   const fy = H - foot; g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(0, fy, W, foot); g.strokeStyle = 'rgba(232,184,75,.35)'; g.beginPath(); g.moveTo(0, fy + 0.5); g.lineTo(W, fy + 0.5); g.stroke();
   g.textAlign = 'left'; g.textBaseline = 'middle'; let dx = 40; if (marca && marca.naturalWidth) { const mh = 40, mw = marca.naturalWidth * (mh / marca.naturalHeight); try { g.drawImage(marca, 40, fy + (foot - mh) / 2, mw, mh); } catch (_) {} dx = 40 + mw + 16; }
-  g.fillStyle = '#dfe5ec'; g.font = '700 17px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('decfreedom.com', dx, fy + foot / 2 + 1); g.textAlign = 'right'; g.fillStyle = '#E8B84B'; g.font = '800 17px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('Radar · S Trend Bot 2.0', W - 40, fy + foot / 2 + 1);
+  g.fillStyle = '#dfe5ec'; g.font = '700 17px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('decfreedom.com', dx, fy + foot / 2 + 1); g.textAlign = 'right'; g.fillStyle = '#E8B84B'; g.font = '800 17px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('Radar · S Trend 2.0', W - 40, fy + foot / 2 + 1);
   try { const a = document.createElement('a'); a.download = 'DecFreedom-Radar-' + S.tf + '.png'; a.href = cv.toDataURL('image/png'); a.click(); } catch (_) {}
 }
 

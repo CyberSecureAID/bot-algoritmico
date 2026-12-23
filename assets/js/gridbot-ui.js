@@ -523,7 +523,7 @@ function wireHeader() {
   // Liquidity Pools: se carga solo al pedirlo.
   if ($('c-liq')) $('c-liq').onclick = async () => {
     try {
-      const lq = await import('./liquidity.js?v=251');
+      const lq = await import('./liquidity.js?v=252');
       lq.abrirLiquidity();
     } catch (e) { console.warn('[Aurex] liquidity:', e); }
   };
@@ -3267,7 +3267,7 @@ async function arrancar() {
   // funcionan (como el 11 de septiembre).
   if (_movil()) {
     try {
-      const m = await import('./movil/movil.js?v=140');
+      const m = await import('./movil/movil.js?v=141');
       await m.montarMovil({ conectarWallet });
       // El idioma en móvil: wireHeader() (que lo arranca en escritorio) nunca
       // se ejecuta aquí, así que se arranca explícitamente. Inglés por defecto.

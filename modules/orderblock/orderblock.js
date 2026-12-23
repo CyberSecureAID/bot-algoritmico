@@ -15,10 +15,10 @@ import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-
 import { montarCapaInd } from '../indicadores/capa.js?v=20';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=66';   // barra vertical de dibujo (la misma del resto) en la gráfica emergente
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=67';   // barra vertical de dibujo (la misma del resto) en la gráfica emergente
 import { N as NIVOB } from '../../assets/js/niveles/estado.js?v=1';   // estado compartido (seccion para los dibujos de esta ventana)
 import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };

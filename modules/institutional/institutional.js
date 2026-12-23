@@ -30,7 +30,7 @@ import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=10';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=15';
-import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Confluence · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 
@@ -41,9 +41,9 @@ async function cargarBarra() {
   if (_montarBarra) return _montarBarra;
   try {
     const [mb, est, dib] = await Promise.all([
-      import(new URL('../../assets/js/niveles/barra.js?v=66', import.meta.url).href),
+      import(new URL('../../assets/js/niveles/barra.js?v=67', import.meta.url).href),
       import(new URL('../../assets/js/niveles/estado.js?v=1', import.meta.url).href),
-      import(new URL('../../assets/js/niveles/dibujo.js?v=32', import.meta.url).href)
+      import(new URL('../../assets/js/niveles/dibujo.js?v=33', import.meta.url).href)
     ]);
     _montarBarra = mb.montarBarra; _nivN = est.N; _cargarDib = dib.cargarDib;
   } catch (_) { _montarBarra = null; }

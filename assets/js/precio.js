@@ -52,7 +52,7 @@ export function pintarEjePrecio(g, o) {
   g.strokeStyle = EJE.borde; g.lineWidth = 1; g.beginPath(); g.moveTo(x1 + .5, 0); g.lineTo(x1 + .5, H); g.stroke();
   g.font = `${EJE.tam}px ${EJE.fuente}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const yP = (o.precio > 0) ? Y(o.precio) : null, evitar = o.evitar || [];
-  // Densidad de marcas = la de lightweight-charts (S Trend Bot, el modelo): ~una etiqueta cada 40 px.
+  // Densidad de marcas = la de lightweight-charts (S Trend 2.0, el modelo): ~una etiqueta cada 40 px.
   ticks(pMin, pMax, o.n || Math.max(5, Math.round(y1 / 40))).forEach((p) => {
     const y = Y(p); if (y < 8 || y > y1 - 4) return;
     if (yP != null && Math.abs(y - yP) < 12) return;

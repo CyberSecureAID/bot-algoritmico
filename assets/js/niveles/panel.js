@@ -3,7 +3,7 @@
    calculados. Extraído de niveles.js sin cambiar la lógica. */
 
 import { N } from './estado.js?v=1';
-import { fmt, redondeado } from './util.js?v=3';
+import { fmt, redondeado } from './util.js?v=4';
 
 export function panelMarea(g, MA, x1, W) {
   const P = MA.panel;

@@ -18,12 +18,12 @@
 import { estilos } from './estilos.js?v=21';
 import * as D from './datos.js?v=15';
 import * as M from './motor.js?v=16';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=66';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=67';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { cuentaActual, saldosTodas, alCambiar, reconectarSiProcede } from '../../assets/js/wallet.js?v=130';
 import { MONEDAS } from '../../assets/js/tokens.js?v=125';
 import { LOGOS_SPOT } from './logos.js?v=1';
-import { decimales as decPrecio, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
+import { decimales as decPrecio, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 
 const LIB = new URL('./vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
