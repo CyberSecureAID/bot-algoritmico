@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=231">
+<link rel="stylesheet" href="assets/portada/portada.css?v=232">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -233,7 +233,7 @@ if ('serviceWorker' in navigator) {
   @media(max-width:820px){.ccx{grid-template-columns:1fr;gap:26px}.ccx .cc-scroll{max-height:320px}}
 </style>
 <section class="pt-sec pt-bg" id="verificable">
-  <div class="pt-art pt-right" style="background-image:url('assets/portada/img/mapa.webp')" aria-hidden="true"></div>
+  <div class="pt-art" style="background-image:url('assets/portada/img/fondo-shield.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
     <p class="pt-eye">Transparency</p>
     <div class="ccx">
@@ -326,7 +326,7 @@ if ('serviceWorker' in navigator) {
 
 <!-- ══ ACTIVOS ══ -->
 <section class="pt-sec pt-bg" id="activos">
-  <div class="pt-art" style="background-image:url('assets/portada/img/activos.webp')" aria-hidden="true"></div>
+  <div class="pt-art" style="background-image:url('assets/portada/img/fondo-swap.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
     <div class="pt-split pt-split--spot">
       <div class="pt-rise">
@@ -350,7 +350,7 @@ if ('serviceWorker' in navigator) {
      funciones en dos columnas. Las dos capturas se turnan encima. -->
 <section class="pt-sec pt-bg" id="ecosistema">
   <div class="pt-art pt-soft" style="background-image:url('assets/portada/img/ecosistema.webp')" aria-hidden="true"></div>
-  <div class="pt-wrap"><div class="pt-split">
+  <div class="pt-wrap"><div class="pt-split pt-split--eco">
 
     <div class="pt-duo pt-rise" aria-hidden="true">
       <img src="assets/portada/img/app-cta.webp" alt="">
@@ -358,41 +358,18 @@ if ('serviceWorker' in navigator) {
 
     <div class="pt-rise">
       <p class="pt-eye">Ecosistema</p>
-      <h2>Todo lo que necesitas,<br>sin salir de tu wallet.</h2>
-      <p class="pt-lede">Cada servicio es un contrato público y verificado. Tú firmas, tú controlas, nosotros ponemos las herramientas.</p>
-      <div class="pt-rule"></div>
-
-      <div class="pt-svcs">
-        <a class="pt-svc" href="/modules/launchpad/launchpad">
-          <span class="pt-svc__k">Launchpad</span>
-          <b>Crea tu moneda en un minuto</b>
-          <span>Token verificado, sin trucos ocultos, con su propia página dentro de la plataforma. Desde 5 USD.</span>
-        </a>
-        <a class="pt-svc" href="/modules/listing/listing">
-          <span class="pt-svc__k">List Your Token</span>
-          <b>Véndela con garantía de 30 días</b>
-          <span>Pon tu moneda a la venta con logo y precio. Tus compradores pueden devolverla durante 30 días: confianza que vende.</span>
-        </a>
-        <a class="pt-svc" href="/modules/terminal/terminal">
-          <span class="pt-svc__k">Terminal</span>
-          <b>Las monedas nuevas, con rayos X</b>
-          <span>Antes de comprar, ves lo que el contrato permite de verdad: vender, impuestos, dueño. Opera desde tu wallet.</span>
-        </a>
-        <a class="pt-svc" href="/modules/shield/shield">
-          <span class="pt-svc__k">Shield</span>
-          <b>Tu wallet, blindada</b>
-          <span>Mira qué contratos pueden tocar tus monedas y córtalos en un clic. Chequeo de salud y simulador incluidos.</span>
-        </a>
-        <a class="pt-svc" href="/app?abrir=swap" data-abrir="swap">
-          <span class="pt-svc__k">Swap</span>
-          <b>Cambia activos al mejor precio</b>
-          <span>Varias rutas cotizadas, la mejor ejecutada, de tu wallet a tu wallet en una transacción.</span>
-        </a>
-        <a class="pt-svc" href="/modules/academy/academy">
-          <span class="pt-svc__k">Academia</span>
-          <b>Entiende lo que operas</b>
-          <span>Cuatro clases en vídeo: cripto, gráficas, estrategia y riesgo. Formación, nunca asesoría.</span>
-        </a>
+      <div class="pt-tree" id="pt-tree">
+        <svg class="pt-tree__svg" aria-hidden="true"></svg>
+        <div class="pt-node pt-node--hub" data-node="hub">
+          <svg width="26" height="26" viewBox="0 0 20 20"><use href="#wal"/></svg>
+          <b>Your wallet</b><span>You sign. You hold the keys.</span>
+        </div>
+        <a class="pt-node" data-node="a" href="/modules/launchpad/launchpad"><span class="pt-node__k">Launchpad</span><b>Create your coin in a minute</b><span>Verified token, your own page. From 5 USD.</span></a>
+        <a class="pt-node" data-node="b" href="/modules/listing/listing"><span class="pt-node__k">List Your Token</span><b>Sell it with a 30 day guarantee</b><span>Buyers can return it. Trust that sells.</span></a>
+        <a class="pt-node" data-node="c" href="/modules/terminal/terminal"><span class="pt-node__k">Terminal</span><b>New coins, under X rays</b><span>See what a contract really allows before you buy.</span></a>
+        <a class="pt-node" data-node="d" href="/modules/shield/shield"><span class="pt-node__k">Shield</span><b>Your wallet, armoured</b><span>Cut off any contract in one click.</span></a>
+        <a class="pt-node" data-node="e" href="/app?abrir=swap" data-abrir="swap"><span class="pt-node__k">Swap</span><b>Best price, one transaction</b><span>Wallet to wallet. Nothing held.</span></a>
+        <a class="pt-node" data-node="f" href="/modules/academy/academy"><span class="pt-node__k">Academy</span><b>Understand what you trade</b><span>Four classes. Education, never advice.</span></a>
       </div>
     </div>
 
@@ -417,31 +394,31 @@ if ('serviceWorker' in navigator) {
 
 <!-- ══ LIBRO PÚBLICO · Contabilidad on chain ══ -->
 <section class="pt-sec pt-bg" id="libro">
-  <div class="pt-art pt-right" style="background-image:url('assets/portada/img/mapa.webp')" aria-hidden="true"></div>
+  <div class="pt-art" style="background-image:url('assets/portada/img/activos.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
-    <p class="pt-eye">Libro público</p>
+    <p class="pt-eye">Public ledger</p>
     <div class="lb-head">
       <div>
-        <h2>Lo que la plataforma ha cobrado, en cadena y a la vista.</h2>
-        <p class="pt-body">Cada contrato que cobra algo lo reporta a un contrato de contabilidad público. Estas cifras se leen de ahí en este momento, no de una base de datos nuestra. Es lo que una empresa publica en su informe anual, solo que aquí lo publica la blockchain, todos los días.</p>
+        <h2>What the platform has charged, on chain and in plain sight.</h2>
+        <p class="pt-body">Every contract that charges anything reports it to a public accounting contract. These figures are read from it right now, not from a database of ours. It is what a company publishes in its annual report, except here the blockchain publishes it, every day.</p>
       </div>
-      <a class="pt-btn pt-ghost" href="https://bscscan.com/address/0x7FdE85E0bD53208F380980cfE317A9D4982434Ab#readProxyContract" target="_blank" rel="noopener">Leer el contrato en BscScan</a>
+      <a class="pt-btn pt-ghost" href="https://bscscan.com/address/0x7FdE85E0bD53208F380980cfE317A9D4982434Ab#readProxyContract" target="_blank" rel="noopener">Read the contract on BscScan</a>
     </div>
     <div class="pt-stats lb-stats" id="lb-stats">
-      <div class="pt-stat"><b id="lb-ops">…</b><span>Operaciones registradas</span></div>
-      <div class="pt-stat"><b id="lb-wal">…</b><span>Wallets distintas</span></div>
-      <div class="pt-stat"><b id="lb-gen">…</b><span>Cobrado por la plataforma en total, USD</span></div>
-      <div class="pt-stat"><b id="lb-mes-act">…</b><span>Cobrado este mes, USD</span></div>
+      <div class="pt-stat"><b id="lb-ops">…</b><span>Operations recorded</span></div>
+      <div class="pt-stat"><b id="lb-wal">…</b><span>Distinct wallets</span></div>
+      <div class="pt-stat"><b id="lb-gen">…</b><span>Charged by the platform in total, USD</span></div>
+      <div class="pt-stat"><b id="lb-mes-act">…</b><span>Charged this month, USD</span></div>
     </div>
     <div class="lb-grid">
       <div class="lb-card">
-        <h3>Por servicio</h3>
-        <div id="lb-serv" class="lb-serv"><div class="lb-row"><span class="lb-n">Leyendo la cadena…</span></div></div>
+        <h3>By service</h3>
+        <div id="lb-serv" class="lb-serv"><div class="lb-row"><span class="lb-n">Reading the chain…</span></div></div>
       </div>
       <div class="lb-card">
-        <h3>Últimos meses</h3>
+        <h3>Recent months</h3>
         <div id="lb-mes" class="lb-mes"></div>
-        <p class="lb-note">Qué cuenta aquí: las comisiones y suscripciones que cobran los contratos. Qué no cuenta: el volumen que mueven los usuarios (nunca pasa por nosotros), el gas (va a la red) ni nada fuera de la cadena. La plataforma es joven y las cifras son pequeñas; preferimos enseñarlas a esconderlas.</p>
+        <p class="lb-note">What counts here: the fees and subscriptions the contracts charge. What does not: the volume users move (it never passes through us), gas (it goes to the network) or anything off chain. The platform is young and the figures are small; we would rather show them than hide them.</p>
       </div>
     </div>
   </div>
@@ -605,6 +582,13 @@ if ('serviceWorker' in navigator) {
 <script src="assets/js/contracts-data.js?v=27"></script>
 <script src="assets/js/contracts-view.js?v=18"></script>
 <script src="assets/js/ledger.js?v=2"></script>
+<script>(function(){var T=document.getElementById('pt-tree');if(!T)return;var svg=T.querySelector('svg');var NS='http://www.w3.org/2000/svg';
+function draw(){var r=T.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);svg.innerHTML='';var hub=T.querySelector('[data-node="hub"]').getBoundingClientRect();var hx=hub.left-r.left+hub.width/2,hy=hub.top-r.top+hub.height/2;
+ T.querySelectorAll('a.pt-node').forEach(function(n,i){var b=n.getBoundingClientRect();var x=b.left-r.left+b.width/2,y=b.top-r.top+b.height/2;var mx=(hx+x)/2;var d='M'+hx+' '+hy+' C'+mx+' '+hy+', '+mx+' '+y+', '+x+' '+y;
+  var p1=document.createElementNS(NS,'path');p1.setAttribute('d',d);p1.setAttribute('class','pt-tree__l');svg.appendChild(p1);
+  var p2=document.createElementNS(NS,'path');p2.setAttribute('d',d);p2.setAttribute('class','pt-tree__f');p2.style.animationDelay=(i*.7)+'s';svg.appendChild(p2);
+  n.onmouseenter=function(){p1.classList.add('on');};n.onmouseleave=function(){p1.classList.remove('on');};});}
+var t;function go(){clearTimeout(t);t=setTimeout(draw,60);}window.addEventListener('resize',go);window.addEventListener('load',draw);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);draw();})();</script>
 <script>try{if(window.Ledger)Ledger.montar("libro");}catch(e){}</script>
 <script>try{if(window.CCView){
   var _l=document.getElementById("ccx-list"); if(_l) CCView.renderList(_l);
