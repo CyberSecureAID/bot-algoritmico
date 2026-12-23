@@ -20,7 +20,7 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=51';
+import { gestos } from './interaccion.js?v=52';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=32';
 import { estilos } from './estilos.js?v=19';
 
@@ -137,13 +137,8 @@ export function montarBarra(host, opciones = {}) {
   Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', zIndex: '5', pointerEvents: 'none' });
   host.appendChild(cv);
 
-  /* [escala general] Barra COMPACTA cuando la gráfica es baja, EXACTO como Catalyst (umbral <600px):
-     encoge las herramientas para que quepan TODAS sin scroll ni cortarse. Antes solo Catalyst lo hacía
-     (por eso su barra nunca se cortaba y las demás sí). Ahora lo hereda cualquier sección que monte la barra. */
-  const ajustarCompacta = () => { try { tools.classList.toggle('nv-compacta', (host.clientHeight || 0) < 600); } catch (_) {} };
-  ajustarCompacta();
-  if (window.ResizeObserver) { try { const ro = new ResizeObserver(ajustarCompacta); ro.observe(host); host._nvRo = ro; } catch (_) {} }
-  else { window.addEventListener('resize', ajustarCompacta); }
+  /* El modo COMPACTO adaptativo de la barra (<600px) ahora vive en gestos() (interaccion.js), que usan TODAS las
+     secciones incluida Smart Pools, para que la barra sea idéntica en todas. Aquí ya no hace falta. */
 
   let geo = null, velasRef = [];
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);

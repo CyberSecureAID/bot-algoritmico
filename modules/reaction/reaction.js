@@ -11,7 +11,7 @@
    nivel inferior (soporte) = VERDE = LONG. Todo con animación (puntos y
    triángulos titilando, zonas con latido). */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=63';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=64';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
@@ -1009,7 +1009,10 @@ function mostrarPosCfgRz(P) {
   };
 }
 function compartirSenal() {
-  const pos = (M._posAuto || (M.showFvg ? posicionesDeFVG() : posicionesDeNiveles())).filter((p) => !p.oculto);
+  // `oculto` es solo el estado de la tarjeta informativa (colapsada por defecto en TODAS las posiciones), NO un
+  // marcador de borrado: las que el usuario borra con el cestico ya se excluyen por M._posExcl. Antes se filtraba
+  // por !oculto y se descartaban TODAS (card colapsada), de ahí el "No signals" con Single/Double marcados.
+  const pos = (M._posAuto || (M.showFvg ? posicionesDeFVG() : posicionesDeNiveles())).slice();
   const sh = $('rz-share');
   const flash = (m) => { if (sh) { const t = sh.dataset.base || sh.textContent; sh.dataset.base = t; sh.textContent = m; setTimeout(() => { sh.textContent = t; }, 1500); } };
   if (!pos.length) { flash('No signals'); return; }

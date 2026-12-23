@@ -296,7 +296,7 @@ const CSS = `
 #it-overlay .nv-tools.nv-oculta{transform:translate(calc(-100% - 12px),-50%);opacity:0;pointer-events:none;transition:transform .22s ease,opacity .22s ease}
 #it-overlay .nv-tools.nv-oculta.abierta,#it-overlay .nv-tools.nv-oculta.forz{transform:translate(0,-50%);opacity:1;pointer-events:auto}
 #it-overlay .nv-tools-tab{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:9496;pointer-events:none;
-  width:9px;height:66px;border-radius:0 8px 8px 0;background:linear-gradient(180deg,rgba(34,211,238,.65),rgba(232,184,75,.6));
+  width:11px;height:80px;border-radius:0 8px 8px 0;background:linear-gradient(180deg,#22d3ee 0%,#8b5cf6 38%,#e8b84b 70%,#22d3ee 100%);
   box-shadow:2px 0 12px rgba(0,0,0,.5),inset -1px 0 0 rgba(255,255,255,.25);transition:opacity .2s}
 #it-overlay .nv-tools.abierta ~ .nv-tools-tab,#it-overlay .nv-tools.forz ~ .nv-tools-tab{opacity:0;pointer-events:none}
 #it-overlay .nv-topbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:9500;

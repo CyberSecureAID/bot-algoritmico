@@ -468,6 +468,13 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       limpiarInd: () => { N.verMarea = false; N.verEstructura = false; const pm = document.querySelectorAll('#nv-herr-panel .nv-ind-row.on'); pm.forEach((r) => { if (r.dataset.h === 'marea' || r.dataset.h === 'estructura') r.classList.remove('on'); }); },
       despues: () => { cerrarPopups(); construirTopbar(); dibujar(); }
     });
+    // [escala general] Barra COMPACTA cuando la gráfica es baja (umbral <600px, como Catalyst). Va en gestos (que usan
+    // TODAS las secciones, montarBarra incluido) para que Smart Pools también la herede y la barra sea IDÉNTICA en todas.
+    if (grafEl) {
+      const ajustarCompacta = () => { try { tools.classList.toggle('nv-compacta', (grafEl.clientHeight || 0) < 600); } catch (_) {} };
+      ajustarCompacta();
+      if (window.ResizeObserver) { try { new ResizeObserver(ajustarCompacta).observe(grafEl); } catch (_) {} } else { window.addEventListener('resize', ajustarCompacta); }
+    }
     // Auto-ocultar: la barra sale al acercar el cursor al borde izquierdo
     tools.classList.add('nv-oculta');
     const tab = document.createElement('div'); tab.className = 'nv-tools-tab'; if (!document.getElementById('nv-tools-tab')) tab.id = 'nv-tools-tab'; grafEl.appendChild(tab);

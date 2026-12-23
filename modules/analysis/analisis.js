@@ -221,24 +221,24 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=53', import.meta.url).href,
-  pools:    new URL('../../assets/js/liquidity.js?v=247', import.meta.url).href,
-  heat:     new URL('../../assets/js/muros.js?v=229', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=208', import.meta.url).href,
-  inst:     new URL('../institutional/institutional.js?v=110', import.meta.url).href,
-  react:    new URL('../reaction/reaction.js?v=109', import.meta.url).href,
-  demo:     new URL('../trading-demo/trading-demo.js?v=91', import.meta.url).href,
-  multi:    new URL('../multichart/multichart.js?v=111', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=54', import.meta.url).href,
+  pools:    new URL('../../assets/js/liquidity.js?v=248', import.meta.url).href,
+  heat:     new URL('../../assets/js/muros.js?v=230', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=209', import.meta.url).href,
+  inst:     new URL('../institutional/institutional.js?v=111', import.meta.url).href,
+  react:    new URL('../reaction/reaction.js?v=110', import.meta.url).href,
+  demo:     new URL('../trading-demo/trading-demo.js?v=92', import.meta.url).href,
+  multi:    new URL('../multichart/multichart.js?v=112', import.meta.url).href,
   cycles:   new URL('../cycles/cycles.js?v=38', import.meta.url).href,
   foot:     new URL('../footprint/footprint.js?v=46', import.meta.url).href,
-  scalp:    new URL('../superscalper/superscalper.js?v=108', import.meta.url).href,
-  obliq:    new URL('../orderblock/orderblock.js?v=80', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=197', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=85', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=71', import.meta.url).href,
-  radar: new URL('../radar/radar.js?v=32', import.meta.url).href,
-  confluence: new URL('../confluence/confluence.js?v=58', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=39', import.meta.url).href
+  scalp:    new URL('../superscalper/superscalper.js?v=109', import.meta.url).href,
+  obliq:    new URL('../orderblock/orderblock.js?v=81', import.meta.url).href,
+  catalyst: new URL('../catalyst/catalyst.js?v=198', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=86', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=72', import.meta.url).href,
+  radar: new URL('../radar/radar.js?v=33', import.meta.url).href,
+  confluence: new URL('../confluence/confluence.js?v=59', import.meta.url).href,
+  veredicto: new URL('../veredicto/veredicto.js?v=40', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -259,24 +259,24 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=53', import.meta.url).href)).abrirChart();
-    else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=247', import.meta.url).href)).abrirPools();
-    else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=229', import.meta.url).href)).abrirMuros();
-    else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=208', import.meta.url).href)).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=110', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=109', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=91', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=111', import.meta.url).href)).abrirMulti();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=54', import.meta.url).href)).abrirChart();
+    else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=248', import.meta.url).href)).abrirPools();
+    else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=230', import.meta.url).href)).abrirMuros();
+    else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=209', import.meta.url).href)).abrirNiveles();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=111', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=110', import.meta.url).href)).abrirReaction();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=92', import.meta.url).href)).abrirDemo();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=112', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=38', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=46', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=108', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=80', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=197', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=85', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=71', import.meta.url).href)).abrirSTrendBot();
-    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=32', import.meta.url).href)).abrirRadar();
-    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=58', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=39', import.meta.url).href)).abrirVeredicto();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=109', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=81', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=198', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=86', import.meta.url).href)).abrirSweep();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=72', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=33', import.meta.url).href)).abrirRadar();
+    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=59', import.meta.url).href)).abrirConfluence();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=40', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
@@ -458,16 +458,15 @@ function abrirColaboracion() {
     <div class="an-modal-bg"></div>
     <div class="an-modal-card an-colab-card">
       <button class="an-modal-x" aria-label="Close">${ICO.x}</button>
-      <img class="an-colab-corona" src="${CORONA}" alt="">
       <h3 class="an-colab-title">Referral program</h3>
-      <p class="an-colab-sub">Share your link. Anyone who joins DecFreedom through it is tied to your wallet on-chain, and you earn a share of what they pay, in BNB, automatically.</p>
+      <p class="an-colab-sub">Share your link. Anyone who joins DecFreedom through it is tied to your wallet on the blockchain, and you earn a share of what they pay, in BNB, automatically.</p>
       ${link
         ? `<div class="an-colab-mailbox"><span class="an-colab-addr" id="an-ref-link">${esc(link)}</span><button class="an-colab-copy" id="an-ref-copy" type="button" aria-label="Copy link">${ICO.copy}</button></div>`
         : `<button class="an-pay gold an-colab-mail" id="an-ref-connect" type="button">Connect your wallet to get your link</button>`}
       <ul class="an-colab-list">
         <li>Your referral link is built from your own wallet address.</li>
-        <li>Referrals are recorded on-chain against your wallet, set once: impossible to steal or reassign.</li>
-        <li>Non-custodial: we never touch the funds; your share lands in your wallet by itself.</li>
+        <li>Referrals are recorded on the blockchain against your wallet, set once and impossible to steal or reassign.</li>
+        <li>Fully non custodial: we never touch the funds; your share lands in your wallet by itself.</li>
       </ul>
     </div>`;
   sel.appendChild(m);
@@ -494,10 +493,11 @@ function abrirComoFunciona() {
       <button class="an-modal-x" aria-label="Close">${ICO.x}</button>
       <div class="an-how-ic">${ICO.premium}</div>
       <h2 class="an-how-h">The Analysis desk</h2>
-      <p class="an-how-p">A section built for professional traders: high frequency, professional grade analysis, the best of the best and nothing filler. One subscription unlocks every tool in here, and the desk keeps growing, with new tools arriving over time.</p>
-      <p class="an-how-p">Trade right from any chart. Open a long or a short at market in one tap, and the desk reads whatever you hold and shows your buying power already converted, live, into the coin you are looking at. No wallet juggling and no leaving to swap: if you only hold BNB you still see what you can open in that coin, and the conversion happens the moment you open. Once you are in, your live profit shows right on the chart, measured in the coin you sold on a short and in percent on a long. Drag a take profit and a stop loss straight onto the chart and we sound an alert the moment price hits them, so you always close on your own terms.</p>
-      <p class="an-how-p">Bring people in and earn. Share your referral link, built from your own wallet, and you earn a share in BNB of what everyone you bring pays, automatically and on-chain. Open Referral to get your link.</p>
-      <button class="an-pay gold an-how-colab" type="button">${ICO.colab}<span>Open Referral</span></button>
+      <p class="an-how-p">A section built for serious traders: fast, professional grade analysis with <b>${HERRAMIENTAS.length} tools</b> today, and more arriving over time. Here is the part that matters: <b>one payment unlocks the whole desk</b>. Pay for any single tool and every other tool in here opens for you automatically, for the same period you paid, at no extra cost. You never pay twice for the same window of time.</p>
+      <p class="an-how-p">Trade right from any chart. Open a long or a short at market in one tap, and the desk reads whatever you hold and shows your buying power already converted, live, into the coin on screen. Your open profit shows on the chart, and you can drag a take profit and a stop loss straight onto it, with an alert the moment price reaches them, so you always close on your own terms.</p>
+      <p class="an-how-p">A word on what this is. These tools are for analysis and for learning. They are <b>not financial advice</b> and we promise no profit and no result. Trading carries real risk, every decision is yours alone, and you are the only person responsible for what you choose to do with your money.</p>
+      <p class="an-how-p">We are a team and we read everything. If something looks off, if you have a doubt, or if you want to suggest an improvement, write to us in our <b>Telegram community</b>: that is where we are most active and where you get the fastest reply. You can also email us at <a href="mailto:support@decfreedom.com">support@decfreedom.com</a> or <a href="mailto:supportdecfreedom@gmail.com">supportdecfreedom@gmail.com</a>, though email takes us longer to answer. Just tell us which tool you are using and what you noticed, and we will get back to you.</p>
+      <a class="an-pay gold an-how-colab" href="https://t.me/DecFreedom" target="_blank" rel="noopener">${ICO.colab}<span>Open our Telegram community</span></a>
     </div>`;
   sel.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
@@ -505,7 +505,7 @@ function abrirComoFunciona() {
   m.querySelector('.an-modal-x').onclick = cerrar;
   m.querySelector('.an-modal-bg').onclick = cerrar;
   const cb = m.querySelector('.an-how-colab');
-  if (cb) cb.onclick = () => { cerrar(); setTimeout(abrirColaboracion, 170); };
+  if (cb) cb.onclick = () => { setTimeout(cerrar, 60); };   // el enlace abre Telegram en otra pestaña; solo cerramos el modal
 }
 
 /* Disclaimer corporativo (reutiliza el sello del sitio). Sale una vez por
@@ -958,7 +958,7 @@ const CSS = `
 #an-sel .an-colab:active{transform:translateY(2px);box-shadow:0 1px 0 #060809}
 #an-sel .an-colab svg{color:var(--gold)}
 /* modal colaboracion */
-#an-sel .an-colab-card{max-width:480px;padding:0 26px 26px;text-align:center}
+#an-sel .an-colab-card{max-width:480px;padding:26px;text-align:center}
 #an-sel .an-colab-corona{display:block;width:100%;max-width:300px;height:auto;margin:8px auto 2px;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5))}
 #an-sel .an-colab-t{font-size:23px;font-weight:900;color:#eaecef;margin:0 0 8px}
 #an-sel .an-colab-title{text-align:center;font-family:'Chakra Petch',system-ui,sans-serif;font-size:19px;color:#E8B84B;margin:4px 0 8px;letter-spacing:.02em}
@@ -972,7 +972,7 @@ const CSS = `
 #an-sel .an-colab-copy{flex:0 0 auto;width:36px;height:36px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--ink2);cursor:pointer}
 #an-sel .an-colab-copy:hover{color:var(--gold);border-color:var(--gold-lo)}
 #an-sel .an-colab-copy.ok{color:#5ff0b0;border-color:rgba(46,189,133,.5)}
-#an-sel .an-colab-mail{width:100%;text-decoration:none}
+#an-sel .an-colab-mail{width:100%;text-decoration:none;margin:4px 0 16px}
 #an-sel .an-f-lbl{display:block;text-align:left;font-size:12px;font-weight:700;color:#a7b0bb;margin:14px 0 7px}
 #an-sel .an-f-lbl span{color:#79838f;font-weight:500}
 #an-sel .an-f-seg{display:flex;gap:7px}
