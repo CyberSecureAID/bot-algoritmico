@@ -301,7 +301,12 @@ export function crearReplay(o) {
     const px = S.path[S.sub - 1]; S.hi = Math.max(S.hi, px, c.open); S.lo = Math.min(S.lo, px, c.open);
     const parcial = { time: c.time, open: c.open, high: S.hi, low: S.lo, close: px, volume: (c.volume || 0) * S.sub / SUBS };
     if (S.sub >= SUBS) { S.sub = 0; R.viva = null; R.vivaStd = null; aplicar(null); const el = $h().querySelector('.vr-rep .lbl'); if (el) el.textContent = texto(); }
-    else { R.vivaStd = parcial; R.viva = escribir(parcial, v[S.idx - 1]); vivo(R.viva); }
+    else { R.vivaStd = parcial; R.viva = escribir(parcial, v[S.idx - 1]);
+      // 1er sub-paso de la vela: EXTENDER la lista base con la vela nueva (aplicar) ANTES del vivo rápido. Si no,
+      // las secciones con `vivo` (que reemplaza la ÚLTIMA vela) pisaban la vela anterior y dejaban el hueco de la
+      // nueva vacío = los "huecos" del replay. Con esto la vela nace en su propio hueco y hace su recorrido completo.
+      if (S.sub === 1) aplicar(R.viva);
+      vivo(R.viva); }
     const cd = $h().querySelector('.vr-rep .cd'); if (cd) { const rest = (SUBS - S.sub) * msSub() / 1000; cd.querySelector('b').textContent = rest >= 60 ? Math.floor(rest / 60) + ':' + String(Math.round(rest % 60)).padStart(2, '0') : rest.toFixed(1) + 's'; cd.querySelector('i').style.setProperty('--p', (S.sub / SUBS).toFixed(3)); }
     o.alPaso && o.alPaso(S.sub ? parcial : c, S.sub === 0);
     if (DEMO.activa) { DEMO.chequear(S.hi, S.lo); DEMO.render(); }

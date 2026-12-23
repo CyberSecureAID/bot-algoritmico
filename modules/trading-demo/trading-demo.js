@@ -21,7 +21,7 @@ import { montarCapaInd } from '../indicadores/capa.js?v=20';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=10';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 

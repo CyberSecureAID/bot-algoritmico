@@ -18,7 +18,7 @@ import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=20';
-import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=10';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
+import { crearDemoReplay, crearLineaPick } from '../../assets/js/velas-replay.js?v=11';   // trading DEMO del replay + línea de pick (compartidos con el resto de secciones)
 
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';   // formato de precio y eje UNIFORMES de la plataforma
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
@@ -813,7 +813,7 @@ async function captura() {
 
 /* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
 let _hub = null;
-async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=540', import.meta.url).href); return _hub; }
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=541', import.meta.url).href); return _hub; }
 function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
 function renderPremium() {
   const lista = premiumLista();

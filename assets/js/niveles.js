@@ -36,10 +36,11 @@ import { analizar } from './niveles/asistente.js?v=6';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=7';
 import { gestos } from './niveles/interaccion.js?v=51';
+import { BARRA_HTML } from './niveles/barra.js?v=63';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=5';
 import { dibujar, initRender } from './niveles/render.js?v=60';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay } from './velas-replay.js?v=10';   // tipo de vela + replay (los mismos de Chart)
+import { botonTipo, crearReplay } from './velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=10';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
 import { esc, elegir, sembrar, hashCadena, fmt, miles, hora, fecha, _hex2rgb, redondeado } from './niveles/util.js?v=3';
 
@@ -159,29 +160,9 @@ export async function abrirNiveles() {
         <div class="nv-meta" id="nv-meta"></div>
       </div>
 
-      <div class="nv-graf" id="nv-graf">
-        <div class="nv-tools" id="nv-tools">
-          <div class="nv-tools-scroll">
-          <button class="nv-tool on nv-tool-fly" data-h="cursor" data-fly="cursores" title="Cursor"><svg viewBox="0 0 24 24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg><b class="nv-fly-mark"></b></button>
-          <button class="nv-tool" data-h="marca" title="Marcador (deja puntos)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7"/></svg></button>
-          <button class="nv-tool nv-tool-fly" data-h="linea" data-fly="lineas" title="Lines"><svg viewBox="0 0 24 24"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.8" fill="currentColor" stroke="none"/><circle cx="20" cy="5" r="1.8" fill="currentColor" stroke="none"/></svg><b class="nv-fly-mark"></b></button>
-          <button class="nv-tool" data-h="rect" title="Rectangle / zone"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg></button>
-          <button class="nv-tool" data-h="fib" title="Fibonacci"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 10h18M3 14h18M3 19h18" opacity=".9"/></svg></button>
-          <button class="nv-tool" data-h="flecha" title="Flecha"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-7M19 5v7"/></svg></button>
-          <button class="nv-tool" data-h="brush" title="Pincel (mano alzada)"><svg viewBox="0 0 24 24"><path d="M3 21c3 0 3-3 6-3s3 3 6 0 3-6 6-6"/><path d="M14 5l5 5-2 2-5-5z"/></svg></button>
-          <button class="nv-tool" data-h="texto" title="Texto"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg></button>
-          <button class="nv-tool" data-h="regla" title="Medir (regla)"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1.2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></svg></button>
-          <button class="nv-tool" data-h="poslarga" title="Long position"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="1.2"/><rect x="4" y="13" width="16" height="7" rx="1.2" opacity=".55"/><path d="M12 4V2"/></svg></button>
-          <button class="nv-tool" data-h="poscorta" title="Short position"><svg viewBox="0 0 24 24"><rect x="4" y="13" width="16" height="7" rx="1.2"/><rect x="4" y="4" width="16" height="7" rx="1.2" opacity=".55"/><path d="M12 20v2"/></svg></button>
-          </div>
-          <div class="nv-tools-foot">
-          <span class="nv-tool-sep"></span>
-          <button class="nv-tool" data-h="borrar" title="Eraser (tap a drawing)"><svg viewBox="0 0 24 24"><path d="M4 15l7-7 7 7-4 4H8z"/><path d="M9 20h11"/></svg></button>
-          <button class="nv-tool nv-tool-tg nv-tool-iman" id="nv-iman" title="Snap to candles"><svg viewBox="0 0 24 24"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 4h4M14 4h4"/></svg></button>
-          <button class="nv-tool nv-tool-limpiar" id="nv-limpiar" title="Clear all"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
-          </div>
-        </div>
-        <canvas class="nv-cv" id="nv-cv"></canvas>
+      <div class="nv-graf nv-host" id="nv-graf">
+        ${BARRA_HTML}
+                <canvas class="nv-cv" id="nv-cv"></canvas>
         <canvas class="nv-cross" id="nv-cross"></canvas>
         <div class="nv-burbujas" id="nv-burbujas"></div>
         <div class="nv-esperando" id="nv-esperando">
