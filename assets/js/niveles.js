@@ -31,14 +31,14 @@ import { DIB_FIBS, _tfMs, dibAxy, dibXYa, dibujarHerramientas, guardarDib, carga
 import { avisoMarea, activarAlertasMarea, desactivarAlertas } from './niveles/alertas.js?v=6';
 import { guardarImagen } from './niveles/imagen.js?v=7';
 import { panelMarea } from './niveles/panel.js?v=5';
-import { T } from './niveles/i18n.js?v=10';
+import { T } from './niveles/i18n.js?v=11';
 import { analizar } from './niveles/asistente.js?v=8';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
-import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=19';
-import { gestos } from './niveles/interaccion.js?v=64';
-import { BARRA_HTML } from './niveles/barra.js?v=76';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
-import { burbujas, initBurbujas } from './niveles/burbujas.js?v=15';
-import { dibujar, initRender } from './niveles/render.js?v=74';
+import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=20';
+import { gestos } from './niveles/interaccion.js?v=65';
+import { BARRA_HTML } from './niveles/barra.js?v=77';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
+import { burbujas, initBurbujas } from './niveles/burbujas.js?v=16';
+import { dibujar, initRender } from './niveles/render.js?v=75';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay } from './velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=12';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos
