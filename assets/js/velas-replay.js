@@ -42,33 +42,33 @@ function css() {
   if (_css) return; _css = true;
   const st = document.createElement('style'); st.id = 'vr-css';
   st.textContent = `
-  .vr-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
+  .vr-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
   .vr-ico:hover{color:#fff;border-color:#C9A84B}.vr-ico.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
   .vr-ico.txt{width:auto;padding:0 11px;gap:6px;display:inline-flex;align-items:center;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif}
   .vr-ico.sm{width:30px;height:30px;border-radius:8px}
-  .vr-tipos{position:fixed;z-index:2147483000;width:min(420px,calc(100vw - 16px));padding:8px;border-radius:14px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 44px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .vr-tipos{position:fixed;z-index:2147483000;width:min(420px,calc(100vw - 16px));padding:8px;border-radius:14px;background:#08090c;border:1px solid #2b3139;box-shadow:0 20px 44px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 1fr;gap:4px}
   .vr-tipos button{display:flex;align-items:center;gap:10px;height:48px;padding:0 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:#d7dde6;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-align:left}
-  .vr-tipos button:hover{background:#161b22}.vr-tipos button.on{border-color:#C9A84B;background:#1b1407;color:#E8B84B}
+  .vr-tipos button:hover{background:#0f1014}.vr-tipos button.on{border-color:#C9A84B;background:#1b1407;color:#E8B84B}
   .vr-tipos svg{flex:0 0 auto;background:#05070a;border-radius:6px;padding:2px}
   .vr-hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;padding:7px 12px;border-radius:9px;background:#1b1407;border:1px solid #C9A84B;color:#E8B84B;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;pointer-events:none;white-space:nowrap}
   .vr-rep{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:12px;background:linear-gradient(180deg,rgba(24,30,40,.96),rgba(14,18,26,.96));border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.6);width:max-content;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center}
-  .vr-rep button{height:28px;min-width:28px;padding:0 7px;border-radius:7px;border:1px solid #2b3139;background:#12161c;color:#cfd8e2;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;font:700 11px 'IBM Plex Mono',monospace}
+  .vr-rep button{height:28px;min-width:28px;padding:0 7px;border-radius:7px;border:1px solid #2b3139;background:#0c0d11;color:#cfd8e2;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;font:700 11px 'IBM Plex Mono',monospace}
   .vr-rep button:hover{border-color:#C9A84B;color:#fff}.vr-rep button.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
   .vr-rep .lbl{font:600 11px 'IBM Plex Mono',monospace;color:#8b95a1;padding:0 6px;white-space:nowrap}
   .vr-rep .cd{display:inline-flex;align-items:center;gap:6px;font:800 12px 'IBM Plex Mono',monospace;color:#E8B84B;padding:0 8px;min-width:58px}
   .vr-rep .cd i{width:12px;height:12px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn),#2b3139 0);display:inline-block}
   .vr-conf{position:fixed;inset:0;z-index:2147483001;background:rgba(3,5,8,.6);display:grid;place-items:center;padding:16px}
-  .vr-conf .bx{width:min(380px,100%);padding:16px;border-radius:14px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 50px rgba(0,0,0,.6);color:#d7dde6;font:500 13px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5}
+  .vr-conf .bx{width:min(380px,100%);padding:16px;border-radius:14px;background:#08090c;border:1px solid #2b3139;box-shadow:0 20px 50px rgba(0,0,0,.6);color:#d7dde6;font:500 13px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5}
   .vr-conf .bx b{color:#E8B84B}.vr-conf .row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
-  .vr-conf .row button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .vr-conf .row button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .vr-conf .row button.go{background:linear-gradient(180deg,#E8B84B,#C9A84B);color:#1a1405;border-color:transparent}
   .vr-pickline{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #E8B84B;pointer-events:none;z-index:6;animation:vrpl 1s ease-in-out infinite}
   @keyframes vrpl{0%,100%{opacity:.35}50%{opacity:1}}
   .vr-res{position:fixed;inset:0;z-index:2147483001;background:rgba(3,5,8,.74);display:grid;place-items:center;padding:16px}
-  .vr-res .bx{width:min(620px,100%);max-height:92vh;overflow:auto;padding:14px;border-radius:16px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 20px 50px rgba(0,0,0,.6);color:#d7dde6;font:500 13px 'Plus Jakarta Sans',system-ui,sans-serif}
+  .vr-res .bx{width:min(620px,100%);max-height:92vh;overflow:auto;padding:14px;border-radius:16px;background:#08090c;border:1px solid #2b3139;box-shadow:0 20px 50px rgba(0,0,0,.6);color:#d7dde6;font:500 13px 'Plus Jakarta Sans',system-ui,sans-serif}
   .vr-res canvas{width:100%;height:auto;border-radius:10px;display:block}
   .vr-res .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
-  .vr-res .row button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .vr-res .row button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#d7dde6;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .vr-res .row button.go{background:linear-gradient(180deg,#E8B84B,#C9A84B);color:#1a1405;border-color:transparent}
   @media(max-width:600px){.vr-tipos{grid-template-columns:1fr}}`;
   document.head.appendChild(st);

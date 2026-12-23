@@ -18,7 +18,7 @@ import { colVela } from '../../assets/js/ajustes-grafica.js?v=6';
 import { ticks as ticksPrecio, EJE } from '../../assets/js/precio.js?v=3';   // eje de precios UNIFORME (marcas y tipografía)   // la vela superpuesta usa los colores compartidos (iguales a Confluence)
 
 const C = {
-  bg: '#0a0e14', grid: 'rgba(255,255,255,.045)', eje: '#6b7681',
+  bg: '#050607', grid: 'rgba(255,255,255,.045)', eje: '#6b7681',
   buy: '#26c281', sell: '#e8445d', buyTx: '#7ff0b0', sellTx: '#ff8a9a',
   up: '#26c281', down: '#e8445d', upBody: 'rgba(38,194,129,.9)', downBody: 'rgba(232,68,93,.9)',
   txt: '#c7ccd4', dim: '#7d8794', poc: '#E8B84B', va: 'rgba(232,184,75,.06)',

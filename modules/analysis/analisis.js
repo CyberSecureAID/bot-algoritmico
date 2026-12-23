@@ -19,7 +19,7 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Analysis · b
 */
 
 import { brasas } from './chispas.js';
-import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=7';
+import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=8';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 import * as SUB from './suscripcion.js?v=3';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
 
@@ -224,24 +224,24 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=72', import.meta.url).href,
-  pools:    new URL('../../assets/js/liquidity.js?v=260', import.meta.url).href,
-  heat:     new URL('../../assets/js/muros.js?v=241', import.meta.url).href,
-  levels:   new URL('../../assets/js/niveles.js?v=221', import.meta.url).href,
-  inst:     new URL('../institutional/institutional.js?v=122', import.meta.url).href,
-  react:    new URL('../reaction/reaction.js?v=121', import.meta.url).href,
-  demo:     new URL('../trading-demo/trading-demo.js?v=102', import.meta.url).href,
-  multi:    new URL('../multichart/multichart.js?v=123', import.meta.url).href,
-  cycles:   new URL('../cycles/cycles.js?v=39', import.meta.url).href,
-  foot:     new URL('../footprint/footprint.js?v=57', import.meta.url).href,
-  scalp:    new URL('../superscalper/superscalper.js?v=120', import.meta.url).href,
-  obliq:    new URL('../orderblock/orderblock.js?v=92', import.meta.url).href,
-  catalyst: new URL('../catalyst/catalyst.js?v=208', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=96', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=84', import.meta.url).href,
-  radar: new URL('../radar/radar.js?v=46', import.meta.url).href,
-  confluence: new URL('../confluence/confluence.js?v=70', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=51', import.meta.url).href
+  chart:    new URL('../chart/chart.js?v=73', import.meta.url).href,
+  pools:    new URL('../../assets/js/liquidity.js?v=261', import.meta.url).href,
+  heat:     new URL('../../assets/js/muros.js?v=242', import.meta.url).href,
+  levels:   new URL('../../assets/js/niveles.js?v=222', import.meta.url).href,
+  inst:     new URL('../institutional/institutional.js?v=123', import.meta.url).href,
+  react:    new URL('../reaction/reaction.js?v=122', import.meta.url).href,
+  demo:     new URL('../trading-demo/trading-demo.js?v=103', import.meta.url).href,
+  multi:    new URL('../multichart/multichart.js?v=124', import.meta.url).href,
+  cycles:   new URL('../cycles/cycles.js?v=40', import.meta.url).href,
+  foot:     new URL('../footprint/footprint.js?v=58', import.meta.url).href,
+  scalp:    new URL('../superscalper/superscalper.js?v=121', import.meta.url).href,
+  obliq:    new URL('../orderblock/orderblock.js?v=93', import.meta.url).href,
+  catalyst: new URL('../catalyst/catalyst.js?v=209', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=97', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=85', import.meta.url).href,
+  radar: new URL('../radar/radar.js?v=47', import.meta.url).href,
+  confluence: new URL('../confluence/confluence.js?v=71', import.meta.url).href,
+  veredicto: new URL('../veredicto/veredicto.js?v=52', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -262,24 +262,24 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=72', import.meta.url).href)).abrirChart();
-    else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=260', import.meta.url).href)).abrirPools();
-    else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=241', import.meta.url).href)).abrirMuros();
-    else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=221', import.meta.url).href)).abrirNiveles();
-    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=122', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=121', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=102', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=123', import.meta.url).href)).abrirMulti();
-    else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=39', import.meta.url).href)).abrirCycles();
-    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=57', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=120', import.meta.url).href)).abrirSuperScalper();
-    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=92', import.meta.url).href)).abrirOrderBlock();
-    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=208', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=96', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=84', import.meta.url).href)).abrirSTrendBot();
-    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=46', import.meta.url).href)).abrirRadar();
-    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=70', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=51', import.meta.url).href)).abrirVeredicto();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=73', import.meta.url).href)).abrirChart();
+    else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=261', import.meta.url).href)).abrirPools();
+    else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=242', import.meta.url).href)).abrirMuros();
+    else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=222', import.meta.url).href)).abrirNiveles();
+    else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=123', import.meta.url).href)).abrirInstitutional();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=122', import.meta.url).href)).abrirReaction();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=103', import.meta.url).href)).abrirDemo();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=124', import.meta.url).href)).abrirMulti();
+    else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=40', import.meta.url).href)).abrirCycles();
+    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=58', import.meta.url).href)).abrirFootprint();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=121', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=93', import.meta.url).href)).abrirOrderBlock();
+    else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=209', import.meta.url).href)).abrirCatalyst();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=97', import.meta.url).href)).abrirSweep();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=85', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=47', import.meta.url).href)).abrirRadar();
+    else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=71', import.meta.url).href)).abrirConfluence();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=52', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}
@@ -841,7 +841,7 @@ export function abrirSelector(origen, wallet, ethers) {
 const CSS = `
 #an-sel{position:fixed;inset:0;z-index:40000;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;color:#eaecef;background:#05070a;
   --gold:#E8B84B;--gold-hi:#f4d089;--gold-md:#cf9f2e;--gold-lo:#8f6a1a;--on-gold:#241900;
-  --ink:#eaecef;--ink2:#a7b0bb;--ink3:#79838f;--line:#1c232b;--line2:#29313b;--surf:#12161c;
+  --ink:#eaecef;--ink2:#a7b0bb;--ink3:#79838f;--line:#14161b;--line2:#29313b;--surf:#0c0d11;
   --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;--disp:"Chakra Petch",system-ui,sans-serif;
   font-family:var(--sans)}
 #an-sel *{box-sizing:border-box}
@@ -899,23 +899,23 @@ const CSS = `
 #an-sel .an-cat::-webkit-scrollbar{width:0;height:0;display:none}
 #an-sel .an-cat-in{width:100%;max-width:1200px;margin:0 auto;padding:18px clamp(14px,3vw,30px) 40px}
 #an-sel .an-cat-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-#an-sel .an-search{flex:1 1 300px;min-width:0;display:flex;align-items:center;gap:9px;height:42px;padding:0 14px;background:linear-gradient(180deg,#1b2027,#0d1117);border:1px solid #2a333f;border-radius:11px;color:var(--ink3);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+#an-sel .an-search{flex:1 1 300px;min-width:0;display:flex;align-items:center;gap:9px;height:42px;padding:0 14px;background:linear-gradient(180deg,#121419,#08090c);border:1px solid #2a333f;border-radius:11px;color:var(--ink3);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 #an-sel .an-search:focus-within{border-color:var(--gold-lo)}
 #an-sel .an-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:#eaecef;font-family:inherit;font-size:14px}
 #an-sel .an-search input::placeholder{color:#6d7681}
 /* chips = MISMO boton de Terminal (negro con borde; activo = texto/borde dorado, sin relleno) */
-#an-sel .an-chip{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 18px;border-radius:11px;border:1px solid #2a333f;background:linear-gradient(180deg,#1b2027,#0d1117);color:#b7bdc6;font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.2px;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #060809,inset 0 1px 0 rgba(255,255,255,.06);transition:color .15s,border-color .15s}
+#an-sel .an-chip{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 18px;border-radius:11px;border:1px solid #2a333f;background:linear-gradient(180deg,#121419,#08090c);color:#b7bdc6;font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.2px;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #030405,inset 0 1px 0 rgba(255,255,255,.06);transition:color .15s,border-color .15s}
 #an-sel .an-chip:hover{color:#eaecef;border-color:var(--gold-lo)}
 #an-sel .an-chip.on{color:#f1cf6a;border-color:rgba(232,184,75,.55)}
-#an-sel .an-chip:active{transform:translateY(2px);box-shadow:0 1px 0 #060809,inset 0 1px 0 rgba(255,255,255,.06)}
+#an-sel .an-chip:active{transform:translateY(2px);box-shadow:0 1px 0 #030405,inset 0 1px 0 rgba(255,255,255,.06)}
 
 /* rejilla 4 col, tarjetas de IGUAL alto y ancho */
 #an-sel .an-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
-#an-sel .an-card{display:flex;flex-direction:column;text-align:left;font-family:inherit;color:inherit;background:linear-gradient(180deg,#121820,#0b0e12);border:1px solid #232b36;border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.04);transform-style:preserve-3d;transition:transform .15s ease,border-color .14s,box-shadow .18s;will-change:transform}
+#an-sel .an-card{display:flex;flex-direction:column;text-align:left;font-family:inherit;color:inherit;background:linear-gradient(180deg,#0c0d11,#060709);border:1px solid #15181e;border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.04);transform-style:preserve-3d;transition:transform .15s ease,border-color .14s,box-shadow .18s;will-change:transform}
 #an-sel .an-card:hover{border-color:var(--gold);box-shadow:0 18px 44px rgba(232,184,75,.14)}
 #an-sel .an-card.soon{cursor:default}
 #an-sel .an-media{position:relative;width:100%;aspect-ratio:16/9;flex:0 0 auto;border-radius:16px 16px 0 0;overflow:hidden}
-#an-sel .an-img{position:absolute;inset:0;background:#0e1319 center/cover no-repeat;border-bottom:1px solid #1c232b}
+#an-sel .an-img{position:absolute;inset:0;background:#0e1319 center/cover no-repeat;border-bottom:1px solid #14161b}
 #an-sel .an-img.ph{display:grid;place-items:center}
 #an-sel .an-img.ph::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:20px 20px;opacity:.35}
 #an-sel .an-img.ph-indicator{background:radial-gradient(circle at 50% 40%,rgba(46,189,133,.3),rgba(10,14,18,.2))}
@@ -940,7 +940,7 @@ const CSS = `
 #an-sel .an-body{display:flex;flex-direction:column;padding:12px 13px 13px;height:112px}
 #an-sel .an-nom{font-size:15px;font-weight:800;color:#eaecef;line-height:1.2;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #an-sel .an-lema{font-size:12px;color:#8b96a3;line-height:1.35;margin-bottom:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#an-sel .an-open{text-align:center;font-size:12px;font-weight:800;color:var(--gold);border:1px solid rgba(232,184,75,.4);border-radius:10px;padding:8px;background:linear-gradient(180deg,#1b2027,#0d1117);box-shadow:0 2px 0 #060809;margin-top:10px}
+#an-sel .an-open{text-align:center;font-size:12px;font-weight:800;color:var(--gold);border:1px solid rgba(232,184,75,.4);border-radius:10px;padding:8px;background:linear-gradient(180deg,#121419,#08090c);box-shadow:0 2px 0 #030405;margin-top:10px}
 #an-sel .an-card:hover .an-open{border-color:rgba(232,184,75,.7)}
 #an-sel .an-card.soon .an-open{color:#79838f;border-color:#2b3340;background:rgba(255,255,255,.02);box-shadow:none}
 #an-sel .an-open.load{color:var(--ink2);border-color:#2b3340}
@@ -966,16 +966,16 @@ const CSS = `
 @media(max-width:480px){#an-sel .an-grid{grid-template-columns:1fr}#an-sel .an-search{flex:1 1 100%}}
 
 /* ── Boton carrito (header) ── */
-#an-sel .an-cartbtn{position:relative;width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border-radius:11px;border:1px solid #2a333f;background:linear-gradient(180deg,#1b2027,#0d1117);color:#b7bdc6;cursor:pointer;box-shadow:0 3px 0 #060809,inset 0 1px 0 rgba(255,255,255,.06);transition:color .15s,border-color .15s}
+#an-sel .an-cartbtn{position:relative;width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border-radius:11px;border:1px solid #2a333f;background:linear-gradient(180deg,#121419,#08090c);color:#b7bdc6;cursor:pointer;box-shadow:0 3px 0 #030405,inset 0 1px 0 rgba(255,255,255,.06);transition:color .15s,border-color .15s}
 #an-sel .an-cartbtn:hover{color:#eaecef;border-color:var(--gold-lo)}
-#an-sel .an-cartbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #060809}
+#an-sel .an-cartbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #030405}
 #an-sel .an-cartn{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;display:none;place-items:center;border-radius:100px;background:linear-gradient(180deg,#f4d089,#E8B84B 60%,#cf9f2e);color:#241900;font-family:var(--mono);font-size:10.5px;font-weight:800}
 
 /* ── Modales (popup de servicio + carrito) ── */
 #an-sel .an-modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;opacity:0;transition:opacity .18s;padding:20px}
 #an-sel .an-modal.on{opacity:1}
 #an-sel .an-modal-bg{position:absolute;inset:0;background:rgba(3,5,8,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-#an-sel .an-modal-card{position:relative;z-index:1;width:100%;max-width:720px;max-height:88vh;overflow-y:auto;scrollbar-width:none;background:linear-gradient(180deg,#121820,#0b0e12);border:1px solid #2a333f;border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.05);transform:translateY(8px) scale(.98);transition:transform .18s}
+#an-sel .an-modal-card{position:relative;z-index:1;width:100%;max-width:720px;max-height:88vh;overflow-y:auto;scrollbar-width:none;background:linear-gradient(180deg,#0c0d11,#060709);border:1px solid #2a333f;border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.05);transform:translateY(8px) scale(.98);transition:transform .18s}
 #an-sel .an-modal-card::-webkit-scrollbar{display:none}
 #an-sel .an-modal.on .an-modal-card{transform:none}
 #an-sel .an-modal-x{position:absolute;top:12px;right:12px;z-index:3;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--ink2);cursor:pointer}
@@ -991,9 +991,9 @@ const CSS = `
 #an-sel .an-srv-msg[hidden]{display:none}
 #an-sel .an-pay:disabled{opacity:.6;cursor:wait}
 #an-sel .an-srv-acts{display:flex;flex-direction:column;gap:9px;margin-top:auto}
-#an-sel .an-pay{display:inline-flex;align-items:center;justify-content:center;height:46px;border-radius:12px;border:1px solid #2a333f;background:linear-gradient(180deg,#1b2027,#0d1117);color:#eaecef;font-family:var(--disp);font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:0 3px 0 #060809;transition:border-color .14s}
+#an-sel .an-pay{display:inline-flex;align-items:center;justify-content:center;height:46px;border-radius:12px;border:1px solid #2a333f;background:linear-gradient(180deg,#121419,#08090c);color:#eaecef;font-family:var(--disp);font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:0 3px 0 #030405;transition:border-color .14s}
 #an-sel .an-pay:hover{border-color:var(--gold-lo)}
-#an-sel .an-pay:active{transform:translateY(2px);box-shadow:0 1px 0 #060809}
+#an-sel .an-pay:active{transform:translateY(2px);box-shadow:0 1px 0 #030405}
 #an-sel .an-pay.gold{border-color:var(--gold-md);background:linear-gradient(180deg,#f4d089,#E8B84B 55%,#cf9f2e);color:#241900;box-shadow:0 3px 0 #8f6a1a}
 #an-sel .an-pay.gold:active{box-shadow:0 1px 0 #8f6a1a}
 #an-sel .an-cart-add{height:42px;border-radius:12px;border:1px dashed #3a4552;background:transparent;color:var(--ink2);font-family:var(--disp);font-weight:700;font-size:12.5px;cursor:pointer;transition:color .14s,border-color .14s}
@@ -1002,19 +1002,19 @@ const CSS = `
 #an-sel .an-srv-open{margin-top:12px;height:44px;border-radius:12px;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.08);color:var(--gold);font-family:var(--disp);font-weight:800;font-size:13px;cursor:pointer}
 #an-sel .an-srv-open:hover{background:rgba(232,184,75,.16)}
 #an-sel .an-srv-soon{margin-top:12px;text-align:center;font-size:12px;color:#79838f;padding:11px;border:1px solid #2b3340;border-radius:12px}
-#an-sel .an-srv-media{position:relative;min-height:280px;border-left:1px solid #1c232b;border-radius:0 20px 20px 0;overflow:hidden}
+#an-sel .an-srv-media{position:relative;min-height:280px;border-left:1px solid #14161b;border-radius:0 20px 20px 0;overflow:hidden}
 #an-sel .an-srv-img{position:absolute;inset:0;background:#0e1319 center/cover no-repeat}
 #an-sel .an-srv-img.ph{display:grid;place-items:center}
 #an-sel .an-srv-img.ph.ph-indicator{background:radial-gradient(circle at 50% 40%,rgba(46,189,133,.3),rgba(10,14,18,.4))}
 #an-sel .an-srv-img.ph.ph-strategy{background:radial-gradient(circle at 50% 40%,rgba(74,163,255,.3),rgba(10,14,18,.4))}
 #an-sel .an-cart-card{max-width:460px;padding:26px 24px 24px}
 #an-sel .an-cart-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
-#an-sel .an-cart-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #232b36;border-radius:12px;background:rgba(255,255,255,.02)}
+#an-sel .an-cart-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #15181e;border-radius:12px;background:rgba(255,255,255,.02)}
 #an-sel .an-cart-it-n b{display:block;font-size:14px;font-weight:700;color:#eaecef}
 #an-sel .an-cart-it-n span{display:block;font-size:11.5px;color:#8b96a3;margin-top:2px}
 #an-sel .an-cart-rm{width:30px;height:30px;flex:0 0 auto;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line2);background:transparent;color:#8b96a3;cursor:pointer}
 #an-sel .an-cart-rm:hover{color:#f6465d;border-color:rgba(246,70,93,.5)}
-#an-sel .an-cart-tot{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;margin-bottom:12px;border-top:1px solid #232b36;font-size:13px;color:#c4ccd4}
+#an-sel .an-cart-tot{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;margin-bottom:12px;border-top:1px solid #15181e;font-size:13px;color:#c4ccd4}
 #an-sel .an-cart-tot b{color:#eaecef;font-family:var(--mono)}
 #an-sel .an-cart-empty{text-align:center;color:#8b96a3;font-size:13.5px;line-height:1.6;padding:24px 10px}
 #an-sel .an-srv-hint{margin-top:10px;font-size:11.5px;color:#8b96a3;text-align:center}
@@ -1022,9 +1022,9 @@ const CSS = `
 #an-sel .an-cart-desc b{color:#5ff0b0}
 #an-sel .an-cart-tot s{color:#6d7681;font-weight:400;margin-right:2px}
 /* boton Collaboration (izquierda del buscador) */
-#an-sel .an-colab{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 15px;flex:0 0 auto;border-radius:11px;border:1px solid #2a333f;background:linear-gradient(180deg,#1b2027,#0d1117);color:#b7bdc6;font-family:var(--disp);font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 3px 0 #060809,inset 0 1px 0 rgba(255,255,255,.06);transition:color .15s,border-color .15s}
+#an-sel .an-colab{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 15px;flex:0 0 auto;border-radius:11px;border:1px solid #2a333f;background:linear-gradient(180deg,#121419,#08090c);color:#b7bdc6;font-family:var(--disp);font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 3px 0 #030405,inset 0 1px 0 rgba(255,255,255,.06);transition:color .15s,border-color .15s}
 #an-sel .an-colab:hover{color:var(--gold);border-color:var(--gold-lo)}
-#an-sel .an-colab:active{transform:translateY(2px);box-shadow:0 1px 0 #060809}
+#an-sel .an-colab:active{transform:translateY(2px);box-shadow:0 1px 0 #030405}
 #an-sel .an-colab svg{color:var(--gold)}
 /* modal colaboracion */
 #an-sel .an-colab-card{max-width:480px;padding:26px;text-align:center}
@@ -1051,10 +1051,10 @@ const CSS = `
 #an-sel .an-f-lbl{display:block;text-align:left;font-size:12px;font-weight:700;color:#a7b0bb;margin:14px 0 7px}
 #an-sel .an-f-lbl span{color:#79838f;font-weight:500}
 #an-sel .an-f-seg{display:flex;gap:7px}
-#an-sel .an-f-seg button{flex:1;height:40px;border-radius:10px;border:1px solid #2a333f;background:linear-gradient(180deg,#1b2027,#0d1117);color:#b7bdc6;font-family:var(--disp);font-weight:700;font-size:12.5px;cursor:pointer}
+#an-sel .an-f-seg button{flex:1;height:40px;border-radius:10px;border:1px solid #2a333f;background:linear-gradient(180deg,#121419,#08090c);color:#b7bdc6;font-family:var(--disp);font-weight:700;font-size:12.5px;cursor:pointer}
 #an-sel .an-f-seg button:hover{border-color:var(--gold-lo)}
 #an-sel .an-f-seg button.on{color:#f1cf6a;border-color:rgba(232,184,75,.55)}
-#an-sel .an-f-in{width:100%;background:#0d1117;border:1px solid #2a333f;border-radius:10px;color:#eaecef;font-family:inherit;font-size:13.5px;padding:11px 13px;outline:0}
+#an-sel .an-f-in{width:100%;background:#08090c;border:1px solid #2a333f;border-radius:10px;color:#eaecef;font-family:inherit;font-size:13.5px;padding:11px 13px;outline:0}
 #an-sel .an-f-in:focus{border-color:var(--gold-lo)}
 #an-sel .an-f-in::placeholder{color:#6d7681}
 #an-sel .an-f-ta{min-height:88px;resize:vertical;line-height:1.5}
@@ -1064,7 +1064,7 @@ const CSS = `
 @media(max-width:620px){#an-sel .an-colab span{display:none}}
 /* precio con BNB en el popup */
 #an-sel .an-srv-precio{display:flex;gap:10px;margin-bottom:14px}
-#an-sel .an-pp{flex:1;padding:12px;border:1px solid #232b36;border-radius:12px;background:rgba(255,255,255,.02);text-align:center}
+#an-sel .an-pp{flex:1;padding:12px;border:1px solid #15181e;border-radius:12px;background:rgba(255,255,255,.02);text-align:center}
 #an-sel .an-pp span{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8b96a3;margin-bottom:4px}
 #an-sel .an-pp b{display:block;font-size:22px;font-weight:900;color:#eaecef;line-height:1.1}
 #an-sel .an-pp i{display:block;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--gold);margin-top:3px}
@@ -1083,11 +1083,11 @@ const CSS = `
 #an-sel .an-foot{text-align:center;padding:22px 0 6px}
 /* Botón NEGRO (mismo sistema que los chips de Terminal), no texto subrayado. */
 #an-sel .an-disc-link{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 22px;border-radius:11px;
-  border:1px solid #2a333f;background:linear-gradient(180deg,#1b2027,#0d1117);color:#c3cad3;
+  border:1px solid #2a333f;background:linear-gradient(180deg,#121419,#08090c);color:#c3cad3;
   font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.3px;cursor:pointer;
-  box-shadow:0 3px 0 #060809,inset 0 1px 0 rgba(255,255,255,.06);transition:color .15s,border-color .15s,transform .05s,box-shadow .05s}
+  box-shadow:0 3px 0 #030405,inset 0 1px 0 rgba(255,255,255,.06);transition:color .15s,border-color .15s,transform .05s,box-shadow .05s}
 #an-sel .an-disc-link:hover{color:#f1cf6a;border-color:rgba(232,184,75,.55)}
-#an-sel .an-disc-link:active{transform:translateY(2px);box-shadow:0 1px 0 #060809,inset 0 1px 0 rgba(255,255,255,.06)}
+#an-sel .an-disc-link:active{transform:translateY(2px);box-shadow:0 1px 0 #030405,inset 0 1px 0 rgba(255,255,255,.06)}
 #an-sel .an-disc-link svg{opacity:.85;flex:0 0 auto}
 /* modal disclaimer */
 #an-sel .an-disc-card{max-width:600px;padding:0}
@@ -1102,7 +1102,7 @@ const CSS = `
   #an-sel .an-search{flex:1 1 100%;order:-1}
   #an-sel .an-chip{flex:1}
   #an-sel .an-srv-grid{grid-template-columns:1fr}
-  #an-sel .an-srv-media{min-height:150px;border-left:0;border-bottom:1px solid #1c232b;border-radius:20px 20px 0 0;order:-1}
+  #an-sel .an-srv-media{min-height:150px;border-left:0;border-bottom:1px solid #14161b;border-radius:20px 20px 0 0;order:-1}
   #an-sel .an-srv-info{padding:18px}
   #an-sel .an-colab-card{padding:0 18px 20px}
   #an-sel .an-colab-corona{max-width:230px}

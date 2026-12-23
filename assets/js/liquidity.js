@@ -12,14 +12,14 @@
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
-import { montarBarra } from './niveles/barra.js?v=74';   // la misma barra de herramientas de Smart Pools
+import { montarBarra } from './niveles/barra.js?v=75';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
-import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=20';   // indicadores de Multichart (overlays + oscilador)
-import { pintarCruceta } from './niveles/cruceta.js?v=7';
-import { abrirSelectorPares } from './niveles/selector-pares.js?v=10';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=21';   // indicadores de Multichart (overlays + oscilador)
+import { pintarCruceta } from './niveles/cruceta.js?v=8';
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=11';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 
@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=241');
+        const mu = await import('./muros.js?v=242');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=221');
+        const sl = await import('./niveles.js?v=222');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1419,7 +1419,7 @@ function dibujar() {
   /* Tus órdenes y alertas se dibujan AL FINAL de dibujar() (así no las tapa el
      fondo ni las velas). Aquí solo se deja el hueco. */
 
-  g.fillStyle = '#0a0d12';
+  g.fillStyle = '#050608';
   g.fillRect(0, 0, W, H);
 
   const desde = Math.max(0, Math.floor(V.desde));
@@ -1967,7 +1967,7 @@ function dibujar() {
   if (yU > 0 && yU < y1) { g.font = '8px ui-monospace,monospace'; g.fillStyle = 'rgba(58,40,0,.75)'; g.textAlign = 'left'; g.fillText(_par, x1 + 6, yU + 13); }   // el par junto al precio (si cambió de moneda, aquí lo ve)
 
   /* ── LAS FECHAS, abajo ── */
-  g.fillStyle = '#0b0e12';
+  g.fillStyle = '#060709';
   g.fillRect(0, y1, W, mAba);
   g.font = '9px ui-monospace,monospace';
   g.fillStyle = '#6b7681';
@@ -2602,13 +2602,13 @@ function guardarImagen() {
     out.height = cv.height + barra;
     const g = out.getContext('2d');
 
-    g.fillStyle = '#0a0d12';
+    g.fillStyle = '#050608';
     g.fillRect(0, 0, out.width, out.height);
     g.drawImage(cv, 0, 0);
     try { const nv = cv.parentNode && cv.parentNode.querySelector('.nv-cvh'); if (nv && nv.width) g.drawImage(nv, 0, 0, cv.width, cv.height); } catch (_) {}   // los DIBUJOS del usuario
 
     const yB = cv.height;
-    g.fillStyle = '#0b0e12';
+    g.fillStyle = '#060709';
     g.fillRect(0, yB, out.width, barra);
     g.fillStyle = 'rgba(232,184,75,.35)';
     g.fillRect(0, yB, out.width, 2 * esc2);
@@ -3011,31 +3011,31 @@ function estilos() {
   /* La barra: los selectores se deslizan, pero cerrar y ayuda quedan
      SIEMPRE a la vista. Si se van con el scroll, no puedes salir. */
   #lq-overlay .lq-barra{display:flex;align-items:center;gap:8px;flex:0 0 auto;position:relative;
-    padding:8px 190px 8px 10px;background:#0b0e12;border-bottom:1px solid #1c2128;
+    padding:8px 190px 8px 10px;background:#060709;border-bottom:1px solid #1c2128;
     overflow-x:auto;scrollbar-width:none}
   #lq-overlay .lq-barra::-webkit-scrollbar{display:none}
-  #lq-overlay .lq-grupo{display:flex;gap:2px;flex:0 0 auto;padding:3px;background:#12161c;border-radius:9px}
+  #lq-overlay .lq-grupo{display:flex;gap:2px;flex:0 0 auto;padding:3px;background:#0c0d11;border-radius:9px}
   #lq-overlay .lq-b{min-height:32px;padding:0 12px;border-radius:7px;border:none;background:transparent;color:#7d8794;
     font-family:var(--mono,monospace);font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
   #lq-overlay .lq-b.on{background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 55%,#c79426);color:#3a2800}
   #lq-overlay .lq-b:not(.on):hover{background:rgba(255,255,255,.05);color:#b7bdc6}
   #lq-overlay .lq-der{position:absolute;right:8px;top:50%;transform:translateY(-50%);
-    display:flex;gap:5px;z-index:6;background:#0b0e12;padding-left:8px}
+    display:flex;gap:5px;z-index:6;background:#060709;padding-left:8px}
   #lq-overlay .lq-ayuda.apagado{opacity:.4}
   /* Selectores desplegables */
   #lq-overlay .lq-sel{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
-    min-height:34px;padding:0 11px;border-radius:9px;background:#12161c;border:1px solid #2b3139;
+    min-height:34px;padding:0 11px;border-radius:9px;background:#0c0d11;border:1px solid #2b3139;
     color:#eaecef;cursor:pointer;font-family:var(--mono,monospace);font-size:12px;white-space:nowrap}
   #lq-overlay .lq-sel:hover{border-color:var(--gold-soft,#C9A84B)}
   #lq-overlay .lq-sel b{font-weight:700}
   #lq-overlay .lq-sel svg{width:13px;height:13px;opacity:.6}
   .lq-menu{position:fixed;z-index:9780;min-width:212px;max-height:340px;overflow:hidden;
     display:flex;flex-direction:column;
-    background:linear-gradient(180deg,#1b2027,#0d1117);border:1px solid var(--gold-soft,#C9A84B);
+    background:linear-gradient(180deg,#121419,#08090c);border:1px solid var(--gold-soft,#C9A84B);
     border-radius:13px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.7)}
   .lq-menu-lista{overflow-y:auto;display:flex;flex-direction:column;gap:2px}
   .lq-buscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;border-radius:9px;
-    border:1px solid #2b3139;background:#0b0e12;color:#eaecef;
+    border:1px solid #2b3139;background:#060709;color:#eaecef;
     font-family:var(--sans,sans-serif);font-size:13px;min-height:38px}
   .lq-buscar:focus{outline:none;border-color:var(--gold-soft,#C9A84B)}
   /* [UNIFICADO] Mismo botón de filtro que Smart Pools (nv). El menú (.lq-menu)
@@ -3098,7 +3098,7 @@ function estilos() {
   #lq-overlay .lq-ayuda:hover,#lq-overlay .lq-x:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   /* Desplegable de temporalidad: IDÉNTICO al de Heat Pools (#mu-tfmenu): rejilla
      de 3 columnas con todas las TFs. Va en el body, por eso no lleva #lq-overlay. */
-  #lq-tfmenu{position:fixed;z-index:12000;background:#12161c;border:1px solid #2b3139;border-radius:14px;
+  #lq-tfmenu{position:fixed;z-index:12000;background:#0c0d11;border:1px solid #2b3139;border-radius:14px;
     padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.6);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;
     min-width:210px;max-height:60vh;overflow-y:auto;animation:lqTfMenu .16s ease}
   @keyframes lqTfMenu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -3148,7 +3148,7 @@ function estilos() {
 
   /* La escala de color, fina y abajo. */
   #lq-overlay .lq-escala{flex:0 0 auto;display:flex;align-items:center;gap:9px;
-    padding:7px 12px;background:#0b0e12;border-top:1px solid #1c2128}
+    padding:7px 12px;background:#060709;border-top:1px solid #1c2128}
   #lq-overlay .lq-escala span{font-family:var(--mono,monospace);font-size:9px;color:#6b7681;
     text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
   /* La escala refleja la paleta real del mapa. */
@@ -3164,7 +3164,7 @@ function estilos() {
   #pro-overlay{position:fixed;inset:0;z-index:9750;display:flex;align-items:center;justify-content:center;padding:16px}
   #pro-overlay .lq-bg{position:absolute;inset:0;background:rgba(3,5,8,.93);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #pro-overlay .pro-c{position:relative;width:100%;max-width:640px;max-height:calc(100vh - 32px);overflow-y:auto;
-    background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid var(--gold-soft,#C9A84B);
+    background:linear-gradient(180deg,#0f1014,#060709);border:1px solid var(--gold-soft,#C9A84B);
     border-radius:20px;padding:28px 22px;text-align:center}
   #pro-overlay .lq-x{position:absolute;top:14px;right:14px}
   #pro-overlay .pro-eyebrow{font-family:var(--mono,monospace);font-size:10px;color:var(--gold,#E8B84B);
@@ -3211,7 +3211,7 @@ function estilos() {
   #lqp-overlay{position:fixed;inset:0;z-index:9745;display:flex;align-items:center;justify-content:center;padding:16px}
   #lqp-overlay .lq-bg{position:absolute;inset:0;background:rgba(3,5,8,.93);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #lqp-overlay .lqp-c{position:relative;width:100%;max-width:820px;max-height:calc(100vh - 32px);overflow-y:auto;
-    background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid var(--gold-soft,#C9A84B);
+    background:linear-gradient(180deg,#0f1014,#060709);border:1px solid var(--gold-soft,#C9A84B);
     border-radius:20px;padding:28px 22px;text-align:center}
   #lqp-overlay .lqp-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;
     display:grid;place-items:center;padding:0;cursor:pointer;font-size:15px;z-index:5;
@@ -3234,7 +3234,7 @@ function estilos() {
   #lqp-overlay .lqp-serv:not(.pronto):hover{border-color:var(--gold,#E8B84B);transform:translateY(-2px)}
   #lqp-overlay .lqp-serv.pronto{opacity:.5;cursor:default}
   #lqp-overlay .lqp-img{width:100%;aspect-ratio:16/10;border-radius:12px;margin-bottom:6px;
-    background:linear-gradient(140deg,#1b2230,#0d1117) center/cover no-repeat;
+    background:linear-gradient(140deg,#1b2230,#08090c) center/cover no-repeat;
     border:1px solid #2b3139;display:grid;place-items:center}
   #lqp-overlay .lqp-img.con{border-color:transparent}
   #lqp-overlay .lqp-img.con .lqp-ini{display:none}
@@ -3307,13 +3307,13 @@ function estilos() {
   #lq-ayuda-box{position:fixed;inset:0;z-index:9760;display:flex;align-items:center;justify-content:center;padding:16px}
   #lq-ayuda-box .lq-bg{position:absolute;inset:0;background:rgba(3,5,8,.93)}
   #lq-ayuda-box .lqa-c{position:relative;width:100%;max-width:540px;max-height:calc(100vh - 32px);overflow-y:auto;
-    background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid var(--gold-soft,#C9A84B);border-radius:20px;padding:24px 20px}
+    background:linear-gradient(180deg,#0f1014,#060709);border:1px solid var(--gold-soft,#C9A84B);border-radius:20px;padding:24px 20px}
   #lq-ayuda-box .lqa-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;
     display:grid;place-items:center;padding:0;cursor:pointer;font-size:15px;z-index:5;
     background:rgba(255,255,255,.06);border:1px solid #3a424c;color:#b7bdc6}
   #lq-ayuda-box .lqa-x:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   #lq-ayuda-box .lqa-tabs{display:flex;gap:4px;padding:4px;margin:0 42px 18px 0;
-    background:#0b0e12;border:1px solid #2b3139;border-radius:12px}
+    background:#060709;border:1px solid #2b3139;border-radius:12px}
   #lq-ayuda-box .lqa-tab{flex:1;min-height:40px;padding:0 10px;border-radius:9px;border:none;background:transparent;
     color:#7d8794;font-family:var(--display,sans-serif);font-weight:700;font-size:12.5px;cursor:pointer;line-height:1.25}
   #lq-ayuda-box .lqa-tab.on{background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 55%,#c79426);color:#3a2800}
@@ -3353,7 +3353,7 @@ function estilos() {
   .lq-mas-menu .lqm-tit:first-child{margin-top:0}
   .lq-mas-menu .lqm-fila{display:flex;gap:5px;flex-wrap:wrap}
   .lq-mas-menu .lqm-chip{flex:1;min-width:46px;min-height:36px;padding:0 8px;border-radius:9px;border:1px solid #2b3139;
-    background:#12161c;color:#8b96a3;font-family:var(--mono,monospace);font-size:11px;font-weight:700;cursor:pointer}
+    background:#0c0d11;color:#8b96a3;font-family:var(--mono,monospace);font-size:11px;font-weight:700;cursor:pointer}
   .lq-mas-menu .lqm-chip.on{background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 55%,#c79426);
     color:#3a2800;border-color:#c79426}
   .lq-mas-menu .lqm-range{-webkit-appearance:none;appearance:none;width:100%;height:5px;

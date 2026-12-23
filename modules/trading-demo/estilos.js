@@ -8,7 +8,7 @@ export function estilos() {
   const s = document.createElement('style'); s.id = 'td-css';
   s.textContent = `
   :root{ --td-gold:#E8B84B; --td-gold-soft:#C9A84B; --td-up:#2ee86a; --td-up2:#3ee88a; --td-down:#ff5b6e; --td-down2:#ff6b7a;
-    --td-bg:#0a0d12; --td-panel:#0e141c; --td-panel2:#10151c; --td-line:#1b222c; --td-line2:#242d38;
+    --td-bg:#050608; --td-panel:#08090c; --td-panel2:#0a0b0e; --td-line:#13151a; --td-line2:#242d38;
     --td-ink:#eaecef; --td-ink2:#9aa4af; --td-ink3:#6b7580; --td-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace; --td-disp:'Chakra Petch',system-ui,sans-serif; }
   #td-overlay{position:fixed; inset:0; z-index:10000; background:var(--td-bg); color:var(--td-ink); display:flex; flex-direction:column; font-family:'Plus Jakarta Sans',system-ui,sans-serif; overflow:hidden; -webkit-text-size-adjust:100%}
   #td-overlay *{box-sizing:border-box}
@@ -17,20 +17,20 @@ export function estilos() {
   #td-overlay input[type=number]::-webkit-outer-spin-button,#td-overlay input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
 
   /* ── Barra superior ── */
-  .td-top{display:flex; align-items:center; gap:10px; flex:0 0 auto; height:52px; padding:0 12px; background:linear-gradient(180deg,#0e141c,#0a0e14); border-bottom:1px solid var(--td-line); position:relative; z-index:20}
+  .td-top{display:flex; align-items:center; gap:10px; flex:0 0 auto; height:52px; padding:0 12px; background:linear-gradient(180deg,#08090c,#050607); border-bottom:1px solid var(--td-line); position:relative; z-index:20}
   .td-back{display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 11px 0 8px; border-radius:9px; flex:0 0 auto; font-family:var(--td-disp); font-weight:700; font-size:12.5px; color:#8b96a3; background:rgba(255,255,255,.05); border:1px solid var(--td-line2)}
   .td-back svg{width:12px; height:12px} .td-back:hover{border-color:var(--td-gold-soft); color:var(--td-gold)}
   .td-demo{font-family:var(--td-mono); font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#3ee88a; background:rgba(46,232,106,.14); border:1px solid rgba(46,232,106,.45); border-radius:100px; padding:4px 10px; flex:0 0 auto}
-  .td-coin{display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 12px 0 6px; border-radius:10px; flex:0 0 auto; background:#141b24; border:1px solid var(--td-line2); color:var(--td-ink); font-family:var(--td-mono); font-weight:700; font-size:14px}
+  .td-coin{display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 12px 0 6px; border-radius:10px; flex:0 0 auto; background:#0c0d11; border:1px solid var(--td-line2); color:var(--td-ink); font-family:var(--td-mono); font-weight:700; font-size:14px}
   .td-coin:hover{border-color:var(--td-gold-soft)}
-  .td-coin i{width:24px; height:24px; border-radius:50%; flex:0 0 auto; background:#232b36 center/cover no-repeat; display:grid; place-items:center; font-family:var(--td-disp); font-weight:800; font-size:11px; color:#c9d1d9; border:1px solid rgba(255,255,255,.08)}
+  .td-coin i{width:24px; height:24px; border-radius:50%; flex:0 0 auto; background:#15181e center/cover no-repeat; display:grid; place-items:center; font-family:var(--td-disp); font-weight:800; font-size:11px; color:#c9d1d9; border:1px solid rgba(255,255,255,.08)}
   .td-coin i.con{color:transparent; border-color:transparent}
   .td-coin svg{width:12px; height:12px; opacity:.6}
   /* Temporalidad: dropdown, como el resto de secciones */
   .td-tf{position:relative; flex:0 0 auto}
-  .td-tf .cur{display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 11px; border-radius:9px; background:#141b24; border:1px solid var(--td-line2); color:var(--td-ink); font-family:var(--td-mono); font-weight:700; font-size:12.5px}
+  .td-tf .cur{display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 11px; border-radius:9px; background:#0c0d11; border:1px solid var(--td-line2); color:var(--td-ink); font-family:var(--td-mono); font-weight:700; font-size:12.5px}
   .td-tf .cur:hover{border-color:var(--td-gold-soft)} .td-tf .cur .cv{color:var(--td-ink3); font-size:9px}
-  .td-tf .menu{position:absolute; top:40px; left:0; z-index:60; display:none; grid-template-columns:1fr 1fr 1fr; gap:5px; min-width:208px; padding:6px; border-radius:13px; background:#141b24; border:1px solid var(--td-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .td-tf .menu{position:absolute; top:40px; left:0; z-index:60; display:none; grid-template-columns:1fr 1fr 1fr; gap:5px; min-width:208px; padding:6px; border-radius:13px; background:#0c0d11; border:1px solid var(--td-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
   .td-tf.open .menu{display:grid}
   .td-tf .menu button{min-height:38px; border-radius:9px; border:1px solid transparent; background:rgba(255,255,255,.04); color:#c7cdd6; font-family:var(--td-mono); font-weight:700; font-size:12.5px}
   .td-tf .menu button:hover{border-color:#3a424c; color:var(--td-ink)} .td-tf .menu button.on{background:linear-gradient(180deg,#f7db8d,var(--td-gold) 55%,#c79426); color:#2a1d00; border-color:var(--td-gold)}
@@ -121,11 +121,11 @@ export function estilos() {
   .td-mode{flex:1; height:32px; border-radius:8px; border:1px solid var(--td-line2); background:rgba(255,255,255,.03); color:var(--td-ink2); font-family:var(--td-mono); font-size:11.5px; font-weight:700}
   .td-mode.on{background:rgba(232,184,75,.12); border-color:var(--td-gold); color:var(--td-gold)}
   .td-row2{display:flex; gap:7px}
-  .td-levbtn{flex:0 0 auto; width:100%; height:40px; border-radius:9px; border:1px solid var(--td-line2); background:#0b1017; color:var(--td-ink); display:flex; align-items:center; justify-content:space-between; padding:0 13px; font-family:var(--td-mono); font-weight:700; font-size:13px}
+  .td-levbtn{flex:0 0 auto; width:100%; height:40px; border-radius:9px; border:1px solid var(--td-line2); background:#050607; color:var(--td-ink); display:flex; align-items:center; justify-content:space-between; padding:0 13px; font-family:var(--td-mono); font-weight:700; font-size:13px}
   .td-levbtn:hover{border-color:var(--td-gold-soft)} .td-levbtn b{color:var(--td-gold); font-family:var(--td-disp); font-size:15px} .td-levbtn span{color:var(--td-ink3); font-size:10px}
   .td-fld{display:flex; flex-direction:column; gap:5px}
   .td-fld-l{font-family:var(--td-mono); font-size:10px; color:var(--td-ink3); letter-spacing:.04em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:center}
-  .td-in{display:flex; align-items:center; height:38px; padding:0 4px 0 12px; border-radius:9px; background:#0b1017; border:1px solid var(--td-line2); gap:6px}
+  .td-in{display:flex; align-items:center; height:38px; padding:0 4px 0 12px; border-radius:9px; background:#050607; border:1px solid var(--td-line2); gap:6px}
   .td-in:focus-within{border-color:var(--td-gold-soft)}
   .td-in input{flex:1; min-width:0; border:none; background:transparent; outline:none; color:var(--td-ink); font-family:var(--td-mono); font-size:14px; font-weight:600}
   .td-in em{font-style:normal; font-family:var(--td-mono); font-size:11px; color:var(--td-ink3); flex:0 0 auto; margin-right:4px}
@@ -195,7 +195,7 @@ export function estilos() {
   .td-edit svg{width:11px; height:11px} .td-edit:hover{border-color:var(--td-gold-soft); color:var(--td-gold)}
   .td-tbl tbody tr:hover{background:rgba(255,255,255,.02)}
   .td-sym{display:inline-flex; align-items:center; gap:7px}
-  .td-sym i{width:18px; height:18px; border-radius:50%; flex:0 0 auto; background:#232b36 center/cover no-repeat; display:inline-grid; place-items:center; font-family:var(--td-disp); font-weight:800; font-size:8px; color:#c9d1d9}
+  .td-sym i{width:18px; height:18px; border-radius:50%; flex:0 0 auto; background:#15181e center/cover no-repeat; display:inline-grid; place-items:center; font-family:var(--td-disp); font-weight:800; font-size:8px; color:#c9d1d9}
   .td-sym i.con{color:transparent}
   .td-tag{font-family:var(--td-mono); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; letter-spacing:.04em}
   .td-tag.long{color:var(--td-up2); background:rgba(46,232,106,.14)} .td-tag.short{color:var(--td-down2); background:rgba(255,91,110,.14)}
@@ -210,12 +210,12 @@ export function estilos() {
   .td-empty{padding:22px; text-align:center; color:var(--td-ink3); font-family:var(--td-mono); font-size:12px}
 
   /* ── Popups (monedas, apalancamiento, ayuda, TP/SL) ── */
-  .td-pop{position:fixed; z-index:12000; background:#141b24; border:1px solid var(--td-line2); border-radius:14px; padding:12px; box-shadow:0 22px 56px rgba(0,0,0,.62)}
+  .td-pop{position:fixed; z-index:12000; background:#0c0d11; border:1px solid var(--td-line2); border-radius:14px; padding:12px; box-shadow:0 22px 56px rgba(0,0,0,.62)}
   #td-coinmenu{width:250px; max-height:62vh; overflow-y:auto; padding:6px}
-  #td-coinmenu input{width:100%; height:36px; padding:0 11px; margin-bottom:6px; border-radius:9px; border:1px solid var(--td-line2); background:#0b1017; color:var(--td-ink); font-family:var(--td-mono); font-size:13px; outline:none}
+  #td-coinmenu input{width:100%; height:36px; padding:0 11px; margin-bottom:6px; border-radius:9px; border:1px solid var(--td-line2); background:#050607; color:var(--td-ink); font-family:var(--td-mono); font-size:13px; outline:none}
   #td-coinmenu .it{display:flex; align-items:center; gap:9px; width:100%; min-height:40px; padding:0 10px; border-radius:9px; border:none; background:transparent; color:var(--td-ink2); font-family:var(--td-mono); font-size:13px; text-align:left}
   #td-coinmenu .it:hover{background:rgba(255,255,255,.05); color:var(--td-ink)} #td-coinmenu .it.on{color:var(--td-gold)}
-  #td-coinmenu .it i{width:22px; height:22px; border-radius:50%; flex:0 0 auto; background:#232b36 center/cover no-repeat; display:grid; place-items:center; font-family:var(--td-disp); font-weight:800; font-size:9px; color:#c9d1d9}
+  #td-coinmenu .it i{width:22px; height:22px; border-radius:50%; flex:0 0 auto; background:#15181e center/cover no-repeat; display:grid; place-items:center; font-family:var(--td-disp); font-weight:800; font-size:9px; color:#c9d1d9}
   #td-coinmenu .it i.con{color:transparent}
   #td-coinmenu .it b{min-width:50px; color:var(--td-ink); font-weight:700} #td-coinmenu .it.on b{color:var(--td-gold)} #td-coinmenu .it span{flex:1; color:var(--td-ink3); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   #td-levpop{width:300px}
@@ -229,7 +229,7 @@ export function estilos() {
   #td-levpop .nota{font-family:var(--td-mono); font-size:10.5px; color:var(--td-ink2); margin-bottom:10px} #td-levpop .nota b{color:var(--td-ink)}
   #td-levpop .ok{width:100%; min-height:40px; border-radius:10px; border:1px solid #c79426; background:linear-gradient(180deg,#f7db8d,var(--td-gold) 55%,#c79426); color:#2a1d00; font-family:var(--td-disp); font-weight:800; font-size:13px}
   #td-help{position:fixed; inset:0; z-index:12000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(3,6,10,.72); backdrop-filter:blur(4px); font-family:'Plus Jakarta Sans',sans-serif}
-  #td-help .box{position:relative; width:340px; max-width:100%; max-height:84vh; overflow-y:auto; background:#141b24; border:1px solid var(--td-line2); border-radius:16px; padding:18px; box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  #td-help .box{position:relative; width:340px; max-width:100%; max-height:84vh; overflow-y:auto; background:#0c0d11; border:1px solid var(--td-line2); border-radius:16px; padding:18px; box-shadow:0 30px 80px rgba(0,0,0,.7)}
   #td-help h4{font-family:var(--td-disp); font-weight:800; font-size:15px; margin:0 0 12px; color:var(--td-gold)}
   #td-help .st{display:flex; gap:9px; margin-bottom:10px} #td-help .st b{flex:0 0 auto; width:20px; height:20px; border-radius:50%; background:var(--td-gold); color:#2a1d00; font-family:var(--td-disp); font-weight:800; font-size:11px; display:grid; place-items:center}
   #td-help .st div{font-size:12.5px; color:#c3cbd4; line-height:1.52} #td-help .st div em{font-style:normal; color:var(--td-ink)}
@@ -238,7 +238,7 @@ export function estilos() {
   #td-help .x:hover{border-color:var(--td-down); color:var(--td-down2)}
 
   /* ── Toast / spinner ── */
-  .td-toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:13000; max-width:92vw; padding:12px 18px; border-radius:12px; background:#141b24; border:1px solid var(--td-line2); color:var(--td-ink); font-family:var(--td-mono); font-size:12.5px; box-shadow:0 16px 44px rgba(0,0,0,.6); animation:tdToast .25s ease}
+  .td-toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:13000; max-width:92vw; padding:12px 18px; border-radius:12px; background:#0c0d11; border:1px solid var(--td-line2); color:var(--td-ink); font-family:var(--td-mono); font-size:12.5px; box-shadow:0 16px 44px rgba(0,0,0,.6); animation:tdToast .25s ease}
   .td-toast.ok{border-color:rgba(46,232,106,.5)} .td-toast.bad{border-color:rgba(255,91,110,.5)} .td-toast.warn{border-color:rgba(232,184,75,.5)}
   @keyframes tdToast{from{opacity:0; transform:translateX(-50%) translateY(8px)} to{opacity:1; transform:translateX(-50%) translateY(0)}}
   .td-spin{position:absolute; inset:0; display:grid; place-items:center; background:var(--td-bg); z-index:7}
@@ -247,7 +247,7 @@ export function estilos() {
 
   /* ── Modal tarjeta de PnL ── */
   #td-modal{position:fixed; inset:0; z-index:14000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(3,6,10,.72); backdrop-filter:blur(4px)}
-  #td-modal .card{position:relative; max-width:600px; width:100%; background:#10151c; border:1px solid var(--td-line2); border-radius:18px; padding:16px; box-shadow:0 30px 80px rgba(0,0,0,.7); max-height:92vh; overflow-y:auto}
+  #td-modal .card{position:relative; max-width:600px; width:100%; background:#0a0b0e; border:1px solid var(--td-line2); border-radius:18px; padding:16px; box-shadow:0 30px 80px rgba(0,0,0,.7); max-height:92vh; overflow-y:auto}
   #td-modal canvas,#td-modal img{width:100%; height:auto; border-radius:12px; display:block}
   #td-modal .acts{display:flex; gap:9px; margin-top:13px; flex-wrap:wrap}
   #td-modal .acts button{flex:1 1 auto; min-width:120px; min-height:42px; border-radius:11px; border:1px solid var(--td-line2); background:rgba(255,255,255,.05); color:var(--td-ink); font-family:var(--td-disp); font-weight:800; font-size:13px}
@@ -256,10 +256,10 @@ export function estilos() {
 
   /* ── Mini-modal generico (editar TP/SL, pedir nombre) ── */
   .td-sheet{position:fixed; inset:0; z-index:14500; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(3,6,10,.72); backdrop-filter:blur(4px)}
-  .td-sheet .bx{position:relative; width:360px; max-width:100%; background:#141b24; border:1px solid var(--td-line2); border-radius:16px; padding:18px; box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .td-sheet .bx{position:relative; width:360px; max-width:100%; background:#0c0d11; border:1px solid var(--td-line2); border-radius:16px; padding:18px; box-shadow:0 30px 80px rgba(0,0,0,.7)}
   .td-sheet h5{margin:0 0 3px; font-family:var(--td-disp); font-weight:800; font-size:16px; color:var(--td-ink)}
   .td-sheet .sub{font-family:var(--td-mono); font-size:11.5px; color:var(--td-ink3); margin-bottom:14px}
-  .td-sheet .fld{display:flex; align-items:center; gap:8px; height:46px; padding:0 13px; border-radius:11px; background:#0b1017; border:1px solid var(--td-line2); margin-bottom:14px}
+  .td-sheet .fld{display:flex; align-items:center; gap:8px; height:46px; padding:0 13px; border-radius:11px; background:#050607; border:1px solid var(--td-line2); margin-bottom:14px}
   .td-sheet .fld:focus-within{border-color:var(--td-gold-soft)}
   .td-sheet .fld input{flex:1; min-width:0; border:none; background:transparent; outline:none; color:var(--td-ink); font-family:var(--td-mono); font-size:16px; font-weight:700}
   .td-sheet .fld .u{font-family:var(--td-mono); font-size:12px; color:var(--td-ink3)}
@@ -270,7 +270,7 @@ export function estilos() {
   .td-sheet .btns .ok.sl{border-color:#e03246; background:linear-gradient(180deg,#fb5c6f,#e03246); color:#2a0509}
 
   /* Menú de clic derecho en la gráfica: copiar precio / poner alerta */
-  .td-ctx{position:fixed; z-index:10020; min-width:170px; padding:8px; border-radius:12px; background:#0e141c; border:1px solid var(--td-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .td-ctx{position:fixed; z-index:10020; min-width:170px; padding:8px; border-radius:12px; background:#08090c; border:1px solid var(--td-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
   .td-ctx-px{font-family:var(--td-disp); font-weight:800; font-size:16px; color:var(--td-ink); padding:3px 6px 0}
   .td-ctx-sub{font-family:var(--td-mono); font-size:10.5px; padding:0 6px 7px; color:var(--td-ink3)}
   .td-ctx-sub.up{color:var(--td-up2)} .td-ctx-sub.down{color:var(--td-down2)}

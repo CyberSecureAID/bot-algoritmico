@@ -12,16 +12,16 @@
    compartido del resto de secciones: catálogo de monedas, sus logos y la misma
    barra de dibujo. */
 
-import { estilos } from './estilos.js?v=14';
+import { estilos } from './estilos.js?v=15';
 import * as D from './datos.js?v=3';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
 import * as M from './motor.js?v=6';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=74';
-import { montarCapaInd } from '../indicadores/capa.js?v=20';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
+import { montarCapaInd } from '../indicadores/capa.js?v=21';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 
@@ -847,14 +847,14 @@ async function exportarChart() {
   const imgCoin = imgRepo || await cargarImg(coinCg, true);
   const imgWm = wm1 || await cargarImg(LOGO_ALT, false);
   const out = document.createElement('canvas'); out.width = W; out.height = H + top; const g = out.getContext('2d');
-  g.fillStyle = '#0a0d12'; g.fillRect(0, 0, out.width, out.height);
+  g.fillStyle = '#050608'; g.fillRect(0, 0, out.width, out.height);
   // Franja superior
-  g.fillStyle = '#0e141c'; g.fillRect(0, 0, out.width, top);
+  g.fillStyle = '#08090c'; g.fillRect(0, 0, out.width, top);
   g.fillStyle = 'rgba(232,184,75,.28)'; g.fillRect(0, top - 1, out.width, 1);
   // Izquierda: la moneda (logo, nombre, precio) y debajo temporalidad y hora
   const r = 15, cx = 18 + r, cy = 27;
   if (imgCoin) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.closePath(); g.clip(); g.drawImage(imgCoin, cx - r, cy - r, r * 2, r * 2); g.restore(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
-  else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((S.par.id || '?')[0], cx, cy + 1); }
+  else { g.fillStyle = '#15181e'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((S.par.id || '?')[0], cx, cy + 1); }
   const tx = cx + r + 12;
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.font = '800 18px "Chakra Petch", sans-serif'; g.fillStyle = '#eaecef'; g.fillText(S.par.id + 'USDT', tx, 27);
@@ -907,7 +907,7 @@ async function tarjetaPnL(tr) {
   ]);
   const W = 1670, H = 941;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  if (fondo) g.drawImage(fondo, 0, 0, W, H); else { g.fillStyle = '#0b0e12'; g.fillRect(0, 0, W, H); }
+  if (fondo) g.drawImage(fondo, 0, 0, W, H); else { g.fillStyle = '#060709'; g.fillRect(0, 0, W, H); }
   const grad = g.createLinearGradient(0, 0, W, 0); grad.addColorStop(0, 'rgba(5,7,10,.82)'); grad.addColorStop(.5, 'rgba(5,7,10,.42)'); grad.addColorStop(1, 'rgba(5,7,10,.05)');
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
   // marca de agua DEMO grande (anti fraude)

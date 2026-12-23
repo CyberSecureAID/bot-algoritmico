@@ -52,7 +52,7 @@ export function estilos() {
   #nv-overlay .nv-back svg{width:12px;height:12px}
   #nv-overlay .nv-back:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   #nv-overlay .nv-sel{display:inline-flex;align-items:center;gap:9px;flex:0 0 auto;min-height:36px;
-    padding:0 12px;border-radius:10px;background:#141922;border:1px solid #2b3139;color:#eaecef;
+    padding:0 12px;border-radius:10px;background:#0d0e12;border:1px solid #2b3139;color:#eaecef;
     cursor:pointer;font-family:var(--mono,monospace);font-size:12.5px}
   #nv-overlay .nv-sel:hover{border-color:var(--gold-soft,#C9A84B)}
   #nv-overlay .nv-sel svg{width:13px;height:13px;opacity:.6}
@@ -63,13 +63,13 @@ export function estilos() {
   .nv-logo.con{background-color:transparent;border-color:transparent}
   .nv-logo.con-svg{background:none;border-color:transparent;overflow:hidden;padding:0}
   .nv-logo.con-svg svg{width:100%;height:100%;display:block}
-  #nv-overlay .nv-tfs{display:flex;gap:2px;flex:0 0 auto;padding:3px;background:#141922;border-radius:9px}
+  #nv-overlay .nv-tfs{display:flex;gap:2px;flex:0 0 auto;padding:3px;background:#0d0e12;border-radius:9px}
   #nv-overlay .nv-tf{min-height:30px;padding:0 13px;border-radius:7px;border:none;background:transparent;
     color:#7d8794;font-family:var(--mono,monospace);font-size:11px;font-weight:700;cursor:pointer}
   #nv-overlay .nv-tf.on{background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 55%,#c79426);color:#3a2800}
   /* Desplegable de temporalidad: IDÉNTICO al de Liquidity/Heat (#lq-tfmenu/#mu-tfmenu):
      rejilla de 3 columnas con todas las TFs. Va en el body (sin #nv-overlay). */
-  #nv-tfmenu{position:fixed;z-index:12000;background:#141922;border:1px solid #2b3139;border-radius:14px;
+  #nv-tfmenu{position:fixed;z-index:12000;background:#0d0e12;border:1px solid #2b3139;border-radius:14px;
     padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.6);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;
     min-width:210px;max-height:60vh;overflow-y:auto;animation:nvTfMenu .16s ease}
   @keyframes nvTfMenu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -537,7 +537,7 @@ export function estilos() {
      oculta (allí manda el de texto de la cabecera). */
   #nv-overlay .nv-herr-m{display:none}
   #nv-herr-panel{position:fixed;z-index:10010;width:292px;padding:8px;
-    background:linear-gradient(180deg,#1b2027,#0d1117);
+    background:linear-gradient(180deg,#121419,#08090c);
     border:1px solid var(--gold-soft,#C9A84B);border-radius:14px;
     box-shadow:0 16px 44px rgba(0,0,0,.75)}
   #nv-herr-panel .nv-hp-t{font-family:var(--mono,monospace);font-size:9px;
@@ -589,7 +589,7 @@ export function estilos() {
     border:1px solid #2b3139;background:rgba(255,255,255,.04);color:#aeb6bf;cursor:pointer;font-size:14px}
   #nv-ind-modal .nv-ind-x:hover{border-color:var(--gold,#E8B84B);color:var(--gold,#E8B84B)}
   #nv-ind-modal .nv-ind-search{display:flex;align-items:center;gap:9px;margin:0 16px 10px;
-    padding:0 12px;height:42px;border-radius:11px;background:#0b0e12;border:1px solid #2b3139;color:#8b95a1}
+    padding:0 12px;height:42px;border-radius:11px;background:#060709;border:1px solid #2b3139;color:#8b95a1}
   #nv-ind-modal .nv-ind-search:focus-within{border-color:var(--gold-soft,#C9A84B)}
   #nv-ind-modal .nv-ind-search svg{flex:0 0 auto}
   #nv-ind-modal .nv-ind-search input{flex:1;min-width:0;border:none;background:transparent;outline:none;
@@ -628,7 +628,7 @@ export function estilos() {
   @media(max-width:520px){ #nv-ind-modal .nv-ind-help em{display:none} #nv-ind-modal .nv-ind-help{padding:0;width:28px;justify-content:center} }
   #nv-ind-modal .nv-ind-nada{padding:20px;text-align:center;color:#7d8794;font-size:12px}
   #nv-ind-modal .nv-ind-pie{padding:10px 16px 14px;font-family:var(--mono,monospace);
-    font-size:9px;color:#5c6672;text-align:center;border-top:1px solid #1c232b}
+    font-size:9px;color:#5c6672;text-align:center;border-top:1px solid #14161b}
 
   /* ── Ventana "Cómo funciona" (encima del modal) ── */
   #nv-guia{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -650,11 +650,11 @@ export function estilos() {
 
   /* ── Selector ── */
   #nv-picker{position:fixed;z-index:10010;min-width:232px;max-height:340px;overflow:hidden;
-    display:flex;flex-direction:column;background:linear-gradient(180deg,#1b2027,#0d1117);
+    display:flex;flex-direction:column;background:linear-gradient(180deg,#121419,#08090c);
     border:1px solid var(--gold-soft,#C9A84B);border-radius:13px;padding:6px;
     box-shadow:0 16px 44px rgba(0,0,0,.72)}
   #nv-picker .nv-buscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;
-    border-radius:9px;border:1px solid #2b3139;background:#0b0e12;color:#eaecef;
+    border-radius:9px;border:1px solid #2b3139;background:#060709;color:#eaecef;
     font-family:"Plus Jakarta Sans", system-ui, sans-serif;font-size:13px;min-height:38px}
   #nv-picker .nv-buscar:focus{outline:none;border-color:var(--gold-soft,#C9A84B)}
   #nv-picker .nv-lista-mon{overflow-y:auto;display:flex;flex-direction:column;gap:2px}
@@ -672,7 +672,7 @@ export function estilos() {
 
   #nv-picker .nv-grupo{font-family:var(--mono,monospace);font-size:8.5px;color:var(--gold,#E8B84B);
     text-transform:uppercase;letter-spacing:1.3px;padding:9px 11px 4px;position:sticky;top:0;
-    background:linear-gradient(180deg,#1b2027,#1b2027 70%,transparent)}
+    background:linear-gradient(180deg,#121419,#121419 70%,transparent)}
   #nv-picker .nv-op{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;
     border-radius:9px;background:transparent;border:none;color:#b7bdc6;cursor:pointer;
     text-align:left;min-height:42px}
@@ -686,7 +686,7 @@ export function estilos() {
   #nv-ayuda-box{position:fixed;inset:0;z-index:10012;display:flex;align-items:center;justify-content:center;padding:16px}
   #nv-ayuda-box .nv-bg{position:absolute;inset:0;background:rgba(3,5,8,.93)}
   #nv-ayuda-box .nva-c{position:relative;width:100%;max-width:540px;max-height:calc(100vh - 32px);
-    overflow-y:auto;background:linear-gradient(180deg,#161b22,#0b0e12);
+    overflow-y:auto;background:linear-gradient(180deg,#0f1014,#060709);
     border:1px solid var(--gold-soft,#C9A84B);border-radius:20px;padding:24px 20px}
   #nv-ayuda-box .nva-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;
     display:grid;place-items:center;padding:0;cursor:pointer;font-size:15px;z-index:5;

@@ -13,12 +13,12 @@
    apilados como S/R, CVD con divergencias, absorción y su analista propio. */
 
 import { PARES, TFS, velas, ticker, tickSize, aggTradesHist, streamTrades, logos, tfMs, subVelas } from './datos-trades.js?v=7';
-import { crearRender } from './render.js?v=18';
+import { crearRender } from './render.js?v=19';
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes compartidos (aqui solo velas y cursor: las celdas del footprint no son cuadricula)
 import { leerFootprint } from './analista.js?v=7';
-import { estilosFootprint } from './estilos.js?v=8';
+import { estilosFootprint } from './estilos.js?v=9';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
 let _od = null, _fpZonas = [];
@@ -60,7 +60,7 @@ const IC = {
   back: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   help: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.3"/><path d="M9.3 9.2a2.7 2.7 0 1 1 3.9 2.6c-.9.5-1.2 1-1.2 1.9"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></svg>',
   reset: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>',
-  set: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="10" cy="8" r="2.4" fill="#12161c"/><circle cx="15" cy="16" r="2.4" fill="#12161c"/></svg>',
+  set: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="10" cy="8" r="2.4" fill="#0c0d11"/><circle cx="15" cy="16" r="2.4" fill="#0c0d11"/></svg>',
   exp: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>',
   sndOff: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
   sndOn: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.6a5 5 0 0 1 0 6.8"/><path d="M18.6 5.5a9 9 0 0 1 0 13"/></svg>'
@@ -266,7 +266,7 @@ function helpHTML(es) {
   const dCVD = `<svg viewBox="0 0 120 54" class="fp-h-svg"><line x1="2" y1="46" x2="118" y2="46" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 3"/><polyline points="4,46 30,40 54,42 78,24 116,10" fill="none" stroke="#8ea2ff" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   const dAn = `<svg viewBox="0 0 120 54" class="fp-h-svg"><defs><clipPath id="fpAnClip"><circle cx="30" cy="27" r="15"/></clipPath></defs><image href="${AVATAR}" x="15" y="12" width="30" height="30" clip-path="url(#fpAnClip)" preserveAspectRatio="xMidYMid slice"/><circle cx="30" cy="27" r="15" fill="none" stroke="#C9A84B" stroke-width="1.5"/><rect x="56" y="19" width="48" height="17" rx="8" fill="rgba(38,194,129,.2)"/><text x="80" y="31" fill="#26c281" font-family="monospace" font-size="11" text-anchor="middle" font-weight="700">BUY</text></svg>`;
   const dViews = `<svg viewBox="0 0 120 54" class="fp-h-svg"><rect x="4" y="14" width="34" height="26" rx="3" fill="rgba(255,255,255,.05)"/><text x="21" y="31" fill="#b7bdc6" font-size="11" text-anchor="middle" font-family="monospace">1 × 2</text><rect x="43" y="14" width="34" height="26" rx="3" fill="rgba(38,194,129,.12)"/><text x="60" y="32" fill="#26c281" font-size="13" text-anchor="middle" font-family="monospace">Δ</text><rect x="82" y="14" width="34" height="26" rx="3" fill="rgba(255,255,255,.05)"/><rect x="87" y="20" width="12" height="4" fill="#26c281"/><rect x="87" y="27" width="22" height="4" fill="#e8445d"/><rect x="87" y="34" width="8" height="4" fill="#26c281"/></svg>`;
-  const dSet = `<svg viewBox="0 0 120 54" class="fp-h-svg"><line x1="14" y1="18" x2="106" y2="18" stroke="#3a424c" stroke-width="2"/><circle cx="46" cy="18" r="5.5" fill="#12161c" stroke="#C9A84B" stroke-width="2"/><line x1="14" y1="38" x2="106" y2="38" stroke="#3a424c" stroke-width="2"/><circle cx="78" cy="38" r="5.5" fill="#12161c" stroke="#C9A84B" stroke-width="2"/></svg>`;
+  const dSet = `<svg viewBox="0 0 120 54" class="fp-h-svg"><line x1="14" y1="18" x2="106" y2="18" stroke="#3a424c" stroke-width="2"/><circle cx="46" cy="18" r="5.5" fill="#0c0d11" stroke="#C9A84B" stroke-width="2"/><line x1="14" y1="38" x2="106" y2="38" stroke="#3a424c" stroke-width="2"/><circle cx="78" cy="38" r="5.5" fill="#0c0d11" stroke="#C9A84B" stroke-width="2"/></svg>`;
   const fila = (svg, t, d) => `<div class="fp-h-row"><div class="fp-h-ic">${svg}</div><div class="fp-h-tx"><b>${t}</b><span>${d}</span></div></div>`;
   if (es) return `
   <div class="fp-help" id="fp-help-ov" style="display:none">
@@ -635,11 +635,11 @@ function exportar() {
   const out = document.createElement('canvas');
   out.width = src.width; out.height = Hh + src.height + barra;
   const g = out.getContext('2d');
-  g.fillStyle = '#0a0e14'; g.fillRect(0, 0, out.width, out.height);
+  g.fillStyle = '#050607'; g.fillRect(0, 0, out.width, out.height);
   const tf = (TFS.find((t) => t.id === S.tf) || {}).n || S.tf;
   g.drawImage(src, 0, Hh, src.width, src.height);
   const yB = Hh + src.height;
-  g.fillStyle = '#0b0e12'; g.fillRect(0, yB, out.width, barra);
+  g.fillStyle = '#060709'; g.fillRect(0, yB, out.width, barra);
   g.fillStyle = 'rgba(232,184,75,.35)'; g.fillRect(0, yB, out.width, 2 * e2);
   // Cabecera: logo de la MONEDA arriba a la izquierda + titulo a su derecha + precio a la derecha.
   const dibujarCab = (cx) => {

@@ -8,11 +8,11 @@ import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=10';
 import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=4';
 import { panelMarea } from './panel.js?v=4';
-import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=33';
-import { gestos } from './interaccion.js?v=62';
+import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=34';
+import { gestos } from './interaccion.js?v=63';
 import { burbujas } from './burbujas.js?v=15';
 import { PARES } from './config.js?v=2';
-import { pintarCruceta } from './cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { pintarCruceta } from './cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { pintarVela, pintarGrid, cerrarVelas } from '../ajustes-grafica.js?v=6';   // ⚙ ajustes compartidos (velas y cuadricula iguales a Confluence)
 import { pintarEjePrecio } from '../precio.js?v=3';   // eje de precios UNIFORME de la plataforma
 

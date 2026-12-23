@@ -11,13 +11,13 @@ import * as D from './datos.js?v=10';
    logos (misma que Multichart/VWAP Pro), velas y stream en vivo, y el catálogo PARES/TFS. */
 import { logos as sharedLogos, PARES as SP, TFS, velas as velasReal, streamVelas } from '../trading-demo/datos.js?v=3';
 import { pintarIcono } from '../../assets/js/niveles/config.js?v=2';   // icono € £ para Forex y logo del oro, igual que Liquidity Pools
-import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarCapaInd } from '../indicadores/capa.js?v=20';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { abrirSelectorPares, operables } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
+import { montarCapaInd } from '../indicadores/capa.js?v=21';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (tambien en esta ventana)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=74';   // barra vertical de dibujo (la misma del resto) en la gráfica emergente
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';   // barra vertical de dibujo (la misma del resto) en la gráfica emergente
 import { N as NIVOB } from '../../assets/js/niveles/estado.js?v=1';   // estado compartido (seccion para los dibujos de esta ventana)
-import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
+import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
@@ -466,7 +466,7 @@ function clusterThreads(g){
 
 /* ===== panel de exchanges ===== */
 function logoExch(g,ei,x,y,chip){ const img=EXIMG[ei], cx=x+chip/2, cy=y+chip/2, r=chip/2;
-  if(!_exporting&&img&&img.complete&&img.naturalWidth){ g.save(); g.beginPath(); g.arc(cx,cy,r,0,7); g.closePath(); g.clip(); g.fillStyle='#0b1118'; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill(); try{g.drawImage(img,x,y,chip,chip);}catch(_){} g.restore(); return; }
+  if(!_exporting&&img&&img.complete&&img.naturalWidth){ g.save(); g.beginPath(); g.arc(cx,cy,r,0,7); g.closePath(); g.clip(); g.fillStyle='#07080b'; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill(); try{g.drawImage(img,x,y,chip,chip);}catch(_){} g.restore(); return; }
   const e=EXCH[ei], lg=g.createLinearGradient(x,y,x+chip,y+chip); lg.addColorStop(0,hexA(e[2],1)); lg.addColorStop(1,hexA(e[2],.55));
   g.fillStyle=lg; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill();
   g.fillStyle='#06100b'; g.font=`800 ${chip*0.4}px "Saira Condensed",sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(e[1],cx,cy+0.5); g.textAlign='left'; g.textBaseline='alphabetic'; }
@@ -521,7 +521,7 @@ function exchPopup(g){ const ei=Z.exHover; if(ei==null||ei<0)return; const order
 function logoChip(g,c,x,y,chip,col,hi){
   const img=LOGO[c.sym], cx=x+chip/2, cy=y+chip/2, r=chip/2;
   if(!_exporting && img && img.complete && img.naturalWidth){ g.save(); g.beginPath(); g.arc(cx,cy,r,0,7); g.closePath(); g.clip();
-    g.fillStyle='#0b1118'; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill(); try{ g.drawImage(img,x,y,chip,chip); }catch(_){}
+    g.fillStyle='#07080b'; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill(); try{ g.drawImage(img,x,y,chip,chip); }catch(_){}
     g.restore(); g.strokeStyle=hexA(col,.5); g.lineWidth=1; g.beginPath(); g.arc(cx,cy,r,0,7); g.stroke(); return; }
   // placeholder NEUTRAL (nunca verde/rojo): un logo que aún no carga no debe teñirse del color de la tarjeta
   const lg=g.createLinearGradient(x,y,x+chip,y+chip); lg.addColorStop(0,'#2a3340'); lg.addColorStop(1,'#141a22');
@@ -760,7 +760,7 @@ function estilos(){
      radial-gradient(120% 70% at 58% 6%, rgba(16,38,52,.28), rgba(3,6,11,0) 55%),
      radial-gradient(80% 80% at 52% 122%, rgba(9,24,20,.4), rgba(3,5,10,0) 60%),
      linear-gradient(180deg,#05080f 0%,#04060c 55%,#03050a 100%);overflow:hidden;font-family:'Saira Condensed','Arial Narrow',system-ui,sans-serif}
-  .ob-top{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180deg,#141922,#0d1117);border-bottom:1px solid #2b3139}
+  .ob-top{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180deg,#0d0e12,#08090c);border-bottom:1px solid #2b3139}
   .ob-back{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px 0 10px;border-radius:9px;border:1px solid #2b3139;
     background:rgba(255,255,255,.04);color:#b7bdc6;cursor:pointer;font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:13px}
   .ob-back svg{display:block}
@@ -799,7 +799,7 @@ function estilos(){
   /* "How it works": mismo walkthrough por pasos que Smart Pools */
   #ob-ayuda-box{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px}
   #ob-ayuda-box .oba-bg{position:absolute;inset:0;background:rgba(3,5,8,.93);backdrop-filter:blur(3px)}
-  #ob-ayuda-box .oba-c{position:relative;width:100%;max-width:540px;max-height:calc(100vh - 32px);overflow-y:auto;background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid #C9A84B;border-radius:20px;padding:24px 20px;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  #ob-ayuda-box .oba-c{position:relative;width:100%;max-width:540px;max-height:calc(100vh - 32px);overflow-y:auto;background:linear-gradient(180deg,#0f1014,#060709);border:1px solid #C9A84B;border-radius:20px;padding:24px 20px;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   #ob-ayuda-box .oba-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;padding:0;cursor:pointer;z-index:5;background:rgba(255,255,255,.06);border:1px solid #3a424c;color:#b7bdc6}
   #ob-ayuda-box .oba-x:hover{border-color:#FF4D6E;color:#fff}
   #ob-ayuda-box .oba-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#E8B84B;text-transform:uppercase;letter-spacing:2px;text-align:center;margin-bottom:18px}
@@ -855,7 +855,7 @@ function estilos(){
   .ob-flowcard{position:absolute;z-index:8;opacity:0;pointer-events:none;width:236px;padding:12px 13px;border-radius:12px;
     background:rgba(12,18,26,.985);border:1px solid #243041;box-shadow:0 18px 46px rgba(0,0,0,.62);transition:opacity .14s ease}
   .ob-flowcard .fc-head{display:flex;align-items:center;gap:10px;margin-bottom:9px}
-  .ob-flowcard .fc-logo{width:34px;height:34px;border-radius:50%;flex:0 0 auto;background:#0b1118 center/cover no-repeat;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;font:800 12px 'Saira Condensed',sans-serif;color:#cdd7e2}
+  .ob-flowcard .fc-logo{width:34px;height:34px;border-radius:50%;flex:0 0 auto;background:#07080b center/cover no-repeat;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;font:800 12px 'Saira Condensed',sans-serif;color:#cdd7e2}
   .ob-flowcard .fc-coin{font:800 18px 'Saira Condensed',sans-serif;color:#eef4fb;letter-spacing:.02em}
   .ob-flowcard .fc-type{font:700 10.5px 'Saira Condensed',sans-serif;letter-spacing:.08em;color:#9aa6b2}
   .ob-flowcard .fc-type.buy{color:#9effc9} .ob-flowcard .fc-type.sell{color:#ffb3c0} .ob-flowcard .fc-type.liq{color:#ffd98a} .ob-flowcard .fc-type.chain{color:#bfe0ff}
@@ -876,20 +876,20 @@ function estilos(){
   .ob-expop{position:absolute;z-index:7;opacity:0;pointer-events:none;width:220px;padding:12px 13px;border-radius:12px;
     background:rgba(12,18,26,.985);border:1px solid rgba(33,145,217,.5);box-shadow:0 16px 42px rgba(0,0,0,.62);transition:opacity .12s ease}
   .ob-expop .xp-h{display:flex;align-items:center;gap:10px;margin-bottom:9px}
-  .ob-expop .xp-logo{width:30px;height:30px;border-radius:50%;flex:0 0 auto;background:#0b1118 center/cover no-repeat;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;font:800 11px 'Saira Condensed',sans-serif;color:#cdd7e2}
+  .ob-expop .xp-logo{width:30px;height:30px;border-radius:50%;flex:0 0 auto;background:#07080b center/cover no-repeat;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;font:800 11px 'Saira Condensed',sans-serif;color:#cdd7e2}
   .ob-expop .xp-n{font:800 17px 'Saira Condensed',sans-serif;color:#eef4fb}
   .ob-expop .xp-s{font:700 9px 'Saira Condensed',sans-serif;letter-spacing:.07em;color:#7d8794}
   .ob-expop .xp-r{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-top:1px solid rgba(255,255,255,.05);font:600 12px 'Saira Condensed',sans-serif;color:#9aa6b2}
   .ob-expop .xp-r b{color:#e6edf4;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px}
   /* logos de exchanges como overlay DOM (CoinGecko), para que siempre se vean (PancakeSwap, Curve, Raydium, Bitget) */
   .ob-exlogos{position:absolute;inset:0;z-index:3;pointer-events:none}
-  .ob-exlogo{position:absolute;border-radius:50%;background:#0b1118 center/cover no-repeat;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;font:800 8px 'Saira Condensed',sans-serif;color:#cdd7e2;overflow:hidden}
+  .ob-exlogo{position:absolute;border-radius:50%;background:#07080b center/cover no-repeat;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;font:800 8px 'Saira Condensed',sans-serif;color:#cdd7e2;overflow:hidden}
   /* slots: cuadrado de arriba (compra) y de abajo (venta) que encasillan la alerta más nueva */
   .ob-slot{position:absolute;z-index:5;pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 9px;border-radius:7px;overflow:hidden;
     background:rgba(9,14,21,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);transition:box-shadow .2s ease}
   .ob-slot.empty{justify-content:center;background:rgba(9,14,21,.38)}
   .ob-slot .sl-empty{font:800 8.5px 'Saira Condensed',sans-serif;letter-spacing:.2em;color:#55606c;text-transform:uppercase}
-  .ob-slot .sl-logo{width:26px;height:26px;border-radius:50%;flex:0 0 auto;background:#0b1118 center/cover no-repeat;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font:800 9px 'Saira Condensed',sans-serif;color:#cdd7e2}
+  .ob-slot .sl-logo{width:26px;height:26px;border-radius:50%;flex:0 0 auto;background:#07080b center/cover no-repeat;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font:800 9px 'Saira Condensed',sans-serif;color:#cdd7e2}
   .ob-slot .sl-mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden}
   .ob-slot .sl-lbl{font:800 9px 'Saira Condensed',sans-serif;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ob-slot .sl-a{font:700 13.5px 'IBM Plex Mono',monospace;color:#fff;white-space:nowrap;line-height:1.05}
@@ -920,9 +920,9 @@ function estilos(){
   #ob-mwrap .ob-modal:fullscreen{width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0}
   #ob-mwrap .ob-modal:-webkit-full-screen{width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0}
   @keyframes obpop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
-  .ob-mhead{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid #1d242d;flex:0 0 auto}
+  .ob-mhead{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid #15171c;flex:0 0 auto}
   /* selector de moneda del modal: MISMO que Liquidity Pools (agrupado, buscador, logos) */
-  .ob-msel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#eef4fb;cursor:pointer;flex:0 0 auto}
+  .ob-msel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#eef4fb;cursor:pointer;flex:0 0 auto}
   .ob-msel:hover{border-color:#C9A84B}
   .ob-msel svg{width:13px;height:13px;opacity:.55;flex:0 0 auto}
   .ob-logo{width:22px;height:22px;border-radius:50%;flex:0 0 auto;background:rgba(255,255,255,.06) center/cover no-repeat;border:1px solid #2b3139}
@@ -931,9 +931,9 @@ function estilos(){
   .ob-logo.con{background-size:cover;background-position:center;background-color:transparent;border-color:transparent}
   .ob-logo.con-svg{background:none;border-color:transparent;overflow:hidden;padding:0}
   .ob-logo.con-svg svg{width:100%;height:100%;display:block}
-  .ob-menu{position:fixed;z-index:10060;min-width:234px;max-height:360px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#1b2027,#0d1117);border:1px solid #C9A84B;border-radius:13px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.7)}
+  .ob-menu{position:fixed;z-index:10060;min-width:234px;max-height:360px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#121419,#08090c);border:1px solid #C9A84B;border-radius:13px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.7)}
   .ob-menu-lista{overflow-y:auto;display:flex;flex-direction:column;gap:2px}
-  .ob-buscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;border-radius:9px;border:1px solid #2b3139;background:#0b0e12;color:#eaecef;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13px;min-height:38px}
+  .ob-buscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;border-radius:9px;border:1px solid #2b3139;background:#060709;color:#eaecef;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13px;min-height:38px}
   .ob-buscar:focus{outline:none;border-color:#C9A84B}
   .ob-cat{font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:#E8B84B;text-transform:uppercase;letter-spacing:1.3px;padding:9px 11px 4px}
   .ob-op{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border-radius:9px;background:transparent;border:none;color:#b7bdc6;cursor:pointer;text-align:left;min-height:40px}
@@ -948,16 +948,16 @@ function estilos(){
   .ob-mhead .pr{color:#cdd7e2}
   .ob-msp{flex:1 1 auto}
   .ob-tf{display:flex;gap:4px}
-  .ob-tf button{min-width:40px;height:30px;border-radius:7px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
+  .ob-tf button{min-width:40px;height:30px;border-radius:7px;border:1px solid #2b3139;background:#0c0d11;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
   .ob-tf button.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
-  .ob-mx{width:32px;height:30px;border-radius:7px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
+  .ob-mx{width:32px;height:30px;border-radius:7px;border:1px solid #2b3139;background:#0c0d11;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
   .ob-mx:hover{color:#fff;border-color:#FF4D6E}
   .ob-mx.on{color:#05070a;background:#E8B84B;border-color:#E8B84B}
   .ob-mx.on:hover{color:#05070a;border-color:#f4d089}
   /* Indicadores ACTIVO: "I" en oro sobre fondo oscuro (legible). Antes heredaba el fondo oro de .ob-mx.on
      y el texto oro de .ob-indbtn.on -> oro sobre oro, no se veia. Mayor especificidad para ganar a ambas. */
   .ob-mhead .ob-mx.ob-indbtn{font-family:ui-monospace,monospace;font-weight:800;font-size:14px}
-  .ob-mhead .ob-mx.ob-indbtn.on{background:#12161c;color:#E8B84B;border-color:#C9A84B}
+  .ob-mhead .ob-mx.ob-indbtn.on{background:#0c0d11;color:#E8B84B;border-color:#C9A84B}
   .ob-mhead .ob-mx.ob-indbtn.on:hover{color:#f4d089;border-color:#f4d089}
   .ob-mwal{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:7px;border:1px solid #243a30;background:#0d1612;color:#2BF59E;font:700 13px 'IBM Plex Mono',monospace;white-space:nowrap;flex:0 0 auto}
   .ob-mwal svg{width:14px;height:14px;opacity:.85;flex:0 0 auto}
@@ -969,15 +969,15 @@ function estilos(){
   .ob-mvp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
   .ob-mcross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
   .ob-tfwrap{position:relative;flex:0 0 auto}
-  .ob-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
+  .ob-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:8px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
   .ob-chip:hover{border-color:#C9A84B;color:#E8B84B}
   .ob-chev{font-style:normal;font-size:10px;opacity:.7}
-  .ob-tfmenu{position:absolute;top:36px;left:0;z-index:40;display:none;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;border-radius:10px;border:1px solid #2b3139;background:#0d1117;box-shadow:0 18px 40px rgba(0,0,0,.5);min-width:156px}
+  .ob-tfmenu{position:absolute;top:36px;left:0;z-index:40;display:none;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;border-radius:10px;border:1px solid #2b3139;background:#08090c;box-shadow:0 18px 40px rgba(0,0,0,.5);min-width:156px}
   .ob-tfmenu.open{display:grid}
-  .ob-tfi{height:28px;border-radius:6px;border:1px solid #232b36;background:#12161c;color:#aeb9c6;font:700 11px 'IBM Plex Mono',monospace;cursor:pointer}
+  .ob-tfi{height:28px;border-radius:6px;border:1px solid #15181e;background:#0c0d11;color:#aeb9c6;font:700 11px 'IBM Plex Mono',monospace;cursor:pointer}
   .ob-tfi:hover{border-color:#3a4654;color:#eaf0f6}
   .ob-tfi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
-  .ob-mside{flex:0 0 auto;width:236px;border-left:1px solid #1d242d;padding:12px 13px 16px;overflow:auto;color:#cdd7e2}
+  .ob-mside{flex:0 0 auto;width:236px;border-left:1px solid #15171c;padding:12px 13px 16px;overflow:auto;color:#cdd7e2}
   .ob-verdict{font-weight:800;font-size:26px;letter-spacing:.02em;line-height:1}
   .ob-convbar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:7px 0 11px;overflow:hidden}
   .ob-convbar i{display:block;height:100%;border-radius:3px;transition:width .4s ease}
@@ -1278,12 +1278,12 @@ async function exportarChart(){
   const imgWm=(BRAND_IMG&&BRAND_IMG.complete&&BRAND_IMG.naturalWidth)?BRAND_IMG:null;
   const out=document.createElement('canvas'); out.width=W; out.height=H+top; const g=out.getContext('2d');
   g.fillStyle='#05070a'; g.fillRect(0,0,W,H+top);
-  g.fillStyle='#0b1118'; g.fillRect(0,0,W,top);
+  g.fillStyle='#07080b'; g.fillRect(0,0,W,top);
   g.fillStyle='#E8B84B'; g.fillRect(0,0,W,3);
   g.fillStyle='rgba(232,184,75,.22)'; g.fillRect(0,top-1,W,1);
   const r=15, cx=20+r, cy=Math.round(top*0.47);
-  if(imgCoin&&imgCoin.width){ g.save(); g.beginPath(); g.arc(cx,cy,r,0,7); g.closePath(); g.clip(); g.fillStyle='#0b1118'; g.fill(); try{g.drawImage(imgCoin,cx-r,cy-r,r*2,r*2);}catch(_){} g.restore(); g.strokeStyle='rgba(255,255,255,.14)'; g.lineWidth=1; g.beginPath(); g.arc(cx,cy,r,0,7); g.stroke(); }
-  else { g.fillStyle='#232b36'; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill(); g.fillStyle='#c9d1d9'; g.font='800 14px "Chakra Petch",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText((sym||'?')[0],cx,cy+1); g.textBaseline='alphabetic'; }
+  if(imgCoin&&imgCoin.width){ g.save(); g.beginPath(); g.arc(cx,cy,r,0,7); g.closePath(); g.clip(); g.fillStyle='#07080b'; g.fill(); try{g.drawImage(imgCoin,cx-r,cy-r,r*2,r*2);}catch(_){} g.restore(); g.strokeStyle='rgba(255,255,255,.14)'; g.lineWidth=1; g.beginPath(); g.arc(cx,cy,r,0,7); g.stroke(); }
+  else { g.fillStyle='#15181e'; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill(); g.fillStyle='#c9d1d9'; g.font='800 14px "Chakra Petch",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText((sym||'?')[0],cx,cy+1); g.textBaseline='alphabetic'; }
   const tx=cx+r+12; g.textAlign='left'; g.textBaseline='alphabetic';
   g.font='800 18px "Chakra Petch",sans-serif'; g.fillStyle='#eaecef'; g.fillText(sym+'USDT',tx,cy-3);
   const nameW=g.measureText(sym+'USDT').width;
@@ -1438,7 +1438,7 @@ async function abrirDetalle(c){
 }
 function crearChart(){ const host=document.getElementById('ob-mchart'); if(!host||!LC)return;
   mChart=LC.createChart(host,{ layout:{background:{type:'solid',color:'transparent'},textColor:'#8ea0b2',fontFamily:'IBM Plex Mono, monospace',attributionLogo:false},
-    rightPriceScale:{borderColor:'#1d242d',scaleMargins:{top:0.08,bottom:0.08}}, timeScale:{borderColor:'#1d242d',timeVisible:true,secondsVisible:false},
+    rightPriceScale:{borderColor:'#15171c',scaleMargins:{top:0.08,bottom:0.08}}, timeScale:{borderColor:'#15171c',timeVisible:true,secondsVisible:false},
     grid:{vertLines:{color:'rgba(40,52,62,.3)'},horzLines:{color:'rgba(40,52,62,.3)'}}, crosshair:{mode:(LC.CrosshairMode?LC.CrosshairMode.Hidden:2),vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},
     width:host.clientWidth, height:host.clientHeight });
   const opt={ upColor:'#2ee86a',downColor:'#ff5b6e',borderVisible:false,wickUpColor:'#2ee86a',wickDownColor:'#ff5b6e' };   // misma vela que Confluence

@@ -417,7 +417,7 @@ function dibujarUno(g, d, x1, y1, sel) {
         g.save(); g.font = '800 9px ui-monospace,monospace'; const tw = g.measureText(lab).width;
         g.shadowColor = `rgba(${_hex2rgb(cc)},${_glowA})`; g.shadowBlur = _glow + 1;
         g.fillStyle = cc; redondeado(g, xR + 3, yf - 7.5, tw + 10, 15, 3.5); g.fill();
-        g.shadowBlur = 0; g.fillStyle = '#0b0e12'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, xR + 8, yf + 0.5);
+        g.shadowBlur = 0; g.fillStyle = '#060709'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(lab, xR + 8, yf + 0.5);
         g.restore(); g.textBaseline = 'alphabetic';
       }
     });
@@ -723,7 +723,7 @@ export function dibujarHerramientas(g, x1, y1) {
       g.font = '800 9px ui-monospace, monospace'; g.textAlign = 'left';
       conEje.forEach((d) => d._ejeTPSL.forEach(([lab, pr, yy, col]) => {
         g.fillStyle = col; redondeado(g, x1 + 2, yy - 8, mDer, 16, 4); g.fill();
-        g.fillStyle = '#0b0e12'; g.fillText(`${lab} ${fmt(pr)}`, x1 + 5, yy + 3);
+        g.fillStyle = '#060709'; g.fillText(`${lab} ${fmt(pr)}`, x1 + 5, yy + 3);
       }));
       g.restore();
     }

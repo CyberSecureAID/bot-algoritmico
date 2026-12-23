@@ -143,7 +143,7 @@ export async function abrirCobroAnalisis(origen, wallet, ethers, onPagado) {
       #ap-cobro::before{content:'';position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.80),rgba(3,5,8,.94));z-index:0;pointer-events:none}
       #ap-cobro .ap-banner{position:fixed;top:0;left:0;right:0;height:300px;z-index:0;pointer-events:none;opacity:.8;background:url('${BANNER}') center top/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent 100%)}
       #ap-cobro *{box-sizing:border-box}
-      #ap-cobro .ap-bar{position:relative;z-index:5;display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;background:rgba(5,7,9,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #1c232b}
+      #ap-cobro .ap-bar{position:relative;z-index:5;display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;background:rgba(5,7,9,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #14161b}
       #ap-cobro .ap-back{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.04);border:1px solid #29313b;color:#a7b0bb;border-radius:10px;padding:9px 14px;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:600}
       #ap-cobro .ap-back:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
       #ap-cobro .ap-bar-t{font-size:15px;font-weight:800;letter-spacing:.2px}
@@ -155,7 +155,7 @@ export async function abrirCobroAnalisis(origen, wallet, ethers, onPagado) {
       #ap-cobro .ap-title .g{color:var(--gold,#E8B84B);text-shadow:0 2px 0 rgba(120,80,0,.5),0 6px 18px rgba(232,184,75,.25)}
       #ap-cobro .ap-intro{font-size:14px;color:#c9d2dc;line-height:1.6;max-width:630px;margin:0 auto 18px}
       #ap-cobro .ap-planes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:760px;margin:0 auto 20px;text-align:center}
-      #ap-cobro .ap-plan{position:relative;display:flex;flex-direction:column;text-align:center;font-family:inherit;background:linear-gradient(135deg,rgba(20,26,33,.92),rgba(10,14,18,.94));border:1px solid #232b36;border-radius:16px;padding:22px 18px 18px;cursor:pointer;transition:border-color .14s,box-shadow .14s}
+      #ap-cobro .ap-plan{position:relative;display:flex;flex-direction:column;text-align:center;font-family:inherit;background:linear-gradient(135deg,rgba(20,26,33,.92),rgba(10,14,18,.94));border:1px solid #15181e;border-radius:16px;padding:22px 18px 18px;cursor:pointer;transition:border-color .14s,box-shadow .14s}
       #ap-cobro .ap-plan:hover{border-color:#3a4552}
       #ap-cobro .ap-plan.top{border-color:rgba(232,184,75,.42)}
       #ap-cobro .ap-plan.sel{border-color:var(--gold,#E8B84B);box-shadow:0 12px 36px rgba(232,184,75,.14)}
@@ -169,7 +169,7 @@ export async function abrirCobroAnalisis(origen, wallet, ethers, onPagado) {
       #ap-cobro .ap-plan.sel .ap-plan-pick{color:var(--gold,#E8B84B);border-color:rgba(232,184,75,.55);background:rgba(232,184,75,.08)}
       #ap-cobro .ap-pay{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 20px}
       #ap-cobro .ap-pay-lbl{font-size:12.5px;color:#8b96a3;font-weight:700}
-      #ap-cobro .ap-seg{display:inline-flex;background:#10151c;border:1px solid #2b3340;border-radius:11px;padding:3px;gap:3px}
+      #ap-cobro .ap-seg{display:inline-flex;background:#0a0b0e;border:1px solid #2b3340;border-radius:11px;padding:3px;gap:3px}
       #ap-cobro .ap-cur{background:transparent;border:none;color:#9aa6b2;font-weight:800;font-size:13px;padding:8px 20px;border-radius:8px;cursor:pointer}
       #ap-cobro .ap-cur.on{background:#1f2730;color:#eaecef}
       #ap-cobro .ap-cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:230px;padding:15px 40px;border:1px solid var(--gold-md,#cf9f2e);border-radius:13px;background:linear-gradient(180deg,#f4d089,#E8B84B 55%,#cf9f2e);color:#241900;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 5px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.4)}

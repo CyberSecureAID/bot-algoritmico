@@ -11,7 +11,7 @@
  * Binance Spot por el espejo (el feed-shim reescribe el host), con cola de peticiones para respetar el peso de la API.
  */
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
-import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=10';
+import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=11';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=23';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
@@ -52,28 +52,28 @@ function estilos() {
   const s = document.createElement('style'); s.id = 'rd-css';
   s.textContent = `
   #rd-overlay{position:fixed;inset:0;z-index:4000;background:#05070a;color:#e8ecf1;display:flex;flex-direction:column;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-  .rd-top{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid #1b222c;flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .rd-top{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid #13151a;flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .rd-top::-webkit-scrollbar{display:none}
-  .rd-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;flex:0 0 auto}
+  .rd-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;flex:0 0 auto}
   .rd-back:hover{color:#E8B84B;border-color:#C9A84B}
   .rd-sep{width:1px;height:22px;background:#232c38;flex:0 0 auto}
-  .rd-sel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+  .rd-sel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#eaf0f6;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;white-space:nowrap;flex:0 0 auto}
   .rd-sel:hover{border-color:#C9A84B}
   .rd-sel-static{cursor:default;color:#E8B84B}.rd-sel-static:hover{border-color:#2b3139}
   .rd-chev{opacity:.7;display:inline-flex}
   .rd-title{display:inline-flex;align-items:baseline;gap:8px;flex:0 0 auto}
   .rd-title b{font:800 17px 'Chakra Petch',system-ui,sans-serif;color:#E8B84B;letter-spacing:.03em}
   .rd-title span{font:600 11px 'IBM Plex Mono',monospace;color:#7d8794}
-  .rd-search{height:34px;width:170px;box-sizing:border-box;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#0d1117;color:#eaf0f6;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;outline:0;flex:0 0 auto}
+  .rd-search{height:34px;width:170px;box-sizing:border-box;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#08090c;color:#eaf0f6;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;outline:0;flex:0 0 auto}
   .rd-search:focus{border-color:#C9A84B}
   .rd-spacer{flex:1 1 auto}
-  .rd-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
+  .rd-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
   .rd-ico:hover{color:#fff;border-color:#C9A84B}
   .rd-ico.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
-  .rd-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#0d1117;flex:0 0 auto;cursor:pointer}
+  .rd-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#08090c;flex:0 0 auto;cursor:pointer}
   .rd-cd b{font:800 13px 'IBM Plex Mono',monospace;color:#e8eef5;min-width:40px;text-align:right}
   .rd-cd-ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn), #2b3139 0);position:relative;flex:0 0 auto}
-  .rd-cd-ring::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#0d1117}
+  .rd-cd-ring::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#08090c}
   .rd-cd.scan .rd-cd-ring{animation:rdSpin 1s linear infinite}
   @keyframes rdSpin{to{transform:rotate(1turn)}}
   .rd-anbtn{border-radius:50%;overflow:hidden;padding:0}
@@ -81,20 +81,20 @@ function estilos() {
   .rd-anbtn.on{border-color:#E8B84B;box-shadow:0 0 0 2px rgba(232,184,75,.35)}
   .rd-stage{flex:1 1 auto;display:flex;min-height:0}
   .rd-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;position:relative}
-  .rd-filters{display:flex;align-items:center;gap:6px;padding:9px 13px;border-bottom:1px solid #1b222c;flex:0 0 auto;overflow-x:auto;scrollbar-width:none}
+  .rd-filters{display:flex;align-items:center;gap:6px;padding:9px 13px;border-bottom:1px solid #13151a;flex:0 0 auto;overflow-x:auto;scrollbar-width:none}
   .rd-filters::-webkit-scrollbar{display:none}
-  .rd-chip{height:28px;padding:0 11px;border-radius:999px;border:1px solid #2b3139;background:#0d1117;color:#aeb9c6;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+  .rd-chip{height:28px;padding:0 11px;border-radius:999px;border:1px solid #2b3139;background:#08090c;color:#aeb9c6;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
   .rd-chip:hover{border-color:#3a4654;color:#eaf0f6}
   .rd-chip.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
   .rd-chip i{font:700 11px 'IBM Plex Mono',monospace;opacity:.8}
   .rd-chip.on i{opacity:.9}
   .rd-hint{margin-left:auto;padding-left:12px;font:500 11.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-  .rd-prog{height:2px;background:#12161c;flex:0 0 auto;position:relative;overflow:hidden}
+  .rd-prog{height:2px;background:#0c0d11;flex:0 0 auto;position:relative;overflow:hidden}
   .rd-prog>i{position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:linear-gradient(90deg,#c79426,#E8B84B);transition:width .3s}
   .rd-wrap{flex:1 1 auto;min-height:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .rd-wrap::-webkit-scrollbar{width:8px;height:8px}.rd-wrap::-webkit-scrollbar-track{background:transparent}.rd-wrap::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
   table.rd-t{width:100%;border-collapse:separate;border-spacing:0;min-width:860px;margin-bottom:64px}
-  .rd-t thead th{position:sticky;top:0;z-index:2;background:#090c11;color:#7d8794;font:700 10.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:10px 9px;border-bottom:1px solid #1b222c;white-space:nowrap;cursor:pointer;user-select:none}
+  .rd-t thead th{position:sticky;top:0;z-index:2;background:#090c11;color:#7d8794;font:700 10.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:10px 9px;border-bottom:1px solid #13151a;white-space:nowrap;cursor:pointer;user-select:none}
   .rd-t thead th:hover{color:#eaf0f6}
   .rd-t thead th.on{color:#E8B84B}
   .rd-t thead th.r,.rd-t td.r{text-align:right}
@@ -127,16 +127,16 @@ function estilos() {
   .rd-empty{padding:60px 20px;text-align:center;color:#7d8794;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif}
   .rd-wm{position:absolute;left:18px;bottom:14px;z-index:1;opacity:.72;pointer-events:none}
   .rd-wm img{height:36px;width:auto;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.85))}
-  .rd-side{flex:0 0 auto;width:258px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0}
+  .rd-side{flex:0 0 auto;width:258px;border-left:1px solid #13151a;display:flex;flex-direction:column;min-height:0}
   .rd-an-top{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
   .rd-an-top img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid #2b3139}
   .rd-an-top b{font:800 15px 'Chakra Petch',system-ui,sans-serif;color:#eef4fb;display:block}
   .rd-an-top span{font:600 11px 'Plus Jakarta Sans',system-ui,sans-serif;color:#7d8794}
   .rd-an-id{flex:1 1 auto;min-width:0}
-  .rd-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+  .rd-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#E8B84B;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
   .rd-lang:hover{border-color:#E8B84B}
   .rd-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 14px 10px}
-  .rd-kpi{border:1px solid #2b3139;border-radius:10px;background:#0d1117;padding:9px 10px}
+  .rd-kpi{border:1px solid #2b3139;border-radius:10px;background:#08090c;padding:9px 10px}
   .rd-kpi b{display:block;font:800 22px 'Chakra Petch',system-ui,sans-serif;line-height:1;color:#eef4fb}
   .rd-kpi span{display:block;margin-top:3px;font:600 10.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#7d8794;letter-spacing:.04em;text-transform:uppercase}
   .rd-kpi.bull b{color:#01fe0a}.rd-kpi.bear b{color:#ff2a2a}.rd-kpi.gold b{color:#E8B84B}.rd-kpi.prem b{color:#9dffa3}
@@ -151,11 +151,11 @@ function estilos() {
   .rd-an-text li:hover b{color:#E8B84B}
   .rd-an-text li b{font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb;min-width:46px}
   .rd-an-text li span{font:600 10.5px 'IBM Plex Mono',monospace;color:#9fb0c2;flex:1;line-height:1.5}
-  .rd-an-dis{padding:8px 14px 14px;font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;border-top:1px solid #1b222c}
-  .rd-menu-wrap{position:fixed;z-index:4200;background:#0d1117;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
+  .rd-an-dis{padding:8px 14px 14px;font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;border-top:1px solid #13151a}
+  .rd-menu-wrap{position:fixed;z-index:4200;background:#08090c;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
   .rd-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:200px}
   .rd-menu.one{grid-template-columns:1fr;min-width:150px}
-  .rd-mi{height:30px;border-radius:7px;border:1px solid #232c38;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer;padding:0 10px}
+  .rd-mi{height:30px;border-radius:7px;border:1px solid #232c38;background:#0c0d11;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer;padding:0 10px}
   .rd-mi:hover{border-color:#3a4654;color:#eaf0f6}
   .rd-mi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
   .rd-mi.best{box-shadow:inset 0 0 0 1px rgba(232,184,75,.45)}
@@ -173,9 +173,9 @@ function estilos() {
   .rd-disc-ok:disabled{opacity:.45;cursor:not-allowed}
   .rd-modal{position:fixed;inset:0;z-index:10050;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
   .rd-modal-box{width:min(560px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6);scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
-  .rd-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #1b222c;position:sticky;top:0;background:#0b0f15;z-index:1}
+  .rd-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #13151a;position:sticky;top:0;background:#0b0f15;z-index:1}
   .rd-modal-h b{font:800 17px 'Chakra Petch',system-ui,sans-serif;color:#E8B84B;letter-spacing:.02em;flex:1}
-  .rd-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;cursor:pointer;font-size:16px}
+  .rd-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;cursor:pointer;font-size:16px}
   .rd-modal-b{padding:16px 18px;color:#c4ccd4;font:500 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.55}
   .rd-modal-b p{margin:0 0 10px}
   .rd-modal-b h4{margin:14px 0 7px;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb;letter-spacing:.06em;text-transform:uppercase}
@@ -390,7 +390,7 @@ function sparkline(cv, f) {
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=84', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=85', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');
@@ -518,11 +518,11 @@ async function exportar() {
   const arr = filasVisibles().slice(0, 25); if (!arr.length) return; const es = S.lang === 'es', tf = (TFS.find((x) => x.id === S.tf) || {}).n || S.tf;
   const W = 1200, top = 118, rowH = 44, foot = 70, H = top + 40 + arr.length * rowH + foot, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const marca = await imgLista(BRAND_IMG);
-  g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H); g.fillStyle = '#0b1118'; g.fillRect(0, 0, W, top); g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
+  g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H); g.fillStyle = '#07080b'; g.fillRect(0, 0, W, top); g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
   g.fillStyle = '#E8B84B'; g.font = '800 34px "Plus Jakarta Sans",system-ui,sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('RADAR', 40, 52); const wT = g.measureText('RADAR').width; g.fillStyle = '#e8ecf2'; g.font = '800 20px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText('S Trend 2.0 · Binance Spot · ' + tf, 40 + wT + 18, 52);
   g.fillStyle = '#8b96a3'; g.font = '600 15px "IBM Plex Mono",monospace'; const fTxt = (FILTROS.find((f) => f[0] === S.filtro) || FILTROS[0])[es ? 2 : 1]; g.fillText((UNIVERSOS.find((u) => u.id === S.uni) || {}).n + '  ·  ' + fTxt + '  ·  ' + new Date().toLocaleString('en-GB') + ' UTC', 40, 84);
   const cols = [[40, es ? 'MONEDA' : 'COIN', 'left'], [330, es ? 'PRECIO' : 'PRICE', 'right'], [420, '24H', 'right'], [470, es ? 'SESGO' : 'BIAS', 'left'], [640, es ? 'ESTADO' : 'STATUS', 'left'], [930, es ? 'ENTRADA' : 'ENTRY', 'right'], [1030, 'STOP', 'right'], [1130, es ? 'OBJETIVO' : 'TARGET', 'right']];
-  g.font = '700 12px "IBM Plex Mono",monospace'; g.fillStyle = '#7d8794'; cols.forEach(([x, t, al]) => { g.textAlign = al; g.fillText(t, x, top + 26); }); g.strokeStyle = '#1b222c'; g.beginPath(); g.moveTo(40, top + 34); g.lineTo(W - 40, top + 34); g.stroke();
+  g.font = '700 12px "IBM Plex Mono",monospace'; g.fillStyle = '#7d8794'; cols.forEach(([x, t, al]) => { g.textAlign = al; g.fillText(t, x, top + 26); }); g.strokeStyle = '#13151a'; g.beginPath(); g.moveTo(40, top + 34); g.lineTo(W - 40, top + 34); g.stroke();
   arr.forEach((f, i) => { const y = top + 40 + i * rowH + 28; if (i) { g.strokeStyle = '#12171f'; g.beginPath(); g.moveTo(40, y - 30); g.lineTo(W - 40, y - 30); g.stroke(); }
     g.textAlign = 'left'; g.fillStyle = '#eef4fb'; g.font = '800 18px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillText(f.id + '/USDT', 40, y); const wN = g.measureText(f.id + '/USDT').width; g.fillStyle = '#7d8794'; g.font = '600 12px "Plus Jakarta Sans",system-ui,sans-serif'; if (f.nom !== f.id) g.fillText(f.nom, 40 + wN + 10, y);
     g.textAlign = 'right'; g.fillStyle = '#eef4fb'; g.font = '700 15px "IBM Plex Mono",monospace'; g.fillText(fmt(f.px), 330, y); g.fillStyle = f.chg >= 0 ? '#2ee86a' : '#ff5b6e'; g.fillText(pct(f.chg, true), 420, y);

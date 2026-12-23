@@ -12,8 +12,8 @@
    detras). Los indicadores NO invaden el eje de precios (se recortan al area util). */
 
 import { PARES, TFS, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de las ventanas de ayuda / avisos
@@ -936,14 +936,14 @@ async function guardarImagen() {
   const W = shot.width, H = shot.height, top = 58;
   const out = document.createElement('canvas'); out.width = W; out.height = H + top; const g = out.getContext('2d');
   g.fillStyle = '#06080c'; g.fillRect(0, 0, W, H + top);
-  g.fillStyle = '#0b1118'; g.fillRect(0, 0, W, top); g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
+  g.fillStyle = '#07080b'; g.fillRect(0, 0, W, top); g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
   const cargar = (src, cors) => new Promise((res) => { if (!src) return res(null); const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
   const p = PARES.find((x) => x.id === _par) || {};
   const coinUrl = p.id ? ('https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/' + String(p.id).toLowerCase() + '.png') : null;
   const [coin, marca] = await Promise.all([cargar(coinUrl, true), cargar(LOGO, false)]);
   const r = 15, cx = 20 + r, cy = 29;
   if (coin && coin.width) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); g.drawImage(coin, cx - r, cy - r, r * 2, r * 2); g.restore(); }
-  else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
+  else { g.fillStyle = '#15181e'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.fillStyle = '#eaecef'; g.font = '800 17px "Chakra Petch", sans-serif'; g.fillText(_par + ' · ' + t('ind' + _ind.charAt(0).toUpperCase() + _ind.slice(1)), cx + r + 12, 26);
   g.fillStyle = '#8b96a3'; g.font = '700 11px "IBM Plex Mono", monospace'; g.fillText(tfNom(_tf) + '  ·  ' + fmt(C.precio) + ' USD', cx + r + 12, 45);
@@ -967,7 +967,7 @@ function modalImagen(cv, fname) {
 let _cssPuesto = false;
 function estilos() { if (_cssPuesto || $('cy-css')) { _cssPuesto = true; return; } _cssPuesto = true; const s = document.createElement('style'); s.id = 'cy-css'; s.textContent = CSS; document.head.appendChild(s); }
 const CSS = `
-  #cy-overlay{position:fixed;inset:0;z-index:9740;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#e7ebf0;--gold:#E8B84B;--line:#1d2630;--mono:"Chakra Petch",ui-monospace,monospace}
+  #cy-overlay{position:fixed;inset:0;z-index:9740;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#e7ebf0;--gold:#E8B84B;--line:#16181d;--mono:"Chakra Petch",ui-monospace,monospace}
   #cy-overlay *{box-sizing:border-box}
   .cy-bg{position:absolute;inset:0;background:radial-gradient(1100px 560px at 80% -10%,rgba(232,184,75,.04),transparent 60%),#070b10}
   .cy-c{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
@@ -977,7 +977,7 @@ const CSS = `
   .cy-sel{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 11px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid #2a333f;color:#e7ebf0;cursor:pointer;font-weight:700;font-size:13px}
   .cy-sel:hover{border-color:var(--gold)} .cy-sel svg{width:13px;height:13px;opacity:.7}
   .cy-sel #cy-nm{color:#7d8794;font-weight:600;font-size:12px}
-  .cy-logo,.cy-mini{flex:0 0 auto;border-radius:50%;background:#1b222c center/cover no-repeat;display:grid;place-items:center;font-family:var(--mono);font-weight:800;color:var(--gold);border:1px solid #2a333f;overflow:hidden}
+  .cy-logo,.cy-mini{flex:0 0 auto;border-radius:50%;background:#13151a center/cover no-repeat;display:grid;place-items:center;font-family:var(--mono);font-weight:800;color:var(--gold);border:1px solid #2a333f;overflow:hidden}
   .cy-logo{width:24px;height:24px;font-size:11px} .cy-mini{width:19px;height:19px;font-size:9px}
   .cy-logo.con,.cy-mini.con{border-color:transparent;color:transparent}
   .cy-tfchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid #2a333f;color:#e7ebf0;cursor:pointer;font-weight:700;font-size:13px}
@@ -997,7 +997,7 @@ const CSS = `
   .cy-ico:hover{border-color:var(--gold);color:var(--gold)}
   .cy-lang{height:36px;min-width:42px;padding:0 12px;border-radius:10px;border:1px solid #2a333f;background:rgba(255,255,255,.04);color:#9aa4af;font-weight:800;font-size:12.5px;font-family:var(--mono);cursor:pointer}
   .cy-lang:hover{border-color:var(--gold);color:var(--gold)}
-  .cy-graf{flex:1 1 auto;min-height:0;position:relative;background:#0a0e14}
+  .cy-graf{flex:1 1 auto;min-height:0;position:relative;background:#050607}
   .cy-fx{position:absolute;inset:0;pointer-events:none;z-index:1}
   .cy-mount{position:absolute;inset:0;z-index:2}
   .cy-cross{position:absolute;inset:0;pointer-events:none;z-index:3}
@@ -1011,7 +1011,7 @@ const CSS = `
   .cy-pop{position:fixed;z-index:10050;background:#0c1016;border:1px solid #2a333f;border-radius:12px;box-shadow:0 20px 55px rgba(0,0,0,.65);font-family:var(--mono);color:#e7ebf0;max-height:64vh;overflow:auto}
   #cy-picker{width:260px}
   .cy-cm-top{padding:8px;border-bottom:1px solid var(--line)}
-  .cy-cm-top input{width:100%;height:32px;border-radius:8px;border:1px solid #2a333f;background:#0a0d12;color:#e7ebf0;padding:0 11px;font-size:12.5px;font-family:var(--mono);outline:none}
+  .cy-cm-top input{width:100%;height:32px;border-radius:8px;border:1px solid #2a333f;background:#050608;color:#e7ebf0;padding:0 11px;font-size:12.5px;font-family:var(--mono);outline:none}
   .cy-cm-top input:focus{border-color:var(--gold)}
   .cy-cm-list{overflow-y:auto;padding:6px}
   .cy-cm-cat{font-size:9px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;padding:8px 8px 4px}
@@ -1019,13 +1019,13 @@ const CSS = `
   .cy-cm-it:hover{background:rgba(232,184,75,.1)} .cy-cm-it.on{background:rgba(232,184,75,.16)}
   .cy-cm-it b{font-family:var(--mono);min-width:50px;color:var(--gold);font-weight:800}
   .cy-cm-it span{color:#7d8794;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cy-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:150px;background:#12161c;border-color:#2b3139;border-radius:14px}
+  .cy-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:150px;background:#0c0d11;border-color:#2b3139;border-radius:14px}
   .cy-tf-it{min-height:42px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.04);color:#c7cdd6;cursor:pointer;font-family:var(--mono);font-size:13px;font-weight:700}
   .cy-tf-it:hover{border-color:#3a424c;color:#eaecef}
   .cy-tf-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:var(--gold)}
   #cy-hw-box{position:fixed;inset:0;z-index:10300;display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
   .cy-ab-bg{position:absolute;inset:0;background:rgba(3,5,8,.93)}
-  .cy-ab-c{position:relative;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid #C9A84B;border-radius:20px;padding:24px 20px}
+  .cy-ab-c{position:relative;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#0f1014,#060709);border:1px solid #C9A84B;border-radius:20px;padding:24px 20px}
   .cy-ab-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;padding:0;cursor:pointer;font-size:15px;z-index:5;background:rgba(255,255,255,.06);border:1px solid #3a424c;color:#b7bdc6}
   .cy-ab-x:hover{border-color:#ff5b6e;color:#ff6b7a}
   .cy-ab-eyebrow{font-family:var(--mono);font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:2px;text-align:center;margin-bottom:18px}

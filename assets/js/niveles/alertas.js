@@ -76,7 +76,7 @@ export function avisoMarea(msg) {
   a.id = 'nv-aviso-al';
   a.textContent = msg;
   a.style.cssText = 'position:fixed;z-index:10011;left:50%;top:18px;transform:translateX(-50%);' +
-    'background:#1b2027;color:#eaecef;border:1px solid #C9A84B;border-radius:10px;' +
+    'background:#121419;color:#eaecef;border:1px solid #C9A84B;border-radius:10px;' +
     'padding:10px 14px;font:600 12px/1.3 ui-monospace,monospace;max-width:82vw;text-align:center;' +
     'box-shadow:0 10px 30px rgba(0,0,0,.6)';
   document.body.appendChild(a);

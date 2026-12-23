@@ -68,7 +68,7 @@ const CSS = `
   .mc-head{flex:0 0 auto; height:40px; display:flex; align-items:center; gap:5px; padding:0 7px; background:var(--mc-panel); border-bottom:1px solid var(--mc-line); cursor:default}
   .mc-float .mc-head{cursor:grab}
   .mc-coin{display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 9px; border-radius:8px; border:1px solid var(--mc-line2); background:rgba(255,255,255,.03); color:var(--mc-ink); font-weight:700; font-size:12.5px}
-  .mc-coin:hover{border-color:var(--mc-gold-soft)} .mc-coin .ic{width:17px; height:17px; border-radius:50%; background:#232b36 center/cover no-repeat; flex:0 0 auto; display:grid; place-items:center; font-size:9px; color:#c9d1d9; overflow:hidden}
+  .mc-coin:hover{border-color:var(--mc-gold-soft)} .mc-coin .ic{width:17px; height:17px; border-radius:50%; background:#15181e center/cover no-repeat; flex:0 0 auto; display:grid; place-items:center; font-size:9px; color:#c9d1d9; overflow:hidden}
   .mc-coin .q{color:var(--mc-ink3); font-weight:600} .mc-coin .cv{color:var(--mc-ink3); font-size:9px; margin-left:1px}
   .mc-tf{height:28px; padding:0 9px; border-radius:8px; border:1px solid var(--mc-line2); background:rgba(255,255,255,.03); color:var(--mc-ink2); font-family:var(--mc-mono); font-size:11.5px; font-weight:600}
   .mc-tf:hover{border-color:var(--mc-gold-soft); color:var(--mc-gold)}
@@ -112,7 +112,7 @@ const CSS = `
      tiene max-height con scroll para que no se corte en pantallas bajas. */
   #mc-hw-box{position:fixed; inset:0; z-index:10300; display:flex; align-items:center; justify-content:center; padding:16px; font-family:'Chakra Petch','Plus Jakarta Sans',system-ui,sans-serif; color:#eaecef}
   .mc-hw-bg{position:absolute; inset:0; background:rgba(3,6,10,.8); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px)}
-  .mc-hw-c{position:relative; width:100%; max-width:440px; max-height:88vh; overflow-y:auto; background:linear-gradient(180deg,#0e141b,#0a0e14); border:1px solid #232c38; border-radius:18px; padding:22px 22px 18px; box-shadow:0 30px 80px rgba(0,0,0,.6); animation:mcftin .16s ease both}
+  .mc-hw-c{position:relative; width:100%; max-width:440px; max-height:88vh; overflow-y:auto; background:linear-gradient(180deg,#0e141b,#050607); border:1px solid #232c38; border-radius:18px; padding:22px 22px 18px; box-shadow:0 30px 80px rgba(0,0,0,.6); animation:mcftin .16s ease both}
   .mc-hw-x{position:absolute; top:14px; right:14px; width:30px; height:30px; display:grid; place-items:center; border-radius:9px; border:1px solid #232c38; background:rgba(255,255,255,.03); color:#a9b2bd; cursor:pointer}
   .mc-hw-x:hover{border-color:#ff5b6e; color:#ff6b7a} .mc-hw-x svg{width:12px; height:12px}
   .mc-hw-eyebrow{font-family:'IBM Plex Mono',ui-monospace,monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:#E8B84B; font-weight:800; margin-bottom:14px}
@@ -184,12 +184,12 @@ const CSS = `
 
   /* ── Popups (monedas, TF, indicadores) ── */
   .mc-pop{position:fixed; z-index:9400; background:#121922; border:1px solid var(--mc-line2); border-radius:12px; box-shadow:0 22px 60px rgba(0,0,0,.7); padding:8px; min-width:230px}
-  .mc-pop .mc-search{width:100%; height:36px; padding:0 11px; margin-bottom:7px; border-radius:9px; border:1px solid var(--mc-line2); background:#0b1017; color:var(--mc-ink); font-family:var(--mc-mono); font-size:13px; outline:none}
+  .mc-pop .mc-search{width:100%; height:36px; padding:0 11px; margin-bottom:7px; border-radius:9px; border:1px solid var(--mc-line2); background:#050607; color:var(--mc-ink); font-family:var(--mc-mono); font-size:13px; outline:none}
   .mc-pop .mc-search:focus{border-color:var(--mc-gold-soft)}
   .mc-list{max-height:300px; overflow-y:auto; scrollbar-width:thin}
   .mc-opt{display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:8px; cursor:pointer; color:var(--mc-ink)}
   .mc-opt:hover{background:rgba(255,255,255,.05)} .mc-opt.on{background:rgba(232,184,75,.12)}
-  .mc-opt .ic{width:20px; height:20px; border-radius:50%; background:#232b36 center/cover no-repeat; flex:0 0 auto; display:grid; place-items:center; font-size:10px; color:#c9d1d9; overflow:hidden}
+  .mc-opt .ic{width:20px; height:20px; border-radius:50%; background:#15181e center/cover no-repeat; flex:0 0 auto; display:grid; place-items:center; font-size:10px; color:#c9d1d9; overflow:hidden}
   .mc-opt b{font-size:13px; font-weight:800; color:var(--mc-gold); min-width:46px} .mc-opt b + span{flex:1; min-width:0; margin-left:8px; color:var(--mc-ink3); font-size:11.5px; font-family:var(--mc-mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:right}
   .mc-tfgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:5px}
   .mc-tfgrid button{height:34px; border-radius:8px; border:1px solid var(--mc-line2); background:rgba(255,255,255,.03); color:var(--mc-ink2); font-family:var(--mc-mono); font-size:12px; font-weight:600}
@@ -216,7 +216,7 @@ const CSS = `
 
   /* ── Modal (guardar imagen) ── */
   .mc-modal{position:fixed; inset:0; z-index:9600; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(3,6,10,.74); backdrop-filter:blur(4px)}
-  .mc-modal .bx{position:relative; width:min(960px,96vw); max-height:92vh; display:flex; flex-direction:column; background:#10151c; border:1px solid var(--mc-line2); border-radius:16px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .mc-modal .bx{position:relative; width:min(960px,96vw); max-height:92vh; display:flex; flex-direction:column; background:#0a0b0e; border:1px solid var(--mc-line2); border-radius:16px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.7)}
   .mc-modal .bxh{display:flex; align-items:center; gap:10px; padding:13px 16px; border-bottom:1px solid var(--mc-line)}
   .mc-modal .bxh b{font-family:var(--mc-disp); font-weight:800; font-size:15px} .mc-modal .bxh .x{margin-left:auto}
   .mc-modal .bxc{flex:1 1 auto; min-height:0; overflow:auto; background:#0b0f15; padding:14px}
@@ -229,7 +229,7 @@ const CSS = `
 
   /* ── Menu de indicadores: ventana centrada, categorias a un lado + lista ── */
   .mc-isearch-wrap{display:flex; align-items:center; gap:12px; padding:14px 16px 4px}
-  .mc-isearch{flex:1; height:40px; padding:0 13px; border-radius:10px; border:1px solid var(--mc-line2); background:#0b1017; color:var(--mc-ink); font-family:var(--mc-mono); font-size:13px; outline:none}
+  .mc-isearch{flex:1; height:40px; padding:0 13px; border-radius:10px; border:1px solid var(--mc-line2); background:#050607; color:var(--mc-ink); font-family:var(--mc-mono); font-size:13px; outline:none}
   .mc-isearch:focus{border-color:var(--mc-gold-soft)}
   .mc-icount{font-family:var(--mc-mono); font-size:11px; color:var(--mc-ink3); white-space:nowrap}
   .mc-ind-wrap{flex:1 1 auto; min-height:0; display:flex}

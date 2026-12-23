@@ -10,16 +10,16 @@
    librería de velas (lightweight-charts) y la MISMA barra de dibujo de Smart
    Pools / Trading Demo (barra.js). Nada de widgets externos. */
 
-import { estilos } from './estilos.js?v=23';
+import { estilos } from './estilos.js?v=24';
 import * as D from '../trading-demo/datos.js?v=3';
-import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=74';
+import { abrirSelectorPares, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (uno por panel)
-import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=33';
+import { dibujarHerramientas } from '../../assets/js/niveles/dibujo.js?v=34';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=8';
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart), por panel
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart), por panel
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */
@@ -1738,7 +1738,7 @@ async function compartirSenalMC(pane) {
   const [imgRepo, imgWm] = await Promise.all([cargarImg(coinRepo, true), cargarImg(LOGO, false)]);
   const coin = imgRepo || (coinCg ? await cargarImg(coinCg, true) : null);
 
-  const W = 1180, BG = '#0a0d12';
+  const W = 1180, BG = '#050608';
   const chartH = Math.round(W * (chart.height / chart.width));
   const padX = 54, headH = 150, rowH = 54, rrH = 86, footH = 84;
   const H = chartH + headH + n * rowH + rrH + footH;
@@ -1826,13 +1826,13 @@ function componerPanel(pane, ch, imgCoin, imgWm) {
   const W = ch.width, H = ch.height, top = 60;
   const out = document.createElement('canvas'); out.width = W; out.height = H + top; const g = out.getContext('2d');
   g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H + top);
-  g.fillStyle = '#0b1118'; g.fillRect(0, 0, W, top);
+  g.fillStyle = '#07080b'; g.fillRect(0, 0, W, top);
   g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
   g.fillStyle = 'rgba(232,184,75,.22)'; g.fillRect(0, top - 1, W, 1);
   // logo de la moneda (circulo), o la inicial si no cargo
   const r = 15, cx = 20 + r, cy = 30;
   if (imgCoin && imgCoin.width) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.closePath(); g.clip(); g.drawImage(imgCoin, cx - r, cy - r, r * 2, r * 2); g.restore(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
-  else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((pane.par.id || '?')[0], cx, cy + 1); g.textBaseline = 'alphabetic'; }
+  else { g.fillStyle = '#15181e'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((pane.par.id || '?')[0], cx, cy + 1); g.textBaseline = 'alphabetic'; }
   const tx = cx + r + 12;
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.font = '800 18px "Chakra Petch", sans-serif'; g.fillStyle = '#eaecef'; g.fillText(pane.par.id + 'USDT', tx, 27);

@@ -118,7 +118,7 @@ export function guardarImagen(par, tf) {
 
     /* ── La franja de marca ── */
     const yB = hCab + cv.height + hAna;
-    g.fillStyle = '#0b0e12';
+    g.fillStyle = '#060709';
     g.fillRect(0, yB, W, hPie);
     g.fillStyle = 'rgba(232,184,75,.4)';
     g.fillRect(0, yB, W, 2 * e2);

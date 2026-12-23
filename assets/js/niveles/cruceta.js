@@ -55,14 +55,14 @@ export function pintarCruceta(cross, mainCv, geo, cursor) {
   if (pCur != null && isFinite(pCur)) {
     const fmt = geo.fmt || ((p) => String(Math.round(p)));
     g.fillStyle = '#E8B84B'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
-    g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
+    g.fillStyle = '#060709'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
   }
   // etiqueta de FECHA (abajo) amarilla
   const t = geo.timeAt ? geo.timeAt(cx) : null;
   if (t != null && geo.fmtFecha) {
     const ht = geo.fmtFecha(t); g.font = 'bold 9px ui-monospace,monospace'; const hw = g.measureText(ht).width + 12;
     g.fillStyle = '#E8B84B'; redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), yTime + 3, hw, 15, 4); g.fill();
-    g.fillStyle = '#0b0e12'; g.textAlign = 'center'; g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), yTime + 13.5);
+    g.fillStyle = '#060709'; g.textAlign = 'center'; g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), yTime + 13.5);
   }
   g.textAlign = 'left';
 }

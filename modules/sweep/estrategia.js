@@ -253,7 +253,7 @@ function nivel(g, W, H, S, price, t, etq, hex, kind, opts) {
   g.fillStyle = '#eef3f8'; g.font = '800 12px "IBM Plex Mono",monospace'; g.fillText(fmt(price), lx + 10, ly + 25);
   const rpw = g.measureText(txt).width + 14, rph = 18, rpx = W - rpw - 3, rpy = Math.max(3, Math.min(H - rph - 3, yP - rph / 2));
   rr(g, rpx, rpy, rpw, rph, 5); g.fillStyle = `rgba(${rgb},1)`; g.fill();
-  g.fillStyle = '#0b0e12'; g.font = '800 10px "IBM Plex Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, rpx + rpw / 2, rpy + rph / 2 + .5);
+  g.fillStyle = '#060709'; g.font = '800 10px "IBM Plex Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, rpx + rpw / 2, rpy + rph / 2 + .5);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
   // Registro para arrastrar / seleccionar: la etiqueta de la izquierda es el "agarre".
   if (kind && S._lvlHit) S._lvlHit.push({ kind, rect: { x: lx, y: ly, w: pw, h: ph }, color: hex, price, time: t });

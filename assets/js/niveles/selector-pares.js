@@ -28,11 +28,11 @@ function inyectarCSS() {
   st.textContent = `
   .psel-menu{position:fixed;z-index:60020;width:min(440px,calc(100vw - 16px));max-height:min(460px,calc(100vh - 90px));overflow:hidden;
     display:flex;flex-direction:column;
-    background:linear-gradient(180deg,#1b2027,#0d1117);border:1px solid var(--gold-soft,#C9A84B);
+    background:linear-gradient(180deg,#121419,#08090c);border:1px solid var(--gold-soft,#C9A84B);
     border-radius:13px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.7)}
   .psel-menu .psel-lista{overflow-y:auto;display:flex;flex-direction:column;gap:1px;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .psel-menu .psel-buscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;border-radius:9px;
-    border:1px solid #2b3139;background:#0b0e12;color:#eaecef;
+    border:1px solid #2b3139;background:#060709;color:#eaecef;
     font-family:var(--sans,sans-serif);font-size:13px;min-height:38px}
   .psel-menu .psel-buscar:focus{outline:none;border-color:var(--gold-soft,#C9A84B)}
   .psel-menu .psel-cat{font-family:var(--mono,monospace);font-size:8.5px;color:var(--gold,#E8B84B);

@@ -16,16 +16,16 @@
    redimensionan, se maximizan a pantalla completa, se cierran, y se restauran.
 */
 
-import { estilos } from './estilos.js?v=22';
+import { estilos } from './estilos.js?v=23';
 import * as D from './datos.js?v=7';
 import { leerVWAP, scoreVWAP, ladoVWAP } from './vwap-analista.js?v=8';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // el MISMO indicador de volumen de Catalyst (hover: zoom + volumen real de la vela)
-import { abrirVWAPWin } from '../catalyst/vwap.js?v=6';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)
+import { abrirVWAPWin } from '../catalyst/vwap.js?v=7';     // la MISMA ventana de ajustes VWAP y volumen de Catalyst
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG para divisas (EUR €, GBP £)
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarCapaInd } from '../indicadores/capa.js?v=20';
-import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=7';   // cruceta UNIFORME de toda la seccion
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
+import { montarCapaInd } from '../indicadores/capa.js?v=21';
+import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos (velas, cuadrícula, cursor)
 import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, stochastic, atr, cci, williams, obv, roc, donchian, keltner, supertrend, psar, adx, mfi, awesome, momentum, stddev, ultimate, cmf,
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=10';
@@ -41,9 +41,9 @@ async function cargarBarra() {
   if (_montarBarra) return _montarBarra;
   try {
     const [mb, est, dib] = await Promise.all([
-      import(new URL('../../assets/js/niveles/barra.js?v=74', import.meta.url).href),
+      import(new URL('../../assets/js/niveles/barra.js?v=75', import.meta.url).href),
       import(new URL('../../assets/js/niveles/estado.js?v=1', import.meta.url).href),
-      import(new URL('../../assets/js/niveles/dibujo.js?v=33', import.meta.url).href)
+      import(new URL('../../assets/js/niveles/dibujo.js?v=34', import.meta.url).href)
     ]);
     _montarBarra = mb.montarBarra; _nivN = est.N; _cargarDib = dib.cargarDib;
   } catch (_) { _montarBarra = null; }
@@ -1450,7 +1450,7 @@ function exportar() {
   const out = document.createElement('canvas');
   out.width = src.width; out.height = Hh + src.height + barra;
   const g = out.getContext('2d');
-  g.fillStyle = '#0a0e14'; g.fillRect(0, 0, out.width, out.height);
+  g.fillStyle = '#050607'; g.fillRect(0, 0, out.width, out.height);
 
   // ── cabecera superior: par · tf (izq) + precio (der) ──
   const tf = (D.TFS.find((t) => t.id === S.tf) || {}).n || S.tf;
@@ -1463,7 +1463,7 @@ function exportar() {
 
   // ── pie de página con la marca (logo + nombre + dominio · par·tf + fecha) ──
   const yB = Hh + src.height;
-  g.fillStyle = '#0b0e12'; g.fillRect(0, yB, out.width, barra);
+  g.fillStyle = '#060709'; g.fillRect(0, yB, out.width, barra);
   g.fillStyle = 'rgba(232,184,75,.35)'; g.fillRect(0, yB, out.width, 2 * e2);
 
   const textos = (x) => {
@@ -1523,7 +1523,7 @@ function exportarHeat() {
   out.width = Math.round(W * e2); out.height = Math.round((H + headH + footH) * e2);
   const g = out.getContext('2d');
   g.setTransform(e2, 0, 0, e2, 0, 0);
-  g.fillStyle = '#0a0e14'; g.fillRect(0, 0, W, H + headH + footH);
+  g.fillStyle = '#050607'; g.fillRect(0, 0, W, H + headH + footH);
   // cabecera
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#E8B84B'; g.font = '800 17px "Chakra Petch", system-ui, monospace';
   g.fillText('MARKET HEATMAP', 16, 33);
@@ -1545,7 +1545,7 @@ function exportarHeat() {
   g.restore(); g.textBaseline = 'alphabetic';
   // pie de marca (ÚNICA marca de agua)
   const yB = H + headH;
-  g.fillStyle = '#0b0e12'; g.fillRect(0, yB, W, footH);
+  g.fillStyle = '#060709'; g.fillRect(0, yB, W, footH);
   g.fillStyle = 'rgba(232,184,75,.35)'; g.fillRect(0, yB, W, 2);
   const textos = (lx) => {
     g.textAlign = 'left'; g.fillStyle = '#E8B84B'; g.font = '800 18px system-ui,sans-serif'; g.fillText('Confluence', lx, yB + 33);

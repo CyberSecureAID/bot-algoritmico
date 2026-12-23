@@ -11,16 +11,16 @@
    nivel inferior (soporte) = VERDE = LONG. Todo con animación (puntos y
    triángulos titilando, zonas con latido). */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=74';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=10';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { detectarFVG } from '../../assets/js/fvg-overlay.js?v=1';   // mismo FVG de Sweep Reversal (detección); el dibujo va en el sistema de coordenadas propio de Reaction
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=33';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=20';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=34';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=21';
 import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 
@@ -253,7 +253,7 @@ function refrescarCabecera() {
 function tfPorDia(tf) { const m = { '1m': 1440, '3m': 480, '5m': 288, '15m': 96, '30m': 48, '1h': 24, '2h': 12, '4h': 6, '6h': 4, '12h': 2, '1d': 1, '1w': 1 }; return m[tf] || 24; }
 
 /* ══════════════════ RENDER ══════════════════ */
-function pal() { return { fondo: '#0a0e14', rejilla: 'rgba(255,255,255,.04)', ink: '#e7ebf0', dim: '#7d8794' }; }
+function pal() { return { fondo: '#050607', rejilla: 'rgba(255,255,255,.04)', ink: '#e7ebf0', dim: '#7d8794' }; }
 
 function dibujar() {
   const cv = $('rz-cv'), zona = $('rz-graf'); if (!cv || !zona) return;
@@ -372,7 +372,7 @@ function dibujar() {
   { const u = M.velas[M.velas.length - 1]; pintarEjePrecio(g, { x1, y1, W, H, mDer, pMin, pMax, Y, precio: M.precio, sube: u ? u.c >= u.o : null, guias: false }); }
 
   // eje de TIEMPO (abajo): fechas/horas, igual que las demás secciones
-  g.fillStyle = '#0b0e12'; g.fillRect(0, y1, W, mAba);
+  g.fillStyle = '#060709'; g.fillRect(0, y1, W, mAba);
   g.fillStyle = pal().dim; g.font = '9px ui-monospace,monospace'; g.textAlign = 'center';
   const cadaX = Math.max(1, Math.floor(vis.length / 7));
   vis.forEach((v, i) => { if (i % cadaX !== 0) return; const x = i * paso + paso / 2; if (x > xVelas - 14) return; g.fillText(fmtFecha(v.t), x, y1 + 14); });
@@ -404,13 +404,13 @@ function dibujarCruzRZ() {
   g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, y1); g.stroke();
   g.beginPath(); g.moveTo(0, cy); g.lineTo(x1, cy); g.stroke(); g.restore(); g.setLineDash([]);
   g.fillStyle = '#E8B84B'; redondeado(g, x1 + 2, cy - 9, mDer - 4, 18, 4); g.fill();
-  g.fillStyle = '#0b0e12'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
+  g.fillStyle = '#060709'; g.font = 'bold 10px ui-monospace,monospace'; g.textAlign = 'left'; g.fillText(fmt(pCur), x1 + 6, cy + 3.5);
   const idx = Math.floor(cx / paso);
   if (idx >= 0 && idx < vis.length) {
     const ht = fmtFecha(vis[idx].t); g.font = 'bold 9px ui-monospace,monospace';
     const hw = g.measureText(ht).width + 12;
     g.fillStyle = '#E8B84B'; redondeado(g, Math.max(2, Math.min(x1 - hw, cx - hw / 2)), y1 + 3, hw, 15, 4); g.fill();
-    g.fillStyle = '#0b0e12'; g.textAlign = 'center'; g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5); g.textAlign = 'left';
+    g.fillStyle = '#060709'; g.textAlign = 'center'; g.fillText(ht, Math.max(2 + hw / 2, Math.min(x1 - hw / 2, cx)), y1 + 13.5); g.textAlign = 'left';
   }
 }
 let _rzPend = false;
@@ -731,7 +731,7 @@ function dibujarPosicion(g, P) {
       iconoCopiarRz(g, x1 - 11, yy, lc);   // botón COPIAR precio: manito al pasar el cursor, clic copia (igual que Chart)
       (M._copyHits || (M._copyHits = [])).push({ x: x1 - 21, y: yy - 9, w: 21, h: 18, p: fmt(pr).replace(/,/g, '') });
       g.fillStyle = lc; redondeado(g, x1 + 2, yy - 8, mDer - 4, 16, 4); g.fill();
-      g.fillStyle = '#0b0e12'; g.font = '800 8px ui-monospace,monospace'; g.textAlign = 'left';
+      g.fillStyle = '#060709'; g.font = '800 8px ui-monospace,monospace'; g.textAlign = 'left';
       g.fillText(`${lab} ${fmt(pr)}`, x1 + 5, yy + 3);
     });
     g.restore(); g.textAlign = 'left';
@@ -740,7 +740,7 @@ function dibujarPosicion(g, P) {
     g.save();
     [[cT, yt], [cE, ye], [cS, ys]].forEach((r) => {
       [x, x + w].forEach((xx) => {
-        g.fillStyle = '#0b0e12'; g.beginPath(); g.arc(xx, r[1], 3.6, 0, 6.283); g.fill();
+        g.fillStyle = '#060709'; g.beginPath(); g.arc(xx, r[1], 3.6, 0, 6.283); g.fill();
         g.fillStyle = r[0]; g.beginPath(); g.arc(xx, r[1], 2.4, 0, 6.283); g.fill();
       });
     });
@@ -961,9 +961,9 @@ function guardarImagen() {
   try {
     const e2 = cv.width / cv.clientWidth, barra = 78 * e2;
     const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height + barra;
-    const g = out.getContext('2d'); g.fillStyle = '#0a0e14'; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0);
+    const g = out.getContext('2d'); g.fillStyle = '#050607'; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0);
     try { const nv = $('rz-graf').querySelector('.nv-cvh'); if (nv && nv.width) g.drawImage(nv, 0, 0, cv.width, cv.height); } catch (_) {}   // los DIBUJOS del usuario
-    const yB = cv.height; g.fillStyle = '#0b0e12'; g.fillRect(0, yB, out.width, barra);
+    const yB = cv.height; g.fillStyle = '#060709'; g.fillRect(0, yB, out.width, barra);
     g.fillStyle = 'rgba(232,184,75,.35)'; g.fillRect(0, yB, out.width, 2 * e2);
     const textos = (x) => {
       g.textAlign = 'left'; g.fillStyle = '#E8B84B'; g.font = `800 ${19 * e2}px system-ui,sans-serif`; g.fillText('Reaction Zones', x, yB + 34 * e2);
@@ -1027,7 +1027,7 @@ function compartirSenal() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => flash('Copied ✓')).catch(() => {});
 
   const chart = $('rz-cv');
-  const W = 1180, BG = '#0a0d12';
+  const W = 1180, BG = '#050608';
   const chartH = chart && chart.width ? Math.round(W * (chart.height / chart.width)) : 0;
   const padX = 54, headH = 156, rowH = 56, rrH = 92, footH = 84;
   const H = chartH + headH + n * rowH + rrH + footH;
@@ -1220,7 +1220,7 @@ const CSS = `
    igual que en Liquidity/Heat/Smart. Los popups propios (rz-pop 10050, ayuda
    10300) siguen por encima porque son fixed con su propio z-index. */
 #rz-overlay{position:fixed;inset:0;z-index:9740;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#e7ebf0;
-  --g:#28d26a; --r:#ff4a5a; --gold:#E8B84B; --line:#1d2630; --mono:"Chakra Petch",ui-monospace,monospace}
+  --g:#28d26a; --r:#ff4a5a; --gold:#E8B84B; --line:#16181d; --mono:"Chakra Petch",ui-monospace,monospace}
 #rz-overlay *{box-sizing:border-box}
 .rz-bg{position:absolute;inset:0;background:radial-gradient(1100px 560px at 80% -10%,rgba(232,184,75,.04),transparent 60%),#070b10}
 .rz-c{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
@@ -1233,13 +1233,13 @@ const CSS = `
 .rz-sel b{font-family:var(--mono);font-weight:800;font-size:14px}
 .rz-sel span{color:#7d8794;font-size:12.5px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rz-sel svg{width:11px;height:11px;color:#7d8794}
-.rz-logo,.rz-mini{flex:0 0 auto;border-radius:50%;background:#1b222c center/cover no-repeat;display:grid;place-items:center;font-family:var(--mono);font-weight:800;color:var(--gold);border:1px solid #2a333f;overflow:hidden}
+.rz-logo,.rz-mini{flex:0 0 auto;border-radius:50%;background:#13151a center/cover no-repeat;display:grid;place-items:center;font-family:var(--mono);font-weight:800;color:var(--gold);border:1px solid #2a333f;overflow:hidden}
 .rz-logo{width:24px;height:24px;font-size:11px}
 .rz-mini{width:19px;height:19px;font-size:9px}
 .rz-logo.con,.rz-mini.con{border-color:transparent;color:transparent}
 .rz-logo.con-svg,.rz-mini.con-svg{background:none;border:none}
 .rz-logo.con-svg svg,.rz-mini.con-svg svg{width:100%;height:100%}
-.rz-tfchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:11px;background:#12161c;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:var(--mono);font-weight:800;font-size:13.5px}
+.rz-tfchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:11px;background:#0c0d11;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:var(--mono);font-weight:800;font-size:13.5px}
 .rz-tfchip svg{width:12px;height:12px;color:#8b96a3}
 .rz-tfchip:hover{border-color:var(--gold)}
 .rz-px{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:84px}
@@ -1268,7 +1268,7 @@ const CSS = `
 .rz-ico.on{border-color:#2ee86a;color:#2ee86a;background:rgba(46,232,106,.12);box-shadow:0 0 8px rgba(46,232,106,.22)}
 #rz-react.on{border-color:#a855f7;color:#cb96ff;background:rgba(168,85,247,.14);box-shadow:0 0 8px rgba(168,85,247,.22)}
 .rz-ico:hover{border-color:var(--gold);color:var(--gold)}
-.rz-graf{flex:1 1 auto;min-height:0;position:relative;background:#0a0e14}
+.rz-graf{flex:1 1 auto;min-height:0;position:relative;background:#050607}
 .rz-cv{display:block;position:absolute;inset:0}
 .rz-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
 .rz-marca{position:absolute;left:64px;bottom:40px;height:42px;width:auto;opacity:.85;pointer-events:none;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
@@ -1281,7 +1281,7 @@ const CSS = `
 .rz-picker,.rz-pop.rz-tfpop{}
 #rz-picker{width:300px;max-height:70vh;display:flex;flex-direction:column;overflow:hidden}
 .rz-cm-top{padding:8px;border-bottom:1px solid var(--line)}
-.rz-cm-top input{width:100%;height:32px;border-radius:8px;border:1px solid #2a333f;background:#0a0d12;color:#e7ebf0;padding:0 11px;font-size:12.5px;font-family:var(--mono);outline:none}
+.rz-cm-top input{width:100%;height:32px;border-radius:8px;border:1px solid #2a333f;background:#050608;color:#e7ebf0;padding:0 11px;font-size:12.5px;font-family:var(--mono);outline:none}
 .rz-cm-top input:focus{border-color:var(--gold)}
 .rz-cm-list{overflow-y:auto;padding:6px}
 .rz-cm-cat{font-size:9px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;padding:8px 8px 4px}
@@ -1289,14 +1289,14 @@ const CSS = `
 .rz-cm-it:hover{background:rgba(232,184,75,.1)} .rz-cm-it.on{background:rgba(232,184,75,.16)}
 .rz-cm-it b{font-family:var(--mono);min-width:50px;color:var(--gold);font-weight:800}
 .rz-cm-it span{color:#7d8794;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rz-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:210px;background:#12161c;border-color:#2b3139;border-radius:14px}
+.rz-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:210px;background:#0c0d11;border-color:#2b3139;border-radius:14px}
 .rz-tf-it{min-height:42px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.04);color:#c7cdd6;cursor:pointer;font-family:var(--mono);font-size:13px;font-weight:700}
 .rz-tf-it:hover{border-color:#3a424c;color:#eaecef}
 .rz-tf-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:var(--gold)}
 /* ── Ayuda: stepper experto (igual que Heat Pools) ── */
 #rz-ayuda-box{position:fixed;inset:0;z-index:10300;display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
 .rz-ab-bg{position:absolute;inset:0;background:rgba(3,5,8,.93)}
-.rz-ab-c{position:relative;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid #C9A84B;border-radius:20px;padding:24px 20px}
+.rz-ab-c{position:relative;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#0f1014,#060709);border:1px solid #C9A84B;border-radius:20px;padding:24px 20px}
 .rz-ab-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;padding:0;cursor:pointer;font-size:15px;z-index:5;background:rgba(255,255,255,.06);border:1px solid #3a424c;color:#b7bdc6}
 .rz-ab-eyebrow{font-family:var(--mono);font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:2px;text-align:center;margin-bottom:18px}
 .rz-ab-card{padding:24px 20px;border-radius:16px;text-align:center;margin-bottom:18px;background:linear-gradient(165deg,rgba(232,184,75,.08),rgba(255,255,255,.015));border:1px solid rgba(232,184,75,.26)}

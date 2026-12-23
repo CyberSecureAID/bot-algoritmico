@@ -18,7 +18,7 @@
 import { estilos } from './estilos.js?v=22';
 import * as D from './datos.js?v=15';
 import * as M from './motor.js?v=16';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=74';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { cuentaActual, saldosTodas, alCambiar, reconectarSiProcede } from '../../assets/js/wallet.js?v=130';
 import { MONEDAS } from '../../assets/js/tokens.js?v=125';
@@ -2014,7 +2014,7 @@ function _spotOperable(p) {
   return _opSet.has(p.id);
 }
 async function _cargarOperables() {
-  try { const S2 = await import('../../assets/js/niveles/selector-pares.js?v=10'); const set = await S2.operables(); if (set && set.size) _opSet = set; } catch (_) {}
+  try { const S2 = await import('../../assets/js/niveles/selector-pares.js?v=11'); const set = await S2.operables(); if (set && set.size) _opSet = set; } catch (_) {}
 }
 /* Pools muertos o mal valorados: misma regla que la guarda POOL_MALO de contrato.js (5 % entre el precio marginal del
    pool y el precio real de Binance) y que el selector de Analisis. Caso real: Binance-Peg EOS a 0.058 con EOS a 0.78:

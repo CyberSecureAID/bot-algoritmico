@@ -10,17 +10,17 @@
  *   - analista con la MISMA dinámica que Catalyst (botón redondo con el avatar de Jesús; panel que aparece
  *     a la derecha con la lectura en vivo).
  */
-import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
+import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=8';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
-import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=10';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=74';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
+import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=11';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';   // barra de dibujo compartida (Smart Pools / Multichart / Catalyst)
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from './datos.js?v=7';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream WebSocket que Orderblock/Multichart (el shim lo enruta al espejo en EE. UU.)
-import { montarCapaInd } from '../indicadores/capa.js?v=20';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
-import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=33';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
+import { montarCapaInd } from '../indicadores/capa.js?v=21';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
+import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=34';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
@@ -94,11 +94,11 @@ function estilos() {
   const s = document.createElement('style'); s.id = 'sw-css';
   s.textContent = `
   #sw-overlay{position:fixed;inset:0;z-index:4000;background:#05070a;color:#e8ecf1;display:flex;flex-direction:column;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-  .sw-top{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid #1b222c;flex:0 0 auto;flex-wrap:nowrap}
-  .sw-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
+  .sw-top{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid #13151a;flex:0 0 auto;flex-wrap:nowrap}
+  .sw-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}
   .sw-back:hover{color:#E8B84B;border-color:#C9A84B}
   .sw-sep{width:1px;height:22px;background:#232c38}
-  .sw-coin,.sw-cripto,.sw-tfsel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#eaf0f6;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+  .sw-coin,.sw-cripto,.sw-tfsel{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#eaf0f6;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
   .sw-coin:hover,.sw-cripto:hover,.sw-tfsel:hover{border-color:#C9A84B}
   .sw-coin i,.sw-cripto i{width:20px;height:20px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:inline-block;font-size:12px;line-height:20px;text-align:center;flex:0 0 auto}
   .sw-coin i svg,.sw-cripto i svg{width:100%;height:100%;border-radius:50%;display:block}
@@ -110,7 +110,7 @@ function estilos() {
   .sw-px{font:700 15px 'IBM Plex Mono',monospace;color:#eef4fb}
   .sw-chg{font:600 12px 'IBM Plex Mono',monospace}
   .sw-spacer{flex:1 1 auto}
-  .sw-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
+  .sw-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#aeb9c6;cursor:pointer;display:grid;place-items:center}
   .sw-ico:hover{color:#fff;border-color:#C9A84B}
   .sw-ico.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
   .sw-share{height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(46,232,106,.55);background:rgba(46,232,106,.08);color:#39e07a;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;white-space:nowrap;transition:filter .15s,opacity .15s}
@@ -122,21 +122,21 @@ function estilos() {
   .sw-sd button:hover{background:rgba(232,184,75,.14);color:#fff}
   .sw-sd button.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800}
   .sw-sd.sw-dim{opacity:.4;filter:saturate(.3)}
-  .sw-lvlbar{position:absolute;z-index:60;display:flex;align-items:center;gap:3px;padding:4px;border-radius:10px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 12px 30px rgba(0,0,0,.6)}
-  .sw-lb-b{height:26px;min-width:26px;padding:0 6px;border-radius:7px;border:1px solid #2b3139;background:#12161c;color:#cfd8e2;cursor:pointer;display:grid;place-items:center;font:800 14px 'Plus Jakarta Sans',system-ui,sans-serif}
+  .sw-lvlbar{position:absolute;z-index:60;display:flex;align-items:center;gap:3px;padding:4px;border-radius:10px;background:#08090c;border:1px solid #2b3139;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+  .sw-lb-b{height:26px;min-width:26px;padding:0 6px;border-radius:7px;border:1px solid #2b3139;background:#0c0d11;color:#cfd8e2;cursor:pointer;display:grid;place-items:center;font:800 14px 'Plus Jakarta Sans',system-ui,sans-serif}
   .sw-lb-b:hover{border-color:#C9A84B;color:#fff}
   .sw-lb-b.on{background:#1b1407;color:#E8B84B;border-color:#C9A84B}
   .sw-lb-sw{width:14px;height:14px;border-radius:50%;display:block;border:1px solid rgba(255,255,255,.35)}
   .sw-lb-gr i{display:block;width:14px;background:currentColor;border-radius:2px}
   .sw-lb-sep{width:1px;height:18px;background:#232c38;margin:0 1px}
   .sw-lb-del:hover{color:#ff5b6e;border-color:#ff5b6e}
-  .sw-lvlpop{position:absolute;z-index:61;display:flex;gap:6px;padding:7px;border-radius:10px;background:#0d1117;border:1px solid #2b3139;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+  .sw-lvlpop{position:absolute;z-index:61;display:flex;gap:6px;padding:7px;border-radius:10px;background:#08090c;border:1px solid #2b3139;box-shadow:0 12px 30px rgba(0,0,0,.6)}
   .sw-lvlpop button{width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.28);cursor:pointer}
   .sw-lvlpop button:hover{transform:scale(1.12)}
-  .sw-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#0d1117}
+  .sw-cd{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border-radius:9px;border:1px solid #2b3139;background:#08090c}
   .sw-cd b{font:800 13px 'IBM Plex Mono',monospace;color:#e8eef5;letter-spacing:.02em;min-width:46px;text-align:right}
   .sw-cd-ring{width:16px;height:16px;border-radius:50%;background:conic-gradient(#E8B84B calc(var(--p,0)*1turn), #2b3139 0);position:relative;flex:0 0 auto}
-  .sw-cd-ring::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#0d1117}
+  .sw-cd-ring::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#08090c}
   .sw-cd.soon{border-color:rgba(232,184,75,.55)}
   .sw-cd.soon b{color:#E8B84B}
   .sw-anbtn{border-radius:50%;overflow:hidden;padding:0}
@@ -150,7 +150,7 @@ function estilos() {
   .sw-wm{position:absolute;left:64px;bottom:40px;z-index:1;opacity:.85;pointer-events:none}
   .sw-wm img{height:42px;width:auto;display:block;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
   .sw-spin{position:absolute;inset:0;display:grid;place-items:center;z-index:5;color:#8b95a1;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;background:#05070a}
-  .sw-side{flex:0 0 auto;width:258px;border-left:1px solid #1b222c;display:flex;flex-direction:column;min-height:0}
+  .sw-side{flex:0 0 auto;width:258px;border-left:1px solid #13151a;display:flex;flex-direction:column;min-height:0}
   .sw-view{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
   .sw-view[hidden]{display:none}
   /* relojes de sesión */
@@ -174,7 +174,7 @@ function estilos() {
   .sw-clock.sw-on .sw-now{color:#2ee86a}
   .sw-sess{font:700 11px 'Plus Jakarta Sans',system-ui,sans-serif;text-align:center;padding:2px 12px 8px;letter-spacing:.04em}
   .sw-sess.in{color:#2ee86a}.sw-sess.out{color:#8b95a1}
-  .sw-conf-h{font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.06em;color:#eef4fb;padding:8px 14px 6px;border-top:1px solid #1b222c}
+  .sw-conf-h{font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.06em;color:#eef4fb;padding:8px 14px 6px;border-top:1px solid #13151a}
   .sw-conf{list-style:none;margin:0;padding:4px 10px 12px;overflow:auto;flex:1 1 auto}
   .sw-conf li{display:flex;align-items:center;gap:9px;padding:9px 10px;margin:6px 0;border:1px solid #232c38;border-radius:11px;background:#0d1219;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#aeb9c6;transition:.25s}
   .sw-conf li .sw-tick{width:20px;height:20px;border-radius:6px;border:1.5px solid #39434f;display:grid;place-items:center;flex:0 0 auto}
@@ -188,19 +188,19 @@ function estilos() {
   .sw-an-top b{font:800 15px 'Chakra Petch',system-ui,sans-serif;color:#eef4fb;display:block}
   .sw-an-top span{font:600 11px 'Plus Jakarta Sans',system-ui,sans-serif;color:#7d8794}
   .sw-an-id{flex:1 1 auto;min-width:0}
-  .sw-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#12161c;color:#E8B84B;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+  .sw-lang{flex:0 0 auto;margin-left:auto;width:40px;height:28px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#E8B84B;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
   .sw-lang:hover{border-color:#E8B84B}
   .sw-an-verdict{font:800 24px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.02em;padding:2px 14px 0}
   .sw-an-text{padding:8px 14px 14px;font:500 13px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5;color:#c4ccd4;overflow:auto;flex:1 1 auto}
   .sw-an-lead{margin:0 0 10px;font:600 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#e7edf4;line-height:1.5}
   .sw-an-steps{margin:0 0 10px;padding:0;list-style:none;counter-reset:sw}
   .sw-an-steps li{counter-increment:sw;position:relative;padding:0 0 8px 26px;line-height:1.45;color:#c4ccd4}
-  .sw-an-steps li::before{content:counter(sw);position:absolute;left:0;top:0;width:18px;height:18px;border-radius:6px;background:#12161c;border:1px solid #2b3139;color:#E8B84B;font:800 11px 'IBM Plex Mono',monospace;display:grid;place-items:center}
+  .sw-an-steps li::before{content:counter(sw);position:absolute;left:0;top:0;width:18px;height:18px;border-radius:6px;background:#0c0d11;border:1px solid #2b3139;color:#E8B84B;font:800 11px 'IBM Plex Mono',monospace;display:grid;place-items:center}
   .sw-an-risk{margin:0;padding:8px 10px;border-radius:8px;background:rgba(255,91,110,.08);border:1px solid rgba(255,91,110,.3);color:#ffb0b8;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.45}
-  .sw-an-dis{padding:8px 14px 14px;font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;border-top:1px solid #1b222c}
-  .sw-tfmenu-wrap{position:fixed;z-index:4200;background:#0d1117;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
+  .sw-an-dis{padding:8px 14px 14px;font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif;color:#6b7580;border-top:1px solid #13151a}
+  .sw-tfmenu-wrap{position:fixed;z-index:4200;background:#08090c;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
   .sw-tfmenu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:200px}
-  .sw-tfi{height:30px;border-radius:7px;border:1px solid #232c38;background:#12161c;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
+  .sw-tfi{height:30px;border-radius:7px;border:1px solid #232c38;background:#0c0d11;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer}
   .sw-tfi:hover{border-color:#3a4654;color:#eaf0f6}
   .sw-tfi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
   .sw-showme{margin:18px 14px 12px;height:38px;border-radius:8px;border:1px solid #C9A84B;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 2px 7px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)}
@@ -221,15 +221,15 @@ function estilos() {
   .sw-showme:hover{filter:brightness(1.07)}
   .sw-modal{position:fixed;inset:0;z-index:4300;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
   .sw-modal-box{width:min(560px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
-  .sw-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #1b222c;position:sticky;top:0;background:#0b0f15}
+  .sw-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #13151a;position:sticky;top:0;background:#0b0f15}
   .sw-modal-h b{font:800 17px 'Chakra Petch',system-ui,sans-serif;color:#E8B84B;letter-spacing:.02em;flex:1}
-  .sw-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#12161c;color:#cdd7e2;cursor:pointer;font-size:16px}
+  .sw-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;cursor:pointer;font-size:16px}
   .sw-modal-b{padding:16px 18px;color:#c4ccd4;font:500 13.5px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.55}
   .sw-modal-b p{margin:0 0 10px}
   .sw-modal-b h4{margin:14px 0 7px;font:800 12px 'Plus Jakarta Sans',system-ui,sans-serif;color:#eef4fb;letter-spacing:.06em;text-transform:uppercase}
   .sw-modal-b ol{margin:0;padding:0;list-style:none;counter-reset:sm}
   .sw-modal-b ol li{counter-increment:sm;position:relative;padding:0 0 9px 30px;line-height:1.5}
-  .sw-modal-b ol li::before{content:counter(sm);position:absolute;left:0;top:0;width:20px;height:20px;border-radius:6px;background:#12161c;border:1px solid #2b3139;color:#E8B84B;font:800 11px 'IBM Plex Mono',monospace;display:grid;place-items:center}
+  .sw-modal-b ol li::before{content:counter(sm);position:absolute;left:0;top:0;width:20px;height:20px;border-radius:6px;background:#0c0d11;border:1px solid #2b3139;color:#E8B84B;font:800 11px 'IBM Plex Mono',monospace;display:grid;place-items:center}
   .sw-modal-dis{margin-top:14px;padding:10px 12px;border-radius:9px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.3);color:#ffd79a;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5}
   @media(max-width:820px){.sw-side{display:none}}
   `;
@@ -357,7 +357,7 @@ export async function abrirSweep() {
   try { S.barra = montarBarra($('sw-cvwrap')); } catch (_) { S.barra = null; }   // barra de dibujo compartida (desplegable, como en Catalyst)
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}   // arranca SIN herramienta: evita que al reentrar siga colocando posiciones
   try { S._capa = montarCapaInd({ chart: S.chart, serie: S.serie, body: $('sw-cvwrap'), el: $('sw-ind'), lang: () => S.lang, maxOsc: 2, hoverClic: true, getVelas: () => (S.velas || []).map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 })), estado: S._capaEst }); } catch (_) { S._capa = null; }   // MISMA capa de indicadores que Orderblock (hasta 2 osciladores en paneles separados)
-  try { const est = await import('./estrategia.js?v=16'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
+  try { const est = await import('./estrategia.js?v=17'); est.iniciar({ S, registrar: registrarEstrategia, marcar: marcarConfirmacion, reset: resetConfirmaciones, analista, enSesion }); } catch (_) {}
   S._raf = requestAnimationFrame(rafLoop);
   cargar();
   if (!discSweepOK()) mostrarDiscSweep();   // disclaimer de entrada (una vez por navegador), misma dinámica de la plataforma
@@ -1325,7 +1325,7 @@ function compartirSenal() {
   const n = ents.length, lista = (arr) => arr.map((v, i) => `${i + 1}: ${v}`).join('\n');
   const txt = `SWEEP REVERSAL: SIGNAL\n\n${parLabel(S.activo)} · ${String(S.tf).toUpperCase()} · ${hora} UTC · Price ${precio}\n\nENTRY\n${lista(ents)}\n\nSTOP LOSS\n${lista(sls)}\n\nTAKE PROFIT\n${lista(tps)}\n\nRISK : REWARD  1:2\n\ndecfreedom.com · Sweep Reversal`;
   try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => flash(S.lang === 'es' ? 'Copiado ✓' : 'Copied ✓')).catch(() => {}); } catch (_) {}
-  const W = 1180, BG = '#0a0d12';
+  const W = 1180, BG = '#050608';
   const chartH = chart.width ? Math.round(W * (chart.height / chart.width)) : 0;
   const padX = 54, headH = 156, rowH = 56, rrH = 92, footH = 84;
   const H = chartH + headH + n * rowH + rrH + footH;
@@ -1416,11 +1416,11 @@ async function exportar() {
   const imgWm = await _imgLista(BRAND_IMG);           // espera la marca si aún estaba cargando
   const out = document.createElement('canvas'); out.width = W; out.height = H + top; const g = out.getContext('2d');
   g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H + top);
-  g.fillStyle = '#0b1118'; g.fillRect(0, 0, W, top);
+  g.fillStyle = '#07080b'; g.fillRect(0, 0, W, top);
   g.fillStyle = '#E8B84B'; g.fillRect(0, 0, W, 3);
   const r = 15, cx = 20 + r, cy = Math.round(top * 0.47);
-  if (imgCoin && imgCoin.width) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.closePath(); g.clip(); g.fillStyle = '#0b1118'; g.fill(); try { g.drawImage(imgCoin, cx - r, cy - r, r * 2, r * 2); } catch (_) {} g.restore(); }
-  else { g.fillStyle = '#232b36'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S.activo.ico || (sym || '?')[0], cx, cy + 1); g.textBaseline = 'alphabetic'; }   // divisas: su glifo (€ £ ¥), como en la cabecera
+  if (imgCoin && imgCoin.width) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.closePath(); g.clip(); g.fillStyle = '#07080b'; g.fill(); try { g.drawImage(imgCoin, cx - r, cy - r, r * 2, r * 2); } catch (_) {} g.restore(); }
+  else { g.fillStyle = '#15181e'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#c9d1d9'; g.font = '800 14px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S.activo.ico || (sym || '?')[0], cx, cy + 1); g.textBaseline = 'alphabetic'; }   // divisas: su glifo (€ £ ¥), como en la cabecera
   const tx = cx + r + 12; g.textAlign = 'left';
   g.font = '800 18px "Plus Jakarta Sans",system-ui,sans-serif'; g.fillStyle = '#eaecef'; g.fillText(parLabel(S.activo), tx, cy - 3);
   g.font = '700 11px "IBM Plex Mono",monospace'; g.fillStyle = '#8b96a3'; g.fillText(String(S.tf).toUpperCase() + '  ·  ' + new Date().toLocaleString('en-US'), tx, cy + 15);

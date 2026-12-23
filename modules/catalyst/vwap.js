@@ -175,7 +175,7 @@ export function abrirVWAPWin(host, cfg, onChange, lang) {
       const b = document.createElement('style'); b.id = 'cat-vwapwin-base-css';
       b.textContent = `
       #cat-vwapwin-bd{position:fixed;inset:0;z-index:2147482000;background:rgba(4,6,10,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-      #cat-vwapwin{position:fixed;z-index:2147482001;top:50%;left:50%;transform:translate(-50%,-50%);width:338px;max-width:calc(100vw - 28px);max-height:calc(100vh - 56px);display:flex;flex-direction:column;background:linear-gradient(180deg,#141922,#0d1117);border:1px solid #2b333d;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7);font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden}
+      #cat-vwapwin{position:fixed;z-index:2147482001;top:50%;left:50%;transform:translate(-50%,-50%);width:338px;max-width:calc(100vw - 28px);max-height:calc(100vh - 56px);display:flex;flex-direction:column;background:linear-gradient(180deg,#0d0e12,#08090c);border:1px solid #2b333d;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7);font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden}
       #cat-vwapwin .cat-bw-h{display:flex;align-items:center;gap:8px;padding:13px 14px;border-bottom:1px solid #222a33}
       #cat-vwapwin .cat-bw-h b{font-family:'Chakra Petch',system-ui,sans-serif;font-size:16px;color:#eaecef;letter-spacing:.03em}
       #cat-vwapwin .cat-bw-sp{flex:1}

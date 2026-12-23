@@ -20,9 +20,9 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=62';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=33';
-import { estilos } from './estilos.js?v=19';
+import { gestos } from './interaccion.js?v=63';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=34';
+import { estilos } from './estilos.js?v=20';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
    ids en los dos botones de acción para no duplicar ids en la página. */
