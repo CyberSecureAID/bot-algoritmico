@@ -10,15 +10,15 @@
  * Spot/posiciones por orden.js, y export con logo + Entry/Stop/TP.
  */
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';
-import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=11';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
+import { abrirSelectorPares, parDe, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=12';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=76';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { streamVelas, logos as cargarLogos } from '../trading-demo/datos.js?v=3';
 import { INDICADORES, calcular, cfgInicial, nombreInd, transformar } from '../indicadores/libreria.js?v=8';
-import { montarCapaInd } from '../indicadores/capa.js?v=21';
+import { montarCapaInd } from '../indicadores/capa.js?v=22';
 import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=6';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
@@ -81,10 +81,10 @@ function estilos() {
   #cf-overlay{position:fixed;inset:0;z-index:4000;background:#05070a;color:#e8ecf1;display:flex;flex-direction:column;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   .cf-top{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid #13151a;flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .cf-top::-webkit-scrollbar{display:none}
-  .cf-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;flex:0 0 auto}
+  .cf-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid #1d2026;background:#0c0d11;color:#cdd7e2;font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;flex:0 0 auto}
   .cf-back:hover{color:#E8B84B;border-color:#C9A84B}
   .cf-sep{width:1px;height:22px;background:#232c38;flex:0 0 auto}
-  .cf-sel{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#eaf0f6;font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+  .cf-sel{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #1d2026;background:#0c0d11;color:#eaf0f6;font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;white-space:nowrap;flex:0 0 auto}
   .cf-sel:hover{border-color:#C9A84B}
   .cf-logo{width:22px;height:22px;border-radius:50%;background:#1c2530 center/contain no-repeat;display:inline-block;flex:0 0 auto;font-size:11px;line-height:22px;text-align:center;color:#cfd8e3}
   .cf-chev{opacity:.7;display:inline-flex}
@@ -95,17 +95,17 @@ function estilos() {
   .cf-topver{font:800 20px 'Chakra Petch',sans-serif;letter-spacing:.05em;padding:0 10px;text-transform:uppercase;white-space:nowrap;flex:0 0 auto;color:#8b96a3;line-height:34px}
   .cf-topver.bull{color:#01fe0a;text-shadow:0 0 7px rgba(1,254,10,.55),0 0 14px rgba(1,254,10,.25)}
   .cf-topver.bear{color:#ff0000;text-shadow:0 0 7px rgba(255,0,0,.55),0 0 14px rgba(255,0,0,.25)}
-  .cf-verbox{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:152px;height:34px;padding:0 6px;border-radius:10px;background:linear-gradient(180deg,#141a22,#0e131a);border:1px solid #2b3139;box-sizing:border-box;margin-right:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  .cf-verbox{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:152px;height:34px;padding:0 6px;border-radius:10px;background:linear-gradient(180deg,#141a22,#0e131a);border:1px solid #1d2026;box-sizing:border-box;margin-right:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
   .cf-verbox.bull{border-color:rgba(46,232,106,.5);background:linear-gradient(180deg,rgba(46,232,106,.12),rgba(46,232,106,.05))}
   .cf-verbox.bear{border-color:rgba(255,91,110,.5);background:linear-gradient(180deg,rgba(255,91,110,.12),rgba(255,91,110,.05))}
   .cf-vercount{display:inline-flex;align-items:center;gap:7px;line-height:1}
   .cf-vc-up,.cf-vc-dn{display:inline-flex;align-items:center;gap:3px;font:800 12px 'IBM Plex Mono',monospace;padding:3px 7px;border-radius:7px}
   .cf-vc-up{color:#2ee86a;background:rgba(46,232,106,.1)}
   .cf-vc-dn{color:#ff5b6e;background:rgba(255,91,110,.1)}
-  .cf-vc-tot{font:800 11px 'IBM Plex Mono',monospace;color:#8b96a3;padding-left:7px;border-left:1px solid #2b3139}
+  .cf-vc-tot{font:800 11px 'IBM Plex Mono',monospace;color:#8b96a3;padding-left:7px;border-left:1px solid #1d2026}
   .cf-verbox.bull .cf-vc-tot{color:#2ee86a}.cf-verbox.bear .cf-vc-tot{color:#ff5b6e}
   .cf-vc-wait{font:800 13px 'IBM Plex Mono',monospace;color:#8b96a3}
-  .cf-ico{width:34px;height:34px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto;font:800 14px 'IBM Plex Mono',monospace}
+  .cf-ico{width:34px;height:34px;border-radius:9px;border:1px solid #1d2026;background:#0c0d11;color:#aeb9c6;cursor:pointer;display:grid;place-items:center;flex:0 0 auto;font:800 14px 'IBM Plex Mono',monospace}
   .cf-ico:hover{color:#fff;border-color:#C9A84B}.cf-ico.on{color:#C9A84B;border-color:rgba(201,168,75,.55)}
   .cf-stage{flex:1 1 auto;display:flex;min-height:0}
   .cf-main{flex:1 1 auto;min-width:0;position:relative;display:flex;flex-direction:column}
@@ -125,40 +125,40 @@ function estilos() {
   .cf-osc-nm{font:700 11px 'Chakra Petch',sans-serif;letter-spacing:.02em;text-shadow:0 0 10px rgba(0,0,0,.9)}
   .cf-osc-val{font:700 11px 'IBM Plex Mono',monospace;color:#cfd8e3}
   .cf-osc-sp{flex:1 1 auto}
-  .cf-osc-b{width:23px;height:23px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(10,14,20,.85);color:#aeb9c6;cursor:pointer;display:grid;place-items:center;pointer-events:auto;padding:0}
+  .cf-osc-b{width:23px;height:23px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(5,6,7,.85);color:#aeb9c6;cursor:pointer;display:grid;place-items:center;pointer-events:auto;padding:0}
   .cf-osc-b:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-osc-b svg{width:13px;height:13px}
   .cf-osc-tfb{width:auto;min-width:31px;padding:0 6px;font:800 9px 'IBM Plex Mono',monospace;color:#9aa6b3;letter-spacing:.02em}
   .cf-osc-tfb.own{color:#E8B84B;border-color:rgba(232,184,75,.55);background:rgba(232,184,75,.1)}
   .cf-spin{position:absolute;inset:0;display:none;place-items:center;z-index:7;background:rgba(5,7,10,.4)}
-  .cf-spin i{width:34px;height:34px;border-radius:50%;border:3px solid #2b3139;border-top-color:#E8B84B;animation:cfsp 1s linear infinite;display:block}
+  .cf-spin i{width:34px;height:34px;border-radius:50%;border:3px solid #1d2026;border-top-color:#E8B84B;animation:cfsp 1s linear infinite;display:block}
   @keyframes cfsp{to{transform:rotate(1turn)}}
-  .cf-hist{position:absolute;left:33%;top:12px;transform:translateX(-50%);z-index:8;background:rgba(13,17,24,.9);border:1px solid #2b3139;border-radius:999px;padding:5px 12px;font:600 11px 'Plus Jakarta Sans';color:#cdd7e2;display:none}
+  .cf-hist{position:absolute;left:33%;top:12px;transform:translateX(-50%);z-index:8;background:rgba(13,17,24,.9);border:1px solid #1d2026;border-radius:999px;padding:5px 12px;font:600 11px 'Plus Jakarta Sans';color:#cdd7e2;display:none}
   .cf-cross{position:absolute;inset:0;pointer-events:none;z-index:6}
   .cf-wm{position:absolute;left:64px;bottom:40px;z-index:2;opacity:.85;pointer-events:none}.cf-wm img{height:42px;width:auto;display:block;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
-  .cf-goright{position:absolute;right:12px;bottom:30px;z-index:8;width:30px;height:30px;border-radius:50%;border:1px solid #2b3139;background:rgba(13,17,24,.92);color:#aeb9c6;cursor:pointer;display:none;place-items:center}
+  .cf-goright{position:absolute;right:12px;bottom:30px;z-index:8;width:30px;height:30px;border-radius:50%;border:1px solid #1d2026;background:rgba(13,17,24,.92);color:#aeb9c6;cursor:pointer;display:none;place-items:center}
   .cf-goright:hover{color:#E8B84B;border-color:rgba(232,184,75,.55)}.cf-goright svg{width:15px;height:15px}
   .cf-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);z-index:4300;max-width:min(520px,90vw);background:rgba(13,17,24,.97);border:1px solid #C9A84B;border-radius:12px;padding:11px 16px;color:#e8ecf1;font:600 12.5px 'Plus Jakarta Sans',sans-serif;line-height:1.45;box-shadow:0 16px 40px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
   .cf-toast.on{opacity:1;transform:translate(-50%,0)}
-  .cf-menu-wrap{position:fixed;z-index:4200;background:#08090c;border:1px solid #2b3139;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
+  .cf-menu-wrap{position:fixed;z-index:4200;background:#08090c;border:1px solid #1d2026;border-radius:12px;box-shadow:0 20px 44px rgba(0,0,0,.55);padding:7px}
   .cf-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-width:210px}
   .cf-mi{height:30px;border-radius:7px;border:1px solid #232c38;background:#0c0d11;color:#aeb9c6;font:700 12px 'IBM Plex Mono',monospace;cursor:pointer;padding:0 10px}
   .cf-mi:hover{border-color:#3a4654;color:#eaf0f6}.cf-mi.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:#c79426}
   .cf-pick{position:fixed;inset:0;z-index:10040;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
-  .cf-pick-bx{width:min(560px,100%);max-height:84vh;display:flex;flex-direction:column;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6);overflow:hidden}
+  .cf-pick-bx{width:min(560px,100%);max-height:84vh;display:flex;flex-direction:column;background:#0b0f15;border:1px solid #1d2026;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6);overflow:hidden}
   .cf-pick-h{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid #13151a}
   .cf-pick-h b{font:800 15px 'Chakra Petch',sans-serif;color:#E8B84B;flex:1}
-  .cf-pick-h input{height:32px;border-radius:8px;border:1px solid #2b3139;background:#0d1219;color:#eaf0f6;padding:0 10px;font:600 12px 'Plus Jakarta Sans';outline:none;width:160px}
-  .cf-pick-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;cursor:pointer}
+  .cf-pick-h input{height:32px;border-radius:8px;border:1px solid #1d2026;background:#08090d;color:#eaf0f6;padding:0 10px;font:600 12px 'Plus Jakarta Sans';outline:none;width:160px}
+  .cf-pick-x{width:30px;height:30px;border-radius:8px;border:1px solid #1d2026;background:#0c0d11;color:#cdd7e2;cursor:pointer}
   .cf-pick-list{padding:10px;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .cf-pick-list::-webkit-scrollbar{width:8px}.cf-pick-list::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px}
   .cf-pi{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border-radius:9px;border:1px solid #232c38;background:#0c0d11;color:#cdd7e2;cursor:pointer;font:700 12px 'Plus Jakarta Sans';text-align:left}
   .cf-pi:hover{border-color:#C9A84B;color:#fff}.cf-pi.on{border-color:#c79426;background:rgba(232,184,75,.12)}
   .cf-pi i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}.cf-pi .g{font:600 10px 'IBM Plex Mono',monospace;color:#6b7580;margin-left:auto}
   .cf-modal{position:fixed;inset:0;z-index:10050;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;padding:18px}
-  .cf-modal-box{width:min(600px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #2b3139;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6);scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
+  .cf-modal-box{width:min(600px,100%);max-height:86vh;overflow:auto;background:#0b0f15;border:1px solid #1d2026;border-radius:16px;box-shadow:0 30px 70px rgba(0,0,0,.6);scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .cf-modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #13151a;position:sticky;top:0;background:#0b0f15}
   .cf-modal-h b{font:800 17px 'Chakra Petch',sans-serif;color:#E8B84B;flex:1}
-  .cf-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;cursor:pointer}
+  .cf-modal-x{width:30px;height:30px;border-radius:8px;border:1px solid #1d2026;background:#0c0d11;color:#cdd7e2;cursor:pointer}
   .cf-modal-b{padding:16px 18px;color:#c4ccd4;font:500 13.5px 'Plus Jakarta Sans';line-height:1.55}
   .cf-modal-b h4{margin:14px 0 7px;font:800 12px 'Chakra Petch',sans-serif;color:#eef4fb;letter-spacing:.04em;text-transform:uppercase}.cf-modal-b p{margin:0 0 10px}
   .cf-modal-dis{margin-top:14px;padding:10px 12px;border-radius:9px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.3);color:#ffd79a;font:600 12px 'Plus Jakarta Sans';line-height:1.5}
@@ -174,37 +174,37 @@ function estilos() {
   .cf-disc-ok{clear:both;display:block;width:100%;margin-top:16px;height:46px;border:1px solid #C9A84B;border-radius:12px;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 14px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
   .cf-disc-ok:disabled{opacity:.45;cursor:not-allowed}
   /* temporizador de vela */
-  .cf-timer{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #2b3139;background:#0c0d11;color:#8b96a3;font:700 12px 'IBM Plex Mono',monospace;flex:0 0 auto;white-space:nowrap}
+  .cf-timer{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:9px;border:1px solid #1d2026;background:#0c0d11;color:#8b96a3;font:700 12px 'IBM Plex Mono',monospace;flex:0 0 auto;white-space:nowrap}
   .cf-timer svg{width:13px;height:13px;opacity:.8}
   .cf-timer b{color:#cfd8e3;font-weight:800;letter-spacing:.03em}
   .cf-timer.cerca b{color:#ff9d3b}
   /* popup de ajustes de tarjeta (una sola ventana, sale directo) */
-  .cf-cfg{position:fixed;z-index:4300;width:256px;max-height:min(76vh,540px);overflow-y:auto;overflow-x:hidden;background:linear-gradient(180deg,#08090c,#050607);border:1px solid #2b3139;border-radius:14px;box-shadow:0 22px 54px rgba(0,0,0,.62);padding:12px;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent;font-family:'Plus Jakarta Sans',sans-serif}
+  .cf-cfg{position:fixed;z-index:4300;width:256px;max-height:min(76vh,540px);overflow-y:auto;overflow-x:hidden;background:linear-gradient(180deg,#08090c,#050607);border:1px solid #1d2026;border-radius:14px;box-shadow:0 22px 54px rgba(0,0,0,.62);padding:12px;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent;font-family:'Plus Jakarta Sans',sans-serif}
   .cf-cfg::-webkit-scrollbar{width:8px}.cf-cfg::-webkit-scrollbar-thumb{background:rgba(232,184,75,.45);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
   .cf-cfg-h{display:flex;align-items:center;gap:8px;margin:0 0 4px}
   .cf-cfg-h b{flex:1;font:800 13px 'Chakra Petch',sans-serif;color:#E8B84B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cf-cfg-x{width:26px;height:26px;border-radius:7px;border:1px solid #2b3139;background:#0c0d11;color:#cdd7e2;cursor:pointer;font-size:13px;flex:0 0 auto}
+  .cf-cfg-x{width:26px;height:26px;border-radius:7px;border:1px solid #1d2026;background:#0c0d11;color:#cdd7e2;cursor:pointer;font-size:13px;flex:0 0 auto}
   .cf-cfg-x:hover{border-color:#C9A84B;color:#E8B84B}
   .cf-cfg-t{font:800 9px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#7d8794;margin:12px 2px 6px}
   .cf-cfg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 2px}
   .cf-cfg-row>span{font:600 11.5px 'Plus Jakarta Sans',sans-serif;color:#b7c0cb}
   .cf-cfg-step{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}
-  .cf-cfg-step button{width:24px;height:24px;border-radius:7px;border:1px solid #2b3139;background:#0c0d11;color:#eaecef;cursor:pointer;font-size:14px;line-height:1;padding:0}
+  .cf-cfg-step button{width:24px;height:24px;border-radius:7px;border:1px solid #1d2026;background:#0c0d11;color:#eaecef;cursor:pointer;font-size:14px;line-height:1;padding:0}
   .cf-cfg-step button:hover{border-color:#C9A84B;color:#E8B84B}
-  .cf-cfg-val{width:54px;height:24px;text-align:center;border-radius:7px;border:1px solid #2b3139;background:#0b0f15;color:#eaecef;font:600 12px 'IBM Plex Mono',monospace;outline:none}
+  .cf-cfg-val{width:54px;height:24px;text-align:center;border-radius:7px;border:1px solid #1d2026;background:#0b0f15;color:#eaecef;font:600 12px 'IBM Plex Mono',monospace;outline:none}
   .cf-cfg-val:focus{border-color:#C9A84B}
-  .cf-cfg-sld{-webkit-appearance:none;appearance:none;display:block;width:calc(100% - 4px);height:4px;margin:3px 2px 10px;border-radius:3px;background:#2b3139;outline:none;cursor:pointer}
+  .cf-cfg-sld{-webkit-appearance:none;appearance:none;display:block;width:calc(100% - 4px);height:4px;margin:3px 2px 10px;border-radius:3px;background:#1d2026;outline:none;cursor:pointer}
   .cf-cfg-sld::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:50%;background:#E8B84B;border:2px solid #0b0f15;cursor:grab}
   .cf-cfg-sld::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#E8B84B;border:2px solid #0b0f15;cursor:grab}
   .cf-cfg-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 2px 8px}
   .cf-cfg-pc{width:100%;aspect-ratio:1/1;border-radius:6px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
   .cf-cfg-pc:hover{border-color:rgba(255,255,255,.7)}.cf-cfg-pc.on{border-color:#fff}
   .cf-cfg-seg{display:flex;gap:5px;margin:4px 2px 9px}
-  .cf-cfg-seg button{flex:1;height:26px;border-radius:7px;border:1px solid #2b3139;background:#0c0d11;color:#aeb9c6;cursor:pointer;font:700 10.5px 'Plus Jakarta Sans',sans-serif}
+  .cf-cfg-seg button{flex:1;height:26px;border-radius:7px;border:1px solid #1d2026;background:#0c0d11;color:#aeb9c6;cursor:pointer;font:700 10.5px 'Plus Jakarta Sans',sans-serif}
   .cf-cfg-seg button:hover{border-color:#C9A84B}.cf-cfg-seg button.on{background:rgba(232,184,75,.16);border-color:#C9A84B;color:#E8B84B}
-  .cf-cfg-sel{width:124px;height:26px;border-radius:7px;border:1px solid #2b3139;background:#0b0f15;color:#eaecef;font:600 11px 'Plus Jakarta Sans',sans-serif;padding:0 6px;outline:none;cursor:pointer}
+  .cf-cfg-sel{width:124px;height:26px;border-radius:7px;border:1px solid #1d2026;background:#0b0f15;color:#eaecef;font:600 11px 'Plus Jakarta Sans',sans-serif;padding:0 6px;outline:none;cursor:pointer}
   .cf-cfg-sel option{background:#0e131a;color:#eaecef}
-  .cf-cfg-tgl{width:38px;height:22px;border-radius:12px;border:1px solid #2b3139;background:#0c0d11;cursor:pointer;position:relative;padding:0;flex:0 0 auto}
+  .cf-cfg-tgl{width:38px;height:22px;border-radius:12px;border:1px solid #1d2026;background:#0c0d11;cursor:pointer;position:relative;padding:0;flex:0 0 auto}
   .cf-cfg-tgl i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8b95a1;transition:left .14s,background .14s}
   .cf-cfg-tgl.on{background:rgba(232,184,75,.22);border-color:rgba(232,184,75,.5)}.cf-cfg-tgl.on i{left:18px;background:#E8B84B}
   .cf-cfg-hint{font:500 10px 'Plus Jakarta Sans',sans-serif;color:#6b7580;margin:-2px 2px 8px;line-height:1.35}

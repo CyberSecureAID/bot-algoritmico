@@ -13,15 +13,15 @@ export function estilosFootprint() {
 
   /* ── Barra superior ── */
   #fp-overlay .fp-top{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:8px 10px;
-    background:linear-gradient(180deg,#0d0e12,#08090c);border-bottom:1px solid #2b3139;overflow-x:auto;scrollbar-width:none}
+    background:linear-gradient(180deg,#0d0e12,#08090c);border-bottom:1px solid #1d2026;overflow-x:auto;scrollbar-width:none}
   #fp-overlay .fp-top::-webkit-scrollbar{display:none}
-  #fp-overlay .fp-back{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:36px;padding:0 13px 0 10px;border-radius:9px;border:1px solid #2b3139;
+  #fp-overlay .fp-back{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:36px;padding:0 13px 0 10px;border-radius:9px;border:1px solid #1d2026;
     background:rgba(255,255,255,.04);color:#b7bdc6;cursor:pointer;font-family:var(--display,'Chakra Petch',system-ui);font-weight:700;font-size:13px}
   #fp-overlay .fp-back svg{width:14px;height:14px}
   #fp-overlay .fp-back:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
-  #fp-overlay .fp-sep{width:1px;height:24px;background:#2b3139;flex:0 0 auto}
+  #fp-overlay .fp-sep{width:1px;height:24px;background:#1d2026;flex:0 0 auto}
   #fp-overlay .fp-coin{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-height:38px;padding:0 12px;border-radius:10px;
-    background:#0c0d11;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:var(--display,'Chakra Petch',system-ui)}
+    background:#0c0d11;border:1px solid #1d2026;color:#eaecef;cursor:pointer;font-family:var(--display,'Chakra Petch',system-ui)}
   #fp-overlay .fp-coin:hover{border-color:var(--gold-soft,#C9A84B)}
   #fp-overlay .fp-coin-lg{width:24px;height:24px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
     background:#060709 center/cover no-repeat;border:1px solid #3a424c;font-size:11px;font-weight:800;color:#8b96a3}
@@ -29,27 +29,27 @@ export function estilosFootprint() {
   #fp-overlay .fp-coin b{font-weight:800;font-size:14px}
   #fp-overlay .fp-coin span{font-size:11.5px;color:#7d8794;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #fp-overlay .fp-chev{font-style:normal;color:#6b7681;font-size:10px}
-  #fp-overlay .fp-chip{flex:0 0 auto;min-height:38px;padding:0 12px;border-radius:10px;background:#0c0d11;border:1px solid #2b3139;
+  #fp-overlay .fp-chip{flex:0 0 auto;min-height:38px;padding:0 12px;border-radius:10px;background:#0c0d11;border:1px solid #1d2026;
     color:#eaecef;cursor:pointer;font-family:var(--mono,'IBM Plex Mono',monospace);font-size:12.5px;font-weight:600}
   #fp-overlay .fp-chip:hover{border-color:var(--gold-soft,#C9A84B)}
   #fp-overlay .fp-pxbox{display:flex;flex-direction:column;justify-content:center;flex:0 0 auto;padding:0 4px;min-width:90px}
   #fp-overlay .fp-px{font-family:var(--mono,'IBM Plex Mono',monospace);font-size:15px;font-weight:700;line-height:1.1}
   #fp-overlay .fp-chg{font-family:var(--mono,'IBM Plex Mono',monospace);font-size:11px}
   #fp-overlay .fp-chg.up{color:#2ee86a}#fp-overlay .fp-chg.down{color:#f6465d}
-  #fp-overlay .fp-modes{display:flex;gap:3px;flex:0 0 auto;background:#060709;border:1px solid #2b3139;border-radius:10px;padding:3px}
+  #fp-overlay .fp-modes{display:flex;gap:3px;flex:0 0 auto;background:#060709;border:1px solid #1d2026;border-radius:10px;padding:3px}
   #fp-overlay .fp-modes button{min-height:30px;padding:0 12px;border-radius:7px;border:none;background:transparent;color:#8b96a3;
     cursor:pointer;font-family:var(--display,'Chakra Petch',system-ui);font-weight:700;font-size:12px;white-space:nowrap}
   #fp-overlay .fp-modes button.on{background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 55%,#c79426);color:#3a2800}
   #fp-overlay .fp-modes button:not(.on):hover{color:#eaecef}
   #fp-overlay .fp-top-r{display:flex;gap:5px;flex:0 0 auto}
   #fp-overlay .fp-ico{width:38px;height:38px;flex:0 0 auto;border-radius:9px;display:grid;place-items:center;cursor:pointer;
-    background:rgba(255,255,255,.05);border:1px solid #2b3139;color:#b7bdc6;font-size:16px}
+    background:rgba(255,255,255,.05);border:1px solid #1d2026;color:#b7bdc6;font-size:16px}
   #fp-overlay .fp-ico:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   #fp-overlay .fp-snd.on{border-color:var(--gold,#E8B84B);color:var(--gold,#E8B84B);background:rgba(232,184,75,.12)}
 
   /* ── Escenario: gráfica (1fr) + columna del analista a la derecha ── */
   #fp-overlay .fp-stage{flex:1;min-height:0;display:grid;grid-template-columns:1fr 304px}
-  #fp-overlay .fp-cvwrap{position:relative;min-width:0;border-right:1px solid #2b3139}
+  #fp-overlay .fp-cvwrap{position:relative;min-width:0;border-right:1px solid #1d2026}
   #fp-overlay .fp-cv{position:absolute;inset:0}
 
   /* ── Marca de agua: logo, MISMO tamaño/ubicación/intensidad que las demás
@@ -67,7 +67,7 @@ export function estilosFootprint() {
 
   /* ── Etiqueta de fuente de datos ── */
   #fp-overlay .fp-src{position:absolute;left:10px;bottom:8px;z-index:5;font-family:var(--mono,'IBM Plex Mono',monospace);
-    font-size:10px;color:#6b7681;background:rgba(10,14,20,.72);padding:4px 9px;border-radius:7px;border:1px solid #20262e;pointer-events:none}
+    font-size:10px;color:#6b7681;background:rgba(5,6,7,.72);padding:4px 9px;border-radius:7px;border:1px solid #20262e;pointer-events:none}
 
   /* ── Tooltip ── */
   #fp-overlay .fp-tip{position:absolute;z-index:20;min-width:124px;padding:9px 11px;border-radius:10px;pointer-events:none;
@@ -90,7 +90,7 @@ export function estilosFootprint() {
 
   /* ── Temporizador de la vela (barra superior, grande) ── */
   #fp-overlay .fp-timer{flex:0 0 auto;margin-left:auto;min-width:58px;padding:0 13px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;
-    border-radius:9px;background:#060709;border:1px solid #2b3139;color:#eaecef;font-family:var(--mono,'IBM Plex Mono',monospace);font-weight:800;font-size:16px;letter-spacing:.5px}
+    border-radius:9px;background:#060709;border:1px solid #1d2026;color:#eaecef;font-family:var(--mono,'IBM Plex Mono',monospace);font-weight:800;font-size:16px;letter-spacing:.5px}
   #fp-overlay .fp-timer.urge{color:var(--rojo,#f6465d);border-color:rgba(246,70,93,.5)}
 
   /* ── Analista: COLUMNA vertical a la derecha, activo en vivo ── */
@@ -103,7 +103,7 @@ export function estilosFootprint() {
   #fp-overlay .fp-anc-id{flex:1;min-width:0}
   #fp-overlay .fp-anc-id b{display:block;font-family:var(--display,'Chakra Petch',system-ui);font-size:15px;color:#eaecef;line-height:1.1}
   #fp-overlay .fp-anc-id span{display:block;font-family:var(--mono,'IBM Plex Mono',monospace);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold,#E8B84B);margin-top:2px}
-  #fp-overlay .fp-anc-lang{flex:0 0 auto;min-height:28px;padding:0 10px;border-radius:8px;border:1px solid #2b3139;background:rgba(255,255,255,.05);color:#b7bdc6;cursor:pointer;font-family:var(--mono,monospace);font-size:11px;font-weight:700}
+  #fp-overlay .fp-anc-lang{flex:0 0 auto;min-height:28px;padding:0 10px;border-radius:8px;border:1px solid #1d2026;background:rgba(255,255,255,.05);color:#b7bdc6;cursor:pointer;font-family:var(--mono,monospace);font-size:11px;font-weight:700}
   #fp-overlay .fp-anc-lang:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   #fp-overlay .fp-anc-live{display:flex;align-items:center;gap:8px;flex:0 0 auto}
   #fp-overlay .fp-anc-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:#26c281;box-shadow:0 0 0 0 rgba(38,194,129,.5);animation:fpPulso 1.6s ease-in-out infinite}
@@ -186,7 +186,7 @@ export function estilosFootprint() {
   .fp-menu{position:fixed;z-index:9650;background:linear-gradient(180deg,#121419,#08090c);border:1px solid var(--gold-soft,#C9A84B);
     border-radius:13px;padding:8px;box-shadow:0 18px 46px rgba(0,0,0,.7)}
   .fp-coinmenu{width:264px;max-height:360px;display:flex;flex-direction:column}
-  .fp-mbuscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;border-radius:9px;border:1px solid #2b3139;background:#060709;color:#eaecef;font-size:13px}
+  .fp-mbuscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;border-radius:9px;border:1px solid #1d2026;background:#060709;color:#eaecef;font-size:13px}
   .fp-mbuscar:focus{outline:none;border-color:var(--gold-soft,#C9A84B)}
   .fp-mlista{overflow-y:auto;display:flex;flex-direction:column;gap:2px}
   .fp-mi{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;border:none;background:transparent;color:#eaecef;cursor:pointer;text-align:left}
@@ -196,7 +196,7 @@ export function estilosFootprint() {
   .fp-mi b{font-family:var(--mono,monospace);font-size:12.5px;font-weight:700;min-width:52px}
   .fp-mi span{flex:1;font-size:11.5px;color:#7d8794;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .fp-tfmenu{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:220px}
-  .fp-tfi{min-height:36px;border-radius:8px;border:1px solid #2b3139;background:#0c0d11;color:#b7bdc6;cursor:pointer;font-family:var(--mono,monospace);font-size:12px;font-weight:700}
+  .fp-tfi{min-height:36px;border-radius:8px;border:1px solid #1d2026;background:#0c0d11;color:#b7bdc6;cursor:pointer;font-family:var(--mono,monospace);font-size:12px;font-weight:700}
   .fp-tfi:hover{border-color:var(--gold-soft,#C9A84B)}.fp-tfi.on{background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 55%,#c79426);color:#3a2800;border-color:#c79426}
 
   /* ── Popup de ajustes ── */
@@ -204,7 +204,7 @@ export function estilosFootprint() {
     background:linear-gradient(180deg,#121419,#08090c);border:1px solid var(--gold-soft,#C9A84B);box-shadow:0 18px 46px rgba(0,0,0,.7)}
   #fp-overlay .fp-pop-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
   #fp-overlay .fp-pop-row label{font-size:12.5px;color:#b7bdc6}
-  #fp-overlay .fp-pop-row input{width:100px;padding:8px 10px;border-radius:8px;border:1px solid #2b3139;background:#060709;color:#eaecef;font-family:var(--mono,monospace);font-size:12.5px}
+  #fp-overlay .fp-pop-row input{width:100px;padding:8px 10px;border-radius:8px;border:1px solid #1d2026;background:#060709;color:#eaecef;font-family:var(--mono,monospace);font-size:12.5px}
   #fp-overlay .fp-pop-row input:focus{outline:none;border-color:var(--gold-soft,#C9A84B)}
   #fp-overlay .fp-pop-apply{width:100%;min-height:40px;border-radius:10px;border:1px solid #c79426;margin-top:4px;
     background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 45%,#c79426);color:#3a2800;font-family:var(--display,'Chakra Petch',system-ui);font-weight:800;font-size:13px;cursor:pointer}
@@ -212,7 +212,7 @@ export function estilosFootprint() {
 
   @media(max-width:860px){
     #fp-overlay .fp-stage{grid-template-columns:1fr;grid-template-rows:1fr auto}
-    #fp-overlay .fp-cvwrap{border-right:none;border-bottom:1px solid #2b3139}
+    #fp-overlay .fp-cvwrap{border-right:none;border-bottom:1px solid #1d2026}
     #fp-overlay .fp-an-col{max-height:42vh}
     #fp-overlay .fp-anc-why{display:none}
     #fp-overlay .fp-wm{display:none}

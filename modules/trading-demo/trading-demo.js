@@ -12,16 +12,16 @@
    compartido del resto de secciones: catálogo de monedas, sus logos y la misma
    barra de dibujo. */
 
-import { estilos } from './estilos.js?v=15';
+import { estilos } from './estilos.js?v=16';
 import * as D from './datos.js?v=3';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=12';   // selector de monedas compartido (el de Liquidity Pools)
 import * as M from './motor.js?v=6';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
-import { montarCapaInd } from '../indicadores/capa.js?v=21';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=76';
+import { montarCapaInd } from '../indicadores/capa.js?v=22';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 
@@ -635,7 +635,7 @@ function ctrlTPSLfijo(g, p, cual, col, plotR, Y, gp) {
 /* Recuadro con aspa (X): cancelar la entry, cerrar una posición o quitar una alerta. */
 function botonAspa(g, x, y, w, h, colBorde, colAspa) {
   g.save();
-  g.fillStyle = 'rgba(10,14,20,.92)'; redondea(g, x, y, w, h, 4); g.fill();
+  g.fillStyle = 'rgba(5,6,7,.92)'; redondea(g, x, y, w, h, 4); g.fill();
   g.strokeStyle = colBorde; g.lineWidth = 1.2; redondea(g, x + .7, y + .7, w - 1.4, h - 1.4, 4); g.stroke();
   g.strokeStyle = colAspa; g.lineWidth = 1.7; g.lineCap = 'round';
   g.beginPath(); g.moveTo(x + 6, y + 5); g.lineTo(x + w - 6, y + h - 5); g.moveTo(x + w - 6, y + 5); g.lineTo(x + 6, y + h - 5); g.stroke();
@@ -643,7 +643,7 @@ function botonAspa(g, x, y, w, h, colBorde, colAspa) {
 }
 function botonCuadro(g, x, y, w, h, col, txt, hueco) {
   g.save();
-  if (hueco) { g.fillStyle = 'rgba(10,14,20,.92)'; redondea(g, x, y, w, h, 4); g.fill(); g.strokeStyle = col; g.lineWidth = 1.3; redondea(g, x + .7, y + .7, w - 1.4, h - 1.4, 4); g.stroke(); g.fillStyle = col; }
+  if (hueco) { g.fillStyle = 'rgba(5,6,7,.92)'; redondea(g, x, y, w, h, 4); g.fill(); g.strokeStyle = col; g.lineWidth = 1.3; redondea(g, x + .7, y + .7, w - 1.4, h - 1.4, 4); g.stroke(); g.fillStyle = col; }
   else { g.fillStyle = col; redondea(g, x, y, w, h, 4); g.fill(); g.fillStyle = '#04210f'; }
   g.font = '800 10px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(txt, x + w / 2, y + h / 2 + .5);

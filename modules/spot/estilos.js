@@ -94,7 +94,7 @@ export function estilos() {
   .sp-chart canvas, .sp-chart table, .sp-chart td{cursor:inherit}
   /* Gráfica completa: la gráfica cubre toda la pantalla, con botón de salir flotante */
   #sp-overlay.sp-expand .sp-chart{position:fixed; inset:0; z-index:11000; border:none}
-  .sp-exit{display:none!important; position:absolute; top:12px; right:12px; z-index:12; width:auto!important; height:34px; padding:0 13px; gap:6px; font-family:var(--sp-disp); font-weight:700; font-size:12.5px; background:rgba(14,20,28,.92)}
+  .sp-exit{display:none!important; position:absolute; top:12px; right:12px; z-index:12; width:auto!important; height:34px; padding:0 13px; gap:6px; font-family:var(--sp-disp); font-weight:700; font-size:12.5px; background:rgba(8,9,12,.92)}
   #sp-overlay.sp-expand .sp-exit{display:inline-flex!important; align-items:center}
   #sp-overlay.sp-expand .sp-exit svg{width:14px; height:14px}
   .sp-cv{position:absolute; inset:0}

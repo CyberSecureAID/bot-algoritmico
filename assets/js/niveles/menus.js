@@ -134,7 +134,7 @@ export async function abrirWidget(par, tf) {
     // el sistema fuerza rectangulares) quedan en negro y no se notan
     const card = doc.createElement('div');
     card.style.cssText = 'position:absolute;inset:8px;border-radius:16px;overflow:hidden;' +
-      'background:#0b0f16;border:1px solid rgba(232,184,75,.35);' +
+      'background:#06080a;border:1px solid rgba(232,184,75,.35);' +
       'box-shadow:0 12px 34px rgba(0,0,0,.6);display:flex;flex-direction:column';
     doc.body.appendChild(card);
 
@@ -164,7 +164,7 @@ export async function abrirWidget(par, tf) {
           c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
           cc.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
-        cc.fillStyle = '#0b0f16'; cc.fillRect(0, 0, w, h);
+        cc.fillStyle = '#06080a'; cc.fillRect(0, 0, w, h);
         const src = $('nv-cv');
         if (src && src.width) {
           // MINIATURA proporcional (contain): la gráfica entera, a escala,

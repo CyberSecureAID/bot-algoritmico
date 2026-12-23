@@ -101,7 +101,7 @@ export function dibujarMaxMinDia(g, W, H, ctx) {
     const cx = lx + padL + dotR, cy = ly + ph / 2;
     g.beginPath(); g.arc(cx, cy, dotR, 0, 6.2832); g.fillStyle = gradTorna(g, cx - dotR, cy - dotR, cx + dotR, cy + dotR, now / 2200); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .8; g.beginPath(); g.arc(cx, cy, dotR, 0, 6.2832); g.stroke();
-    g.fillStyle = '#12161d'; g.font = '900 11px "Saira Condensed","IBM Plex Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(etq, cx, cy + .5);
+    g.fillStyle = '#0c0d11'; g.font = '900 11px "Saira Condensed","IBM Plex Mono",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(etq, cx, cy + .5);
     // precio
     g.fillStyle = '#e8ecf1'; g.font = '800 11px "IBM Plex Mono",monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, cx + dotR + gap, cy + .5);
     g.restore();

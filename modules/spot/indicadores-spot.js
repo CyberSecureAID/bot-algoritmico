@@ -301,7 +301,7 @@ function inyectarCSS() {
   .sp-ind-chip{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 5px 0 7px;border-radius:6px;background:rgba(17,22,28,.82);border:1px solid rgba(255,255,255,.1);font:700 10.5px/1 "IBM Plex Mono",monospace;cursor:pointer;backdrop-filter:blur(4px)}
   .sp-ind-chip i{width:7px;height:7px;border-radius:50%;flex:none}
   .sp-ind-mas{color:#E8B84B!important;font-weight:800;border-color:rgba(232,184,75,.45)!important;background:rgba(232,184,75,.12)!important}
-  .sp-mm{position:absolute;z-index:8;width:206px;max-height:calc(100% - 14px);display:flex;flex-direction:column;background:#141b24;border:1px solid #2b3139;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.55);font-family:"IBM Plex Mono",monospace;overflow:hidden}
+  .sp-mm{position:absolute;z-index:8;width:206px;max-height:calc(100% - 14px);display:flex;flex-direction:column;background:#141b24;border:1px solid #1d2026;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.55);font-family:"IBM Plex Mono",monospace;overflow:hidden}
   .sp-mm-h{display:flex;align-items:center;gap:6px;padding:9px 10px 7px;border-bottom:1px solid #222a33}
   .sp-mm-h b{font:800 12px system-ui;color:#eaecef}
   .sp-mm-sub{flex:1;font-size:8.5px;color:#8b96a3;line-height:1.1}
@@ -312,8 +312,8 @@ function inyectarCSS() {
   .sp-mm-row{display:flex;align-items:center;gap:6px}
   .sp-mm-c{width:26px;height:26px;flex:none;padding:0;border:1px solid #3a424c;border-radius:6px;background:none;cursor:pointer}
   .sp-mm-c::-webkit-color-swatch-wrapper{padding:0}.sp-mm-c::-webkit-color-swatch{border:none;border-radius:5px}.sp-mm-c::-moz-color-swatch{border:none;border-radius:5px}
-  .sp-mm-p{width:56px;height:28px;flex:none;background:#0e141b;border:1px solid #2b3139;border-radius:7px;color:#eaecef;font:700 12px "IBM Plex Mono",monospace;text-align:center}
-  .sp-mm-g{flex:1;height:28px;background:#0e141b;border:1px solid #2b3139;border-radius:7px;color:#eaecef;font:700 11px "IBM Plex Mono",monospace;padding:0 6px;cursor:pointer}
+  .sp-mm-p{width:56px;height:28px;flex:none;background:#0e141b;border:1px solid #1d2026;border-radius:7px;color:#eaecef;font:700 12px "IBM Plex Mono",monospace;text-align:center}
+  .sp-mm-g{flex:1;height:28px;background:#0e141b;border:1px solid #1d2026;border-radius:7px;color:#eaecef;font:700 11px "IBM Plex Mono",monospace;padding:0 6px;cursor:pointer}
   .sp-mm-del{margin:2px 10px 10px;padding:8px;border:1px solid rgba(246,70,93,.4);background:rgba(246,70,93,.08);color:#ff6b7d;border-radius:8px;font:700 10.5px "IBM Plex Mono",monospace;cursor:pointer}
   .sp-mm-del:hover{background:rgba(246,70,93,.16)}
   .sp-ind-chipx{border:0;background:none;color:inherit;opacity:.6;cursor:pointer;font-size:10px;padding:0 1px;line-height:1}

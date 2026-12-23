@@ -7,9 +7,9 @@
 import { N } from './estado.js?v=1';
 import { T } from './i18n.js?v=10';
 import { fmt, miles, esc, redondeado, hora, fecha } from './util.js?v=4';
-import { panelMarea } from './panel.js?v=4';
-import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=34';
-import { gestos } from './interaccion.js?v=63';
+import { panelMarea } from './panel.js?v=5';
+import { dibujarHerramientas, dibAxy, dibXYa, _tfMs, DIB_FIBS, guardarDib } from './dibujo.js?v=35';
+import { gestos } from './interaccion.js?v=64';
 import { burbujas } from './burbujas.js?v=15';
 import { PARES } from './config.js?v=2';
 import { pintarCruceta } from './cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
@@ -70,7 +70,7 @@ export function dibujar() {
   }
   const g = cv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#0b0f16';
+  g.fillStyle = '#06080a';
   g.fillRect(0, 0, W, H);
 
   /* [NUEVA REGLA] Las etiquetas se guardan aquí y se pintan AL
@@ -354,7 +354,7 @@ export function dibujar() {
       [[xA, yA], [xB, yB]].forEach(([xx, yy]) => {
         g.beginPath(); g.arc(xx, yy, 4.5, 0, Math.PI * 2);
         g.fillStyle = col; g.fill();
-        g.strokeStyle = '#0b0f16'; g.lineWidth = 1.6; g.stroke();
+        g.strokeStyle = '#06080a'; g.lineWidth = 1.6; g.stroke();
       });
       // Prolongación hacia el futuro, discontinua
       /* La prolongación se corta si se sale de la vista: antes se
@@ -401,7 +401,7 @@ export function dibujar() {
       const w = g.measureText(et).width + 12;
       const xE = Math.max(4, Math.min(x1 - w - 4, xB - w - 6));
       const yE = Math.max(4, Math.min(y1 - 20, yB + (L.tipo === 'alcista' ? 8 : -22)));
-      g.fillStyle = 'rgba(11,15,22,.9)'; redondeado(g, xE, yE, w, 14, 4); g.fill();
+      g.fillStyle = 'rgba(6,7,10,.9)'; redondeado(g, xE, yE, w, 14, 4); g.fill();
       g.strokeStyle = col; g.globalAlpha = 0.8; g.lineWidth = 1; redondeado(g, xE, yE, w, 14, 4); g.stroke(); g.globalAlpha = 1;
       g.fillStyle = col; g.textAlign = 'left'; g.fillText(et, xE + 6, yE + 10);
       g.restore();
@@ -735,7 +735,7 @@ export function dibujar() {
       // La punta, en el punto exacto
       g.beginPath(); g.arc(xFin, y, 6, 0, Math.PI * 2);
       g.fillStyle = col; g.fill();
-      g.strokeStyle = '#0b0f16'; g.lineWidth = 2; g.stroke();
+      g.strokeStyle = '#06080a'; g.lineWidth = 2; g.stroke();
 
       const et = (N.senalado + 1) + ' · ' + fmt(m.p);
       g.font = 'bold 11px ui-monospace,monospace';
@@ -780,7 +780,7 @@ export function dibujar() {
         const et = lab + ' ' + fmt(p);
         g.font = 'bold 8.5px ui-monospace,monospace';
         const w = g.measureText(et).width + 12;
-        g.fillStyle = 'rgba(11,15,22,.9)';
+        g.fillStyle = 'rgba(6,7,10,.9)';
         redondeado(g, x1 - w - 6, y + (arriba ? -16 : 3), w, 14, 4); g.fill();
         g.fillStyle = '#9aa4af';
         g.textAlign = 'left';
@@ -847,7 +847,7 @@ export function dibujar() {
     // El precio a esa altura
     const pC = pMin + (pMax - pMin) * ((y1 - cy) / y1);
     if (_lbl && tipoC !== 'vert') {
-    g.fillStyle = '#2b3139';
+    g.fillStyle = '#1d2026';
     redondeado(g, x1 + 2, cy - 10, mDer - 5, 20, 4); g.fill();
     g.fillStyle = '#eaecef';
     g.font = 'bold 11px ui-monospace,monospace';
@@ -862,7 +862,7 @@ export function dibujar() {
       const et = (N.tf === '4h' || N.tf === '1d') ? fecha(vC.t) + ' ' + hora(vC.t) : hora(vC.t);
       g.font = '10px ui-monospace,monospace';
       const w = g.measureText(et).width + 14;
-      g.fillStyle = '#2b3139';
+      g.fillStyle = '#1d2026';
       redondeado(g, Math.max(2, Math.min(x1 - w - 2, cx - w / 2)), y1 + 3, w, 18, 4); g.fill();
       g.fillStyle = '#eaecef';
       g.textAlign = 'center';
@@ -928,7 +928,7 @@ export function dibujar() {
 
     g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2);
     g.fillStyle = alc ? '#2ee86a' : '#FF0000'; g.fill();
-    g.strokeStyle = '#0b0f16'; g.lineWidth = 1.5; g.stroke();
+    g.strokeStyle = '#06080a'; g.lineWidth = 1.5; g.stroke();
   });
 
   /* ══ EL PANEL DE PROBABILIDAD DE MAREA ══

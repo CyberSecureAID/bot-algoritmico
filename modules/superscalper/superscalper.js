@@ -21,14 +21,14 @@
 
    Datos: solo Binance SPOT (klines OHLCV + stream), regla de CLAUDE.md. Default 1H. */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=76';
 import { PARES, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=12';   // selector de monedas compartido (el de Liquidity Pools)
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=34';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=21';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=35';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=22';
 import { montarAjustes, pintarVela, pintarGrid, colVela, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
@@ -871,7 +871,7 @@ const CSS = `
 .ss-logo,.ss-mini{flex:0 0 auto;border-radius:50%;background:#13151a center/cover no-repeat;display:grid;place-items:center;font-family:var(--mono);font-weight:800;color:var(--gold);border:1px solid #2a333f;overflow:hidden}
 .ss-logo{width:24px;height:24px;font-size:11px}.ss-mini{width:19px;height:19px;font-size:9px}
 .ss-logo.con,.ss-mini.con{border-color:transparent;color:transparent}
-.ss-tfchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:11px;background:#0c0d11;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:var(--mono);font-weight:800;font-size:13.5px}
+.ss-tfchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:11px;background:#0c0d11;border:1px solid #1d2026;color:#eaecef;cursor:pointer;font-family:var(--mono);font-weight:800;font-size:13.5px}
 .ss-tfchip svg{width:12px;height:12px;color:#8b96a3}.ss-tfchip:hover{border-color:var(--gold)}
 .ss-px{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:84px}
 .ss-px-v{font-family:var(--mono);font-weight:800;font-size:18px;line-height:1}.ss-px-v.up{color:var(--g)}.ss-px-v.down{color:var(--r)}
@@ -915,11 +915,11 @@ const CSS = `
 .ss-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
 .ss-marca{position:absolute;left:64px;bottom:40px;z-index:4;height:42px;width:auto;opacity:.85;pointer-events:none;display:flex;align-items:center;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
 @media(max-width:620px){.ss-marca{left:58px;bottom:30px;height:32px}}
-.ss-esperando{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;background:rgba(10,14,20,.6);z-index:2}
+.ss-esperando{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;background:rgba(5,6,7,.6);z-index:2}
 .ss-esperando b{font-family:var(--mono);font-size:14px;color:#cbd3dc}.ss-esperando span{font-size:12px;color:#7d8794;max-width:300px}
 .ss-spin{width:30px;height:30px;border:2.5px solid rgba(232,184,75,.2);border-top-color:var(--gold);border-radius:50%;animation:ss-sp .8s linear infinite}
 @keyframes ss-sp{to{transform:rotate(360deg)}}
-.ss-pop{position:fixed;z-index:10050;background:#0c1016;border:1px solid #2a333f;border-radius:12px;box-shadow:0 20px 55px rgba(0,0,0,.65);font-family:var(--mono);color:#e7ebf0}
+.ss-pop{position:fixed;z-index:10050;background:#07080b;border:1px solid #2a333f;border-radius:12px;box-shadow:0 20px 55px rgba(0,0,0,.65);font-family:var(--mono);color:#e7ebf0}
 #ss-picker{width:300px;max-height:70vh;display:flex;flex-direction:column;overflow:hidden}
 .ss-cm-top{padding:8px;border-bottom:1px solid var(--line)}
 .ss-cm-top input{width:100%;height:32px;border-radius:8px;border:1px solid #2a333f;background:#050608;color:#e7ebf0;padding:0 11px;font-size:12.5px;font-family:var(--mono);outline:none}
@@ -930,7 +930,7 @@ const CSS = `
 .ss-cm-it:hover{background:rgba(232,184,75,.1)}.ss-cm-it.on{background:rgba(232,184,75,.16)}
 .ss-cm-it b{font-family:var(--mono);min-width:50px;color:var(--gold);font-weight:800}
 .ss-cm-it span{color:#7d8794;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ss-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:210px;background:#0c0d11;border-color:#2b3139;border-radius:14px}
+.ss-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:210px;background:#0c0d11;border-color:#1d2026;border-radius:14px}
 .ss-tf-it{min-height:42px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.04);color:#c7cdd6;cursor:pointer;font-family:var(--mono);font-size:13px;font-weight:700}
 .ss-tf-it:hover{border-color:#3a424c;color:#eaecef}
 .ss-tf-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:var(--gold)}
@@ -945,9 +945,9 @@ const CSS = `
 .ss-ab-d{font-size:14px;color:#b7bdc6;line-height:1.65;margin-bottom:14px}.ss-ab-d b{color:var(--gold);font-weight:700}
 .ss-ab-x2{padding:12px 14px;border-radius:11px;background:rgba(255,255,255,.035);border-left:2px solid #C9A84B;font-size:12.5px;color:#8b96a3;line-height:1.55;text-align:left}
 .ss-ab-dots{display:flex;gap:5px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
-.ss-ab-dots i{width:7px;height:7px;border-radius:50%;background:#2b3139;cursor:pointer;transition:background .18s,transform .18s}.ss-ab-dots i.on{background:var(--gold);transform:scale(1.35)}
+.ss-ab-dots i{width:7px;height:7px;border-radius:50%;background:#1d2026;cursor:pointer;transition:background .18s,transform .18s}.ss-ab-dots i.on{background:var(--gold);transform:scale(1.35)}
 .ss-ab-acts{display:flex;gap:9px}
-.ss-ab-back{flex:0 0 auto;min-height:48px;padding:0 20px;border-radius:12px;background:transparent;border:1px solid #2b3139;color:#8b96a3;cursor:pointer;font-weight:700;font-size:13px}
+.ss-ab-back{flex:0 0 auto;min-height:48px;padding:0 20px;border-radius:12px;background:transparent;border:1px solid #1d2026;color:#8b96a3;cursor:pointer;font-weight:700;font-size:13px}
 .ss-ab-back:hover{border-color:#3a424c;color:#b7bdc6}
 .ss-ab-next{flex:1;min-height:48px;border-radius:12px;border:0;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font-weight:800;font-size:14px;cursor:pointer}
 .ss-disc{position:fixed;inset:0;z-index:10400;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
@@ -962,7 +962,7 @@ const CSS = `
 .ss-disc-ok[disabled]{opacity:.45;cursor:not-allowed}
 .ss-disc-x{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:9px;border:1px solid #15181e;background:rgba(255,255,255,.05);color:#c7ccd4;font-size:13px;cursor:pointer;z-index:2}
 .ss-ab-legal{margin-top:16px;text-align:center}
-.ss-disc-link{display:inline-flex;align-items:center;height:32px;padding:0 16px;border-radius:9px;border:1px solid #2b3139;background:rgba(255,255,255,.03);color:#C9A84B;font-size:12px;font-weight:700;cursor:pointer}
+.ss-disc-link{display:inline-flex;align-items:center;height:32px;padding:0 16px;border-radius:9px;border:1px solid #1d2026;background:rgba(255,255,255,.03);color:#C9A84B;font-size:12px;font-weight:700;cursor:pointer}
 .ss-disc-link:hover{color:#f4d089;border-color:rgba(232,184,75,.5)}
 @media(max-width:560px){.ss-disc-sello{float:none;display:block;width:92px;height:92px;margin:0 auto 10px}.ss-disc-c{text-align:center}.ss-disc-c p,.ss-disc-chk{text-align:left}}
 @media(max-width:900px){.ss-sel span,.ss-px{display:none}}

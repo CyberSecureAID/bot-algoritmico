@@ -11,16 +11,16 @@
    nivel inferior (soporte) = VERDE = LONG. Todo con animación (puntos y
    triángulos titilando, zonas con latido). */
 
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=76';
 import { PARES, pintarIcono, TFS } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=12';   // selector de monedas compartido (el de Liquidity Pools)
 import { detectarReaction, zoneBounds, touchRings } from './motor.js?v=2';
 import { detectarFVG } from '../../assets/js/fvg-overlay.js?v=1';   // mismo FVG de Sweep Reversal (detección); el dibujo va en el sistema de coordenadas propio de Reaction
 import { N } from '../../assets/js/niveles/estado.js?v=1';
-import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=34';
-import { montarCapaCanvas } from '../indicadores/capa.js?v=21';
+import { cargarDib } from '../../assets/js/niveles/dibujo.js?v=35';
+import { montarCapaCanvas } from '../indicadores/capa.js?v=22';
 import { montarAjustes, pintarVela, pintarGrid, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
+import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos (velas, cuadricula, cursor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 
@@ -757,7 +757,7 @@ function dibujarPosicion(g, P) {
     g.save(); g.shadowColor = `rgba(${accRGB},.55)`; g.shadowBlur = 9;
     g.fillStyle = acc; redondeado(g, mp.cx, mp.cy, bw, bh, 5); g.fill();
     g.shadowColor = 'transparent';
-    g.fillStyle = '#0b0f16'; g.font = '800 10px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#06080a'; g.font = '800 10px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(largo ? 'L' : 'S', mp.cx + 10, mp.cy + bh / 2 + .5);
     g.font = '800 8px system-ui,sans-serif'; g.fillText('▾', mp.cx + 21, mp.cy + bh / 2 - .5);
     g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.restore();
@@ -1239,7 +1239,7 @@ const CSS = `
 .rz-logo.con,.rz-mini.con{border-color:transparent;color:transparent}
 .rz-logo.con-svg,.rz-mini.con-svg{background:none;border:none}
 .rz-logo.con-svg svg,.rz-mini.con-svg svg{width:100%;height:100%}
-.rz-tfchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:11px;background:#0c0d11;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:var(--mono);font-weight:800;font-size:13.5px}
+.rz-tfchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:11px;background:#0c0d11;border:1px solid #1d2026;color:#eaecef;cursor:pointer;font-family:var(--mono);font-weight:800;font-size:13.5px}
 .rz-tfchip svg{width:12px;height:12px;color:#8b96a3}
 .rz-tfchip:hover{border-color:var(--gold)}
 .rz-px{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:84px}
@@ -1272,12 +1272,12 @@ const CSS = `
 .rz-cv{display:block;position:absolute;inset:0}
 .rz-cross{position:absolute;inset:0;pointer-events:none;z-index:4}
 .rz-marca{position:absolute;left:64px;bottom:40px;height:42px;width:auto;opacity:.85;pointer-events:none;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
-.rz-esperando{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;background:rgba(10,14,20,.6);z-index:2}
+.rz-esperando{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;background:rgba(5,6,7,.6);z-index:2}
 .rz-esperando b{font-family:var(--mono);font-size:14px;color:#cbd3dc}
 .rz-esperando span{font-size:12px;color:#7d8794;max-width:280px}
 .rz-spin{width:30px;height:30px;border:2.5px solid rgba(232,184,75,.2);border-top-color:var(--gold);border-radius:50%;animation:rz-sp .8s linear infinite}
 @keyframes rz-sp{to{transform:rotate(360deg)}}
-.rz-pop{position:fixed;z-index:10050;background:#0c1016;border:1px solid #2a333f;border-radius:12px;box-shadow:0 20px 55px rgba(0,0,0,.65);font-family:var(--mono);color:#e7ebf0}
+.rz-pop{position:fixed;z-index:10050;background:#07080b;border:1px solid #2a333f;border-radius:12px;box-shadow:0 20px 55px rgba(0,0,0,.65);font-family:var(--mono);color:#e7ebf0}
 .rz-picker,.rz-pop.rz-tfpop{}
 #rz-picker{width:300px;max-height:70vh;display:flex;flex-direction:column;overflow:hidden}
 .rz-cm-top{padding:8px;border-bottom:1px solid var(--line)}
@@ -1289,7 +1289,7 @@ const CSS = `
 .rz-cm-it:hover{background:rgba(232,184,75,.1)} .rz-cm-it.on{background:rgba(232,184,75,.16)}
 .rz-cm-it b{font-family:var(--mono);min-width:50px;color:var(--gold);font-weight:800}
 .rz-cm-it span{color:#7d8794;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rz-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:210px;background:#0c0d11;border-color:#2b3139;border-radius:14px}
+.rz-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:210px;background:#0c0d11;border-color:#1d2026;border-radius:14px}
 .rz-tf-it{min-height:42px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.04);color:#c7cdd6;cursor:pointer;font-family:var(--mono);font-size:13px;font-weight:700}
 .rz-tf-it:hover{border-color:#3a424c;color:#eaecef}
 .rz-tf-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:var(--gold)}
@@ -1307,10 +1307,10 @@ const CSS = `
 .rz-ab-d b{color:var(--gold);font-weight:700}
 .rz-ab-x2{padding:12px 14px;border-radius:11px;background:rgba(255,255,255,.035);border-left:2px solid #C9A84B;font-size:12.5px;color:#8b96a3;line-height:1.55;text-align:left}
 .rz-ab-dots{display:flex;gap:5px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
-.rz-ab-dots i{width:7px;height:7px;border-radius:50%;background:#2b3139;cursor:pointer;transition:background .18s,transform .18s}
+.rz-ab-dots i{width:7px;height:7px;border-radius:50%;background:#1d2026;cursor:pointer;transition:background .18s,transform .18s}
 .rz-ab-dots i.on{background:var(--gold);transform:scale(1.35)}
 .rz-ab-acts{display:flex;gap:9px}
-.rz-ab-back{flex:0 0 auto;min-height:48px;padding:0 20px;border-radius:12px;background:transparent;border:1px solid #2b3139;color:#8b96a3;cursor:pointer;font-weight:700;font-size:13px}
+.rz-ab-back{flex:0 0 auto;min-height:48px;padding:0 20px;border-radius:12px;background:transparent;border:1px solid #1d2026;color:#8b96a3;cursor:pointer;font-weight:700;font-size:13px}
 .rz-ab-back:hover{border-color:#3a424c;color:#b7bdc6}
 .rz-ab-next{flex:1;min-height:48px;border-radius:12px;border:0;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font-weight:800;font-size:14px;cursor:pointer}
 @media(max-width:900px){ .rz-sel span,.rz-px,.rz-badge{display:none} }

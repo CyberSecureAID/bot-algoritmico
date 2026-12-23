@@ -4,7 +4,7 @@
    escenarios por palabras clave en inglés y español (EN por defecto, botón EN/ES). Panel arrastrable; al
    cerrarlo o borrar el rango se eliminan también sus proyecciones. */
 import { N } from './estado.js?v=1';
-import { _tfMs } from './dibujo.js?v=34';
+import { _tfMs } from './dibujo.js?v=35';
 
 const BOT2 = new URL('../../img/file_1-sellada.webp', import.meta.url).href;   // avatar del Bot 2 (assets/img)
 let LANG = 'en';
@@ -233,7 +233,7 @@ const CSS = `
 .ria-foot{display:flex;gap:7px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.07)}
 .ria-in{flex:1 1 auto;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#eaecef;outline:none;font-size:12.5px;padding:9px 11px;font-family:inherit}
 .ria-in:focus{border-color:rgba(167,139,250,.6)}
-.ria-send{width:38px;border:none;border-radius:10px;background:linear-gradient(135deg,#a78bfa,#22d3ee);color:#0b0e13;cursor:pointer;font-size:15px;flex:0 0 auto}
+.ria-send{width:38px;border:none;border-radius:10px;background:linear-gradient(135deg,#a78bfa,#22d3ee);color:#060709;cursor:pointer;font-size:15px;flex:0 0 auto}
 .ria-hint{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:2147483000;background:rgba(14,17,24,.96);border:1px solid rgba(167,139,250,.5);color:#dcd4ff;font:600 12px "Plus Jakarta Sans",system-ui,sans-serif;padding:8px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;animation:riaIn .2s ease}
 `;
 function css() { if (document.getElementById('ria-css')) return; const s = document.createElement('style'); s.id = 'ria-css'; s.textContent = CSS; document.head.appendChild(s); }

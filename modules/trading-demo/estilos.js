@@ -67,7 +67,7 @@ export function estilos() {
   .td-chart{position:relative; min-width:0; border-right:1px solid var(--td-line); background:var(--td-bg); overflow:hidden}
   /* Gráfica completa: la gráfica cubre toda la pantalla, con botón de salir flotante */
   #td-overlay.td-expand .td-chart{position:fixed; inset:0; z-index:11000; border:none}
-  .td-exit{display:none!important; position:absolute; top:12px; right:12px; z-index:12; width:auto!important; height:34px; padding:0 13px; gap:6px; font-family:var(--td-disp); font-weight:700; font-size:12.5px; background:rgba(14,20,28,.92)}
+  .td-exit{display:none!important; position:absolute; top:12px; right:12px; z-index:12; width:auto!important; height:34px; padding:0 13px; gap:6px; font-family:var(--td-disp); font-weight:700; font-size:12.5px; background:rgba(8,9,12,.92)}
   #td-overlay.td-expand .td-exit{display:inline-flex!important; align-items:center}
   #td-overlay.td-expand .td-exit svg{width:14px; height:14px}
   .td-cv{position:absolute; inset:0}

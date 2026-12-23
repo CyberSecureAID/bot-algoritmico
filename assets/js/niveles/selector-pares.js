@@ -32,7 +32,7 @@ function inyectarCSS() {
     border-radius:13px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.7)}
   .psel-menu .psel-lista{overflow-y:auto;display:flex;flex-direction:column;gap:1px;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.5) transparent}
   .psel-menu .psel-buscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;border-radius:9px;
-    border:1px solid #2b3139;background:#060709;color:#eaecef;
+    border:1px solid #1d2026;background:#060709;color:#eaecef;
     font-family:var(--sans,sans-serif);font-size:13px;min-height:38px}
   .psel-menu .psel-buscar:focus{outline:none;border-color:var(--gold-soft,#C9A84B)}
   .psel-menu .psel-cat{font-family:var(--mono,monospace);font-size:8.5px;color:var(--gold,#E8B84B);
@@ -50,7 +50,7 @@ function inyectarCSS() {
   .psel-menu .psel-chg{font-family:var(--mono,monospace);font-size:11px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:#7d8794}
   .psel-menu .psel-chg.up{color:#2ee86a}.psel-menu .psel-chg.dn{color:#ff5b6e}
   .psel-menu .psel-liq{justify-self:end;font-family:var(--mono,monospace);font-size:9px;font-weight:700;padding:3px 6px;border-radius:6px;white-space:nowrap;letter-spacing:.2px;
-    border:1px solid #2b3139;color:#7d8794;background:rgba(255,255,255,.03)}
+    border:1px solid #1d2026;color:#7d8794;background:rgba(255,255,255,.03)}
   .psel-menu .psel-liq.alta{color:#2ee86a;border-color:rgba(46,232,106,.35);background:rgba(46,232,106,.08)}
   .psel-menu .psel-liq.media{color:#E8B84B;border-color:rgba(232,184,75,.4);background:rgba(232,184,75,.1)}
   .psel-menu .psel-liq.baja{color:#ff8a5c;border-color:rgba(255,138,92,.45);background:rgba(255,138,92,.1)}
@@ -60,8 +60,8 @@ function inyectarCSS() {
   .psel-menu .psel-pie{font-family:var(--sans,sans-serif);font-size:10px;color:#5c6672;padding:7px 10px 3px;border-top:1px dashed rgba(255,255,255,.06);margin-top:4px;line-height:1.35}
   .psel-menu .psel-vacio{padding:14px 10px;color:#7d8794;font-family:var(--sans,sans-serif);font-size:12px}
   .psel-logo{width:22px;height:22px;border-radius:50%;flex:0 0 auto;
-    background:rgba(255,255,255,.06) center/cover no-repeat;border:1px solid #2b3139}
-  .psel-logo.con-ico{background:#1c2127;color:#e8ecf2;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1}
+    background:rgba(255,255,255,.06) center/cover no-repeat;border:1px solid #1d2026}
+  .psel-logo.con-ico{background:#131519;color:#e8ecf2;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1}
   .psel-logo.con{background-size:cover;background-position:center;background-color:transparent;border-color:transparent}
   .psel-logo.con-svg{background:none;border-color:transparent;overflow:hidden;padding:0}
   .psel-logo.con-svg svg{width:100%;height:100%;display:block;color:inherit}

@@ -556,7 +556,7 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
         g.strokeStyle = `rgba(${cb},.75)`; g.setLineDash([3, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);
         g.fillStyle = `rgb(${cb})`; g.beginPath(); g.arc(ax, ay, 2.5, 0, 6.2832); g.fill();
         g.save(); g.translate(ox, oy); g.scale(sc, sc); g.globalAlpha = Math.min(1, 0.25 + sc);
-        g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 10; redondeado(g, 0, 0, w, h, 8); g.fillStyle = 'rgba(9,15,22,.94)'; g.fill(); g.restore();
+        g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 10; redondeado(g, 0, 0, w, h, 8); g.fillStyle = 'rgba(5,6,8,.94)'; g.fill(); g.restore();
         redondeado(g, 0, 0, w, h, 8); g.strokeStyle = `rgba(${cb},${hv === 'card' ? .95 : .6})`; g.lineWidth = 1; g.stroke();
         g.fillStyle = `rgba(${cb},.95)`; redondeado(g, 5, 7, 3, h - 14, 2); g.fill();
         g.textAlign = 'left'; g.fillStyle = 'rgba(175,190,205,.92)'; g.font = '800 7.5px "Saira Condensed","IBM Plex Mono",monospace'; g.fillText(eyebrow, 15, 13);

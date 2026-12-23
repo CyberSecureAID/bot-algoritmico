@@ -6,8 +6,8 @@
 import { N } from './estado.js?v=1';
 import { montarCesto, cerrarCesto } from './cesto.js?v=2';
 import { T } from './i18n.js?v=10';
-import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=34';
-import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=9';
+import { dibAxy, dibXYa, _tfMs, DIB_FIBS, FIB_PRESETS, fibPreset } from './dibujo.js?v=35';
+import { abrirRangoIA, hintRangoIA, cerrarRangoIA, verificarRangoIA } from './rango-ia.js?v=10';
 /* Cursor de VARITA MÁGICA: imagen SVG como cursor del sistema (sigue al ratón sin repintar). */
 const WAND_CURSOR = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><line x1='5' y1='25' x2='19' y2='11' stroke='%23c9a6ff' stroke-width='2.6' stroke-linecap='round'/><path d='M22 3l1.3 3.5 3.5 1.3-3.5 1.3L22 13l-1.3-3.6-3.5-1.3 3.5-1.3z' fill='%23ffe24a' stroke='%23ffb300' stroke-width='.5'/></svg>\") 22 6, auto";
 
@@ -21,7 +21,7 @@ function copiarPrecio(txt, cx, cy) {
   if (!ok) { try { const ta = document.createElement('textarea'); ta.value = String(txt); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } catch (_) {} }
   try {
     const t = document.createElement('div'); t.textContent = 'Copied ' + txt;
-    Object.assign(t.style, { position: 'fixed', left: (cx + 12) + 'px', top: (cy - 12) + 'px', zIndex: '999999', background: 'rgba(11,15,22,.96)', color: '#eaecef', font: '700 11px ui-monospace, monospace', padding: '5px 9px', borderRadius: '7px', border: '1px solid #2b3139', pointerEvents: 'none', transition: 'opacity .35s ease', opacity: '1', boxShadow: '0 6px 18px rgba(0,0,0,.5)' });
+    Object.assign(t.style, { position: 'fixed', left: (cx + 12) + 'px', top: (cy - 12) + 'px', zIndex: '999999', background: 'rgba(11,15,22,.96)', color: '#eaecef', font: '700 11px ui-monospace, monospace', padding: '5px 9px', borderRadius: '7px', border: '1px solid #1d2026', pointerEvents: 'none', transition: 'opacity .35s ease', opacity: '1', boxShadow: '0 6px 18px rgba(0,0,0,.5)' });
     document.body.appendChild(t);
     setTimeout(() => { t.style.opacity = '0'; }, 650);
     setTimeout(() => { t.remove(); }, 1050);

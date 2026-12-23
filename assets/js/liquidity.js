@@ -12,14 +12,14 @@
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
-import { montarBarra } from './niveles/barra.js?v=75';   // la misma barra de herramientas de Smart Pools
+import { montarBarra } from './niveles/barra.js?v=76';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
-import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=21';   // indicadores de Multichart (overlays + oscilador)
+import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=22';   // indicadores de Multichart (overlays + oscilador)
 import { pintarCruceta } from './niveles/cruceta.js?v=8';
-import { abrirSelectorPares } from './niveles/selector-pares.js?v=11';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
+import { abrirSelectorPares } from './niveles/selector-pares.js?v=12';   // selector de monedas compartido (misma lista en toda la seccion)   // cruceta UNIFORME de toda la seccion (misma que el resto de graficas)
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
-import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
+import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
 
@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=242');
+        const mu = await import('./muros.js?v=243');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=222');
+        const sl = await import('./niveles.js?v=223');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -3024,7 +3024,7 @@ function estilos() {
   #lq-overlay .lq-ayuda.apagado{opacity:.4}
   /* Selectores desplegables */
   #lq-overlay .lq-sel{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
-    min-height:34px;padding:0 11px;border-radius:9px;background:#0c0d11;border:1px solid #2b3139;
+    min-height:34px;padding:0 11px;border-radius:9px;background:#0c0d11;border:1px solid #1d2026;
     color:#eaecef;cursor:pointer;font-family:var(--mono,monospace);font-size:12px;white-space:nowrap}
   #lq-overlay .lq-sel:hover{border-color:var(--gold-soft,#C9A84B)}
   #lq-overlay .lq-sel b{font-weight:700}
@@ -3035,14 +3035,14 @@ function estilos() {
     border-radius:13px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.7)}
   .lq-menu-lista{overflow-y:auto;display:flex;flex-direction:column;gap:2px}
   .lq-buscar{width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:6px;border-radius:9px;
-    border:1px solid #2b3139;background:#060709;color:#eaecef;
+    border:1px solid #1d2026;background:#060709;color:#eaecef;
     font-family:var(--sans,sans-serif);font-size:13px;min-height:38px}
   .lq-buscar:focus{outline:none;border-color:var(--gold-soft,#C9A84B)}
   /* [UNIFICADO] Mismo botón de filtro que Smart Pools (nv). El menú (.lq-menu)
      se inserta en el body, por eso se ancla a .lq-menu, no a #lq-overlay. */
   .lq-menu .lq-filtro{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;
     padding:0 11px;margin-bottom:6px;border-radius:9px;cursor:pointer;
-    background:rgba(255,255,255,.04);border:1px solid #2b3139;color:#8b96a3;
+    background:rgba(255,255,255,.04);border:1px solid #1d2026;color:#8b96a3;
     font-family:"Plus Jakarta Sans", system-ui, sans-serif;font-size:12px;text-align:left}
   .lq-menu .lq-filtro:hover{border-color:var(--gold-soft,#C9A84B)}
   .lq-menu .lq-filtro.on{background:rgba(232,184,75,.14);border-color:var(--gold,#E8B84B);
@@ -3058,8 +3058,8 @@ function estilos() {
   .lq-op:hover{background:rgba(255,255,255,.05)}
   .lq-op.on{background:rgba(232,184,75,.1);color:var(--gold,#E8B84B)}
   .lq-logo{width:22px;height:22px;border-radius:50%;flex:0 0 auto;
-    background:rgba(255,255,255,.06) center/cover no-repeat;border:1px solid #2b3139}
-  .lq-logo.con-ico{background:#1c2127;color:#e8ecf2;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1}
+    background:rgba(255,255,255,.06) center/cover no-repeat;border:1px solid #1d2026}
+  .lq-logo.con-ico{background:#131519;color:#e8ecf2;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1}
   .lq-logo.con{background-size:cover;background-position:center}
   .lq-logo.con{background-color:transparent;border-color:transparent}
   .lq-logo.con-svg{background:none;border-color:transparent;overflow:hidden;padding:0}
@@ -3078,7 +3078,7 @@ function estilos() {
   #lq-overlay .lq-slider span{font-family:var(--mono,monospace);font-size:9px;color:#6b7681;
     text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
   #lq-overlay .lq-slider input{-webkit-appearance:none;appearance:none;width:74px;height:4px;
-    border-radius:20px;background:#2b3139;outline:none}
+    border-radius:20px;background:#1d2026;outline:none}
   #lq-overlay .lq-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;
     border-radius:50%;background:var(--gold,#E8B84B);cursor:pointer;border:none}
   #lq-overlay .lq-slider input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
@@ -3093,12 +3093,12 @@ function estilos() {
     #lq-overlay .lq-marca{height:30px;left:10px;bottom:26px}
   }
   #lq-overlay .lq-ayuda,#lq-overlay .lq-x{width:34px;height:34px;min-height:34px;flex:0 0 auto;border-radius:9px;display:grid;place-items:center;
-    padding:0;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid #2b3139;color:#8b96a3;
+    padding:0;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid #1d2026;color:#8b96a3;
     font-family:var(--mono,monospace);font-size:14px;font-weight:700}
   #lq-overlay .lq-ayuda:hover,#lq-overlay .lq-x:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   /* Desplegable de temporalidad: IDÉNTICO al de Heat Pools (#mu-tfmenu): rejilla
      de 3 columnas con todas las TFs. Va en el body, por eso no lleva #lq-overlay. */
-  #lq-tfmenu{position:fixed;z-index:12000;background:#0c0d11;border:1px solid #2b3139;border-radius:14px;
+  #lq-tfmenu{position:fixed;z-index:12000;background:#0c0d11;border:1px solid #1d2026;border-radius:14px;
     padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.6);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;
     min-width:210px;max-height:60vh;overflow-y:auto;animation:lqTfMenu .16s ease}
   @keyframes lqTfMenu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -3111,7 +3111,7 @@ function estilos() {
   /* Back arriba-izquierda: COPIA 1:1 del botón sw-back de las demás secciones */
   #lq-overlay .lq-back{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:36px;padding:0 12px 0 9px;border-radius:9px;
     font-family:var(--sans,inherit);font-size:13px;font-weight:600;color:var(--ink2,#8b96a3);background:rgba(255,255,255,.05);
-    border:1px solid var(--line2,#2b3139);text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap;cursor:pointer;margin-right:8px}
+    border:1px solid var(--line2,#1d2026);text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap;cursor:pointer;margin-right:8px}
   #lq-overlay .lq-back svg{width:12px;height:12px}
   #lq-overlay .lq-back:hover{border-color:var(--gold-lo,#C9A84B);color:var(--gold,#E8B84B)}
   /* Logo de la moneda dentro del selector */
@@ -3172,12 +3172,12 @@ function estilos() {
   #pro-overlay .pro-t{font-family:var(--display,sans-serif);font-weight:800;font-size:24px;color:#eaecef;margin:0 0 6px}
   #pro-overlay .pro-s{font-family:var(--sans,sans-serif);font-size:13px;color:#7d8794;margin:0 0 20px}
   #pro-overlay .pro-lista{display:flex;flex-direction:column;gap:9px;margin-bottom:22px;text-align:left}
-  #pro-overlay .pro-item{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid #2b3139}
+  #pro-overlay .pro-item{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid #1d2026}
   #pro-overlay .pro-item b{display:block;font-family:var(--display,sans-serif);font-size:14px;color:var(--gold,#E8B84B);margin-bottom:3px}
   #pro-overlay .pro-item span{font-family:var(--sans,sans-serif);font-size:12.5px;color:#8b96a3;line-height:1.5}
   #pro-overlay .pro-planes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
   #pro-overlay .pro-plan{position:relative;padding:20px 12px 16px;border-radius:14px;
-    background:rgba(255,255,255,.025);border:1px solid #2b3139;display:flex;flex-direction:column;gap:7px}
+    background:rgba(255,255,255,.025);border:1px solid #1d2026;display:flex;flex-direction:column;gap:7px}
   #pro-overlay .pro-plan.top{border-color:var(--gold,#E8B84B);background:rgba(232,184,75,.07)}
   #pro-overlay .pro-badge{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;
     padding:3px 10px;border-radius:20px;background:var(--gold,#E8B84B);color:#3a2800;
@@ -3230,12 +3230,12 @@ function estilos() {
   #lqp-overlay .lqp-servs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
   #lqp-overlay .lqp-serv{display:flex;flex-direction:column;align-items:center;gap:6px;
     padding:16px 13px 14px;border-radius:16px;cursor:pointer;text-align:center;
-    background:rgba(255,255,255,.025);border:1px solid #2b3139;transition:border-color .16s,transform .1s}
+    background:rgba(255,255,255,.025);border:1px solid #1d2026;transition:border-color .16s,transform .1s}
   #lqp-overlay .lqp-serv:not(.pronto):hover{border-color:var(--gold,#E8B84B);transform:translateY(-2px)}
   #lqp-overlay .lqp-serv.pronto{opacity:.5;cursor:default}
   #lqp-overlay .lqp-img{width:100%;aspect-ratio:16/10;border-radius:12px;margin-bottom:6px;
     background:linear-gradient(140deg,#1b2230,#08090c) center/cover no-repeat;
-    border:1px solid #2b3139;display:grid;place-items:center}
+    border:1px solid #1d2026;display:grid;place-items:center}
   #lqp-overlay .lqp-img.con{border-color:transparent}
   #lqp-overlay .lqp-img.con .lqp-ini{display:none}
   #lqp-overlay .lqp-ini{font-family:var(--display,sans-serif);font-weight:800;font-size:32px;
@@ -3248,13 +3248,13 @@ function estilos() {
   #lqp-overlay .lqp-pronto{font-family:var(--mono,monospace);font-size:10px;color:#6b7681;margin-top:4px}
 
   #lqp-overlay .lqp-sep{display:flex;align-items:center;gap:12px;margin:0 0 16px}
-  #lqp-overlay .lqp-sep:before,#lqp-overlay .lqp-sep:after{content:'';flex:1;height:1px;background:#2b3139}
+  #lqp-overlay .lqp-sep:before,#lqp-overlay .lqp-sep:after{content:'';flex:1;height:1px;background:#1d2026}
   #lqp-overlay .lqp-sep span{font-family:var(--mono,monospace);font-size:10px;color:#6b7681;
     text-transform:uppercase;letter-spacing:1.4px}
 
   #lqp-overlay .lqp-planes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
   #lqp-overlay .lqp-plan{position:relative;padding:20px 12px 14px;border-radius:14px;
-    background:rgba(255,255,255,.025);border:1px solid #2b3139;display:flex;flex-direction:column;gap:6px}
+    background:rgba(255,255,255,.025);border:1px solid #1d2026;display:flex;flex-direction:column;gap:6px}
   #lqp-overlay .lqp-plan.top{border-color:var(--gold,#E8B84B);background:rgba(232,184,75,.08)}
   #lqp-overlay .lqp-badge{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;
     padding:3px 11px;border-radius:20px;background:var(--gold,#E8B84B);color:#3a2800;
@@ -3313,7 +3313,7 @@ function estilos() {
     background:rgba(255,255,255,.06);border:1px solid #3a424c;color:#b7bdc6}
   #lq-ayuda-box .lqa-x:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   #lq-ayuda-box .lqa-tabs{display:flex;gap:4px;padding:4px;margin:0 42px 18px 0;
-    background:#060709;border:1px solid #2b3139;border-radius:12px}
+    background:#060709;border:1px solid #1d2026;border-radius:12px}
   #lq-ayuda-box .lqa-tab{flex:1;min-height:40px;padding:0 10px;border-radius:9px;border:none;background:transparent;
     color:#7d8794;font-family:var(--display,sans-serif);font-weight:700;font-size:12.5px;cursor:pointer;line-height:1.25}
   #lq-ayuda-box .lqa-tab.on{background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 55%,#c79426);color:#3a2800}
@@ -3352,12 +3352,12 @@ function estilos() {
     text-transform:uppercase;letter-spacing:1px;margin:12px 0 7px}
   .lq-mas-menu .lqm-tit:first-child{margin-top:0}
   .lq-mas-menu .lqm-fila{display:flex;gap:5px;flex-wrap:wrap}
-  .lq-mas-menu .lqm-chip{flex:1;min-width:46px;min-height:36px;padding:0 8px;border-radius:9px;border:1px solid #2b3139;
+  .lq-mas-menu .lqm-chip{flex:1;min-width:46px;min-height:36px;padding:0 8px;border-radius:9px;border:1px solid #1d2026;
     background:#0c0d11;color:#8b96a3;font-family:var(--mono,monospace);font-size:11px;font-weight:700;cursor:pointer}
   .lq-mas-menu .lqm-chip.on{background:linear-gradient(180deg,#f7db8d,var(--gold,#E8B84B) 55%,#c79426);
     color:#3a2800;border-color:#c79426}
   .lq-mas-menu .lqm-range{-webkit-appearance:none;appearance:none;width:100%;height:5px;
-    border-radius:20px;background:#2b3139;outline:none;margin:2px 0}
+    border-radius:20px;background:#1d2026;outline:none;margin:2px 0}
   .lq-mas-menu .lqm-range::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;
     border-radius:50%;background:var(--gold,#E8B84B);cursor:pointer;border:none}
   .lq-mas-menu .lqm-range::-moz-range-thumb{width:18px;height:18px;border-radius:50%;
@@ -3366,7 +3366,7 @@ function estilos() {
     padding:11px 12px;border-radius:10px;background:transparent;border:none;color:#b7bdc6;cursor:pointer;
     min-height:44px;font-family:var(--sans,sans-serif);font-size:13px;text-align:left}
   .lq-mas-menu .lqm-op:hover{background:rgba(255,255,255,.05)}
-  .lq-mas-menu .lqm-op i{width:34px;height:19px;border-radius:20px;background:#2b3139;
+  .lq-mas-menu .lqm-op i{width:34px;height:19px;border-radius:20px;background:#1d2026;
     flex:0 0 auto;position:relative;transition:background .18s}
   .lq-mas-menu .lqm-op i:after{content:'';position:absolute;top:2.5px;left:2.5px;width:14px;height:14px;
     border-radius:50%;background:#6b7681;transition:transform .18s,background .18s}

@@ -14,7 +14,7 @@ export function estilos() {
    esos se cuelgan dentro de #mc-overlay y así heredan oro, líneas, etc. */
 const CSS = `
   #mc-overlay{
-    --mc-bg:#05070a; --mc-panel:#0b0f15; --mc-panel2:#0d1219; --mc-line:#1a212b; --mc-line2:#232c38;
+    --mc-bg:#05070a; --mc-panel:#0b0f15; --mc-panel2:#08090d; --mc-line:#1a212b; --mc-line2:#232c38;
     --mc-ink:#eaecef; --mc-ink2:#a9b2bd; --mc-ink3:#6b7580; --mc-gold:#E8B84B; --mc-gold-soft:#C9A84B;
     --mc-up:#2ee86a; --mc-up2:#34d98a; --mc-down:#ff5b6e; --mc-down2:#ff8591;
     --mc-disp:'Chakra Petch','Plus Jakarta Sans',system-ui,sans-serif; --mc-mono:'IBM Plex Mono',ui-monospace,monospace;

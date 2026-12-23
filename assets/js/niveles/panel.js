@@ -26,7 +26,7 @@ export function panelMarea(g, MA, x1, W) {
 
   // Chip de estado
   let chip, chipCol, chipTinta;
-  if (MA.finde) { chip = 'FIN DE SEMANA'; chipCol = '#8b96a3'; chipTinta = '#0b0f16'; }
+  if (MA.finde) { chip = 'FIN DE SEMANA'; chipCol = '#8b96a3'; chipTinta = '#06080a'; }
   else if (MA.lateral) { chip = MA.motivoLateral === 'banda' ? 'SIN RECORRIDO' : 'LATERAL'; chipCol = '#C9A84B'; chipTinta = '#2a1c00'; }
   else if (P.color === 1) { chip = 'LADO COMPRADOR'; chipCol = verde; chipTinta = '#04210f'; }
   else { chip = 'LADO VENDEDOR'; chipCol = rojo; chipTinta = '#FFD400'; }

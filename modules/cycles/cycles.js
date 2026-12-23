@@ -12,7 +12,7 @@
    detras). Los indicadores NO invaden el eje de precios (se recortan al area util). */
 
 import { PARES, TFS, pintarIcono } from '../../assets/js/niveles/config.js?v=2';
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=12';   // selector de monedas compartido (el de Liquidity Pools)
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
@@ -1005,10 +1005,10 @@ const CSS = `
   .cy-lz{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#c3cbd4;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.85)}
   .cy-lz i{width:11px;height:11px;border-radius:3px;display:inline-block}
   .cy-marca{position:absolute;left:64px;bottom:40px;height:42px;width:auto;opacity:.85;pointer-events:none;z-index:4;filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
-  .cy-esperando{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,14,20,.72);color:#cbd3dc;font-weight:700}
+  .cy-esperando{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,6,7,.72);color:#cbd3dc;font-weight:700}
   .cy-spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,184,75,.22);border-top-color:#E8B84B;animation:cyspin .7s linear infinite}
   @keyframes cyspin{to{transform:rotate(360deg)}}
-  .cy-pop{position:fixed;z-index:10050;background:#0c1016;border:1px solid #2a333f;border-radius:12px;box-shadow:0 20px 55px rgba(0,0,0,.65);font-family:var(--mono);color:#e7ebf0;max-height:64vh;overflow:auto}
+  .cy-pop{position:fixed;z-index:10050;background:#07080b;border:1px solid #2a333f;border-radius:12px;box-shadow:0 20px 55px rgba(0,0,0,.65);font-family:var(--mono);color:#e7ebf0;max-height:64vh;overflow:auto}
   #cy-picker{width:260px}
   .cy-cm-top{padding:8px;border-bottom:1px solid var(--line)}
   .cy-cm-top input{width:100%;height:32px;border-radius:8px;border:1px solid #2a333f;background:#050608;color:#e7ebf0;padding:0 11px;font-size:12.5px;font-family:var(--mono);outline:none}
@@ -1019,7 +1019,7 @@ const CSS = `
   .cy-cm-it:hover{background:rgba(232,184,75,.1)} .cy-cm-it.on{background:rgba(232,184,75,.16)}
   .cy-cm-it b{font-family:var(--mono);min-width:50px;color:var(--gold);font-weight:800}
   .cy-cm-it span{color:#7d8794;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cy-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:150px;background:#0c0d11;border-color:#2b3139;border-radius:14px}
+  .cy-tfpop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px;min-width:150px;background:#0c0d11;border-color:#1d2026;border-radius:14px}
   .cy-tf-it{min-height:42px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.04);color:#c7cdd6;cursor:pointer;font-family:var(--mono);font-size:13px;font-weight:700}
   .cy-tf-it:hover{border-color:#3a424c;color:#eaecef}
   .cy-tf-it.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;border-color:var(--gold)}
@@ -1037,10 +1037,10 @@ const CSS = `
   .cy-ab-d b{color:var(--gold);font-weight:700}
   .cy-ab-x2{padding:12px 14px;border-radius:11px;background:rgba(255,255,255,.035);border-left:2px solid #C9A84B;font-size:12.5px;color:#8b96a3;line-height:1.55;text-align:left}
   .cy-ab-dots{display:flex;gap:5px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
-  .cy-ab-dots i{width:7px;height:7px;border-radius:50%;background:#2b3139;cursor:pointer;transition:background .18s,transform .18s}
+  .cy-ab-dots i{width:7px;height:7px;border-radius:50%;background:#1d2026;cursor:pointer;transition:background .18s,transform .18s}
   .cy-ab-dots i.on{background:var(--gold);transform:scale(1.35)}
   .cy-ab-acts{display:flex;gap:9px}
-  .cy-ab-back{flex:0 0 auto;min-height:48px;padding:0 20px;border-radius:12px;background:transparent;border:1px solid #2b3139;color:#8b96a3;cursor:pointer;font-weight:700;font-size:13px}
+  .cy-ab-back{flex:0 0 auto;min-height:48px;padding:0 20px;border-radius:12px;background:transparent;border:1px solid #1d2026;color:#8b96a3;cursor:pointer;font-weight:700;font-size:13px}
   .cy-ab-back:hover{border-color:#3a424c;color:#b7bdc6}
   .cy-ab-next{flex:1;min-height:48px;border-radius:12px;border:0;background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font-weight:800;font-size:14px;cursor:pointer}
   .cy-img{position:fixed;inset:0;z-index:10400;display:flex;align-items:center;justify-content:center;padding:20px}

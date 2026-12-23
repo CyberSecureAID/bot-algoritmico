@@ -20,9 +20,9 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=63';
-import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=34';
-import { estilos } from './estilos.js?v=20';
+import { gestos } from './interaccion.js?v=64';
+import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=35';
+import { estilos } from './estilos.js?v=21';
 
 /* Copia literal de la barra de Smart Pools (niveles.js), con clases en vez de
    ids en los dos botones de acción para no duplicar ids en la página. */
@@ -193,7 +193,7 @@ export function montarBarra(host, opciones = {}) {
       if ((tipoC === 'horiz' || (tipoC === 'cruz' && !_enCur)) && (geo.W - geo.x1) > 24) {
         const pC = geo.pMin + (geo.pMax - geo.pMin) * ((geo.y1 - cy) / geo.y1);
         if (isFinite(pC)) {
-          g.fillStyle = '#2b3139'; g.fillRect(geo.x1 + 2, cy - 10, (geo.W - geo.x1) - 5, 20);
+          g.fillStyle = '#1d2026'; g.fillRect(geo.x1 + 2, cy - 10, (geo.W - geo.x1) - 5, 20);
           g.fillStyle = '#eaecef'; g.font = 'bold 11px ui-monospace,monospace'; g.textAlign = 'left';
           g.fillText(fmtPrecio(pC), geo.x1 + 7, cy + 4);
         }

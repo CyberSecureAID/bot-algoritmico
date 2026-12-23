@@ -12,11 +12,11 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=5';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=47';
-import { mensajeCripto } from './analista-cripto.js?v=18';
-import { mensajeAcciones } from './analista-acciones.js?v=20';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=48';
+import { mensajeCripto } from './analista-cripto.js?v=19';
+import { mensajeAcciones } from './analista-acciones.js?v=21';
 import { detectarLineaCripto } from './linea-cripto.js?v=14';
-import { dibujarMaxMinDia } from './maxmin-dia.js?v=3';
+import { dibujarMaxMinDia } from './maxmin-dia.js?v=4';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=7';
 import { dibujarVolumen } from './volumen.js?v=1';
 import { segundaLinea, dibujarTrendPlus } from './trend-plus.js?v=12';
@@ -33,12 +33,12 @@ const esIman = () => !!(S.estr && S.estr.id === 'iman');   // EFECTO IMÁN: UNA 
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 import * as D from './datos.js?v=24';
 import { streamVelas } from '../trading-demo/datos.js?v=3';   // kline WebSocket de Binance (el shim lo enruta al espejo): VELA EN STREAM para cripto, como en Sweep/Multichart
-import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=11';   // selector de monedas compartido (el de Liquidity Pools)
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
+import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=12';   // selector de monedas compartido (el de Liquidity Pools)
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=76';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
-import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=12';   // tipo de vela + replay (los mismos de Chart)
+import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 
@@ -1856,7 +1856,7 @@ function estilos() {
   .cat-coin-lg span,.cat-mlg span{position:absolute;inset:0;display:none;place-items:center;font-size:9px;font-weight:800;color:#060709;font-family:'IBM Plex Mono',monospace}
   .cat-coin-lg.mono,.cat-mlg.mono{background:linear-gradient(160deg,#f7db8d,#E8B84B 60%,#c79426)}.cat-coin-lg.mono span,.cat-mlg.mono span{display:grid}
   .cat-coin-lg.mono img,.cat-mlg.mono img{display:none}
-  .cat-tfsel{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-height:34px;padding:0 11px;border-radius:9px;background:#0c0d11;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;white-space:nowrap}
+  .cat-tfsel{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-height:34px;padding:0 11px;border-radius:9px;background:#0c0d11;border:1px solid #1d2026;color:#eaecef;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:12px;white-space:nowrap}
   .cat-tfsel b{font-weight:700}
   .cat-tfsel svg{width:13px;height:13px;opacity:.6}
   .cat-tfsel:hover{border-color:#C9A84B}
@@ -1866,7 +1866,7 @@ function estilos() {
      lleva la clase .cat-menu): asi la base compartida ".cat-menu button" no puede
      pisar estos estilos (era la causa del hover gris con texto casi negro y del
      hueco a la derecha). */
-  #cat-tfmenu{position:fixed;z-index:12000;background:#0c0d11;border:1px solid #2b3139;border-radius:14px;
+  #cat-tfmenu{position:fixed;z-index:12000;background:#0c0d11;border:1px solid #1d2026;border-radius:14px;
     padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.6);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;
     min-width:210px;max-height:60vh;overflow-y:auto;animation:catTfMenu .16s ease}
   @keyframes catTfMenu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -1878,7 +1878,7 @@ function estilos() {
     color:#3a2800;border-color:#E8B84B}
   /* Boton de indicadores (arriba a la izquierda, donde antes salia la leyenda OHLC) + su menu
      con el estilo de las filas de Multichart. La iluminacion ya la pone cometas() al hacerlos visibles. */
-  .cat-indbtn{position:absolute;left:12px;top:10px;z-index:5;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 9px;border-radius:9px;border:1px solid #29313b;background:rgba(10,14,20,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#c4ccd4;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .14s,color .14s}
+  .cat-indbtn{position:absolute;left:12px;top:10px;z-index:5;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 9px;border-radius:9px;border:1px solid #29313b;background:rgba(5,6,7,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#c4ccd4;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .14s,color .14s}
   .cat-indbtn i{display:inline-flex}.cat-indbtn i svg{width:16px;height:16px}
   .cat-indbtn .cat-chev{font-style:normal;color:#7c868f;font-size:10px}
   .cat-indbtn:hover{border-color:#C9A84B;color:#eaecef}
@@ -1941,7 +1941,7 @@ function estilos() {
   .cat-stage{flex:1;display:flex;min-height:0}
   .cat-cvwrap{flex:1;position:relative;min-width:0}
   .cat-cv{position:absolute;inset:0;cursor:crosshair}
-  .cat-pip{position:absolute;top:12px;right:12px;z-index:40;width:238px;background:#0a0e13;border:1px solid #2b3139;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease;animation:catPipIn .28s cubic-bezier(.2,.9,.3,1)}
+  .cat-pip{position:absolute;top:12px;right:12px;z-index:40;width:238px;background:#0a0e13;border:1px solid #1d2026;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease;animation:catPipIn .28s cubic-bezier(.2,.9,.3,1)}
   .cat-pip:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 1px rgba(232,184,75,.55)}
   @keyframes catPipIn{from{opacity:0;transform:translateY(-8px) scale(.95)}to{opacity:1;transform:none}}
   .cat-pip-h{display:flex;align-items:center;gap:7px;padding:7px 10px 5px}
@@ -1975,7 +1975,7 @@ function estilos() {
   .cat-cv.hit,.cat-cv.hit canvas,.cat-cv.hit td{cursor:pointer}
   /* edicion de la zona de tendencia: grab en las manijas, ns-resize en el borde, move en la banda */
   .cat-cv.ed,.cat-cv.ed canvas,.cat-cv.ed td{cursor:var(--edcur,move)}
-  .cat-indtip{position:absolute;z-index:8;pointer-events:none;display:none;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#eaecef;background:rgba(12,14,18,.96);border:1px solid #2b3139;border-radius:6px;padding:3px 8px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  .cat-indtip{position:absolute;z-index:8;pointer-events:none;display:none;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:#eaecef;background:rgba(12,14,18,.96);border:1px solid #1d2026;border-radius:6px;padding:3px 8px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.5)}
   /* Marca de agua: COPIA de .lq-marca (Liquidity): esquina inferior izquierda, justo sobre
      el eje de fechas. Si la estrategia trae el panel Worden abajo, sube por encima de el
      (como resuelve Multichart ese caso) via la clase con-osc que pone aplicarVisibilidad(). */
@@ -1985,7 +1985,7 @@ function estilos() {
   .cat-leg{position:absolute;left:60px;top:10px;z-index:4;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#c4ccd4;background:rgba(5,7,10,.72);border:1px solid #1c232c;border-radius:7px;padding:4px 9px;pointer-events:none;opacity:0;transition:opacity .12s}
   .cat-leg.on{opacity:1}.cat-leg b{color:#fff}.cat-leg .u{color:#2ee86a}.cat-leg .d{color:#ff5b6e}
   .cat-osclabel{position:absolute;left:60px;bottom:140px;transform:translateY(-6px);font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#7c868f;background:rgba(5,7,10,.7);padding:2px 7px;border-radius:6px;pointer-events:none;z-index:3}
-  .cat-present{position:absolute;right:66px;bottom:160px;width:34px;height:34px;border-radius:50%;border:1px solid #29313b;background:rgba(11,14,18,.9);color:#E8B84B;cursor:pointer;place-items:center;z-index:8}.cat-present svg{width:15px;height:15px}
+  .cat-present{position:absolute;right:66px;bottom:160px;width:34px;height:34px;border-radius:50%;border:1px solid #29313b;background:rgba(6,7,9,.9);color:#E8B84B;cursor:pointer;place-items:center;z-index:8}.cat-present svg{width:15px;height:15px}
   .cat-spin{position:absolute;inset:0;display:grid;place-items:center;color:#7c868f;font-family:'IBM Plex Mono',monospace;font-size:12px;background:rgba(5,7,10,.5);pointer-events:none;z-index:7}
   /* tachuela: punto + linea punteada + etiqueta alejada */
   /* Tachuela: el punto en la vela; la caja 3D aparte, en zona limpia (la une una linea punteada en el canvas fx) */
@@ -2079,7 +2079,7 @@ function estilos() {
   .cat-ov-link:hover{text-decoration:underline}
   .cat-ov-spin{width:22px;height:22px;border:2.5px solid #242c35;border-top-color:#2ee86a;border-radius:50%;animation:catSpin .8s linear infinite}
   @keyframes catSpin{to{transform:rotate(360deg)}}
-  .cat-menu{position:fixed;z-index:9550;background:#060709;border:1px solid #2b3139;border-radius:12px;padding:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);min-width:230px;max-height:380px;overflow:auto}
+  .cat-menu{position:fixed;z-index:9550;background:#060709;border:1px solid #1d2026;border-radius:12px;padding:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);min-width:230px;max-height:380px;overflow:auto}
   .cat-menu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 9px;border:0;border-radius:8px;background:transparent;color:#eaecef;cursor:pointer;text-align:left;font-family:inherit}
   .cat-menu button:hover{background:rgba(255,255,255,.06)}
   .cat-menu b{font-size:13px;font-weight:700}.cat-menu em{font-style:normal;font-size:11px;color:#7c868f;margin-left:auto}
@@ -2088,7 +2088,7 @@ function estilos() {
   .cat-menu::-webkit-scrollbar-track{background:transparent;margin:5px 0}
   .cat-menu::-webkit-scrollbar-thumb{background:#2b333d;border-radius:8px;border:2px solid #060709}
   .cat-menu::-webkit-scrollbar-thumb:hover{background:#3a4450}
-  .cat-cripto{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px;border-radius:9px;background:#0c0d11;border:1px solid #2b3139;color:#eaecef;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;flex:none}
+  .cat-cripto{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px;border-radius:9px;background:#0c0d11;border:1px solid #1d2026;color:#eaecef;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;flex:none}
   .cat-cripto:hover{border-color:#3a4450}
   .cat-cripto-ic{position:relative;width:22px;height:22px;border-radius:5px;overflow:hidden;background:transparent;display:grid;place-items:center;flex:none}
   .cat-cripto-ic img{width:100%;height:100%;object-fit:contain}
@@ -2198,7 +2198,7 @@ function estilos() {
   .cat-bbwin .cat-bw-ok{background:linear-gradient(180deg,#f3d27a,#E8B84B);border:none;color:#1a1203}
   /* popup del color DENTRO de la ventana BB: va en el body (fuera de #cat-overlay), asi que lleva
      su propio estilo (si no, salia sin fondo ni rejilla). */
-  .cat-bw-pop{position:fixed;z-index:13002;background:#060709;border:1px solid #2b3139;border-radius:12px;padding:10px;box-shadow:0 20px 60px rgba(0,0,0,.6);display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:206px}
+  .cat-bw-pop{position:fixed;z-index:13002;background:#060709;border:1px solid #1d2026;border-radius:12px;padding:10px;box-shadow:0 20px 60px rgba(0,0,0,.6);display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:206px}
   .cat-bw-pop .nv-pc{width:24px;height:24px;border-radius:6px;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
   .cat-bw-pop .nv-pc:hover{border-color:rgba(255,255,255,.45)}
   #cat-overlay .nv-topbar::-webkit-scrollbar{display:none}
@@ -2255,7 +2255,7 @@ function estilos() {
   #cat-overlay .an-pay.gold{border-color:#cf9f2e;background:linear-gradient(180deg,#f4d089,#E8B84B 55%,#cf9f2e);color:#241900;box-shadow:0 3px 0 #8f6a1a}
   #cat-overlay .an-disc-ok{clear:both;width:100%;margin-top:4px}
   #cat-set{position:fixed;inset:0;z-index:9600;display:grid;place-items:center;padding:18px;background:rgba(5,7,10,.72);backdrop-filter:blur(3px)}
-  .cat-set-card{position:relative;width:min(400px,100%);background:linear-gradient(180deg,#12161d,#0a0e13);border:1px solid #29313b;border-radius:16px;padding:24px;color:#eaecef}
+  .cat-set-card{position:relative;width:min(400px,100%);background:linear-gradient(180deg,#0c0d11,#0a0e13);border:1px solid #29313b;border-radius:16px;padding:24px;color:#eaecef}
   .cat-set-x{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:8px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer;display:grid;place-items:center}.cat-set-x svg{width:14px;height:14px}
   .cat-set-card h3{font-family:'Chakra Petch',system-ui,sans-serif;font-size:19px;margin:0 0 8px}
   .cat-set-note{font-size:12.5px;line-height:1.5;color:#c4ccd4;margin:0 0 16px}

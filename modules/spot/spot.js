@@ -15,10 +15,10 @@
    Autónomo: datos, motor y gráfica propios en modules/spot/. Reutiliza sin
    modificar lo compartido: catálogo de monedas, logos, barra de dibujo y wallet. */
 
-import { estilos } from './estilos.js?v=22';
+import { estilos } from './estilos.js?v=23';
 import * as D from './datos.js?v=15';
 import * as M from './motor.js?v=16';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=75';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=76';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import { cuentaActual, saldosTodas, alCambiar, reconectarSiProcede } from '../../assets/js/wallet.js?v=130';
 import { MONEDAS } from '../../assets/js/tokens.js?v=125';
@@ -805,7 +805,7 @@ function _dustCSS() {
   .sp-walletmenu.dustmode .sp-wm-h,.sp-walletmenu.dustmode .sp-dust-dest{flex:none}
   .sp-wm-dust{flex:none;min-height:0!important;width:auto!important;padding:3px 9px!important;border-radius:7px!important;border:1px solid var(--sp-gold-soft,#C9A84B)!important;background:rgba(232,184,75,.08)!important;color:var(--sp-gold,#E8B84B)!important;font-family:var(--sp-mono);font-size:9.5px!important;font-weight:800;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
   .sp-wm-dust.on{background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426)!important;border-color:#c79426!important;color:#3a2800!important}
-  .sp-dust-dest{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;margin:2px 2px 6px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--sp-line2,#2b3139)}
+  .sp-dust-dest{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;margin:2px 2px 6px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--sp-line2,#1d2026)}
   .sp-dust-dest>span{font-family:var(--sp-mono);font-size:10.5px;color:var(--sp-ink3,#8b96a3)}
   .sp-dd-opts{display:flex;gap:5px}
   .sp-dd{min-height:0!important;width:auto!important;padding:6px 13px!important;border-radius:8px!important;border:1px solid #3a424c!important;background:transparent!important;color:var(--sp-ink2,#b7bdc6)!important;font-family:var(--sp-mono);font-weight:800;font-size:11px!important;cursor:pointer}
@@ -821,7 +821,7 @@ function _dustCSS() {
   .sp-dust-row .am{flex:1;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
   .sp-dust-row .am b{font-size:12px;color:var(--sp-ink,#eaecef);font-weight:800}
   .sp-dust-row .am i{font-style:normal;font-size:9px;color:var(--sp-ink3,#8b96a3)}
-  .sp-dust-foot{flex:none;margin-top:6px;padding:9px 2px 2px;background:#141b24;border-top:1px solid var(--sp-line2,#2b3139)}
+  .sp-dust-foot{flex:none;margin-top:6px;padding:9px 2px 2px;background:#141b24;border-top:1px solid var(--sp-line2,#1d2026)}
   .sp-dust-sum{text-align:center;font-family:var(--sp-mono);font-size:11px;color:var(--sp-ink2,#b7bdc6);margin-bottom:7px}
   .sp-dust-sum b{color:var(--sp-gold,#E8B84B)} .sp-dust-sum .vac{color:var(--sp-ink3,#8b96a3)}
   .sp-walletmenu .sp-dust-go{display:block;width:100%;min-height:42px!important;padding:11px!important;border-radius:11px!important;border:1px solid #c79426!important;background:linear-gradient(180deg,#f7db8d,#E8B84B 45%,#c79426)!important;color:#3a2800!important;font-family:var(--sp-display,inherit);font-weight:800;font-size:13px!important;cursor:pointer}
@@ -897,7 +897,7 @@ async function _cancelarOrdenTab(id) {
 let _indMod = null, _indInit = false;
 async function cargarIndicadores() {
   try {
-    if (!_indMod) _indMod = await import('./indicadores-spot.js?v=5');
+    if (!_indMod) _indMod = await import('./indicadores-spot.js?v=6');
     if (!_indInit) { _indMod.initIndSpot({ chart: () => S.chart, velas: () => S.velas, lc: () => window.LightweightCharts, host: () => $('sp-chart'), serie: () => S.serieVela }); _indInit = true; }
     _indMod.reaplicarInd();
   } catch (_) {}
@@ -1346,7 +1346,7 @@ function ctrlTPSLfijo(g, p, cual, col, plotR, Y, gp) {
 /* Recuadro con aspa (X): cancelar la entry, cerrar una posición o quitar una alerta. */
 function botonAspa(g, x, y, w, h, colBorde, colAspa) {
   g.save();
-  g.fillStyle = 'rgba(10,14,20,.92)'; redondea(g, x, y, w, h, 4); g.fill();
+  g.fillStyle = 'rgba(5,6,7,.92)'; redondea(g, x, y, w, h, 4); g.fill();
   g.strokeStyle = colBorde; g.lineWidth = 1.2; redondea(g, x + .7, y + .7, w - 1.4, h - 1.4, 4); g.stroke();
   g.strokeStyle = colAspa; g.lineWidth = 1.7; g.lineCap = 'round';
   g.beginPath(); g.moveTo(x + 6, y + 5); g.lineTo(x + w - 6, y + h - 5); g.moveTo(x + w - 6, y + 5); g.lineTo(x + 6, y + h - 5); g.stroke();
@@ -1354,7 +1354,7 @@ function botonAspa(g, x, y, w, h, colBorde, colAspa) {
 }
 function botonCuadro(g, x, y, w, h, col, txt, hueco) {
   g.save();
-  if (hueco) { g.fillStyle = 'rgba(10,14,20,.92)'; redondea(g, x, y, w, h, 4); g.fill(); g.strokeStyle = col; g.lineWidth = 1.3; redondea(g, x + .7, y + .7, w - 1.4, h - 1.4, 4); g.stroke(); g.fillStyle = col; }
+  if (hueco) { g.fillStyle = 'rgba(5,6,7,.92)'; redondea(g, x, y, w, h, 4); g.fill(); g.strokeStyle = col; g.lineWidth = 1.3; redondea(g, x + .7, y + .7, w - 1.4, h - 1.4, 4); g.stroke(); g.fillStyle = col; }
   else { g.fillStyle = col; redondea(g, x, y, w, h, 4); g.fill(); g.fillStyle = '#04210f'; }
   g.font = '800 10px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(txt, x + w / 2, y + h / 2 + .5);
@@ -2014,7 +2014,7 @@ function _spotOperable(p) {
   return _opSet.has(p.id);
 }
 async function _cargarOperables() {
-  try { const S2 = await import('../../assets/js/niveles/selector-pares.js?v=11'); const set = await S2.operables(); if (set && set.size) _opSet = set; } catch (_) {}
+  try { const S2 = await import('../../assets/js/niveles/selector-pares.js?v=12'); const set = await S2.operables(); if (set && set.size) _opSet = set; } catch (_) {}
 }
 /* Pools muertos o mal valorados: misma regla que la guarda POOL_MALO de contrato.js (5 % entre el precio marginal del
    pool y el precio real de Binance) y que el selector de Analisis. Caso real: Binance-Peg EOS a 0.058 con EOS a 0.78:

@@ -71,7 +71,7 @@ function _tagPrecio(g, xBorde, y, precio, col) {
   const tw = g.measureText(txt).width, pad = 6, w = tw + pad * 2, h = 15;
   const x = Math.max(2, xBorde - w - 3);
   g.fillStyle = col; redondeado(g, x, y - h / 2, w, h, 4); g.fill();
-  g.fillStyle = '#0b0f16'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = '#06080a'; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(txt, x + pad, y + 0.5);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.restore();
@@ -187,7 +187,7 @@ function dibujarUno(g, d, x1, y1, sel) {
       // en vertical para estirar/encoger la banda (editable, como Catalyst).
       d._band = { ax: A.x, ay: A.y, bx: B.x, by: B.y, px: bandPx };   // bordes para arrastrar el ancho desde la propia linea
       { const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 - bandPx; d._wHandle = { x: mx, y: my };
-        g.fillStyle = '#0b0f16'; g.strokeStyle = `rgb(${crgb})`; g.lineWidth = 1.6;
+        g.fillStyle = '#06080a'; g.strokeStyle = `rgb(${crgb})`; g.lineWidth = 1.6;
         redondeado(g, mx - 4.5, my - 4.5, 9, 9, 2.5); g.fill(); g.stroke(); }
       anclas([A, B]);
     } else {
@@ -577,7 +577,7 @@ function dibujarUno(g, d, x1, y1, sel) {
       const mp = _anclaTarjeta(d.cardPos, bxL, bw, yt, ye, ys, 20, 20, x1, y1);
       g.save(); g.shadowColor = `rgba(${accRGB},.55)`; g.shadowBlur = 9;
       g.fillStyle = acc; redondeado(g, mp.cx, mp.cy, 20, 20, 6); g.fill(); g.restore();
-      g.fillStyle = '#0b0f16'; g.font = '800 12px "Chakra Petch",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#06080a'; g.font = '800 12px "Chakra Petch",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(largo ? 'L' : 'S', mp.cx + 10, mp.cy + 10.5); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
       d._miniBtn = { x: mp.cx, y: mp.cy, w: 20, h: 20 }; d._hideBtn = d._arrL = d._arrR = null;
       g.shadowBlur = 0; g.globalAlpha = 1; return;

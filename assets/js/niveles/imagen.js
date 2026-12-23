@@ -42,11 +42,11 @@ export function guardarImagen(par, tf) {
     out.height = hCab + cv.height + hAna + hPie;
     const g = out.getContext('2d');
 
-    g.fillStyle = '#0b0f16';
+    g.fillStyle = '#06080a';
     g.fillRect(0, 0, out.width, out.height);
 
     /* ── Cabecera: par, marco y precio ── */
-    g.fillStyle = '#0a0d13';
+    g.fillStyle = '#050608';
     g.fillRect(0, 0, W, hCab);
     g.fillStyle = 'rgba(255,255,255,.06)';
     g.fillRect(0, hCab - 1, W, 1);
@@ -87,7 +87,7 @@ export function guardarImagen(par, tf) {
     /* ── Las lecturas del análisis ── */
     if (hAna > 0) {
       const yA = hCab + cv.height;
-      g.fillStyle = '#0d1219';
+      g.fillStyle = '#08090d';
       g.fillRect(0, yA, W, hAna);
       g.fillStyle = 'rgba(255,255,255,.06)';
       g.fillRect(0, yA, W, 1);

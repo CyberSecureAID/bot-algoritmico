@@ -10,7 +10,7 @@
    ============================================================================ */
 import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, transformar } from '../indicadores/libreria.js?v=8';
 import { abrirBarraInd } from '../indicadores/ui.js?v=8';
-import { estilos as estilosMC } from '../multichart/estilos.js?v=24';
+import { estilos as estilosMC } from '../multichart/estilos.js?v=25';
 import { dibujarVolumen } from '../catalyst/volumen.js?v=1';   // VOLUMEN interactivo (hover/zoom) de Catalyst, para el indicador 'vol' en secciones lightweight-charts
 
 /* Rastrea el cursor sobre el gráfico (para el hover del volumen interactivo). Listener pasivo: no interfiere. */

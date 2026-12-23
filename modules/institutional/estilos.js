@@ -31,7 +31,7 @@ const CSS = `
 }
 #it-overlay{
   position:fixed; inset:0; z-index:10030; display:flex; flex-direction:column;
-  background:radial-gradient(1200px 600px at 80% -10%, rgba(232,184,75,.05), transparent 60%), #0b0e13;
+  background:radial-gradient(1200px 600px at 80% -10%, rgba(232,184,75,.05), transparent 60%), #060709;
   color:var(--it-ink); font-family:"Plus Jakarta Sans", system-ui, sans-serif;
 }
 #it-overlay *{box-sizing:border-box}
@@ -42,7 +42,7 @@ const CSS = `
 
 /* ── Barra superior ── */
 .it-top{display:flex; align-items:center; gap:10px; height:54px; flex:0 0 auto; padding:0 12px;
-  background:linear-gradient(180deg,#0a0b0e,#0b0e13); border-bottom:1px solid var(--it-line)}
+  background:linear-gradient(180deg,#0a0b0e,#060709); border-bottom:1px solid var(--it-line)}
 .it-back{display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; height:36px; padding:0 13px 0 10px; border-radius:9px;
   background:rgba(255,255,255,.04); border:1px solid var(--it-line-2); color:#c3cad3; cursor:pointer;
   font-family:"Plus Jakarta Sans",system-ui,sans-serif; font-size:13px; font-weight:700}
@@ -62,7 +62,7 @@ const CSS = `
 .it-coin-lg.con{color:transparent; border-color:transparent}
 
 /* chips desplegables (TF / Indicadores) */
-.it-chip{font-family:var(--it-mono); font-size:13.5px; height:36px; padding:0 12px; border-radius:11px; cursor:pointer; background:#0c0d11; border:1px solid #2b3139; color:#eaecef; letter-spacing:.03em; display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; font-weight:800}
+.it-chip{font-family:var(--it-mono); font-size:13.5px; height:36px; padding:0 12px; border-radius:11px; cursor:pointer; background:#0c0d11; border:1px solid #1d2026; color:#eaecef; letter-spacing:.03em; display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; font-weight:800}
 .it-chip:hover{border-color:var(--it-gold)}
 .it-chip svg{opacity:.7}
 
@@ -96,7 +96,7 @@ const CSS = `
 .it-grid:not(.it-float) .it-panel{min-height:300px}
 .it-grid.it-float{position:relative; overflow:hidden; padding:0}
 .it-grid.it-float .it-panel{position:absolute; margin:0; z-index:1}   /* ← contexto de apilamiento por ventana (fix superposición) */
-.it-panel{background:linear-gradient(180deg,#0f141b,#0b0e13); border:1px solid var(--it-line); border-radius:12px; display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden}
+.it-panel{background:linear-gradient(180deg,#0f141b,#060709); border:1px solid var(--it-line); border-radius:12px; display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden}
 .it-panel.it-dragging{box-shadow:0 20px 60px rgba(0,0,0,.6); border-color:var(--it-gold-soft)}
 .it-ph{display:flex; align-items:center; gap:8px; flex:0 0 auto; padding:7px 10px 7px 11px; background:linear-gradient(180deg,#161c25,#0a0b0e); border-bottom:1px solid var(--it-line); cursor:default; user-select:none; position:relative}
 .it-grid.it-float .it-ph{cursor:move}
@@ -140,7 +140,7 @@ const CSS = `
 .it-wm img{height:42px; width:auto; display:block; filter:drop-shadow(0 2px 9px rgba(0,0,0,.95))}
 
 /* ── Popups ── */
-.it-pop{position:fixed; z-index:10045; background:#0c1016; border:1px solid var(--it-line-2); border-radius:11px; padding:7px; box-shadow:0 20px 55px rgba(0,0,0,.65); color:var(--it-ink); font-family:var(--it-mono)}
+.it-pop{position:fixed; z-index:10045; background:#07080b; border:1px solid var(--it-line-2); border-radius:11px; padding:7px; box-shadow:0 20px 55px rgba(0,0,0,.65); color:var(--it-ink); font-family:var(--it-mono)}
 .it-tfmenu{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; min-width:210px}
 .it-tf-it{min-height:42px; border-radius:10px; border:1px solid transparent; background:rgba(255,255,255,.04); color:#c7cdd6; cursor:pointer; font-family:var(--it-mono); font-size:13px; font-weight:700}
 .it-tf-it:hover{border-color:#3a424c; color:#eaecef}
@@ -171,7 +171,7 @@ const CSS = `
 .it-q-last{font-family:var(--it-mono); font-weight:800; font-size:30px; letter-spacing:.01em; line-height:1}
 .it-q-chg{font-family:var(--it-mono); font-size:13px; margin-top:6px; font-weight:700}
 .it-q-grid{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--it-line)}
-.it-q-cell{background:#0c1016; padding:8px 11px; display:flex; flex-direction:column; gap:2px}
+.it-q-cell{background:#07080b; padding:8px 11px; display:flex; flex-direction:column; gap:2px}
 .it-q-cell .k{font-family:var(--it-mono); font-size:9.5px; letter-spacing:.09em; color:var(--it-dim); text-transform:uppercase}
 .it-q-cell .v{font-family:var(--it-mono); font-size:13px; color:var(--it-ink); font-weight:600}
 
@@ -188,7 +188,7 @@ const CSS = `
 .up{color:var(--it-up)} .down{color:var(--it-down)} .dim{color:var(--it-dim)} .gold{color:var(--it-gold)}
 
 /* ── Heatmap (treemap: área ∝ magnitud del movimiento 24h) — estética premium ── */
-#it-p-board-body{overflow:hidden; background:radial-gradient(130% 120% at 50% 0%, #0d1219, #090c11)}
+#it-p-board-body{overflow:hidden; background:radial-gradient(130% 120% at 50% 0%, #08090d, #090c11)}
 .it-tile{position:absolute; border-radius:7px; display:flex; flex-direction:column; justify-content:center; gap:1px; cursor:pointer; overflow:hidden; opacity:1; transform:scale(1);
   border:1px solid rgba(255,255,255,.06); box-shadow:inset 0 1px 1px rgba(255,255,255,.1), inset 0 -11px 26px rgba(0,0,0,.24), 0 1px 2px rgba(0,0,0,.35);
   will-change:filter, transform;
@@ -251,7 +251,7 @@ const CSS = `
 .it-modal{position:fixed; inset:0; z-index:10050; display:flex; align-items:center; justify-content:center; padding:18px; opacity:0; transition:opacity .18s; color:var(--it-ink); font-family:"Plus Jakarta Sans",system-ui,sans-serif}
 .it-modal.on{opacity:1}
 .it-modal-bg{position:absolute; inset:0; background:rgba(4,7,11,.78); backdrop-filter:blur(3px)}
-.it-modal-card{position:relative; width:min(600px,96vw); max-height:92vh; overflow-y:auto; background:linear-gradient(180deg,#121823,#0b0e13); border:1px solid var(--it-line-2); border-radius:16px; box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.it-modal-card{position:relative; width:min(600px,96vw); max-height:92vh; overflow-y:auto; background:linear-gradient(180deg,#121823,#060709); border:1px solid var(--it-line-2); border-radius:16px; box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .it-disc-box{display:flow-root; padding:26px 28px 22px; text-align:left}
 .it-disc-seal{float:right; width:124px; height:124px; margin:2px 0 10px 20px; shape-outside:margin-box; filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
 .it-disc-box h3{margin:6px 0 10px; font-family:var(--it-mono); font-size:20px; color:var(--it-ink); letter-spacing:.02em}
