@@ -72,7 +72,7 @@
    +'.cc-dep-v a{color:#E8B84B}'
    +'.cc-dep-view{display:block;margin-top:16px;text-align:center;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:12.5px;color:#241900;text-decoration:none;border:1px solid #c79426;border-radius:10px;padding:10px;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);box-shadow:0 3px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5)}'
    +'.cc-dep-view:hover{filter:brightness(1.06)}';
-  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rtag.cc-live-ok{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-live-bad{border-color:#ff5b6e;color:#ff8b98;background:rgba(255,91,110,.12)}.cc-card.cc-bad{border-color:#ff5b6e;box-shadow:0 0 0 1px rgba(255,91,110,.35)}.cc-rtag.cc-pay{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-infra{border-color:rgba(170,179,189,.35);color:#9aa7b5}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}';
+  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rtag.cc-live-ok{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-live-bad{border-color:#ff5b6e;color:#ff8b98;background:rgba(255,91,110,.12)}.cc-card.cc-bad{border-color:#ff5b6e;box-shadow:0 0 0 1px rgba(255,91,110,.35)}.cc-rtag.cc-pay{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-infra{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
   /* ── List: name + the two addresses, each on ONE aligned line ── */
@@ -112,7 +112,7 @@
       var h='<div class="cc-card'+(c.retirado?' cc-ret':'')+'" data-id="'+c.id+'"><div class="cc-name"><span class="cc-dot" style="background:'+(COL[c.cat]||'#888')+'"></span>'+c.nombre+(c.retirado?' <span class="cc-rtag">Retired</span>':'')
         +(c.fondos?' <span class="cc-rtag cc-pay" title="'+esc(c.fondos)+'">Takes payments</span>':' <span class="cc-rtag cc-infra">Infrastructure</span>')+'</div>';
       h+=row(c.lib?'Library':(c.impl?'Proxy':'Addr'),c.proxy);
-      if(c.impl)h+=row('Impl',c.impl,c.sourcify||'');
+      if(c.impl)h+=row('Impl',c.impl,c.sourcify||('https://repo.sourcify.dev/56/'+c.impl));
       return h+'</div>';
     };
     D.filter(function(c){return !c.retirado;}).forEach(function(c){html+=card(c);});
@@ -196,7 +196,7 @@
       var hoy=new Date().toISOString().slice(0,16).replace('T',' ')+' UTC';
       var rows=D.map(function(c,i){
         return '<tr><td>'+(i+1)+'</td><td><b>'+esc(c.nombre)+'</b><div class="d">'+esc(c.servicio||'')+'</div>'+(c.fondos?'<div class="pay">Takes payments: '+esc(c.fondos)+'</div>':'<div class="inf">Infrastructure: holds no user funds.</div>')+'</td>'
-          +'<td class="m">'+(c.lib?'Library':'Proxy')+'<br><a href="'+bs(c.proxy)+'">'+esc(c.proxy)+'</a>'+(c.impl?'<br><br>Implementation<br><a href="'+bs(c.impl)+'">'+esc(c.impl)+'</a>':'')+'</td></tr>';
+          +'<td class="m">'+(c.lib?'Library':'Proxy')+'<br><a href="'+bs(c.proxy)+'">'+esc(c.proxy)+'</a>'+(c.impl?'<br><br>Implementation<br><a href="'+bs(c.impl)+'">'+esc(c.impl)+'</a><br><a href="https://repo.sourcify.dev/56/'+esc(c.impl)+'">Sourcify: repo.sourcify.dev/56/'+esc(c.impl)+'</a>':'')+'</td></tr>';
       }).join('');
       var dep=d?('<p><b>Deployed commit:</b> <a href="'+esc(d.url)+'">'+esc(d.sha||d.short)+'</a>'+(d.deployedAt?' · <b>deployed:</b> '+esc(fmtDT(d.deployedAt)):'')+' · <b>committed:</b> '+esc(fmtDT(d.committed||d.date))+'</p>'
         +'<p>The site is static and is served by GitHub Pages straight from the <code>main</code> branch of <a href="https://github.com/'+REPO+'">github.com/'+REPO+'</a>, with no build step: every file your browser loads exists at the same path in that commit. To match a live file, open <code>https://github.com/'+REPO+'/blob/'+esc(d.sha||'main')+'/&lt;path&gt;</code> and compare it with the file served at <code>https://decfreedom.com/&lt;path&gt;</code>.</p>'):'';
