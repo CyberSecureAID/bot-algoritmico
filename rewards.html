@@ -43,6 +43,9 @@
        propios (antes esos los recortaban y la dejaban como una barrita despegada). */
     #cco-volver{position:sticky;top:0;z-index:60}
     #cco-wallet{display:flex;gap:8px;align-items:center}
+    #cco-volver .pt-hdr__a .c-contratos{display:inline-flex;align-items:center;height:36px;margin-left:4px;padding:0 15px;border:1px solid #E8B84B;border-radius:9px;color:#E8B84B;background:rgba(232,184,75,.08);font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+    #cco-volver .pt-hdr__a .c-contratos:hover{background:rgba(232,184,75,.16)}
+    @media(max-width:560px){#cco-volver .pt-hdr__a .c-contratos{display:none}}
 
     /* Contenedor de la sección, por encima del fondo. */
     #lq-app{position:relative;z-index:2;min-height:100vh;
@@ -81,7 +84,7 @@
   </div>
 
   <script type="module">
-    import { montarRewards } from './assets/js/rewards.js?v=1';
+    import { montarRewards } from './assets/js/rewards.js?v=3';
     import { arrancarIdioma } from './assets/js/idioma.js?v=177';
 
     // Fondo: si la imagen no existe, se queda el degradado (no rompe).
