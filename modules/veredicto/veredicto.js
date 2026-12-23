@@ -15,7 +15,7 @@
 import { pintarCruceta, cursorDeEje } from '../../assets/js/niveles/cruceta.js?v=7';
 import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6';
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=10';
-import { montarBarra } from '../../assets/js/niveles/barra.js?v=73';
+import { montarBarra } from '../../assets/js/niveles/barra.js?v=74';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
 import * as D from '../sweep/datos.js?v=7';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=11';
@@ -338,7 +338,7 @@ function conectarOrdenes() {
   let oc = $('vd-ord'); if (!oc) { oc = document.createElement('canvas'); oc.id = 'vd-ord'; oc.className = 'vd-ord'; wrap.appendChild(oc); } S._ordCv = oc;
   if (wrap.dataset.ordLoading || wrap.dataset.ordChart) return;
   wrap.dataset.ordLoading = '1';
-  import(new URL('../../assets/js/orden.js?v=160', import.meta.url).href).then((od) => {
+  import(new URL('../../assets/js/orden.js?v=161', import.meta.url).href).then((od) => {
     S._od = od;
     od.conectar({
       canvas: wrap, capturaDoc: true,

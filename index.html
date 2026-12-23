@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=236">
+<link rel="stylesheet" href="assets/portada/portada.css?v=237">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/cco-32.png">
@@ -238,7 +238,7 @@ if ('serviceWorker' in navigator) {
     <p class="pt-eye">Transparency</p>
     <div class="ccx">
       <div class="ccx-left"><div class="cc-panel"><div class="cc-scroll"><div id="ccx-list"></div></div></div><div class="ccx-actions"><a class="pt-btn" href="/transparency">See all contracts <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a><div class="cc-dep-wrap" id="ccx-commit-badge"></div></div></div>
-      <div class="ccx-brain"><canvas id="ccx-net"></canvas></div>
+      <div class="ccx-brain pt-rise pt-grow"><canvas id="ccx-net"></canvas></div>
     </div>
   </div>
 </section>
@@ -273,7 +273,7 @@ if ('serviceWorker' in navigator) {
           <figcaption>Footprint Pro</figcaption>
         </figure></a>
         <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
-          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-pools.webp" alt="Liquidity Pools" loading="lazy"></div></div>
+          <div class="pt-shot"><div class="pt-shot__in"><img src="assets/img/serv-pools.webp" alt="Liquidity Pools" loading="lazy" style="object-position:center 62%"></div></div>
           <figcaption>Liquidity Pools</figcaption>
         </figure></a>
         <a class="pt-shot-link" href="/app?abrir=analisis" data-abrir="analisis"><figure>
@@ -326,19 +326,18 @@ if ('serviceWorker' in navigator) {
 
 <!-- ══ ACTIVOS ══ -->
 <section class="pt-sec pt-bg" id="activos">
-  <div class="pt-art pt-soft" style="background-image:url('assets/portada/img/fondo-swap.webp')" aria-hidden="true"></div>
-  <div class="pt-wrap pt-spotwrap">
-    <div class="pt-spothead pt-rise">
-      <p class="pt-eye">Spot</p>
-      <h2>Compra la subida.<br>Gana con la bajada.</h2>
-    </div>
-    <a class="pt-shot-link pt-rise pt-spotshot" href="/modules/spot/spot"><figure>
-      <div class="pt-shot"><div class="pt-shot__in"><img class="pt-shot--wide" src="assets/portada/img/spot.webp" alt="Spot" loading="lazy"></div></div>
-    </figure></a>
-    <div class="pt-spotcols pt-rise">
-      <p class="pt-body">Spot te deja abrir en largo o en corto sobre cualquier moneda, desde tu wallet y sin apalancamiento: nunca pierdes más de lo que pones y nadie puede liquidarte.</p>
-      <p class="pt-body">Un corto que acierta te devuelve más moneda de la que tenías. Una firma por operación, la mejor ruta de precio buscada por el contrato en el momento de ejecutar, take profit y stop loss a mano, y la posición es solo tuya: nadie más puede cerrarla. Sin comisión de plataforma.</p>
-      <a class="pt-lnk" href="/modules/spot/spot">Abrir Spot <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
+  <div class="pt-art pt-art--still" style="background-image:url('assets/portada/img/fondo-swap.webp')" aria-hidden="true"></div>
+  <div class="pt-wrap">
+    <div class="pt-split pt-split--spot">
+      <div class="pt-rise">
+        <p class="pt-eye">Spot</p>
+        <h2>Largo o corto.<br>Sin apalancamiento.</h2>
+        <p class="pt-body">Abre en largo o en corto sobre cualquier moneda desde tu wallet. Nunca pierdes más de lo que pones, nadie puede liquidarte y solo tú puedes cerrar tu posición. Take profit y stop loss a mano, una firma por operación y sin comisión de plataforma.</p>
+        <a class="pt-lnk" href="/modules/spot/spot">Abrir Spot <svg width="15" height="15" viewBox="0 0 16 16"><use href="#arr"/></svg></a>
+      </div>
+      <a class="pt-shot-link pt-rise pt-spotshot" href="/modules/spot/spot"><figure>
+        <div class="pt-shot"><div class="pt-shot__in"><img class="pt-shot--wide" src="assets/portada/img/spot.webp" alt="Spot" loading="lazy"></div></div>
+      </figure></a>
     </div>
   </div>
 </section>
@@ -349,14 +348,15 @@ if ('serviceWorker' in navigator) {
      funciones en dos columnas. Las dos capturas se turnan encima. -->
 <section class="pt-sec pt-bg" id="ecosistema">
   <div class="pt-art pt-soft" style="background-image:url('assets/portada/img/ecosistema.webp')" aria-hidden="true"></div>
-  <div class="pt-wrap"><div class="pt-split pt-split--eco">
+  <div class="pt-wrap">
+    <p class="pt-eye">Ecosistema</p>
+    <div class="pt-split pt-split--eco">
 
     <div class="pt-duo pt-rise" aria-hidden="true">
       <img src="assets/portada/img/app-cta.webp" alt="">
     </div>
 
     <div class="pt-rise">
-      <p class="pt-eye">Ecosistema</p>
       <div class="pt-tree" id="pt-tree">
         <svg class="pt-tree__svg" aria-hidden="true"></svg>
         <div class="pt-node--hub" data-node="hub" aria-hidden="true"><img src="assets/portada/img/wallet-eco.webp" alt=""></div>
@@ -577,9 +577,9 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=569"></script>
+<script type="module" src="assets/portada/portada.js?v=570"></script>
 <script src="assets/js/contracts-data.js?v=27"></script>
-<script src="assets/js/contracts-view.js?v=18"></script>
+<script src="assets/js/contracts-view.js?v=19"></script>
 <script src="assets/js/ledger.js?v=2"></script>
 <script>(function(){var T=document.getElementById('pt-tree');if(!T)return;var svg=T.querySelector('svg');var NS='http://www.w3.org/2000/svg';
 function draw(){var r=T.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);svg.innerHTML='';var hub=T.querySelector('[data-node="hub"]').getBoundingClientRect();var hx=hub.left-r.left+hub.width/2,hy=hub.top-r.top+hub.height/2;

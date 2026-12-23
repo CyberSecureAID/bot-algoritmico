@@ -4,7 +4,7 @@
 
 let _tr = null;
 try {
-  import('../idioma.js?v=176').then((m) => { _tr = m; }).catch(() => {});
+  import('../idioma.js?v=177').then((m) => { _tr = m; }).catch(() => {});
 } catch (_) {}
 
 export const T = (txt) => {
