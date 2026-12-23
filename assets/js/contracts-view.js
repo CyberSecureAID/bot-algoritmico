@@ -91,11 +91,8 @@
       return h+'</div>';
     };
     D.filter(function(c){return !c.retirado;}).forEach(function(c){html+=card(c);});
-    var ret=D.filter(function(c){return !!c.retirado;});
-    if(ret.length){
-      html+='<div class="cc-rethead"><b>Retired contracts</b><span>Still deployed and verified on BNB Smart Chain, no longer used by the platform. Listed for transparency: anyone with funds in them can still interact directly.</span></div>';
-      ret.forEach(function(c){html+=card(c);});
-    }
+    /* Los contratos retirados (librerías del GridBot sin fondos de usuarios) NO se listan: confundían (texto y tarjetas oscuras).
+       Siguen en contracts-data.js con retirado:true solo como historial. */
     el.innerHTML=html;
     el.addEventListener("click",function(e){var b=e.target.closest("[data-cp]");if(!b)return;try{navigator.clipboard.writeText(b.getAttribute("data-cp"));var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t;},1200);}catch(_){}});
   }
