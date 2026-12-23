@@ -51,7 +51,7 @@ window.NP_BOT_KB = {
         texto: 'Claro. Para no soltarte un ladrillo, dime qué te encaja mejor:',
         opciones: [
           { label: 'Soy nuevo del todo', q: 'como empiezo' },
-          { label: 'Ver los 4 bots',     q: 'que bots hay' },
+          { label: 'Qué es Spot', q: 'que es spot' },
           { label: '¿Cuánto necesito?',  q: 'cuanto dinero necesito' },
           { label: '¿Es seguro?',        q: 'es seguro mi dinero' }
         ]
@@ -60,7 +60,7 @@ window.NP_BOT_KB = {
         texto: 'Mira, algo que mucha gente no sabe:\n\nEl **Accumulator** puede ganar dinero incluso cuando el precio no para de caer. Suena raro, pero tiene sentido: **cuanto más baja, más compra**, y cada compra abarata tu precio medio. Así no necesitas que el mercado vuelva a lo más alto para recuperar; basta con que suba un poco desde tu promedio.\n\n¿Te lo explico con números, o prefieres ver otro bot?',
         opciones: [
           { label: 'Con números', q: 'explicame el acumulador con numeros' },
-          { label: 'Ver los otros bots',      q: 'que bots hay' },
+          { label: 'Qué es Spot', q: 'que es spot' },
           { label: 'Cómo empiezo',            q: 'como empiezo' }
         ]
       },
@@ -77,7 +77,7 @@ window.NP_BOT_KB = {
         opciones: [
           { label: 'Sí, enséñame',   q: 'permisos de gasto' },
           { label: 'Cómo empiezo',   q: 'como empiezo' },
-          { label: 'Qué bots hay',   q: 'que bots hay' }
+          { label: 'Qué es Spot', q: 'que es spot' }
         ]
       },
       {
@@ -102,7 +102,7 @@ window.NP_BOT_KB = {
     quick: [
       { label: '¿Qué es esto?',        q: 'que es aurex' },
       { label: '¿Cómo empiezo?',        q: 'como empiezo' },
-      { label: '¿Qué bots hay?',        q: 'que bots hay' },
+      { label: 'Qué es Spot', q: 'que es spot' },
       { label: '¿Es seguro?',           q: 'es seguro mi dinero' },
       { label: '¿Cuánto cobran?',       q: 'comisiones' },
       { label: 'Hablar con alguien', q: 'contacto' }
@@ -326,89 +326,13 @@ window.NP_BOT_KB = {
      ══════════════════════════════════════════════════════════ */
   guias: {
 
-    grid: {
-      titulo: 'Smart Grid',
-      accion: 'grid',
-      intro: 'Vamos a montar tu Smart Grid. Te lo voy contando de uno en uno, sin prisa.',
-      pasos: [
-        'Arriba a la derecha, pulsa **Conectar wallet** y acepta en tu wallet.\n\nSi ya la tienes conectada, verás tu dirección ahí arriba.',
-        'En la fila de bots, elige **Smart Grid** (el primero, el azul).',
-        'Debajo elige las dos monedas: arriba la que vas a operar (por ejemplo **BNB**) y debajo con la que pagas (**USDT**).',
-        'En **Inversión total**, escribe cuánto vas a poner. Con **100 USDT** vas bien para empezar.',
-        'Pulsa el botón azul **Configuraciones rentables** y elige **Equilibrado**.\n\nEsa configuración ya viene calculada: rango de ±28% y 20 cuadrículas, para que cada vuelta deje beneficio después de comisiones.',
-        'Mira la tarjeta de la derecha: te dice cuánto deja cada vuelta y cuántas operaciones hará al día. Si te cuadra, seguimos.',
-        'Abajo del todo, en la tarjeta de **Gas**, pulsa **Recargar** y pon **0.01 BNB**.\n\nEse es el combustible: sin él, el bot no puede comprar ni vender.',
-        'Pulsa **Encender el bot** y firma en tu wallet.\n\nSerán dos firmas: una para dar permiso sobre tu moneda y otra para crear el bot.'
-      ],
-      fin: 'Listo, tu Smart Grid ya está trabajando.\n\nLo verás abajo en **Mis bots**. Ahí puedes ver sus cuadrículas en la gráfica y cuánto le falta a cada una para dispararse.\n\nUn consejo: déjalo un par de días antes de tocar nada. Estos bots trabajan con el tiempo.',
-      despues: [
-        { label: '¿Cuándo opera?', q: 'cuando empieza a operar el bot' },
-        { label: 'Montar otro bot',      q: 'que bots hay' },
-        { label: 'Si el precio baja', q: 'que pasa si el precio baja' }
-      ]
-    },
+    
 
-    acum: {
-      titulo: 'Accumulator',
-      accion: 'acum',
-      intro: 'Montamos tu Accumulator. Paso a paso, tranquilo.',
-      pasos: [
-        'Conecta tu wallet arriba a la derecha, si no lo has hecho ya.',
-        'En la fila de bots, elige **Accumulator** (el morado, el segundo).',
-        'Elige la moneda que quieres acumular (por ejemplo **BNB**) y con cuál pagas (**USDT**).',
-        'En **Inversión total** pon cuánto vas a destinar. Con **100 USDT** ya funciona bien.',
-        'Pulsa **Configuraciones rentables** y elige **Equilibrado**: vende cuando toda tu posición esté un **+10%** arriba.\n\nEse objetivo se alcanza a menudo, sin esperar meses.',
-        'Fíjate en el **precio mínimo** que te ha puesto: es hasta dónde seguirá comprando si el mercado cae. Cuanto más abajo, más margen tiene.',
-        'Carga gas: abajo, en la tarjeta de **Gas**, pulsa **Recargar** y pon **0.01 BNB**.',
-        'Pulsa **Encender el bot** y firma las dos transacciones en tu wallet.'
-      ],
-      fin: 'Ya está. Tu Accumulator empieza comprando su primera parte y seguirá comprando cada vez que el precio baje.\n\nCuando todo lo comprado valga un 10% más de lo que te costó, venderá de golpe y verás el resultado.',
-      despues: [
-        { label: 'El precio medio', q: 'precio medio del acumulador' },
-        { label: '¿Y si baja más?',       q: 'que pasa si el precio baja' },
-        { label: 'Montar otro bot',            q: 'que bots hay' }
-      ]
-    },
+    
 
-    cash: {
-      titulo: 'Cash Out',
-      accion: 'cash',
-      intro: 'El Cash Out es el más sencillo de todos. Cuatro pasos y ya.',
-      pasos: [
-        'Conecta tu wallet arriba a la derecha.',
-        'Elige **Cash Out** en la fila de bots (el dorado).',
-        'Elige qué moneda vas a vender y a cambio de cuál (por ejemplo vender **BNB** y recibir **USDT**).',
-        'Pon la **cantidad** que quieres vender, y elige el objetivo con **Configuraciones rentables**.\n\nCon **+7%** el precio suele llegar en unos días. Con **+3%**, más rápido.',
-        'Mira el resumen de la derecha: te dice a qué precio venderá, cuánto recibirás y la comisión.',
-        'Carga un poco de gas si no lo tienes: **0.005 BNB** sobra para esta operación.',
-        'Pulsa **Encender el bot** y firma en tu wallet.'
-      ],
-      fin: 'Hecho. Ahora el bot vigila el precio día y noche.\n\nCuando llegue a tu objetivo, vende y el dinero aparece en tu wallet. Si no llega, tu moneda sigue siendo tuya: no pierdes nada por intentarlo.',
-      despues: [
-        { label: '¿Y si no llega?', q: 'y si el precio no llega al objetivo' },
-        { label: 'Montar otro bot',           q: 'que bots hay' }
-      ]
-    },
+    
 
-    dca: {
-      titulo: 'DCA',
-      accion: 'dca',
-      intro: 'Montamos tu DCA, que es el bot de comprar poco a poco. Va rápido.',
-      pasos: [
-        'Conecta tu wallet arriba a la derecha.',
-        'Elige **DCA** en la fila de bots (el verde, el último).',
-        'Elige qué moneda quieres ir comprando y con cuál pagas.',
-        'Pon **cuánto vas a comprar cada vez**. Que sean **10 USDT o más**: con menos, el gas se come la ventaja.',
-        'Pulsa **Configuraciones rentables** y elige **Semanal**.\n\nSemanal rinde más que diario, porque cada compra paga gas de la red.',
-        'Carga gas: **0.01 BNB** te cubre muchas compras.',
-        'Pulsa **Encender el bot** y firma.'
-      ],
-      fin: 'Listo. A partir de ahora comprará solo, cada semana, sin que tengas que acordarte.\n\nRecuerda: este bot **solo compra**. Cuando quieras vender, lo haces tú desde el Swap o con un Cash Out.',
-      despues: [
-        { label: '¿Cuándo vendo?',   q: 'cuando vendo lo del dca' },
-        { label: 'Montar otro bot',  q: 'que bots hay' }
-      ]
-    },
+    
 
     swap: {
       titulo: 'Swap',
@@ -421,27 +345,8 @@ window.NP_BOT_KB = {
       ],
       fin: 'Listo. La moneda nueva llega directamente a tu wallet.\n\nSi era la primera vez con esa moneda, habrás firmado dos veces: una para el permiso y otra para el cambio.',
       despues: [
-        { label: 'Montar un bot',  q: 'que bots hay' },
+        { label: 'Qué es Spot', q: 'que es spot' },
         { label: '¿Qué comisión?', q: 'comisiones del swap' }
-      ]
-    },
-
-    market: {
-      titulo: 'Marketplace',
-      accion: 'market',
-      intro: 'Te guío para comprar cripto a otra persona. Con calma, que aquí conviene entenderlo bien.',
-      pasos: [
-        'En el menú de arriba, pulsa **Market**.',
-        'Entra en la pestaña **Comprar** y mira las ofertas: cada una dice cuánto vende, a qué precio y cómo acepta el pago.',
-        'Elige una que te encaje y pulsa sobre ella. La cripto del vendedor **queda bloqueada en el contrato**: no puede llevársela.',
-        'Paga al vendedor por donde hayáis acordado (transferencia, efectivo, lo que sea) y **guarda el comprobante**.',
-        'Vuelve y pulsa **Ya pagué**. El vendedor lo verá y liberará la cripto.',
-        'Si el vendedor no libera, pulsa **Abrir disputa** y explica lo que pasó. Un árbitro lo revisa y decide.'
-      ],
-      fin: 'Y eso es todo. La clave de este sistema: la cripto nunca está en manos del vendedor mientras tú pagas.\n\nY el vendedor deja una fianza, así que si te estafa, sale de ahí tu compensación.',
-      despues: [
-        { label: '¿Y si me estafan?', q: 'y si el vendedor no me manda el dinero' },
-        { label: 'Quiero vender',     q: 'como vendo en el marketplace' }
       ]
     },
 
@@ -492,7 +397,7 @@ window.NP_BOT_KB = {
       fin: 'Tus fondos nunca salen de tu wallet hasta que firmas, y el ayudante solo puede cerrar respetando lo que marcaste. El trading tiene riesgo: puedes perder parte de lo que pongas.',
       despues: [
         { label: '¿Qué comisión tiene?', q: 'comision del spot' },
-        { label: 'Montar un bot',        q: 'que bots hay' }
+        { label: 'Qué es Spot', q: 'que es spot' }
       ]
     },
 
@@ -509,7 +414,7 @@ window.NP_BOT_KB = {
       fin: 'Las recompensas son variables y nunca están prometidas: dependen de cuánto genere la plataforma y de cuánta gente aporte. Ningún número es una promesa de ganancia futura.',
       despues: [
         { label: '¿De dónde salen las recompensas?', q: 'de donde salen las recompensas del staking' },
-        { label: 'Ver los bots',                     q: 'que bots hay' }
+        { label: 'Qué es Spot', q: 'que es spot' }
       ]
     },
 
@@ -525,82 +430,8 @@ window.NP_BOT_KB = {
       ],
       fin: 'Es la mejor costumbre de seguridad: revisar y quitar permisos viejos que ya no usas. Lo que no tiene permiso, no te lo pueden mover.',
       despues: [
-        { label: 'Quitar permisos a los bots', q: 'como quito permisos' },
+        { label: 'Qué es Shield', q: 'que es shield' },
         { label: '¿Es segura esta moneda?',     q: 'como se si una moneda es segura' }
-      ]
-    },
-
-    permisos: {
-      titulo: 'Quitar permisos a los bots',
-      accion: 'perfil',
-      intro: 'Vamos a quitarle el permiso a los bots sobre tus monedas. Son cuatro pasos y es la mejor costumbre de seguridad que puedes tener.',
-      pasos: [
-        'Arriba a la derecha, entra en tu **perfil** (el icono de la persona).',
-        'Baja hasta la sección **Permisos de gasto**.\n\nAhí ves cada moneda con permiso activo y hasta cuánto puede mover el contrato.',
-        'Al lado de la que quieras cortar, pulsa **quitar**.',
-        'Firma en tu wallet. Listo: ese contrato ya no puede tocar esa moneda.'
-      ],
-      fin: 'Hecho. A partir de ahora, esa moneda **solo se mueve si tú firmas**.\n\nSi vuelves a encender un bot con ella, te pedirá el permiso otra vez. No pierdes nada por quitarlo.',
-      despues: [
-        { label: '¿Por qué importa?', q: 'por que quitar permisos' },
-        { label: 'Ver mi perfil',     q: 'que hay en el perfil' }
-      ]
-    },
-
-    vender: {
-      titulo: 'Vender en el Marketplace',
-      accion: 'market',
-      intro: 'Vamos a poner tu oferta de venta. Con calma, que aquí se maneja dinero de otra persona.',
-      pasos: [
-        'Menú de arriba → **Market**.',
-        'Pestaña **Vender** → botón **Publicar oferta**.',
-        'Elige la moneda y cuánto vendes.\n\nSi es tu primera vez, tendrás que **depositar la fianza**: es tu garantía y la recuperas cuando dejes de vender.',
-        'Pon tu precio y cómo aceptas el pago: transferencia, efectivo, lo que uses.',
-        'Elige en cuántas **partes** entregas.\n\nEn varias partes es más seguro para los dos: se paga y libera poco a poco.',
-        'Publica y firma. Tu cripto **queda bloqueada en el contrato**, no en tus manos ni en las nuestras.',
-        'Cuando alguien tome tu oferta, te llega aviso. Comprueba que recibiste el pago **en tu banco o en tu mano**, y solo entonces pulsa **Liberar**.'
-      ],
-      fin: 'Ya está. Un consejo que vale oro: **nunca liberes sin haber visto el dinero en tu cuenta.** Una captura no es un pago.\n\nSi el comprador dice que pagó y no lo ves, abre disputa y explica lo que pasó.',
-      despues: [
-        { label: '¿Y si me estafan?', q: 'y si el comprador no paga' },
-        { label: 'Quiero comprar',    q: 'como compro en el marketplace' }
-      ]
-    },
-
-    comprar: {
-      titulo: 'Comprar en el Marketplace',
-      accion: 'market',
-      intro: 'Te guío para comprar cripto a otra persona con seguridad.',
-      pasos: [
-        'Menú de arriba → **Market**.',
-        'Pestaña **Comprar**. Cada oferta dice cuánto vende, a qué precio y cómo acepta el pago.',
-        'Mira la **valoración del vendedor** y cuántas operaciones lleva. Es información pública y dice mucho.',
-        'Pulsa la oferta que te encaje.\n\nLa cripto **queda bloqueada al momento**: el vendedor ya no puede llevársela.',
-        'Paga por donde acordasteis y **guarda el comprobante**.',
-        'Vuelve y pulsa **Ya pagué**. El vendedor lo ve y libera tu cripto.'
-      ],
-      fin: 'Eso es todo. La clave: **la cripto nunca está en manos del vendedor mientras tú pagas**.\n\nSi no libera, pulsa **Abrir disputa** con tu comprobante. Un árbitro decide, y el vendedor tiene una fianza depositada para responder.',
-      despues: [
-        { label: '¿Y si no libera?', q: 'y si el vendedor no libera' },
-        { label: 'Quiero vender',    q: 'como vendo en el marketplace' }
-      ]
-    },
-
-    perfilGuia: {
-      titulo: 'Tu perfil',
-      accion: 'perfil',
-      intro: 'Te enseño qué hay en tu perfil, que es donde controlas todo.',
-      pasos: [
-        'Arriba a la derecha, el icono de la persona.',
-        '**Tus números**: cuánto llevas ganado, cuántas operaciones han hecho tus bots y cuánto te cuesta cada una.',
-        '**Gas**: tu saldo para que los bots operen. Aquí lo recargas o lo retiras: es tuyo.',
-        '**Suscripción**: hasta cuándo tienes activo el servicio.',
-        '**Permisos de gasto**: lo más importante. Qué contratos pueden mover tus monedas, y el botón para quitárselo.'
-      ],
-      fin: 'Ese último apartado es el que más gente ignora y el que más protege.\n\nCostumbre sana: **cuando dejes de usar un bot, quítale el permiso.** Treinta segundos que te ahorran disgustos.',
-      despues: [
-        { label: 'Quitar permisos', q: 'como quito los permisos' },
-        { label: 'Recargar gas',    q: 'como recargo el gas' }
       ]
     },
 
@@ -807,7 +638,7 @@ window.NP_BOT_KB = {
         'Bien entonces. ¿Qué te gustaría saber?'
       ],
       opciones: [
-        { label: 'Los bots',      q: 'que bots hay' },
+        { label: 'Qué es Spot', q: 'que es spot' },
         { label: 'Cómo empiezo',  q: 'como empiezo' },
         { label: 'Tengo un problema', q: 'tengo un problema' },
         { label: 'Qué es esto',   q: 'que es esto' }
@@ -839,117 +670,9 @@ window.NP_BOT_KB = {
       ],
       noNudge: true,
       opciones: [
-        { label: 'Los bots',       q: 'cuanto necesito para los bots' },
+        { label: 'Qué es Spot', q: 'que es spot' },
         { label: 'El Marketplace', q: 'cuanto necesito para el marketplace' },
         { label: 'La Academia',    q: 'cuanto cuesta la academia' }
-      ]
-    },
-    {
-      topic: 'cuánto para los bots',
-      keys: ['cuanto necesito para los bots', 'cuanto para los bots', 'minimo para un bot',
-             'con cuanto abro un bot', 'cuanto para abrir un bot', 'capital minimo bot'],
-      answer: [
-        'Aquí tengo que ser honesto contigo.\n\n**Nuestro sistema es flexible: puedes abrir un bot con muy poco.** No te ponemos un mínimo alto ni te obligamos a nada.\n\nPero la verdad es esta: **mientras más capital pongas, más beneficio vas a tener.** Con una cantidad muy pequeña el bot funciona igual, pero lo que gane será proporcional a lo poco que puso.\n\nMi recomendación: invierte una cantidad de la que puedas prescindir durante meses. Aquí no hacemos scalping ni usamos apalancamiento: esto trabaja con el tiempo.',
-        'Te lo digo claro, sin venderte nada.\n\n**Puedes empezar con lo que quieras**: el sistema no te limita. Pero el beneficio es proporcional al capital: con poco dinero el bot opera igual, solo que las ganancias serán pequeñas.\n\nLo que sí importa más que la cantidad: **que sea dinero que puedas dejar quieto.** Meses, no días. No usamos apalancamiento ni operamos a corto plazo.\n\nY un consejo: **elige monedas que se muevan.** DOGE, SHIB, SOL dan más vueltas que las tranquilas, y cada vuelta es beneficio.',
-        'Voy a serte honesto porque prefiero eso a que te lleves una sorpresa.\n\n**Puedes abrir un bot con casi cualquier cantidad.** Somos flexibles. Pero si pones muy poco, el beneficio también será muy poco: va en proporción.\n\n**Y una cosa importante:** si esperas un beneficio mensual fijo, esto no funciona así. Tu ganancia depende de cuánto oscile el mercado. **Más movimiento, más beneficio para ti.** Menos movimiento, menos.\n\nPor eso recomiendo monedas volátiles y capital que no necesites pronto.'
-      ],
-      opciones: [
-        { label: 'Monedas volátiles', q: 'que monedas son mas volatiles' },
-        { label: 'Ver los bots',      q: 'que bots hay' },
-        { label: '¿Y si baja?',       q: 'que pasa si el precio baja' }
-      ]
-    },
-    {
-      topic: 'cuánto para el marketplace',
-      keys: ['cuanto necesito para el marketplace', 'cuanto para el marketplace',
-             'minimo para vender', 'minimo para comprar', 'cuanto para el market'],
-      answer: [
-        'En el Marketplace no hay mínimo: **compras o vendes lo que quieras**.\n\nLo único a tener en cuenta si vas a **vender**: hace falta dejar una fianza, que es tuya y la recuperas cuando dejes de vender. Sirve para responderle al comprador si un árbitro determina que hubo estafa.\n\nSi solo vas a **comprar**, no necesitas nada más que el dinero de la compra.'
-      ],
-      opciones: [
-        { label: 'Quiero comprar', q: 'guiame para comprar' },
-        { label: 'Quiero vender',  q: 'guiame para vender' }
-      ]
-    },
-
-
-    {
-      topic: 'el acumulador con números',
-      keys: ['explicame el acumulador con numeros', 'acumulador con numeros',
-             'el acumulador con numeros', 'ejemplo del acumulador', 'ejemplo con numeros',
-             'como se calcula el precio medio', 'precio medio del acumulador',
-             'ponme un ejemplo del acumulador'],
-      accion: 'acum',
-      answer: [
-        'Te lo explico con un ejemplo.\n\nImagina que quieres entrar en BNB pero no sabes si va a bajar más. En vez de gastar todo de golpe, el Accumulator **reparte tu dinero en varias compras**, y compra más cantidad cuanto más barato esté.\n\n**El resultado:** tu precio medio queda por debajo del punto donde empezaste. Y cuando el conjunto sube el porcentaje que elegiste, vende todo de una vez.\n\nLa gracia: **no necesitas que el precio vuelva a donde estaba** para ganar. Basta con que suba un poco desde tu media.',
-        'Te lo pongo con cifras.\n\nCon **200 USDT** repartidos en 5 compras mientras el precio cae de 600 a 440:\n\nCompra más cantidad cuanto más barato está. Al final tienes **0,403 BNB que te costaron 496 de media**, aunque el precio llegara a bajar hasta 440.\n\n**La clave:** con el precio a 546 ya estás ganando, aunque siga estando un 9% por debajo de donde empezaste.'
-      ],
-      more: [
-        'Lo que hace la diferencia es **cuánto compra cada vez**.\n\nSi comprara lo mismo en cada caída (40 y 40 y 40…), tu precio medio sería 520. Comprando más cuanto más barato (20, 30, 40, 50, 60), baja a **496**.\n\nEsos 24 puntos de diferencia son los que hacen que recuperes antes.\n\n**Y lo que puede salir mal:** si el precio se hunde por debajo de tu mínimo, el bot deja de comprar y espera. No pierdes el dinero, lo tienes en moneda, pero puede tardar en recuperar.'
-      ],
-      opciones: [
-        { label: 'Montar uno',      q: 'guiame a montar mi acumulador' },
-        { label: 'Ver otros bots',  q: 'que bots hay' },
-        { label: '¿Y si baja más?', q: 'que pasa si el precio baja' }
-      ]
-    },
-    {
-      topic: 'qué hay en el perfil',
-      guia: 'perfilGuia', guiaLabel: 'Enséñamelo',
-      accion: 'perfil',
-      keys: ['que hay en el perfil', 'perfil', 'mi perfil', 'para que sirve el perfil',
-             'que veo en el perfil', 'donde esta mi perfil', 'como veo mis datos',
-             'mis estadisticas', 'cuanto llevo ganado', 'mis numeros', 'donde veo mis ganancias'],
-      answer: [
-        'En tu perfil tienes cuatro cosas: **tus números** (cuánto llevas ganado y cuántas operaciones), **el gas** para que los bots operen, **tu suscripción**, y los **permisos de gasto**.\n\nEse último es el más importante y el que menos gente mira.',
-        'Es tu centro de control: estadísticas reales, saldo de gas, suscripción y los permisos que tienen los contratos sobre tus monedas.\n\nEstá arriba a la derecha, en el icono de la persona.'
-      ]
-    },
-    {
-      topic: 'guía para vender',
-      guia: 'vender', guiaLabel: 'Empezar',
-      keys: ['guiame para vender', 'guia para vender', 'ensename a vender',
-             'como publico una oferta de venta', 'quiero publicar una oferta'],
-      answer: [
-        'Vamos allá. Te llevo paso a paso para publicar tu oferta de venta.',
-        'Perfecto. Te guío para vender, con calma.'
-      ]
-    },
-    {
-      topic: 'guía para comprar',
-      guia: 'comprar', guiaLabel: 'Empezar',
-      keys: ['guiame para comprar', 'guia para comprar', 'ensename a comprar',
-             'quiero comprar cripto a alguien'],
-      answer: [
-        'Vamos allá. Te llevo paso a paso para comprarle a otra persona con seguridad.',
-        'Perfecto. Te guío para comprar.'
-      ]
-    },
-    {
-      topic: 'vender en el marketplace',
-      guia: 'vender', guiaLabel: 'Guíame para vender',
-      accion: 'market',
-      keys: ['como vendo en el marketplace', 'como vendo en el market',
-             'vender en el marketplace', 'quiero vender en el marketplace',
-             'como publico una oferta de venta', 'como vendo mis criptos',
-             'como vendo', 'quiero vender', 'vendo cripto',
-             'publicar oferta', 'poner en venta', 'vender mis criptos', 'ser vendedor',
-             'como pongo una orden de venta', 'orden de venta'],
-      answer: [
-        'Para vender publicas tu oferta, depositas una **fianza** y tu cripto queda bloqueada en el contrato hasta que confirmes el pago.\n\nLa fianza es tu garantía ante el comprador, y la recuperas cuando dejes de vender.',
-        'Publicas cuánto vendes, a qué precio y cómo aceptas el pago. La cripto se retiene sola.\n\nCuando el comprador pague y **lo veas en tu cuenta**, pulsas Liberar. Ni antes.'
-      ]
-    },
-    {
-      topic: 'comprar en el marketplace',
-      guia: 'comprar', guiaLabel: 'Guíame para comprar',
-      accion: 'market',
-      keys: [
-             'como compro en el marketplace', 'como compro', 'quiero comprar', 'comprar en el marketplace', 'comprar cripto a alguien',
-             'como pongo una orden de compra', 'orden de compra', 'tomar una oferta'],
-      answer: [
-        'Eliges una oferta y **la cripto se bloquea al momento**: el vendedor ya no puede llevársela.\n\nPagas por donde acordéis, pulsas «Ya pagué» y el vendedor libera. Si no lo hace, abres disputa.',
-        'Miras las ofertas, te fijas en la valoración del vendedor, y tomas la que te encaje.\n\nEl contrato hace de intermediario: nadie puede irse con el dinero del otro.'
       ]
     },
     {
@@ -1076,90 +799,8 @@ window.NP_BOT_KB = {
     },
 
     /* ══════════════ LOS BOTS ══════════════ */
-    {
-      topic: 'los bots',
-      opciones: [
-        { label: 'Smart Grid',  q: 'como funciona el smart grid' },
-        { label: 'Accumulator', q: 'que es el accumulator' },
-        { label: 'Cash Out',    q: 'que es el cash out' },
-        { label: 'DCA',         q: 'que es el dca' }
-      ],
-      keys: [
-             'quiero saber sobre los bots', 'saber de los bots', 'hablame de los bots',
-             'los bots', 'sobre los bots', 'info de los bots', 'que hacen los bots',
-             'cuentame de los bots', 'explicame los bots', 'como son los bots',
-             'que bots tienen', 'bots de la plataforma', 'los bots de la plataforma','que bots hay', 'tipos de bot', 'cuantos bots', 'que estrategias',
-             'cual bot elijo', 'que bot me conviene', 'diferencia entre bots'],
-      answer: [
-        'Hay cuatro:\n\n**Smart Grid**: compra abajo y vende arriba, una y otra vez.\n**Accumulator**: compra más cuanto más baja, y vende todo al alcanzar tu objetivo.\n**Cash Out**: vende cuando el precio llega a lo que marcaste.\n**DCA**: compra un poco cada cierto tiempo.\n\n¿Cuál te explico?',
-        'Cuatro estrategias distintas: **Smart Grid**, **Accumulator**, **Cash Out** y **DCA**.\n\nSi es tu primera vez, el más sencillo de entender es el Cash Out. El más usado, el Smart Grid.',
-        'Smart Grid, Accumulator, Cash Out y DCA.\n\nCada uno sirve para un momento distinto del mercado. Dime qué buscas y te digo cuál encaja.'
-      ]
-    },
-    {
-      topic: 'Smart Grid',
-      guia: 'grid', guiaLabel: 'Guíame paso a paso',
-      accion: 'grid',
-      keys: [
-             'como funciona el smart grid', 'guiame a montar el smart grid', 'smart grid', 'grid', 'cuadricula', 'cuadriculas', 'rejilla', 'bot grid',
-             'como funciona el grid', 'que es el smart grid'],
-      answer: [
-        'Imagina una escalera de precios. Tú pones el escalón más bajo y el más alto, y el bot reparte escalones en medio.\n\n**Cuando el precio baja a un escalón, compra. Cuando sube al siguiente, vende.** Y vuelta a empezar.',
-        'El Smart Grid parte tu dinero en cuadrículas dentro de un rango. Compra barato, vende un poco más caro, repetidamente.\n\nNo necesita que el precio suba en general: le basta con que se mueva arriba y abajo.',
-        'Es el bot clásico de los exchanges. Compra en cada cuadrícula al bajar y vende al subir a la siguiente.\n\nLa ganancia sale de la diferencia entre escalones.'
-      ],
-      more: [
-        '**De dónde sale la ganancia:** si compra a 600 y vende a 615, esos 15 son tuyos menos comisiones. El precio sube y baja varias veces al día, así que puede repetirlo.\n\n**La clave está en la separación.** Cada vuelta paga gas (unos 0,025 USDT) y comisión del exchange. Si los escalones están muy juntos, no cubre costes y **el bot no vende**: está programado para no vender con pérdida.\n\n**Qué puede salir mal:** si el precio se sale del rango por abajo, se queda con la moneda comprada esperando. Si se sale por arriba, vende todo y deja de operar.'
-      ]
-    },
-    {
-      topic: 'Accumulator',
-      guia: 'acum', guiaLabel: 'Guíame paso a paso',
-      accion: 'acum',
-      keys: [
-             'que es el accumulator', 'accumulator', 'acumulador', 'bot acumulador', 'como funciona el acumulador',
-             'promediar', 'bajar el promedio'],
-      answer: [
-        'Compra poco a poco mientras el precio baja, **y compra más cuanto más barato está**. Así baja tu precio medio.\n\nNo vende por partes: espera a que todo valga el porcentaje que fijaste y vende de golpe.',
-        'El Accumulator sirve cuando quieres entrar en una moneda pero no sabes si va a bajar más.\n\nEn vez de gastar todo de golpe, va soltando el dinero en cada caída. Tu precio medio acaba siendo mejor.',
-        'Va comprando en las caídas para bajar tu precio de entrada. Cuando toda tu posición alcanza el objetivo (por ejemplo +10%), vende entera.\n\nComo vende una sola vez, paga comisiones una sola vez.'
-      ],
-      more: [
-        '**Un ejemplo:** compras 10 monedas a 100 y luego 10 a 80. Tu precio medio es 90, así que no necesitas que vuelva a 100 para recuperar.\n\n**Qué puede salir mal:** si el precio sigue bajando y no vuelve a subir, el bot no vende y te quedas con la moneda valiendo menos. Y si cae por debajo del mínimo que pusiste, deja de comprar.\n\n**Consejo:** un objetivo del 8-12% se alcanza a menudo. Por encima del 25% puedes esperar mucho.'
-      ]
-    },
-    {
-      topic: 'Cash Out',
-      guia: 'cash', guiaLabel: 'Guíame paso a paso',
-      accion: 'cash',
-      keys: [
-             'que es el cash out', 'y si el precio no llega al objetivo', 'cash out', 'cashout', 'take profit', 'vender a un precio',
-             'orden de venta', 'como funciona el cash out'],
-      answer: [
-        'Tú dices "cuando esta moneda llegue a este precio, véndela". El bot vigila día y noche y lo hace en cuanto ocurre.\n\nAunque sea a las cuatro de la mañana.',
-        'Es el más sencillo: una orden de venta a un precio objetivo. El bot la ejecuta cuando el mercado lo toca y el dinero llega a tu wallet.',
-        'Pone tu venta a un precio concreto y espera. Solo hace **una operación**, así que paga comisiones una sola vez (unos 0,03 USDT).'
-      ],
-      more: [
-        '**Qué puede salir mal:** el precio puede no llegar nunca. Entonces el bot no hace nada y tu moneda sigue siendo tuya.\n\nY si el mercado sube mucho más de tu objetivo, ya habrás vendido y te quedas sin esa subida extra.\n\n**Consejo:** entre +3% y +10% suele tocarse en días. Por encima del +25%, puedes esperar semanas.'
-      ]
-    },
-    {
-      topic: 'DCA',
-      guia: 'dca', guiaLabel: 'Guíame paso a paso',
-      accion: 'dca',
-      keys: [
-             'que es el dca', 'cuando vendo lo del dca', 'dca', 'compra recurrente', 'comprar cada semana', 'comprar poco a poco',
-             'promedio de costo', 'como funciona el dca'],
-      answer: [
-        'Compra la misma cantidad cada cierto tiempo, sin mirar el precio. Por ejemplo 20 USDT todos los lunes.\n\nUnas veces te toca caro y otras barato, y acabas con un precio medio razonable.',
-        'El DCA evita el error más caro que comete la gente: meter todos sus ahorros justo antes de una caída.\n\nCompra siempre un poco, pase lo que pase.',
-        'Compras programadas cada cierto tiempo. Este bot **solo compra, no vende**: tú decides cuándo salir.'
-      ],
-      more: [
-        '**Consejo importante:** semanal o mensual rinde más que diario. Cada compra paga gas de la red, y comprando a diario ese coste se come la ventaja.\n\nQue cada compra sea de **10 USDT o más**, para que la comisión pese poco.\n\n**Qué puede salir mal:** si la moneda baja durante años, tu precio medio bajará también, pero seguirás en pérdida. No es magia.'
-      ]
-    },
+    
+    
 
     /* ══════════════ EMPEZAR ══════════════ */
     {
@@ -1222,33 +863,7 @@ window.NP_BOT_KB = {
     },
 
     /* ══════════════ PROBLEMAS ══════════════ */
-    {
-      topic: 'el bot no opera',
-      keys: [
-             'mi bot no vende nada', 'cuando empieza a operar el bot', 'no opera', 'no compra', 'no vende', 'no hace nada', 'esta parado',
-             'no funciona el bot', 'no se ejecuta', 'lleva dias sin', 'no pasa nada'],
-      answer: [
-        'Lo más habitual es que **el precio todavía no haya llegado a ninguna cuadrícula**. El bot solo actúa cuando el mercado toca uno de tus niveles.\n\nEn la gráfica del bot puedes ver cuánto falta para el más cercano.',
-        'Tres cosas a comprobar:\n\n**1.** ¿Tienes gas cargado? Sin gas no puede operar.\n**2.** ¿El precio ha llegado a alguna cuadrícula?\n**3.** Si las cuadrículas están muy juntas, el bot **se niega a vender con pérdida**. Eso es correcto, no un fallo.',
-        'Puede ser normal: si el precio no ha cruzado ningún nivel, no hay nada que hacer todavía.\n\nMira la gráfica del bot: las líneas te dicen dónde está esperando.'
-      ],
-      more: [
-        'Si el precio **sí cruzó** una cuadrícula y no pasó nada, eso sí hay que mirarlo. Escríbeme por Telegram y lo revisamos con tu caso concreto.'
-      ],
-      contactCard: true
-    },
-    {
-      topic: 'cancelar un bot',
-      keys: ['cancelar bot', 'cerrar bot', 'quitar bot', 'parar bot', 'detener bot',
-             'sacar mi dinero', 'recuperar mi dinero', 'retirar fondos', 'como retiro',
-             'como retiro mi dinero', 'retirar mi dinero', 'sacar el dinero', 'retirar',
-             'como saco mi dinero', 'quiero mi dinero', 'devolver mi dinero'],
-      answer: [
-        'En la tarjeta del bot tienes **Cancelar**. Todo tu dinero vuelve a tu wallet: lo que esté en monedas se vende al precio de ahora y lo que no se usó se devuelve tal cual.',
-        'Puedes cancelar cuando quieras. En "Mis bots" también tienes **Cerrar todos** si quieres cerrarlos de una vez.\n\nOjo: si un bot compró y el precio bajó, esa parte se venderá en pérdida.',
-        'Cancela el bot desde su tarjeta y recuperas todo. No hay penalización ni tiempo mínimo.'
-      ]
-    },
+    ,
     {
       topic: 'perdí dinero',
       keys: ['perdi dinero', 'perdi plata', 'perdi', 'estoy en perdida', 'voy perdiendo',
@@ -1429,21 +1044,6 @@ window.NP_BOT_KB = {
       ]
     },
     {
-      topic: 'seguridad del marketplace',
-      guia: 'vender', guiaLabel: 'Guíame para vender',
-      keys: [
-             'y si el vendedor no libera', 'y si el vendedor no me manda el dinero', 'si no me paga', 'y si no me manda el dinero', 'y si me estafa el vendedor',
-             'y si el comprador no paga', 'que pasa si me estafan', 'como me protegen',
-             'y si hay problema con la venta', 'que pasa si hay disputa',
-             'y si el que me vende no me manda el dinero', 'si el vendedor no envia',
-             'y si no cumple', 'quien me protege', 'garantia', 'que garantia hay'],
-      answer: [
-        'Para eso está el sistema. La cripto **queda bloqueada en el contrato** desde el principio: el vendedor no puede llevársela.\n\nSi el comprador paga y el vendedor no libera, se abre una disputa y un árbitro decide con las pruebas.',
-        'Nadie puede irse con el dinero del otro. La cripto se retiene hasta que se confirma el pago.\n\nY el vendedor deja una **fianza**: si pierde una disputa, sale de ahí la compensación.',
-        'El contrato hace de intermediario. La cripto no está en manos del vendedor ni del comprador hasta que la operación se cierra bien.\n\nSi algo falla, disputa con motivo escrito y decisión de un árbitro.'
-      ]
-    },
-    {
       topic: 'cuánto dinero necesito',
       keys: ['cuanto dinero necesito', 'cuanto necesito', 'con cuanto empiezo',
              'minimo para empezar', 'cuanto hace falta', 'necesito mucho dinero',
@@ -1514,37 +1114,24 @@ window.NP_BOT_KB = {
       opciones: [
         { label: 'Ver los planes',   q: 'planes de la academia' },
         { label: '¿Qué incluye?',    q: 'que incluye la academia' },
-        { label: 'Ver los bots', q: 'que bots hay' }
+        { label: 'Qué es Spot', q: 'que es spot' }
       ]
-    },
-    {
-      topic: 'aprender mientras uso bots',
-      keys: ['tengo que saber trading', 'necesito saber de trading', 'sin saber nada puedo',
-             'hace falta experiencia', 'soy nuevo puedo usar los bots',
-             'debo aprender', 'me conviene aprender', 'vale la pena la academia'],
-      answer: [
-        'No hace falta saber nada para empezar: las configuraciones vienen calculadas y puedes encender un bot hoy mismo.\n\nDicho eso, **quien entiende lo que hace su bot aguanta mejor las malas rachas**. El que no entiende se asusta y cancela en el peor momento.',
-        'Puedes empezar sin saber nada, de verdad. Eliges una configuración recomendada y listo.\n\nSi más adelante quieres entender lo que pasa por debajo, tenemos formación. Pero no te hace falta para arrancar.'
-      ],
-      accion: 'academy'
     },
 
     /* ══════════════ SEGURIDAD Y PERMISOS ══════════════ */
     {
       topic: 'los permisos de gasto',
-      guia: 'permisos', guiaLabel: 'Guíame para quitarlos',
-      accion: 'perfil',
       keys: ['permisos', 'permiso', 'quitar permisos', 'revocar', 'revocar permisos',
              'allowance', 'aprobacion', 'approve', 'como quito los permisos',
-             'por que quitar permisos', 'permisos de gasto', 'quitar acceso a los bots',
-             'que puede mover el bot', 'el bot puede tocar mi dinero'],
+             'por que quitar permisos', 'permisos de gasto', 'quitar acceso',
+             'que puede mover el contrato', 'el contrato puede tocar mi dinero'],
       answer: [
-        'Cuando enciendes un bot le das permiso para mover **una cantidad concreta** de una moneda. Nunca ilimitado.\n\nEse permiso lo ves y lo quitas en tu perfil, sección **Permisos de gasto**. Es lo más eficaz que puedes hacer por tu seguridad.',
-        'Los bots necesitan permiso para operar con tus monedas, pero **tú decides cuánto y hasta cuándo**.\n\nEn tu perfil ves cada permiso activo y hay un botón para cortarlo. Treinta segundos.',
-        'Es un buen hábito: **cuando dejes de usar un bot, quítale el permiso.**\n\nEstá en tu perfil, en Permisos de gasto. Y si vuelves a usarlo, te lo pide otra vez. No pierdes nada.'
+        'Cuando operas en Spot o en el Swap le das al contrato permiso (approve) para mover una moneda desde tu wallet. **Solo se usa en la operación que tú firmas.**\n\nPuedes verlo y quitarlo cuando quieras en **Shield** o en BscScan (Token Approvals). Es lo más eficaz que puedes hacer por tu seguridad.',
+        'Un permiso de gasto es lo que le permite a un contrato mover una moneda tuya **cuando tú firmas una operación**. Sin tu firma no se mueve nada.\n\nEn **Shield** ves cada permiso activo y lo cortas en un clic. Treinta segundos.',
+        'Buen hábito: **cuando dejes de usar una sección, quítale el permiso.** Si vuelves, te lo pide otra vez. No pierdes nada.\n\nImportante: si usaste el Spot antiguo (contrato 0xfC3c…73c11, retirado en diciembre de 2026), **revoca sus permisos** desde Shield o BscScan.'
       ],
       more: [
-        'Por qué esto importa tanto:\n\nLa mayoría de robos grandes en cripto no son por contratos rotos, sino por **permisos que la gente dejó abiertos años atrás**. Si un contrato se ve comprometido y tú le diste permiso hace seis meses, puede vaciarte.\n\nAquí: permisos por cantidad exacta, siempre visibles, y se cortan en un clic.\n\nCosas que **nunca** debes hacer: dar tu frase de recuperación a nadie, ni firmar algo que no entiendas.'
+        'Por qué esto importa tanto:\n\nLa mayoría de robos grandes en cripto no son por contratos rotos, sino por **permisos que la gente dejó abiertos años atrás**. Si un contrato se ve comprometido y tú le diste permiso hace seis meses, puede vaciarte.\n\nCosas que **nunca** debes hacer: dar tu frase de recuperación a nadie, ni firmar algo que no entiendas.'
       ]
     },
 
@@ -1592,20 +1179,6 @@ window.NP_BOT_KB = {
       ]
     },
     {
-      topic: 'problema con los bots',
-      keys: ['problema con los bots', 'mi bot no funciona', 'el bot no hace nada',
-             'mi bot no opera', 'el bot esta parado', 'no me opera el bot'],
-      answer: [
-        'Vamos por orden. Casi siempre es una de estas tres:\n\n**1 · ¿Tiene gas?** Sin BNB en la tarjeta de gas el bot no puede operar. Es la causa del 80% de los casos.\n**2 · ¿El precio llegó a una cuadrícula?** Si el mercado no se ha movido lo suficiente, el bot espera. Es normal.\n**3 · ¿Está dentro del rango?** Si el precio se salió por arriba o por abajo, el bot deja de operar hasta que vuelva.\n\n¿Cuál te encaja?'
-      ],
-      opciones: [
-        { label: 'No tiene gas',   q: 'como recargo el gas' },
-        { label: 'Fuera de rango', q: 'que pasa si el precio baja' },
-        { label: 'No aparece',     q: 'no veo mis bots' },
-        { label: 'Quiero cerrarlo', q: 'como cancelo un bot' }
-      ]
-    },
-    {
       topic: 'problema con la wallet',
       keys: ['problema con la wallet', 'no conecta la wallet', 'no me conecta',
              'no puedo conectar', 'la wallet no conecta', 'error al conectar'],
@@ -1615,18 +1188,6 @@ window.NP_BOT_KB = {
       opciones: [
         { label: 'Guíame',        q: 'guiame para conectar la wallet' },
         { label: 'No tengo wallet', q: 'que wallet necesito' }
-      ]
-    },
-    {
-      topic: 'problema con el marketplace',
-      keys: ['problema con el marketplace', 'problema en el market', 'no puedo vender',
-             'no puedo comprar', 'problema con una operacion', 'operacion trabada'],
-      answer: [
-        'Dime cuál es el caso y te digo qué hacer:\n\n**Si pagaste y no te liberan:** abre una disputa con tu comprobante. Un árbitro lo revisa y el vendedor tiene fianza para responder.\n**Si vendiste y no te pagaron:** no liberes nada y abre disputa.\n**Si la operación quedó trabada:** pulsa Cancelar pedido. Si el contrato no deja todavía, te dirá por qué y podrás abrir disputa.\n**Si te sobra saldo en la caja fuerte:** es porque tienes una operación abierta reteniéndolo. Ciérrala y vuelve solo.'
-      ],
-      opciones: [
-        { label: 'Guíame a vender',  q: 'guiame para vender' },
-        { label: 'Guíame a comprar', q: 'guiame para comprar' }
       ]
     },
     {

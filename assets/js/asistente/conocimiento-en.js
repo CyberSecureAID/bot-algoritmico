@@ -23,9 +23,9 @@
       "Hi! I'm **Jesús**, from the DecFreedom team.\n\nWhat would you like to know?"
     ],
     quick: [
-      { label: 'What is this?',   q: 'what bots are there' },
+      { label: 'What is Spot', q: 'what is spot' },
       { label: 'How do I start?', q: 'how do i start' },
-      { label: 'What bots?',      q: 'what bots are there' },
+      { label: 'What is Spot', q: 'what is spot' },
       { label: 'Is it safe?',     q: 'is my money safe' },
       { label: 'What fees?',      q: 'what does it cost' },
       { label: 'Talk to someone', q: 'contact' }
@@ -78,60 +78,6 @@
       opciones: []
     },
     {
-      topic: 'what bots are there',
-      keys: ['what bots are there', 'what bots', 'the 4 bots', 'the four bots', 'bots', 'list of bots', 'which bots', 'kinds of bots', 'types of bots', 'bot types'],
-      answer: [
-        "There are **four bots**, each for a different situation:\n\n**Smart Grid**: buys low and sells high inside a range, over and over.\n**Accumulator**: buys the dip and sells all at once at your target.\n**Cash Out**: sells crypto you already hold when it hits your price.\n**DCA**: buys a fixed amount every so often, no timing needed.\n\nWhich one do you want to look at?"
-      ],
-      opciones: [
-        { label: 'Smart Grid',  q: 'what is smart grid' },
-        { label: 'Accumulator', q: 'how does the accumulator work' },
-        { label: 'Cash Out',    q: 'what is cash out' },
-        { label: 'DCA',         q: 'what is dca' }
-      ]
-    },
-    {
-      topic: 'what is smart grid',
-      keys: ['what is smart grid', 'smart grid', 'smart grid bot', 'the grid bot', 'grid bot', 'grid', 'how does smart grid work', 'explain smart grid'],
-      answer: [
-        "**Smart Grid** splits a price range into levels. It buys when the price drops to one level and sells when it rises to the next. It repeats this while the price moves inside the range, and only ever closes a grid in profit.\n\nIt works best when the price goes up and down within a range, again and again. If the price leaves the range, the bot stops and waits."
-      ],
-      opciones: [
-        { label: 'When does it earn?', q: 'when does smart grid earn' },
-        { label: 'Other bots',         q: 'what bots are there' }
-      ]
-    },
-    {
-      topic: 'how does the accumulator work',
-      keys: ['how does the accumulator work', 'accumulator', 'accumulator bot', 'the accumulator', 'what is accumulator', 'explain accumulator'],
-      answer: [
-        "**Accumulator** buys more the more the price falls, to lower your average price, and sells everything at once when it reaches your target.\n\nIt earns when the price recovers above the average it built up. The risk: if the price keeps falling and never comes back, it doesn't sell and you're left holding the coin."
-      ],
-      opciones: [
-        { label: 'Other bots', q: 'what bots are there' }
-      ]
-    },
-    {
-      topic: 'what is cash out',
-      keys: ['what is cash out', 'cash out', 'cashout', 'cash out bot', 'the cash out', 'how does cash out work', 'explain cash out'],
-      answer: [
-        "**Cash Out** sells the crypto you already hold when the price reaches the target you set. One operation, at the price or percentage you choose.\n\nIt fires whenever your target is hit, day or night, without you watching. The catch: the price might never reach it, and if it rises much higher, you'll have sold earlier."
-      ],
-      opciones: [
-        { label: 'Other bots', q: 'what bots are there' }
-      ]
-    },
-    {
-      topic: 'what is dca',
-      keys: ['what is dca', 'dca', 'dca bot', 'the dca', 'dollar cost averaging', 'how does dca work', 'explain dca'],
-      answer: [
-        "**DCA** buys a fixed amount every so often, without watching the price. It smooths your entry price over time instead of betting everything on one day.\n\nIt's good for the long run. Note: it only buys, it doesn't sell, so if the coin falls for years, your average drops but you're still down."
-      ],
-      opciones: [
-        { label: 'Other bots', q: 'what bots are there' }
-      ]
-    },
-    {
       topic: 'liquidity pools',
       keys: ['liquidity pools', 'liquidity pool', 'what is liquidity pools', 'what are liquidity pools', 'liquidity', 'liquidation map', 'heat map'],
       answer: [
@@ -171,7 +117,7 @@
         "Getting started is simple:\n\n1. **Connect your wallet** (top right). No sign-up, no KYC.\n2. Pick a bot, if unsure, the **Smart Grid** on the Equilibrado preset is the usual first choice.\n3. Set the amount and confirm. Your money stays in your wallet the whole time.\n\nWant me to walk you through choosing a bot?"
       ],
       opciones: [
-        { label: 'Which bot for me?', q: 'what bots are there' },
+        { label: 'What is Spot', q: 'what is spot' },
         { label: 'Is it safe?',       q: 'is my money safe' },
         { label: 'How much do I need?', q: 'how much money do i need' }
       ]
@@ -180,7 +126,7 @@
       topic: 'is my money safe',
       keys: ['is my money safe', 'is it safe', 'security', 'safe', 'can you steal my money', 'do you hold my money', 'non custodial', 'custody'],
       answer: [
-        "Your money **never leaves your wallet**. This platform is non-custodial: there's no deposit and no account balance. The contract only gets permission to move a **exact amount**: never unlimited, and you can revoke that permission whenever you want, from your profile.\n\nWe can't move your funds beyond the permission you grant. And you're the only one who holds your keys."
+        "Your money **never leaves your wallet**. This platform is non-custodial: there is no deposit and no account balance. A contract can only move a coin when you sign an operation, through a spending permission (approve) that you can revoke whenever you want from **Shield** or BscScan.\n\nWe cannot move your funds outside an operation you signed. And you are the only one who holds your keys."
       ],
       opciones: [
         { label: 'How do I revoke?', q: 'how do i revoke permission' },
@@ -213,22 +159,10 @@
       topic: 'how do i revoke permission',
       keys: ['how do i revoke permission', 'revoke', 'remove permission', 'cancel permission', 'revoke allowance'],
       answer: [
-        "From your **profile**, in the permissions section, there's a button to revoke. The moment you do, the contract can no longer touch anything. It's not a promise buried in a paragraph, it's a real button that works instantly."
+        "Open **Shield** (Token Approvals) or BscScan and revoke the permission of the contract you no longer use. The moment you do, that contract can no longer touch anything.\n\nImportant: if you used the old Spot contract (0xfC3c…73c11, retired in December 2026), revoke its permissions now."
       ],
       opciones: [
         { label: 'Is it safe?', q: 'is my money safe' }
-      ]
-    },
-
-    {
-      topic: 'when does smart grid earn',
-      keys: ['when does smart grid earn', 'when does the grid earn', 'when does grid make money',
-             'when does smart grid win', 'when do i earn with grid', 'does grid always earn'],
-      answer: [
-        "**Smart Grid** earns while the price moves up and down **inside the range** you set: each time it drops to a level it buys, and each time it rises to the next it sells, closing that step in profit.\n\nIt earns nothing while the price leaves the range and doesn't come back. So it works best on a coin that swings sideways, again and again, not one in a straight line up or down."
-      ],
-      opciones: [
-        { label: 'Other bots', q: 'what bots are there' }
       ]
     },
 
@@ -347,7 +281,7 @@
         "**Spot** lets you buy and sell with limit orders, take profit (TP) and stop loss (SL). An automated helper executes them, always within the limits you signed.\n\nYour funds don't leave your wallet until you sign. Trading carries risk: you can lose. The fee is **1% on the profit only**: if a position doesn't close in profit, no fee."
       ],
       opciones: [
-        { label: 'What are the bots?', q: 'what bots are there' },
+        { label: 'What is Spot', q: 'what is spot' },
         { label: 'Is it safe?', q: 'is my money safe' }
       ]
     },
@@ -388,7 +322,7 @@
         "Yes. **DecFreedom Academy** is the learning side: four core video classes you watch in order, from what crypto is to reading the market and the strategy behind the tools.\n\nThe idea is that you don't depend on the bots forever. It's fine that they work for you, but **understanding what they do is what gives you peace of mind.** It's education, never financial advice."
       ],
       opciones: [
-        { label: 'What are the bots?', q: 'what bots are there' },
+        { label: 'What is Spot', q: 'what is spot' },
         { label: 'How do I start?', q: 'how do i start' }
       ]
     },
@@ -477,33 +411,6 @@
       ],
       opciones: [
         { label: 'What does it cost?', q: 'what does it cost' }
-      ]
-    },
-    {
-      topic: 'the bot is not trading',
-      keys: ['the bot is not trading', 'my bot is not trading', 'bot not trading', 'bot does nothing',
-             'it is not buying', 'it is not selling', 'bot is stopped', 'bot not working', 'nothing is happening',
-             'when does the bot start', 'bot has not done anything', 'my bot does nothing'],
-      answer: [
-        "The most common reason is that **the price hasn't reached any grid level yet**. The bot only acts when the market touches one of your levels.\n\nOn the bot's chart you can see how far it is from the nearest one.",
-        "Three things to check:\n\n**1.** Do you have gas loaded? Without gas it can't trade.\n**2.** Has the price reached a grid level?\n**3.** If the levels are very close together, the bot **refuses to sell at a loss**. That's correct, not a bug."
-      ],
-      more: [
-        "If the price **did** cross a level and nothing happened, that's worth looking at. Message me on Telegram and we'll check your specific case."
-      ],
-      contactCard: true
-    },
-    {
-      topic: 'how do i cancel a bot',
-      keys: ['how do i cancel a bot', 'cancel bot', 'close bot', 'stop bot', 'remove bot', 'get my money out',
-             'withdraw', 'withdraw funds', 'how do i withdraw', 'take my money out', 'i want my money',
-             'get my money back', 'how do i get my money out'],
-      answer: [
-        "On the bot's card there's **Cancel**. All your money returns to your wallet: whatever is in coins is sold at the current price, and whatever wasn't used is returned as is.",
-        "You can cancel whenever you want. Under \"My bots\" there's also **Close all** to close them at once.\n\nHeads-up: if a bot bought and the price fell, that part will be sold at a loss. There's no penalty and no minimum time."
-      ],
-      opciones: [
-        { label: 'Is my money safe?', q: 'is my money safe' }
       ]
     },
     {
