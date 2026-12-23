@@ -8,7 +8,7 @@ export function estilos() {
   const s = document.createElement('style'); s.id = 'sp-css';
   s.textContent = `
   :root{ --sp-gold:#E8B84B; --sp-gold-soft:#C9A84B; --sp-up:#2ee86a; --sp-up2:#3ee88a; --sp-down:#ff5b6e; --sp-down2:#ff6b7a;
-    --sp-bg:#0a0d12; --sp-panel:#0e141c; --sp-panel2:#10151c; --sp-line:#1b222c; --sp-line2:#242d38;
+    --sp-bg:#000000; --sp-panel:#07080a; --sp-panel2:#0a0b0e; --sp-line:#15171c; --sp-line2:#1f2229;
     --sp-ink:#eaecef; --sp-ink2:#9aa4af; --sp-ink3:#6b7580; --sp-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace; --sp-disp:'Chakra Petch',system-ui,sans-serif; }
   #sp-overlay{position:fixed; inset:0; z-index:10000; background:var(--sp-bg); color:var(--sp-ink); display:flex; flex-direction:column; font-family:'Plus Jakarta Sans',system-ui,sans-serif; overflow:hidden; -webkit-text-size-adjust:100%}
   #sp-overlay *{box-sizing:border-box}
@@ -17,27 +17,27 @@ export function estilos() {
   #sp-overlay input[type=number]::-webkit-outer-spin-button,#sp-overlay input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
 
   /* ── Barra superior ── */
-  .sp-top{display:flex; align-items:center; gap:10px; flex:0 0 auto; height:52px; padding:0 12px; background:linear-gradient(180deg,#0e141c,#0a0e14); border-bottom:1px solid var(--sp-line); position:relative; z-index:20}
+  .sp-top{display:flex; align-items:center; gap:10px; flex:0 0 auto; height:52px; padding:0 12px; background:linear-gradient(180deg,#08090c,#030405); border-bottom:1px solid var(--sp-line); position:relative; z-index:20}
   /* Replica EXACTA del back de Liquidity Pulse (.lq-back), que es el que se ve bien alineado. */
   .sp-back{display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; height:36px; padding:0 12px 0 9px; border-radius:9px; font-family:var(--sp-disp); font-weight:600; font-size:13px; color:#8b96a3; background:rgba(255,255,255,.05); border:1px solid var(--sp-line2); text-shadow:0 1px 4px rgba(0,0,0,.9); white-space:nowrap; cursor:pointer}
   .sp-back svg{width:12px; height:12px} .sp-back:hover{border-color:var(--sp-gold-soft); color:var(--sp-gold)}
   .sp-demo{font-family:var(--sp-mono); font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#3ee88a; background:rgba(46,232,106,.14); border:1px solid rgba(46,232,106,.45); border-radius:100px; padding:4px 10px; flex:0 0 auto}
-  .sp-coin{display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 12px 0 6px; border-radius:10px; flex:0 0 auto; background:#141b24; border:1px solid var(--sp-line2); color:var(--sp-ink); font-family:var(--sp-mono); font-weight:700; font-size:14px}
+  .sp-coin{display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 12px 0 6px; border-radius:10px; flex:0 0 auto; background:#0c0d11; border:1px solid var(--sp-line2); color:var(--sp-ink); font-family:var(--sp-mono); font-weight:700; font-size:14px}
   .sp-coin:hover{border-color:var(--sp-gold-soft)}
-  .sp-coin i{width:24px; height:24px; border-radius:50%; flex:0 0 auto; background:#232b36 center/cover no-repeat; display:grid; place-items:center; font-family:var(--sp-disp); font-weight:800; font-size:11px; color:#c9d1d9; border:1px solid rgba(255,255,255,.08)}
+  .sp-coin i{width:24px; height:24px; border-radius:50%; flex:0 0 auto; background:#15181e center/cover no-repeat; display:grid; place-items:center; font-family:var(--sp-disp); font-weight:800; font-size:11px; color:#c9d1d9; border:1px solid rgba(255,255,255,.08)}
   .sp-coin i.con{color:transparent; border-color:transparent}
   .sp-coin svg{width:12px; height:12px; opacity:.6}
   /* Boton del selector de alta volatilidad (en el hueco al lado del precio). */
-  .sp-vol{display:inline-flex; align-items:center; gap:7px; flex:0 0 auto; height:36px; padding:0 11px; border-radius:10px; background:#141b24; border:1px solid var(--sp-line2); color:var(--sp-ink2); font-family:var(--sp-disp); font-weight:700; font-size:12.5px; cursor:pointer}
+  .sp-vol{display:inline-flex; align-items:center; gap:7px; flex:0 0 auto; height:36px; padding:0 11px; border-radius:10px; background:#0c0d11; border:1px solid var(--sp-line2); color:var(--sp-ink2); font-family:var(--sp-disp); font-weight:700; font-size:12.5px; cursor:pointer}
   .sp-vol-f{width:14px; height:15px; flex:0 0 auto; fill:#ff9f43}        /* fueguito dibujado, no emoji */
   .sp-vol b{color:var(--sp-ink); font-weight:700}
   .sp-vol-cv{font-size:10px; color:var(--sp-ink3); opacity:.85}
   .sp-vol:hover{border-color:var(--sp-gold-soft); color:var(--sp-gold)}
   /* Temporalidad: dropdown, como el resto de secciones */
   .sp-tf{position:relative; flex:0 0 auto}
-  .sp-tf .cur{display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 11px; border-radius:9px; background:#141b24; border:1px solid var(--sp-line2); color:var(--sp-ink); font-family:var(--sp-mono); font-weight:700; font-size:12.5px}
+  .sp-tf .cur{display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 11px; border-radius:9px; background:#0c0d11; border:1px solid var(--sp-line2); color:var(--sp-ink); font-family:var(--sp-mono); font-weight:700; font-size:12.5px}
   .sp-tf .cur:hover{border-color:var(--sp-gold-soft)} .sp-tf .cur .cv{color:var(--sp-ink3); font-size:9px}
-  .sp-tf .menu{position:absolute; top:40px; left:0; z-index:60; display:none; grid-template-columns:1fr 1fr 1fr; gap:5px; min-width:208px; padding:6px; border-radius:13px; background:#141b24; border:1px solid var(--sp-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .sp-tf .menu{position:absolute; top:40px; left:0; z-index:60; display:none; grid-template-columns:1fr 1fr 1fr; gap:5px; min-width:208px; padding:6px; border-radius:13px; background:#0c0d11; border:1px solid var(--sp-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
   .sp-tf.open .menu{display:grid}
   .sp-tf .menu button{min-height:38px; border-radius:9px; border:1px solid transparent; background:rgba(255,255,255,.04); color:#c7cdd6; font-family:var(--sp-mono); font-weight:700; font-size:12.5px}
   .sp-tf .menu button:hover{border-color:#3a424c; color:var(--sp-ink)} .sp-tf .menu button.on{background:linear-gradient(180deg,#f7db8d,var(--sp-gold) 55%,#c79426); color:#2a1d00; border-color:var(--sp-gold)}
@@ -58,7 +58,7 @@ export function estilos() {
   .sp-bal-box i{font-style:normal; font-family:var(--sp-mono); font-size:8.5px; color:var(--sp-ink3); line-height:1}
   .sp-bal-box.sp-bal-empty{justify-content:center; align-items:center; color:var(--sp-ink3); font-family:var(--sp-mono); font-size:11px; padding:0 12px}
   /* Botón cuadrado (bordes redondeados) que abre TODAS tus monedas */
-  .sp-coinsbtn{display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 10px; flex:0 0 auto; border-radius:9px; background:#141b24; border:1px solid var(--sp-line2); color:var(--sp-ink2); cursor:pointer; transition:border-color .15s,color .15s}
+  .sp-coinsbtn{display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 10px; flex:0 0 auto; border-radius:9px; background:#0c0d11; border:1px solid var(--sp-line2); color:var(--sp-ink2); cursor:pointer; transition:border-color .15s,color .15s}
   .sp-coinsbtn:hover{border-color:var(--sp-gold-soft); color:var(--sp-ink)}
   .sp-coinsbtn svg{opacity:.85}
   .sp-coinsbtn b{font-family:var(--sp-mono); font-size:12px; font-weight:800; color:var(--sp-ink)}
@@ -67,7 +67,7 @@ export function estilos() {
   .sp-bal-total .lbl{font-family:var(--sp-mono); font-size:8.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--sp-ink3)}
   .sp-bal-total b, .sp-wallet .eq{font-family:var(--sp-disp); font-weight:800; font-size:21px; letter-spacing:-.01em; color:var(--sp-gold); line-height:1.1}
   /* Popup con todas las monedas de la wallet */
-  .sp-walletmenu{position:fixed; z-index:12050; width:250px; max-height:62vh; overflow-y:auto; padding:6px; border-radius:13px; background:#141b24; border:1px solid var(--sp-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .sp-walletmenu{position:fixed; z-index:12050; width:250px; max-height:62vh; overflow-y:auto; padding:6px; border-radius:13px; background:#0c0d11; border:1px solid var(--sp-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
   .sp-walletmenu .sp-wm-h{padding:6px 9px 8px; font-family:var(--sp-mono); font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--sp-ink3)}
   .sp-walletmenu button{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:40px; padding:0 11px; border-radius:9px; border:1px solid transparent; background:transparent; color:var(--sp-ink2); font-family:var(--sp-mono); cursor:pointer}
   .sp-walletmenu button:hover{border-color:#3a424c; background:rgba(255,255,255,.04)}
@@ -127,7 +127,7 @@ export function estilos() {
   .sp-mode{flex:1; height:32px; border-radius:8px; border:1px solid var(--sp-line2); background:rgba(255,255,255,.03); color:var(--sp-ink2); font-family:var(--sp-mono); font-size:11.5px; font-weight:700}
   .sp-mode.on{background:rgba(232,184,75,.12); border-color:var(--sp-gold); color:var(--sp-gold)}
   .sp-row2{display:flex; gap:7px}
-  .sp-levbtn{flex:0 0 auto; width:100%; height:40px; border-radius:9px; border:1px solid var(--sp-line2); background:#0b1017; color:var(--sp-ink); display:flex; align-items:center; justify-content:space-between; padding:0 13px; font-family:var(--sp-mono); font-weight:700; font-size:13px}
+  .sp-levbtn{flex:0 0 auto; width:100%; height:40px; border-radius:9px; border:1px solid var(--sp-line2); background:#050607; color:var(--sp-ink); display:flex; align-items:center; justify-content:space-between; padding:0 13px; font-family:var(--sp-mono); font-weight:700; font-size:13px}
   .sp-levbtn:hover{border-color:var(--sp-gold-soft)} .sp-levbtn b{color:var(--sp-gold); font-family:var(--sp-disp); font-size:15px} .sp-levbtn span{color:var(--sp-ink3); font-size:10px}
   /* Selector Long/Short que define la seccion (arriba de Market/Limit) */
   .sp-side{display:grid; grid-template-columns:1fr 1fr; gap:7px}
@@ -141,14 +141,14 @@ export function estilos() {
   .sp-side-hint b{color:var(--sp-ink2)}
   /* Unidad del Amount: USDT (long) o moneda elegible para short (clicable) */
   .sp-amtunit{border:none; background:transparent; font-family:var(--sp-mono); font-size:11px; font-weight:700; color:var(--sp-ink3); cursor:default; padding:0}
-  .sp-amtunit.pick{cursor:pointer; display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; border-radius:7px; border:1px solid var(--sp-line2); background:#141b24; color:var(--sp-gold); font-weight:800}
+  .sp-amtunit.pick{cursor:pointer; display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; border-radius:7px; border:1px solid var(--sp-line2); background:#0c0d11; color:var(--sp-gold); font-weight:800}
   .sp-amtunit.pick::after{content:'▾'; font-size:8px; color:var(--sp-ink3)}
   .sp-amtunit.pick:hover{border-color:var(--sp-gold-soft)}
   .sp-avail-row{padding:1px 1px}
   .sp-avail-row .sp-fld-l{text-transform:none; letter-spacing:0}
   .sp-avail-row #sp-avail{color:var(--sp-ink); font-weight:700}
   /* Menu de las monedas disponibles para short */
-  .sp-shortmenu{position:fixed; z-index:12050; width:212px; max-height:50vh; overflow-y:auto; padding:6px; border-radius:13px; background:#141b24; border:1px solid var(--sp-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .sp-shortmenu{position:fixed; z-index:12050; width:212px; max-height:50vh; overflow-y:auto; padding:6px; border-radius:13px; background:#0c0d11; border:1px solid var(--sp-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
   .sp-shortmenu button{display:flex; align-items:center; justify-content:space-between; gap:9px; width:100%; min-height:38px; padding:0 11px; border-radius:9px; border:1px solid transparent; background:transparent; color:var(--sp-ink2); font-family:var(--sp-mono); font-size:13px}
   .sp-shortmenu button:hover{border-color:#3a424c; background:rgba(255,255,255,.04); color:var(--sp-ink)}
   .sp-shortmenu button.on{color:var(--sp-gold)}
@@ -157,7 +157,7 @@ export function estilos() {
   .sp-cm-empty{padding:12px 11px; font-family:var(--sp-mono); font-size:11px; line-height:1.5; color:var(--sp-ink3); text-align:center}
   .sp-fld{display:flex; flex-direction:column; gap:5px}
   .sp-fld-l{font-family:var(--sp-mono); font-size:10px; color:var(--sp-ink3); letter-spacing:.04em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:center}
-  .sp-in{display:flex; align-items:center; height:38px; padding:0 4px 0 12px; border-radius:9px; background:#0b1017; border:1px solid var(--sp-line2); gap:6px}
+  .sp-in{display:flex; align-items:center; height:38px; padding:0 4px 0 12px; border-radius:9px; background:#050607; border:1px solid var(--sp-line2); gap:6px}
   .sp-in:focus-within{border-color:var(--sp-gold-soft)}
   .sp-in input{flex:1; min-width:0; border:none; background:transparent; outline:none; color:var(--sp-ink); font-family:var(--sp-mono); font-size:14px; font-weight:600}
   .sp-in em{font-style:normal; font-family:var(--sp-mono); font-size:11px; color:var(--sp-ink3); flex:0 0 auto; margin-right:4px}
@@ -229,7 +229,7 @@ export function estilos() {
   .sp-edit svg{width:11px; height:11px} .sp-edit:hover{border-color:var(--sp-gold-soft); color:var(--sp-gold)}
   .sp-tbl tbody tr:hover{background:rgba(255,255,255,.02)}
   .sp-sym{display:inline-flex; align-items:center; gap:7px}
-  .sp-sym i{width:18px; height:18px; border-radius:50%; flex:0 0 auto; background:#232b36 center/cover no-repeat; display:inline-grid; place-items:center; font-family:var(--sp-disp); font-weight:800; font-size:8px; color:#c9d1d9}
+  .sp-sym i{width:18px; height:18px; border-radius:50%; flex:0 0 auto; background:#15181e center/cover no-repeat; display:inline-grid; place-items:center; font-family:var(--sp-disp); font-weight:800; font-size:8px; color:#c9d1d9}
   .sp-sym i.con{color:transparent}
   .sp-tag{font-family:var(--sp-mono); font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; letter-spacing:.04em}
   .sp-tag.long{color:var(--sp-up2); background:rgba(46,232,106,.14)} .sp-tag.short{color:var(--sp-down2); background:rgba(255,91,110,.14)}
@@ -246,12 +246,12 @@ export function estilos() {
   .sp-empty{padding:22px; text-align:center; color:var(--sp-ink3); font-family:var(--sp-mono); font-size:12px}
 
   /* ── Popups (monedas, apalancamiento, ayuda, TP/SL) ── */
-  .sp-pop{position:fixed; z-index:12000; background:#141b24; border:1px solid var(--sp-line2); border-radius:14px; padding:12px; box-shadow:0 22px 56px rgba(0,0,0,.62)}
+  .sp-pop{position:fixed; z-index:12000; background:#0c0d11; border:1px solid var(--sp-line2); border-radius:14px; padding:12px; box-shadow:0 22px 56px rgba(0,0,0,.62)}
   #sp-coinmenu{width:250px; max-height:62vh; overflow-y:auto; padding:6px}
-  #sp-coinmenu input{width:100%; height:36px; padding:0 11px; margin-bottom:6px; border-radius:9px; border:1px solid var(--sp-line2); background:#0b1017; color:var(--sp-ink); font-family:var(--sp-mono); font-size:13px; outline:none}
+  #sp-coinmenu input{width:100%; height:36px; padding:0 11px; margin-bottom:6px; border-radius:9px; border:1px solid var(--sp-line2); background:#050607; color:var(--sp-ink); font-family:var(--sp-mono); font-size:13px; outline:none}
   #sp-coinmenu .it{display:flex; align-items:center; gap:9px; width:100%; min-height:40px; padding:0 10px; border-radius:9px; border:none; background:transparent; color:var(--sp-ink2); font-family:var(--sp-mono); font-size:13px; text-align:left}
   #sp-coinmenu .it:hover{background:rgba(255,255,255,.05); color:var(--sp-ink)} #sp-coinmenu .it.on{color:var(--sp-gold)}
-  #sp-coinmenu .it i{width:22px; height:22px; border-radius:50%; flex:0 0 auto; background:#232b36 center/cover no-repeat; display:grid; place-items:center; font-family:var(--sp-disp); font-weight:800; font-size:9px; color:#c9d1d9}
+  #sp-coinmenu .it i{width:22px; height:22px; border-radius:50%; flex:0 0 auto; background:#15181e center/cover no-repeat; display:grid; place-items:center; font-family:var(--sp-disp); font-weight:800; font-size:9px; color:#c9d1d9}
   #sp-coinmenu .it i.con{color:transparent}
   #sp-coinmenu .it b{min-width:50px; color:var(--sp-ink); font-weight:700} #sp-coinmenu .it.on b{color:var(--sp-gold)} #sp-coinmenu .it span{flex:1; color:var(--sp-ink3); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   /* Selector de alta volatilidad: logo+nombre | precio | %, estilo exchange. */
@@ -266,8 +266,8 @@ export function estilos() {
   #sp-movermenu .mv{display:grid; grid-template-columns:1fr auto 66px; align-items:center; gap:10px; width:100%; min-height:42px; padding:0 10px; border-radius:9px; border:none; background:transparent; cursor:pointer; text-align:left}
   #sp-movermenu .mv:hover{background:rgba(255,255,255,.05)} #sp-movermenu .mv.on{background:rgba(232,184,75,.1)}
   #sp-movermenu .mv-l{display:flex; align-items:center; gap:9px; min-width:0}
-  #sp-movermenu .mv-ic{position:relative; width:24px; height:24px; border-radius:50%; flex:0 0 auto; background:#232b36; display:grid; place-items:center; font-family:var(--sp-disp); font-weight:800; font-size:10px; color:#c9d1d9; overflow:hidden}
-  #sp-movermenu .mv-ic img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#232b36}
+  #sp-movermenu .mv-ic{position:relative; width:24px; height:24px; border-radius:50%; flex:0 0 auto; background:#15181e; display:grid; place-items:center; font-family:var(--sp-disp); font-weight:800; font-size:10px; color:#c9d1d9; overflow:hidden}
+  #sp-movermenu .mv-ic img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#15181e}
   #sp-movermenu .mv-l b{color:var(--sp-ink); font-family:var(--sp-mono); font-weight:700; font-size:13px}
   #sp-movermenu .mv-l small{color:var(--sp-ink3); font-size:10px; font-family:var(--sp-mono)}
   #sp-movermenu .mv.on .mv-l b{color:var(--sp-gold)}
@@ -313,7 +313,7 @@ export function estilos() {
   .sp-hlp-next{flex:1; height:46px; border:0; border-radius:11px; background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426); color:#3a2800; font-family:var(--sp-disp); font-weight:800; font-size:15px; cursor:pointer}
 
   /* ── Toast / spinner ── */
-  .sp-toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:13000; max-width:92vw; padding:12px 18px; border-radius:12px; background:#141b24; border:1px solid var(--sp-line2); color:var(--sp-ink); font-family:var(--sp-mono); font-size:12.5px; box-shadow:0 16px 44px rgba(0,0,0,.6); animation:tdToast .25s ease}
+  .sp-toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:13000; max-width:92vw; padding:12px 18px; border-radius:12px; background:#0c0d11; border:1px solid var(--sp-line2); color:var(--sp-ink); font-family:var(--sp-mono); font-size:12.5px; box-shadow:0 16px 44px rgba(0,0,0,.6); animation:tdToast .25s ease}
   .sp-toast.ok{border-color:rgba(46,232,106,.5)} .sp-toast.bad{border-color:rgba(255,91,110,.5)} .sp-toast.warn{border-color:rgba(232,184,75,.5)}
   @keyframes tdToast{from{opacity:0; transform:translateX(-50%) translateY(8px)} to{opacity:1; transform:translateX(-50%) translateY(0)}}
   .sp-nochart{position:absolute; inset:0; z-index:3; place-items:center; text-align:center; padding:0 12%; font-family:var(--sp-mono); font-size:13px; line-height:1.6; color:var(--sp-ink3); pointer-events:none}
@@ -324,7 +324,7 @@ export function estilos() {
 
   /* ── Modal tarjeta de PnL ── */
   #sp-modal{position:fixed; inset:0; z-index:14000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(3,6,10,.72); backdrop-filter:blur(4px)}
-  #sp-modal .card{position:relative; max-width:600px; width:100%; background:#10151c; border:1px solid var(--sp-line2); border-radius:18px; padding:16px; box-shadow:0 30px 80px rgba(0,0,0,.7); max-height:92vh; overflow-y:auto}
+  #sp-modal .card{position:relative; max-width:600px; width:100%; background:#0a0b0e; border:1px solid var(--sp-line2); border-radius:18px; padding:16px; box-shadow:0 30px 80px rgba(0,0,0,.7); max-height:92vh; overflow-y:auto}
   #sp-modal canvas,#sp-modal img{width:100%; height:auto; border-radius:12px; display:block}
   #sp-modal .acts{display:flex; gap:9px; margin-top:13px; flex-wrap:wrap}
   #sp-modal .acts button{flex:1 1 auto; min-width:120px; min-height:42px; border-radius:11px; border:1px solid var(--sp-line2); background:rgba(255,255,255,.05); color:var(--sp-ink); font-family:var(--sp-disp); font-weight:800; font-size:13px}
@@ -333,10 +333,10 @@ export function estilos() {
 
   /* ── Mini-modal generico (editar TP/SL, pedir nombre) ── */
   .sp-sheet{position:fixed; inset:0; z-index:14500; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(3,6,10,.72); backdrop-filter:blur(4px)}
-  .sp-sheet .bx{position:relative; width:360px; max-width:100%; background:#141b24; border:1px solid var(--sp-line2); border-radius:16px; padding:18px; box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .sp-sheet .bx{position:relative; width:360px; max-width:100%; background:#0c0d11; border:1px solid var(--sp-line2); border-radius:16px; padding:18px; box-shadow:0 30px 80px rgba(0,0,0,.7)}
   .sp-sheet h5{margin:0 0 3px; font-family:var(--sp-disp); font-weight:800; font-size:16px; color:var(--sp-ink)}
   .sp-sheet .sub{font-family:var(--sp-mono); font-size:11.5px; color:var(--sp-ink3); margin-bottom:14px}
-  .sp-sheet .fld{display:flex; align-items:center; gap:8px; height:46px; padding:0 13px; border-radius:11px; background:#0b1017; border:1px solid var(--sp-line2); margin-bottom:14px}
+  .sp-sheet .fld{display:flex; align-items:center; gap:8px; height:46px; padding:0 13px; border-radius:11px; background:#050607; border:1px solid var(--sp-line2); margin-bottom:14px}
   .sp-sheet .fld:focus-within{border-color:var(--sp-gold-soft)}
   .sp-sheet .fld input{flex:1; min-width:0; border:none; background:transparent; outline:none; color:var(--sp-ink); font-family:var(--sp-mono); font-size:16px; font-weight:700}
   .sp-sheet .fld .u{font-family:var(--sp-mono); font-size:12px; color:var(--sp-ink3)}
@@ -347,7 +347,7 @@ export function estilos() {
   .sp-sheet .btns .ok.sl{border-color:#e03246; background:linear-gradient(180deg,#fb5c6f,#e03246); color:#2a0509}
 
   /* Menú de clic derecho en la gráfica: copiar precio / poner alerta */
-  .sp-ctx{position:fixed; z-index:10020; min-width:170px; padding:8px; border-radius:12px; background:#0e141c; border:1px solid var(--sp-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
+  .sp-ctx{position:fixed; z-index:10020; min-width:170px; padding:8px; border-radius:12px; background:#08090c; border:1px solid var(--sp-line2); box-shadow:0 18px 44px rgba(0,0,0,.6)}
   .sp-ctx-px{font-family:var(--sp-disp); font-weight:800; font-size:16px; color:var(--sp-ink); padding:3px 6px 0}
   .sp-ctx-sub{font-family:var(--sp-mono); font-size:10.5px; padding:0 6px 7px; color:var(--sp-ink3)}
   .sp-ctx-sub.up{color:var(--sp-up2)} .sp-ctx-sub.down{color:var(--sp-down2)}
