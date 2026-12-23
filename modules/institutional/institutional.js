@@ -40,9 +40,10 @@ let _montarBarra = null, _nivN = null, _cargarDib = null;
 async function cargarBarra() {
   if (_montarBarra) return _montarBarra;
   try {
-    const base = new URL('../../assets/js/niveles/', import.meta.url).href;
     const [mb, est, dib] = await Promise.all([
-      import(base + 'barra.js?v=44'), import(base + 'estado.js?v=1'), import(base + 'dibujo.js?v=20')
+      import(new URL('../../assets/js/niveles/barra.js?v=62', import.meta.url).href),
+      import(new URL('../../assets/js/niveles/estado.js?v=1', import.meta.url).href),
+      import(new URL('../../assets/js/niveles/dibujo.js?v=32', import.meta.url).href)
     ]);
     _montarBarra = mb.montarBarra; _nivN = est.N; _cargarDib = dib.cargarDib;
   } catch (_) { _montarBarra = null; }

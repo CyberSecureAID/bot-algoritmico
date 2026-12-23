@@ -17,7 +17,7 @@ import { montarAjustes, aplicarLC } from '../../assets/js/ajustes-grafica.js?v=6
 import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from '../../assets/js/niveles/selector-pares.js?v=9';
 import { montarBarra } from '../../assets/js/niveles/barra.js?v=62';
 import { N as NIV } from '../../assets/js/niveles/estado.js?v=1';
-import * as D from '../sweep/datos.js?v=5';
+import * as D from '../sweep/datos.js?v=7';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=9';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=2';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
@@ -196,7 +196,7 @@ export async function abrirVeredicto() {
       <div class="vd-pxbox"><b class="vd-px" id="vd-px"></b><span class="vd-chg" id="vd-chg"></span></div>
       <div class="vd-spacer"></div>
       <button class="vd-showme" id="vd-showme" title="Show the most recent entry">${IC_EYE}<span id="vd-showme-t">Show me the entry</span></button>
-      <button class="vd-showme vd-shared" id="vd-shared" title="Project up to 3 staggered entries from price to the white line">${IC_STACK}<span id="vd-shared-t">Shared Entry</span></button>
+      <button class="vd-showme vd-shared" id="vd-shared" title="Project up to 2 staggered entries from price to the white line">${IC_STACK}<span id="vd-shared-t">Shared Entry</span></button>
       <button class="vd-ico vd-bell" id="vd-bell" title="Alert on new long/short signal">${IC_BELL}</button>
       <div class="vd-cd" id="vd-cd" title="Next candle"><span class="vd-cd-ring" id="vd-cd-ring"></span><b id="vd-cd-v">--:--</b></div>
       <button class="vd-ico ob-indbtn" id="vd-ind" data-ind title="Indicators">I</button>
@@ -650,7 +650,7 @@ function mostrarCompartidas() {
   const band = Math.abs(entry - white);
   const ladoOK = long ? (white < entry) : (white > entry);
   if (!ladoOK || !(band > 0) || band / entry < 0.012) { proyectarPos(base); renderShowme(); renderEstado(); flashShared(S.lang === 'es' ? 'Rango corto: 1 entrada' : 'Short range: 1 entry'); return; }
-  const N = (band / entry >= 0.045) ? 3 : 2;                       // máximo 3, nunca más
+  const N = 2;                                                     // MÁXIMO 2 entradas escalonadas (nunca 3)
   const slFinal = base.sl;                                          // stop final ya correcto (justo al otro lado de la blanca)
   const step = (white - entry) / N;                                // firmado y con lado OK: largo baja hacia la blanca, corto sube
   const barMs = _barMs(), t0base = v[v.length - 1].time * 1000, OFF = 21;   // 21 velas entre cada caja: no se pisan
@@ -756,7 +756,7 @@ function fijarVelaViva(c) { if (!(c && c.close > 0) || !S.serie) return; try { S
 async function pedirVelas(symbol, tf, limit) {
   const ag = AGG_LOCAL[tf];
   if (!ag) return D.velas(symbol, tf, limit, true);
-  const r = await D.velas(symbol, ag.base, 1000, true);
+  const r = await D.velas(symbol, ag.base, 6000, true);   // 6000 velas base (4h/6h) → mucha historia de 8h/12h tras agregar
   if (!r || !r.velas || !r.velas.length) return r || { velas: [] };
   const sec = ag.sec, mapa = new Map(), out = [];
   for (const v of r.velas) { const b = Math.floor(v.time / sec) * sec; let gg = mapa.get(b); if (!gg) { gg = { time: b, open: v.open, high: v.high, low: v.low, close: v.close, volume: v.volume || 0 }; mapa.set(b, gg); out.push(gg); } else { gg.high = Math.max(gg.high, v.high); gg.low = Math.min(gg.low, v.low); gg.close = v.close; gg.volume += (v.volume || 0); } }
@@ -767,7 +767,7 @@ async function cargar(soft) {
   const sp = $('vd-spin'); if (sp && !soft) sp.style.display = 'grid';
   const gen = (S.gen = (S.gen || 0) + 1);
   try {
-    const rv = await pedirVelas(simboloDato(S.activo), S.tf, 1000);   // 1000 velas: la EMA 200 converge antes de la ventana visible
+    const rv = await pedirVelas(simboloDato(S.activo), S.tf, 3000);   // 3000 velas: MUCHA más historia (como Ciclos), no solo la ventana visible
     if (gen !== S.gen) return;
     const velas = (rv && rv.velas) || [];
     if (!velas.length) {

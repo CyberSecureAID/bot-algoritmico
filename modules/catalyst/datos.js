@@ -335,16 +335,18 @@ const BIN = 'https://data-api.binance.vision';
 const BIN_TF = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '1D': '1d', '1W': '1w' };
 const parBinance = (sym) => { sym = String(sym || '').toUpperCase(); return sym.endsWith('USDT') ? sym : sym + 'USDT'; };
 async function velasCripto(symbol, tf, limit) {
+  const want = Math.max(1, Math.min(6000, (limit | 0) || 500));   // cuántas velas queremos de verdad (hasta 6000 de historia)
   const key = `cat_v_${symbol}_${tf}`;
   const c = leerCache(key);
-  if (c && c.velas && Date.now() - c.ts < (TTL[tf] || 120e3)) return { velas: c.velas, demo: false, cache: true };
+  // Solo sirve la caché si tiene SUFICIENTES velas para lo pedido (si no, re-descarga con más historia).
+  if (c && c.velas && c.velas.length >= Math.min(want, 950) && Date.now() - c.ts < (TTL[tf] || 120e3)) return { velas: c.velas, demo: false, cache: true };
   const int = BIN_TF[tf];
   if (!int) {                                   // temporalidad no nativa (48h): se agrega desde 1D
     const ag = TF_AGG[tf];
     if (ag) {
-      const base = await velasCripto(symbol, ag.base, Math.min(1000, (limit || 300) * ag.mult));
+      const base = await velasCripto(symbol, ag.base, Math.min(6000, (want || 300) * ag.mult));
       if (base && base.velas && base.velas.length && !base.demo) {
-        const arr = agregar(base.velas, TF_SEC[tf]).slice(-limit);
+        const arr = agregar(base.velas, TF_SEC[tf]).slice(-want);
         if (arr.length) { guardarCache(key, arr, tf); return { velas: arr, demo: false, agg: true }; }
       }
     }
@@ -352,11 +354,24 @@ async function velasCripto(symbol, tf, limit) {
     return { velas: [], demo: false, noData: true };   // NO se inventan velas
   }
   try {
-    const u = `${BIN}/api/v3/klines?symbol=${parBinance(symbol)}&interval=${int}&limit=${Math.min(1000, limit)}`;
-    const r = await fetchTO(u, 7000);
-    const j = await r.json();
-    if (Array.isArray(j) && j.length) {
-      const arr = j.map((k) => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +(k[5] || 0), buy: +(k[9] || 0) })).filter((x) => x.close > 0);   // k[9] = taker buy (comprador); venta = volume - buy
+    /* PAGINACIÓN hacia atrás: Binance corta cada petición en 1000 velas. Para tener MUCHA más historia
+       (como en Ciclos), se encadenan lotes con endTime hasta reunir 'want' o llegar al inicio del historial.
+       Esto antes faltaba: por eso en 3h (agregado desde 1h) solo salían ~333 velas. */
+    let all = [], endTime = null, guard = 0;
+    while (guard++ < 7 && all.length < want) {
+      const u = `${BIN}/api/v3/klines?symbol=${parBinance(symbol)}&interval=${int}&limit=1000` + (endTime ? `&endTime=${endTime}` : '');
+      const r = await fetchTO(u, 7000);
+      const j = await r.json();
+      if (!Array.isArray(j) || !j.length) break;
+      const batch = j.map((k) => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +(k[5] || 0), buy: +(k[9] || 0) })).filter((x) => x.close > 0);   // k[9] = taker buy
+      if (!batch.length) break;
+      all = batch.concat(all);                 // el lote más antiguo va al frente
+      if (j.length < 1000) break;              // ya no hay más historial hacia atrás
+      endTime = (batch[0].time * 1000) - 1;    // siguiente lote: justo antes de la vela más vieja
+    }
+    if (all.length) {
+      const mapa = new Map(); for (const v of all) mapa.set(v.time, v);   // dedupe por tiempo (solapes de lotes)
+      const arr = Array.from(mapa.values()).sort((a, b) => a.time - b.time).slice(-want);
       if (arr.length) { guardarCache(key, arr, tf); return { velas: arr, demo: false }; }
     }
     if (c && c.velas) return { velas: c.velas, demo: false, cache: true, stale: true };

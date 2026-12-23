@@ -4,7 +4,7 @@
    sus logos, su ticker, su caché y su agregación. Aquí SOLO se añaden las temporalidades que esta sección
    usa y que no son nativas del proveedor: 3h, 45m, 10m y 2m, agregando por tiempo desde su intervalo base
    REAL. No se inventa dato: cada vela agregada se arma con velas base reales (mismo criterio que Catalyst). */
-import * as CD from '../catalyst/datos.js?v=21';
+import * as CD from '../catalyst/datos.js?v=24';
 // Re-exports EXPLÍCITOS de lo que usa la sección (evita cualquier ambigüedad de `export *` + velas propia).
 export const cargarLogosCripto = CD.cargarLogosCripto;
 export const logoCriptoUrl = CD.logoCriptoUrl;
@@ -40,7 +40,7 @@ export async function velas(symbol, tf, limit = 500, esCripto) {
   const ex = EXTRA[tf];
   if (!ex) return CD.velas(symbol, tf, limit, esCripto);
   const mult = Math.max(1, Math.round(ex.sec / BASE_SEC[ex.base]));
-  const r = await CD.velas(symbol, ex.base, Math.min(5000, (limit + 2) * mult), esCripto);
+  const r = await CD.velas(symbol, ex.base, Math.min(6000, (limit + 2) * mult), esCripto);   // hasta 6000 velas base: mucha más historia tras paginar
   if (!r || !r.velas || !r.velas.length) return r || { velas: [], noData: true };
   const arr = agregar(r.velas, ex.sec).slice(-limit);
   return { velas: arr, demo: false, agg: true };
