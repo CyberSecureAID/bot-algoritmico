@@ -55,7 +55,7 @@ The homepage now opens with the Transparency block (first section below the hero
 - MercadoTokens (List Your Token)
     Takes payments: Yes
     Proxy: 0x39c48394068299Aa3e3ab114F16bfc3DE11F4112
-    Implementation: 0x527a61344324256ef557a9bb3299598a279cc6d5
+    Implementation: 0xa7C02c15cb7Ae66917B8c6dde014e4F19eB60d9f
 - Launchpad
     Takes payments: Yes
     Proxy: 0x2c27B653F4fF3d7D0a4581A272E16E0E4E514128

@@ -4,7 +4,7 @@ Proxy UUPS (OZ 5, ERC-7201: las variables del contrato empiezan en el slot 0): *
 
 | Fecha | Implementación | Qué cambió |
 |---|---|---|
-| 23 dic 2026 | (pendiente de desplegar) v2.1 | El owner ya no puede tocar fondos de usuarios: `rescatarBNB` / `rescatarToken` solo mueven el sobrante (`deudaBNB`, `enVentaPorToken`). Nueva `cerrar(id)` para listados vacíos. `barrerGananciaVieja` exige staking (antes atrapaba el BNB). Tope `setCostoListado` 100 USD. Limpieza en `_depositarStaking`. Storage append only (gap 31 → 29). |
+| 23 dic 2026 | 0xa7C02c15cb7Ae66917B8c6dde014e4F19eB60d9f (v2.1, verificada BscScan) | El owner ya no puede tocar fondos de usuarios: `rescatarBNB` / `rescatarToken` solo mueven el sobrante (`deudaBNB`, `enVentaPorToken`). Nueva `cerrar(id)` para listados vacíos. `barrerGananciaVieja` exige staking (antes atrapaba el BNB). Tope `setCostoListado` 100 USD. Limpieza en `_depositarStaking`. Storage append only (gap 31 → 29). |
 | (anterior) | 0x527a61344324256ef557a9bb3299598a279cc6d5 | Garantía 30 días (`devolver`), filtro de liquidez, prohibidos, Contabilidad. Verificada en BscScan (0.8.22, runs 1, shanghai). |
 | (más antigua) | 0x4782c5A49C7d1Bba1C0A785f90775b47B5315a27 | Primera versión. |
 
