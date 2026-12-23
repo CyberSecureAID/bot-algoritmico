@@ -290,7 +290,21 @@ window.NP_BOT_KB = {
          Mientras esté vacío, el botón sencillamente no aparece. */
       whatsapp:   'https://wa.me/5358648458',
       grupo:      'https://t.me/DecFreedom',
-      grupoTx:    'DecFreedom'
+      grupoTx:    'DecFreedom',
+      /* Redes y correos OFICIALES (los mismos del footer del sitio). El equipo responde
+         mucho más rápido por la comunidad de Telegram; el correo tarda más. */
+      correo:       'support@decfreedom.com',
+      correoGmail:  'supportdecfreedom@gmail.com',
+      redes: {
+        telegram:  'https://t.me/DecFreedom',
+        x:         'https://x.com/DecFreedom',
+        instagram: 'https://www.instagram.com/decfreedom',
+        threads:   'https://www.threads.com/@decfreedom',
+        facebook:  'https://www.facebook.com/profile.php?id=61595121668424',
+        facebook2: 'https://www.facebook.com/profile.php?id=61595479222906',
+        youtube:   'https://www.youtube.com/@DecFreedom',
+        linkedin:  'https://www.linkedin.com/in/DecFreedom'
+      }
     }
   },
 
@@ -1666,6 +1680,66 @@ window.NP_BOT_KB = {
     },
 
     /* ══════════════ CONTACTO ══════════════ */
+    {
+      topic: 'redes sociales',
+      keys: ['redes', 'redes sociales', 'red social', 'social', 'social media', 'sus redes', 'vuestras redes', 'nuestras redes',
+             'siguenos', 'os sigo', 'los sigo', 'donde los sigo', 'donde seguirlos', 'donde los encuentro', 'donde publican',
+             'perfiles', 'cuentas oficiales', 'canales oficiales', 'follow', 'pasame las redes', 'dame las redes', 'todas las redes'],
+      answer: [
+        'Estas son nuestras **redes oficiales** del equipo DecFreedom:\n\n• Telegram (comunidad): https://t.me/DecFreedom\n• X: https://x.com/DecFreedom\n• Instagram: https://www.instagram.com/decfreedom\n• Threads: https://www.threads.com/@decfreedom\n• Facebook: https://www.facebook.com/profile.php?id=61595121668424\n• YouTube: https://www.youtube.com/@DecFreedom\n• LinkedIn: https://www.linkedin.com/in/DecFreedom\n\nDonde más activos estamos es en la **comunidad de Telegram**: ahí respondemos rápido.'
+      ],
+      opciones: []
+    },
+    {
+      topic: 'instagram',
+      keys: ['instagram', 'insta', 'el instagram', 'su instagram', 'vuestro instagram', 'tienen instagram', 'cuenta de instagram',
+             'pasame el instagram', 'dame el instagram', 'ig oficial', 'instagram oficial', 'perfil de instagram'],
+      answer: ['Nuestro **Instagram** oficial: https://www.instagram.com/decfreedom'],
+      opciones: []
+    },
+    {
+      topic: 'youtube',
+      keys: ['youtube', 'canal de youtube', 'su youtube', 'vuestro youtube', 'tienen youtube', 'el youtube', 'youtube oficial',
+             'pasame el youtube', 'dame el youtube', 'canal de videos', 'sus videos', 'donde ven videos'],
+      answer: ['Nuestro canal de **YouTube**: https://www.youtube.com/@DecFreedom'],
+      opciones: []
+    },
+    {
+      topic: 'facebook',
+      keys: ['facebook', 'face', 'el facebook', 'su facebook', 'vuestro facebook', 'tienen facebook', 'pagina de facebook',
+             'perfil de facebook', 'pasame el facebook', 'dame el facebook', 'facebook oficial', 'fb oficial'],
+      answer: ['Nuestro **Facebook**:\n\n• Página: https://www.facebook.com/profile.php?id=61595121668424\n• Perfil profesional: https://www.facebook.com/profile.php?id=61595479222906'],
+      opciones: []
+    },
+    {
+      topic: 'linkedin',
+      keys: ['linkedin', 'linked in', 'el linkedin', 'su linkedin', 'vuestro linkedin', 'tienen linkedin', 'pagina de linkedin',
+             'pasame el linkedin', 'dame el linkedin', 'linkedin oficial', 'perfil de linkedin'],
+      answer: ['Nuestro **LinkedIn**: https://www.linkedin.com/in/DecFreedom'],
+      opciones: []
+    },
+    {
+      topic: 'threads',
+      keys: ['threads', 'el threads', 'su threads', 'vuestro threads', 'tienen threads', 'pasame el threads', 'dame el threads', 'threads oficial'],
+      answer: ['Nuestro **Threads**: https://www.threads.com/@decfreedom'],
+      opciones: []
+    },
+    {
+      topic: 'x twitter',
+      keys: ['twitter', 'el twitter', 'su twitter', 'vuestro twitter', 'tienen twitter', 'pasame el twitter', 'dame el twitter',
+             'cuenta de x', 'la red x', 'perfil de x', 'twitter oficial', 'equis oficial'],
+      answer: ['Nuestra cuenta de **X** (antes Twitter): https://x.com/DecFreedom'],
+      opciones: []
+    },
+    {
+      topic: 'correo email',
+      keys: ['correo', 'correos', 'email', 'e-mail', 'mail', 'su correo', 'vuestro correo', 'pasame el correo', 'dame el correo',
+             'correo oficial', 'email oficial', 'escribirles por correo', 'correo electronico', 'gmail', 'por mail', 'tienen correo'],
+      answer: [
+        'Puedes escribirnos a cualquiera de nuestros **correos oficiales**:\n\n• support@decfreedom.com\n• supportdecfreedom@gmail.com\n\nEso sí: por correo **tardamos más** en responder. Si quieres respuesta rápida, mejor por la **comunidad de Telegram**: https://t.me/DecFreedom'
+      ],
+      opciones: []
+    },
     {
       topic: 'contacto',
       keys: ['contacto', 'hablar con alguien', 'hablar con una persona', 'soporte',

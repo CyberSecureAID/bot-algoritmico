@@ -523,6 +523,66 @@
       contactCard: true
     },
     {
+      topic: 'social media',
+      keys: ['social', 'social media', 'socials', 'your socials', 'our socials', 'networks', 'social networks',
+             'follow you', 'where do i follow', 'where to follow', 'follow', 'official accounts', 'official channels',
+             'profiles', 'give me your socials', 'all your socials', 'where do you post'],
+      answer: [
+        "Here are our **official channels** at DecFreedom:\n\n• Telegram (community): https://t.me/DecFreedom\n• X: https://x.com/DecFreedom\n• Instagram: https://www.instagram.com/decfreedom\n• Threads: https://www.threads.com/@decfreedom\n• Facebook: https://www.facebook.com/profile.php?id=61595121668424\n• YouTube: https://www.youtube.com/@DecFreedom\n• LinkedIn: https://www.linkedin.com/in/DecFreedom\n\nWe're most active in the **Telegram community**, where you get the fastest reply."
+      ],
+      opciones: []
+    },
+    {
+      topic: 'instagram',
+      keys: ['instagram', 'insta', 'ig', 'your instagram', 'the instagram', 'do you have instagram', 'instagram account',
+             'give me your instagram', 'send me your instagram', 'official instagram', 'instagram profile'],
+      answer: ["Our official **Instagram**: https://www.instagram.com/decfreedom"],
+      opciones: []
+    },
+    {
+      topic: 'youtube',
+      keys: ['youtube', 'yt', 'youtube channel', 'your youtube', 'do you have youtube', 'the youtube', 'official youtube',
+             'give me your youtube', 'send me your youtube', 'your videos', 'video channel'],
+      answer: ["Our **YouTube** channel: https://www.youtube.com/@DecFreedom"],
+      opciones: []
+    },
+    {
+      topic: 'facebook',
+      keys: ['facebook', 'fb', 'the facebook', 'your facebook', 'do you have facebook', 'facebook page',
+             'facebook profile', 'give me your facebook', 'send me your facebook', 'official facebook'],
+      answer: ["Our **Facebook**:\n\n• Page: https://www.facebook.com/profile.php?id=61595121668424\n• Professional profile: https://www.facebook.com/profile.php?id=61595479222906"],
+      opciones: []
+    },
+    {
+      topic: 'linkedin',
+      keys: ['linkedin', 'linked in', 'the linkedin', 'your linkedin', 'do you have linkedin', 'linkedin page',
+             'give me your linkedin', 'send me your linkedin', 'official linkedin', 'linkedin profile'],
+      answer: ["Our **LinkedIn**: https://www.linkedin.com/in/DecFreedom"],
+      opciones: []
+    },
+    {
+      topic: 'threads',
+      keys: ['threads', 'the threads', 'your threads', 'do you have threads', 'give me your threads', 'send me your threads', 'official threads'],
+      answer: ["Our **Threads**: https://www.threads.com/@decfreedom"],
+      opciones: []
+    },
+    {
+      topic: 'x twitter',
+      keys: ['twitter', 'the twitter', 'your twitter', 'do you have twitter', 'give me your twitter', 'send me your twitter',
+             'x account', 'your x', 'twitter account', 'official twitter'],
+      answer: ["Our **X** account (formerly Twitter): https://x.com/DecFreedom"],
+      opciones: []
+    },
+    {
+      topic: 'email',
+      keys: ['email', 'e-mail', 'mail', 'emails', 'your email', 'your mail', 'give me your email', 'send me your email',
+             'official email', 'email you', 'contact email', 'gmail', 'by email', 'do you have email'],
+      answer: [
+        "You can write to any of our **official emails**:\n\n• support@decfreedom.com\n• supportdecfreedom@gmail.com\n\nNote: email takes us **longer** to answer. For a fast reply, use the **Telegram community**: https://t.me/DecFreedom"
+      ],
+      opciones: []
+    },
+    {
       topic: 'contact',
       keys: ['contact', 'talk to someone', 'talk to a person', 'support', 'human help', 'customer service',
              'who runs this', 'telegram', 'whatsapp', 'group', 'community', 'you are not helping', 'help'],
