@@ -766,7 +766,7 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 #pt .pt-spotshot .pt-shot img{aspect-ratio:auto;object-fit:contain;transform:none}
 @media(max-width:900px){#pt .pt-split--spot{grid-template-columns:1fr}#pt .pt-spotshot{justify-self:center}}
 
-#pt .pt-acts-3{display:flex;flex-wrap:nowrap;gap:12px;margin-top:-4px;width:max-content;max-width:calc(100vw - 40px)}
+#pt .pt-acts-3{display:flex;flex-wrap:nowrap;gap:12px;margin-top:-4px;margin-bottom:clamp(40px,9vh,86px);width:max-content;max-width:calc(100vw - 40px)}
 @media(max-width:700px){#pt .pt-acts-3{flex-wrap:wrap;width:auto}}
 /* Botón "cápsula negra con anillo dorado": icono dorado | separador | texto. El mismo lenguaje que los botones
    de imagen anteriores, pero en CSS (se puede traducir, no pixela y no se corta). */
