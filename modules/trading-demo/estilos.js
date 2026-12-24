@@ -86,8 +86,8 @@ export function estilos() {
   .td-ctx-cap{display:flex; align-items:center; gap:6px; margin-top:7px; padding:5px 7px; border:1px solid var(--td-line2); border-radius:9px; background:rgba(255,255,255,.025)}
   .td-ctx-cap-lbl{flex:1; font-family:var(--td-mono); font-size:9px; text-transform:uppercase; letter-spacing:.05em; color:var(--td-ink3)}
   .td-ctx-cap-in{width:70px; flex:none; min-width:0; border:none; background:transparent; outline:none; text-align:right; font-family:var(--td-disp); font-weight:800; font-size:15px; color:var(--td-gold)}
-  .td-ctx-cap-in::-webkit-outer-spin-button,.td-ctx-cap-in::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
-  .td-ctx-cap-in[type=number]{-moz-appearance:textfield}
+  .td-ctx-cap-in::-webkit-outer-spin-button,.td-ctx-cap-in::-webkit-inner-spin-button{-webkit-appearance:none; appearance:none; margin:0}
+  .td-ctx-cap-in[type=number]{-moz-appearance:textfield; appearance:textfield}
   .td-ctx-cap em{font-style:normal; font-family:var(--td-mono); font-size:9px; color:var(--td-ink3)}
   .td-ctx-step{width:26px; height:26px; flex:none; display:grid; place-items:center; border-radius:7px; border:1px solid var(--td-line2); background:rgba(255,255,255,.05); color:var(--td-ink); font-family:var(--td-disp); font-weight:800; font-size:16px; line-height:1; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none; transition:transform .1s ease, background .12s ease, border-color .12s ease}
   .td-ctx-step:hover{border-color:var(--td-gold-soft); background:rgba(201,168,75,.14); color:var(--td-gold)}

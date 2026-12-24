@@ -374,8 +374,22 @@ export function css() {
 .pcd-dot-end{position:absolute;right:0;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 40% 36%,#fff,var(--c));box-shadow:0 0 11px 2px rgba(var(--cr),.9);transform:translateY(-50%)}
 .pcd-status{position:absolute;top:16px;right:18px;z-index:4;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(var(--cr),.09);border:1px solid rgba(var(--cr),.28);font-size:13px;font-weight:600;color:var(--c-soft)}
 .pcd-status i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 10px 1px rgba(var(--cr),.8);flex:0 0 auto}
+/* Tabla de posiciones (mismo aspecto que Trading Demo). */
+.tgp-tbl{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px}
+.tgp-tbl th{position:sticky;top:0;background:#0a0e13;text-align:right;padding:6px 13px;color:#7d8794;font-weight:700;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid #232b36;white-space:nowrap;z-index:1}
+.tgp-tbl th:first-child,.tgp-tbl td:first-child{text-align:left}
+.tgp-tbl td{padding:9px 13px;text-align:right;border-bottom:1px solid rgba(27,34,44,.6);white-space:nowrap;color:#eaecef;vertical-align:middle}
+.tgp-tbl tbody tr{cursor:pointer}
+.tgp-tbl tbody tr:hover{background:rgba(255,255,255,.02)}
+.tgp-sym{display:inline-flex;align-items:center;gap:7px;font-family:'Chakra Petch',var(--display,sans-serif);font-weight:700;color:#eaecef}
+.tgp-sym .tg-logo{width:18px;height:18px;flex:0 0 auto}
+.tgp-sym .tg-logo-fb{padding:4px}
+.tgp-pnl.up{color:#2ee86a}.tgp-pnl.down{color:#ff5b6e}
+.tgp-x{height:26px;padding:0 11px;border-radius:7px;border:1px solid #232b36;background:rgba(255,255,255,.04);color:#9aa4af;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10.5px;font-weight:700;cursor:pointer}
+.tgp-x:hover{border-color:#ff5b6e;color:#ff5b6e;background:rgba(255,91,110,.08)}
 @media(max-width:820px){
   .tg-posfull{padding:16px 13px 26px}
+  #tg-positions{overflow-x:auto}
   .pcd{flex-wrap:wrap;padding:16px 16px}
   .pcd-id{flex:1 1 100%;order:1;padding-right:0;min-width:0}
   .pcd-logo{width:60px;height:60px}
@@ -1497,7 +1511,25 @@ export function tarjetaPos(d) {
     </div>
   </div>`;
 }
-/* Posiciones REALES del usuario (todas), en tarjetas full-width. Se refresca sola por polling (ver abrirGrande). */
+/* Fila de posicion en tabla, con el MISMO aspecto que las posiciones de Trading Demo.
+   Spot: sin liquidacion, sin margen/apalancamiento y sin TP/SL (en Terminal no hay ordenes limit;
+   el usuario abre a mercado y cierra a mano). Columnas: Symbol, Size, Entry, Mark, Invested, PnL (ROE), Close. */
+function filaPos(d) {
+  const up = d.pnlUsd >= 0;
+  const sym = esc(d.simbolo || '?');
+  const entry = d.entradaUsd > 0 ? '$' + fmtP(d.entradaUsd) : '—';
+  const cur = d.precioUsd > 0 ? '$' + fmtP(d.precioUsd) : '—';
+  return `<tr class="tgp-row" data-a="${esc(d.token)}">
+    <td><span class="tgp-sym">${logo(d.token, d.red, d.logoUrl)}${sym}</span></td>
+    <td>${qtyP(d.cant)}</td>
+    <td>${entry}</td>
+    <td>${cur}</td>
+    <td>${invP(d.costoUsd)}</td>
+    <td class="tgp-pnl ${up ? 'up' : 'down'}">${d.pnlUsd >= 0 ? '+' : '-'}${invP(Math.abs(d.pnlUsd))} (${pctCompact(d.pnlPct)})</td>
+    <td><button class="tgp-x" type="button" data-close="${esc(d.token)}">Close</button></td>
+  </tr>`;
+}
+/* Posiciones REALES del usuario (todas), en tabla estilo Trading Demo. Se refresca sola por polling (ver abrirGrande). */
 async function derPositions() {
   const host = $('tg-positions'); if (!host) return;
   const sub = $('tg-posfull-sub');
@@ -1512,9 +1544,10 @@ async function derPositions() {
   if (!datos.length) { host.innerHTML = `<div class="tg-soon">No open positions right now.</div>`; if (sub) sub.textContent = ''; return; }
   datos.sort((a, b) => b.valorUsd - a.valorUsd);
   if (sub) sub.textContent = datos.length + ' open · live';
-  host.innerHTML = datos.map((d) => tarjetaPos(d)).join('');
-  host.querySelectorAll('.pcd').forEach((p) => ajustarPct(p));
-  host.querySelectorAll('.pcd').forEach((r) => { r.onclick = (e) => { if (e.target.closest('.pcd-ext')) return; const d = datos.find((x) => x.token.toLowerCase() === r.dataset.a.toLowerCase()); if (d && _cargar) _cargar({ token: d.token, par: d.par, quote: d.quote || null, moneda: d.moneda || 'BNB', simbolo: d.simbolo, nombre: d.nombre || d.simbolo, decimales: d.decimales || 18, fuente: 'pancake', tiempo: 0, bloque: 0, liquidez: 0, precio: 0, creador: '' }); }; });
+  host.innerHTML = `<table class="tgp-tbl"><thead><tr><th>Symbol</th><th>Size</th><th>Entry</th><th>Mark</th><th>Invested</th><th>PnL (ROE)</th><th></th></tr></thead><tbody>${datos.map((d) => filaPos(d)).join('')}</tbody></table>`;
+  const irA = (d) => { if (d && _cargar) _cargar({ token: d.token, par: d.par, quote: d.quote || null, moneda: d.moneda || 'BNB', simbolo: d.simbolo, nombre: d.nombre || d.simbolo, decimales: d.decimales || 18, fuente: 'pancake', tiempo: 0, bloque: 0, liquidez: 0, precio: 0, creador: '' }); };
+  host.querySelectorAll('.tgp-row').forEach((r) => { r.onclick = (e) => { if (e.target.closest('.tgp-x')) return; irA(datos.find((x) => x.token.toLowerCase() === r.dataset.a.toLowerCase())); }; });
+  host.querySelectorAll('.tgp-x').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const d = datos.find((x) => x.token.toLowerCase() === b.dataset.close.toLowerCase()); if (d) openBuyOrSell({ token: d.token, par: d.par, quote: d.quote || null, moneda: d.moneda || 'BNB', simbolo: d.simbolo, nombre: d.nombre || d.simbolo, decimales: d.decimales || 18 }, 'sell'); }; });
 }
 
 /* ── Marca la entrada de la posicion abierta de este token en la grafica (si la hay) ── */

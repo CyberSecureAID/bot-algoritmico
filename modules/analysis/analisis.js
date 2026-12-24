@@ -230,7 +230,7 @@ const PREFETCH = {
   levels:   new URL('../../assets/js/niveles.js?v=224', import.meta.url).href,
   inst:     new URL('../institutional/institutional.js?v=125', import.meta.url).href,
   react:    new URL('../reaction/reaction.js?v=124', import.meta.url).href,
-  demo:     new URL('../trading-demo/trading-demo.js?v=105', import.meta.url).href,
+  demo:     new URL('../trading-demo/trading-demo.js?v=106', import.meta.url).href,
   multi:    new URL('../multichart/multichart.js?v=126', import.meta.url).href,
   cycles:   new URL('../cycles/cycles.js?v=41', import.meta.url).href,
   foot:     new URL('../footprint/footprint.js?v=60', import.meta.url).href,
@@ -268,7 +268,7 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=224', import.meta.url).href)).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=125', import.meta.url).href)).abrirInstitutional();
     else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=124', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=105', import.meta.url).href)).abrirDemo();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=106', import.meta.url).href)).abrirDemo();
     else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=126', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=41', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=60', import.meta.url).href)).abrirFootprint();

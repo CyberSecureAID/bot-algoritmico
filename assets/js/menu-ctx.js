@@ -15,6 +15,7 @@
   document.body.appendChild(m);
   function hide(){ m.classList.remove('on'); }
   document.addEventListener('contextmenu',function(e){
+    if(!e.target.closest('#pt')) return;   // SOLO en el lobby (#pt). Dentro de secciones/overlays (que se montan fuera de #pt) manda su propio clic derecho.
     if(e.target.closest('input,textarea,[contenteditable="true"]')) return;   // en campos de texto, el menú normal
     e.preventDefault();
     var W=m.offsetWidth||180,H=m.offsetHeight||300;
