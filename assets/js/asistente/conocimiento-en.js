@@ -23,7 +23,7 @@
       "Hi! I'm **Jesús**, from the DecFreedom team.\n\nWhat would you like to know?"
     ],
     quick: [
-      { label: 'What is Spot', q: 'what is spot' },
+      { label: 'What is this?', q: 'what is decfreedom' },
       { label: 'How do I start?', q: 'how do i start' },
       { label: 'What is Spot', q: 'what is spot' },
       { label: 'Is it safe?',     q: 'is my money safe' },
@@ -32,7 +32,7 @@
     ],
     fallback: [
       "I'm not sure I got that. I can explain Spot, the Swap, the Analysis tools, fees, or how to start. Which one?",
-      "I didn't quite catch that. Try asking about a specific bot, the tools, or how to begin.",
+      "I didn't quite catch that. Try asking about Spot, the Analysis tools, or how to begin.",
       "Hmm, I don't have a clear answer for that. I can help with Spot, the Swap, tools, security or fees. What would you like?"
     ]
   });
@@ -114,12 +114,12 @@
       topic: 'how do i start',
       keys: ['how do i start', 'how to start', 'im new', 'i am new', 'getting started', 'where do i begin', 'how do i begin', 'first steps'],
       answer: [
-        "Getting started is simple:\n\n1. **Connect your wallet** (top right). No sign-up, no KYC.\n2. Pick a bot, if unsure, the **Smart Grid** on the Equilibrado preset is the usual first choice.\n3. Set the amount and confirm. Your money stays in your wallet the whole time.\n\nWant me to walk you through choosing a bot?"
+        "Getting started is simple:\n\n1. **Connect your wallet** (top right). No sign-up, no KYC.\n2. Keep a bit of **BNB** in your wallet for network gas.\n3. Choose what to do: trade on **Spot**, swap coins, or open the **Analysis** tools.\n\nWant me to walk you through connecting your wallet?"
       ],
       opciones: [
         { label: 'What is Spot', q: 'what is spot' },
         { label: 'Is it safe?',       q: 'is my money safe' },
-        { label: 'How much do I need?', q: 'how much money do i need' }
+        { label: 'Analysis tools', q: 'liquidity pools' }
       ]
     },
     {
@@ -137,7 +137,7 @@
       topic: 'how much money do i need',
       keys: ['how much money do i need', 'how much do i need', 'minimum', 'how much to start', 'minimum amount', 'starting amount'],
       answer: [
-        "You can start with around **50 USDT**. The presets are tuned so each grid earns real profit after the network gas and the exchange fee, even at that amount.\n\nYou also keep a small tank of BNB for gas, it's yours and you withdraw it whenever you like."
+        "There's no fixed minimum: on Spot you trade with whatever capital you choose, and to start it's wise to keep it small while you learn how everything works.\n\nJust keep a bit of **BNB** in your wallet for network gas. Trading carries risk, so never money you'll need soon."
       ],
       opciones: [
         { label: 'What does it cost?', q: 'what does it cost' },
@@ -148,7 +148,7 @@
       topic: 'what does it cost',
       keys: ['what does it cost', 'cost', 'price', 'fees', 'how much do you charge', 'commission', 'what do you charge'],
       answer: [
-        "About **1 dollar a month** to activate, and then you can create all the bots you want. **No percentage on your trades from us.**\n\nWhat you do pay is the network gas, cents per operation, which goes to BNB Chain, not to us, plus the DEX fee that PancakeSwap charges on the swap."
+        "Here's the breakdown:\n\n· **Spot**: no fee from us. Only the network gas and the DEX fee.\n· **Swap**: 0.10%.\n· **List Your Token**: $25 one time.\n· **Analysis**: a subscription (price shown in the section).\n\n**We never take a percentage of your profits.** The gas goes to BNB Chain, not to us."
       ],
       opciones: [
         { label: 'Is it safe?',     q: 'is my money safe' },
@@ -275,13 +275,12 @@
     {
       topic: 'what is spot',
       accion: 'spot',
-      keys: ['what is spot', 'spot', 'how does spot work', 'limit order', 'take profit', 'stop loss',
-             'tp and sl', 'long', 'short', 'spot trading', 'spot fee', 'buy and sell now'],
+      keys: ['what is spot', 'spot', 'how does spot work', 'spot trading', 'spot fee', 'buy and sell now', 'buy and sell at market', 'trade at market'],
       answer: [
-        "**Spot** lets you buy and sell with limit orders, take profit (TP) and stop loss (SL). An automated helper executes them, always within the limits you signed.\n\nYour funds don't leave your wallet until you sign. Trading carries risk: you can lose. The fee is **1% on the profit only**: if a position doesn't close in profit, no fee."
+        "**Spot** lets you **buy and sell at market** from your own wallet, non-custodial. You pick the coin, set your capital and sign; it executes right away.\n\n**Only you can close your position**, nobody trades or closes for you. **We charge no fee**, just the network gas and the DEX fee. Trading carries risk: you can lose."
       ],
       opciones: [
-        { label: 'What is Spot', q: 'what is spot' },
+        { label: 'What fees?', q: 'what does it cost' },
         { label: 'Is it safe?', q: 'is my money safe' }
       ]
     },
@@ -316,7 +315,7 @@
              'teach me', 'study', 'where do i learn', 'learn to trade', 'trading course', 'learn trading',
              'is there training', 'video classes'],
       answer: [
-        "Yes. **DecFreedom Academy** is the learning side: four core video classes you watch in order, from what crypto is to reading the market and the strategy behind the tools.\n\nThe idea is that you don't depend on the bots forever. It's fine that they work for you, but **understanding what they do is what gives you peace of mind.** It's education, never financial advice."
+        "Yes. **DecFreedom Academy** is the learning side: classes with exams, audiobooks and my full strategy, from zero to advanced, from what crypto is to reading the market.\n\nThe idea is that you **understand what you're doing** when you trade on Spot: reading a chart, managing risk and deciding with criteria. It's education, never financial advice."
       ],
       opciones: [
         { label: 'What is Spot', q: 'what is spot' },
@@ -344,8 +343,8 @@
              'what return', 'what returns', 'monthly return', 'how much per month', 'roi', 'apy', 'apr',
              'how much with 1000', 'if i invest 1000', 'if i invest 100', 'how much does it make', 'profit per month'],
       answer: [
-        "I'll answer with real numbers, not promises.\n\n**Each full turn of the Smart Grid earns between 2% and 4%** of what that grid level moves, after fees. How many turns it makes depends on the market: a busy day can give several, a flat day none.\n\n**Nobody can tell you how much you'll make in a month, and anyone who does is lying to you.**",
-        "What I can tell you is how it works: **the bot earns when the price moves.** Each full turn leaves its profit, and the more turns, the better you do.\n\nHow many turns there'll be is set by the market, not by me. That's why there's no guaranteed monthly percentage: there's a mechanic that works and a market that sets the pace."
+        "I'll be honest, not sell you a promise.\n\n**There's no guaranteed return and nobody trades for you here.** On Spot you buy and sell yourself; what you make (or lose) depends on the market and your decisions. Anyone promising you a monthly percentage is lying to you.",
+        "I won't give you a number, it would be made up. This is trading you do yourself, not a yield product.\n\nWhat we do give you are **tools to decide better** (the Analysis section) and the guarantee that your money is yours the whole time."
       ],
       opciones: [
         { label: 'What if the price drops?', q: 'what if the price drops' },
@@ -358,8 +357,8 @@
              'is 300 ok', 'is 500 enough', 'how much should i put', 'how much to put in', 'is that enough',
              'is it too little', 'is it too much', 'what do you recommend investing'],
       answer: [
-        "My honest recommendation: **start with what you can leave untouched for three months.**\n\nFor most people that's 100-300 USDT. Not because it won't work with more, but because that way you learn how it behaves without risking anything that matters.",
-        "**300 USDT** works perfectly, it's a very reasonable amount: enough that fees don't weigh on it, little enough to sleep easy. The golden rule: **never money you'll need soon.**"
+        "My honest recommendation: **start with what you can afford to risk** while you get to know the platform.\n\nTrading carries risk and nobody operates for you, so there's no magic amount. Begin small, learn how everything behaves, and only then decide.",
+        "Less about the amount and more about this: it should be money you can **afford to risk**. The golden rule: **never money you'll need soon.** Keep a bit of BNB for gas and start small."
       ],
       opciones: [
         { label: 'How much will I earn?', q: 'how much will i earn' },
@@ -372,11 +371,11 @@
              'can i lose money', 'is there risk', 'what risk', 'what are the risks', 'is it risky',
              'what if the market crashes', 'can i lose it all', 'what if it goes down'],
       answer: [
-        "Yes, you can lose. I'll say it straight because I'd rather you know up front.\n\nIf the price drops, the bot buys and **waits**. It doesn't sell at a loss, it holds the coin until it recovers. Your money doesn't vanish, but it's sitting down there, waiting.",
-        "It can happen, and it's worth being clear about. If the market falls below your range, the bot stops trading and holds the coin it bought.\n\nYou don't lose the money all at once, you hold it as a coin, worth less until it climbs back."
+        "Yes, you can lose. I'll say it straight because I'd rather you know up front.\n\nOn Spot you buy a coin; if its price drops, your position is worth less. **You decide** whether to sell and take the loss or wait for a recovery. Nobody closes for you: the control (and the risk) is yours.",
+        "It can happen, and it's worth being clear about. If you buy and the price falls, you lose value until it climbs back.\n\nSince **only you close your position**, you decide when to exit. That's why it's best to trade with money you can leave untouched for a while."
       ],
       more: [
-        "Two things that help:\n\n**A wide range** rides out bigger drops without leaving the zone.\n**Large coins** (BNB, BTC, ETH) are more likely to recover than a small one.\n\nAnd never put in money you'll need next week."
+        "Two things that help:\n\n**Study before you enter.** That's what the Analysis section is for: liquidity maps, Footprint, structure, context to decide better.\n**Large coins** (BNB, BTC, ETH) are more likely to recover than a small one.\n\nAnd never put in money you'll need next week."
       ],
       opciones: [
         { label: 'Is my money safe?', q: 'is my money safe' }
@@ -388,7 +387,7 @@
              'better than binance', 'coinbase', 'kucoin', 'other exchanges', 'why here', 'what makes you different',
              'how is this different', 'why not binance'],
       answer: [
-        "The big difference: **on Binance you deposit your money into their platform. Here you deposit nothing.**\n\nYour wallet stays yours, and the bot only has permission to move an amount you set and can withdraw. No sign-up, no KYC, we don't ask anyone for documents.",
+        "The big difference: **on Binance you deposit your money into their platform. Here you deposit nothing.**\n\nYour wallet stays yours, and when you trade you grant a permission for an amount you set and can withdraw. No sign-up, no KYC, we don't ask anyone for documents.",
         "On a normal exchange you hand over the money and trust them to give it back. Here that never happens: **it never leaves your wallet.**\n\nThe trade-off: you're responsible for your wallet. If you lose your keys, there's no support desk that can recover them."
       ],
       opciones: [
@@ -403,8 +402,8 @@
       keys: ['what is gas', 'gas', 'how do i top up gas', 'what is the gas for', 'how much gas',
              'im out of gas', 'top up gas', 'deposit gas', 'bnb for gas', 'network fee', 'running out of gas'],
       answer: [
-        "Gas is what each operation on the network costs. You deposit it once and your bots' buys and sells come out of it.\n\nEach operation costs about **0.00002 BNB** (a cent). With 0.01 BNB you have enough for hundreds.",
-        "It's the fuel for your bots, without gas they can't trade. You load it from the main screen and **it's yours**: you can withdraw it whenever you want."
+        "Gas is what each operation on the network (BNB Smart Chain) costs. Your wallet pays it directly when you sign, it's not ours.\n\nEach operation costs a few cents. Just keep a little **BNB** in your wallet and you're covered.",
+        "It's the network fee for each transaction you sign. It's paid in **BNB** and goes to the network, not to DecFreedom. Keep a bit of BNB in your wallet so you can always operate."
       ],
       opciones: [
         { label: 'What does it cost?', q: 'what does it cost' }
@@ -415,8 +414,8 @@
       keys: ['i lost money', 'i am losing money', 'im in the red', 'im at a loss', 'im losing',
              'it made me lose', 'my investment dropped', 'im negative', 'i lost', 'losing money', 'down money'],
       answer: [
-        "I'll be straight with you: **the bots don't guarantee profit.** They work well when the market moves inside a range, and badly when it goes one direction and doesn't come back.\n\nTell me which bot it is and how you set it up, and we'll see if there's anything to adjust.",
-        "One important thing: if the bot hasn't sold, the loss isn't locked in. You hold the coin, and its price can come back. Cancelling now is what would make the loss real.\n\nTell me your case and we'll look at it together."
+        "I'll be straight with you: **trading carries risk and there are no guaranteed profits.** On Spot you decide when to buy and sell, and the market doesn't always cooperate.\n\nTell me your case and we'll look at it together.",
+        "One important thing: if you haven't sold, the loss isn't locked in. You still hold the coin, and its price can come back. Selling now is what would make the loss real.\n\nAnd remember: nobody operates for you here, so the decision is yours."
       ],
       contactCard: true
     },
@@ -424,9 +423,9 @@
       topic: 'bots retired',
       boost: 1.6,
       keys: ['bot', 'bots', 'grid bot', 'gridbot', 'grid', 'dca', 'accumulator', 'cash out', 'cashout', 'create a bot', 'my bots',
-             'automated trading', 'trading bot', 'trading bots', 'auto trading', 'bot subscription', 'open a bot'],
+             'automated trading', 'trading bot', 'trading bots', 'auto trading', 'bot subscription', 'open a bot', 'futures', 'limit order', 'take profit', 'stop loss', 'tp and sl', 'long', 'short'],
       answer: [
-        "The **trading bots** (Smart Grid, DCA, Accumulator and Cash Out) were **retired in December 2026** and are no longer part of DecFreedom. There is no automated trading on the platform.\n\nWhat we offer today: **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Spot** and the **Analysis** section (professional analysis tools on a subscription: 12 USD a month or 100 USD a year, one payment unlocks all). Everything is non custodial: you sign every action from your own wallet. Want to hear about any of them?"
+        "The **trading bots** (Smart Grid, DCA, Accumulator and Cash Out), **futures** and **limit/TP/SL orders** were **retired in December 2026** and are no longer part of DecFreedom. **There is no automated trading**: you trade yourself.\n\nWhat we offer today: **Spot** (at market, no fee from us, only you close), **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Shield** and the **Analysis** section (17 tools, one pass unlocks all). Everything is non custodial. Want to hear about any of them?"
       ],
       opciones: []
     },

@@ -524,10 +524,10 @@ if ('serviceWorker' in navigator) {
     // que app.html. Antes la portada solo cargaba la española y el motor
     // viejo, por eso el chatbot siempre hablaba español aquí.
     var kbEs = document.createElement('script');
-    kbEs.src = 'assets/js/asistente/conocimiento.js?v=139';
+    kbEs.src = 'assets/js/asistente/conocimiento.js?v=140';
     kbEs.onload = function () {
       var kbEn = document.createElement('script');
-      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=15';
+      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=16';
       var arrancarMotor = function () {
         var m = document.createElement('script');
         m.src = 'assets/js/asistente/motor.js?v=136';
