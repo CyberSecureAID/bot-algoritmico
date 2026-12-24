@@ -58,17 +58,23 @@ let filtro = '';
 let selActual = null;
 const cuentaCon = () => { try { return (window.wallet && window.wallet.cuenta && window.wallet.cuenta()) || ''; } catch (_) { return ''; } };
 
-/* Cuadrito de rango: mismo lenguaje que los iconos de features del lobby (borde dorado, radio 8).
-   El 1 va relleno de oro; 2 y 3 con tono plata y bronce; el resto, numero dorado sobre oscuro. */
-/* Insignias: 1-3 medalla metalica con cinta (oro, plata, bronce); 4-10 anillo doble dorado;
-   del 11 en adelante, numero sencillo. SVG inline, sin neon. Los degradados viven en #rk-defs. */
+/* Insignias: medalla metalica con cinta para todos. 1-3 oro, plata, bronce; del 4 en adelante
+   colores propios. SVG inline, sin neon. Los degradados viven en #rk-defs. */
+/* Medallas de colores para el 4 en adelante (ninguno repite oro, plata ni bronce). */
+const MED_X = [
+  { g: 'rk-m4', ink: '#0b1a2a', rib: '#2b4d75' },   // azul acero
+  { g: 'rk-m5', ink: '#06211a', rib: '#1f6b55' },   // esmeralda
+  { g: 'rk-m6', ink: '#24102a', rib: '#6a3b78' },   // ciruela
+  { g: 'rk-m7', ink: '#062426', rib: '#1f6b6e' },   // verde azulado
+  { g: 'rk-m8', ink: '#2a1216', rib: '#8a3f4a' },   // granate
+  { g: 'rk-m9', ink: '#161a22', rib: '#4b5563' }    // grafito
+];
 function rango(pos) {
-  if (pos <= 3) {
-    const g = ['rk-m1', 'rk-m2', 'rk-m3'][pos - 1], ink = ['#2a1e00', '#1c2229', '#2a1600'][pos - 1], rib = ['#8f6a1a', '#6f7983', '#7a4a25'][pos - 1];
-    return `<svg class="rk-rank rk-rank--medal" viewBox="0 0 26 30" aria-label="#${pos}"><path d="M8 0h4l1 7-3.5 2L8 0Z" fill="${rib}"/><path d="M14 0h4l-1.5 9L13 7l1-7Z" fill="${rib}" opacity=".8"/><circle cx="13" cy="18" r="11" fill="url(#${g})"/><circle cx="13" cy="18" r="8.6" fill="none" stroke="rgba(0,0,0,.28)" stroke-width=".8"/><text x="13" y="22" text-anchor="middle" font-family="IBM Plex Mono,ui-monospace,monospace" font-size="11.5" font-weight="700" fill="${ink}">${pos}</text></svg>`;
-  }
-  if (pos <= 10) return `<svg class="rk-rank rk-rank--ring" viewBox="0 0 26 26" aria-label="#${pos}"><circle cx="13" cy="13" r="12" fill="rgba(232,184,75,.05)" stroke="rgba(232,184,75,.55)" stroke-width="1"/><circle cx="13" cy="13" r="9.5" fill="none" stroke="rgba(232,184,75,.28)" stroke-width=".7" stroke-dasharray="1.6 2.1"/><text x="13" y="17" text-anchor="middle" font-family="IBM Plex Mono,ui-monospace,monospace" font-size="10.5" font-weight="700" fill="#E8B84B">${pos}</text></svg>`;
-  return `<span class="rk-rank rk-rank--n">${pos}</span>`;
+  let g, ink, rib;
+  if (pos <= 3) { g = ['rk-m1', 'rk-m2', 'rk-m3'][pos - 1]; ink = ['#2a1e00', '#1c2229', '#2a1600'][pos - 1]; rib = ['#8f6a1a', '#6f7983', '#7a4a25'][pos - 1]; }
+  else { const m = MED_X[(pos - 4) % MED_X.length]; g = m.g; ink = m.ink; rib = m.rib; }
+  const fs = pos >= 100 ? 8 : pos >= 10 ? 10 : 11.5;
+  return `<svg class="rk-rank rk-rank--medal" viewBox="0 0 26 30" aria-label="#${pos}"><path d="M8 0h4l1 7-3.5 2L8 0Z" fill="${rib}"/><path d="M14 0h4l-1.5 9L13 7l1-7Z" fill="${rib}" opacity=".8"/><circle cx="13" cy="18" r="11" fill="url(#${g})"/><circle cx="13" cy="18" r="8.6" fill="none" stroke="rgba(0,0,0,.28)" stroke-width=".8"/><text x="13" y="22" text-anchor="middle" font-family="IBM Plex Mono,ui-monospace,monospace" font-size="${fs}" font-weight="700" fill="${ink}">${pos}</text></svg>`;
 }
 const avatar = (t, cls) => t.foto
   ? `<img class="rk-ava ${cls || ''}" src="${esc(t.foto)}" alt="">`
@@ -100,7 +106,7 @@ function pintarVentana(host) {
     </div>
     </div>
     <div class="rk-text">
-      <h2 class="rk-h">Prove it<br>on-chain.</h2>
+      <h2 class="rk-h">Proven on chain.</h2>
       <p class="rk-sub">Your real Spot results, ranked.</p>
       <p class="rk-p">Set a name and photo in your profile and trade on Spot: your track record builds itself from the blockchain. No screenshots, no claims, every trade verifiable. Download your official certificate and share it.</p>
     </div>
@@ -254,6 +260,12 @@ function inyectarCSS() {
     <radialGradient id="rk-m1" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fbe6a8"/><stop offset=".45" stop-color="#E8B84B"/><stop offset="1" stop-color="#9a7320"/></radialGradient>
     <radialGradient id="rk-m2" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3ccd6"/><stop offset="1" stop-color="#737d88"/></radialGradient>
     <radialGradient id="rk-m3" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f6d0ae"/><stop offset=".45" stop-color="#cf8a52"/><stop offset="1" stop-color="#7a4a25"/></radialGradient>
+    <radialGradient id="rk-m4" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#bfe0ff"/><stop offset=".45" stop-color="#5c93c9"/><stop offset="1" stop-color="#1f3f66"/></radialGradient>
+    <radialGradient id="rk-m5" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#bff3dd"/><stop offset=".45" stop-color="#3fa883"/><stop offset="1" stop-color="#145542"/></radialGradient>
+    <radialGradient id="rk-m6" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ecd0f5"/><stop offset=".45" stop-color="#a06bb3"/><stop offset="1" stop-color="#4f2a5c"/></radialGradient>
+    <radialGradient id="rk-m7" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#c2f1f3"/><stop offset=".45" stop-color="#3fa3a8"/><stop offset="1" stop-color="#145255"/></radialGradient>
+    <radialGradient id="rk-m8" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f7c9cf"/><stop offset=".45" stop-color="#c0616f"/><stop offset="1" stop-color="#5e2630"/></radialGradient>
+    <radialGradient id="rk-m9" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#e3e8ef"/><stop offset=".45" stop-color="#8b95a3"/><stop offset="1" stop-color="#3b434e"/></radialGradient>
   </defs></svg>`;
   document.body.appendChild(d);
 }
@@ -271,7 +283,7 @@ const CSS = `
 /* Texto a la derecha, separado por una linea vertical dorada que se apaga en los extremos. */
 #pt .rk-text{position:relative;padding:6px 0 0 34px;align-self:stretch}
 #pt .rk-text::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--gold) 14%,var(--gold) 86%,transparent)}
-#pt .rk-h{font-family:var(--disp);font-weight:700;font-size:clamp(30px,3.4vw,46px);line-height:1.04;letter-spacing:-.015em;color:var(--ink);margin:0 0 12px}
+#pt .rk-h{font-family:var(--disp);font-weight:700;font-size:clamp(26px,2.6vw,38px);line-height:1.1;letter-spacing:-.012em;color:var(--ink);margin:0 0 10px;white-space:nowrap}
 #pt .rk-sub{font-family:var(--disp);font-weight:600;font-size:clamp(16px,1.5vw,20px);color:var(--gold);margin:0 0 14px}
 #pt .rk-p{font-size:14.5px;line-height:1.66;color:var(--ink2);margin:0;max-width:40ch}
 @media(max-width:1000px){#pt .rk-grid{grid-template-columns:1fr;gap:22px}#pt .rk-text{order:-1;padding:0;align-self:auto}#pt .rk-text::before{display:none}#pt .rk-p{max-width:none}}
@@ -300,7 +312,6 @@ const CSS = `
 /* Rango y avatar (compartidos) */
 #pt .rk-rank{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 auto;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink3);line-height:1}
 #pt svg.rk-rank--medal{height:30px;margin-top:-3px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
-#pt .rk-rank--n{color:var(--ink3)}
 #pt .trk-nm svg.rk-rank{width:28px;height:32px}
 #pt .rk-ava{width:26px;height:26px;border-radius:50%;flex:0 0 auto;object-fit:cover;display:inline-grid;place-items:center;border:1px solid var(--line2);background:var(--surf);font-family:var(--mono);font-size:9.5px;font-weight:600;color:var(--ink2);line-height:1}
 #pt .rk-ava--lg{width:48px;height:48px;font-size:15px;border-color:rgba(232,184,75,.6)}
