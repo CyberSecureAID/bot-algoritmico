@@ -148,7 +148,7 @@
       topic: 'what does it cost',
       keys: ['what does it cost', 'cost', 'price', 'fees', 'how much do you charge', 'commission', 'what do you charge'],
       answer: [
-        "Here's the breakdown:\n\n· **Spot**: no fee from us. Only the network gas and the DEX fee.\n· **Swap**: 0.10%.\n· **List Your Token**: $25 one time.\n· **Analysis**: a subscription (price shown in the section).\n\n**We never take a percentage of your profits.** The gas goes to BNB Chain, not to us."
+        "Here's the breakdown:\n\n· **Spot**: no fee from us. Only the network gas and the DEX fee.\n· **Swap**: 0.10%.\n· **List Your Token**: $25 one time.\n· **Analysis**: $12/month or $100/year.\n\n**We never take a percentage of your profits.** The gas goes to BNB Chain, not to us."
       ],
       opciones: [
         { label: 'Is it safe?',     q: 'is my money safe' },
@@ -425,7 +425,7 @@
       keys: ['bot', 'bots', 'grid bot', 'gridbot', 'grid', 'dca', 'accumulator', 'cash out', 'cashout', 'create a bot', 'my bots',
              'automated trading', 'trading bot', 'trading bots', 'auto trading', 'bot subscription', 'open a bot', 'futures', 'limit order', 'take profit', 'stop loss', 'tp and sl', 'long', 'short'],
       answer: [
-        "The **trading bots** (Smart Grid, DCA, Accumulator and Cash Out), **futures** and **limit/TP/SL orders** were **retired in December 2026** and are no longer part of DecFreedom. **There is no automated trading**: you trade yourself.\n\nWhat we offer today: **Spot** (at market, no fee from us, only you close), **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Shield** and the **Analysis** section (17 tools, one pass unlocks all). Everything is non custodial. Want to hear about any of them?"
+        "The **trading bots** (Smart Grid, DCA, Accumulator and Cash Out), **futures** and **limit/TP/SL orders** were **retired in December 2026** and are no longer part of DecFreedom. **There is no automated trading**: you trade yourself.\n\nWhat we offer today: **Spot** (at market, no fee from us, only you close), **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Shield** and the **Analysis** section (17 tools, one pass unlocks all: $12/month or $100/year). Everything is non custodial. Want to hear about any of them?"
       ],
       opciones: []
     },

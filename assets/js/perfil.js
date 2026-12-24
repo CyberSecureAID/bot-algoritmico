@@ -6,6 +6,7 @@ import * as wallet from './wallet.js?v=130';
 import * as fperfil from './firebase-perfil.js?v=2';
 import { reducirImagen } from './gridbot/listing.js?v=13';
 import { LISTA_MONEDAS } from './tokens.js?v=125';
+import { EXTRA } from './niveles/tokens-bsc-extra.js?v=2';
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 
 const $ = (id) => document.getElementById(id);
@@ -137,7 +138,7 @@ function estilos() {
   #perfil-overlay .pf-cbtns .g{background:linear-gradient(180deg,#f7db8d,var(--pf-gold) 55%,#c79426);color:#3a2800;border:0}
 
   /* ── Derecha ── */
-  #perfil-overlay .pf-r{padding:52px 20px 20px;border-left:1px solid var(--pf-line);display:flex;flex-direction:column;gap:14px;background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
+  #perfil-overlay .pf-r{padding:66px 20px 20px;border-left:1px solid var(--pf-line);display:flex;flex-direction:column;gap:14px;background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
   #perfil-overlay .pf-box{background:linear-gradient(180deg,#141922,#0d1117);border:1px solid var(--pf-line);border-radius:15px;padding:15px}
   #perfil-overlay .pf-bt{display:flex;align-items:center;gap:8px;font-family:var(--pf-disp);font-weight:800;font-size:13.5px;color:var(--pf-ink);margin-bottom:10px}
   #perfil-overlay .pf-bt svg{width:16px;height:16px;color:var(--pf-gold)}
@@ -399,23 +400,57 @@ export async function abrirPerfil() {
   cargarPermisos(cuenta);
 }
 
-/* ═══════ Saldo total (estimado en USD) ═══════ */
+/* ═══════ Saldo total estimado en USD ═══════
+   Lee TODAS las monedas conocidas (base + lista oficial de PancakeSwap + WBNB/WBTC + BNB
+   nativo) en UN solo Multicall, y las valora (stables=1, BNB/WBNB por oraculo, el resto por
+   ticker del espejo de datos, con el precio de referencia de tokens.js como respaldo). */
+const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
+const SEL_BAL = '0x70a08231'; // balanceOf(address)
+const WBNB_ADDR = '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c';
+const WBTC_ADDR = '0x0555E30da8f98308EdB960aa94C0Db47230d2B9c';
+const mapTicker = (s) => { s = (s || '').toUpperCase(); if (s === 'BTCB' || s === 'WBTC') return 'BTC'; if (s === 'WETH') return 'ETH'; if (s === 'WBNB') return 'BNB'; return s; };
+
 async function cargarSaldos(cuenta) {
   const el = $('pf-bal'); if (!el) return;
   try {
-    const [saldos, bnbPx] = await Promise.all([wallet.saldosTodas(cuenta), precioBNB()]);
+    const prov = await elegirRPC();
+    const bnbPx = await precioBNB();
+    const lista = [], vistos = new Set();
+    const add = (sim, address, decimals) => { if (!address) return; const a = address.toLowerCase(); if (vistos.has(a)) return; vistos.add(a); lista.push({ sim, address, decimals }); };
+    LISTA_MONEDAS.forEach((m) => { if (m.address) add(m.simbolo, m.address, m.decimals); });
+    try { Object.entries(EXTRA).forEach(([k, v]) => add(k, v.address, v.decimals)); } catch (_) {}
+    add('WBNB', WBNB_ADDR, 18);
+    add('WBTC', WBTC_ADDR, 8);
+    const mc = new ethers.Contract(MULTICALL, ['function tryAggregate(bool requireSuccess,(address target,bytes callData)[] calls) view returns ((bool success,bytes returnData)[])'], prov);
+    const data = SEL_BAL + cuenta.slice(2).toLowerCase().padStart(64, '0');
+    const res = await mc.tryAggregate(false, lista.map((t) => [t.address, data]));
+    const bals = res.map((r, i) => { try { if (r[0] && r[1] && r[1] !== '0x') return Number(ethers.formatUnits(BigInt(r[1]), lista[i].decimals)); } catch (_) {} return 0; });
     let total = 0;
-    const conSaldo = LISTA_MONEDAS.filter((m) => Number(saldos[m.id] || 0) > 0);
-    await Promise.all(conSaldo.map(async (m) => {
-      const b = Number(saldos[m.id] || 0);
-      let px = 0;
-      if (esStable(m.simbolo)) px = 1;
-      else if (m.id === 'BNB' || m.simbolo === 'WBNB') px = bnbPx;
-      else { px = await precioTicker(m.simbolo); if (!px) px = Number(m.precioUSD || 0); }
-      total += b * px;
+    try { total += Number(ethers.formatEther(await prov.getBalance(cuenta))) * bnbPx; } catch (_) {}
+    const px = {};
+    await Promise.all(lista.map(async (t, i) => {
+      if (bals[i] <= 0 || esStable(t.sim) || t.sim === 'WBNB') return;
+      const tk = mapTicker(t.sim);
+      if (px[tk] === undefined) px[tk] = await precioTicker(tk);
     }));
+    lista.forEach((t, i) => {
+      const b = bals[i]; if (b <= 0) return;
+      let p;
+      if (esStable(t.sim)) p = 1;
+      else if (t.sim === 'WBNB') p = bnbPx;
+      else { p = px[mapTicker(t.sim)] || 0; if (!p) { const ref = LISTA_MONEDAS.find((m) => m.simbolo === t.sim); p = ref ? Number(ref.precioUSD || 0) : 0; } }
+      total += b * p;
+    });
     el.textContent = '$' + num(total, 2);
-  } catch (_) { el.textContent = '$0.00'; }
+  } catch (_) {
+    // Respaldo: metodo simple (monedas base) para no quedar en 0 si el Multicall falla.
+    try {
+      const [saldos, bnbPx] = await Promise.all([wallet.saldosTodas(cuenta), precioBNB()]);
+      let total = 0;
+      for (const m of LISTA_MONEDAS) { const b = Number(saldos[m.id] || 0); if (!b) continue; let p; if (esStable(m.simbolo)) p = 1; else if (m.id === 'BNB') p = bnbPx; else { p = await precioTicker(mapTicker(m.simbolo)); if (!p) p = Number(m.precioUSD || 0); } total += b * p; }
+      el.textContent = '$' + num(total, 2);
+    } catch (__) { el.textContent = '$0.00'; }
+  }
 }
 
 /* ═══════ Suscripciones (el pase que abre las herramientas) ═══════ */

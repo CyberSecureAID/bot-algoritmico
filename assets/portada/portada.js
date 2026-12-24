@@ -125,7 +125,7 @@ const PUERTAS = {
   tools:   async (tid) => (await import(J + 'tools.js?v=131')).abrirTools(tid),
   academy: async () => { location.href = '/modules/academy/academy'; },
   aportar: async () => (await import(J + 'aportar.js?v=15')).abrirAportar(),
-  perfil:  async () => (await import(J + 'perfil.js?v=145')).abrirPerfil(),
+  perfil:  async () => (await import(J + 'perfil.js?v=146')).abrirPerfil(),
   analisis: async () => {
     const w = await wallet();
     const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=129');

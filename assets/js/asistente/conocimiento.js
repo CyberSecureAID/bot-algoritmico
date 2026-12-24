@@ -185,7 +185,7 @@ window.NP_BOT_KB = {
       },
       price: {
         answer: [
-          'En Spot **no cobramos comisión**: solo pagas el gas de la red y la comisión del DEX. El Swap cobra un 0,10 %. Y la sección de Análisis va con suscripción (el precio lo ves al abrir la sección).',
+          'En Spot **no cobramos comisión**: solo pagas el gas de la red y la comisión del DEX. El Swap cobra un 0,10 %. La sección de Análisis cuesta **12 USD al mes o 100 USD al año**.',
           'Operar en Spot es sin comisión nuestra; el Swap, 0,10 %; listar un token, 25 USD una vez. El pase de Análisis lo ves en su sección. Nunca cobramos porcentaje de tus ganancias.'
         ]
       },
@@ -511,7 +511,7 @@ window.NP_BOT_KB = {
              'cuanto vale liquidity pools', 'planes de liquidity',
              'suscripcion liquidity pools', 'suscripcion de analisis'],
       answer: [
-        'La sección de **Análisis** va con una suscripción que **abre las 17 herramientas** de golpe. Hay varios planes (por semana, por mes y por trimestre), y el **precio exacto lo ves al abrir la sección**, calculado en el momento.\n\nSe paga en **BNB o USDT** desde tu wallet. Y si renuevas antes de que caduque, los días que te quedan se suman.\n\nPara comparar: herramientas parecidas, por separado, cuestan 50 dólares al mes o más.'
+        'La sección de **Análisis** va con una suscripción que **abre las 17 herramientas** de golpe: **12 USD al mes o 100 USD al año**. Se paga en **BNB o USDT** desde tu wallet, y si renuevas antes de que caduque, los días que te quedan se suman.\n\nAdemás tiene **programa de referidos**: compartes tu enlace y ganas el 10% de lo que paguen los que traigas.\n\nPara comparar: herramientas parecidas, por separado, cuestan 50 dólares al mes o más.'
       ],
       opciones: [
         { label: 'Qué incluye', q: 'liquidity pools' },
@@ -757,7 +757,7 @@ window.NP_BOT_KB = {
              'cuanto cuesta usar', 'suscripcion', 'cuota', 'cuota mensual', 'es gratis',
              'tarifas', 'que cobran', 'me cobran', 'hay que pagar', 'cuanto se paga'],
       answer: [
-        'Te lo desgloso:\n\n· **Spot**: sin comisión nuestra. Solo el gas de la red y la comisión del DEX.\n· **Swap**: 0,10 %.\n· **List Your Token**: 25 USD una sola vez.\n· **Análisis**: suscripción (el precio lo ves en la sección).\n\n**Nunca cobramos un porcentaje de tus ganancias.**',
+        'Te lo desgloso:\n\n· **Spot**: sin comisión nuestra. Solo el gas de la red y la comisión del DEX.\n· **Swap**: 0,10 %.\n· **List Your Token**: 25 USD una sola vez.\n· **Análisis**: 12 USD al mes o 100 USD al año.\n\n**Nunca cobramos un porcentaje de tus ganancias.**',
         'Operar en Spot no te cuesta comisión nuestra; solo el gas de la red y lo que cobra PancakeSwap. El Swap es 0,10 %. Las herramientas de Análisis van con suscripción, y listar un token son 25 USD una vez.\n\nEl gas lo paga tu wallet al firmar, y es de la red, no nuestro.'
       ]
     },
@@ -1079,7 +1079,7 @@ window.NP_BOT_KB = {
       keys: ['bot', 'bots', 'grid bot', 'gridbot', 'rejilla', 'cuadricula', 'dca', 'acumulador', 'cash out', 'cashout', 'crear bot', 'mis bots',
              'trading automatico', 'bot de trading', 'bots de trading', 'robot de trading', 'configuraciones rentables', 'suscripcion del bot', 'abrir un bot', 'futuros', 'orden limite', 'take profit', 'stop loss'],
       answer: [
-        'Los **bots de trading** (Smart Grid, DCA, Acumulador y Cash Out), los **futuros** y las **órdenes límite/TP/SL** se **retiraron en diciembre de 2026** y ya no forman parte de DecFreedom. **No hay trading automático**: operas tú.\n\nLo que hay hoy: **Spot** (a mercado, sin comisión nuestra, solo tú cierras), **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Shield** y la sección de **Análisis** (17 herramientas, un pase las abre todas). Todo no custodial. ¿Te cuento de alguna?'
+        'Los **bots de trading** (Smart Grid, DCA, Acumulador y Cash Out), los **futuros** y las **órdenes límite/TP/SL** se **retiraron en diciembre de 2026** y ya no forman parte de DecFreedom. **No hay trading automático**: operas tú.\n\nLo que hay hoy: **Spot** (a mercado, sin comisión nuestra, solo tú cierras), **Swap**, **Launchpad**, **List Your Token**, **Terminal**, **Shield** y la sección de **Análisis** (17 herramientas, un pase las abre todas: 12 USD al mes o 100 al año). Todo no custodial. ¿Te cuento de alguna?'
       ],
       opciones: [{ label: 'Qué es Spot', q: 'que es spot' }, { label: 'Ver Análisis', q: 'liquidity pools' }]
     },

@@ -525,10 +525,10 @@ if ('serviceWorker' in navigator) {
     // que app.html. Antes la portada solo cargaba la española y el motor
     // viejo, por eso el chatbot siempre hablaba español aquí.
     var kbEs = document.createElement('script');
-    kbEs.src = 'assets/js/asistente/conocimiento.js?v=140';
+    kbEs.src = 'assets/js/asistente/conocimiento.js?v=141';
     kbEs.onload = function () {
       var kbEn = document.createElement('script');
-      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=16';
+      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=17';
       var arrancarMotor = function () {
         var m = document.createElement('script');
         m.src = 'assets/js/asistente/motor.js?v=136';
@@ -578,7 +578,7 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=577"></script>
+<script type="module" src="assets/portada/portada.js?v=578"></script>
 <script src="assets/js/contracts-data.js?v=29"></script>
 <script src="assets/js/contracts-view.js?v=20"></script>
 <script src="assets/js/ledger.js?v=2"></script>
