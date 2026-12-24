@@ -380,14 +380,7 @@ if ('serviceWorker' in navigator) {
 <section class="pt-end">
   <div class="pt-art" style="background-image:url('assets/portada/img/cta.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
-    <div class="pt-end__in pt-rise">
-      <p class="pt-eye">Empieza en minutos</p>
-      <h2>Tu wallet es tu cuenta.<br>Tú firmas, tú controlas.</h2>
-      <p class="pt-body">Sin registro ni correo. Operas en Spot sin comisión de plataforma, cambias en Swap y analizas con 17 herramientas, y tus fondos nunca salen de tu wallet: solo tú firmas cada operación y solo tú la cierras. Las comisiones que sí existen se ven antes de confirmar y se reparten en cadena, a la vista en Contracts.</p>
-      <div class="pt-acts">
-        <button class="pt-btn pt-big" data-conectar data-cta="wallet" type="button"><svg width="16" height="16" viewBox="0 0 20 20"><use href="#wal"/></svg>Conectar wallet</button>
-      </div>
-    </div>
+    <div class="pt-end__in"><div id="rk-mount"></div></div>
   </div>
 </section>
 
@@ -578,7 +571,11 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=581"></script>
+<script type="module" src="assets/portada/portada.js?v=582"></script>
+<script type="module">
+  /* Ranking (lobby). Defensivo: si falla la carga, la seccion queda vacia pero el lobby NO se rompe. */
+  import('/assets/js/ranking.js?v=1').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
+</script>
 <script src="assets/js/contracts-data.js?v=29"></script>
 <script src="assets/js/contracts-view.js?v=20"></script>
 <script src="assets/js/ledger.js?v=2"></script>
