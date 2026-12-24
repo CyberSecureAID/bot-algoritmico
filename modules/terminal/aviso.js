@@ -149,6 +149,34 @@ export function avisoTerminal() {
   });
 }
 
+/* ─────────── Aviso al COMPRAR (cada compra) ───────────
+   Terminal opera tokens nuevos muy peligrosos. Antes de cada compra se recuerda el riesgo
+   y se pide confirmacion explicita. No persiste: aparece en cada compra. Resuelve true/false. */
+export function avisoCompra(sim) {
+  css();
+  const t = sim ? ('$' + String(sim).replace(/[<>&"]/g, '')) : 'This token';
+  return new Promise((resolve) => {
+    const ov = document.createElement('div'); ov.className = 'av-ov';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Risk warning');
+    ov.innerHTML = ''
+      + '<section class="av-box"><div class="av-scroll">'
+      +   '<div class="av-h">' + WARN + 'Before you buy</div>'
+      +   '<p class="av-t"><b>' + t + '</b> is a brand new token created by anonymous third parties. <span class="g">New tokens are the riskiest asset in crypto and most lose all their value within hours.</span> Many are built to trap you: selling can be blocked, the tax can be hidden, the liquidity can be pulled at any moment.</p>'
+      +   '<p class="av-t">A green security check only means no trap was found at the moment it was read; it is not a promise that the token is safe or will hold value. You trade from your own wallet through a public contract: <b>DecFreedom holds nothing, recommends nothing and cannot refund or reverse anything.</b> Only buy what you are fully prepared to lose.</p>'
+      +   '<div class="av-foot"><div class="av-a">'
+      +     '<button class="av-btn" type="button" id="avc-ok">Buy anyway</button>'
+      +     '<button class="av-btn sec" type="button" id="avc-no">Cancel</button>'
+      +   '</div></div>'
+      + '</div></section>';
+    document.body.appendChild(ov);
+    requestAnimationFrame(() => ov.classList.add('in'));
+    const cerrar = (v) => { ov.classList.remove('in'); setTimeout(() => { try { ov.remove(); } catch (_) {} }, 320); resolve(v); };
+    ov.querySelector('#avc-ok').addEventListener('click', () => cerrar(true));
+    ov.querySelector('#avc-no').addEventListener('click', () => cerrar(false));
+    ov.addEventListener('click', (e) => { if (e.target === ov) { e.preventDefault(); e.stopPropagation(); } });
+  });
+}
+
 /* ─────────── How it works ─────────── */
 export function comoFunciona() {
   return mostrarInfo({

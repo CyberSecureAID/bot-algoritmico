@@ -12,6 +12,7 @@ import { referidorGuardado } from './referidos.js';
 import { conRotacion } from './rpc.js';
 import { precioBNBUSDT } from './motor.js';
 import { registrarCompra, registrarVenta } from './posiciones.js';
+import { avisoCompra } from './aviso.js';
 
 const log = (...a) => { try { console.info('[TERM-BUY]', ...a); } catch (_) {} };
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -284,6 +285,8 @@ export function abrirCompra(it, aud, modoInicial) {
       await leerSaldos(); estado(); return;
     }
     const w = entrada(); if (!(w > 0n) || !cot || cotPara !== w || !(salidaEst() > 0n)) return;
+    // Disclaimer de riesgo antes de CADA compra (token nuevo, muy peligroso). Si cancela, no compra.
+    if (modo === 'buy') { const ok = await avisoCompra(sym); if (!ok) return; }
     // Venta sin permiso: primero approve exacto, luego el boton pasa a Sell.
     if (modo === 'sell' && permiso < w) {
       trabajando('Confirm approval in your wallet…'); mensaje = true; info.textContent = `Allow the Terminal contract to take ${numC(Number(ethers.formatUnits(w, dec)))} ${sym} from your wallet.`;

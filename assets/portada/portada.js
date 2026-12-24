@@ -87,7 +87,7 @@ async function cargarLogosPrecios() {
 async function estiloBase() {
   if (baseLista) return;
   const [est, util] = await Promise.all([
-    import(J + 'gridbot/estilos.js?v=202'),
+    import(J + 'gridbot/estilos.js?v=203'),
     import(J + 'gridbot/util.js?v=3')
   ]);
   // NO se toca el body. Antes se le ponía id='colmena-app' y eso aplicaba
@@ -266,7 +266,7 @@ async function selectorWallet(ancla) {
         + '<b>' + escT(x.nombre) + '</b>'
         + (x.activa ? '<span class="wsel-ok">Conectada</span>' : '') + '</button>').join('')
     + '<button class="wsel-b" data-wc="1"><span class="wsel-i wc">' + QR_SVG + '</span><b>Otra wallet (QR)</b></button>'
-    + (lista.some((x) => x.activa) ? '<button class="wsel-b wsel-off" data-off="1"><span class="wsel-i"></span><b>Desconectar</b></button>' : '')
+    + (lista.some((x) => x.activa) ? '<button class="wsel-b wsel-off" data-off="1"><span class="wsel-i wsel-off-i"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M6.5 7.5a8 8 0 1 0 11 0"/></svg></span><b>Desconectar</b></button>' : '')
     + (lista.length === 0 ? '<div class="wsel-v">No hay wallets en este navegador. Usa la opción de arriba para conectar desde tu teléfono.</div>' : '')
     + '</div>';
   document.body.appendChild(d);

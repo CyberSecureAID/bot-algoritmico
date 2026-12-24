@@ -275,6 +275,7 @@ export function inyectarEstilo(tipoNum) {
   #wsel .wsel-b.on{background:rgba(232,184,75,.1);border-color:rgba(232,184,75,.4)}
   #wsel .wsel-b img,#wsel .wsel-i{width:26px;height:26px;border-radius:7px;flex:0 0 auto;object-fit:contain;background:rgba(255,255,255,.06)}
   #wsel .wsel-i.wc{display:grid;place-items:center;background:rgba(59,153,252,.16);color:#3b99fc}
+  #wsel .wsel-i.wsel-off-i{display:grid;place-items:center;background:rgba(239,68,68,.16);color:#ef4444}
   #wsel .wsel-b b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #wsel .wsel-ok{font-family:var(--mono);font-size:8.5px;color:var(--neon-lit);background:rgba(46,232,106,.14);border:1px solid rgba(46,232,106,.4);border-radius:7px;padding:2px 7px;flex:0 0 auto}
   #wsel .wsel-v{font-family:var(--sans);font-size:12px;color:var(--ink-3);line-height:1.55;padding:10px}
