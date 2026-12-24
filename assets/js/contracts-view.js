@@ -145,8 +145,8 @@
     var cx=W/2,cy=H/2,RNODE=24,RHUB=44,M=30,RD=200,MT=52;
     var ring=D.filter(function(c){return !c.hub;});
     var byId={},arr=[],imgs={};
-    D.forEach(function(c){imgs[c.logo]=new Image();imgs[c.logo].src=LOGO+c.logo+".webp";});
-    var brain=new Image();brain.src=LOGO+"cerebro.webp";
+    D.forEach(function(c){imgs[c.logo]=new Image();imgs[c.logo].src=LOGO+c.logo+".webp?v=2";});
+    var brain=new Image();brain.fetchPriority="high";brain.src=LOGO+"cerebro.webp?v=2";
     var k=0;
     D.forEach(function(c){var n={id:c.id,cat:c.cat,hub:!!c.hub,logo:c.logo,url:bs(c.proxy),hs:1,free:false,x:cx,y:cy,holdUntil:0};
       if(n.hub){n.tx=cx;n.ty=cy;n.ang=0;}else{var i=k++;var a=-Math.PI/2+i*(2*Math.PI/ring.length);n.ang=a;n.tx=cx+RD*Math.cos(a);n.ty=cy+RD*Math.sin(a);n.delay=i*0.03;}

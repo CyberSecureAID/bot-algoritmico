@@ -766,17 +766,17 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 #pt .pt-spotshot .pt-shot img{aspect-ratio:auto;object-fit:contain;transform:none}
 @media(max-width:900px){#pt .pt-split--spot{grid-template-columns:1fr}#pt .pt-spotshot{justify-self:center}}
 
-#pt .pt-acts-3{display:flex;flex-wrap:nowrap;gap:12px;margin-top:-4px;margin-bottom:clamp(40px,9vh,86px);width:max-content;max-width:calc(100vw - 40px)}
+#pt .pt-acts-3{display:flex;flex-wrap:nowrap;gap:12px;margin-top:-4px;margin-bottom:clamp(52px,11vh,100px);width:max-content;max-width:calc(100vw - 40px)}
 @media(max-width:700px){#pt .pt-acts-3{flex-wrap:wrap;width:auto}}
 /* Botón "cápsula negra con anillo dorado": icono dorado | separador | texto. El mismo lenguaje que los botones
    de imagen anteriores, pero en CSS (se puede traducir, no pixela y no se corta). */
-#pt .pt-gbtn{position:relative;display:inline-flex;align-items:center;gap:0;height:52px;padding:0 20px 0 0;border-radius:16px;text-decoration:none;color:#f1f4f8;
+#pt .pt-gbtn{position:relative;display:inline-flex;align-items:center;gap:0;height:46px;padding:0 17px 0 0;border-radius:15px;text-decoration:none;color:#f1f4f8;
   background:linear-gradient(180deg,#1c1f25 0%,#0b0d11 55%,#050608 100%);
   box-shadow:0 0 0 1.5px #c79426,0 0 0 3px rgba(0,0,0,.85),0 0 0 4px rgba(232,184,75,.35),0 8px 22px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);
   transition:transform .14s cubic-bezier(.2,.9,.3,1.2),box-shadow .14s,filter .14s;white-space:nowrap}
 #pt .pt-gbtn::after{content:"";position:absolute;inset:0;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 45%);pointer-events:none}
-#pt .pt-gbtn__i{display:grid;place-items:center;width:54px;height:100%;color:var(--gold);border-right:1px solid rgba(232,184,75,.45);margin-right:14px;filter:drop-shadow(0 0 6px rgba(232,184,75,.45))}
-#pt .pt-gbtn__t{font-family:var(--disp);font-weight:700;font-size:17px;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#pt .pt-gbtn__i{display:grid;place-items:center;width:47px;height:100%;color:var(--gold);border-right:1px solid rgba(232,184,75,.45);margin-right:12px;filter:drop-shadow(0 0 6px rgba(232,184,75,.45))}
+#pt .pt-gbtn__t{font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #pt .pt-gbtn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 0 0 1.5px #E8B84B,0 0 0 3px rgba(0,0,0,.85),0 0 0 4px rgba(232,184,75,.5),0 12px 28px rgba(0,0,0,.65),0 0 24px rgba(232,184,75,.18),inset 0 1px 0 rgba(255,255,255,.08)}
 #pt .pt-gbtn:active{transform:translateY(1px) scale(.98)}
 @media(max-width:560px){#pt .pt-gbtn{height:46px;border-radius:14px;padding-right:14px}#pt .pt-gbtn__i{width:46px;margin-right:10px}#pt .pt-gbtn__t{font-size:15px}}

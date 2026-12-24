@@ -56,7 +56,7 @@ function estilos() {
   const s = document.createElement('style');
   s.id = 'perfil-css';
   s.textContent = `
-  #perfil-overlay{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(3,5,8,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}
+  #perfil-overlay{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(3,5,8,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:14px}
   #perfil-overlay.show{display:flex}
   #perfil-overlay *{box-sizing:border-box}
   :root{--pf-gold:#E8B84B;--pf-ink:#eaecef;--pf-ink2:#b7bdc6;--pf-mut:#7d8794;--pf-line:#2b3139;--pf-green:#2ee86a;--pf-red:#f6465d;
@@ -64,19 +64,19 @@ function estilos() {
     --pf-sans:var(--sans,system-ui,-apple-system,Segoe UI,Roboto,sans-serif);
     --pf-mono:var(--mono,ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace)}
 
-  #perfil-overlay .pf-card{position:relative;width:100%;max-width:1120px;max-height:92vh;display:grid;grid-template-columns:252px 1fr 320px;
-    background:linear-gradient(180deg,#12161c,#0b0e12);border:1px solid var(--pf-line);border-radius:22px;overflow:hidden;
+  #perfil-overlay .pf-card{position:relative;width:100%;max-width:1120px;max-height:94vh;display:grid;grid-template-columns:252px 1fr 320px;
+    background:linear-gradient(180deg,#12161c,#0b0e12);border:1px solid var(--pf-line);border-radius:22px;overflow-y:auto;
     box-shadow:0 40px 120px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04);animation:pfIn .18s ease both}
   @keyframes pfIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   #perfil-overlay .pf-x{position:absolute;top:15px;right:15px;width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--pf-line);color:var(--pf-mut);display:grid;place-items:center;cursor:pointer;z-index:6;font-size:16px}
   #perfil-overlay .pf-x:hover{color:var(--pf-ink)}
 
   /* ── Izquierda ── */
-  #perfil-overlay .pf-l{padding:22px 20px;border-right:1px solid var(--pf-line);display:flex;flex-direction:column;gap:16px;overflow-y:auto;background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
+  #perfil-overlay .pf-l{padding:20px;border-right:1px solid var(--pf-line);display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
   #perfil-overlay .pf-logo{display:flex;justify-content:center;padding:2px 0}
   #perfil-overlay .pf-logo img{width:150px;height:auto;display:block}
   #perfil-overlay .pf-me{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
-  #perfil-overlay .pf-ava{position:relative;width:92px;height:92px;border-radius:50%;background:linear-gradient(160deg,#2a333f,#121820);border:2px solid var(--pf-gold);box-shadow:0 0 0 1px rgba(232,184,75,.25),0 6px 20px rgba(0,0,0,.5);display:grid;place-items:center;overflow:visible;cursor:pointer;color:#5f6b7a}
+  #perfil-overlay .pf-ava{position:relative;width:80px;height:80px;border-radius:50%;background:linear-gradient(160deg,#2a333f,#121820);border:2px solid var(--pf-gold);box-shadow:0 0 0 1px rgba(232,184,75,.25),0 6px 20px rgba(0,0,0,.5);display:grid;place-items:center;overflow:visible;cursor:pointer;color:#5f6b7a}
   #perfil-overlay .pf-ava>svg{width:50px;height:50px}
   #perfil-overlay .pf-ava-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
   #perfil-overlay .pf-cam{position:absolute;right:2px;bottom:2px;width:25px;height:25px;border-radius:50%;background:linear-gradient(180deg,#f7db8d,var(--pf-gold) 60%,#c79426);color:#241900;display:grid;place-items:center;border:2px solid #0d1117;z-index:3}
@@ -96,10 +96,10 @@ function estilos() {
   #perfil-overlay .pf-nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:12px;text-decoration:none;color:var(--pf-ink2);font-family:var(--pf-disp);font-weight:700;font-size:14.5px;border:1px solid transparent;background:rgba(255,255,255,.02)}
   #perfil-overlay .pf-nav a svg{width:19px;height:19px;color:var(--pf-mut)}
   #perfil-overlay .pf-nav a:hover{border-color:var(--pf-line);color:var(--pf-ink)}
-  #perfil-overlay .pf-sp{flex:1;min-height:8px}
+  #perfil-overlay .pf-sp{height:10px}
   #perfil-overlay .pf-balbox{border-top:1px solid var(--pf-line);padding-top:15px;text-align:center}
   #perfil-overlay .pf-bal{display:inline-flex;align-items:baseline;gap:9px;justify-content:center}
-  #perfil-overlay .pf-bal b{font-family:var(--pf-disp);font-weight:800;font-size:31px;line-height:1;
+  #perfil-overlay .pf-bal b{font-family:var(--pf-disp);font-weight:800;font-size:27px;line-height:1;
     background:linear-gradient(180deg,#fbe6b4,#E8B84B 60%,#c79426);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
     text-shadow:0 2px 14px rgba(232,184,75,.14)}
   #perfil-overlay .pf-bal span{font-family:var(--pf-mono);font-size:12px;color:var(--pf-mut);font-weight:700}
@@ -108,7 +108,7 @@ function estilos() {
   @media(prefers-reduced-motion:reduce){#perfil-overlay .pf-sk{animation:none}}
 
   /* ── Centro ── */
-  #perfil-overlay .pf-c{padding:26px 28px;display:flex;flex-direction:column;min-width:0;overflow-y:auto}
+  #perfil-overlay .pf-c{padding:26px 28px;display:flex;flex-direction:column;min-width:0}
   #perfil-overlay .pf-ey{font-family:var(--pf-mono);font-size:10px;letter-spacing:1.4px;color:var(--pf-gold);text-transform:uppercase}
   #perfil-overlay .pf-h1{font-family:var(--pf-disp);font-weight:800;font-size:29px;color:var(--pf-ink);margin:6px 0 16px}
   #perfil-overlay .pf-addr{display:flex;align-items:center;gap:10px;background:rgba(11,14,17,.6);border:1px solid var(--pf-line);border-radius:13px;padding:14px 16px;margin-bottom:22px}
@@ -131,13 +131,13 @@ function estilos() {
   #perfil-overlay .pf-sd{flex:0 0 auto;text-align:right;font-family:var(--pf-disp);font-weight:800;font-size:18px;color:var(--pf-ink)}
   #perfil-overlay .pf-sd small{display:block;font-family:var(--pf-mono);font-size:10px;color:var(--pf-mut);font-weight:400}
   #perfil-overlay .pf-nosub{padding:22px 16px;text-align:center;border-radius:14px;background:rgba(255,255,255,.02);border:1px dashed var(--pf-line);font-family:var(--pf-sans);font-size:13px;color:var(--pf-mut)}
-  #perfil-overlay .pf-nosub button{margin-top:12px;padding:10px 18px;border:0;border-radius:11px;background:linear-gradient(180deg,#f7db8d,var(--pf-gold) 55%,#c79426);color:#3a2800;font-family:var(--pf-disp);font-weight:700;font-size:13px;cursor:pointer}
-  #perfil-overlay .pf-cbtns{display:flex;gap:10px;margin-top:auto;padding-top:22px}
+  #perfil-overlay .pf-nosub button{display:block;margin:16px auto 0;padding:11px 22px;border:0;border-radius:11px;background:linear-gradient(180deg,#f7db8d,var(--pf-gold) 55%,#c79426);color:#3a2800;font-family:var(--pf-disp);font-weight:700;font-size:13px;cursor:pointer}
+  #perfil-overlay .pf-cbtns{display:flex;gap:10px;margin-top:24px}
   #perfil-overlay .pf-cbtns a,#perfil-overlay .pf-cbtns button{flex:1;padding:13px;border-radius:12px;font-family:var(--pf-disp);font-weight:700;font-size:13.5px;cursor:pointer;border:1px solid var(--pf-line);background:rgba(255,255,255,.03);color:var(--pf-ink);text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
   #perfil-overlay .pf-cbtns .g{background:linear-gradient(180deg,#f7db8d,var(--pf-gold) 55%,#c79426);color:#3a2800;border:0}
 
   /* ── Derecha ── */
-  #perfil-overlay .pf-r{padding:52px 20px 20px;border-left:1px solid var(--pf-line);display:flex;flex-direction:column;justify-content:space-between;gap:14px;overflow-y:auto;background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
+  #perfil-overlay .pf-r{padding:52px 20px 20px;border-left:1px solid var(--pf-line);display:flex;flex-direction:column;gap:14px;background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
   #perfil-overlay .pf-box{background:linear-gradient(180deg,#141922,#0d1117);border:1px solid var(--pf-line);border-radius:15px;padding:15px}
   #perfil-overlay .pf-bt{display:flex;align-items:center;gap:8px;font-family:var(--pf-disp);font-weight:800;font-size:13.5px;color:var(--pf-ink);margin-bottom:10px}
   #perfil-overlay .pf-bt svg{width:16px;height:16px;color:var(--pf-gold)}

@@ -83,7 +83,7 @@ async function abrir(clave, arg) {
       case 'recibir':   abrirRecibir(); break;
       case 'aportar':   { const m = await import('./aportar-movil.js?v=20'); m.abrirAportarMovil(); break; }
       case 'fondos':    abrirMetamaskBuy(); break;
-      case 'perfil':    { const m = await import('../perfil.js?v=144'); m.abrirPerfil && m.abrirPerfil(); if (_movil()) uidEnPerfil(); break; }
+      case 'perfil':    { const m = await import('../perfil.js?v=145'); m.abrirPerfil && m.abrirPerfil(); if (_movil()) uidEnPerfil(); break; }
       case 'tools':     { inyectarFixTools(); const m = await import('../tools.js?v=131'); m.abrirTools && m.abrirTools(); break; }
       case 'academy':   { location.href = '/modules/academy/academy'; break; }
       case 'transparency': { location.href = '/transparency'; break; }
