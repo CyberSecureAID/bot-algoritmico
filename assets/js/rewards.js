@@ -87,6 +87,8 @@ function estilos(){ if($('rw-css'))return; const s=document.createElement('style
   #rw .rw-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:999;padding:12px 18px;border-radius:12px;background:#0c0d11;border:1px solid var(--line);color:#eaecef;font-size:13px;box-shadow:0 18px 44px rgba(0,0,0,.6)}
   #cco-volver #cco-wallet button.rw-chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(232,184,75,.45);background:rgba(232,184,75,.08);color:#f7db8d;font-family:var(--mono);font-size:12px;cursor:pointer}
   #cco-volver #cco-wallet button.rw-chip i{width:7px;height:7px;border-radius:50%;background:#5fe39a;box-shadow:0 0 8px #5fe39a}
+  #cco-volver #cco-wallet button.rw-chip em{font-style:normal;font-weight:700;color:#5fe39a;letter-spacing:.2px}
+  #cco-volver #cco-wallet button.rw-chip span{opacity:.92}
   @media(max-width:980px){#rw .rw-kpis{grid-template-columns:1fr 1fr}#rw .rw-mid{grid-template-columns:1fr}}
   @media(max-width:560px){#rw .rw-kpis{grid-template-columns:1fr 1fr;gap:8px}#rw .rw-k{padding:12px}#rw .rw-chart{grid-template-columns:repeat(6,1fr)}#rw .rw-chart .rw-bar:nth-child(-n+6){display:none}#rw th:nth-child(3),#rw td:nth-child(3){display:none}}
 `; document.head.appendChild(s); }
@@ -97,7 +99,7 @@ export function montarRewards(cont){
     <div class="rw-top">
       <div><p class="rw-eye">Rewards</p><h1>Revenue shared with the wallets that use the platform.</h1>
         <p class="rw-sub">Every service sends part of its fee to this contract. Half goes to the team at once; the other half is the month's pool, split among the wallets that paid that month in proportion to what they paid. No deposits, nothing locked.</p></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rw-pill" id="rw-state">Reading the chain…</span><button class="rw-btn g" id="rw-how">How it works</button><button class="rw-btn" id="rw-claim">Claim</button><button class="rw-bell" id="rw-bell" title="Notify me in this browser when I receive a payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rw-pill" id="rw-state">Reading the chain…</span><button class="rw-btn" id="rw-claim">Claim</button><button class="rw-bell" id="rw-bell" title="Notify me in this browser when I receive a payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button></div>
     </div>
     <div class="rw-kpis">
       <div class="rw-k"><small id="rw-k1t">Distributed · last 7 days</small><b id="rw-k1">…</b><span id="rw-k1s"></span></div>
@@ -111,15 +113,22 @@ export function montarRewards(cont){
     </div>
     <div class="rw-card rw-ledger"><h3>Who is earning <em id="rw-led-t">public ledger, live</em></h3><div id="rw-tabla"><div class="rw-empty">Reading the chain…</div></div></div>
   </div>`;
-  $('rw-how').onclick=como; $('rw-claim').onclick=reclamar; $('rw-bell').onclick=campana; pintarCampana(); setInterval(vigilar,60000);
+  $('rw-claim').onclick=reclamar; $('rw-bell').onclick=campana; pintarCampana(); setInterval(vigilar,60000);
   chipWallet();
   (async()=>{ await elegirRPC(); cargar(); tu(); })();
   (async()=>{ try{ if(!cuenta()&&wallet.reconectarSiProcede) await wallet.reconectarSiProcede(); }catch(_){} chipWallet(); tu(); })();
   if(wallet.alCambiar) wallet.alCambiar(()=>{chipWallet();tu();cargar();pintarCampana();vigilar(true);});
 }
-function chipWallet(){ const h=$('cco-wallet'); if(!h)return; const a=cuenta();
-  h.innerHTML=a?`<button class="rw-chip" id="rw-chip" title="Disconnect"><i></i>${corto(a)}</button>`:`<button class="rw-chip" id="rw-chip">Connect wallet</button>`;
-  $('rw-chip').onclick=async()=>{ try{ if(cuenta()){ if(wallet.desconectar) await wallet.desconectar(); } else await wallet.conectar(); }catch(_){} chipWallet(); tu(); }; }
+async function chipWallet(){ const h=$('cco-wallet'); if(!h)return; const a=cuenta();
+  if(!a){ h.innerHTML=`<button class="rw-chip" id="rw-chip">Connect wallet</button>`; wireChip(); return; }
+  // Ultimos 4 de la wallet + cuanto ha ganado (recibido) esta wallet. Si aun no hay pagos, 0.
+  h.innerHTML=`<button class="rw-chip" id="rw-chip" title="Disconnect"><i></i><span>…${a.slice(-4)}</span><em id="rw-chip-earn">$0.00</em></button>`;
+  wireChip();
+  try{ if(await esV2()){ const c=new ethers.Contract(REWARDS,ABI,lector()); const px=await precioBNB();
+    const [pB,pW]=await Promise.all([c.pagadoA(a,CERO),c.pagadoA(a,WBNB)]);
+    const rec=Number(ethers.formatEther(pB+pW))*(px||0); const e=$('rw-chip-earn'); if(e) e.textContent=usd(rec);
+  } }catch(_){} }
+function wireChip(){ const b=$('rw-chip'); if(!b)return; b.onclick=async()=>{ try{ if(cuenta()){ if(wallet.desconectar) await wallet.desconectar(); } else await wallet.conectar(); }catch(_){} chipWallet(); tu(); }; }
 async function precioBNB(){ if(_px)return _px; try{ _px=Number(ethers.formatUnits(await new ethers.Contract(ORACULO,ABI_O,lector()).precioUSD(CERO),18)); }catch(_){ _px=0; } return _px; }
 async function esV2(){ if(_v2!==null)return _v2; try{ await new ethers.Contract(REWARDS,ABI,lector()).nParticipantes(); _v2=true; }catch(_){ _v2=false; } return _v2; }
 const k=(n,v,s,t)=>{ $('rw-k'+n).textContent=v; $('rw-k'+n+'s').textContent=s||''; if(t)$('rw-k'+n+'t').textContent=t; };
@@ -223,16 +232,3 @@ async function vigilar(reset){
   }catch(_){}
 }
 function toast(t){ let e=document.querySelector('#rw .rw-toast'); if(!e){ e=document.createElement('div'); e.className='rw-toast'; $('rw').appendChild(e); } e.textContent=t; clearTimeout(e._t); e._t=setTimeout(()=>e.remove(),4200); }
-function como(){
-  if($('rw-modal'))return; const m=document.createElement('div'); m.id='rw-modal'; m.style.cssText='position:fixed;inset:0;z-index:998;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:20px';
-  m.innerHTML=`<div style="max-width:600px;width:100%;background:#0b0d10;border:1px solid rgba(232,184,75,.35);border-radius:16px;padding:22px 22px 16px;color:#eaecef;font-size:13.5px;line-height:1.6;box-shadow:0 30px 80px rgba(0,0,0,.7)">
-    <h3 style="margin:0 0 10px;color:#E8B84B">How Rewards works</h3>
-    <p style="margin:0 0 8px"><b>Source.</b> Every DecFreedom contract that charges something sends part of that charge to the Rewards contract. On arrival it is split: half to the team wallets, half to the month's pool.</p>
-    <p style="margin:0 0 8px"><b>Participants.</b> Any wallet that paid for a service during the month. The accounting contract credits each payment in USD when it happens. Team wallets pay nothing, so they never participate.</p>
-    <p style="margin:0 0 8px"><b>Split.</b> Your share = what you paid that month ÷ what everyone paid that month. A month with no paying wallets carries its pool to the next.</p>
-    <p style="margin:0 0 8px"><b>Claim.</b> After the month closes, one signature sends your BNB to your wallet. Unclaimed months accumulate.</p>
-    <p style="margin:0 0 8px"><b>Contracts.</b> Rewards ${REWARDS} (formerly Staking) · Contabilidad ${CONTAB}. Every figure on this page is read from them in your browser.</p>
-    <p style="margin:0"><b>What it is not.</b> Not a deposit, not staking, not a yield product. Nobody can hold or move your money and no return is promised. The team cannot withdraw the pool: the contract refuses.</p>
-    <div style="text-align:right;margin-top:12px"><button id="rw-cerrar" style="height:36px;padding:0 14px;border-radius:9px;border:1px solid #c79426;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);color:#241900;font-weight:700;cursor:pointer">Got it</button></div></div>`;
-  document.body.appendChild(m); m.onclick=e=>{ if(e.target===m||e.target.id==='rw-cerrar') m.remove(); };
-}

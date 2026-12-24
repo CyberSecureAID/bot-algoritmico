@@ -9,7 +9,7 @@ import * as gb from './gridbot.js?v=209';
 import { t } from './idioma.js?v=178';
 import * as wallet from './wallet.js?v=130';
 import { MONEDAS, LISTA_TODAS } from './tokens.js?v=125';
-import * as perfil from './perfil.js?v=146';
+import * as perfil from './perfil.js?v=147';
 import * as tutorial from './tutorial.js?v=125';
 import * as avisos from './avisos.js?v=125';
 import * as grafica from './grafica.js?v=125';
@@ -3265,7 +3265,7 @@ async function arrancar() {
   // funcionan (como el 11 de septiembre).
   if (_movil()) {
     try {
-      const m = await import('./movil/movil.js?v=159');
+      const m = await import('./movil/movil.js?v=161');
       await m.montarMovil({ conectarWallet });
       // El idioma en móvil: wireHeader() (que lo arranca en escritorio) nunca
       // se ejecuta aquí, así que se arranca explícitamente. Inglés por defecto.

@@ -738,7 +738,7 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 #pt .pt-node__k{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 #pt .pt-node b{font-family:var(--disp);font-size:12.5px;line-height:1.25;color:var(--ink)}
 #pt .pt-node>span:last-child{font-size:11px;line-height:1.45;color:var(--ink3)}
-#pt .pt-node--hub{position:absolute;left:50%;top:50%;width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;animation:ptPulse 3.6s ease-in-out infinite;cursor:default}
+#pt .pt-node--hub{position:absolute;left:50%;top:50%;width:112px;height:112px;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;animation:ptPulse 3.6s ease-in-out infinite;cursor:default}
 #pt .pt-node--hub img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 24px rgba(0,0,0,.7));transition:transform .5s cubic-bezier(.22,.85,.3,1)}
 #pt .pt-node--hub:hover img{transform:scale(1.06)}
 @keyframes ptPulse{0%,100%{box-shadow:0 0 30px rgba(232,184,75,.18)}50%{box-shadow:0 0 70px rgba(232,184,75,.4)}}
@@ -754,7 +754,7 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 #pt [data-node="h"]{left:10%;top:46%}
 #pt [data-node="i"]{left:20%;top:17%}
 @media(max-width:1100px){#pt .pt-node{width:29%}}
-@media(max-width:900px){#pt .pt-split--eco{grid-template-columns:1fr}#pt .pt-tree{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}#pt .pt-tree__svg{display:none}#pt .pt-node,#pt .pt-node--hub{position:static;width:auto;height:auto;transform:none;animation:none}#pt .pt-node--hub{grid-column:1/-1;width:120px;height:120px;margin:0 auto}#pt a.pt-node:hover{transform:translateY(-4px) scale(1.02)}}
+@media(max-width:900px){#pt .pt-split--eco{grid-template-columns:1fr}#pt .pt-tree{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}#pt .pt-tree__svg{display:none}#pt .pt-node,#pt .pt-node--hub{position:static;width:auto;height:auto;transform:none;animation:none}#pt .pt-node--hub{grid-column:1/-1;width:92px;height:92px;margin:0 auto}#pt a.pt-node:hover{transform:translateY(-4px) scale(1.02)}}
 @media(max-width:560px){#pt .pt-tree{grid-template-columns:1fr}}
 
 #pt .pt-art--still{background-size:cover;background-position:center 40%}

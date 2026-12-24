@@ -443,11 +443,18 @@ async function cargarSaldos(cuenta) {
     });
     el.textContent = '$' + num(total, 2);
   } catch (_) {
-    // Respaldo: metodo simple (monedas base) para no quedar en 0 si el Multicall falla.
+    // Respaldo si el Multicall falla (tipico en el navegador de algunas wallets): monedas base
+    // + WBNB + WBTC leidas directo con eth_call. Antes el respaldo omitia WBNB, por eso el saldo
+    // aparecia incompleto (p.ej. solo BNB y USDT). Ahora WBNB/WBTC nunca se pierden.
     try {
+      const prov = await elegirRPC();
       const [saldos, bnbPx] = await Promise.all([wallet.saldosTodas(cuenta), precioBNB()]);
       let total = 0;
       for (const m of LISTA_MONEDAS) { const b = Number(saldos[m.id] || 0); if (!b) continue; let p; if (esStable(m.simbolo)) p = 1; else if (m.id === 'BNB') p = bnbPx; else { p = await precioTicker(mapTicker(m.simbolo)); if (!p) p = Number(m.precioUSD || 0); } total += b * p; }
+      const data = SEL_BAL + cuenta.slice(2).toLowerCase().padStart(64, '0');
+      const leer = async (addr, dec) => { try { const r = await prov.call({ to: addr, data }); return (r && r !== '0x') ? Number(ethers.formatUnits(BigInt(r), dec)) : 0; } catch (_) { return 0; } };
+      const wb = await leer(WBNB_ADDR, 18); if (wb > 0) total += wb * bnbPx;
+      const wbtc = await leer(WBTC_ADDR, 8); if (wbtc > 0) { const pb = await precioTicker('BTC'); total += wbtc * (pb || 0); }
       el.textContent = '$' + num(total, 2);
     } catch (__) { el.textContent = '$0.00'; }
   }
