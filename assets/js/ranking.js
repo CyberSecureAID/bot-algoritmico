@@ -60,7 +60,16 @@ const cuentaCon = () => { try { return (window.wallet && window.wallet.cuenta &&
 
 /* Cuadrito de rango: mismo lenguaje que los iconos de features del lobby (borde dorado, radio 8).
    El 1 va relleno de oro; 2 y 3 con tono plata y bronce; el resto, numero dorado sobre oscuro. */
-const rango = (pos) => `<span class="rk-rank rk-rank--${pos <= 3 ? pos : 'n'}">${pos}</span>`;
+/* Insignias: 1-3 medalla metalica con cinta (oro, plata, bronce); 4-10 anillo doble dorado;
+   del 11 en adelante, numero sencillo. SVG inline, sin neon. Los degradados viven en #rk-defs. */
+function rango(pos) {
+  if (pos <= 3) {
+    const g = ['rk-m1', 'rk-m2', 'rk-m3'][pos - 1], ink = ['#2a1e00', '#1c2229', '#2a1600'][pos - 1], rib = ['#8f6a1a', '#6f7983', '#7a4a25'][pos - 1];
+    return `<svg class="rk-rank rk-rank--medal" viewBox="0 0 26 30" aria-label="#${pos}"><path d="M8 0h4l1 7-3.5 2L8 0Z" fill="${rib}"/><path d="M14 0h4l-1.5 9L13 7l1-7Z" fill="${rib}" opacity=".8"/><circle cx="13" cy="18" r="11" fill="url(#${g})"/><circle cx="13" cy="18" r="8.6" fill="none" stroke="rgba(0,0,0,.28)" stroke-width=".8"/><text x="13" y="22" text-anchor="middle" font-family="IBM Plex Mono,ui-monospace,monospace" font-size="11.5" font-weight="700" fill="${ink}">${pos}</text></svg>`;
+  }
+  if (pos <= 10) return `<svg class="rk-rank rk-rank--ring" viewBox="0 0 26 26" aria-label="#${pos}"><circle cx="13" cy="13" r="12" fill="rgba(232,184,75,.05)" stroke="rgba(232,184,75,.55)" stroke-width="1"/><circle cx="13" cy="13" r="9.5" fill="none" stroke="rgba(232,184,75,.28)" stroke-width=".7" stroke-dasharray="1.6 2.1"/><text x="13" y="17" text-anchor="middle" font-family="IBM Plex Mono,ui-monospace,monospace" font-size="10.5" font-weight="700" fill="#E8B84B">${pos}</text></svg>`;
+  return `<span class="rk-rank rk-rank--n">${pos}</span>`;
+}
 const avatar = (t, cls) => t.foto
   ? `<img class="rk-ava ${cls || ''}" src="${esc(t.foto)}" alt="">`
   : `<span class="rk-ava ${cls || ''}">${esc(iniciales(t.nombre))}</span>`;
@@ -78,6 +87,8 @@ function pintarVentana(host) {
       <span class="rk-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span></div>`).join('');
   host.innerHTML = `<div class="rk-col">
     <p class="pt-eye">Ranking</p>
+    <div class="rk-grid">
+    <div class="rk-left">
     <div class="rk-win" id="rk-open" role="button" tabindex="0">
       <div class="rk-head"><span class="rk-ttl">Top traders</span><span class="rk-live"><i></i>Live</span><span class="rk-all">View all</span></div>
       ${filas || '<div class="rk-empty">No ranked traders yet. Trade on Spot and set a name to appear.</div>'}
@@ -86,6 +97,13 @@ function pintarVentana(host) {
     <div class="rk-acts">
       <a class="pt-gbtn" href="/modules/spot/spot"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M6 15v6M18 3v5M18 16v5"/><rect x="3.5" y="7" width="5" height="8" rx="1.2"/><rect x="15.5" y="8" width="5" height="8" rx="1.2"/></svg></span><span class="pt-gbtn__t">Go to Spot</span></a>
       <a class="pt-gbtn" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg></span><span class="pt-gbtn__t">Go to Analysis</span></a>
+    </div>
+    </div>
+    <div class="rk-text">
+      <h2 class="rk-h">Prove it<br>on-chain.</h2>
+      <p class="rk-sub">Your real Spot results, ranked.</p>
+      <p class="rk-p">Set a name and photo in your profile and trade on Spot: your track record builds itself from the blockchain. No screenshots, no claims, every trade verifiable. Download your official certificate and share it.</p>
+    </div>
     </div>
   </div>`;
   const ab = $('rk-open');
@@ -231,6 +249,13 @@ export async function montarRanking(host) {
 function inyectarCSS() {
   if ($('rk-css')) return;
   const s = document.createElement('style'); s.id = 'rk-css'; s.textContent = CSS; document.head.appendChild(s);
+  const d = document.createElement('div'); d.id = 'rk-defs'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML = `<svg width="0" height="0" aria-hidden="true"><defs>
+    <radialGradient id="rk-m1" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fbe6a8"/><stop offset=".45" stop-color="#E8B84B"/><stop offset="1" stop-color="#9a7320"/></radialGradient>
+    <radialGradient id="rk-m2" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3ccd6"/><stop offset="1" stop-color="#737d88"/></radialGradient>
+    <radialGradient id="rk-m3" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f6d0ae"/><stop offset=".45" stop-color="#cf8a52"/><stop offset="1" stop-color="#7a4a25"/></radialGradient>
+  </defs></svg>`;
+  document.body.appendChild(d);
 }
 
 const CSS = `
@@ -238,8 +263,18 @@ const CSS = `
 #pt .pt-end__in:has(> #rk-mount){padding:46px 0 50px}
 /* Escritorio: la foto al ancho de la seccion (como se veia antes), sin que 'cover' la agrande. */
 @media(min-width:900px){#pt .pt-end:has(#rk-mount) .pt-art{background-size:100% auto;background-position:center}}
-#pt .rk-col{width:100%;max-width:440px}
+#pt .pt-end__in:has(> #rk-mount){max-width:min(900px,100%)}
+#pt .rk-col{width:100%}
 #pt .rk-col .pt-eye{margin-bottom:12px}
+#pt .rk-grid{display:grid;grid-template-columns:440px 1fr;gap:0 34px;align-items:start}
+#pt .rk-left{min-width:0}
+/* Texto a la derecha, separado por una linea vertical dorada que se apaga en los extremos. */
+#pt .rk-text{position:relative;padding:6px 0 0 34px;align-self:stretch}
+#pt .rk-text::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--gold) 14%,var(--gold) 86%,transparent)}
+#pt .rk-h{font-family:var(--disp);font-weight:700;font-size:clamp(30px,3.4vw,46px);line-height:1.04;letter-spacing:-.015em;color:var(--ink);margin:0 0 12px}
+#pt .rk-sub{font-family:var(--disp);font-weight:600;font-size:clamp(16px,1.5vw,20px);color:var(--gold);margin:0 0 14px}
+#pt .rk-p{font-size:14.5px;line-height:1.66;color:var(--ink2);margin:0;max-width:40ch}
+@media(max-width:1000px){#pt .rk-grid{grid-template-columns:1fr;gap:22px}#pt .rk-text{order:-1;padding:0;align-self:auto}#pt .rk-text::before{display:none}#pt .rk-p{max-width:none}}
 
 /* Ventana */
 #pt .rk-win{border:1px solid var(--line2);border-radius:14px;background:rgba(10,13,17,.82);cursor:pointer;margin:0 0 16px;transition:border-color .16s}
@@ -250,7 +285,7 @@ const CSS = `
 #pt .rk-live i{width:5px;height:5px;border-radius:50%;background:var(--up);animation:rk-p 1.8s ease-in-out infinite}
 @keyframes rk-p{0%,100%{opacity:1}50%{opacity:.35}}
 #pt .rk-all{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--gold)}
-#pt .rk-row{display:grid;grid-template-columns:24px 1fr 52px 58px;gap:12px;align-items:center;height:44px;padding:0 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+#pt .rk-row{display:grid;grid-template-columns:26px 1fr 52px 58px;gap:12px;align-items:center;height:44px;padding:0 16px;border-bottom:1px solid rgba(255,255,255,.06)}
 #pt .rk-who{display:flex;align-items:center;gap:9px;min-width:0}
 #pt .rk-name{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pt .rk-spark{width:52px;height:18px;display:block;color:var(--ink3)}
@@ -263,10 +298,10 @@ const CSS = `
 #pt .rk-acts{display:flex;gap:11px;justify-content:center;flex-wrap:wrap}
 
 /* Rango y avatar (compartidos) */
-#pt .rk-rank{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.06);font-family:var(--mono);font-size:11px;font-weight:600;color:var(--gold);flex:0 0 auto;line-height:1}
-#pt .rk-rank--1{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
-#pt .rk-rank--2{border-color:rgba(190,200,212,.55);color:#cfd6de;background:rgba(190,200,212,.06)}
-#pt .rk-rank--3{border-color:rgba(207,138,82,.6);color:#e0a575;background:rgba(207,138,82,.07)}
+#pt .rk-rank{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 auto;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink3);line-height:1}
+#pt svg.rk-rank--medal{height:30px;margin-top:-3px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+#pt .rk-rank--n{color:var(--ink3)}
+#pt .trk-nm svg.rk-rank{width:28px;height:32px}
 #pt .rk-ava{width:26px;height:26px;border-radius:50%;flex:0 0 auto;object-fit:cover;display:inline-grid;place-items:center;border:1px solid var(--line2);background:var(--surf);font-family:var(--mono);font-size:9.5px;font-weight:600;color:var(--ink2);line-height:1}
 #pt .rk-ava--lg{width:48px;height:48px;font-size:15px;border-color:rgba(232,184,75,.6)}
 
@@ -288,7 +323,7 @@ const CSS = `
 #pt .trk-sort{width:26px;height:26px;flex:0 0 auto;border-radius:6px;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.06);color:var(--gold);display:grid;place-items:center;cursor:pointer;padding:0}
 #pt .trk-sort svg{width:13px;height:13px;transition:transform .18s}
 #pt .trk-list{overflow-y:auto;padding:0 6px 8px}
-#pt .trk-li{display:grid;grid-template-columns:24px 26px 1fr auto;gap:9px;align-items:center;height:42px;padding:0 8px;border-radius:9px;cursor:pointer;border:1px solid transparent}
+#pt .trk-li{display:grid;grid-template-columns:26px 26px 1fr auto;gap:9px;align-items:center;height:42px;padding:0 8px;border-radius:9px;cursor:pointer;border:1px solid transparent}
 #pt .trk-li:hover{background:rgba(255,255,255,.03)}
 #pt .trk-li--sel{background:rgba(232,184,75,.07);border-color:rgba(232,184,75,.35)}
 #pt .trk-li-nm{font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
