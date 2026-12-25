@@ -9,10 +9,10 @@
        ninguno en 12 h (5 m) o 24 h (15 m), caduca sin puntuar.
      - El % de acierto solo se muestra con MIN_MUESTRA señales puntuadas.
    Resultados sobre velas reales (25 dic 2026, pruebas/backtest-analistas.mjs; 17 dias en 5 m, 52 en 15 m,
-   las cinco monedas juntas): FVG 51 % (115 señales), barrido 49 % (45), compresion 45 % (163),
-   VWAP 49 % (144), order block 49 % (97). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA } from './setups.js';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js';
+   las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45), compresion 45 % (163), VWAP 49 % (144),
+   order block 49 % (97). Las señales de FVG y barrido se publican ANTES de la entrada (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
+import { SETUPS, VIGILA } from './setups.js?v=2';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=2';
 export { RRB, MIN_MUESTRA, SETUPS };
 
 export const DIAS_PREVIOS = 7;   // dias anteriores al lanzamiento cuyas señales resueltas rellenan el feed vacio (no puntuan)
@@ -43,15 +43,16 @@ export function textos(s, k, p, coin, setup) {
   const e = fmtP(s.e), lado = long ? 'Long' : 'Short';
   let title, short, title_es, short_es;
   if (setup === 'fvg') {
-    title = `${coin} ${long ? 'bullish' : 'bearish'} fair value gap, first retest`;
-    short = `A displacement candle left a ${long ? 'bullish' : 'bearish'} gap between ${fmtP(ref.lo)} and ${fmtP(ref.hi)} on the ${tfEn} chart. Price came back into it for the first time and closed back ${long ? 'above' : 'below'} it: the gap held. ${lado} from ${e}, stop 0.4 ATR ${long ? 'under' : 'over'} the gap.`;
-    title_es = `${coin}: fair value gap ${long ? 'alcista' : 'bajista'}, primera vuelta`;
-    short_es = `Una vela de desplazamiento dejó un hueco ${long ? 'alcista' : 'bajista'} entre ${fmtP(ref.lo)} y ${fmtP(ref.hi)} en ${tfEs}. El precio volvió a él por primera vez y cerró de nuevo por ${long ? 'encima' : 'debajo'}: el hueco aguantó. ${lado} desde ${e}, stop a 0,4 ATR ${long ? 'bajo' : 'sobre'} el hueco.`;
+    const zona = `${fmtP(Math.min(ref.lo, ref.hi))} to ${fmtP(Math.max(ref.lo, ref.hi))}`, zonaEs = `${fmtP(Math.min(ref.lo, ref.hi))} a ${fmtP(Math.max(ref.lo, ref.hi))}`;
+    title = `${coin} ${long ? 'bullish' : 'bearish'} fair value gap at ${fmtP(long ? ref.hi : ref.lo)}`;
+    short = `A displacement candle just left a ${long ? 'bullish' : 'bearish'} gap (${zona}) on the ${tfEn} chart. Plan: ${lado} on the first return to the gap, entry zone from ${fmtP(long ? ref.hi : ref.lo)}, confirmed by the first candle that dips in and closes back ${long ? 'above' : 'below'}. Stop 0.4 ATR ${long ? 'under' : 'over'} the gap. If price runs through the gap to the stop before confirming, the idea is withdrawn without a score.`;
+    title_es = `${coin}: fair value gap ${long ? 'alcista' : 'bajista'} en ${fmtP(long ? ref.hi : ref.lo)}`;
+    short_es = `Una vela de desplazamiento acaba de dejar un hueco ${long ? 'alcista' : 'bajista'} (${zonaEs}) en ${tfEs}. Plan: ${lado} en la primera vuelta al hueco, zona de entrada desde ${fmtP(long ? ref.hi : ref.lo)}, confirmada por la primera vela que entra y cierra de nuevo por ${long ? 'encima' : 'debajo'}. Stop a 0,4 ATR ${long ? 'bajo' : 'sobre'} el hueco. Si el precio atraviesa el hueco hasta el stop antes de confirmar, la idea se retira sin puntuar.`;
   } else if (setup === 'sweep') {
     title = `${coin} liquidity sweep ${long ? 'under the lows' : 'over the highs'}`;
-    short = `Price pierced the ${long ? 'low' : 'high'} of the last 60 candles at ${fmtP(ref.nivel)}, where the stops were, and the ${tfEn} candle closed back ${long ? 'above' : 'below'} it in its ${long ? 'upper' : 'lower'} half, with RSI ${Math.round(p.r[s.i])} and price ${long ? 'above' : 'below'} the 200 EMA. ${lado} from ${e}, stop beyond the wick.`;
+    short = `Price pierced the ${long ? 'low' : 'high'} of the last 60 candles at ${fmtP(ref.nivel)}, where the stops were, and the ${tfEn} candle closed back ${long ? 'above' : 'below'} it in its ${long ? 'upper' : 'lower'} half, with RSI ${Math.round(p.r[s.i])} and price ${long ? 'above' : 'below'} the 200 EMA. ${lado} with a resting entry at the swept level ${fmtP(s.e)}: price usually comes back to test it. Stop 0.4 ATR beyond the wick. If it never returns within 3 hours, the idea is withdrawn without a score.`;
     title_es = `${coin}: barrido de liquidez ${long ? 'bajo los mínimos' : 'sobre los máximos'}`;
-    short_es = `El precio perforó el ${long ? 'mínimo' : 'máximo'} de las últimas 60 velas en ${fmtP(ref.nivel)}, donde estaban los stops, y la vela de ${tfEs} cerró de vuelta por ${long ? 'encima' : 'debajo'} en su mitad ${long ? 'superior' : 'inferior'}, con RSI ${Math.round(p.r[s.i])} y precio ${long ? 'sobre' : 'bajo'} la EMA 200. ${lado} desde ${e}, stop más allá de la mecha.`;
+    short_es = `El precio perforó el ${long ? 'mínimo' : 'máximo'} de las últimas 60 velas en ${fmtP(ref.nivel)}, donde estaban los stops, y la vela de ${tfEs} cerró de vuelta por ${long ? 'encima' : 'debajo'} en su mitad ${long ? 'superior' : 'inferior'}, con RSI ${Math.round(p.r[s.i])} y precio ${long ? 'sobre' : 'bajo'} la EMA 200. ${lado} con entrada en espera en el nivel barrido ${fmtP(s.e)}: el precio suele volver a probarlo. Stop a 0,4 ATR más allá de la mecha. Si no vuelve en 3 horas, la idea se retira sin puntuar.`;
   } else if (setup === 'squeeze') {
     title = `${coin} squeeze breakout ${long ? 'upward' : 'downward'}`;
     short = `The Bollinger bands (20, 2) reached their tightest width of the last 60 candles and this ${tfEn} candle closed ${long ? 'above the upper' : 'below the lower'} band (${fmtP(long ? ref.up : ref.lo)}) with volume 1.6 times the average. Compression first, expansion next. ${lado} from ${e}, stop 1.2 ATR ${long ? 'below' : 'above'}.`;
@@ -68,8 +69,8 @@ export function textos(s, k, p, coin, setup) {
     title_es = `${coin}: order block ${long ? 'alcista' : 'bajista'}, primera vuelta`;
     short_es = `La última vela ${long ? 'bajista' : 'alcista'} antes de un impulso marcó un order block entre ${fmtP(ref.lo)} y ${fmtP(ref.hi)} en ${tfEs}. El precio volvió a él por primera vez y cerró de nuevo por ${long ? 'encima' : 'debajo'}, con la tendencia (EMA 21 ${long ? 'sobre' : 'bajo'} EMA 55). ${lado} desde ${e}, stop ${long ? 'bajo' : 'sobre'} el bloque.`;
   }
-  const full = `${short} Invalidation: a touch of ${fmtP(s.sl)} closes the idea as a loss. Target ${fmtP(s.tp)} is 1.5 times the risk. Valid for ${horas(iv)} hours from the signal candle; if neither level is touched it expires with no score. One position at a time and at most two ideas a day on ${coin}.`;
-  const full_es = `${short_es} Invalidación: tocar ${fmtP(s.sl)} cierra la idea como pérdida. El objetivo ${fmtP(s.tp)} está a 1,5 veces el riesgo. Válida ${horas(iv)} horas desde la vela de la señal; si no toca ninguno de los dos niveles, caduca sin puntuar. Una posición a la vez y como mucho dos ideas al día en ${coin}.`;
+  const full = `${short} Invalidation: a touch of ${fmtP(s.sl)} closes the idea as a loss. Target ${fmtP(s.tp)} is 1.5 times the risk${s.modo === 'confirm' && s.estado === 'pending' ? ' (both provisional until the entry is confirmed)' : ''}. Valid for ${horas(iv)} hours from the signal candle; if neither level is touched it expires with no score. One position at a time and at most two ideas a day on ${coin}.`;
+  const full_es = `${short_es} Invalidación: tocar ${fmtP(s.sl)} cierra la idea como pérdida. El objetivo ${fmtP(s.tp)} está a 1,5 veces el riesgo${s.modo === 'confirm' && s.estado === 'pending' ? ' (ambos provisionales hasta confirmar la entrada)' : ''}. Válida ${horas(iv)} horas desde la vela de la señal; si no toca ninguno de los dos niveles, caduca sin puntuar. Una posición a la vez y como mucho dos ideas al día en ${coin}.`;
   return { title, short, full, title_es, short_es, full_es };
 }
 
@@ -80,6 +81,13 @@ function vigilancia(a, S, k, p, señales) {
   const i = k.length - 2; if (i < 10 || !VIGILA[a.setup]) return null;   // la ultima vela puede estar sin cerrar
   const abierta = señales.find((s) => s.estado === 'active');
   if (abierta) return { estado: 'abierta', en: `Managing an open ${abierta.lado} on ${a.coin}: no new idea until it resolves (target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: no abre otra idea hasta que se resuelva (objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).` };
+  const pend = señales.find((s) => s.estado === 'pending');
+  if (pend) {
+    const c0 = k[i][4], atr0 = p.a[i], d = Math.abs(c0 - pend.e) / c0, velas0 = atr0 > 0 ? (d * c0) / atr0 : 0, min0 = velas0 * MS[S.iv] / 60000;
+    const pct0 = (d * 100).toFixed(2) + ' %';
+    const lleg = d <= 0.0005 ? ['at the entry now', 'en la entrada ahora'] : [`about ${minTxt(min0, false)} away at today's average pace`, `a unos ${minTxt(min0, true)} al ritmo medio de hoy`];
+    return { estado: 'pendiente', lado: pend.lado, nivel: pend.e, dist: d, min: min0, en: `Signal published: ${pend.lado} on ${a.coin} with the entry waiting at ${fmtP(pend.e)}. Price is ${pct0} away, ${lleg[0]}.${pend.modo === 'confirm' ? ' It activates on the first candle that touches the zone and closes back out.' : ' It activates when price touches the level.'}`, es: `Señal publicada: ${pend.lado} en ${a.coin} con la entrada esperando en ${fmtP(pend.e)}. El precio está a ${pct0}, ${lleg[1]}.${pend.modo === 'confirm' ? ' Se activa con la primera vela que toca la zona y cierra de vuelta fuera.' : ' Se activa cuando el precio toca el nivel.'}` };
+  }
   let v = null; try { v = VIGILA[a.setup](k, i, p); } catch (_) {}
   const c = k[i][4], atr = p.a[i], ms = MS[S.iv];
   if (!v) return { estado: 'sin', en: `No setup forming on ${a.coin} right now: waiting for a fresh ${S.nombre} to appear.`, es: `No hay setup formándose en ${a.coin} ahora mismo: esperando que aparezca un nuevo ${S.nombre}.` };

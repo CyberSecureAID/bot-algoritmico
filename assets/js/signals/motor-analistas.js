@@ -1,47 +1,80 @@
 /* assets/js/signals/motor-analistas.js — Simulador comun: aplica un setup a las velas y puntua cada señal.
-   Sin DOM ni red: lo usan el navegador (analistas.js) y el banco de pruebas en node por igual. */
-import { SETUPS } from './setups.js';
+   Sin DOM ni red: lo usan el navegador (analistas.js) y el banco de pruebas en node por igual.
+
+   SEÑALES ANTICIPADAS. El analista publica la señal en el momento en que APARECE el setup, con la entrada en un
+   nivel concreto (orden limite), su stop y su objetivo. Nadie tiene que cazar el precio: la señal sale antes.
+     pending   publicada, esperando que el precio llegue a la entrada (si no llega en `espera` velas: cancelled, no puntua)
+     active    la entrada se toco: la operacion esta en marcha
+     won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
+     expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
+     cancelled la entrada nunca se toco: no puntua */
+import { SETUPS } from './setups.js?v=2';
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
 export const MIN_MUESTRA = 10;     // el % de acierto solo se muestra con 10 señales puntuadas
 export const MS = { '5m': 5 * 60000, '15m': 15 * 60000 };
-/* Por temporalidad: cuanto dura una señal sin resolverse antes de caducar, separacion minima entre dos
-   señales del mismo analista y maximo al dia. En 5 m la idea debe resolverse en horas, no en dias. */
+/* Por temporalidad: velas que se espera la entrada, cuanto dura la operacion activa antes de caducar,
+   separacion minima entre dos señales del mismo analista y maximo al dia. */
 export const PARAMS = {
-  '5m':  { caduca: 12 * 3600000, espacio: 2 * 3600000, maxDia: 2, dias: 14, calienta: 260 },   // 14 dias de 5 m: 4 paginas de velas
-  '15m': { caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 30, calienta: 120 }    // 30 dias de 15 m: 3 paginas
+  '5m':  { espera: 36, caduca: 12 * 3600000, espacio: 2 * 3600000, maxDia: 2, dias: 14, calienta: 260 },   // 14 dias de 5 m
+  '15m': { espera: 24, caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 30, calienta: 120 }    // 30 dias de 15 m
 };
 
-/* Estado de una señal frente a las velas posteriores. Objetivo y stop en la misma vela: perdida (conservador). */
-export function resolver(s, k, desde, caduca) {
-  const long = s.lado === 'Long';
-  for (let j = desde; j < k.length; j++) {
-    const h = k[j][2], l = k[j][3];
-    if (k[j][0] - s.t > caduca) return { estado: 'expired', tFin: k[j][0] };
-    const tp = long ? h >= s.tp : l <= s.tp;
-    const sl = long ? l <= s.sl : h >= s.sl;
-    if (sl) return { estado: 'lost', tFin: k[j][0] };
-    if (tp) return { estado: 'won', tFin: k[j][0] };
+/* Avanza una señal con la vela j. Devuelve true si la señal termino (won/lost/expired/cancelled).
+   Modos de entrada (los fija el setup):
+     market   entra al cierre de la vela de publicacion (señales de reaccion: barrido, VWAP, compresion)
+     limit    orden en un nivel: entra cuando el precio lo toca
+     confirm  zona (FVG, order block): la señal se publica al formarse la zona, con la entrada prevista en su borde;
+              entra cuando una vela toca la zona y cierra de vuelta fuera de ella (la confirmacion), al precio de ese
+              cierre. Si el precio atraviesa la zona hasta el stop antes de confirmar, se cancela sin puntuar. */
+export function avanzar(s, k, j, P) {
+  const long = s.lado === 'Long', o = k[j][1], h = k[j][2], l = k[j][3], c = k[j][4], t = k[j][0];
+  if (s.estado === 'pending') {
+    if (j - s.i > P.espera) { s.estado = 'cancelled'; s.tFin = t; return true; }
+    if (s.modo === 'limit') {
+      const toca = long ? l <= s.e : h >= s.e; if (!toca) return false;
+      s.estado = 'active'; s.tFill = t;
+      if (long ? l <= s.sl : h >= s.sl) { s.estado = 'lost'; s.tFin = t; return true; }   // misma vela hasta el stop: perdida (conservador)
+      return false;
+    }
+    // confirm: zona [lo, hi]
+    const z = s.zona;
+    if (long ? l <= s.sl : h >= s.sl) { s.estado = 'cancelled'; s.tFin = t; return true; }   // la zona no aguanto antes de confirmar
+    const toca = long ? (l <= z.hi && l >= z.lo - 0.1 * (s.atr || 0)) : (h >= z.lo && h <= z.hi + 0.1 * (s.atr || 0));
+    const cierraFuera = long ? (c > z.hi && c > o) : (c < z.lo && c < o);
+    if (!(toca && cierraFuera)) return false;
+    s.estado = 'active'; s.tFill = t; s.e = c; const riesgo = Math.abs(s.e - s.sl); s.tp = long ? s.e + RRB * riesgo : s.e - RRB * riesgo;
+    return false;
   }
-  return { estado: 'active', tFin: null };
+  if (s.estado === 'active') {
+    if (t - s.tFill > P.caduca) { s.estado = 'expired'; s.tFin = t; return true; }
+    const tp = long ? h >= s.tp : l <= s.tp, sl = long ? l <= s.sl : h >= s.sl;
+    if (sl) { s.estado = 'lost'; s.tFin = t; return true; }
+    if (tp) { s.estado = 'won'; s.tFin = t; return true; }
+    return false;
+  }
+  return true;
 }
 
 export function simular(k, setupId, opts = {}) {
   const S = SETUPS[setupId]; const P = Object.assign({}, PARAMS[S.iv], opts.params || {}); const C = Object.assign({}, S.cfg || {}, opts.cfg || {}); const p = S.prep(k);
-  const out = []; let ultima = null, porDia = {}, abierta = null;
+  const out = []; let ultima = null, porDia = {}, viva = null;
   for (let i = P.calienta; i < k.length - 1; i++) {   // la ultima vela puede estar sin cerrar: no se usa
-    if (abierta && abierta.estado === 'active') { const r = resolver(abierta, k, i, P.caduca); if (r.estado !== 'active') { abierta.estado = r.estado; abierta.tFin = r.tFin; abierta = null; } else continue; }
+    if (viva) { if (viva.tFin != null && k[i][0] >= viva.tFin) viva = null; else continue; }   // una señal a la vez (pendiente o activa) hasta que termine
     const t = k[i][0], dia = Math.floor(t / 86400000);
     if ((porDia[dia] || 0) >= P.maxDia) continue;
     if (ultima && t - ultima.t < P.espacio) continue;
     const x = S.senal(k, i, p, C); if (!x) continue;
-    const e = k[i][4]; const riesgo = Math.abs(e - x.stop); if (!(riesgo > 0) || riesgo / e < 0.0006) continue;   // riesgo minimo 0,06 %
+    const modo = x.modo || (x.entrada != null ? 'limit' : x.zona ? 'confirm' : 'market');
+    const e = modo === 'market' ? k[i][4] : modo === 'limit' ? x.entrada : (x.lado === 'Long' ? x.zona.hi : x.zona.lo);   // en confirm: entrada PREVISTA (borde de la zona)
+    const riesgo = Math.abs(e - x.stop); if (!(riesgo > 0) || riesgo / e < 0.0006) continue;   // riesgo minimo 0,06 %
     const tp = x.lado === 'Long' ? e + RRB * riesgo : e - RRB * riesgo;
-    const s = { t, i, lado: x.lado, e, sl: x.stop, tp, estado: 'active', tFin: null, ref: x.ref || null, iv: S.iv };
-    const r = resolver(s, k, i + 1, P.caduca); s.estado = r.estado; s.tFin = r.tFin;
-    out.push(s); ultima = s; porDia[dia] = (porDia[dia] || 0) + 1; if (s.estado === 'active') abierta = s;
+    const s = { t, i, lado: x.lado, modo, e, sl: x.stop, tp, zona: x.zona || null, atr: p.a ? p.a[i] : 0, estado: modo === 'market' ? 'active' : 'pending', tFill: modo === 'market' ? t : null, tFin: null, ref: x.ref || null, iv: S.iv, pub: k[i][4] };
+    for (let j = i + 1; j < k.length - 1; j++) { if (avanzar(s, k, j, P)) break; }
+    out.push(s); ultima = s; porDia[dia] = (porDia[dia] || 0) + 1;
+    if (s.estado === 'pending' || s.estado === 'active') viva = s;
   }
   const won = out.filter((s) => s.estado === 'won').length, lost = out.filter((s) => s.estado === 'lost').length;
   const dias = Math.max(1, (k[k.length - 1][0] - k[0][0]) / 86400000);
-  return { señales: out, won, lost, expired: out.filter((s) => s.estado === 'expired').length, hit: won + lost ? won / (won + lost) : 0, porDia: out.length / dias, expectR: won + lost ? (won * RRB - lost) / (won + lost) : 0, prep: p };
+  return { señales: out, won, lost, expired: out.filter((s) => s.estado === 'expired').length, cancelled: out.filter((s) => s.estado === 'cancelled').length, hit: won + lost ? won / (won + lost) : 0, porDia: out.length / dias, expectR: won + lost ? (won * RRB - lost) / (won + lost) : 0, prep: p };
 }

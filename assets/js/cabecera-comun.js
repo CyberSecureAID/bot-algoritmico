@@ -34,7 +34,8 @@ const I = {
 
 const CSS_MODAL = `
   .cc-modal{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.74);backdrop-filter:blur(6px)}
-  .cc-modal .card{position:relative;width:min(560px,100%);max-height:90vh;overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:#0b0e13;padding:22px 20px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7);color:#f3f5f7;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  .cc-modal .card{position:relative;width:min(760px,100%);max-height:86vh;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.45) transparent;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:#0b0e13;padding:22px 22px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7);color:#f3f5f7;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  .cc-modal .card::-webkit-scrollbar{width:8px}.cc-modal .card::-webkit-scrollbar-track{background:transparent;margin:14px 0}.cc-modal .card::-webkit-scrollbar-thumb{background:rgba(232,184,75,.4);border-radius:8px;border:2px solid #0b0e13}.cc-modal .card::-webkit-scrollbar-thumb:hover{background:rgba(232,184,75,.7)}
   .cc-modal h4{margin:0 0 10px;font-family:'Chakra Petch',system-ui,sans-serif;font-size:19px;padding-right:80px}
   .cc-modal p{margin:0 0 11px;font-size:13.5px;line-height:1.6;color:#c4cad3}
   .cc-modal button.x,.cc-modal button.lg{position:absolute;top:12px;width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:none;color:#8a93a0;cursor:pointer;padding:0}
@@ -42,7 +43,8 @@ const CSS_MODAL = `
   .cc-modal button.lg{right:50px;color:#E8B84B;font:700 11px 'IBM Plex Mono',ui-monospace,monospace}
   .cc-modal button.lg:hover,.cc-modal button.x:hover{border-color:rgba(232,184,75,.45)}
   .cc-modal h5{margin:14px 0 8px;font:700 10.5px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.9px;text-transform:uppercase;color:#E8B84B}
-  .cc-modal ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .cc-modal ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:1fr 1fr}
+  @media(max-width:640px){.cc-modal ul{grid-template-columns:1fr}}
   .cc-modal li{display:grid;gap:2px;padding:9px 11px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.025)}
   .cc-modal li b{font-size:13px;color:#f3f5f7}.cc-modal li span{font-size:12.5px;line-height:1.5;color:#aab2bd}
   .cc-modal .pie{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:14px;flex-wrap:wrap}

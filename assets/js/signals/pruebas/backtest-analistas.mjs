@@ -16,11 +16,11 @@ for (const id of Object.keys(SETUPS)) {
     const k = JSON.parse(fs.readFileSync(f, 'utf8'));
     const r = simular(k, id);
     const dias = (k[k.length - 1][0] - k[0][0]) / 86400000;
-    const dur = r.señales.filter((s) => s.tFin).map((s) => s.tFin - s.t);
+    const dur = r.señales.filter((s) => s.tFin && s.tFill).map((s) => s.tFin - s.tFill); const esp = r.señales.filter((s) => s.tFill).map((s) => s.tFill - s.t);
     const n = r.señales.length, sc = r.won + r.lost;
-    console.log(`  ${c.padEnd(4)} ${String(n).padStart(3)} señales  ${(n / dias).toFixed(2)}/dia  hit ${sc ? Math.round(100 * r.won / sc) : '--'}% (${r.won}/${sc})  exp ${r.expectR.toFixed(2)}R  caducan ${r.expired}  mediana ${fmtH(med(dur))} p90 ${fmtH(med(dur, .9))}  dias ${dias.toFixed(0)}`);
-    tot.n += n; tot.w += r.won; tot.l += r.lost; tot.x += r.expired; tot.d.push(...dur); tot.dias += dias;
+    console.log(`  ${c.padEnd(4)} ${String(n).padStart(3)} señales  ${(n / dias).toFixed(2)}/dia  llenas ${n ? Math.round(100 * (n - r.cancelled) / n) : 0}%  hit ${sc ? Math.round(100 * r.won / sc) : '--'}% (${r.won}/${sc})  exp ${r.expectR.toFixed(2)}R  cad ${r.expired} canc ${r.cancelled}  espera ${fmtH(med(esp))}  dura ${fmtH(med(dur))} p90 ${fmtH(med(dur, .9))}`);
+    tot.n += n; tot.w += r.won; tot.l += r.lost; tot.x += r.expired; tot.c = (tot.c || 0) + r.cancelled; tot.d.push(...dur); tot.e = (tot.e || []).concat(esp); tot.dias += dias;
   }
   const sc = tot.w + tot.l;
-  console.log(`  TOTAL ${tot.n} señales  ${(tot.n / tot.dias).toFixed(2)}/dia por moneda  hit ${sc ? Math.round(100 * tot.w / sc) : '--'}%  exp ${sc ? ((tot.w * RRB - tot.l) / sc).toFixed(2) : '--'}R  caducan ${tot.x}  mediana ${fmtH(med(tot.d))} p90 ${fmtH(med(tot.d, .9))}`);
+  console.log(`  TOTAL ${tot.n} señales  ${(tot.n / tot.dias).toFixed(2)}/dia por moneda  llenas ${tot.n ? Math.round(100 * (tot.n - (tot.c || 0)) / tot.n) : 0}%  hit ${sc ? Math.round(100 * tot.w / sc) : '--'}%  exp ${sc ? ((tot.w * RRB - tot.l) / sc).toFixed(2) : '--'}R  caducan ${tot.x}  espera ${fmtH(med(tot.e || []))}  dura ${fmtH(med(tot.d))} p90 ${fmtH(med(tot.d, .9))}`);
 }
