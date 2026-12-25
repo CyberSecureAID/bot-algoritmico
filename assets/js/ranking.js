@@ -144,10 +144,11 @@ function pintarVentana(host) {
       <h2 class="rk-h">Proven on chain.</h2>
       <p class="rk-sub">Your real Spot results, ranked.</p>
       <p class="rk-p">Set a name and photo in your profile and trade on Spot: your track record builds itself from the blockchain. No screenshots, no claims, every trade verifiable. Download your official certificate and share it.</p>
-      <div class="rk-gowrap"><span class="rk-chev">&#10148;</span><button type="button" class="pt-gbtn" id="rk-gow"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 6V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V6"/><circle cx="16.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><span class="pt-gbtn__t">Go wallets</span></button><span class="rk-chev rk-chev--l">&#10148;</span></div>
       <div class="rk-acts">
+        <button type="button" class="pt-gbtn" id="rk-gow"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 6V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V6"/><circle cx="16.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><span class="pt-gbtn__t">Go wallets</span></button>
         <a class="pt-gbtn" href="/modules/spot/spot"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M6 15v6M18 3v5M18 16v5"/><rect x="3.5" y="7" width="5" height="8" rx="1.2"/><rect x="15.5" y="8" width="5" height="8" rx="1.2"/></svg></span><span class="pt-gbtn__t">Go to Spot</span></a>
         <a class="pt-gbtn" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg></span><span class="pt-gbtn__t">Go to Analysis</span></a>
+        <a class="pt-gbtn" href="/modules/listing/listing"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span class="pt-gbtn__t">Go to Sale</span></a>
       </div>
     </div>
     </div>
@@ -383,10 +384,10 @@ function inyectarCSS() {
 const CSS = `
 /* Seccion mas compacta que el bloque anterior para que la foto de fondo (cover) no haga zoom. */
 #pt .pt-end__in:has(> #rk-mount){padding:46px 0 50px}
-/* La seccion mide lo que mide la foto a todo el ancho (1740x941) y la foto se muestra ENTERA,
+/* La seccion mide lo que mide la foto a todo el ancho (1705x922) y la foto se muestra ENTERA,
    sin mascara ni velo (la viñeta ya viene en la imagen). Contenido centrado en vertical. */
-#pt .pt-end:has(#rk-mount){min-height:calc(100vw * 941 / 1740);display:flex;align-items:center}
-#pt .pt-end:has(#rk-mount) .pt-art{background-size:100% 100%;background-position:center;-webkit-mask-image:none;mask-image:none}
+#pt .pt-end:has(#rk-mount){min-height:calc(100vw * 922 / 1705);display:flex;align-items:center}
+#pt .pt-end:has(#rk-mount) .pt-art{background-size:100% 100%;background-position:center}
 #pt .pt-end:has(#rk-mount) .pt-art::after{display:none}
 #pt .pt-end:has(#rk-mount) > .pt-wrap{width:100%}
 #pt .pt-end__in:has(> #rk-mount){max-width:min(1120px,100%)}
@@ -445,13 +446,10 @@ const CSS = `
 #pt .trk-link{color:var(--gold);text-decoration:none;font-family:var(--mono);font-size:11px}
 #pt .trk-link:hover{text-decoration:underline}
 #pt .trk-note{font-family:var(--mono);font-size:10.5px;line-height:1.55;color:var(--ink4);margin:4px 0 0}
-#pt .rk-gowrap{display:flex;align-items:center;justify-content:center;gap:16px;margin:auto 0;padding:18px 0}
-#pt .rk-gowrap .pt-gbtn{cursor:pointer}
-#pt .rk-chev{color:var(--gold);font-size:22px;line-height:1;animation:rk-nudge 1.6s ease-in-out infinite}
-#pt .rk-chev--l{transform:scaleX(-1);animation-name:rk-nudge-l}
-@keyframes rk-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
-@keyframes rk-nudge-l{0%,100%{transform:scaleX(-1) translateX(0)}50%{transform:scaleX(-1) translateX(5px)}}
-#pt .rk-acts{display:flex;gap:11px;justify-content:center;flex-wrap:wrap;margin-top:0;padding-top:0}
+/* Cuatro botones iguales en rejilla 2x2, alineados con el texto. */
+#pt .rk-acts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto;padding-top:22px;max-width:440px}
+#pt .rk-acts .pt-gbtn{display:flex;width:100%;cursor:pointer}
+#pt .rk-acts .pt-gbtn__t{white-space:nowrap}
 
 /* Rango y avatar (compartidos) */
 #pt .rk-rank{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 auto;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink3);line-height:1}
