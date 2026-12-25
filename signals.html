@@ -427,7 +427,7 @@
     .sg-prog .split .b{background:rgba(232,184,75,.1);border:1px solid rgba(232,184,75,.4);color:var(--gold)}
     .sg-prog .rules{font-size:11.5px;line-height:1.5;color:var(--ink3);margin:0 0 10px}
     .sg-prog .cta{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
-    .sg-prog .cta small{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-right:auto;max-width:46%}
+    .sg-prog .cta small{font-family:var(--mono);font-size:10px;color:var(--ink3)}
     @media(max-width:900px){.sg-full{grid-template-columns:1fr;overflow:auto}.sg-full .lf{border-right:0}.sg-full .dt{overflow:visible}.sg-prog{grid-template-columns:1fr;overflow:auto}.sg-prog .hero{min-height:220px}.sg-prog .body{overflow:visible}.sg-prog .steps{grid-template-columns:1fr}}
 
     /* Ventana del trader, 16:9 */
@@ -512,6 +512,54 @@
     .sg-btn.green.big:hover{filter:brightness(1.06)}
     @media(max-width:900px){.sg-tw{grid-template-columns:1fr;overflow:auto}.sg-tw .lf{border-right:0;border-bottom:1px solid var(--line);overflow:visible}.sg-tw .rt{overflow:visible}.sg-tw .st{grid-template-columns:1fr 1fr}.sg-g3{grid-template-columns:1fr}.sg-g5{grid-template-columns:1fr 1fr}.sg-mcard.wide.anim > div > *{animation-name:sgInU}}
     @media(max-width:800px){.sg-who{flex-wrap:wrap}.sg-fol{margin-left:auto}}
+
+    /* Panel: titulo centrado en movil, TF en 6+6, info (i), tutorial */
+    .sg-adm .side h4{padding:2px 0 4px}
+    @media(max-width:900px){.sg-adm .side h4{text-align:center;padding:6px 0 8px}.sg-adm .side{padding-top:44px}.sg-adm{overflow-x:hidden}}
+    .sg-tf6{grid-template-columns:repeat(6,1fr)!important}
+    .sg-info{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--line2);color:var(--ink3);font-family:var(--mono);font-size:9.5px;font-style:normal;background:none;padding:0;margin-left:6px;cursor:help;text-transform:none;letter-spacing:0}
+    .sg-info:hover{color:var(--gold);border-color:var(--gold-lo)}
+    .sg-tip{position:fixed;z-index:120;max-width:280px;padding:10px 12px;border-radius:10px;border:1px solid var(--gold-lo);background:#0b0e13;color:var(--ink2);font-size:12.5px;line-height:1.45;box-shadow:0 18px 40px rgba(0,0,0,.6);display:none}
+    .sg-tip.on{display:block}
+    #sg-tut{position:fixed;inset:0;z-index:110;display:none}
+    #sg-tut.on{display:block}
+    #sg-tut .spot{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(3,5,8,.78);outline:2px dashed var(--gold);outline-offset:4px;transition:all .25s ease;pointer-events:none}
+    #sg-tut .card{position:absolute;width:min(340px,calc(100vw - 24px));padding:16px 16px 14px;border-radius:14px;border:1px dashed rgba(232,184,75,.6);background:#0b0e13;box-shadow:0 30px 70px rgba(0,0,0,.75),0 0 0 1px rgba(232,184,75,.15);animation:sgInU .35s ease both}
+    #sg-tut .card .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+    #sg-tut .card h6{margin:0 0 6px;font-family:var(--disp);font-size:15px}
+    #sg-tut .card p{margin:0 0 8px;font-size:12.5px;line-height:1.5;color:var(--ink2)}
+    #sg-tut .card ul{margin:0 0 10px;padding-left:16px;font-size:12px;color:var(--ink3);line-height:1.5}
+    #sg-tut .card .row{display:flex;align-items:center;gap:8px}
+    #sg-tut .card .lang{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;margin-right:auto}
+    #sg-tut .card .lang button{height:28px;padding:0 10px;border:0;background:none;color:var(--ink3);font-family:var(--mono);font-size:11px}
+    #sg-tut .card .lang button.on{background:rgba(232,184,75,.14);color:var(--gold)}
+    #sg-tut .card .n{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink4)}
+    /* Ventana del trader: horarios a toda la altura, boton de estrategia */
+    .sg-tw .lf{display:flex;flex-direction:column}
+    .sg-tw .hrs{flex:1;display:flex;flex-direction:column;min-height:170px}
+    .sg-tw .bars{flex:1;min-height:70px}
+    .sg-tw .strat{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.02);color:inherit;text-align:left;width:100%}
+    .sg-tw .strat:hover{border-color:var(--gold-lo)}
+    .sg-tw .strat .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(232,184,75,.1);color:var(--gold);flex:0 0 auto}
+    .sg-tw .strat .ic svg{width:17px;height:17px}
+    .sg-tw .strat b{display:block;font-size:13px}
+    .sg-tw .strat small{display:block;font-family:var(--mono);font-size:10px;color:var(--ink3)}
+    .sg-tw .strat .go{margin-left:auto;color:var(--gold)}
+    .sg-tw .strat .go svg{width:14px;height:14px}
+    /* Estrategia del analista: pasos con imagen */
+    .sg-est{padding:22px 24px 18px;overflow:auto;scrollbar-width:thin}
+    .sg-est h3{margin:0 0 4px;font-family:var(--disp);font-size:20px;display:flex;align-items:center;gap:10px}
+    .sg-est > p{margin:0 0 14px;font-size:13px;color:var(--ink2);line-height:1.5}
+    .sg-est .pasos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .sg-est .paso{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.02)}
+    .sg-est .paso svg{display:block;width:100%;height:auto;background:#07090d;border-bottom:1px solid var(--line)}
+    .sg-est .paso div{padding:11px 13px}
+    .sg-est .paso i{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-style:normal}
+    .sg-est .paso b{display:block;font-size:13.5px;margin:3px 0 3px}
+    .sg-est .paso span{font-size:12px;line-height:1.5;color:var(--ink3)}
+    .sg-est .fin{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,184,75,.3);background:rgba(232,184,75,.06);font-size:12px;line-height:1.5;color:var(--ink2)}
+    @media(max-width:900px){.sg-est .pasos{grid-template-columns:1fr}}
+    .sg-prog .cta small{flex-basis:100%;max-width:none;margin:0 0 2px;text-align:right}
   </style>
 </head>
 <body>
@@ -606,11 +654,14 @@
 
   <div id="sg-modal" role="dialog" aria-modal="true"><div class="sg-mcard" id="sg-mcard"></div></div>
   <div class="sg-toast" id="sg-toast"></div>
+  <div class="sg-tip" id="sg-tip"></div>
+  <div id="sg-tut"><div class="spot" id="tut-spot"></div><div class="card" id="tut-card"></div></div>
 
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
     import { cargarAnalistas, MIN_MUESTRA, INICIO } from './assets/js/signals/analistas.js?v=3';
+    import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -788,7 +839,7 @@
     const copiarSeñal = (id) => copiar(textoSeñal(bySig[id]), 'Signal copied: entry, target, stop and RRB.');
 
     function modal(html, wide, fit) { const c = $('sg-mcard'); c.className = 'sg-mcard' + (wide ? ' wide anim' : '') + (fit ? ' fit' : ''); c.style.position = wide ? 'relative' : ''; c.innerHTML = `<button class="x" type="button" aria-label="Close">${I.x}</button>` + html; $('sg-modal').classList.add('on'); c.querySelector('.x').onclick = cerrar; c.scrollTop = 0; }
-    function cerrar() { $('sg-modal').classList.remove('on'); destruirGraf(); }
+    function cerrar() { $('sg-modal').classList.remove('on'); destruirGraf(); try { $('sg-tut').classList.remove('on'); $('sg-tip').classList.remove('on'); } catch (_) {} }
     $('sg-modal').onclick = (e) => { if (e.target === $('sg-modal')) cerrar(); };
 
 
@@ -811,7 +862,7 @@
       if (on) import('./assets/js/signals/grafica-senal.js?v=1').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
-    /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro y como seguirlo. */
+    /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */
     function ventanaTrader(id) {
       const t = byId[id]; if (!t) return; const cta = wallet.cuentaActual(); const sig = t.señales || [];
       const dias = Math.max(1, Math.ceil((Date.now() - (t.desde || INICIO)) / 86400000));
@@ -820,19 +871,39 @@
       let desdeH = -1, hastaH = -1; if (sig.length) { const act = horas.map((v, i) => [v, i]).filter((x) => x[0] > 0).map((x) => x[1]); desdeH = Math.min(...act); hastaH = Math.max(...act); }
       const hh = (h) => String(h).padStart(2, '0') + ':00';
       const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return 'local'; } })();
+      const abiertas = sig.filter((s) => s.estado === 'active').length;
       const rec = sig.slice().reverse().slice(0, 6);
       modal(`<div class="sg-tw">`
         + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc(t.bio || '')}</p></div></div>`
-        + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net, in risk units</i></div><div><small>RRB</small><b style="color:var(--gold)">1x1.5</b><i>every signal</i></div></div>`
-        + `<div class="hrs"><div class="hrs__h">${I.clock}<b>Posting hours</b><small>${desdeH < 0 ? 'No signals yet' : hh(desdeH) + ' to ' + hh(hastaH + 1)} · your time (${esc(tz)})</small></div><div class="bars">${horas.map((v, i) => `<i style="height:${Math.round(v / maxH * 100)}%" title="${hh(i)} · ${v}"></i>`).join('')}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${t.casa ? '<p>Market rule: it only posts when the setup appears, at most 2 a day. The bars show when that has happened so far.</p>' : ''}</div></div>`
-        + `<div class="rt"><h5>Follow ${esc(t.n)}</h5><p>${t.casa ? 'Basic plan set by the platform.' : 'Prices set by the trader.'} Paid on-chain in BNB or USDT, one transaction. You get every signal unlocked, alerts and the live chart.</p>`
+        + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x1.5</i></div></div>`
+        + (t.casa ? `<button class="strat" type="button" id="tw-strat"><span class="ic">${I.chart}</span><div><b>Strategy, step by step</b><small>Public rule with pictures: trend, pullback, entry, stop and target</small></div><span class="go">${I.arrow}</span></button>` : '')
+        + `<div class="hrs"><div class="hrs__h">${I.clock}<b>Posting hours</b><small>${desdeH < 0 ? 'No signals yet' : hh(desdeH) + ' to ' + hh(hastaH + 1)} · your time (${esc(tz)})</small></div><div class="bars">${horas.map((v, i) => `<i style="height:${Math.max(4, Math.round(v / maxH * 100))}%;opacity:${v ? 1 : .18}" title="${hh(i)} · ${v}"></i>`).join('')}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${t.casa ? '<p>It only posts when the setup appears, at most 2 a day, one at a time. The bars show the hours it has posted in so far, in your time zone.</p>' : ''}</div></div>`
+        + `<div class="rt"><h5>Follow ${esc(t.n)}</h5><p>${t.casa ? 'Basic plan set by the platform.' : 'Prices set by the trader.'} Paid on-chain in BNB or USDT, one transaction. You get every signal unlocked, alerts and the live chart of each signal.</p>`
         + `<div class="plans"><button class="pl" type="button" data-k="s"><b>$${t.px.s}</b><span>Single signal</span><small>one call</small></button><button class="pl best" type="button" data-k="m"><b>$${t.px.m}</b><span>Monthly</span><small>30 days, all signals</small></button><button class="pl" type="button" data-k="y"><b>$${t.px.y}</b><span>Yearly</span><small>12 months, all signals</small></button></div>`
         + `<p id="pl-msg" class="msg">${cta ? 'Wallet …' + esc(String(cta).slice(-4)) + ' connected. Checkout opens when the payment contract is live.' : 'Connect your wallet to follow.'}</p>`
         + (cta ? '' : `<button class="sg-btn solid" id="m-con" type="button">Connect wallet</button>`)
-        + `<h5 style="margin-top:18px">Recent signals</h5><div class="rec">${rec.length ? rec.map((s) => `<button type="button" data-full="${t.id + ':' + s.t}">${alogo(t.coin)}<b>${esc(t.coin)}</b><span>${esc(s.lado)} · ${esc(hace(s.t))}</span><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1].replace('Inactive · ', '')}</span></button>`).join('') : '<div class="sg-empty">No signals yet.</div>'}</div></div></div>`, true);
+        + `<h5 style="margin-top:18px">Recent signals</h5><div class="rec">${rec.length ? rec.map((s) => `<button type="button" data-full="${t.id + ':' + s.t}">${alogo(t.coin)}<b>${esc(t.coin)}</b><span>${esc(s.lado)} · ${esc(hace(s.t))}</span><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1].replace('Inactive · ', '')}</span></button>`).join('') : '<div class="sg-empty">No signals yet.</div>'}</div></div></div>`, true, true);
       const b = $('m-con'); if (b) b.onclick = () => wallet.conectar().then(() => { capsula(); ventanaTrader(id); }).catch(() => {});
       $('sg-mcard').querySelectorAll('.pl').forEach((p) => p.onclick = () => { $('sg-mcard').querySelectorAll('.pl').forEach((x) => x.classList.toggle('on', x === p)); $('pl-msg').textContent = cta ? 'Checkout for this plan opens when the payment contract is live.' : 'Connect your wallet to follow.'; });
+      const st = $('tw-strat'); if (st) st.onclick = () => estrategia(id);
       enlazar($('sg-mcard'));
+    }
+
+    /* Estrategia publica de un analista de la casa, con imagenes (dibujadas, no fotos). */
+    const SVG_EST = {
+      tendencia: `<svg viewBox="0 0 320 150"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ee86a" stop-opacity=".0"/><stop offset="1" stop-color="#2ee86a" stop-opacity=".18"/></linearGradient></defs><rect width="320" height="150" fill="#07090d"/><path d="M10 120 C 80 112, 120 96, 180 80 S 280 40, 310 30" fill="none" stroke="#E8B84B" stroke-width="2.2"/><path d="M10 132 C 80 126, 130 114, 190 100 S 280 66, 310 56" fill="none" stroke="#8a93a0" stroke-width="2" stroke-dasharray="4 3"/>${[18,38,58,78,98,118,138,158,178,198,218,238,258,278].map((x,i)=>{const y=126-i*6.2;const up=i%3!==1;return `<rect x="${x}" y="${y-(up?10:4)}" width="7" height="14" rx="1.5" fill="${up?'#2ee86a':'#ff5b6e'}"/><line x1="${x+3.5}" y1="${y-16}" x2="${x+3.5}" y2="${y+10}" stroke="${up?'#2ee86a':'#ff5b6e'}" stroke-width="1.2"/>`}).join('')}<text x="14" y="22" font-family="IBM Plex Mono,monospace" font-size="10" fill="#E8B84B">EMA 21</text><text x="80" y="22" font-family="IBM Plex Mono,monospace" font-size="10" fill="#8a93a0">EMA 55</text><text x="200" y="142" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">21 above 55 = uptrend</text></svg>`,
+      retroceso: `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#07090d"/><path d="M10 110 C 90 100, 150 92, 200 84 S 280 66, 310 58" fill="none" stroke="#E8B84B" stroke-width="2.2"/>${[20,40,60,80].map((x,i)=>`<rect x="${x}" y="${100-i*7}" width="7" height="12" rx="1.5" fill="#2ee86a"/>`).join('')}${[100,120,140].map((x,i)=>`<rect x="${x}" y="${82+i*5}" width="7" height="12" rx="1.5" fill="#ff5b6e"/>`).join('')}<rect x="160" y="92" width="7" height="12" rx="1.5" fill="#ff5b6e"/><rect x="180" y="74" width="7" height="22" rx="1.5" fill="#2ee86a"/><circle cx="183.5" cy="74" r="9" fill="none" stroke="#E8B84B" stroke-width="1.5" stroke-dasharray="3 2"/><text x="196" y="70" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#E8B84B">closes back above EMA 21</text><text x="104" y="124" font-family="IBM Plex Mono,monospace" font-size="9" fill="#8a93a0">dip under the 21</text><rect x="14" y="128" width="130" height="14" rx="3" fill="rgba(232,184,75,.1)"/><text x="20" y="138" font-family="IBM Plex Mono,monospace" font-size="9" fill="#E8B84B">RSI between 42 and 66</text></svg>`,
+      entrada: `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#07090d"/><rect x="120" y="34" width="170" height="40" fill="rgba(46,232,106,.16)" stroke="#2ee86a" stroke-width="1"/><rect x="120" y="74" width="170" height="28" fill="rgba(255,91,110,.16)" stroke="#ff5b6e" stroke-width="1"/><line x1="120" y1="74" x2="290" y2="74" stroke="#fff" stroke-width="1.6"/><text x="14" y="38" font-family="IBM Plex Mono,monospace" font-size="10" fill="#2ee86a">TP  +1.5 R</text><text x="14" y="78" font-family="IBM Plex Mono,monospace" font-size="10" fill="#f3f5f7">EN  close</text><text x="14" y="104" font-family="IBM Plex Mono,monospace" font-size="10" fill="#ff5b6e">SL  2 ATR</text>${[60,80,100].map((x,i)=>`<rect x="${x}" y="${88-i*6}" width="7" height="12" rx="1.5" fill="${i===1?'#ff5b6e':'#2ee86a'}"/>`).join('')}<text x="126" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#8a93a0">risk = entry to stop · target = 1.5 x risk</text><text x="126" y="142" font-family="IBM Plex Mono,monospace" font-size="9" fill="#E8B84B">RRB 1x1.5, always</text></svg>`,
+      gestion: `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#07090d"/><line x1="16" y1="110" x2="304" y2="110" stroke="#232b35"/><text x="16" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">0 h</text><text x="150" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">24 h</text><text x="282" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">48 h</text><rect x="16" y="40" width="288" height="70" fill="rgba(232,184,75,.05)"/><path d="M16 90 L 60 80 L 100 86 L 150 60 L 200 66 L 240 48" fill="none" stroke="#f3f5f7" stroke-width="1.6"/><line x1="16" y1="48" x2="304" y2="48" stroke="#2ee86a" stroke-dasharray="4 3"/><line x1="16" y1="96" x2="304" y2="96" stroke="#ff5b6e" stroke-dasharray="4 3"/><circle cx="240" cy="48" r="5" fill="#2ee86a"/><text x="250" y="44" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#2ee86a">target: won</text><text x="20" y="30" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#E8B84B">one position at a time · max 2 a day · scored by the real price</text></svg>`
+    };
+    function estrategia(id) {
+      const t = byId[id]; if (!t) return;
+      modal(`<div class="sg-est"><h3>${ava(t)}${esc(t.n)} ${VF} · Strategy</h3><p>${esc(t.coin)} on the 15 minute chart. One written rule, the same every time. Nothing is decided by hand: every browser recomputes these signals from public candles.</p><div class="pasos">`
+        + `<div class="paso">${SVG_EST.tendencia}<div><i>Step 1 · Trend</i><b>21 EMA above 55 EMA</b><span>Only longs when the 21 period EMA is above the 55 (uptrend) and only shorts when it is below. No trend, no trade.</span></div></div>`
+        + `<div class="paso">${SVG_EST.retroceso}<div><i>Step 2 · Pullback</i><b>Dip under the 21 EMA and reclaim it</b><span>A candle closes under the 21 EMA and the next one closes back above it, with RSI 14 between 42 and 66 (not stretched). That close is the signal.</span></div></div>`
+        + `<div class="paso">${SVG_EST.entrada}<div><i>Step 3 · Entry, stop, target</i><b>Stop 2 ATR, target 1.5 times the risk</b><span>Entry at the signal close. Stop at 2 ATR (14) away. The target is always 1.5 times the distance to the stop: RRB 1x1.5, which breaks even at a 40% hit rate.</span></div></div>`
+        + `<div class="paso">${SVG_EST.gestion}<div><i>Step 4 · Management and scoring</i><b>48 hours, one at a time, max 2 a day</b><span>Target touched first: won. Stop touched first: lost. Both in the same candle: lost. Nothing in 48 hours: expired, no score. Verified against the Binance spot price.</span></div></div></div>`
+        + `<div class="fin">Tested on 50 days of real 15 minute candles (467 signals): 46% hit rate overall, 44 to 48% on each coin. A modest edge, not a promise. Signals are analysis, not financial advice.</div></div>`, true, true);
     }
 
     /* Programa de traders profesionales, 16:9 */
@@ -847,7 +918,7 @@
         + `<div><i>4</i><b>Get scored and paid</b><span>Each signal is verified against the real price when its window closes. Every sale is split by the contract in the same transaction.</span></div></div>`
         + `<h5>The split, every sale</h5><div class="split"><div class="a"><b>75%</b>to you, straight to your wallet</div><div class="b"><b>25%</b>platform and referrer</div></div>`
         + `<p class="rules"><b style="color:var(--ink)">Rules.</b> Signals are your own analysis, never financial advice, and your texts cannot promise returns. Every signal carries its RRB. Leaking other traders' paid content, fake results or abuse ends the license with no refund. Your hit rate is public and computed automatically: protect it.</p>`
-        + `<div class="cta">${cta ? `<button class="sg-btn solid" type="button" id="p-pay">Pay the license · $29</button>` : `<button class="sg-btn solid" id="m-con" type="button">Connect wallet to apply</button>`}<button class="sg-btn ghost" type="button" id="p-how">How Signals works</button><small>${cta ? 'Wallet …' + esc(String(cta).slice(-4)) + ' connected. Payment opens when the Signals contract is live; your wallet shows the exact amount before signing.' : 'Payment opens when the Signals contract is live.'}</small></div></div></div>`, true);
+        + `<div class="cta"><small>${cta ? 'Wallet …' + esc(String(cta).slice(-4)) + ' connected. Payment opens when the Signals contract is live; your wallet shows the exact amount before signing.' : 'Payment opens when the Signals contract is live.'}</small>${cta ? `<button class="sg-btn solid" type="button" id="p-pay">Pay the license · $29</button>` : `<button class="sg-btn solid" id="m-con" type="button">Connect wallet to apply</button>`}<button class="sg-btn ghost" type="button" id="p-how">How Signals works</button></div></div></div>`, true);
       const b = $('m-con'); if (b) b.onclick = () => wallet.conectar().then(() => { capsula(); programa(); }).catch(() => {});
       const p = $('p-pay'); if (p) p.onclick = () => toast('Payment opens when the Signals contract is live.');
       $('p-how').onclick = guia;
@@ -861,37 +932,106 @@
       catch (_) { CATALOGO = { cripto: Object.keys(LOGO).map((s) => ({ s, n: s })), acciones: [] }; }
       return CATALOGO;
     }
+    /* Textos del panel en dos idiomas (tutorial, info). */
+    const TXT = {
+      en: {
+        info_ttl: 'Optional. If you leave it empty we build it for you from asset, timeframe and side, like "BTC/USDT · 15m · Long". Use it only when you want to say something specific, like "BTC retest of the weekly zone".',
+        info_asset: 'Type to search: coins (BTC, SOL, XRP…), stocks (Apple, Tesla…) or pairs (EUR/USD, XAU/USD). Pick from the list so the logo and the market are set for you. You can also type any symbol.',
+        tut: [
+          { k: 'Welcome', h: 'This is how you send a signal', p: 'Thirty seconds, in order. Followers get it the second you send it; the public feed only sees the asset, the time and the RRB.', l: ['Choose the language of this guide below.'], sel: null },
+          { k: 'Step 1 · Title', h: 'Title (optional)', p: 'Leave it empty and we write it for you: "BTC/USDT · 15m · Long". Write one only when you want to say something specific.', l: ['BTC retest of the weekly zone', 'ETH breakout above 3,500', 'SOL short into resistance'], sel: '#a-ttl' },
+          { k: 'Step 2 · Asset', h: 'What are you trading', p: 'Type and pick from the list: the logo and the market are set for you.', l: ['BTC, ETH, SOL, XRP…', 'Apple, Tesla, Nvidia…', 'EUR/USD, XAU/USD'], sel: '#a-asset' },
+          { k: 'Step 3 · Photo', h: 'Your chart, if you want', p: 'Optional. A 16:9 screenshot of the chart you analyzed. We make it lighter without losing quality.', l: [], sel: '#a-drop' },
+          { k: 'Step 4 · Market', h: 'Pick the market', p: 'Crypto, Forex, Stocks, Indices, Commodities or Futures. Followers filter the feed by this.', l: [], sel: '#a-mk' },
+          { k: 'Step 5 · Side', h: 'Long or Short', p: 'Long if you expect the price to go up, Short if down. It is hidden from the public: only followers see it.', l: [], sel: '#a-side' },
+          { k: 'Step 6 · Timeframe', h: 'The chart you used', p: 'From 1 minute to 1 week. Followers see it in the signal.', l: [], sel: '#a-tf' },
+          { k: 'Step 7 · Levels', h: 'Entry, Target, Stop, Leverage', p: 'The three prices of the trade. Leverage is optional (1x if you trade spot). The RRB is computed for you: target distance over stop distance.', l: ['Entry 96420 · Target 98900 · Stop 95300 → RRB 1x1.5'], sel: '#a-lvl' },
+          { k: 'Step 8 · Explanation', h: 'Your reasoning (optional)', p: 'Up to 300 characters. Short timeframes rarely need it; leave it empty if you are in a hurry.', l: ['Key zone. Entry on the retest, partials at target.'], sel: '#a-full' },
+          { k: 'Step 9 · Posting hours', h: 'When do you usually post', p: 'Required once. It is shown on your profile: followers pick traders by their hours.', l: [], sel: '#a-hrs' },
+          { k: 'Step 10 · Send', h: 'Send signal', p: 'Green button, bottom right. Your followers get it instantly, encrypted. When the window closes it is revealed and scored.', l: [], sel: '#a-send' }
+        ],
+        next: 'Next', done: 'Done', of: 'of'
+      },
+      es: {
+        info_ttl: 'Opcional. Si lo dejas vacío lo armamos por ti con activo, temporalidad y lado: "BTC/USDT · 15m · Long". Úsalo solo cuando quieras decir algo concreto, como "Retest de BTC en la zona semanal".',
+        info_asset: 'Escribe para buscar: monedas (BTC, SOL, XRP…), acciones (Apple, Tesla…) o pares (EUR/USD, XAU/USD). Elige de la lista para que el logo y el mercado queden puestos. También puedes escribir cualquier símbolo.',
+        tut: [
+          { k: 'Bienvenido', h: 'Así se envía una señal', p: 'Treinta segundos, en orden. Tus seguidores la reciben al instante; el feed público solo ve el activo, la hora y el RRB.', l: ['Elige abajo el idioma de esta guía.'], sel: null },
+          { k: 'Paso 1 · Título', h: 'Título (opcional)', p: 'Déjalo vacío y lo escribimos por ti: "BTC/USDT · 15m · Long". Escribe uno solo cuando quieras decir algo concreto.', l: ['Retest de BTC en la zona semanal', 'ETH rompe los 3,500', 'SOL en corto contra resistencia'], sel: '#a-ttl' },
+          { k: 'Paso 2 · Activo', h: 'Qué estás operando', p: 'Escribe y elige de la lista: el logo y el mercado quedan puestos solos.', l: ['BTC, ETH, SOL, XRP…', 'Apple, Tesla, Nvidia…', 'EUR/USD, XAU/USD'], sel: '#a-asset' },
+          { k: 'Paso 3 · Foto', h: 'Tu gráfica, si quieres', p: 'Opcional. Una captura 16:9 de la gráfica que analizaste. La aligeramos sin perder calidad.', l: [], sel: '#a-drop' },
+          { k: 'Paso 4 · Mercado', h: 'Elige el mercado', p: 'Cripto, Forex, Acciones, Índices, Materias primas o Futuros. Los seguidores filtran el feed por esto.', l: [], sel: '#a-mk' },
+          { k: 'Paso 5 · Lado', h: 'Long o Short', p: 'Long si esperas que suba, Short si esperas que baje. El público no lo ve: solo tus seguidores.', l: [], sel: '#a-side' },
+          { k: 'Paso 6 · Temporalidad', h: 'La gráfica que usaste', p: 'De 1 minuto a 1 semana. Los seguidores la ven en la señal.', l: [], sel: '#a-tf' },
+          { k: 'Paso 7 · Niveles', h: 'Entrada, Objetivo, Stop, Apalancamiento', p: 'Los tres precios de la operación. El apalancamiento es opcional (1x si operas spot). El RRB se calcula solo: distancia al objetivo entre distancia al stop.', l: ['Entrada 96420 · Objetivo 98900 · Stop 95300 → RRB 1x1.5'], sel: '#a-lvl' },
+          { k: 'Paso 8 · Explicación', h: 'Tu razonamiento (opcional)', p: 'Hasta 300 caracteres. En temporalidades cortas casi nunca hace falta; déjalo vacío si vas con prisa.', l: ['Zona clave. Entrada en el retest, parciales en el objetivo.'], sel: '#a-full' },
+          { k: 'Paso 9 · Horario', h: 'A qué horas sueles publicar', p: 'Obligatorio una sola vez. Se muestra en tu perfil: los seguidores eligen traders por su horario.', l: [], sel: '#a-hrs' },
+          { k: 'Paso 10 · Enviar', h: 'Enviar señal', p: 'Botón verde, abajo a la derecha. Tus seguidores la reciben al instante, cifrada. Al cerrar la ventana se revela y se puntúa.', l: [], sel: '#a-send' }
+        ],
+        next: 'Siguiente', done: 'Listo', of: 'de'
+      }
+    };
+    let lang = (localStorage.getItem('sg-lang') === 'es') ? 'es' : 'en';
+    function tip(el, texto) {
+      const t = $('sg-tip'); t.textContent = texto; t.classList.add('on');
+      const r = el.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - 290, r.left - 120)) + 'px'; t.style.top = (r.bottom + 8) + 'px';
+      const off = (e) => { if (e.type === 'click' && (e.target === el || t.contains(e.target))) return; t.classList.remove('on'); document.removeEventListener('click', off, true); document.removeEventListener('scroll', off, true); };
+      setTimeout(() => { document.addEventListener('click', off, true); document.addEventListener('scroll', off, true); }, 0);
+    }
+    /* Tutorial obligatorio de primera vez: foco en cada campo, Next hasta el final, EN/ES en el primer paso. */
+    function tutorial(force) {
+      if (!force && localStorage.getItem('sg-tut-panel') === '1') return;
+      let i = 0; const ov = $('sg-tut'), spot = $('tut-spot'), card = $('tut-card'); ov.classList.add('on');
+      const paso = () => {
+        const T = TXT[lang], st = T.tut[i], last = i === T.tut.length - 1;
+        const el = st.sel ? $('sg-mcard').querySelector(st.sel) : null;
+        if (el) { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); }
+        setTimeout(() => {
+          const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 1, top: innerHeight / 2 - 1, width: 2, height: 2 };
+          spot.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px;opacity:${el ? 1 : 0}`;
+          card.innerHTML = `<p class="k">${esc(st.k)}</p><h6>${esc(st.h)}</h6><p>${esc(st.p)}</p>${st.l.length ? '<ul>' + st.l.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}<div class="row">${i === 0 ? `<span class="lang"><button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">English</button><button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">Español</button></span>` : `<span class="n">${i} ${T.of} ${T.tut.length - 1}</span>`}<button class="sg-btn sm solid" type="button" id="tut-next">${last ? T.done : T.next}</button></div>`;
+          const cw = Math.min(340, innerWidth - 24); let left = el ? r.right + 16 : innerWidth / 2 - cw / 2; if (left + cw > innerWidth - 12) left = Math.max(12, r.left - cw - 16); if (!el || left < 12 || (el && r.width > innerWidth * .6)) left = Math.max(12, Math.min(innerWidth - cw - 12, (el ? r.left : innerWidth / 2 - cw / 2)));
+          let top = el ? r.top : innerHeight / 2 - 120; if (el && (left + cw > r.left && left < r.right)) top = r.bottom + 14; if (top + 260 > innerHeight) top = Math.max(12, innerHeight - 270);
+          card.style.left = left + 'px'; card.style.top = top + 'px';
+          card.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('sg-lang', lang); paso(); });
+          $('tut-next').onclick = () => { if (last) { ov.classList.remove('on'); localStorage.setItem('sg-tut-panel', '1'); try { $('sg-mcard').scrollLeft = 0; $('sg-mcard').querySelector('.sg-adm').scrollLeft = 0; } catch (_) {} return; } i++; paso(); };
+        }, el ? 260 : 0);
+      };
+      paso();
+    }
     function panelTrader() {
       if (!esTrader()) { toast('Only certified traders can open the panel.'); return; }
-      const yo = { n: 'You', ini: 'ME', foto: '' }; const H = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00');
+      const cta = wallet.cuentaActual(); const H = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00');
       modal(`<div class="sg-adm">`
-        + `<div class="side"><h4>Trader panel</h4><div class="me">${ava(yo)}<div><b>Your room ${VF}</b><small>${esOwner() ? 'Owner access' : 'License active'} · 75% of every unlock</small></div></div>`
+        + `<div class="side"><h4>Trader panel</h4><p style="margin:-2px 0 6px;font-family:var(--mono);font-size:10.5px;color:var(--ink3)">${cta ? 'Signed in as …' + esc(String(cta).slice(-4)) : ''} · ${esOwner() ? 'owner' : 'license active'}</p>`
         + `<a class="tool" href="/app?abrir=analisis"><span class="ic">${I.chart}</span><div><b>Charts</b><small>Technical analysis, live</small></div><span class="fr">Free</span></a>`
         + `<a class="tool" href="/app?abrir=analisis"><span class="ic">${I.demo}</span><div><b>Trading Demo</b><small>Practice without risk</small></div><span class="fr">Free</span></a>`
-        + `<div class="blk"><label>Posting hours <em>required</em></label><div class="hrsel"><select id="a-h1">${H.map((h, i) => `<option value="${i}" ${i === 9 ? 'selected' : ''}>${h}</option>`).join('')}</select><span>to</span><select id="a-h2">${H.map((h, i) => `<option value="${i}" ${i === 17 ? 'selected' : ''}>${h}</option>`).join('')}</select></div><small>Shown on your profile. Followers pick traders by this.</small></div>`
+        + `<div class="blk" id="a-hrs"><label>Posting hours <em>required</em></label><div class="hrsel"><select id="a-h1">${H.map((h, i) => `<option value="${i}" ${i === 9 ? 'selected' : ''}>${h}</option>`).join('')}</select><span>to</span><select id="a-h2">${H.map((h, i) => `<option value="${i}" ${i === 17 ? 'selected' : ''}>${h}</option>`).join('')}</select></div><small>Shown on your profile. Followers pick traders by this.</small></div>`
         + `<button class="tool" type="button" id="a-plans"><span class="ic">${I.star}</span><div><b>My prices</b><small>Single, monthly, yearly</small></div></button>`
+        + `<button class="tool" type="button" id="a-tut"><span class="ic">${I.eye}</span><div><b>Guide</b><small>Step by step, EN / ES</small></div></button>`
         + `<div class="st"><div><small>Signals</small><b>0</b></div><div><small>Hit rate</small><b>—</b></div><div><small>Followers</small><b>0</b></div><div><small>Earned</small><b>$0</b></div></div></div>`
         + `<form class="form" id="a-form" autocomplete="off"><h4>New signal</h4><p>Fill it in order. Followers get it the second you send it; the public feed only sees the asset, the time and the RRB.</p>`
         + `<div class="sg-f"><label class="sg-drop" id="a-drop"><input type="file" id="a-img" accept="image/*" hidden><span class="av">${I.photo}<span class="plus">+</span></span><small>Chart screenshot, 16:9<br>optional · lighter, same quality</small></label>`
-        + `<div><div class="sg-in" style="margin-bottom:10px"><label>Title <span class="cnt" id="c-ttl">0/60</span></label><input id="a-ttl" maxlength="60" placeholder="BTC retest of the weekly key zone"></div>`
-        + `<div class="sg-in" style="margin-bottom:10px;position:relative"><label>Asset</label><input id="a-asset" placeholder="Search: BTC, Apple, EUR/USD, gold…"><div class="sg-res" id="a-res"></div></div>`
-        + `<div class="sg-in" style="margin-bottom:10px"><label>Market</label><div class="sg-seg" id="a-mk">${MK.slice(1).map(([k, n]) => `<button type="button" data-m="${k}" class="${k === 'crypto' ? 'on' : ''}">${n}</button>`).join('')}</div></div>`
+        + `<div><div class="sg-in" style="margin-bottom:10px"><label><span>Title <em style="font-style:normal;color:var(--ink4)">optional</em><button type="button" class="sg-info" id="i-ttl">i</button></span><span class="cnt" id="c-ttl">0/60</span></label><input id="a-ttl" maxlength="60" placeholder="Auto: BTC/USDT · 15m · Long"></div>`
+        + `<div class="sg-in" style="margin-bottom:10px;position:relative"><label><span>Asset<button type="button" class="sg-info" id="i-asset">i</button></span></label><input id="a-asset" placeholder="Search: BTC, Apple, EUR/USD, gold…"><div class="sg-res" id="a-res"></div></div>`
+        + `<div class="sg-in" style="margin-bottom:10px"><label>Market</label><div class="sg-seg sg-tf6" id="a-mk">${MK.slice(1).map(([k, n]) => `<button type="button" data-m="${k}" class="${k === 'crypto' ? 'on' : ''}">${n}</button>`).join('')}</div></div>`
         + `<div class="sg-in" style="margin-bottom:10px"><label>Side</label><div class="sg-seg" id="a-side" style="grid-template-columns:1fr 1fr"><button type="button" data-s="Long" class="on up">Long</button><button type="button" data-s="Short" class="dn">Short</button></div></div>`
-        + `<div class="sg-in"><label>Timeframe</label><div class="sg-seg" id="a-tf" style="grid-template-columns:repeat(auto-fill,minmax(58px,1fr))">${['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1D', '1W'].map((x) => `<button type="button" data-tf="${x}" class="${x === '1h' ? 'on' : ''}">${x}</button>`).join('')}</div></div></div></div>`
-        + `<div class="sg-g5" style="margin-bottom:6px"><div class="sg-in"><label>Entry</label><input id="a-e" inputmode="decimal" placeholder="96420"></div><div class="sg-in"><label>Target</label><input id="a-tp" inputmode="decimal" placeholder="98900"></div><div class="sg-in"><label>Stop</label><input id="a-sl" inputmode="decimal" placeholder="95300"></div><div class="sg-in"><label>Leverage</label><input id="a-lev" inputmode="decimal" placeholder="1x"></div><div class="sg-in"><label>RRB</label><input id="a-rrb" readonly placeholder="—" style="color:var(--gold)"></div></div>`
+        + `<div class="sg-in"><label>Timeframe</label><div class="sg-seg sg-tf6" id="a-tf">${['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1D', '1W'].map((x) => `<button type="button" data-tf="${x}" class="${x === '15m' ? 'on' : ''}">${x}</button>`).join('')}</div></div></div></div>`
+        + `<div class="sg-g5" id="a-lvl" style="margin-bottom:6px"><div class="sg-in"><label>Entry</label><input id="a-e" inputmode="decimal" placeholder="96420"></div><div class="sg-in"><label>Target</label><input id="a-tp" inputmode="decimal" placeholder="98900"></div><div class="sg-in"><label>Stop</label><input id="a-sl" inputmode="decimal" placeholder="95300"></div><div class="sg-in"><label>Leverage</label><input id="a-lev" inputmode="decimal" placeholder="1x"></div><div class="sg-in"><label>RRB</label><input id="a-rrb" readonly placeholder="—" style="color:var(--gold)"></div></div>`
         + `<p style="margin:0 0 12px;font-family:var(--mono);font-size:10px;color:var(--ink4)">RRB is computed from your entry, target and stop. Followers see it before they open the signal.</p>`
-        + `<div class="sg-in"><label>Explanation <span class="cnt" id="c-full">0/300</span></label><textarea id="a-full" maxlength="300" rows="5" placeholder="The idea, the invalidation, how you manage the trade."></textarea></div>`
+        + `<div class="sg-in"><label><span>Explanation <em style="font-style:normal;color:var(--ink4)">optional</em></span><span class="cnt" id="c-full">0/300</span></label><textarea id="a-full" maxlength="300" rows="4" placeholder="The idea, the invalidation, how you manage the trade."></textarea></div>`
         + `<div class="sg-prev"><small>Preview · what followers see in the feed</small><div class="sg-mid" style="padding:0" id="a-prev"></div></div>`
-        + `<div class="pub"><p>Encrypted for your followers. Revealed and scored when the window closes.</p><button class="sg-btn ghost" type="button" id="a-howmuch">How is it scored?</button><button class="sg-btn green big" type="submit">${I.sig}Send signal</button></div></form></div>`, true);
-      const g = (id) => $(id); let asset = '', side = 'Long';
+        + `<div class="pub"><p>Encrypted for your followers. Revealed and scored when the window closes.</p><button class="sg-btn ghost" type="button" id="a-howmuch">How is it scored?</button><button class="sg-btn green big" type="submit" id="a-send">${I.sig}Send signal</button></div></form></div>`, true);
+      const g = (id) => $(id); let asset = '', side = 'Long', tf = '15m', logoSel = '';
       const num = (id) => parseFloat(String(g(id).value).replace(/,/g, ''));
       const rrbCalc = () => { const e = num('a-e'), tp = num('a-tp'), sl = num('a-sl'); const r = Math.abs(e - sl), p = Math.abs(tp - e); g('a-rrb').value = (r > 0 && p > 0) ? '1x' + (Math.abs(p / r - Math.round(p / r)) < 0.05 ? Math.round(p / r) : (p / r).toFixed(1)) : ''; };
-      let logoSel = '';
-      const prev = () => { const a = (g('a-asset').value.trim() || asset || 'BTC').toUpperCase(); const sym = a.split('/')[0]; const lg = logoSel ? `<img src="${esc(logoSel)}" alt="">` : LOGO[sym] ? `<img src="${LOGO[sym]}" alt="">` : `<span class="f">${esc(sym.slice(0, 3))}</span>`; g('a-prev').innerHTML = `${lg}<div class="tx"><span class="ttl">${esc(g('a-ttl').value.trim() || ('Signal for ' + a))}</span><span class="short">${esc((g('a-full').value.trim() || 'Your explanation appears here.').slice(0, 150))}</span><div class="meta2"><span class="sg-rrb">RRB <b>${esc(g('a-rrb').value || '—')}</b></span></div></div>`; };
+      const activo = () => (g('a-asset').value.trim() || asset || 'BTC').toUpperCase();
+      const tituloAuto = () => { const a = activo(); return (a.includes('/') ? a : a + '/USDT') + ' · ' + tf + ' · ' + side; };
+      const prev = () => { const a = activo(); const sym = a.split('/')[0]; const lg = logoSel ? `<img src="${esc(logoSel)}" alt="">` : LOGO[sym] ? `<img src="${LOGO[sym]}" alt="">` : `<span class="f">${esc(sym.slice(0, 3))}</span>`; g('a-ttl').placeholder = 'Auto: ' + tituloAuto(); g('a-prev').innerHTML = `${lg}<div class="tx"><span class="ttl">${esc(g('a-ttl').value.trim() || tituloAuto())}</span><span class="short">${esc((g('a-full').value.trim() || 'Entry, target and stop go to your followers. Your explanation, if any, appears here.').slice(0, 150))}</span><div class="meta2"><span class="sg-rrb">RRB <b>${esc(g('a-rrb').value || '—')}</b></span></div></div>`; };
       const cnt = (inp, out) => { const f = () => { g(out).textContent = g(inp).value.length + '/' + g(inp).maxLength; g(out).classList.toggle('bad', g(inp).value.length >= g(inp).maxLength); prev(); }; g(inp).addEventListener('input', f); f(); };
       cnt('a-ttl', 'c-ttl'); cnt('a-full', 'c-full');
       ['a-e', 'a-tp', 'a-sl'].forEach((id) => g(id).addEventListener('input', () => { rrbCalc(); prev(); }));
-      /* Buscador de activos: cripto (selector de pares de la casa) + acciones (catalogo de Catalyst, con logo). */
+      g('i-ttl').onclick = (e) => { e.stopPropagation(); tip(g('i-ttl'), TXT[lang].info_ttl); }; g('i-asset').onclick = (e) => { e.stopPropagation(); tip(g('i-asset'), TXT[lang].info_asset); };
       let tBus; g('a-asset').addEventListener('input', () => { logoSel = ''; prev(); clearTimeout(tBus); tBus = setTimeout(async () => {
         const qq = g('a-asset').value.trim().toLowerCase(); const box = g('a-res'); if (qq.length < 1) { box.innerHTML = ''; box.classList.remove('on'); return; }
         const C = await catalogo();
@@ -901,15 +1041,17 @@
         box.innerHTML = all.map((x, i) => `<button type="button" data-i="${i}">${x.logo ? `<img src="${esc(x.logo)}" alt="" onerror="this.src='${esc(x.alt || '')}';this.onerror=null">` : `<span class="f">${esc(x.s.slice(0, 3))}</span>`}<b>${esc(x.s)}</b><span>${esc(x.n)}</span><em>${x.mk === 'crypto' ? 'Crypto' : 'Stock'}</em></button>`).join(''); box.classList.add('on');
         box.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const x = all[+b.dataset.i]; asset = x.s; g('a-asset').value = x.s; logoSel = x.logo || ''; box.classList.remove('on'); g('a-mk').querySelectorAll('button').forEach((y) => y.classList.toggle('on', y.dataset.m === x.mk)); prev(); });
       }, 160); });
-      document.addEventListener('click', (e) => { const box = g('a-res'); if (box && !box.contains(e.target) && e.target !== g('a-asset')) box.classList.remove('on'); }, { once: false });
+      document.addEventListener('click', (e) => { const box = g('a-res'); if (box && !box.contains(e.target) && e.target !== g('a-asset')) box.classList.remove('on'); });
       g('a-mk').querySelectorAll('[data-m]').forEach((b) => b.onclick = () => g('a-mk').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)));
-      g('a-side').querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { side = b.dataset.s; g('a-side').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
-      g('a-tf').querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => g('a-tf').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)));
+      g('a-side').querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { side = b.dataset.s; g('a-side').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); prev(); });
+      g('a-tf').querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { tf = b.dataset.tf; g('a-tf').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); prev(); });
       g('a-img').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = await comprimir(f); const old = g('a-drop').querySelector('img.pv'); if (old) old.remove(); g('a-drop').insertAdjacentHTML('beforeend', `<img class="pv" src="${URL.createObjectURL(b)}" alt="">`); toast('Photo attached: ' + kb(f.size) + ' → ' + kb(b.size) + ', same visual quality.'); } catch (_) { toast('That image could not be read.'); } };
       g('a-plans').onclick = () => toast('Your prices are set in the contract when it is live: single, monthly and yearly.');
+      g('a-tut').onclick = () => tutorial(true);
       g('a-howmuch').onclick = guia;
       g('a-form').onsubmit = (e) => { e.preventDefault(); if (!g('a-asset').value.trim() || !g('a-e').value.trim() || !g('a-sl').value.trim() || !g('a-tp').value.trim()) { toast('Asset, entry, target and stop are required.'); return; } if (+g('a-h1').value === +g('a-h2').value) { toast('Set your posting hours (from and to must differ).'); return; } toast('Sending opens when the Signals engine is live. Nothing was sent.'); };
       prev();
+      setTimeout(() => tutorial(false), 500);
     }
 
     function guia() {
@@ -991,6 +1133,7 @@
     capsula();
     try { wallet.alCambiar(capsula); } catch (_) {}
     try { const r = wallet.reconectarSiProcede && wallet.reconectarSiProcede(); if (r && r.then) r.then(capsula).catch(() => {}); } catch (_) {}
+    try { vigilarRegreso(); } catch (_) {}
 
     cargar();
     setInterval(cargar, 5 * 60 * 1000);
