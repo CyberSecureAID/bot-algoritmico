@@ -33,7 +33,29 @@ let orden = 'desc';
 let filtro = '';
 let selActual = null;
 let HOST = null;
-let pestana = 'df'; // 'df' = traders de DecFreedom | 'chain' = wallets externas verificadas
+let pestana = 'df'; // 'df' = traders de DecFreedom | 'chain' = wallets externas verificadas | 'sig' = analistas de Signals | 'pro' = traders certificados de Signals
+/* Signals: los cinco analistas de la casa (reglas deterministas sobre velas publicas) y los traders certificados.
+   El resumen lo deja guardado la pagina de Signals (sg-resumen); si no esta o es viejo, se calcula aqui bajo
+   demanda con el mismo motor (descarga velas: solo cuando se abre la pestaña). */
+const SIG = { estado: 'nada', lista: [], pro: [] };
+const FOTO_SIG = (id) => '/assets/img/analistas/' + id + '.webp';
+async function cargarSignals(host) {
+  if (SIG.estado === 'cargando' || SIG.estado === 'ok') return;
+  try { const c = JSON.parse(localStorage.getItem('sg-resumen') || 'null'); if (c && Date.now() - c.t < 30 * 60000 && Array.isArray(c.lista)) { SIG.lista = c.lista; SIG.pro = c.pro || []; SIG.estado = 'ok'; pintarVentana(host); return; } } catch (_) {}
+  SIG.estado = 'cargando'; pintarVentana(host);
+  try {
+    const m = await import('/assets/js/signals/analistas.js?v=5');
+    const an = await m.cargarAnalistas();
+    SIG.lista = an.map((a) => ({ id: a.id, nombre: a.n, foto: FOTO_SIG(a.id), hit: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, coin: a.coin, iv: a.iv, estrategia: a.estrategia }));
+    SIG.estado = 'ok';
+    try { localStorage.setItem('sg-resumen', JSON.stringify({ t: Date.now(), lista: SIG.lista, pro: [] })); } catch (_) {}
+  } catch (e) { console.warn('[ranking] signals:', e); SIG.estado = 'error'; }
+  pintarVentana(host);
+}
+const filaSig = (t, i) => `<a class="rk-row rk-row--sig" href="/signals?trader=${encodeURIComponent(t.id)}">${rango(i + 1)}
+      <div class="rk-who">${avatar(t)}<span class="rk-name">${esc(t.nombre)}</span></div>
+      <span class="rk-sub">${t.sig} signals · ${t.hit == null ? (t.puntuadas || 0) + '/10 scored' : t.hit + '% hit'}</span>
+      <span class="rk-pnl ${ud(t.wk)}">${t.wk >= 0 ? '+' : ''}${(t.wk || 0).toFixed(1)}R</span></a>`;
 let HL = null;           // modulo ranking-hl.js (carga perezosa)
 let EXT = { estado: 'idle', personas: [] };   // idle | cargando | ok | error
 const fmtUsd = (n) => { const s = n < 0 ? '-' : ''; n = Math.abs(n); return s + (n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : '$' + Math.round(n).toLocaleString('en-US')); };
@@ -96,7 +118,11 @@ function pintarVentana(host) {
       <svg class="rk-spark" viewBox="0 0 52 18"><polyline fill="none" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" points="${t.eq.length > 1 ? sparkPts(t.eq) : ''}"/></svg>
       <span class="rk-pnl ${ud(t.pnlUsd)}">${fmtPnl(t.pnlUsd)}</span></div>`).join('');
   }
-  const vacio = pestana === 'df' ? 'No ranked traders yet. Trade on Spot and set a name to appear.'
+  if (pestana === 'sig' && SIG.estado === 'ok') filas = [...SIG.lista].sort((a, b) => (b.wk - a.wk) || ((b.hit || 0) - (a.hit || 0))).slice(0, 5).map(filaSig).join('');
+  if (pestana === 'pro' && SIG.estado === 'ok') filas = [...SIG.pro].sort((a, b) => b.wk - a.wk).slice(0, 5).map(filaSig).join('');
+  const vacio = pestana === 'sig' ? (SIG.estado === 'cargando' ? '<span class="rk-spin"></span>Scoring the analysts against public candles…' : SIG.estado === 'error' ? 'Could not load market data right now. Open Signals to see them.' : 'Open Signals to see the house analysts.')
+    : pestana === 'pro' ? (SIG.estado === 'cargando' ? '<span class="rk-spin"></span>Reading…' : 'No certified traders yet. The Pro Traders Program is opening: the first verified traders will appear here with their hit rate.')
+    : pestana === 'df' ? 'No ranked traders yet. Trade on Spot and set a name to appear.'
     : EXT.estado === 'cargando' ? '<span class="rk-spin"></span>Reading Hyperliquid…'
     : EXT.estado === 'error' ? 'Could not reach Hyperliquid right now. Try again in a moment.'
     : 'Top on-chain traders, read live from Hyperliquid.';
@@ -108,11 +134,12 @@ function pintarVentana(host) {
       <div class="rk-tabs" role="tablist">
         <button type="button" role="tab" class="rk-tab${pestana === 'df' ? ' on' : ''}" data-tab="df">DecFreedom traders</button>
         <button type="button" role="tab" class="rk-tab${pestana === 'chain' ? ' on' : ''}" data-tab="chain">Top on-chain wallets</button>
+        <button type="button" role="tab" class="rk-tab${pestana === 'sig' ? ' on' : ''}" data-tab="sig">Signal analysts</button>
+        <button type="button" role="tab" class="rk-tab${pestana === 'pro' ? ' on' : ''}" data-tab="pro">Certified signal traders</button>
       </div>
       <div class="rk-body" id="rk-open" role="button" tabindex="0">
-      <div class="rk-head"><span class="rk-ttl">${pestana === 'df' ? 'Top traders' : '30-day PnL'}</span><span class="rk-live"><i></i>Live</span><span class="rk-all">View all</span></div>
       ${filas || `<div class="rk-empty">${vacio}</div>`}
-      <div class="rk-foot"><span>Open full ranking and track records</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="rk-foot"><span>${pestana === 'sig' || pestana === 'pro' ? 'Open Signals: full ranking and every call' : 'Open full ranking and track records'}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
       </div>
     </div>
     </div>
@@ -129,9 +156,9 @@ function pintarVentana(host) {
     </div>
     </div>
   </div>`;
-  const gw = $('rk-gow'); if (gw) gw.onclick = () => { if (pestana === 'df') { if (TRADERS.length) abrirModal(TRADERS[0]); } else if (EXT.estado === 'ok' && EXT.personas.length) abrirModal(EXT.personas[0]); else { pestana = 'df'; pintarVentana(host); if (TRADERS.length) abrirModal(TRADERS[0]); } };
-  host.querySelectorAll('.rk-tab').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pestana = b.dataset.tab; pintarVentana(host); if (pestana === 'chain') cargarExternos(host); }; });
-  const ab = $('rk-open'); const abre = () => { if (pestana === 'df') { if (TRADERS.length) abrirModal(TRADERS[0]); } else if (EXT.estado === 'ok' && EXT.personas.length) abrirModal(EXT.personas[0]); };
+  const gw = $('rk-gow'); if (gw) gw.onclick = () => { if (pestana === 'sig' || pestana === 'pro') { location.href = '/signals'; return; } if (pestana === 'df') { if (TRADERS.length) abrirModal(TRADERS[0]); } else if (EXT.estado === 'ok' && EXT.personas.length) abrirModal(EXT.personas[0]); else { pestana = 'df'; pintarVentana(host); if (TRADERS.length) abrirModal(TRADERS[0]); } };
+  host.querySelectorAll('.rk-tab').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pestana = b.dataset.tab; pintarVentana(host); if (pestana === 'chain') cargarExternos(host); if (pestana === 'sig' || pestana === 'pro') cargarSignals(host); }; });
+  const ab = $('rk-open'); const abre = () => { if (pestana === 'sig' || pestana === 'pro') { location.href = '/signals'; return; } if (pestana === 'df') { if (TRADERS.length) abrirModal(TRADERS[0]); } else if (EXT.estado === 'ok' && EXT.personas.length) abrirModal(EXT.personas[0]); };
   if (ab) { ab.onclick = abre; ab.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(); } }; }
 }
 
@@ -467,7 +494,12 @@ const CSS = `
 #pt .rk-foot{margin-top:auto}
 /* Selector superior: dos pestañas, la activa con borde inferior dorado. */
 #pt .rk-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02)}
-#pt .rk-tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;height:42px;padding:0 10px;font-family:var(--display);font-size:12.5px;font-weight:700;color:var(--ink3);cursor:pointer;white-space:nowrap}
+#pt .rk-tabs .rk-tab:nth-child(-n+2){border-bottom:1px solid rgba(255,255,255,.07)}
+#pt .rk-tabs .rk-tab.on:nth-child(-n+2){border-bottom-color:var(--gold)}
+#pt .rk-row--sig{text-decoration:none;grid-template-columns:26px 1fr auto 58px}
+#pt .rk-row--sig:hover{background:rgba(255,255,255,.03)}
+#pt .rk-sub{font-family:var(--mono);font-size:10px;color:var(--ink3);white-space:nowrap}
+#pt .rk-tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;height:40px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--display);font-size:12.5px;font-weight:700;color:var(--ink3);cursor:pointer;white-space:nowrap}
 #pt .rk-tab:hover{color:var(--ink2)}
 #pt .rk-tab.on{color:var(--gold);border-bottom-color:var(--gold);background:rgba(232,184,75,.05)}
 #pt .rk-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
