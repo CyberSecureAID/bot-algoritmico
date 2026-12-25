@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=248">
+<link rel="stylesheet" href="assets/portada/portada.css?v=252">
 <link rel="preload" as="image" href="/assets/portada/red/cerebro.webp?v=2" fetchpriority="high">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
@@ -334,46 +334,32 @@ if ('serviceWorker' in navigator) {
   </div>
 </section>
 
-<section class="pt-sec pt-alt">
-  <div class="pt-wrap"><div class="pt-pil pt-rise">
-    <div class="pt-pil__i pt-rise"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#blt"/></svg><h3>Análisis en tiempo real</h3><p>Velas y profundidad reales, calculadas en tu navegador. Sin intermediarios y sin retrasos añadidos.</p></div>
-    <div class="pt-pil__i pt-rise pt-rise--d1"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#shd"/></svg><h3>Sin custodia, de verdad</h3><p>No hay depósito ni saldo en cuenta. El contrato solo mueve lo que autorizaste.</p></div>
-    <div class="pt-pil__i pt-rise pt-rise--d2"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#glb"/></svg><h3>Acceso sin fronteras</h3><p>Sin registro, sin documentos y sin aprobación. Conectas tu wallet y estás dentro.</p></div>
-    <div class="pt-pil__i pt-rise pt-rise--d3"><svg width="23" height="23" viewBox="0 0 24 24"><use href="#dev"/></svg><h3>Web y móvil</h3><p>La misma plataforma en el ordenador y en el teléfono, desde el navegador.</p></div>
-  </div></div>
-</section>
 
 <!-- ══ ECOSISTEMA ══
-     Fondo: assets/portada/img/ecosistema.webp
-     El teléfono va a la izquierda y el texto a la derecha, con las cinco
-     funciones en dos columnas. Las dos capturas se turnan encima. -->
-<section class="pt-sec pt-bg" id="ecosistema">
-  <div class="pt-art pt-soft" style="background-image:url('assets/portada/img/ecosistema.webp')" aria-hidden="true"></div>
-  <div class="pt-wrap">
-    <p class="pt-eye">Ecosistema</p>
-    <div class="pt-split pt-split--eco">
-
-    <div class="pt-duo pt-rise" aria-hidden="true">
-      <img src="assets/portada/img/app-cta.webp" alt="">
-    </div>
-
-    <div class="pt-rise">
-      <div class="pt-tree" id="pt-tree">
-        <svg class="pt-tree__svg" aria-hidden="true"></svg>
-        <div class="pt-node--hub" data-node="hub" aria-hidden="true"><img src="assets/portada/img/wallet-eco.webp" alt=""></div>
-        <a class="pt-node" data-node="a" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-node__k">Analysis</span><b>Seventeen pro tools</b><span>One pass opens them all.</span></a>
-        <a class="pt-node" data-node="b" href="/modules/spot/spot"><span class="pt-node__k">Spot</span><b>Long or short</b><span>Only you can close your position.</span></a>
-        <a class="pt-node" data-node="c" href="/app?abrir=swap" data-abrir="swap"><span class="pt-node__k">Swap</span><b>Best price, one tx</b><span>Wallet to wallet. Nothing held.</span></a>
-        <a class="pt-node" data-node="d" href="/modules/launchpad/launchpad"><span class="pt-node__k">Launchpad</span><b>Create your coin</b><span>Verified token, your own page, in a minute.</span></a>
-        <a class="pt-node" data-node="e" href="/modules/listing/listing"><span class="pt-node__k">List Your Token</span><b>Sell it, guaranteed</b><span>Buyers can return it for 30 days.</span></a>
-        <a class="pt-node" data-node="f" href="/modules/terminal/terminal"><span class="pt-node__k">Terminal</span><b>New coins, X rayed</b><span>See what a contract allows before you buy.</span></a>
-        <a class="pt-node" data-node="g" href="/rewards"><span class="pt-node__k">Rewards</span><b>Share in what we earn</b><span>Every service feeds the pool.</span></a>
-        <a class="pt-node" data-node="h" href="/modules/shield/shield"><span class="pt-node__k">Shield</span><b>Your wallet, armoured</b><span>Cut off any contract in one click.</span></a>
-        <a class="pt-node" data-node="i" href="/modules/academy/academy"><span class="pt-node__k">Academy</span><b>Learn to trade</b><span>Four classes. Never advice.</span></a>
-      </div>
-    </div>
-
-  </div></div>
+     Fondo: assets/portada/img/ecosistema-arbol.webp (arbol con nueve placas vacias).
+     Los nueve servicios van escritos ENCIMA de las placas, en porcentajes de la imagen,
+     y el telefono flota sobre la base de la izquierda. En movil, las placas pasan a una
+     rejilla bajo la imagen. Fondo anterior (ecosistema.webp) se conserva por si sirve. -->
+<section class="pt-sec pt-bg pt-ecosec" id="ecosistema">
+  <div class="pt-wrap pt-eco-eye"><p class="pt-eye">Ecosistema</p></div>
+  <div class="pt-eco">
+    <picture class="pt-eco__bg" aria-hidden="true">
+      <source media="(max-width:900px)" srcset="assets/portada/img/ecosistema-arbol-m.webp">
+      <img src="assets/portada/img/ecosistema-arbol.webp" alt="" loading="lazy" decoding="async" width="1732" height="941">
+    </picture>
+    <img class="pt-eco__phone" src="assets/portada/img/app-cta.webp" alt="" loading="lazy" decoding="async" aria-hidden="true">
+    <nav class="pt-eco__tags" aria-label="Servicios">
+      <a class="pt-tag" data-t="1" href="/app?abrir=analisis" data-abrir="analisis"><b>Analysis</b><span>Seventeen pro tools</span></a>
+      <a class="pt-tag" data-t="2" href="/modules/launchpad/launchpad"><b>Launchpad</b><span>Create your coin</span></a>
+      <a class="pt-tag" data-t="3" href="/modules/spot/spot"><b>Spot</b><span>Long or short</span></a>
+      <a class="pt-tag" data-t="4" href="/modules/listing/listing"><b>Sale</b><span>Sell it, guaranteed</span></a>
+      <a class="pt-tag" data-t="5" href="/app?abrir=swap" data-abrir="swap"><b>Swap</b><span>Best price, one tx</span></a>
+      <a class="pt-tag" data-t="6" href="/modules/terminal/terminal"><b>Terminal</b><span>New coins, X rayed</span></a>
+      <a class="pt-tag" data-t="7" href="/modules/shield/shield"><b>Shield</b><span>Your wallet, armoured</span></a>
+      <a class="pt-tag" data-t="8" href="/rewards"><b>Rewards</b><span>Share in what we earn</span></a>
+      <a class="pt-tag" data-t="9" href="/modules/academy/academy"><b>Academy</b><span>Learn to trade</span></a>
+    </nav>
+  </div>
 </section>
 
 <!-- ══ CIERRE ══ -->
@@ -580,47 +566,6 @@ if ('serviceWorker' in navigator) {
 <script src="assets/js/contracts-view.js?v=20"></script>
 <script src="assets/js/ledger.js?v=2"></script>
 <script src="assets/js/menu-ctx.js?v=3" defer></script>
-<script>(function(){var T=document.getElementById('pt-tree');if(!T)return;var svg=T.querySelector('svg');var NS='http://www.w3.org/2000/svg';
-/* Árbol vivo: de la wallet salen VARIAS ramas hacia cada tarjeta (grosor que nace ancho, se afina y vuelve a engrosar),
-   con ramitas laterales que enlazan tarjetas vecinas y brotes ciegos. Todo ondula como una ola (fase por rama) y las
-   tarjetas flotan. Se anima solo mientras la sección está a la vista. Determinista: misma semilla, mismo árbol. */
-function rnd(seed){var x=Math.sin(seed*9301+49297)*233280;return x-Math.floor(x);}
-function bez(p0,p1,p2,p3,t){var u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];}
-function ribbon(p0,p1,p2,p3,w0,w1,w2,seed,N){N=N||22;var L=[],R=[];for(var i=0;i<=N;i++){var t=i/N,a=bez(p0,p1,p2,p3,t),b=bez(p0,p1,p2,p3,Math.min(1,t+.01));var dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;var nx=-dy/n,ny=dx/n;
-  var w=t<.5?w0+(w1-w0)*(t/.5):w1+(w2-w1)*((t-.5)/.5);w*=1+.16*Math.sin(t*9+seed)*(1-Math.abs(t-.5)*2);
-  L.push(a[0]+nx*w/2,a[1]+ny*w/2);R.push(a[0]-nx*w/2,a[1]-ny*w/2);}
-  var d='M'+L[0].toFixed(1)+' '+L[1].toFixed(1);for(var i=2;i<L.length;i+=2)d+='L'+L[i].toFixed(1)+' '+L[i+1].toFixed(1);for(var i=R.length-2;i>=0;i-=2)d+='L'+R[i].toFixed(1)+' '+R[i+1].toFixed(1);return d+'Z';}
-function el(tag,attrs){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e;}
-var built=false,paths=[],geo=null,t0=performance.now();
-function build(){var r=T.getBoundingClientRect();if(r.width<10)return;svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);svg.innerHTML='';paths=[];
- var defs=el('defs',{});svg.appendChild(defs);var hub=T.querySelector('[data-node="hub"]').getBoundingClientRect();var hx=hub.left-r.left+hub.width/2,hy=hub.top-r.top+hub.height/2,hr=hub.width/2-6;
- var nodes=[].slice.call(T.querySelectorAll('a.pt-node'));geo={r:r,hx:hx,hy:hy,hr:hr,nodes:nodes};
- var grad=el('radialGradient',{id:'ptr',gradientUnits:'userSpaceOnUse',cx:hx,cy:hy,r:Math.max(r.width,r.height)*.55});grad.appendChild(el('stop',{offset:'0',"stop-color":'#f7db8d',"stop-opacity":'.95'}));grad.appendChild(el('stop',{offset:'.55',"stop-color":'#E8B84B',"stop-opacity":'.32'}));grad.appendChild(el('stop',{offset:'1',"stop-color":'#E8B84B',"stop-opacity":'.62'}));defs.appendChild(grad);
- nodes.forEach(function(n,i){var nb=3;for(var k=0;k<nb;k++){var p=el('path',{fill:'url(#ptr)','class':'pt-br'+(k?' pt-br--2':'')});svg.appendChild(p);paths.push({el:p,i:i,k:k,kind:'main'});}
-  /* ramita lateral hacia la tarjeta vecina */
-  for(var q=0;q<3;q++){var p3=el('path',{fill:'rgba(232,184,75,.3)','class':'pt-br pt-br--s'});svg.appendChild(p3);paths.push({el:p3,i:i,k:q,kind:'twig'});}
-  var f=el('path',{'class':'pt-tree__f',fill:'none'});f.style.animationDelay=(i*.5)+'s';svg.appendChild(f);paths.push({el:f,i:i,k:0,kind:'flow'});
-  n.onmouseenter=function(){paths.forEach(function(p){if(p.i===i&&p.kind==='main')p.el.classList.add('on');});};n.onmouseleave=function(){paths.forEach(function(p){p.el.classList.remove('on');});};});
- built=true;}
-function curve(i,k,tm){var g=geo,n=g.nodes[i],b=n.getBoundingClientRect(),x=b.left-g.r.left+b.width/2,y=b.top-g.r.top+b.height/2;
- var ang=Math.atan2(y-g.hy,x-g.hx),dist=Math.hypot(x-g.hx,y-g.hy);var a0=ang+(k-1)*.22;var p0=[g.hx+Math.cos(a0)*g.hr,g.hy+Math.sin(a0)*g.hr];
- var wave=Math.sin(tm*1.1+i*.9+k*2.1)*dist*.07;var sway=(rnd(i*3+k+1)-.5)*dist*.55+wave;
- var c1=[p0[0]+Math.cos(ang)*dist*.33-Math.sin(ang)*sway,p0[1]+Math.sin(ang)*dist*.33+Math.cos(ang)*sway];
- var c2=[x-Math.cos(ang)*dist*.3+Math.sin(ang)*sway*.45,y-Math.sin(ang)*dist*.3-Math.cos(ang)*sway*.45];
- var e=[x+(k-1)*Math.min(26,b.width*.14)*Math.sin(ang),y-(k-1)*Math.min(10,b.height*.12)*Math.cos(ang)];return{p0:p0,c1:c1,c2:c2,p3:e,x:x,y:y};}
-function draw(){if(!built)build();if(!geo)return;var tm=(performance.now()-t0)/1000,N=geo.nodes.length;geo.r=T.getBoundingClientRect();var hb=T.querySelector('[data-node="hub"]').getBoundingClientRect();geo.hx=hb.left-geo.r.left+hb.width/2;geo.hy=hb.top-geo.r.top+hb.height/2;
- paths.forEach(function(p){var c=curve(p.i,p.k,tm);
-  if(p.kind==='main'){var w0=p.k===1?7:4.2,w2=p.k===1?3:1.8;p.el.setAttribute('d',ribbon(c.p0,c.c1,c.c2,c.p3,w0,1.1,w2,p.i*3+p.k));}
-  else if(p.kind==='flow'){p.el.setAttribute('d','M'+c.p0[0]+' '+c.p0[1]+' C'+c.c1[0]+' '+c.c1[1]+', '+c.c2[0]+' '+c.c2[1]+', '+c.p3[0]+' '+c.p3[1]);}
-  else if(p.kind==='link'){var j=(p.i+1)%N,d=curve(j,1,tm);var t=.62,a=bez(c.p0,c.c1,c.c2,c.p3,t),b2=bez(d.p0,d.c1,d.c2,d.p3,.58);var mx=(a[0]+b2[0])/2+Math.sin(tm*.9+p.i)*14,my=(a[1]+b2[1])/2+Math.cos(tm*.8+p.i)*10;
-   p.el.setAttribute('d',ribbon(a,[mx,my],[mx,my],b2,1.6,.7,1.6,p.i+40,14));}
-  else {var t=.15+rnd(p.i*7+p.k)*.6;var a=bez(c.p0,c.c1,c.c2,c.p3,t),a2=bez(c.p0,c.c1,c.c2,c.p3,t+.02);var da=Math.atan2(a2[1]-a[1],a2[0]-a[0])+(rnd(p.i*13+p.k)>.5?1:-1)*(.6+rnd(p.i*17+p.k)*.7)+Math.sin(tm*1.3+p.k)*.12;var len=14+rnd(p.i*19+p.k)*30;
-   var q3=[a[0]+Math.cos(da)*len,a[1]+Math.sin(da)*len],q1=[a[0]+Math.cos(da)*len*.4,a[1]+Math.sin(da)*len*.4],q2=[a[0]+Math.cos(da+.4)*len*.75,a[1]+Math.sin(da+.4)*len*.75];
-   p.el.setAttribute('d',ribbon(a,q1,q2,q3,2,.9,.3,p.k,10));}});}
-var raf=0,vis=false;function loop(){if(!vis){raf=0;return;}draw();raf=requestAnimationFrame(loop);}
-var quieto=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-if('IntersectionObserver' in window&&!quieto){new IntersectionObserver(function(es){vis=es.some(function(e){return e.isIntersecting;});if(vis&&!raf)raf=requestAnimationFrame(loop);},{rootMargin:'80px'}).observe(T);}else{draw();}
-var t;function go(){clearTimeout(t);t=setTimeout(function(){built=false;draw();},80);}window.addEventListener('resize',go);window.addEventListener('load',function(){built=false;draw();});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){built=false;draw();});draw();})();</script>
 <script>try{if(window.Ledger)Ledger.montar("libro");}catch(e){}</script>
 <script>try{if(window.CCView){
   var _l=document.getElementById("ccx-list"); if(_l) CCView.renderList(_l);
