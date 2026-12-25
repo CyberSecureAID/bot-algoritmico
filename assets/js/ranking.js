@@ -57,7 +57,21 @@ let orden = 'desc';
 let filtro = '';
 let selActual = null;
 let pestana = 'df'; // 'df' = traders de DecFreedom | 'chain' = wallets externas verificadas
-const EXTERNOS = []; // se llena cuando haya wallets curadas y verificadas; nunca inventar direcciones
+let ETH = null;          // modulo ranking-eth.js (carga perezosa)
+let EXT = { estado: 'idle', personas: [], px: {} };   // idle | cargando | ok | error
+const fmtUsd = (n) => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : '$' + Math.round(n).toLocaleString('en-US');
+const fmtQty = (q) => q >= 1000 ? Math.round(q).toLocaleString('en-US') : q >= 1 ? (Math.round(q * 100) / 100).toLocaleString('en-US') : q.toFixed(4);
+const fecha = (t) => t ? new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' · ' + new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+async function cargarExternos(host) {
+  if (EXT.estado === 'cargando' || EXT.estado === 'ok') return;
+  EXT.estado = 'cargando'; pintarVentana(host);
+  try {
+    ETH = ETH || await import('./ranking-eth.js?v=1');
+    const r = await ETH.resumenPersonas();
+    EXT = { estado: r.personas.some((x) => x.ok) ? 'ok' : 'error', personas: r.personas, px: r.px };
+  } catch (_) { EXT.estado = 'error'; }
+  pintarVentana(host);
+}
 const cuentaCon = () => { try { return (window.wallet && window.wallet.cuenta && window.wallet.cuenta()) || ''; } catch (_) { return ''; } };
 
 /* Insignias: medalla metalica con cinta para todos. 1-3 oro, plata, bronce; del 4 en adelante
@@ -88,15 +102,21 @@ const logo = (sym) => { const k = String(sym).toUpperCase(); const u = LOGO_FIX[
 
 /* ───────── Ventana compacta (lobby) ───────── */
 function pintarVentana(host) {
-  const fuente = pestana === 'df' ? TRADERS : EXTERNOS;
-  const top = fuente.slice(0, 5);
-  const filas = top.map((t, i) => `<div class="rk-row">${rango(i + 1)}
+  let filas = '';
+  if (pestana === 'df') {
+    filas = TRADERS.slice(0, 5).map((t, i) => `<div class="rk-row">${rango(i + 1)}
       <div class="rk-who">${avatar(t)}<span class="rk-name">${esc(t.nombre)}</span></div>
       <svg class="rk-spark" viewBox="0 0 52 18"><polyline fill="none" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" points="${sparkPts(t.eq)}"/></svg>
       <span class="rk-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span></div>`).join('');
-  const vacio = pestana === 'df'
-    ? 'No ranked traders yet. Trade on Spot and set a name to appear.'
-    : 'Verified on-chain wallets are being curated. Only addresses with a real, checked 30-day record of trading major assets will appear here.';
+  } else if (EXT.estado === 'ok') {
+    filas = EXT.personas.slice(0, 5).map((t, i) => `<div class="rk-row rk-row--eth">${rango(i + 1)}
+      <div class="rk-who">${avatar(t)}<div class="rk-who2"><span class="rk-name">${esc(t.nombre)}</span><span class="rk-role">${esc(t.rol)}</span></div></div>
+      <span class="rk-usd">${t.ok ? fmtUsd(t.usd) : '—'}</span></div>`).join('');
+  }
+  const vacio = pestana === 'df' ? 'No ranked traders yet. Trade on Spot and set a name to appear.'
+    : EXT.estado === 'cargando' ? '<span class="rk-spin"></span>Reading Ethereum mainnet…'
+    : EXT.estado === 'error' ? 'Could not reach an Ethereum RPC right now. Try again in a moment.'
+    : 'Public wallets of well-known people, read live from Ethereum.';
   host.innerHTML = `<div class="rk-col">
     <p class="pt-eye">Ranking</p>
     <div class="rk-grid">
@@ -107,9 +127,9 @@ function pintarVentana(host) {
         <button type="button" role="tab" class="rk-tab${pestana === 'chain' ? ' on' : ''}" data-tab="chain">Top on-chain wallets</button>
       </div>
       <div class="rk-body" id="rk-open" role="button" tabindex="0">
-      <div class="rk-head"><span class="rk-ttl">${pestana === 'df' ? 'Top traders' : 'Active last 30 days'}</span><span class="rk-live"><i></i>Live</span><span class="rk-all">View all</span></div>
+      <div class="rk-head"><span class="rk-ttl">${pestana === 'df' ? 'Top traders' : 'Tracked assets'}</span><span class="rk-live"><i></i>Live</span><span class="rk-all">View all</span></div>
       ${filas || `<div class="rk-empty">${vacio}</div>`}
-      <div class="rk-foot"><span>Open full ranking and track records</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="rk-foot"><span>${pestana === 'df' ? 'Open full ranking and track records' : 'Open holdings and 30-day moves'}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
       </div>
     </div>
     </div>
@@ -124,21 +144,54 @@ function pintarVentana(host) {
     </div>
     </div>
   </div>`;
-  host.querySelectorAll('.rk-tab').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pestana = b.dataset.tab; pintarVentana(host); }; });
-  const ab = $('rk-open'); const abre = () => { const f = pestana === 'df' ? TRADERS : EXTERNOS; if (f.length) abrirModal(f[0]); };
+  host.querySelectorAll('.rk-tab').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pestana = b.dataset.tab; pintarVentana(host); if (pestana === 'chain') cargarExternos(host); }; });
+  const ab = $('rk-open'); const abre = () => { if (pestana === 'df') { if (TRADERS.length) abrirModal(TRADERS[0]); } else if (EXT.estado === 'ok' && EXT.personas.length) abrirModal(EXT.personas[0]); };
   if (ab) { ab.onclick = abre; ab.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(); } }; }
 }
 
 /* ───────── Modal Track Record ───────── */
 function listaOrdenada() {
+  if (pestana === 'chain') { let a = EXT.personas.slice(); if (filtro) a = a.filter((t) => (t.nombre || '').toLowerCase().includes(filtro)); if (orden === 'asc') a.reverse(); return a; }
   let a = TRADERS.slice();
   if (filtro) a = a.filter((t) => (t.nombre || '').toLowerCase().includes(filtro));
   a.sort((x, y) => orden === 'desc' ? y.pnlPct - x.pnlPct : x.pnlPct - y.pnlPct);
   return a;
 }
-const puestoDe = (t) => TRADERS.findIndex((x) => x.wallet === t.wallet) + 1;
+const puestoDe = (t) => (pestana === 'chain' ? EXT.personas : TRADERS).findIndex((x) => x.wallet === t.wallet) + 1;
 function filaLista(t, sel) {
-  return `<div class="trk-li${sel ? ' trk-li--sel' : ''}" data-w="${esc(t.wallet)}">${rango(puestoDe(t))}${avatar(t)}<span class="trk-li-nm">${esc(t.nombre)}</span><span class="trk-li-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span></div>`;
+  const der = pestana === 'chain' ? `<span class="trk-li-pnl">${t.ok ? fmtUsd(t.usd) : '—'}</span>` : `<span class="trk-li-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span>`;
+  return `<div class="trk-li${sel ? ' trk-li--sel' : ''}" data-w="${esc(t.wallet)}">${rango(puestoDe(t))}${avatar(t)}<span class="trk-li-nm">${esc(t.nombre)}</span>${der}</div>`;
+}
+/* Ficha de una persona con wallet publica: tenencias + movimientos 30 dias. Sin PnL. */
+function panelPersona(t) {
+  const h = t.holdings || [];
+  const eth = h.filter((x) => ['ETH', 'WETH', 'stETH', 'wstETH'].includes(x.sym)).reduce((s, x) => s + x.usd, 0);
+  const btc = h.filter((x) => ['WBTC', 'cbBTC'].includes(x.sym)).reduce((s, x) => s + x.usd, 0);
+  const stb = h.filter((x) => ['USDC', 'USDT', 'DAI'].includes(x.sym)).reduce((s, x) => s + x.usd, 0);
+  const hold = h.map((x) => `<div class="trk-hrow">${logo(x.sym.replace('wstETH', 'ETH').replace('stETH', 'ETH').replace('WETH', 'ETH').replace('cbBTC', 'BTC').replace('WBTC', 'BTC'))}<div class="trk-hmid"><b>${esc(x.sym)}</b><span>${esc(fmtQty(x.qty))} ${esc(x.sym)}</span></div><div class="trk-hend"><span>${fmtUsd(x.usd)}</span></div></div>`).join('');
+  return `<div class="trk-hd">
+      ${avatar(t, 'rk-ava--lg')}
+      <div class="trk-id"><div class="trk-nm">${esc(t.nombre)} ${rango(puestoDe(t))}</div><div class="trk-sub">${esc(t.rol)} · <a class="trk-link" href="${ETH ? ETH.etherscanAddr(t.wallet) : '#'}" target="_blank" rel="noopener">${esc(last4(t.wallet))} ↗</a></div></div>
+      <div class="trk-tot"><span>Tracked assets</span><b>${t.ok ? fmtUsd(t.usd) : '—'}</b></div>
+    </div>
+    <div class="trk-stats">
+      <div class="trk-st"><span>ETH & staked</span><b>${fmtUsd(eth)}</b></div>
+      <div class="trk-st"><span>BTC on Ethereum</span><b>${fmtUsd(btc)}</b></div>
+      <div class="trk-st"><span>Stablecoins</span><b>${fmtUsd(stb)}</b></div>
+    </div>
+    <div class="trk-card"><div class="trk-ch"><h4>Current holdings</h4><span class="trk-tag up"><i></i>live</span></div>${hold || '<div class="trk-empty">No tracked assets in this wallet right now.</div>'}</div>
+    <div class="trk-card" id="trk-movs"><div class="trk-ch"><h4>Token moves · last 30 days</h4><span class="trk-tag">Ethereum</span></div><div class="trk-empty"><span class="rk-spin"></span>Reading 30 days of transfers…</div></div>
+    <p class="trk-note">Source: Ethereum mainnet, read live through public RPC. Attribution: ${esc(t.fuente)}. Shows ERC-20 moves of major assets; native ETH transfers and other chains are not included. No profit figure is computed for third parties.</p>`;
+}
+async function cargarMovs(t) {
+  const box = $('trk-movs'); if (!box || !ETH) return;
+  try {
+    const d = await ETH.detallePersona(t.id);
+    const b2 = $('trk-movs'); if (!b2 || selActual !== t) return;
+    const movs = (d && d.movs) || [];
+    const filas = movs.map((m) => `<div class="trk-hrow">${logo(m.sym.replace('wstETH', 'ETH').replace('stETH', 'ETH').replace('WETH', 'ETH').replace('cbBTC', 'BTC').replace('WBTC', 'BTC'))}<div class="trk-hmid"><b>${m.salida ? 'Sent' : 'Received'} ${esc(fmtQty(m.qty))} ${esc(m.sym)}</b><span>${esc(fecha(m.t))}${m.t ? ' · ' : ''}${m.salida ? 'to' : 'from'} ${esc(last4(m.otro))}</span></div><div class="trk-hend"><span>${fmtUsd(m.usd)}</span><a class="trk-link" href="${ETH.etherscanTx(m.tx)}" target="_blank" rel="noopener">tx ↗</a></div></div>`).join('');
+    b2.innerHTML = `<div class="trk-ch"><h4>Token moves · last 30 days</h4><span class="trk-tag">${movs.length} ${movs.length === 1 ? 'move' : 'moves'}</span></div>` + (d && !d.ok ? '<div class="trk-empty">Could not read the transfers right now.</div>' : (filas || '<div class="trk-empty">No moves of tracked assets in the last 30 days.</div>'));
+  } catch (_) { const b2 = $('trk-movs'); if (b2) b2.querySelector('.trk-empty').textContent = 'Could not read the transfers right now.'; }
 }
 function panelTrader(t) {
   const esMio = !!(t.demo || (cuentaCon() && t.wallet && cuentaCon().toLowerCase() === t.wallet.toLowerCase()));
@@ -170,8 +223,9 @@ function pintarModal(sel) {
   selActual = sel;
   const lista = listaOrdenada();
   $('trk-list').innerHTML = lista.map((t) => filaLista(t, t.wallet === sel.wallet)).join('') || '<div class="trk-empty" style="padding:14px 12px">No trader found.</div>';
-  $('trk-main').innerHTML = panelTrader(sel);
-  $('trk-list').querySelectorAll('.trk-li').forEach((el) => { el.onclick = () => { const t = TRADERS.find((x) => x.wallet === el.dataset.w); if (t) pintarModal(t); }; });
+  $('trk-main').innerHTML = pestana === 'chain' ? panelPersona(sel) : panelTrader(sel);
+  if (pestana === 'chain') cargarMovs(sel);
+  $('trk-list').querySelectorAll('.trk-li').forEach((el) => { el.onclick = () => { const t = (pestana === 'chain' ? EXT.personas : TRADERS).find((x) => x.wallet === el.dataset.w); if (t) pintarModal(t); }; });
   const dl = $('trk-dl'); if (dl) dl.onclick = () => descargarCert(sel);
   const seg = $('trk-main').querySelector('.trk-seg'); if (seg) seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { seg.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); }; });
 }
@@ -202,6 +256,7 @@ function abrirModal(sel) {
   }
   ov.style.display = 'grid';
   document.documentElement.style.overflow = 'hidden';
+  const vb = ov.querySelector('.trk-pill--ok'); if (vb) vb.lastChild.textContent = pestana === 'chain' ? 'Live from Ethereum' : 'Verified on-chain';
   pintarModal(sel);
 }
 function cerrarModal() { const ov = $('trk-ov'); if (ov) ov.style.display = 'none'; document.documentElement.style.overflow = ''; }
@@ -328,6 +383,15 @@ const CSS = `
 #pt .rk-foot{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
 #pt .rk-foot svg{color:var(--gold);transition:transform .16s}
 #pt .rk-win:hover .rk-foot{color:var(--ink2)}#pt .rk-win:hover .rk-foot svg{transform:translateX(3px)}
+#pt .rk-row--eth{grid-template-columns:26px 1fr auto}
+#pt .rk-who2{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+#pt .rk-role{font-family:var(--mono);font-size:10px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#pt .rk-usd{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+#pt .rk-spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid rgba(232,184,75,.25);border-top-color:var(--gold);animation:rk-rot .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes rk-rot{to{transform:rotate(360deg)}}
+#pt .trk-link{color:var(--gold);text-decoration:none;font-family:var(--mono);font-size:11px}
+#pt .trk-link:hover{text-decoration:underline}
+#pt .trk-note{font-family:var(--mono);font-size:10.5px;line-height:1.55;color:var(--ink4);margin:4px 0 0}
 #pt .rk-acts{display:flex;gap:11px;justify-content:flex-start;flex-wrap:wrap;margin-top:auto;padding-top:22px}
 
 /* Rango y avatar (compartidos) */
@@ -409,6 +473,7 @@ const CSS = `
   #pt .trk-tot{flex-basis:100%;margin:4px 0 0;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
   #pt .trk-tot b{font-size:20px}
   #pt .trk-stats{grid-template-columns:repeat(2,1fr)}
+  #pt .trk-stats .trk-st:last-child:nth-child(odd){grid-column:1/-1}
   #pt .trk-dlrow{flex-direction:column;align-items:stretch;gap:8px}
   #pt .trk-dl{justify-content:center}#pt .trk-dlnote{text-align:center}
   #pt .trk-seg{width:100%}#pt .trk-seg button{flex:1}
