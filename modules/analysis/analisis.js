@@ -22,7 +22,7 @@ import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=8';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 import * as SUB from './suscripcion.js?v=3';
-import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=2';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=3';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la
@@ -644,7 +644,7 @@ async function actualizarPildora() {
   const host = document.getElementById('pt-hdr-a'); if (!host) return;
   const wallet = _walletRef;
   if (!wallet) return;
-  montarCabecera(host, { wallet, nombre: 'Analysis', raiz: RAIZ, como: abrirComoFunciona, suscripcion: estadoSuscripcionCapsula });
+  montarCabecera(host, { wallet, nombre: 'Analysis', raiz: RAIZ, tutorial: 'analysis', como: abrirComoFunciona, suscripcion: estadoSuscripcionCapsula });
 }
 /* Estado de la suscripción para la cápsula de la cinta: días que quedan y botón Renew / Subscribe. */
 async function estadoSuscripcionCapsula() {

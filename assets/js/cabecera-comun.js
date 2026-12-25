@@ -14,13 +14,16 @@
      raiz: '/'                     // base de la plataforma (para perfil y wallet compartida)
    }) -> { actualizar() } */
 
+import { iniciarTutorial, tutorialVisto } from './tutorial.js?v=1';
+import { TUTORIALES, PASOS_CINTA } from './tutoriales.js?v=1';
+
 const KEY_IDIOMA = 'cco-idioma';
 const idioma = () => { try { return localStorage.getItem(KEY_IDIOMA) === 'es' ? 'es' : 'en'; } catch (_) { return 'en'; } };
 const fijarIdioma = (id) => { try { localStorage.setItem(KEY_IDIOMA, id); localStorage.setItem(KEY_IDIOMA + '-elegido', '1'); } catch (_) {} };
 const esc = (t) => String(t ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const T = {
-  en: { connect: 'Connect wallet', contracts: 'Contracts', how: 'How it works', profile: 'My profile', switch: 'Switch wallet', disconnect: 'Disconnect', connected: 'Connected', ok: 'Got it', wallets: 'Your wallets', renew: 'Renew', qr: 'Other wallet (QR)', sinWallets: 'No wallets in this browser. Use the option above to connect from your phone.' },
-  es: { connect: 'Conectar wallet', contracts: 'Contratos', how: 'Cómo funciona', profile: 'Mi perfil', switch: 'Cambiar de wallet', disconnect: 'Desconectar', connected: 'Conectada', ok: 'Entendido', wallets: 'Tus wallets', renew: 'Renovar', qr: 'Otra wallet (QR)', sinWallets: 'No hay wallets en este navegador. Usa la opción de arriba para conectar desde tu teléfono.' }
+  en: { connect: 'Connect wallet', contracts: 'Contracts', how: 'How it works', profile: 'My profile', switch: 'Switch wallet', disconnect: 'Disconnect', connected: 'Connected', ok: 'Got it', wallets: 'Your wallets', renew: 'Renew', qr: 'Other wallet (QR)', verTut: 'Watch the guided tour again', queHace: 'What each button does', sinWallets: 'No wallets in this browser. Use the option above to connect from your phone.' },
+  es: { connect: 'Conectar wallet', contracts: 'Contratos', how: 'Cómo funciona', profile: 'Mi perfil', switch: 'Cambiar de wallet', disconnect: 'Desconectar', connected: 'Conectada', ok: 'Entendido', wallets: 'Tus wallets', renew: 'Renovar', qr: 'Otra wallet (QR)', verTut: 'Ver otra vez el recorrido guiado', queHace: 'Qué hace cada botón', sinWallets: 'No hay wallets en este navegador. Usa la opción de arriba para conectar desde tu teléfono.' }
 };
 const I = {
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.6-3.4 3.2-5 6.5-5s5.9 1.6 6.5 5"/></svg>',
@@ -29,6 +32,24 @@ const I = {
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>'
 };
 
+const CSS_MODAL = `
+  .cc-modal{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.74);backdrop-filter:blur(6px)}
+  .cc-modal .card{position:relative;width:min(560px,100%);max-height:90vh;overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:#0b0e13;padding:22px 20px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7);color:#f3f5f7;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  .cc-modal h4{margin:0 0 10px;font-family:'Chakra Petch',system-ui,sans-serif;font-size:19px;padding-right:80px}
+  .cc-modal p{margin:0 0 11px;font-size:13.5px;line-height:1.6;color:#c4cad3}
+  .cc-modal button.x,.cc-modal button.lg{position:absolute;top:12px;width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:none;color:#8a93a0;cursor:pointer;padding:0}
+  .cc-modal button.x{right:12px}.cc-modal .x svg{width:14px;height:14px}
+  .cc-modal button.lg{right:50px;color:#E8B84B;font:700 11px 'IBM Plex Mono',ui-monospace,monospace}
+  .cc-modal button.lg:hover,.cc-modal button.x:hover{border-color:rgba(232,184,75,.45)}
+  .cc-modal h5{margin:14px 0 8px;font:700 10.5px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.9px;text-transform:uppercase;color:#E8B84B}
+  .cc-modal ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .cc-modal li{display:grid;gap:2px;padding:9px 11px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.025)}
+  .cc-modal li b{font-size:13px;color:#f3f5f7}.cc-modal li span{font-size:12.5px;line-height:1.5;color:#aab2bd}
+  .cc-modal .pie{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .cc-modal button.tut{height:38px;padding:0 14px;border-radius:10px;border:1px solid rgba(232,184,75,.5);background:rgba(232,184,75,.08);color:#E8B84B;font:700 12.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
+  .cc-modal .ok::after{content:attr(data-t)}
+  .cc-modal button.ok{margin-top:0;height:38px;padding:0 16px;border-radius:10px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 13px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
+`;
 let _css = false;
 function css() {
   if (_css) return; _css = true;
@@ -52,7 +73,7 @@ function css() {
   #cc-hdr .cc-dir .ch{width:7px;height:7px;margin-left:3px;opacity:.65;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);flex:0 0 auto}
   #cc-hdr a.cc-con.cc-con{display:inline-flex;align-items:center;height:36px;padding:0 15px;border:1px solid #E8B84B;border-radius:9px;color:#E8B84B;background:rgba(232,184,75,.08);font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.9)}
   #cc-hdr a.cc-con.cc-con:hover{background:rgba(232,184,75,.16)}
-  #cc-wsel{position:fixed;inset:0;z-index:9800}
+  #cc-wsel{position:fixed;inset:0;z-index:2147483550}
   #cc-wsel .bg{position:absolute;inset:0}
   #cc-wsel .p{position:absolute;width:250px;max-width:calc(100vw - 20px);background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid rgba(232,184,75,.45);border-radius:16px;padding:9px;box-shadow:0 22px 60px rgba(0,0,0,.72);animation:ccWselIn .14s ease both;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   @keyframes ccWselIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -67,16 +88,6 @@ function css() {
   #cc-wsel .b b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #cc-wsel .ok{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:8.5px;color:#2ee86a;background:rgba(46,232,106,.14);border:1px solid rgba(46,232,106,.4);border-radius:7px;padding:2px 7px;flex:0 0 auto}
   #cc-wsel .v{font-size:12px;color:#8a93a0;line-height:1.55;padding:10px}
-  .cc-modal{position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.74);backdrop-filter:blur(6px)}
-  .cc-modal .card{position:relative;width:min(560px,100%);max-height:90vh;overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:#0b0e13;padding:22px 20px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7);color:#f3f5f7;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-  .cc-modal h4{margin:0 0 10px;font-family:'Chakra Petch',system-ui,sans-serif;font-size:19px;padding-right:80px}
-  .cc-modal p{margin:0 0 11px;font-size:13.5px;line-height:1.6;color:#c4cad3}
-  .cc-modal button.x,.cc-modal button.lg{position:absolute;top:12px;width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:none;color:#8a93a0;cursor:pointer;padding:0}
-  .cc-modal button.x{right:12px}.cc-modal .x svg{width:14px;height:14px}
-  .cc-modal button.lg{right:50px;color:#E8B84B;font:700 11px 'IBM Plex Mono',ui-monospace,monospace}
-  .cc-modal button.lg:hover,.cc-modal button.x:hover{border-color:rgba(232,184,75,.45)}
-  .cc-modal .ok::after{content:attr(data-t)}
-  .cc-modal button.ok{margin-top:6px;height:38px;padding:0 16px;border-radius:10px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 13px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
   @media(max-width:760px){#cc-hdr.cc-hdr{gap:5px}#cc-hdr a.cc-con.cc-con,#cc-hdr .cc-dir .ch{display:none}#cc-hdr button.cc-dir.cc-dir{height:32px;padding:0 8px;gap:6px;font-size:11px}#cc-hdr button.cc-dir.cc-dir.con{font-size:12px}#cc-hdr button.cc-ico.cc-ico{width:32px;height:32px}}
   @media(max-width:400px){#cc-hdr .cc-dir.con span{display:none}}`;
   document.head.appendChild(s);
@@ -114,18 +125,26 @@ async function fotoDe(cuenta, raiz) {
   try { const fp = await import(new URL('assets/js/firebase-perfil.js?v=3', new URL(raiz, location.href)).href); const p = await fp.leerPerfil(cuenta); return p.foto || ''; } catch (_) { return ''; }
 }
 
-function modalComo(nombre, como) {
-  const old = document.querySelector('.cc-modal'); if (old) old.remove();
+function modalComo(nombre, como, tut, lanzarTut) {
+  const old = document.querySelector('.cc-modal-host'); if (old) old.remove();
   cerrarFlotantes();
-  const m = document.createElement('div'); m.className = 'cc-modal';
+  const hostM = document.createElement('div'); hostM.className = 'cc-modal-host';
+  const sh = hostM.attachShadow({ mode: 'open' }); const st = document.createElement('style'); st.textContent = CSS_MODAL; sh.appendChild(st);
+  const m = document.createElement('div'); m.className = 'cc-modal'; sh.appendChild(m);
   const pintar = () => {
-    const L = idioma(), tx = como[L] || como.en, t = T[L];
-    m.innerHTML = `<div class="card"><button class="x" type="button" aria-label="Close">${I.x}</button><button class="lg" type="button">${L === 'es' ? 'EN' : 'ES'}</button><h4>${esc(tx.t || (t.how + ' · ' + nombre))}</h4>${(tx.ps || []).map((p) => `<p>${p}</p>`).join('')}<button class="ok" type="button" data-t="${t.ok}"></button></div>`;
-    m.querySelector('.x').onclick = () => m.remove(); m.querySelector('.ok').onclick = () => m.remove();
+    const L = idioma(), t = T[L];
+    const intro = (tut && tut.intro && (tut.intro[L] || tut.intro.en)) || (como && (como[L] || como.en) && (como[L] || como.en).ps) || [];
+    const titulo = (como && (como[L] || como.en) && (como[L] || como.en).t) || (t.how + ' · ' + nombre);
+    const pasos = tut ? PASOS_CINTA.concat(tut.pasos || []) : [];
+    m.innerHTML = `<div class="card"><button class="x" type="button" aria-label="Close">${I.x}</button><button class="lg" type="button">${L === 'es' ? 'EN' : 'ES'}</button><h4>${esc(titulo)}</h4>${intro.map((p) => `<p>${p}</p>`).join('')}`
+      + (pasos.length ? `<h5>${t.queHace}</h5><ul>${pasos.map((p) => { const x = p[L] || p.en; return `<li><b>${esc(x.t)}</b><span>${esc(x.p)}</span></li>`; }).join('')}</ul>` : '')
+      + `<div class="pie">${lanzarTut ? `<button class="tut" type="button">${t.verTut}</button>` : ''}<button class="ok" type="button" data-t="${t.ok}"></button></div></div>`;
+    m.querySelector('.x').onclick = () => hostM.remove(); m.querySelector('.ok').onclick = () => hostM.remove();
     m.querySelector('.lg').onclick = () => { fijarIdioma(L === 'es' ? 'en' : 'es'); pintar(); };
+    const bt = m.querySelector('.tut'); if (bt) bt.onclick = () => { hostM.remove(); lanzarTut(); };
   };
-  pintar(); m.onclick = (e) => { if (e.target === m) m.remove(); };
-  document.body.appendChild(m);
+  pintar(); m.onclick = (e) => { if (e.target === m) hostM.remove(); };
+  document.body.appendChild(hostM);
 }
 
 export async function montarCabecera(host, opts = {}) {
@@ -139,7 +158,7 @@ export async function montarCabecera(host, opts = {}) {
 
   async function render() {
     const L = idioma(), t = T[L]; const cta = wallet && wallet.cuentaActual ? wallet.cuentaActual() : null;
-    const how = opts.como ? `<button class="cc-ico cc-how" type="button" title="${t.how}">${I.help}</button>` : '';
+    const how = (opts.como || opts.tutorial) ? `<button class="cc-ico cc-how" type="button" title="${t.how}">${I.help}</button>` : '';
     const con = opts.contratos === null ? '' : `<a class="cc-con" href="${esc(opts.contratos || (raiz + 'transparency'))}">${t.contracts}</a>`;
     if (!cta) {
       box.innerHTML = `<button class="cc-dir con" type="button">${I.user.replace('<svg', '<svg style="width:15px;height:15px"')}<span>${t.connect}</span></button>${how}${con}`;
@@ -155,10 +174,18 @@ export async function montarCabecera(host, opts = {}) {
         (async () => { try { const s = await opts.suscripcion(cta); const el = box.querySelector('.cc-sub'); if (!el || !s) return; el.innerHTML = (s.texto ? `<span class="sep">·</span><span class="sub ${esc(s.clase || '')}">${esc(s.texto)}</span>` : '') + (s.boton ? `<button class="ren" type="button">${esc(s.boton)}</button>` : ''); const rb = el.querySelector('.ren'); if (rb) rb.onclick = (ev) => { ev.stopPropagation(); try { s.onBoton && s.onBoton(); } catch (_) {} }; } catch (_) {} })();
       }
     }
-    const h = box.querySelector('.cc-how'); if (h) h.onclick = () => { if (typeof opts.como === 'function') opts.como(); else modalComo(nombre, opts.como); };
+    const h = box.querySelector('.cc-how'); if (h) h.onclick = () => abrirAyuda();
     ultimaCuenta = cta;
   }
 
+  const tut = typeof opts.tutorial === 'string' ? TUTORIALES[opts.tutorial] : opts.tutorial;
+  const clave = typeof opts.tutorial === 'string' ? opts.tutorial : (nombre || 'seccion').toLowerCase();
+  const lanzarTut = tut ? () => { cerrarFlotantes(); iniciarTutorial({ clave, pasos: PASOS_CINTA.concat(tut.pasos || []) }); } : null;
+  function abrirAyuda() {
+    if (tut && !tutorialVisto(clave)) return lanzarTut();          // primera vez: recorrido guiado
+    if (typeof opts.como === 'function') return opts.como();       // la seccion tiene su propia ventana
+    modalComo(nombre, opts.como, tut, lanzarTut);                  // ventana completa: que es y que hace cada boton
+  }
   function menuWallet(ancla) {
     const L = idioma(), t = T[L];
     const prev = document.getElementById('cc-wsel'); if (prev) { prev.remove(); return; }

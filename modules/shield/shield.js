@@ -14,7 +14,7 @@ import * as hashmod from './shield-hash.js';
 import * as poison from './shield-poison.js';
 import * as pago from './shield-pago.js';
 import * as lista from './shield-lista.js';
-import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=2';
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 let _css = false;
@@ -837,7 +837,7 @@ async function pintarSuscripcion() {
     const txt = d > 0 ? (d + 'd ' + h + 'h') : (h > 0 ? (h + 'h ' + m + 'm') : (m + 'm'));
     return { texto: txt, clase: resta < 3 * 86400 ? 'warn' : '' };
   };
-  montarCabecera(host, { wallet, nombre: 'Shield', raiz: '/', suscripcion: sub, como: { en: { t: 'How Shield works', ps: ['Shield reads your wallet and shows you which contracts have permission to move your coins, how much, and since when. You revoke in one click, signing yourself.', 'It includes a wallet health check and a transaction simulator. It never asks for your key or your seed phrase.', 'Full access to all seven tools for 30 days, with one small payment in BNB read live from the contract.'] }, es: { t: 'Cómo funciona Shield', ps: ['Shield lee tu wallet y te muestra qué contratos tienen permiso para mover tus monedas, cuánto y desde cuándo. Revocas en un clic, firmando tú.', 'Incluye un chequeo de salud de la wallet y un simulador de transacciones. Nunca pide tu clave ni tu frase semilla.', 'Acceso completo a las siete herramientas durante 30 días, con un pago pequeño en BNB leído en vivo del contrato.'] } } });
+  montarCabecera(host, { wallet, nombre: 'Shield', raiz: '/', suscripcion: sub, tutorial: 'shield' });
   if (_subTimer) clearInterval(_subTimer);
   _subTimer = setInterval(() => { const c = host._ccCab; if (c && $('pt-hdr-a')) c.actualizar(); else clearInterval(_subTimer); }, 60000);
 }

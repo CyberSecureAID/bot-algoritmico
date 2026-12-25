@@ -92,7 +92,7 @@
   import { arrancarIdioma } from './idioma.js';
   import { brasas } from './chispas.js';
   import { avisoSwap } from './aviso.js';
-  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=2';
+  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=3';
   try { avisoSwap(); } catch (e) { console.warn('[swap] aviso:', e); }   // terminos del swap, una vez por navegador
 
   /* Particulas del lobby, exactamente las mismas (chispas.js copiado tal cual). */
@@ -102,7 +102,7 @@
     if (!quieto && lienzo) brasas(lienzo);
   } catch (e) { console.warn('[swap] chispas:', e); }
 
-  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'Swap', raiz: '/', como: { en: { t: 'How the Swap works', ps: ['Buy and sell from your wallet through PancakeSwap, in one transaction. 1% fee, with a 1% cap written in the code.', 'Your coins never leave your wallet until you sign. The platform does not hold funds.'] }, es: { t: 'Cómo funciona el Swap', ps: ['Compra y vende desde tu wallet a través de PancakeSwap, en una sola transacción. Comisión del 1 %, con un tope del 1 % escrito en el código.', 'Tus monedas no salen de tu wallet hasta que firmas. La plataforma no custodia fondos.'] } } }); } catch (e) { console.warn('[swap] cabecera:', e); } };
+  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'Swap', raiz: '/', tutorial: 'swap' }); } catch (e) { console.warn('[swap] cabecera:', e); } };
   const enganchar = () => {
     const x = document.getElementById('sw-x'); if (x) x.onclick = () => { location.href = '/'; };
     const bg = document.getElementById('sw-bg'); if (bg) bg.onclick = null;

@@ -82,7 +82,7 @@
   import { arrancarIdioma } from './idioma.js';
   import { brasas } from './chispas.js';
   import { avisoLaunchpad } from './aviso.js';
-  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=2';
+  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=3';
   try { avisoLaunchpad(); } catch (e) { console.warn('[launchpad] aviso:', e); }   // terminos del launchpad, una vez por navegador
 
   try {
@@ -91,7 +91,7 @@
     if (!quieto && lienzo) brasas(lienzo);
   } catch (e) { console.warn('[launchpad] chispas:', e); }
 
-  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'Launchpad', raiz: '/', como: { en: { t: 'How the Launchpad works', ps: ['For about 5 USD in BNB, the Launchpad deploys your BEP-20 token from a public factory: no mint function, no hidden pauses and code already verified on BscScan.', 'Your coin is born with its own interface inside the platform and you can put it on sale in the Swap right away.', 'You sign every step from your own wallet. The platform never holds your coins.'] }, es: { t: 'Cómo funciona el Launchpad', ps: ['Por unos 5 USD en BNB, el Launchpad despliega tu token BEP-20 desde una fábrica pública: sin función de acuñar más, sin pausas ocultas y con el código ya verificado en BscScan.', 'Tu moneda nace con su propia interfaz dentro de la plataforma y puedes ponerla a la venta en el Swap al momento.', 'Cada paso lo firmas desde tu propia wallet. La plataforma nunca custodia tus monedas.'] } } }); } catch (e) { console.warn('[launchpad] cabecera:', e); } };
+  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'Launchpad', raiz: '/', tutorial: 'launchpad' }); } catch (e) { console.warn('[launchpad] cabecera:', e); } };
   try { await wallet.reconectarSiProcede(); } catch (_) {}
   arrancar();
   pinta();

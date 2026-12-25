@@ -111,7 +111,7 @@
   import { montarListing, inyectarCSS } from '../swap/listing.js?v=5';
   import { avisoListing } from '../swap/aviso.js';
   import { brasas } from './chispas.js';
-  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=2';
+  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=3';
 
   /* Particulas: las mismas de la antigua seccion Bots y del lobby. */
   try {
@@ -133,7 +133,7 @@
     const t = dias >= 1 ? (dias + 'd') : (Math.max(1, Math.ceil(restante / 3600)) + 'h');
     return { texto: t, clase: dias <= 3 ? 'warn' : '' };
   };
-  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'List Your Token', raiz: '/', suscripcion: garantia, como: { en: { t: 'How List Your Token works', ps: ['You list your token with its logo, set the price and sell it straight from the Swap.', 'The contract holds what you earn for 30 days: in that window any buyer can return what they bought and get their BNB back. After the lock, you withdraw your earnings with a 5% fee.'] }, es: { t: 'Cómo funciona List Your Token', ps: ['Publicas tu token con su logo, fijas el precio y lo vendes directamente desde el Swap.', 'El contrato retiene lo que ganas durante 30 días: en esa ventana cualquier comprador puede devolver lo que compró y recuperar su BNB. Pasado el candado, retiras tus ganancias con una comisión del 5 %.'] } } }); } catch (e) { console.warn('[listing] cabecera:', e); } };
+  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'List Your Token', raiz: '/', suscripcion: garantia, tutorial: 'listing' }); } catch (e) { console.warn('[listing] cabecera:', e); } };
 
   const slot = document.getElementById('lt-slot');
   const montar = async () => {

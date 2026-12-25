@@ -686,6 +686,8 @@
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
     import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=1';
     import { discEs, botonIdiomaDisc } from './assets/js/disc-idioma.js?v=168';
+    import { iniciarTutorial, tutorialVisto } from './assets/js/tutorial.js?v=1';
+    import { TUTORIALES } from './assets/js/tutoriales.js?v=1';
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -1104,8 +1106,16 @@
         + `<details><summary>What if someone leaks a paid signal?</summary><p>Each follower's copy carries an invisible mark. A leaked signal identifies the wallet, which is banned on-chain for good.</p></details></div>`
         + `<div class="row" style="margin-top:12px"><button class="sg-btn sm solid" id="g-ok" type="button">Got it</button><button class="sg-btn sm" id="g-pro" type="button">Pro Traders Program</button></div>`);
       $('g-ok').onclick = cerrar; $('g-pro').onclick = programa;
+      const bt = document.createElement('button'); bt.className = 'sg-btn sm'; bt.type = 'button'; bt.textContent = LANG === 'es' ? 'Ver otra vez el recorrido guiado' : 'Watch the guided tour again';
+      bt.onclick = () => { cerrar(); iniciarTutorial({ clave: 'signals', pasos: PASOS_SG }); };
+      $('g-pro').after(bt);
     }
-    $('b-how').onclick = guia; $('b-cert').onclick = programa;
+    // How it works: la primera vez, recorrido guiado por la pantalla; despues, la guia completa.
+    const PASOS_SG = [
+      { sel: '#cco-wallet', en: { t: 'Your profile and wallet', p: 'Your photo opens the profile; the capsule shows the last 4 of your wallet. Tap it to switch or disconnect.' }, es: { t: 'Tu perfil y tu wallet', p: 'Tu foto abre el perfil; la cápsula muestra los últimos 4 de tu wallet. Tócala para cambiar o desconectar.' } }
+    ].concat(TUTORIALES.signals.pasos);
+    $('b-how').onclick = () => { if (!tutorialVisto('signals')) iniciarTutorial({ clave: 'signals', pasos: PASOS_SG, alTerminar: () => {} }); else guia(); };
+    $('b-cert').onclick = programa;
     const refLink = () => { const a = wallet.cuentaActual(); if (!a) { toast('Connect your wallet to get your referral link.'); return; } copiar(location.origin + '/signals?ref=' + a, 'Referral link copied. You earn 10% of every unlock from the people you bring.'); };
     $('b-ref').onclick = refLink; $('b-ref-sym').onclick = refLink;
 

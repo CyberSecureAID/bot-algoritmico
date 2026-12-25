@@ -3,7 +3,7 @@
    entonces se enseñan las cifras REALES de Contabilidad y una proyección etiquetada como tal. Nunca inventa. */
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
-import { montarCabecera } from './cabecera-comun.js?v=2';
+import { montarCabecera } from './cabecera-comun.js?v=3';
 
 const REWARDS='0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4';
 const CONTAB ='0x7FdE85E0bD53208F380980cfE317A9D4982434Ab';
@@ -118,7 +118,7 @@ export function montarRewards(cont){
 }
 async function chipWallet(){ const h=$('pt-hdr-a'); if(!h)return;
   const ganado=async(a)=>{ try{ if(!(await esV2())) return null; const c=new ethers.Contract(REWARDS,ABI,lector()); const px=await precioBNB(); const [pB,pW]=await Promise.all([c.pagadoA(a,CERO),c.pagadoA(a,WBNB)]); return { texto: usd(Number(ethers.formatEther(pB+pW))*(px||0)) }; }catch(_){ return null; } };
-  montarCabecera(h,{ wallet, nombre:'Rewards', raiz:'/', suscripcion: ganado, como: { en: { t: 'How Rewards works', ps: ['Every service sends part of its fee to this contract. Half goes to the team at once; the other half is the month\'s pool, split among the wallets that paid that month in proportion to what they paid.', 'No deposits, nothing locked. Everything you see comes straight from the contract on the blockchain.'] }, es: { t: 'Cómo funciona Rewards', ps: ['Cada servicio envía parte de su comisión a este contrato. La mitad va al equipo al momento; la otra mitad es el fondo del mes, repartido entre las wallets que pagaron ese mes en proporción a lo que pagaron.', 'Sin depósitos, nada bloqueado. Todo lo que ves sale directamente del contrato en la blockchain.'] } } }); }
+  montarCabecera(h,{ wallet, nombre:'Rewards', raiz:'/', suscripcion: ganado, tutorial: 'rewards' }); }
 async function precioBNB(){ if(_px)return _px; try{ _px=Number(ethers.formatUnits(await new ethers.Contract(ORACULO,ABI_O,lector()).precioUSD(CERO),18)); }catch(_){ _px=0; } return _px; }
 async function esV2(){ if(_v2!==null)return _v2; try{ await new ethers.Contract(REWARDS,ABI,lector()).nParticipantes(); _v2=true; }catch(_){ _v2=false; } return _v2; }
 const k=(n,v,s,t)=>{ $('rw-k'+n).textContent=v; $('rw-k'+n+'s').textContent=s||''; if(t)$('rw-k'+n+'t').textContent=t; };
