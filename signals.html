@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Signals · DecFreedom</title>
+  <!-- Datos de mercado por el espejo (regla 4): primer script del head -->
+  <script src="assets/js/feed-shim.js?v=2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="icon" type="image/png" href="assets/img/cco-32.png">
+  <link rel="stylesheet" href="assets/portada/portada.css?v=263">
+  <style>
+    html,body{margin:0;background:#05070a}
+    /* Esta seccion reusa el sistema visual del lobby (#pt). */
+    #pt{min-height:100vh}
+    #pt .sg-top{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(16px,4vw,46px);background:rgba(5,7,10,.72);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+    #pt .sg-top a.sg-back{display:inline-flex;align-items:center;gap:7px;color:var(--ink2);text-decoration:none;font-family:var(--mono);font-size:12.5px}
+    #pt .sg-top a.sg-back:hover{color:var(--gold)}
+    #pt .sg-logo img{height:26px;width:auto;display:block}
+    /* Hero con el banner */
+    #pt .sg-hero{position:relative;overflow:hidden;min-height:clamp(300px,34vw,440px);display:flex;align-items:center}
+    #pt .sg-hero__bg{position:absolute;inset:0;background:url('assets/portada/img/signals-banner.webp') center/cover no-repeat;z-index:0}
+    #pt .sg-hero__bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,10,.92) 0%,rgba(5,7,10,.62) 48%,rgba(5,7,10,.35) 100%),linear-gradient(0deg,#05070a,transparent 55%)}
+    #pt .sg-hero__in{position:relative;z-index:2;width:100%;max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,46px)}
+    #pt .sg-eye{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
+    #pt .sg-h1{font-family:var(--disp);font-weight:700;font-size:clamp(28px,4vw,46px);line-height:1.05;letter-spacing:-.015em;color:var(--ink);margin:0 0 12px}
+    #pt .sg-sub{font-size:clamp(14px,1.5vw,17px);line-height:1.6;color:var(--ink2);max-width:52ch;margin:0 0 16px}
+    #pt .sg-nfa{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--ink3);border:1px solid var(--line2);border-radius:8px;padding:7px 11px;margin:0 0 22px}
+    #pt .sg-acts{display:flex;gap:12px;flex-wrap:wrap}
+    /* Cuerpo */
+    #pt .sg-wrap{max-width:1180px;margin:0 auto;padding:clamp(34px,5vw,64px) clamp(16px,4vw,46px)}
+    #pt .sg-sec-ttl{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);margin:0 0 18px}
+    #pt .sg-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:clamp(40px,6vw,72px)}
+    #pt .sg-step{border:1px solid var(--line);border-radius:13px;padding:18px 18px 20px;background:rgba(255,255,255,.015)}
+    #pt .sg-step b{display:block;font-family:var(--disp);font-size:15px;color:var(--ink);margin:0 0 6px}
+    #pt .sg-step span{font-size:13px;line-height:1.55;color:var(--ink3)}
+    #pt .sg-step i{font-family:var(--mono);font-size:11px;color:var(--gold);font-style:normal}
+    /* Feed de señales */
+    #pt .sg-feed{display:grid;gap:12px;max-width:620px}
+    #pt .sg-card{border:1px solid var(--line2);border-radius:14px;background:rgba(10,13,17,.86);overflow:hidden}
+    #pt .sg-card__h{display:flex;align-items:center;gap:11px;padding:13px 15px;border-bottom:1px solid rgba(255,255,255,.06)}
+    #pt .sg-ava{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:var(--surf);border:1px solid var(--line2);font-family:var(--mono);font-weight:600;font-size:12px;color:var(--ink2)}
+    #pt .sg-who b{display:block;font-family:var(--disp);font-size:14px;color:var(--ink)}
+    #pt .sg-who span{font-family:var(--mono);font-size:10.5px;color:var(--up)}
+    #pt .sg-when{margin-left:auto;text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+    #pt .sg-coin{display:flex;align-items:center;gap:9px;padding:14px 15px 6px}
+    #pt .sg-coin b{font-family:var(--disp);font-size:17px;color:var(--ink)}
+    #pt .sg-side{font-family:var(--mono);font-size:11px;font-weight:600;padding:3px 8px;border-radius:7px}
+    #pt .sg-side.long{color:var(--up);background:rgba(46,189,133,.1)}
+    #pt .sg-side.short{color:var(--down);background:rgba(246,70,93,.1)}
+    /* Lo que de verdad protege: el cuerpo de la señal va CIFRADO. Aqui solo el candado. */
+    #pt .sg-locked{position:relative;margin:4px 15px 15px;border-radius:10px;border:1px dashed var(--line2);padding:20px 15px;text-align:center;overflow:hidden}
+    #pt .sg-locked .blur{filter:blur(7px);opacity:.5;user-select:none;font-family:var(--mono);font-size:12px;color:var(--ink2);line-height:1.8}
+    #pt .sg-locked .lk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+    #pt .sg-locked .lk svg{width:20px;height:20px;color:var(--gold)}
+    #pt .sg-locked .lk span{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+    #pt .sg-buy{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 16px;border-radius:9px;border:1px solid var(--gold);background:none;color:var(--gold);font-family:var(--disp);font-weight:700;font-size:13px;cursor:pointer}
+    #pt .sg-buy:hover{background:rgba(232,184,75,.12)}
+    #pt .sg-note{font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--ink4);max-width:80ch;margin:clamp(30px,5vw,56px) 0 0}
+    @media(max-width:720px){#pt .sg-steps{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div id="pt">
+
+  <div class="sg-top">
+    <a class="sg-back" href="/"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Back</a>
+    <a class="sg-logo" href="/" aria-label="DecFreedom"><img src="assets/img/cco-full.webp" alt="DecFreedom"></a>
+    <a class="pt-btn pt-line" href="/transparency" style="height:34px;padding:0 14px;font-size:12.5px">Contracts</a>
+  </div>
+
+  <section class="sg-hero">
+    <div class="sg-hero__bg" aria-hidden="true"></div>
+    <div class="sg-hero__in">
+      <p class="sg-eye">Signals</p>
+      <h1 class="sg-h1">Real signals.<br>Verified on-chain.</h1>
+      <p class="sg-sub">Certified traders post their calls. You see the coin and the time; the entry stays locked until you unlock it. Every call is scored automatically against the real market, so the track record cannot be faked.</p>
+      <span class="sg-nfa">Opinions and analysis, not financial advice. You can lose what you invest.</span>
+      <div class="sg-acts">
+        <a class="pt-gbtn" href="#feed"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg></span><span class="pt-gbtn__t">Browse signals</span></a>
+        <a class="pt-gbtn" href="#certify"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.6L21 8.6l-4.5 4.3 1.1 6.1L12 16.8 6.4 19l1.1-6.1L3 8.6l6.4-1z"/></svg></span><span class="pt-gbtn__t">Become a certified trader</span></a>
+      </div>
+    </div>
+  </section>
+
+  <div class="sg-wrap">
+    <p class="sg-sec-ttl">How it works</p>
+    <div class="sg-steps">
+      <div class="sg-step"><i>01</i><b>Certified traders only</b><span>Only traders with a paid yearly license can post. Their photo, name and auto-verified hit rate are public, so you know who you follow.</span></div>
+      <div class="sg-step"><i>02</i><b>Unlock what you want</b><span>Buy a single signal, a month or a year of a trader, paid on-chain in BNB or USDT. The split goes to the trader, the platform and your referrer, all in one transaction.</span></div>
+      <div class="sg-step"><i>03</i><b>Get it the moment it drops</b><span>Browser notifications, like the charts already do. Open the page, turn the sound on, and the signal lands the second the trader posts it.</span></div>
+    </div>
+
+    <p class="sg-sec-ttl" id="feed">Live feed</p>
+    <div class="sg-feed">
+      <div class="sg-card">
+        <div class="sg-card__h">
+          <span class="sg-ava">CM</span>
+          <div class="sg-who"><b>cryptomar</b><span>72% hit rate · 140 calls</span></div>
+          <div class="sg-when">BTC · 14:20</div>
+        </div>
+        <div class="sg-coin"><b>BTC</b><span class="sg-side long">Long</span></div>
+        <div class="sg-locked"><div class="blur">Entry 95,400 to 94,800 · TP1 98,200 · TP2 101,500 · SL 93,400 · valid 72h</div>
+          <div class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Locked signal</span><button class="sg-buy" type="button">Unlock</button></div>
+        </div>
+      </div>
+      <div class="sg-card">
+        <div class="sg-card__h">
+          <span class="sg-ava">JL</span>
+          <div class="sg-who"><b>jose_luis</b><span>64% hit rate · 97 calls</span></div>
+          <div class="sg-when">SOL · 13:05</div>
+        </div>
+        <div class="sg-coin"><b>SOL</b><span class="sg-side short">Short</span></div>
+        <div class="sg-locked"><div class="blur">Entry 182 to 185 · TP1 171 · TP2 164 · SL 191 · valid 48h</div>
+          <div class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Locked signal</span><button class="sg-buy" type="button">Unlock</button></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sg-note">Note: this is the shell of the section. The payment contract, the per-subscriber encryption, the Firestore rules and the trader certification are being built next. Signals are opinions and analysis from independent traders, not financial advice; trading crypto can lose you part or all of your capital.</p>
+  </div>
+
+</div>
+</body>
+</html>
