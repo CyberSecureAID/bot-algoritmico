@@ -56,6 +56,8 @@ let TRADERS = [];
 let orden = 'desc';
 let filtro = '';
 let selActual = null;
+let pestana = 'df'; // 'df' = traders de DecFreedom | 'chain' = wallets externas verificadas
+const EXTERNOS = []; // se llena cuando haya wallets curadas y verificadas; nunca inventar direcciones
 const cuentaCon = () => { try { return (window.wallet && window.wallet.cuenta && window.wallet.cuenta()) || ''; } catch (_) { return ''; } };
 
 /* Insignias: medalla metalica con cinta para todos. 1-3 oro, plata, bronce; del 4 en adelante
@@ -86,34 +88,45 @@ const logo = (sym) => { const k = String(sym).toUpperCase(); const u = LOGO_FIX[
 
 /* ───────── Ventana compacta (lobby) ───────── */
 function pintarVentana(host) {
-  const top = TRADERS.slice(0, 5);
+  const fuente = pestana === 'df' ? TRADERS : EXTERNOS;
+  const top = fuente.slice(0, 5);
   const filas = top.map((t, i) => `<div class="rk-row">${rango(i + 1)}
       <div class="rk-who">${avatar(t)}<span class="rk-name">${esc(t.nombre)}</span></div>
       <svg class="rk-spark" viewBox="0 0 52 18"><polyline fill="none" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" points="${sparkPts(t.eq)}"/></svg>
       <span class="rk-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span></div>`).join('');
+  const vacio = pestana === 'df'
+    ? 'No ranked traders yet. Trade on Spot and set a name to appear.'
+    : 'Verified on-chain wallets are being curated. Only addresses with a real, checked 30-day record of trading major assets will appear here.';
   host.innerHTML = `<div class="rk-col">
     <p class="pt-eye">Ranking</p>
     <div class="rk-grid">
     <div class="rk-left">
-    <div class="rk-win" id="rk-open" role="button" tabindex="0">
-      <div class="rk-head"><span class="rk-ttl">Top traders</span><span class="rk-live"><i></i>Live</span><span class="rk-all">View all</span></div>
-      ${filas || '<div class="rk-empty">No ranked traders yet. Trade on Spot and set a name to appear.</div>'}
+    <div class="rk-win">
+      <div class="rk-tabs" role="tablist">
+        <button type="button" role="tab" class="rk-tab${pestana === 'df' ? ' on' : ''}" data-tab="df">DecFreedom traders</button>
+        <button type="button" role="tab" class="rk-tab${pestana === 'chain' ? ' on' : ''}" data-tab="chain">Top on-chain wallets</button>
+      </div>
+      <div class="rk-body" id="rk-open" role="button" tabindex="0">
+      <div class="rk-head"><span class="rk-ttl">${pestana === 'df' ? 'Top traders' : 'Active last 30 days'}</span><span class="rk-live"><i></i>Live</span><span class="rk-all">View all</span></div>
+      ${filas || `<div class="rk-empty">${vacio}</div>`}
       <div class="rk-foot"><span>Open full ranking and track records</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-    </div>
-    <div class="rk-acts">
-      <a class="pt-gbtn" href="/modules/spot/spot"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M6 15v6M18 3v5M18 16v5"/><rect x="3.5" y="7" width="5" height="8" rx="1.2"/><rect x="15.5" y="8" width="5" height="8" rx="1.2"/></svg></span><span class="pt-gbtn__t">Go to Spot</span></a>
-      <a class="pt-gbtn" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg></span><span class="pt-gbtn__t">Go to Analysis</span></a>
+      </div>
     </div>
     </div>
     <div class="rk-text">
       <h2 class="rk-h">Proven on chain.</h2>
       <p class="rk-sub">Your real Spot results, ranked.</p>
       <p class="rk-p">Set a name and photo in your profile and trade on Spot: your track record builds itself from the blockchain. No screenshots, no claims, every trade verifiable. Download your official certificate and share it.</p>
+      <div class="rk-acts">
+        <a class="pt-gbtn" href="/modules/spot/spot"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M6 15v6M18 3v5M18 16v5"/><rect x="3.5" y="7" width="5" height="8" rx="1.2"/><rect x="15.5" y="8" width="5" height="8" rx="1.2"/></svg></span><span class="pt-gbtn__t">Go to Spot</span></a>
+        <a class="pt-gbtn" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg></span><span class="pt-gbtn__t">Go to Analysis</span></a>
+      </div>
     </div>
     </div>
   </div>`;
-  const ab = $('rk-open');
-  if (ab) { ab.onclick = () => abrirModal(TRADERS[0]); ab.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirModal(TRADERS[0]); } }; }
+  host.querySelectorAll('.rk-tab').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pestana = b.dataset.tab; pintarVentana(host); }; });
+  const ab = $('rk-open'); const abre = () => { const f = pestana === 'df' ? TRADERS : EXTERNOS; if (f.length) abrirModal(f[0]); };
+  if (ab) { ab.onclick = abre; ab.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(); } }; }
 }
 
 /* ───────── Modal Track Record ───────── */
@@ -281,16 +294,24 @@ const CSS = `
 #pt .rk-grid{display:grid;grid-template-columns:440px 1fr;gap:0 34px;align-items:start}
 #pt .rk-left{min-width:0}
 /* Texto a la derecha, separado por una linea vertical dorada que se apaga en los extremos. */
-#pt .rk-text{position:relative;padding:6px 0 0 34px;align-self:stretch}
+#pt .rk-text{position:relative;padding:6px 0 0 34px;align-self:stretch;display:flex;flex-direction:column}
 #pt .rk-text::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--gold) 14%,var(--gold) 86%,transparent)}
 #pt .rk-h{font-family:var(--disp);font-weight:700;font-size:clamp(26px,2.6vw,38px);line-height:1.1;letter-spacing:-.012em;color:var(--ink);margin:0 0 10px;white-space:nowrap}
 #pt .rk-sub{font-family:var(--disp);font-weight:600;font-size:clamp(16px,1.5vw,20px);color:var(--gold);margin:0 0 14px}
 #pt .rk-p{font-size:14.5px;line-height:1.66;color:var(--ink2);margin:0;max-width:40ch}
-@media(max-width:1000px){#pt .rk-grid{grid-template-columns:1fr;gap:22px}#pt .rk-text{order:-1;padding:0;align-self:auto}#pt .rk-text::before{display:none}#pt .rk-p{max-width:none}}
+@media(max-width:1000px){#pt .rk-grid{grid-template-columns:1fr;gap:22px}#pt .rk-text{order:-1;padding:0;align-self:auto}#pt .rk-acts{padding-top:18px}#pt .rk-tab{font-size:12px;padding:0 6px}#pt .rk-text::before{display:none}#pt .rk-p{max-width:none}}
 
 /* Ventana */
-#pt .rk-win{border:1px solid var(--line2);border-radius:14px;background:rgba(10,13,17,.82);cursor:pointer;margin:0 0 16px;transition:border-color .16s}
+#pt .rk-win{border:1px solid var(--line2);border-radius:14px;background:rgba(10,13,17,.82);margin:0;transition:border-color .16s;overflow:hidden}
 #pt .rk-win:hover{border-color:rgba(232,184,75,.5)}
+#pt .rk-body{cursor:pointer;min-height:303px;display:flex;flex-direction:column}
+#pt .rk-body .rk-empty{flex:1;display:grid;place-items:center}
+#pt .rk-foot{margin-top:auto}
+/* Selector superior: dos pestañas, la activa con borde inferior dorado. */
+#pt .rk-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02)}
+#pt .rk-tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;height:42px;padding:0 10px;font-family:var(--display);font-size:12.5px;font-weight:700;color:var(--ink3);cursor:pointer;white-space:nowrap}
+#pt .rk-tab:hover{color:var(--ink2)}
+#pt .rk-tab.on{color:var(--gold);border-bottom-color:var(--gold);background:rgba(232,184,75,.05)}
 #pt .rk-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
 #pt .rk-ttl{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
 #pt .rk-live{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--up)}
@@ -303,11 +324,11 @@ const CSS = `
 #pt .rk-spark{width:52px;height:18px;display:block;color:var(--ink3)}
 #pt .rk-spark .up{color:var(--up)}#pt .rk-spark .down{color:var(--down)}
 #pt .rk-pnl{font-family:var(--mono);font-size:12.5px;font-weight:600;text-align:right;white-space:nowrap}
-#pt .rk-empty,#pt .trk-empty{padding:16px;font-family:var(--mono);font-size:11.5px;color:var(--ink3);line-height:1.5}
+#pt .rk-empty,#pt .trk-empty{padding:28px 20px;text-align:center;font-family:var(--mono);font-size:11.5px;color:var(--ink3);line-height:1.5}
 #pt .rk-foot{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
 #pt .rk-foot svg{color:var(--gold);transition:transform .16s}
 #pt .rk-win:hover .rk-foot{color:var(--ink2)}#pt .rk-win:hover .rk-foot svg{transform:translateX(3px)}
-#pt .rk-acts{display:flex;gap:11px;justify-content:center;flex-wrap:wrap}
+#pt .rk-acts{display:flex;gap:11px;justify-content:flex-start;flex-wrap:wrap;margin-top:auto;padding-top:22px}
 
 /* Rango y avatar (compartidos) */
 #pt .rk-rank{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 auto;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink3);line-height:1}
