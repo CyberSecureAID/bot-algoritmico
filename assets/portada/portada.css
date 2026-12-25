@@ -782,23 +782,16 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 @media(max-width:560px){#pt .pt-gbtn{height:46px;border-radius:14px;padding-right:14px}#pt .pt-gbtn__i{width:46px;margin-right:10px}#pt .pt-gbtn__t{font-size:15px}}
 
 /* ── Ecosistema (arbol con nueve placas) ──────────────────────────
-   La imagen manda: la caja ocupa TODO el ancho, como el resto de fondos del
-   lobby, y guarda la proporcion de la foto (1672x941) para que las placas
-   coincidan. Los nueve servicios van encima de las placas en
-   porcentajes de la caja. El telefono flota sobre la base de la izquierda.
-   Viñeta suave arriba y a los lados, y fundido a negro arriba y abajo. */
+   La imagen se muestra ENTERA, a todo el ancho y con su proporcion (1788x941),
+   sin velos ni mascaras: la viñeta ya viene en la propia foto. Los nueve
+   servicios van encima de las placas en porcentajes de la caja y el telefono
+   flota sobre la base de la izquierda. */
 #pt .pt-ecosec{padding:0 0 clamp(26px,2.6vw,48px)}
 #pt .pt-eco-eye{position:absolute;left:0;right:0;top:clamp(26px,3vw,48px);z-index:4;pointer-events:none}
-#pt .pt-eco{position:relative;width:100%;display:flex;justify-content:center;background:#000}
-#pt .pt-eco__box{position:relative;width:100%;aspect-ratio:1672/941;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 89%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 89%,transparent 100%)}
-#pt .pt-eco__bg,#pt .pt-eco__bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-/* Viñeta: oscurece un poco arriba y los dos lados, nada abajo. */
-#pt .pt-eco__box::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(0,0,0,.46) 0,rgba(0,0,0,0) 26%),
-             linear-gradient(90deg,rgba(0,0,0,.5) 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 84%,rgba(0,0,0,.5) 100%)}
-#pt .pt-eco__phone{position:absolute;left:27.3%;top:40%;height:42%;width:auto;z-index:2;transform:translateX(-50%);
+#pt .pt-eco{position:relative;width:100%;background:#000}
+#pt .pt-eco__box{position:relative;width:100%;aspect-ratio:1788/941}
+#pt .pt-eco__bg,#pt .pt-eco__bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+#pt .pt-eco__phone{position:absolute;left:29.9%;top:40%;height:41%;width:auto;z-index:2;transform:translateX(-50%);
   filter:drop-shadow(0 22px 20px rgba(0,0,0,.55)) drop-shadow(0 6px 8px rgba(0,0,0,.45));animation:ptEcoFloat 6.4s ease-in-out infinite}
 @keyframes ptEcoFloat{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-7px)}}
 @media (prefers-reduced-motion:reduce){#pt .pt-eco__phone{animation:none}}
@@ -809,22 +802,20 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 #pt .pt-tag span{font-family:var(--mono);font-size:clamp(7px,.6vw,10.5px);line-height:1.2;color:var(--ink2);text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap}
 #pt .pt-tag:hover{transform:scale(1.11)}
 #pt .pt-tag:hover b{color:#fff1c2}
-/* Placas (porcentajes medidos sobre la imagen 1672x941) */
-#pt .pt-tag[data-t="1"]{left:62.6%;top:27.3%;width:12.5%;height:7.8%}
-#pt .pt-tag[data-t="2"]{left:49.8%;top:34.1%;width:12.1%;height:8%}
-#pt .pt-tag[data-t="3"]{left:76.5%;top:34.1%;width:12.2%;height:8%}
-#pt .pt-tag[data-t="4"]{left:49.8%;top:47%;width:12.1%;height:8%}
-#pt .pt-tag[data-t="5"]{left:75.7%;top:47%;width:12.4%;height:8%}
-#pt .pt-tag[data-t="6"]{left:49.8%;top:58.4%;width:12.7%;height:8%}
-#pt .pt-tag[data-t="7"]{left:75.1%;top:58.4%;width:13%;height:8%}
-#pt .pt-tag[data-t="8"]{left:52.6%;top:70.5%;width:15.7%;height:8.7%}
-#pt .pt-tag[data-t="9"]{left:70.2%;top:70.5%;width:15.1%;height:8.7%}
+/* Placas (detectadas sobre la imagen 1788x941) */
+#pt .pt-tag[data-t="1"]{left:62.1%;top:28.1%;width:11.9%;height:6.8%}
+#pt .pt-tag[data-t="2"]{left:50.1%;top:35%;width:11.1%;height:7%}
+#pt .pt-tag[data-t="3"]{left:75.3%;top:35%;width:10.9%;height:7%}
+#pt .pt-tag[data-t="4"]{left:50%;top:47.3%;width:11.6%;height:7.3%}
+#pt .pt-tag[data-t="5"]{left:75.2%;top:47.4%;width:11.2%;height:7.2%}
+#pt .pt-tag[data-t="6"]{left:50%;top:58.9%;width:12.2%;height:7.4%}
+#pt .pt-tag[data-t="7"]{left:74.2%;top:58.9%;width:12.1%;height:7.4%}
+#pt .pt-tag[data-t="8"]{left:52.9%;top:70.9%;width:14.6%;height:8.6%}
+#pt .pt-tag[data-t="9"]{left:69.7%;top:70.9%;width:14.1%;height:8.6%}
 @media (max-width:900px){
   #pt .pt-ecosec{padding-top:54px}
   #pt .pt-eco-eye{top:18px}
-  #pt .pt-eco{display:block}
-  #pt .pt-eco__box{width:100%;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}
-  #pt .pt-eco__box::after{display:none}
+  #pt .pt-eco__box{aspect-ratio:auto}
   #pt .pt-eco__bg{position:relative;display:block;height:68vw;
     -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
   #pt .pt-eco__bg img{position:absolute;inset:0;width:100%;height:100%;object-position:20% center}

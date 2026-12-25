@@ -383,24 +383,29 @@ function inyectarCSS() {
 const CSS = `
 /* Seccion mas compacta que el bloque anterior para que la foto de fondo (cover) no haga zoom. */
 #pt .pt-end__in:has(> #rk-mount){padding:46px 0 50px}
-/* La seccion mide lo que mide la foto a todo el ancho (1672x941): la galaxia se ve ENTERA,
-   sin recortes ni franjas, y el contenido queda centrado en vertical. */
-#pt .pt-end:has(#rk-mount){min-height:calc(100vw * 941 / 1672);display:flex;align-items:center}
-#pt .pt-end:has(#rk-mount) .pt-art{background-size:cover;background-position:center}
+/* La seccion mide lo que mide la foto a todo el ancho (1740x941) y la foto se muestra ENTERA,
+   sin mascara ni velo (la viñeta ya viene en la imagen). Contenido centrado en vertical. */
+#pt .pt-end:has(#rk-mount){min-height:calc(100vw * 941 / 1740);display:flex;align-items:center}
+#pt .pt-end:has(#rk-mount) .pt-art{background-size:100% 100%;background-position:center;-webkit-mask-image:none;mask-image:none}
+#pt .pt-end:has(#rk-mount) .pt-art::after{display:none}
 #pt .pt-end:has(#rk-mount) > .pt-wrap{width:100%}
-
-#pt .pt-end__in:has(> #rk-mount){max-width:min(900px,100%)}
+#pt .pt-end__in:has(> #rk-mount){max-width:min(1120px,100%)}
 #pt .rk-col{width:100%}
 #pt .rk-col .pt-eye{margin-bottom:12px}
-#pt .rk-grid{display:grid;grid-template-columns:440px 1fr;gap:0 34px;align-items:start}
+#pt .rk-grid{display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:0 44px;align-items:start}
 #pt .rk-left{min-width:0}
 /* Texto a la derecha, separado por una linea vertical dorada que se apaga en los extremos. */
-#pt .rk-text{position:relative;padding:6px 0 0 34px;align-self:stretch;display:flex;flex-direction:column}
+#pt .rk-text{position:relative;padding:6px 0 0 48px;align-self:stretch;display:flex;flex-direction:column}
+/* Sombreado suave detras del texto para leerlo sobre la galaxia (sin caja). */
+#pt .pt-end:has(#rk-mount) .rk-text::after{content:"";position:absolute;inset:-40px -60px -40px -10px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 45% 45%,rgba(0,0,0,.72) 0,rgba(0,0,0,.45) 45%,rgba(0,0,0,0) 72%)}
+#pt .pt-end:has(#rk-mount) .rk-h,#pt .pt-end:has(#rk-mount) .rk-sub,#pt .pt-end:has(#rk-mount) .rk-p{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.7)}
+#pt .pt-end:has(#rk-mount) .rk-p{color:var(--ink)}
+#pt .pt-end:has(#rk-mount) .pt-eye{color:var(--ink2);text-shadow:0 1px 3px rgba(0,0,0,.9)}
 #pt .rk-text .rk-p{margin-bottom:0}
 #pt .rk-text::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--gold) 14%,var(--gold) 86%,transparent)}
 #pt .rk-h{font-family:var(--disp);font-weight:700;font-size:clamp(26px,2.6vw,38px);line-height:1.1;letter-spacing:-.012em;color:var(--ink);margin:0 0 10px;white-space:nowrap}
 #pt .rk-sub{font-family:var(--disp);font-weight:600;font-size:clamp(16px,1.5vw,20px);color:var(--gold);margin:0 0 14px}
-#pt .rk-p{font-size:14.5px;line-height:1.66;color:var(--ink2);margin:0;max-width:40ch}
+#pt .rk-p{font-size:14.5px;line-height:1.66;color:var(--ink2);margin:0;max-width:44ch}
 @media(max-width:1000px){#pt .rk-grid{grid-template-columns:1fr;gap:22px}#pt .rk-text{order:-1;padding:0;align-self:auto}#pt .rk-acts{padding-top:18px}#pt .rk-tab{font-size:12px;padding:0 6px}#pt .rk-text::before{display:none}#pt .rk-p{max-width:none}}
 
 /* Ventana */

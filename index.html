@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=254">
+<link rel="stylesheet" href="assets/portada/portada.css?v=255">
 <link rel="preload" as="image" href="/assets/portada/red/cerebro.webp?v=2" fetchpriority="high">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
@@ -345,7 +345,7 @@ if ('serviceWorker' in navigator) {
   <div class="pt-eco"><div class="pt-eco__box">
     <picture class="pt-eco__bg" aria-hidden="true">
       <source media="(max-width:900px)" srcset="assets/portada/img/ecosistema-arbol-m.webp">
-      <img src="assets/portada/img/ecosistema-arbol.webp" alt="" loading="lazy" decoding="async" width="1672" height="941">
+      <img src="assets/portada/img/ecosistema-arbol.webp" alt="" loading="lazy" decoding="async" width="1788" height="941">
     </picture>
     <img class="pt-eco__phone" src="assets/portada/img/app-cta.webp" alt="" loading="lazy" decoding="async" aria-hidden="true">
     <nav class="pt-eco__tags" aria-label="Servicios">
@@ -560,7 +560,7 @@ if ('serviceWorker' in navigator) {
 <script type="module" src="assets/portada/portada.js?v=582"></script>
 <script type="module">
   /* Ranking (lobby). Defensivo: si falla la carga, la seccion queda vacia pero el lobby NO se rompe. */
-  import('/assets/js/ranking.js?v=14').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
+  import('/assets/js/ranking.js?v=16').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
 </script>
 <script src="assets/js/contracts-data.js?v=29"></script>
 <script src="assets/js/contracts-view.js?v=20"></script>
