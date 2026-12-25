@@ -14,23 +14,20 @@
   <link rel="stylesheet" href="assets/portada/portada.css?v=263">
   <style>
     html,body{margin:0;background:#05070a}
-    /* Esta seccion reusa el sistema visual del lobby (#pt). */
     #pt{min-height:100vh}
-    #pt .sg-top{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(16px,4vw,46px);background:rgba(5,7,10,.72);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-    #pt .sg-top a.sg-back{display:inline-flex;align-items:center;gap:7px;color:var(--ink2);text-decoration:none;font-family:var(--mono);font-size:12.5px}
-    #pt .sg-top a.sg-back:hover{color:var(--gold)}
-    #pt .sg-logo img{height:26px;width:auto;display:block}
-    /* Hero con el banner */
-    #pt .sg-hero{position:relative;overflow:hidden;min-height:clamp(300px,34vw,440px);display:flex;align-items:center}
-    #pt .sg-hero__bg{position:absolute;inset:0;background:url('assets/portada/img/signals-banner.webp') center/cover no-repeat;z-index:0}
-    #pt .sg-hero__bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,10,.92) 0%,rgba(5,7,10,.62) 48%,rgba(5,7,10,.35) 100%),linear-gradient(0deg,#05070a,transparent 55%)}
+    /* Señal activa en el loader compartido */
+    #pt .pt-nav__b.sg-on{color:var(--gold);background:rgba(232,184,75,.08)}
+    /* Hero con el banner: solo el fondo se recorta, el contenido nunca */
+    #pt .sg-hero{position:relative;display:flex;align-items:center;padding:clamp(40px,5vw,72px) 0;min-height:clamp(260px,30vw,420px)}
+    #pt .sg-hero__bg{position:absolute;inset:0;overflow:hidden;z-index:0}
+    #pt .sg-hero__bg::before{content:"";position:absolute;inset:0;background:url('assets/portada/img/signals-banner.webp') center/cover no-repeat}
+    #pt .sg-hero__bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,10,.93) 0%,rgba(5,7,10,.64) 48%,rgba(5,7,10,.34) 100%),linear-gradient(0deg,#05070a,transparent 55%)}
     #pt .sg-hero__in{position:relative;z-index:2;width:100%;max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,46px)}
     #pt .sg-eye{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
-    #pt .sg-h1{font-family:var(--disp);font-weight:700;font-size:clamp(28px,4vw,46px);line-height:1.05;letter-spacing:-.015em;color:var(--ink);margin:0 0 12px}
-    #pt .sg-sub{font-size:clamp(14px,1.5vw,17px);line-height:1.6;color:var(--ink2);max-width:52ch;margin:0 0 16px}
+    #pt .sg-h1{font-family:var(--disp);font-weight:700;font-size:clamp(26px,3.6vw,46px);line-height:1.05;letter-spacing:-.015em;color:var(--ink);margin:0 0 12px}
+    #pt .sg-sub{font-size:clamp(13.5px,1.5vw,17px);line-height:1.6;color:var(--ink2);max-width:52ch;margin:0 0 16px}
     #pt .sg-nfa{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--ink3);border:1px solid var(--line2);border-radius:8px;padding:7px 11px;margin:0 0 22px}
     #pt .sg-acts{display:flex;gap:12px;flex-wrap:wrap}
-    /* Cuerpo */
     #pt .sg-wrap{max-width:1180px;margin:0 auto;padding:clamp(34px,5vw,64px) clamp(16px,4vw,46px)}
     #pt .sg-sec-ttl{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);margin:0 0 18px}
     #pt .sg-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:clamp(40px,6vw,72px)}
@@ -38,7 +35,6 @@
     #pt .sg-step b{display:block;font-family:var(--disp);font-size:15px;color:var(--ink);margin:0 0 6px}
     #pt .sg-step span{font-size:13px;line-height:1.55;color:var(--ink3)}
     #pt .sg-step i{font-family:var(--mono);font-size:11px;color:var(--gold);font-style:normal}
-    /* Feed de señales */
     #pt .sg-feed{display:grid;gap:12px;max-width:620px}
     #pt .sg-card{border:1px solid var(--line2);border-radius:14px;background:rgba(10,13,17,.86);overflow:hidden}
     #pt .sg-card__h{display:flex;align-items:center;gap:11px;padding:13px 15px;border-bottom:1px solid rgba(255,255,255,.06)}
@@ -46,12 +42,11 @@
     #pt .sg-who b{display:block;font-family:var(--disp);font-size:14px;color:var(--ink)}
     #pt .sg-who span{font-family:var(--mono);font-size:10.5px;color:var(--up)}
     #pt .sg-when{margin-left:auto;text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
-    #pt .sg-coin{display:flex;align-items:center;gap:9px;padding:14px 15px 6px}
+    #pt .sg-coin{display:flex;align-items:center;gap:10px;padding:14px 15px 6px}
+    #pt .sg-coin img,#pt .sg-coin .sg-coin__f{width:26px;height:26px;border-radius:50%;flex:0 0 auto;object-fit:cover}
+    #pt .sg-coin .sg-coin__f{display:grid;place-items:center;background:var(--surf);border:1px solid var(--line2);font-family:var(--mono);font-size:10px;color:var(--ink2)}
     #pt .sg-coin b{font-family:var(--disp);font-size:17px;color:var(--ink)}
-    #pt .sg-side{font-family:var(--mono);font-size:11px;font-weight:600;padding:3px 8px;border-radius:7px}
-    #pt .sg-side.long{color:var(--up);background:rgba(46,189,133,.1)}
-    #pt .sg-side.short{color:var(--down);background:rgba(246,70,93,.1)}
-    /* Lo que de verdad protege: el cuerpo de la señal va CIFRADO. Aqui solo el candado. */
+    /* El cuerpo de la señal va CIFRADO. Aqui solo el candado, sin dar la direccion. */
     #pt .sg-locked{position:relative;margin:4px 15px 15px;border-radius:10px;border:1px dashed var(--line2);padding:20px 15px;text-align:center;overflow:hidden}
     #pt .sg-locked .blur{filter:blur(7px);opacity:.5;user-select:none;font-family:var(--mono);font-size:12px;color:var(--ink2);line-height:1.8}
     #pt .sg-locked .lk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
@@ -66,11 +61,27 @@
 <body>
 <div id="pt">
 
-  <div class="sg-top">
-    <a class="sg-back" href="/"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Back</a>
-    <a class="sg-logo" href="/" aria-label="DecFreedom"><img src="assets/img/cco-full.webp" alt="DecFreedom"></a>
-    <a class="pt-btn pt-line" href="/transparency" style="height:34px;padding:0 14px;font-size:12.5px">Contracts</a>
-  </div>
+  <!-- Loader superior compartido (mismo del lobby). Academy pasa a ser Signals. -->
+  <header class="pt-hdr" id="hdr">
+    <div class="pt-hdr__in">
+      <a class="pt-logo" href="/" aria-label="DecFreedom"><img src="assets/img/cco-full.webp" alt="DecFreedom" width="150" height="30"></a>
+      <nav class="pt-nav" aria-label="Main">
+        <div class="pt-nav__i"><a class="pt-nav__b" href="/app?abrir=swap" data-abrir="swap">Swap</a></div>
+        <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/launchpad/launchpad">Launchpad</a></div>
+        <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/listing/listing">List Your Token</a></div>
+        <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/terminal/terminal">Terminal</a></div>
+        <div class="pt-nav__i"><a class="pt-nav__b" href="/app?abrir=analisis" data-abrir="analisis">Analysis</a></div>
+        <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/spot/spot">Spot</a></div>
+        <div class="pt-nav__i"><a class="pt-nav__b" href="/rewards">Rewards</a></div>
+        <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/shield/shield">Shield</a></div>
+        <div class="pt-nav__i"><a class="pt-nav__b sg-on" href="/signals" aria-current="page">Signals</a></div>
+      </nav>
+      <div class="pt-hdr__a">
+        <a href="/transparency" style="display:inline-flex;align-items:center;height:36px;padding:0 15px;border:1px solid #E8B84B;border-radius:9px;color:#E8B84B;background:rgba(232,184,75,.08);font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.9)">Contracts</a>
+        <button class="pt-burger" type="button" aria-label="Menu"><svg width="18" height="20" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h14M3 11h14M3 17h14"/></svg></button>
+      </div>
+    </div>
+  </header>
 
   <section class="sg-hero">
     <div class="sg-hero__bg" aria-hidden="true"></div>
@@ -100,10 +111,10 @@
         <div class="sg-card__h">
           <span class="sg-ava">CM</span>
           <div class="sg-who"><b>cryptomar</b><span>72% hit rate · 140 calls</span></div>
-          <div class="sg-when">BTC · 14:20</div>
+          <div class="sg-when">14:20</div>
         </div>
-        <div class="sg-coin"><b>BTC</b><span class="sg-side long">Long</span></div>
-        <div class="sg-locked"><div class="blur">Entry 95,400 to 94,800 · TP1 98,200 · TP2 101,500 · SL 93,400 · valid 72h</div>
+        <div class="sg-coin"><img src="https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/bitcoin/info/logo.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'sg-coin__f',textContent:'BTC'}))"><b>BTC</b></div>
+        <div class="sg-locked"><div class="blur">●●●●●●●●●●●●●●●●●●●●●●●●●●●●<br>●●●●●●●●●●●●●●●●●●●●●●</div>
           <div class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Locked signal</span><button class="sg-buy" type="button">Unlock</button></div>
         </div>
       </div>
@@ -111,10 +122,10 @@
         <div class="sg-card__h">
           <span class="sg-ava">JL</span>
           <div class="sg-who"><b>jose_luis</b><span>64% hit rate · 97 calls</span></div>
-          <div class="sg-when">SOL · 13:05</div>
+          <div class="sg-when">13:05</div>
         </div>
-        <div class="sg-coin"><b>SOL</b><span class="sg-side short">Short</span></div>
-        <div class="sg-locked"><div class="blur">Entry 182 to 185 · TP1 171 · TP2 164 · SL 191 · valid 48h</div>
+        <div class="sg-coin"><img src="https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/solana/info/logo.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'sg-coin__f',textContent:'SOL'}))"><b>SOL</b></div>
+        <div class="sg-locked"><div class="blur">●●●●●●●●●●●●●●●●●●●●●●●●●●●●<br>●●●●●●●●●●●●●●●●●●●●●●</div>
           <div class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Locked signal</span><button class="sg-buy" type="button">Unlock</button></div>
         </div>
       </div>
@@ -124,5 +135,19 @@
   </div>
 
 </div>
+
+<script>
+  /* Menu movil: mismo comportamiento que el lobby (burger abre/cierra el nav). */
+  (function () {
+    var burger = document.querySelector('.pt-burger');
+    var nav = document.querySelector('.pt-nav');
+    if (!burger || !nav) return;
+    burger.addEventListener('click', function (e) { e.stopPropagation(); nav.classList.toggle('pt-nav--open'); burger.classList.toggle('on'); });
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('pt-nav--open') && !nav.contains(e.target) && e.target !== burger) { nav.classList.remove('pt-nav--open'); burger.classList.remove('on'); }
+    });
+    nav.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { nav.classList.remove('pt-nav--open'); burger.classList.remove('on'); }); });
+  })();
+</script>
 </body>
 </html>
