@@ -3,7 +3,7 @@
    entonces se enseñan las cifras REALES de Contabilidad y una proyección etiquetada como tal. Nunca inventa. */
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
-import { montarCabecera } from './cabecera-comun.js?v=1';
+import { montarCabecera } from './cabecera-comun.js?v=2';
 
 const REWARDS='0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4';
 const CONTAB ='0x7FdE85E0bD53208F380980cfE317A9D4982434Ab';

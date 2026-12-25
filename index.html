@@ -577,7 +577,7 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=585"></script>
+<script type="module" src="assets/portada/portada.js?v=586"></script>
 <script type="module">
   /* Ranking (lobby). Defensivo: si falla la carga, la seccion queda vacia pero el lobby NO se rompe. */
   import('/assets/js/ranking.js?v=20').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});

@@ -22,7 +22,7 @@ import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=8';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 import * as SUB from './suscripcion.js?v=3';
-import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=1';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=2';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la
@@ -877,6 +877,8 @@ const CSS = `
 #an-sel .pt-menu a:hover{background:rgba(232,184,75,.07)}
 #an-sel .pt-menu b{display:block;font-size:13px;font-weight:600;color:var(--ink)}
 #an-sel .pt-hdr__a{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
+#an-sel #pt-hdr-a{min-width:300px;justify-content:flex-end}
+@media(max-width:760px){#an-sel #pt-hdr-a{min-width:150px}}
 /* SERVICIO ACTIVO (igual que en las aprobadas): dorado + halo + barra inferior */
 #an-sel .pt-nav__b.lp-on,#an-sel .pt-nav__b:hover{position:relative;color:#f1cf6a;text-shadow:0 0 16px rgba(232,184,75,.55),0 0 2px rgba(232,184,75,.35),0 1px 4px rgba(0,0,0,.9)}
 #an-sel .pt-nav__b.lp-on:hover,#an-sel .pt-nav__b:hover{color:#f6dc8a;background:transparent}

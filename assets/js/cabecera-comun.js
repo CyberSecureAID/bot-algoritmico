@@ -19,8 +19,8 @@ const idioma = () => { try { return localStorage.getItem(KEY_IDIOMA) === 'es' ? 
 const fijarIdioma = (id) => { try { localStorage.setItem(KEY_IDIOMA, id); localStorage.setItem(KEY_IDIOMA + '-elegido', '1'); } catch (_) {} };
 const esc = (t) => String(t ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const T = {
-  en: { connect: 'Connect wallet', contracts: 'Contracts', how: 'How it works', profile: 'My profile', switch: 'Switch wallet', disconnect: 'Disconnect', connected: 'Connected', ok: 'Got it', wallets: 'Your wallets', renew: 'Renew' },
-  es: { connect: 'Conectar wallet', contracts: 'Contratos', how: 'Cómo funciona', profile: 'Mi perfil', switch: 'Cambiar de wallet', disconnect: 'Desconectar', connected: 'Conectada', ok: 'Entendido', wallets: 'Tus wallets', renew: 'Renovar' }
+  en: { connect: 'Connect wallet', contracts: 'Contracts', how: 'How it works', profile: 'My profile', switch: 'Switch wallet', disconnect: 'Disconnect', connected: 'Connected', ok: 'Got it', wallets: 'Your wallets', renew: 'Renew', qr: 'Other wallet (QR)', sinWallets: 'No wallets in this browser. Use the option above to connect from your phone.' },
+  es: { connect: 'Conectar wallet', contracts: 'Contratos', how: 'Cómo funciona', profile: 'Mi perfil', switch: 'Cambiar de wallet', disconnect: 'Desconectar', connected: 'Conectada', ok: 'Entendido', wallets: 'Tus wallets', renew: 'Renovar', qr: 'Otra wallet (QR)', sinWallets: 'No hay wallets en este navegador. Usa la opción de arriba para conectar desde tu teléfono.' }
 };
 const I = {
   user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.6-3.4 3.2-5 6.5-5s5.9 1.6 6.5 5"/></svg>',
@@ -34,68 +34,70 @@ function css() {
   if (_css) return; _css = true;
   const s = document.createElement('style'); s.id = 'cc-hdr-css';
   s.textContent = `
-  .cc-hdr{display:flex;align-items:center;gap:8px;margin-left:auto;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-  .cc-hdr .cc-ico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid rgba(255,255,255,.12);border-radius:9px;color:#c4cad3;background:rgba(255,255,255,.03);padding:0;overflow:hidden;cursor:pointer;flex:0 0 auto}
-  .cc-hdr .cc-ico svg{width:16px;height:16px}
-  .cc-hdr .cc-ico img{width:100%;height:100%;object-fit:cover;display:block}
-  .cc-hdr .cc-ico:hover{color:#E8B84B;border-color:rgba(232,184,75,.45);background:rgba(232,184,75,.07)}
-  .cc-hdr .cc-dir{display:inline-flex;align-items:center;gap:7px;height:36px;white-space:nowrap;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;font-weight:600;color:#c4cad3;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:0 12px;margin:0;cursor:pointer;position:relative}
-  .cc-hdr .cc-dir:hover{border-color:rgba(232,184,75,.45);color:#E8B84B}
-  .cc-hdr .cc-dir.con{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:700;font-size:13px;color:#f3f5f7;border-color:rgba(232,184,75,.55);background:rgba(232,184,75,.08)}
-  .cc-hdr .cc-dir .lg{width:16px;height:16px;border-radius:4px;object-fit:contain;display:block}
-  .cc-hdr .cc-dir .pt{width:8px;height:8px;border-radius:50%;background:#2ebd85;box-shadow:0 0 8px #2ebd85}
-  .cc-hdr .cc-dir .tx{letter-spacing:.5px;font-weight:700;line-height:1}
-  .cc-hdr .cc-dir .sep{opacity:.45}
-  .cc-hdr .cc-dir .sub{font-weight:700;color:#2ebd85}
-  .cc-hdr .cc-dir .sub.warn{color:#E8B84B}.cc-hdr .cc-dir .sub.off{color:#f6465d}
-  .cc-hdr .cc-dir .ren{height:22px;padding:0 8px;margin-left:2px;border-radius:6px;border:1px solid rgba(232,184,75,.5);background:rgba(232,184,75,.1);color:#E8B84B;font:700 10.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
-  .cc-hdr .cc-dir .ch{width:7px;height:7px;margin-left:1px;opacity:.65;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
-  .cc-hdr .cc-con{display:inline-flex;align-items:center;height:36px;padding:0 15px;border:1px solid #E8B84B;border-radius:9px;color:#E8B84B;background:rgba(232,184,75,.08);font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.9)}
-  .cc-hdr .cc-con:hover{background:rgba(232,184,75,.16)}
-  .cc-menu{position:fixed;z-index:9800;width:250px;max-width:calc(100vw - 20px);background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid rgba(232,184,75,.45);border-radius:16px;padding:9px;box-shadow:0 22px 60px rgba(0,0,0,.72)}
-  .cc-menu .t{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9.5px;color:#8a93a0;text-transform:uppercase;letter-spacing:.9px;padding:6px 9px 10px}
-  .cc-menu button{width:100%;display:flex;align-items:center;gap:10px;padding:11px;margin-bottom:6px;border-radius:11px;border:1px solid transparent;background:transparent;color:#f3f5f7;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-align:left;min-height:46px}
-  .cc-menu button:last-child{margin-bottom:0}
-  .cc-menu button:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
-  .cc-menu button.on{background:rgba(232,184,75,.1);border-color:rgba(232,184,75,.4)}
-  .cc-menu button img,.cc-menu button .i{width:22px;height:22px;border-radius:6px;flex:0 0 auto;display:grid;place-items:center;background:rgba(255,255,255,.06);color:#c4cad3}
-  .cc-menu button .i svg{width:14px;height:14px}
-  .cc-menu button .ok{margin-left:auto;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;color:#2ebd85}
-  .cc-menu button.off{color:#f6465d}
+  #cc-hdr.cc-hdr{display:flex;align-items:center;gap:8px;margin-left:auto;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  #cc-hdr button.cc-ico.cc-ico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;box-sizing:border-box;border:1px solid rgba(255,255,255,.16);border-radius:9px;color:#c4cad3;background:rgba(255,255,255,.03);padding:0;margin:0;overflow:hidden;cursor:pointer;flex:0 0 auto;font:inherit;box-shadow:none;text-shadow:none}
+  #cc-hdr .cc-ico svg{width:16px;height:16px;display:block}
+  #cc-hdr .cc-ico img{width:100%;height:100%;object-fit:cover;display:block}
+  #cc-hdr button.cc-ico.cc-ico:hover{color:#E8B84B;border-color:rgba(232,184,75,.45);background:rgba(232,184,75,.07)}
+  #cc-hdr button.cc-dir.cc-dir{display:inline-flex;align-items:center;gap:7px;height:36px;box-sizing:border-box;white-space:nowrap;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;font-weight:600;color:#f3f5f7;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);border-radius:9px;padding:0 12px;margin:0;cursor:pointer;box-shadow:none;text-shadow:none;position:relative}
+  #cc-hdr button.cc-dir.cc-dir:hover{border-color:rgba(232,184,75,.45);color:#E8B84B}
+  #cc-hdr button.cc-dir.cc-dir.con{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:700;font-size:13px;border-color:rgba(232,184,75,.55);background:rgba(232,184,75,.08)}
+  #cc-hdr .cc-dir .dir-logo,#cc-hdr .cc-dir .lg{width:15px;height:15px;flex:0 0 auto;border-radius:4px;display:block;object-fit:contain}
+  #cc-hdr .cc-dir .pt{width:8px;height:8px;border-radius:50%;background:#2ebd85;box-shadow:0 0 8px #2ebd85}
+  #cc-hdr .cc-dir .tx{letter-spacing:.5px;line-height:1}
+  #cc-hdr .cc-dir .sep{opacity:.45}
+  #cc-hdr .cc-dir .sub{font-weight:700;color:#2ebd85}
+  #cc-hdr .cc-dir .sub.warn{color:#E8B84B}#cc-hdr .cc-dir .sub.off{color:#f6465d}
+  #cc-hdr .cc-dir button.ren.ren{height:22px;padding:0 8px;margin-left:2px;border-radius:6px;border:1px solid rgba(232,184,75,.5);background:rgba(232,184,75,.1);color:#E8B84B;font:700 10.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
+  #cc-hdr .cc-dir .ch{width:7px;height:7px;margin-left:3px;opacity:.65;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);flex:0 0 auto}
+  #cc-hdr a.cc-con.cc-con{display:inline-flex;align-items:center;height:36px;padding:0 15px;border:1px solid #E8B84B;border-radius:9px;color:#E8B84B;background:rgba(232,184,75,.08);font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+  #cc-hdr a.cc-con.cc-con:hover{background:rgba(232,184,75,.16)}
+  #cc-wsel{position:fixed;inset:0;z-index:9800}
+  #cc-wsel .bg{position:absolute;inset:0}
+  #cc-wsel .p{position:absolute;width:250px;max-width:calc(100vw - 20px);background:linear-gradient(180deg,#161b22,#0b0e12);border:1px solid rgba(232,184,75,.45);border-radius:16px;padding:9px;box-shadow:0 22px 60px rgba(0,0,0,.72);animation:ccWselIn .14s ease both;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+  @keyframes ccWselIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  #cc-wsel .t{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9.5px;color:#8a93a0;text-transform:uppercase;letter-spacing:.9px;padding:6px 9px 10px}
+  #cc-wsel button.b{width:100%;display:flex;align-items:center;gap:10px;padding:11px;margin:0 0 6px;border-radius:11px;border:1px solid transparent;background:transparent;color:#f3f5f7;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-align:left;min-height:46px;box-shadow:none}
+  #cc-wsel button.b:last-child{margin-bottom:0}
+  #cc-wsel button.b:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+  #cc-wsel button.b.on{background:rgba(232,184,75,.1);border-color:rgba(232,184,75,.4)}
+  #cc-wsel .b img,#cc-wsel .i{width:26px;height:26px;border-radius:7px;flex:0 0 auto;object-fit:contain;background:rgba(255,255,255,.06);display:grid;place-items:center}
+  #cc-wsel .i.wc{background:rgba(59,153,252,.16);color:#3b99fc}
+  #cc-wsel .i.off{background:rgba(239,68,68,.16);color:#ef4444}
+  #cc-wsel .b b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #cc-wsel .ok{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:8.5px;color:#2ee86a;background:rgba(46,232,106,.14);border:1px solid rgba(46,232,106,.4);border-radius:7px;padding:2px 7px;flex:0 0 auto}
+  #cc-wsel .v{font-size:12px;color:#8a93a0;line-height:1.55;padding:10px}
   .cc-modal{position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.74);backdrop-filter:blur(6px)}
   .cc-modal .card{position:relative;width:min(560px,100%);max-height:90vh;overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:#0b0e13;padding:22px 20px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7);color:#f3f5f7;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
   .cc-modal h4{margin:0 0 10px;font-family:'Chakra Petch',system-ui,sans-serif;font-size:19px;padding-right:80px}
   .cc-modal p{margin:0 0 11px;font-size:13.5px;line-height:1.6;color:#c4cad3}
-  .cc-modal .x,.cc-modal .lg{position:absolute;top:12px;width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:none;color:#8a93a0;cursor:pointer}
-  .cc-modal .x{right:12px}.cc-modal .x svg{width:14px;height:14px}
-  .cc-modal .lg{right:50px;color:#E8B84B;font:700 11px 'IBM Plex Mono',ui-monospace,monospace}
-  .cc-modal .lg:hover,.cc-modal .x:hover{border-color:rgba(232,184,75,.45)}
+  .cc-modal button.x,.cc-modal button.lg{position:absolute;top:12px;width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:none;color:#8a93a0;cursor:pointer;padding:0}
+  .cc-modal button.x{right:12px}.cc-modal .x svg{width:14px;height:14px}
+  .cc-modal button.lg{right:50px;color:#E8B84B;font:700 11px 'IBM Plex Mono',ui-monospace,monospace}
+  .cc-modal button.lg:hover,.cc-modal button.x:hover{border-color:rgba(232,184,75,.45)}
   .cc-modal .ok::after{content:attr(data-t)}
-  .cc-modal .ok{margin-top:6px;height:38px;padding:0 16px;border-radius:10px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 13px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
-  @media(max-width:760px){.cc-hdr{gap:5px}.cc-hdr .cc-con,.cc-hdr .cc-dir .ch{display:none}.cc-hdr .cc-dir{height:32px;padding:0 8px;gap:6px;font-size:11px}.cc-hdr .cc-dir.con{font-size:12px}.cc-hdr .cc-ico{width:32px;height:32px}}
-  @media(max-width:400px){.cc-hdr .cc-dir.con span{display:none}}`;
+  .cc-modal button.ok{margin-top:6px;height:38px;padding:0 16px;border-radius:10px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 13px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
+  @media(max-width:760px){#cc-hdr.cc-hdr{gap:5px}#cc-hdr a.cc-con.cc-con,#cc-hdr .cc-dir .ch{display:none}#cc-hdr button.cc-dir.cc-dir{height:32px;padding:0 8px;gap:6px;font-size:11px}#cc-hdr button.cc-dir.cc-dir.con{font-size:12px}#cc-hdr button.cc-ico.cc-ico{width:32px;height:32px}}
+  @media(max-width:400px){#cc-hdr .cc-dir.con span{display:none}}`;
   document.head.appendChild(s);
 }
 
-const LOGOS = {
-  metamask: '<svg class="lg" viewBox="0 0 32 32"><path fill="#E17726" d="M28.6 3.4 17.8 11.4l2-4.7z"/><path fill="#E27625" d="m3.4 3.4 10.7 8.1-1.9-4.8zM24.4 21.7l-2.9 4.4 6.2 1.7 1.8-6zM2.5 21.8l1.8 6 6.2-1.7-2.9-4.4z"/><path fill="#E27625" d="m10.2 14.2-1.7 2.6 6.1.3-.2-6.6zM21.8 14.2l-4.3-3.8-.1 6.7 6.1-.3z"/><path fill="#D5BFB2" d="m10.5 26.1 3.7-1.8-3.2-2.5zM17.8 24.3l3.7 1.8-.5-4.3z"/></svg>',
-  trust: '<svg class="lg" viewBox="0 0 32 32"><path fill="#3375BB" d="M16 2 5 6.3v8.4c0 6.9 4.6 13.3 11 15.3 6.4-2 11-8.4 11-15.3V6.3z"/><path fill="#fff" d="M16 6.6v18.8c-4.4-1.8-7-6.4-7-10.7V9.6z"/></svg>',
-  binance: '<svg class="lg" viewBox="0 0 32 32"><path fill="#F0B90B" d="m16 4 3 3-6 6-3-3zM22 10l3 3-9 9-3-3zM10 10l3 3-3 3-3-3zM16 19l3 3-3 3-3-3z"/></svg>',
-  coinbase: '<svg class="lg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#0052FF"/><rect x="11" y="11" width="10" height="10" rx="2" fill="#fff"/></svg>'
-};
+/* Logos oficiales de las wallets: los MISMOS del lobby (gridbot/config.js). Nada dibujado a mano aqui. */
+let LOGOS = null;
+async function cargarLogos(raiz) { if (LOGOS) return; try { ({ LOGOS_WALLET: LOGOS } = await import(new URL('assets/js/gridbot/config.js?v=1', new URL(raiz, location.href)).href)); } catch (_) { LOGOS = {}; } }
+const QR_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 19h3v2h-3z"/></svg>';
 function iconoWallet(wallet) {
   try {
     const info = wallet.walletInfo ? wallet.walletInfo() : null;
     if (info && info.icon) return '<img class="lg" src="' + esc(info.icon) + '" alt="">';
-    if (info && info.clave && LOGOS[info.clave]) return LOGOS[info.clave];
+    if (info && info.clave && LOGOS && LOGOS[info.clave]) return LOGOS[info.clave];
     const p = window.ethereum;
-    if (p) { const k = p.isTrust || p.isTrustWallet ? 'trust' : p.isCoinbaseWallet ? 'coinbase' : p.isBinance ? 'binance' : p.isMetaMask ? 'metamask' : null; if (k && LOGOS[k]) return LOGOS[k]; }
+    if (p && LOGOS) { const k = p.isTrust || p.isTrustWallet ? 'trust' : p.isPhantom ? 'phantom' : p.isCoinbaseWallet ? 'coinbase' : p.isBinance ? 'binance' : p.isRabby ? 'rabby' : p.isMetaMask ? 'metamask' : null; if (k && LOGOS[k]) return LOGOS[k]; }
   } catch (_) {}
   return '<span class="pt"></span>';
 }
 
-function cerrarFlotantes() { document.querySelectorAll('.cc-menu').forEach((m) => m.remove()); }
-document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('.cc-menu')) cerrarFlotantes(); });
+function cerrarFlotantes() { const d = document.getElementById('cc-wsel'); if (d) d.remove(); }
 
 /* Perfil completo de la plataforma (assets/js/perfil.js, que usa la wallet compartida: se le pide reconectar antes). */
 async function abrirPerfil(raiz) {
@@ -114,6 +116,7 @@ async function fotoDe(cuenta, raiz) {
 
 function modalComo(nombre, como) {
   const old = document.querySelector('.cc-modal'); if (old) old.remove();
+  cerrarFlotantes();
   const m = document.createElement('div'); m.className = 'cc-modal';
   const pintar = () => {
     const L = idioma(), tx = como[L] || como.en, t = T[L];
@@ -125,12 +128,13 @@ function modalComo(nombre, como) {
   document.body.appendChild(m);
 }
 
-export function montarCabecera(host, opts = {}) {
+export async function montarCabecera(host, opts = {}) {
   if (!host) return null;
   if (host._ccCab) { host._ccCab.actualizar(); return host._ccCab; }
   css();
   const wallet = opts.wallet; const raiz = opts.raiz || '/'; const nombre = opts.nombre || '';
-  const box = document.createElement('div'); box.className = 'cc-hdr'; host.innerHTML = ''; host.appendChild(box);
+  const box = document.createElement('div'); box.className = 'cc-hdr'; box.id = 'cc-hdr'; host.innerHTML = ''; host.appendChild(box);
+  await cargarLogos(raiz);
   let ultimaCuenta = null, fotoCache = {};
 
   async function render() {
@@ -143,7 +147,8 @@ export function montarCabecera(host, opts = {}) {
     } else {
       box.innerHTML = `<button class="cc-ico cc-perfil" type="button" title="${t.profile}">${I.user}</button><button class="cc-dir" type="button" title="${t.switch}">${iconoWallet(wallet)}<span class="tx">${esc(String(cta).slice(-4))}</span><span class="cc-sub"></span><span class="ch"></span></button>${how}${con}`;
       box.querySelector('.cc-perfil').onclick = () => abrirPerfil(raiz);
-      box.querySelector('.cc-dir').onclick = (e) => { e.stopPropagation(); menuWallet(box.querySelector('.cc-dir')); };
+      [200, 700, 1500, 3000].forEach((ms) => setTimeout(() => { const dir = box.querySelector('.cc-dir'); if (!dir || dir.classList.contains('con')) return; const viejo = dir.firstElementChild; const tmp = document.createElement('span'); tmp.innerHTML = iconoWallet(wallet); const nuevo = tmp.firstElementChild; if (viejo && nuevo && nuevo.outerHTML !== viejo.outerHTML) viejo.replaceWith(nuevo); }, ms));
+      box.querySelector('.cc-dir').onclick = (e) => { e.stopPropagation(); menuWallet(e.currentTarget); };
       const cp = box.querySelector('.cc-perfil');
       (async () => { const f = fotoCache[cta] ?? (fotoCache[cta] = await fotoDe(cta, raiz)); if (f && cp && cp.isConnected) cp.innerHTML = `<img src="${esc(f)}" alt="">`; })();
       if (opts.suscripcion) {
@@ -154,19 +159,23 @@ export function montarCabecera(host, opts = {}) {
     ultimaCuenta = cta;
   }
 
-  async function menuWallet(ancla) {
-    const L = idioma(), t = T[L]; cerrarFlotantes();
-    const m = document.createElement('div'); m.className = 'cc-menu';
-    let lista = []; try { lista = (wallet.walletsDisponibles && await wallet.walletsDisponibles()) || []; } catch (_) {}
-    const actual = (wallet.walletInfo && wallet.walletInfo()) || {};
-    m.innerHTML = (lista.length ? `<div class="t">${t.wallets}</div>` : '') + lista.map((w, i) => `<button type="button" data-i="${i}" class="${w.info && actual && w.info.name === actual.name ? 'on' : ''}">${w.info && w.info.icon ? `<img src="${esc(w.info.icon)}" alt="">` : `<span class="i">${I.user}</span>`}<span>${esc((w.info && w.info.name) || 'Wallet')}</span>${w.info && actual && w.info.name === actual.name ? `<span class="ok">${t.connected}</span>` : ''}</button>`).join('')
-      + `<button type="button" class="off" data-off="1"><span class="i">${I.x}</span><span>${t.disconnect}</span></button>`;
-    document.body.appendChild(m);
-    const r = ancla.getBoundingClientRect(); m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(10, Math.min(innerWidth - 260, r.right - 250)) + 'px';
-    m.querySelectorAll('[data-i]').forEach((b) => b.onclick = async () => { const w = lista[+b.dataset.i]; cerrarFlotantes(); try { if (wallet.conectarCon) await wallet.conectarCon(w.id || w.rdns || w); else await wallet.conectar(); } catch (_) {} render(); });
-    m.querySelector('[data-off]').onclick = async () => { cerrarFlotantes(); try { if (wallet.desconectar) await wallet.desconectar(); } catch (_) {} render(); };
+  function menuWallet(ancla) {
+    const L = idioma(), t = T[L];
+    const prev = document.getElementById('cc-wsel'); if (prev) { prev.remove(); return; }
+    let lista = []; try { lista = (wallet.walletsDisponibles && wallet.walletsDisponibles()) || []; } catch (_) {}
+    const d = document.createElement('div'); d.id = 'cc-wsel';
+    d.innerHTML = '<div class="bg"></div><div class="p"><div class="t">' + t.wallets + '</div>'
+      + lista.map((x) => '<button class="b ' + (x.activa ? 'on' : '') + '" type="button" data-w="' + esc(x.id) + '">' + (x.icono ? '<img src="' + esc(x.icono) + '" alt="">' : '<span class="i"></span>') + '<b>' + esc(x.nombre) + '</b>' + (x.activa ? '<span class="ok">' + t.connected + '</span>' : '') + '</button>').join('')
+      + (wallet.conectarWalletConnect ? '<button class="b" type="button" data-wc="1"><span class="i wc">' + QR_SVG + '</span><b>' + t.qr + '</b></button>' : '')
+      + '<button class="b" type="button" data-off="1"><span class="i off">' + I.x + '</span><b>' + t.disconnect + '</b></button>'
+      + (lista.length === 0 ? '<div class="v">' + t.sinWallets + '</div>' : '') + '</div>';
+    document.body.appendChild(d);
+    const r = ancla.getBoundingClientRect(); const p = d.querySelector('.p'); p.style.top = (r.bottom + 8) + 'px'; p.style.right = Math.max(10, innerWidth - r.right) + 'px';
+    const cerrar = () => d.remove(); d.querySelector('.bg').onclick = cerrar;
+    const wc = d.querySelector('[data-wc]'); if (wc) wc.onclick = () => { cerrar(); wallet.conectarWalletConnect().then(render).catch(() => {}); };
+    d.querySelector('[data-off]').onclick = () => { cerrar(); Promise.resolve(wallet.desconectar && wallet.desconectar()).then(render).catch(() => render()); };
+    d.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { const id = b.getAttribute('data-w'); cerrar(); Promise.resolve().then(() => wallet.conectarCon(id)).then(render).catch((e) => console.warn('[cabecera] wallet:', e)); });
   }
-
   /* Vigilante de regreso: tras una desconexion manual, si la extension vuelve a autorizar el sitio, se reconecta sin prompt. */
   let vig = setInterval(async () => {
     try {
