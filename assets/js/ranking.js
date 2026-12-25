@@ -62,7 +62,9 @@ let EXT = { estado: 'idle', personas: [], px: {} };   // idle | cargando | ok | 
 const fmtUsd = (n) => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : '$' + Math.round(n).toLocaleString('en-US');
 const fmtQty = (q) => q >= 1000 ? Math.round(q).toLocaleString('en-US') : q >= 1 ? (Math.round(q * 100) / 100).toLocaleString('en-US') : q.toFixed(4);
 const fecha = (t) => t ? new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' · ' + new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+const EXT_ACTIVO = false;   // Apagado hasta verificar la nueva fuente (Hyperliquid) con datos reales.
 async function cargarExternos(host) {
+  if (!EXT_ACTIVO) return;
   if (EXT.estado === 'cargando' || EXT.estado === 'ok') return;
   EXT.estado = 'cargando'; pintarVentana(host);
   try {
@@ -116,7 +118,7 @@ function pintarVentana(host) {
   const vacio = pestana === 'df' ? 'No ranked traders yet. Trade on Spot and set a name to appear.'
     : EXT.estado === 'cargando' ? '<span class="rk-spin"></span>Reading Ethereum mainnet…'
     : EXT.estado === 'error' ? 'Could not reach an Ethereum RPC right now. Try again in a moment.'
-    : 'Public wallets of well-known people, read live from Ethereum.';
+    : 'Verified traders are being curated. Only names with a real, checkable on-chain record will appear here.';
   host.innerHTML = `<div class="rk-col">
     <p class="pt-eye">Ranking</p>
     <div class="rk-grid">
