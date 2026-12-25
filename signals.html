@@ -560,6 +560,27 @@
     .sg-est .fin{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,184,75,.3);background:rgba(232,184,75,.06);font-size:12px;line-height:1.5;color:var(--ink2)}
     @media(max-width:900px){.sg-est .pasos{grid-template-columns:1fr}}
     .sg-prog .cta small{flex-basis:100%;max-width:none;margin:0 0 2px;text-align:right}
+
+    /* Boton ES/EN junto a la X (mismo tamaño, cuadrado redondeado) */
+    .sg-mcard .lg{float:right;width:30px;height:30px;margin-right:8px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--gold);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.04em}
+    .sg-mcard .lg:hover{border-color:var(--gold-lo);background:rgba(232,184,75,.1)}
+    .sg-mcard.wide .lg{position:absolute;top:12px;right:50px;z-index:3;margin:0;background:rgba(5,7,10,.6)}
+    /* Disclaimer obligatorio (mismas reglas que los de Analysis) */
+    #sg-disc{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.8);backdrop-filter:blur(8px)}
+    #sg-disc.on{display:flex}
+    #sg-disc .card{position:relative;width:min(600px,100%);max-height:92vh;overflow:auto;border:1px solid var(--line2);border-radius:18px;background:#0b0e13;box-shadow:0 30px 80px rgba(0,0,0,.75);scrollbar-width:thin}
+    #sg-disc .box{display:flow-root;padding:54px 26px 22px;text-align:left}
+    #sg-disc .fl{float:right;width:132px;height:132px;margin:2px 0 8px 20px;shape-outside:margin-box;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+    #sg-disc h3{margin:0 0 10px;font-family:var(--disp);font-size:20px}
+    #sg-disc p{font-size:12.8px;line-height:1.65;color:#c4ccd4;margin:0 0 12px}
+    #sg-disc p b{color:#e9eef3}
+    #sg-disc .chk{display:flex;align-items:flex-start;gap:10px;margin:2px 0 14px;cursor:pointer;font-size:12.5px;line-height:1.5;color:#d4dae1}
+    #sg-disc .chk input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#E8B84B;cursor:pointer}
+    #sg-disc .ok{clear:both;width:100%;height:44px;border-radius:11px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:var(--on-gold);font-family:var(--disp);font-weight:700;font-size:14px}
+    #sg-disc .ok[disabled]{opacity:.45;cursor:not-allowed}
+    #sg-disc .x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:9px;border:1px solid var(--line2);background:#12161c;color:var(--ink3)}
+    #sg-disc .x svg{width:14px;height:14px}
+    .sg-nfa button{background:none;border:0;color:var(--gold);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
   </style>
 </head>
 <body>
@@ -649,19 +670,22 @@
       </aside>
     </div>
 
-    <p class="sg-nfa">Signals are opinions and analysis from independent traders, not financial advice. Trading crypto can lose you part or all of your capital.</p>
+    <p class="sg-nfa">Signals are opinions and analysis from independent traders, not financial advice. Trading crypto can lose you part or all of your capital. <button type="button" id="b-disc">Disclaimer</button></p>
   </main>
 
   <div id="sg-modal" role="dialog" aria-modal="true"><div class="sg-mcard" id="sg-mcard"></div></div>
   <div class="sg-toast" id="sg-toast"></div>
   <div class="sg-tip" id="sg-tip"></div>
   <div id="sg-tut"><div class="spot" id="tut-spot"></div><div class="card" id="tut-card"></div></div>
+  <div id="sg-disc" role="dialog" aria-modal="true"></div>
 
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
     import { cargarAnalistas, MIN_MUESTRA, INICIO } from './assets/js/signals/analistas.js?v=3';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
+    import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=1';
+    import { discEs, botonIdiomaDisc } from './assets/js/disc-idioma.js?v=168';
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -721,6 +745,8 @@
     })();
 
     /* ── Estado ── */
+    let LANG = idioma(); let REOPEN = null;
+    const L = (s, k) => (LANG === 'es' && s[k + '_es']) ? s[k + '_es'] : s[k];
     let TR = [], SG = [], byId = {}, bySig = {};
     let tab = 'all', mk = 'all', fil = 'none', sort = 'recent', q = '', cargando = true, errorCarga = '';
     const PX_CASA = { s: 3, m: 15, y: 99 };   // plan basico de los analistas de la casa (lo fija la plataforma)
@@ -747,7 +773,7 @@
       const t = byId[s.tr]; const open = puedeVer(t);
       const rr = `<span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>`;
       const mid = open
-        ? `<div class="sg-mid">${alogo(s.a)}<div class="tx"><span class="ttl">${esc(s.title)}</span><span class="short">${esc(s.short)}</span><div class="meta2">${rr}${estadoHtml(s)}<button class="more" type="button" data-full="${s.id}">View full signal ${I.arrow}</button></div></div></div>`
+        ? `<div class="sg-mid">${alogo(s.a)}<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span><span class="short">${esc(L(s, 'short'))}</span><div class="meta2">${rr}${estadoHtml(s)}<button class="more" type="button" data-full="${s.id}">View full signal ${I.arrow}</button></div></div></div>`
         : `<div class="sg-mid">${alogo(s.a)}<div class="tx"><span>New signal for <b>${esc(s.a)}</b></span><div class="meta2">${rr}${estadoHtml(s)}</div></div></div>`;
       const sig = open
         ? `<div class="sg-card__sig open"><div class="h">${I.open}Unlocked<span class="st">${esc(s.lado)}</span></div>`
@@ -810,7 +836,7 @@
       try {
         const an = await cargarAnalistas();
         TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
-        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', t: s.t, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, foto: '' }))).sort((x, y) => y.t - x.t);
+        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', t: s.t, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
       } catch (e) { errorCarga = String(e && e.message || e); TR = []; SG = []; }
       byId = Object.fromEntries(TR.map((t) => [t.id, t])); bySig = Object.fromEntries(SG.map((s) => [s.id, s]));
@@ -835,10 +861,10 @@
     $('b-risk').onclick = () => { localStorage.setItem('sg-risk', '1'); $('sg-risk').classList.add('off'); };
 
     async function copiar(tx, msg) { try { await navigator.clipboard.writeText(tx); toast(msg || 'Copied.'); } catch (_) { toast('Could not copy on this browser.'); } }
-    const textoSeñal = (s) => { const t = byId[s.tr]; return `${s.a} · ${s.lado} · ${t.n} (DecFreedom Signals)\nEntry: ${fmtP(s.e)}\nTarget: ${fmtP(s.tp)}\nStop: ${fmtP(s.sl)}\nRRB: ${rrbTxt(s.rrb)}\n\n${s.short}`; };
+    const textoSeñal = (s) => { const t = byId[s.tr]; return LANG === 'es' ? `${s.a} · ${s.lado} · ${t.n} (DecFreedom Signals)\nEntrada: ${fmtP(s.e)}\nObjetivo: ${fmtP(s.tp)}\nStop: ${fmtP(s.sl)}\nRRB: ${rrbTxt(s.rrb)}\n\n${L(s, 'short')}` : `${s.a} · ${s.lado} · ${t.n} (DecFreedom Signals)\nEntry: ${fmtP(s.e)}\nTarget: ${fmtP(s.tp)}\nStop: ${fmtP(s.sl)}\nRRB: ${rrbTxt(s.rrb)}\n\n${s.short}`; };
     const copiarSeñal = (id) => copiar(textoSeñal(bySig[id]), 'Signal copied: entry, target, stop and RRB.');
 
-    function modal(html, wide, fit) { const c = $('sg-mcard'); c.className = 'sg-mcard' + (wide ? ' wide anim' : '') + (fit ? ' fit' : ''); c.style.position = wide ? 'relative' : ''; c.innerHTML = `<button class="x" type="button" aria-label="Close">${I.x}</button>` + html; $('sg-modal').classList.add('on'); c.querySelector('.x').onclick = cerrar; c.scrollTop = 0; }
+    function modal(html, wide, fit) { const c = $('sg-mcard'); c.className = 'sg-mcard' + (wide ? ' wide anim' : '') + (fit ? ' fit' : ''); c.style.position = wide ? 'relative' : ''; c.innerHTML = `<button class="x" type="button" aria-label="Close">${I.x}</button><button class="lg" type="button" title="${LANG === 'es' ? 'Read in English' : 'Leer en español'}">${LANG === 'es' ? 'EN' : 'ES'}</button>` + html; $('sg-modal').classList.add('on'); c.querySelector('.x').onclick = cerrar; c.querySelector('.lg').onclick = () => cambiarIdioma(LANG === 'es' ? 'en' : 'es'); c.scrollTop = 0; aplicarIdioma(); }
     function cerrar() { $('sg-modal').classList.remove('on'); destruirGraf(); try { $('sg-tut').classList.remove('on'); $('sg-tip').classList.remove('on'); } catch (_) {} }
     $('sg-modal').onclick = (e) => { if (e.target === $('sg-modal')) cerrar(); };
 
@@ -847,6 +873,7 @@
     let GRAF = null;
     function destruirGraf() { try { GRAF && GRAF.destruir(); } catch (_) {} GRAF = null; }
     function señalCompleta(id) {
+      REOPEN = () => señalCompleta(id);
       const s = bySig[id]; if (!s) return; const t = byId[s.tr]; const on = activa(s);
       destruirGraf();
       modal(`<div class="sg-full">`
@@ -854,7 +881,7 @@
         + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.hr == null ? (t.puntuadas || 0) + ' of ' + MIN_MUESTRA + ' scored signals needed for a hit rate' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div><button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
         + `<div class="kv"><div><small>Status</small>${estadoHtml(s)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div></div></div>`
         + `<div class="dt"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="tg"><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s)}</span></div>`
-        + `<div class="${on ? '' : 'sg-blur'}"><h3>${esc(s.title)}</h3><p class="desc">${esc(s.full)}</p>`
+        + `<div class="${on ? '' : 'sg-blur'}"><h3>${esc(L(s, 'title'))}</h3><p class="desc">${esc(L(s, 'full'))}</p>`
         + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" data-copy="${esc(v)}"><small>${k}</small><b class="${c}">${esc(v)}</b><em>tap to copy</em></button>`).join('')}</div></div>`
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. It stays on the record.</p>`)
         + `<div class="foot"><button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button><button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · 15 m candles</small></div></div></div>`, true, true);
@@ -864,6 +891,7 @@
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */
     function ventanaTrader(id) {
+      REOPEN = () => ventanaTrader(id);
       const t = byId[id]; if (!t) return; const cta = wallet.cuentaActual(); const sig = t.señales || [];
       const dias = Math.max(1, Math.ceil((Date.now() - (t.desde || INICIO)) / 86400000));
       const porDia = (sig.length / dias).toFixed(1), porSem = (sig.length / dias * 7).toFixed(1);
@@ -897,6 +925,7 @@
       gestion: `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#07090d"/><line x1="16" y1="110" x2="304" y2="110" stroke="#232b35"/><text x="16" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">0 h</text><text x="150" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">24 h</text><text x="282" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">48 h</text><rect x="16" y="40" width="288" height="70" fill="rgba(232,184,75,.05)"/><path d="M16 90 L 60 80 L 100 86 L 150 60 L 200 66 L 240 48" fill="none" stroke="#f3f5f7" stroke-width="1.6"/><line x1="16" y1="48" x2="304" y2="48" stroke="#2ee86a" stroke-dasharray="4 3"/><line x1="16" y1="96" x2="304" y2="96" stroke="#ff5b6e" stroke-dasharray="4 3"/><circle cx="240" cy="48" r="5" fill="#2ee86a"/><text x="250" y="44" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#2ee86a">target: won</text><text x="20" y="30" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#E8B84B">one position at a time · max 2 a day · scored by the real price</text></svg>`
     };
     function estrategia(id) {
+      REOPEN = () => estrategia(id);
       const t = byId[id]; if (!t) return;
       modal(`<div class="sg-est"><h3>${ava(t)}${esc(t.n)} ${VF} · Strategy</h3><p>${esc(t.coin)} on the 15 minute chart. One written rule, the same every time. Nothing is decided by hand: every browser recomputes these signals from public candles.</p><div class="pasos">`
         + `<div class="paso">${SVG_EST.tendencia}<div><i>Step 1 · Trend</i><b>21 EMA above 55 EMA</b><span>Only longs when the 21 period EMA is above the 55 (uptrend) and only shorts when it is below. No trend, no trade.</span></div></div>`
@@ -908,6 +937,7 @@
 
     /* Programa de traders profesionales, 16:9 */
     function programa() {
+      REOPEN = programa;
       const cta = wallet.cuentaActual();
       modal(`<div class="sg-prog"><div class="hero"><p class="eye">Pro Traders Program</p><h2>Your signals. <em>Your room.</em> Paid on-chain.</h2><p>Open a room on DecFreedom, post your calls to paying followers and build a public track record that nobody can fake.</p>`
         + `<div class="price"><b>$29<i>/ year</i></b><span>One license, paid from your wallet in BNB or USDT. No exam, no interview. Renew when it ends.</span></div></div>`
@@ -971,7 +1001,7 @@
         next: 'Siguiente', done: 'Listo', of: 'de'
       }
     };
-    let lang = (localStorage.getItem('sg-lang') === 'es') ? 'es' : 'en';
+    let lang = LANG;
     function tip(el, texto) {
       const t = $('sg-tip'); t.textContent = texto; t.classList.add('on');
       const r = el.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - 290, r.left - 120)) + 'px'; t.style.top = (r.bottom + 8) + 'px';
@@ -993,13 +1023,14 @@
           const cw = Math.min(340, innerWidth - 24); let left = el ? r.right + 16 : innerWidth / 2 - cw / 2; if (left + cw > innerWidth - 12) left = Math.max(12, r.left - cw - 16); if (!el || left < 12 || (el && r.width > innerWidth * .6)) left = Math.max(12, Math.min(innerWidth - cw - 12, (el ? r.left : innerWidth / 2 - cw / 2)));
           let top = el ? r.top : innerHeight / 2 - 120; if (el && (left + cw > r.left && left < r.right)) top = r.bottom + 14; if (top + 260 > innerHeight) top = Math.max(12, innerHeight - 270);
           card.style.left = left + 'px'; card.style.top = top + 'px';
-          card.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; localStorage.setItem('sg-lang', lang); paso(); });
+          card.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; paso(); });
           $('tut-next').onclick = () => { if (last) { ov.classList.remove('on'); localStorage.setItem('sg-tut-panel', '1'); try { $('sg-mcard').scrollLeft = 0; $('sg-mcard').querySelector('.sg-adm').scrollLeft = 0; } catch (_) {} return; } i++; paso(); };
         }, el ? 260 : 0);
       };
       paso();
     }
     function panelTrader() {
+      REOPEN = panelTrader;
       if (!esTrader()) { toast('Only certified traders can open the panel.'); return; }
       const cta = wallet.cuentaActual(); const H = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00');
       modal(`<div class="sg-adm">`
@@ -1055,6 +1086,7 @@
     }
 
     function guia() {
+      REOPEN = guia;
       modal(`<h4>How Signals works</h4><p>A marketplace of trading signals: house analysts and licensed traders post calls, paying followers unlock them, and every result is verified against the real market.</p>`
         + `<h5>The house analysts</h5><p style="font-size:12.5px">Atlas (BTC), Nova (ETH), Helios (SOL), Tide (XRP) and Forge (BNB) each follow one written rule on the 15 minute chart: trend by the 21 and 55 EMA, a pullback that reclaims the 21 EMA with a healthy RSI, stop at 2 ATR and the target at 1.5 times the risk. Reward to risk is always 1x1.5. Trades last hours, not minutes: this is not scalping. At most two ideas a day, one at a time, never a "wait" post. The record starts at zero on launch day and is recomputed from public candles by every browser, so it cannot be edited. A hit rate is shown only after ${MIN_MUESTRA} scored signals: two out of two is not 100%.</p>`
         + `<h5>If you follow signals</h5><div class="sg-how">`
@@ -1082,6 +1114,7 @@
     const BELL_SVG = $('b-bell').innerHTML;
     const pintarBell = () => { const on = 'Notification' in window && Notification.permission === 'granted' && alertas().length > 0; $('b-bell').classList.toggle('on', on); $('b-bell').innerHTML = BELL_SVG + (on ? '<span class="dot"></span>' : ''); };
     $('b-bell').onclick = () => {
+      REOPEN = () => $('b-bell').onclick();
       const subs = TR.filter((t) => puedeVer(t)); const sel = alertas();
       modal(`<h4>Signal alerts</h4><p>Which traders do you want alerts from? You can pick among the traders you follow.</p>`
         + (subs.length ? `<label class="sg-chk"><input type="checkbox" id="al-all" ${subs.every((t) => sel.includes(t.id)) ? 'checked' : ''}><b>Select all</b></label>`
@@ -1134,6 +1167,57 @@
     try { wallet.alCambiar(capsula); } catch (_) {}
     try { const r = wallet.reconectarSiProcede && wallet.reconectarSiProcede(); if (r && r.then) r.then(capsula).catch(() => {}); } catch (_) {}
     try { vigilarRegreso(); } catch (_) {}
+
+    /* ── Idioma de la seccion: el del perfil (cco-idioma). El boton ES/EN de cada ventana tambien lo fija. ── */
+    let _tI = 0;
+    function aplicarIdioma() { clearTimeout(_tI); _tI = setTimeout(() => { try { traducir(document.body, LANG === 'es'); } catch (_) {} }, 20); }
+    function cambiarIdioma(id) {
+      fijarIdioma(id); LANG = idioma(); lang = LANG;
+      try { traducir(document.body, false); } catch (_) {}
+      const abierto = $('sg-modal').classList.contains('on');
+      pintarTodo(); if (abierto && REOPEN) REOPEN(); aplicarIdioma();
+      try { if (document.documentElement) document.documentElement.lang = LANG; } catch (_) {}
+    }
+    new MutationObserver(() => { if (LANG === 'es') aplicarIdioma(); }).observe(document.body, { childList: true, subtree: true });
+    setInterval(() => { const id = idioma(); if (id !== LANG) { LANG = id; lang = id; try { traducir(document.body, false); } catch (_) {} pintarTodo(); aplicarIdioma(); } }, 1500);
+    aplicarIdioma();
+
+    /* ── Disclaimer: obligatorio la primera vez (sin X, casilla + Aceptar), se puede releer desde el pie. Mismas reglas que Analysis. ── */
+    const DISC_KEY = 'sg-disclaimer-ok', DISC_IMG = 'assets/portada/red/disclaimer.webp';
+    function mostrarDisclaimer(reView) {
+      if (!reView) { try { if (localStorage.getItem(DISC_KEY)) return; } catch (_) {} }
+      const m = $('sg-disc');
+      const txt = (es) => es ? {
+        h: 'Aviso legal de Signals',
+        p1: 'DecFreedom Signals es un espacio donde analistas de la casa y traders independientes publican <b>opiniones y análisis</b> sobre los mercados. Nada de lo que aquí se publica es asesoría financiera, de inversión, legal ni fiscal, ni una recomendación de comprar o vender ningún activo. No garantizamos ningún resultado, ganancia ni rendimiento, pasado o futuro.',
+        p2: 'Los <b>analistas de la casa</b> son reglas automáticas y públicas sobre datos de mercado. Su historial lo recalcula tu propio navegador y puede equivocarse; un porcentaje de acierto pasado no asegura nada. Los <b>traders independientes</b> no son empleados ni representantes de DecFreedom y respondemos únicamente de verificar sus señales contra el precio, no de su criterio ni de sus resultados.',
+        p3: '<b>Cada decisión es tuya.</b> Operar con criptomonedas, divisas, acciones o derivados conlleva un alto riesgo y puedes perder parte o la totalidad de tu capital, especialmente con apalancamiento. Antes de seguir cualquier señal evalúa tu situación y, si lo necesitas, consulta a un profesional autorizado. Los pagos se realizan on-chain entre wallets a través de un contrato público, son definitivos y no admiten reembolso.',
+        p4: 'Todo se ofrece tal cual, sin garantía de ningún tipo, y parte de los datos proviene de terceros. En la máxima medida que permita la ley, DecFreedom, sus dueños, analistas, colaboradores y afiliados no aceptan responsabilidad alguna por pérdidas o daños, directos o indirectos, derivados de seguir, copiar o interpretar cualquier señal o contenido de esta sección, ni por interrupciones, errores o retrasos en los datos o en las alertas.',
+        chk: 'He leído y acepto los <b>Términos y Condiciones</b> y este aviso. Entiendo que las señales no garantizan ningún resultado, que nadie aquí me asesora y que opero bajo mi entera responsabilidad.', ok: 'Aceptar y entrar', close: 'Cerrar'
+      } : {
+        h: 'Signals disclaimer',
+        p1: 'DecFreedom Signals is a space where house analysts and independent traders publish <b>opinions and analysis</b> about the markets. Nothing published here is financial, investment, legal or tax advice, nor a recommendation to buy or sell any asset. We guarantee no result, profit or performance, past or future.',
+        p2: 'The <b>house analysts</b> are automatic, public rules applied to market data. Their record is recomputed by your own browser and they can be wrong; a past hit rate assures nothing. <b>Independent traders</b> are not employees or representatives of DecFreedom, and we are responsible only for verifying their signals against the price, not for their judgment or their results.',
+        p3: '<b>Every decision is yours.</b> Trading cryptocurrencies, currencies, stocks or derivatives carries a high risk and you can lose part or all of your capital, especially with leverage. Before following any signal assess your situation and, if needed, consult a licensed professional. Payments are made on-chain between wallets through a public contract, are final and cannot be refunded.',
+        p4: 'Everything is provided as is, without warranty of any kind, and part of the data comes from third parties. To the maximum extent permitted by law, DecFreedom, its owners, analysts, contributors and affiliates accept no liability for any loss or damage, direct or indirect, arising from following, copying or interpreting any signal or content in this section, nor for interruptions, errors or delays in data or alerts.',
+        chk: 'I have read and I accept the <b>Terms and Conditions</b> and this notice. I understand that signals guarantee no result, that nobody here advises me and that I trade entirely at my own risk.', ok: 'Accept and enter', close: 'Close'
+      };
+      m.innerHTML = `<div class="card">${reView ? `<button class="x" type="button" aria-label="Close">${I.x}</button>` : ''}<div class="box"><img class="fl" src="${DISC_IMG}" alt=""><h3></h3><p class="p1"></p><p class="p2"></p><p class="p3"></p><p class="p4"></p>${reView ? '' : `<label class="chk"><input type="checkbox" id="disc-agree"><span class="chk-t"></span></label>`}<button class="ok" id="disc-ok" type="button"${reView ? '' : ' disabled'}></button></div></div>`;
+      m.classList.add('on');
+      const pintar = () => {
+        const es = discEs(LANG), P = txt(es); const c = m.querySelector('.card');
+        c.querySelector('h3').textContent = P.h; ['p1', 'p2', 'p3', 'p4'].forEach((k) => c.querySelector('.' + k).innerHTML = P[k]);
+        const ct = c.querySelector('.chk-t'); if (ct) ct.innerHTML = P.chk; c.querySelector('#disc-ok').textContent = reView ? P.close : P.ok;
+        botonIdiomaDisc(c, es, pintar, { alx: !!reView });
+      };
+      pintar();
+      const cerrarD = () => m.classList.remove('on');
+      if (reView) { m.querySelector('.x').onclick = cerrarD; m.onclick = (e) => { if (e.target === m) cerrarD(); }; }
+      else { m.onclick = (e) => { e.stopPropagation(); }; const chk = $('disc-agree'), ok = $('disc-ok'); chk.onchange = () => { if (chk.checked) ok.removeAttribute('disabled'); else ok.setAttribute('disabled', ''); }; }
+      $('disc-ok').onclick = () => { if (!reView) { const chk = $('disc-agree'); if (!chk || !chk.checked) return; try { localStorage.setItem(DISC_KEY, '1'); } catch (_) {} } cerrarD(); };
+    }
+    $('b-disc').onclick = () => mostrarDisclaimer(true);
+    mostrarDisclaimer(false);
 
     cargar();
     setInterval(cargar, 5 * 60 * 1000);

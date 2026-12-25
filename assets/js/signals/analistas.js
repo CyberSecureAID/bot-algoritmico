@@ -163,7 +163,12 @@ export function textos(s, k, p, coin) {
     ? `Uptrend (21 EMA ${e21} above 55 EMA ${e55}). Price dipped under the 21 EMA and closed back above it with RSI ${r}. Long from ${fmtP(s.e)}, stop 2 ATR below, target at 1.5R.`
     : `Downtrend (21 EMA ${e21} below 55 EMA ${e55}). Price popped over the 21 EMA and closed back under it with RSI ${r}. Short from ${fmtP(s.e)}, stop 2 ATR above, target at 1.5R.`;
   const full = `${short} Invalidation: a touch of ${fmtP(s.sl)} closes the idea as a loss. Target ${fmtP(s.tp)} is 1.5 times the risk. Valid for 48 hours from the signal candle; if neither level is touched it expires with no score. One position at a time and at most two ideas a day on ${coin}.`;
-  return { title, short, full };
+  const title_es = `${coin}: ${long ? 'retroceso' : 'rebote'} a la EMA 21 en tendencia ${long ? 'alcista' : 'bajista'}`;
+  const short_es = long
+    ? `Tendencia alcista (EMA 21 ${e21} sobre EMA 55 ${e55}). El precio bajó de la EMA 21 y volvió a cerrar por encima con RSI ${r}. Long desde ${fmtP(s.e)}, stop a 2 ATR por debajo, objetivo a 1,5 R.`
+    : `Tendencia bajista (EMA 21 ${e21} bajo EMA 55 ${e55}). El precio subió sobre la EMA 21 y volvió a cerrar por debajo con RSI ${r}. Short desde ${fmtP(s.e)}, stop a 2 ATR por encima, objetivo a 1,5 R.`;
+  const full_es = `${short_es} Invalidación: tocar ${fmtP(s.sl)} cierra la idea como pérdida. El objetivo ${fmtP(s.tp)} está a 1,5 veces el riesgo. Válida 48 horas desde la vela de la señal; si no toca ninguno de los dos niveles, caduca sin puntuar. Una posición a la vez y como máximo dos ideas al día en ${coin}.`;
+  return { title, short, full, title_es, short_es, full_es };
 }
 
 /* Velas 15m de Binance SPOT desde `desde` hasta ahora (paginadas de 1000), solo cerradas, con cache local.
