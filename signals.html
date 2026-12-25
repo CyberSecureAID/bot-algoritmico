@@ -16,180 +16,252 @@
   <style>
     :root{--gold:#E8B84B;--gold-lo:rgba(232,184,75,.45);--on-gold:#141004;--up:#2ebd85;--down:#f6465d;
       --ink:#f3f5f7;--ink2:#c4cad3;--ink3:#8a93a0;--ink4:#5d6672;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
-      --surf:rgba(13,17,22,.78);--surf2:rgba(18,23,30,.86);--disp:'Chakra Petch',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:'Plus Jakarta Sans',system-ui,sans-serif}
+      --surf:rgba(13,17,22,.82);--surf2:rgba(18,23,30,.9);--disp:'Chakra Petch',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:'Plus Jakarta Sans',system-ui,sans-serif}
     *{box-sizing:border-box}
     html,body{margin:0;padding:0;background:#05070a!important;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
     a{color:inherit;text-decoration:none}
     button{font:inherit;color:inherit;cursor:pointer}
+    input,select{font:inherit}
 
-    /* ── FONDO: la imagen cubre TODA la seccion, fija detras del contenido (igual que Rewards). ── */
+    /* Fondo: la imagen cubre toda la seccion, fija detras (igual que Rewards). */
     #sg-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:#05070a;
-      background-image:linear-gradient(180deg,rgba(5,7,10,.22),rgba(5,7,10,.38) 60%,rgba(5,7,10,.72)),url('assets/portada/img/signals-fondo.webp');
+      background-image:linear-gradient(180deg,rgba(5,7,10,.3),rgba(5,7,10,.45) 60%,rgba(5,7,10,.78)),url('assets/portada/img/signals-fondo.webp');
       background-size:auto,cover;background-position:center,center 35%;background-repeat:no-repeat}
+
+    /* ── Cinta: esquina derecha con la MISMA capsula de los modulos. ── */
     #cco-volver{position:sticky;top:0;z-index:60}
     #cco-wallet{display:flex;gap:8px;align-items:center}
-    #cco-volver .pt-hdr__a .c-contratos{display:inline-flex;align-items:center;height:36px;margin-left:4px;padding:0 15px;border:1px solid #E8B84B;border-radius:9px;color:#E8B84B;background:rgba(232,184,75,.08);font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+    #cco-volver .pt-hdr__a{display:flex;align-items:center;gap:8px;margin-left:auto}
+    #cco-volver .pt-hdr__a .c-contratos{display:inline-flex;align-items:center;height:36px;padding:0 15px;border:1px solid #E8B84B;border-radius:9px;color:#E8B84B;background:rgba(232,184,75,.08);font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9)}
     #cco-volver .pt-hdr__a .c-contratos:hover{background:rgba(232,184,75,.16)}
-    /* Chip de wallet: mismo lenguaje que Rewards (ultimos 4 + punto verde). */
-    #cco-volver #cco-wallet .sg-chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--gold-lo);background:rgba(232,184,75,.08);color:#f7db8d;font-family:var(--mono);font-size:12px}
-    #cco-volver #cco-wallet .sg-chip i{width:7px;height:7px;border-radius:50%;background:#5fe39a;box-shadow:0 0 8px #5fe39a}
-    @media(max-width:560px){#cco-volver .pt-hdr__a .c-contratos{display:none}}
+    #cco-volver .pt-hdr__a .dir{display:inline-flex;align-items:center;gap:7px;height:36px;white-space:nowrap;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink2);background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:9px;padding:0 12px;margin:0}
+    #cco-volver .pt-hdr__a .dir:hover{border-color:var(--gold-lo);color:var(--gold)}
+    #cco-volver .pt-hdr__a .dir.dir-con{font-family:var(--sans);font-weight:600;font-size:13px;color:var(--ink)}
+    #cco-volver .pt-hdr__a .dir-logo{width:16px;height:16px;border-radius:4px;object-fit:contain;display:block}
+    #cco-volver .pt-hdr__a .dir-punto{width:8px;height:8px;border-radius:50%;background:#2ebd85;box-shadow:0 0 8px #2ebd85}
+    #cco-volver .pt-hdr__a .dir-tx{font-family:var(--mono);font-size:12px;letter-spacing:.5px;font-weight:700;line-height:1}
+    #cco-volver .pt-hdr__a .dir-ch{width:7px;height:7px;margin-left:1px;opacity:.65;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+    #cco-volver .pt-hdr__a .c-ico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line2);border-radius:9px;color:var(--ink2);background:rgba(255,255,255,.03);position:relative;overflow:hidden;padding:0}
+    #cco-volver .pt-hdr__a .c-ico svg{width:16px;height:16px}
+    #cco-volver .pt-hdr__a .c-ico img{width:100%;height:100%;object-fit:cover}
+    #cco-volver .pt-hdr__a .c-ico:hover{color:var(--gold);border-color:var(--gold-lo);background:rgba(232,184,75,.07)}
+    #cco-volver .pt-hdr__a .c-ico.on{color:var(--gold);border-color:var(--gold-lo)}
+    #cco-volver .pt-hdr__a .c-ico .dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+    /* Movil: logo centrado. Back y la capsula compactos para equilibrar los lados. */
+    @media(max-width:760px){
+      #cco-volver .sw-back{margin-right:0;padding:0 9px;height:32px;font-size:12px}
+      #cco-volver .pt-logo{flex:1 1 auto;justify-content:center}
+      #cco-volver .pt-hdr__a{margin-left:0;gap:6px}
+      #cco-volver .pt-hdr__a .c-contratos,#cco-volver .pt-hdr__a .c-help{display:none}
+      #cco-volver .pt-hdr__a .dir{height:32px;padding:0 9px;font-size:11px}
+      #cco-volver .pt-hdr__a .dir.dir-con{font-size:12px}
+      #cco-volver .pt-hdr__a .c-ico{width:32px;height:32px}
+    }
+    @media(max-width:400px){#cco-volver .pt-hdr__a .dir.dir-con span{display:none}#cco-volver .pt-hdr__a .dir.dir-con{padding:0 9px}}
 
-    /* ── APP ── */
-    .sg-app{position:relative;z-index:1;max-width:1380px;margin:0 auto;padding:22px 18px 40px}
-    .sg-bar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:6px 0 18px}
-    .sg-eye{font-family:var(--mono);font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
-    .sg-h1{font-family:var(--disp);font-weight:700;font-size:clamp(24px,3vw,36px);line-height:1.05;letter-spacing:-.01em;margin:0 0 8px;text-shadow:0 2px 18px rgba(0,0,0,.8)}
-    .sg-h1 em{font-style:normal;color:var(--gold)}
-    .sg-sub{margin:0;font-size:14px;line-height:1.55;color:var(--ink2);max-width:62ch;text-shadow:0 1px 8px rgba(0,0,0,.9)}
-    .sg-kpis{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-    .sg-kpi{min-width:118px;padding:10px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);backdrop-filter:blur(8px)}
-    .sg-kpi small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
-    .sg-kpi b{font-family:var(--disp);font-size:20px;color:var(--ink)}
-    .sg-kpi b.g{color:var(--gold)}
-    .sg-cta{display:inline-flex;align-items:center;gap:9px;height:42px;padding:0 18px;border-radius:11px;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:var(--on-gold);font-family:var(--disp);font-weight:700;font-size:13.5px;border:0;box-shadow:0 6px 22px rgba(232,184,75,.22)}
-    .sg-cta:hover{filter:brightness(1.05)}
-    .sg-cta svg{width:16px;height:16px}
+    /* ── App ── */
+    .sg-app{position:relative;z-index:1;max-width:1420px;margin:0 auto;padding:16px 18px 40px}
+    .sg-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .sg-search{flex:1;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);backdrop-filter:blur(8px)}
+    .sg-search svg{width:17px;height:17px;color:var(--ink3);flex:0 0 auto}
+    .sg-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-size:14px}
+    .sg-search input::placeholder{color:var(--ink4)}
+    .sg-fil{position:relative}
+    .sg-fil > button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);color:var(--ink2);font-family:var(--disp);font-weight:700;font-size:12.5px}
+    .sg-fil > button:hover,.sg-fil > button.on{border-color:var(--gold-lo);color:var(--gold)}
+    .sg-fil > button svg{width:16px;height:16px}
+    .sg-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:40;width:230px;padding:8px;border:1px solid var(--line2);border-radius:14px;background:#0b0e13;box-shadow:0 22px 60px rgba(0,0,0,.7);display:none}
+    .sg-pop.on{display:block}
+    .sg-pop h6{margin:4px 8px 8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3)}
+    .sg-pop button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 10px;border:0;border-radius:9px;background:none;color:var(--ink2);text-align:left;font-size:13px}
+    .sg-pop button:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+    .sg-pop button.on{background:rgba(232,184,75,.1);color:var(--gold)}
+    .sg-pop button svg{width:15px;height:15px;flex:0 0 auto}
 
-    .sg-grid{display:grid;grid-template-columns:272px minmax(0,1fr) 312px;gap:14px;align-items:start}
-    .sg-pane{border:1px solid var(--line2);border-radius:16px;background:var(--surf);backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
-    .sg-pane__h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
-    .sg-pane__h h3{margin:0;font-family:var(--disp);font-size:14px;letter-spacing:.02em}
-    .sg-pane__h .n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink3)}
-
-    /* Salas (traders) */
-    .sg-rooms{position:sticky;top:78px;max-height:calc(100vh - 100px);display:flex;flex-direction:column}
-    .sg-search{margin:12px 12px 6px;display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--line2);border-radius:10px;background:rgba(0,0,0,.25)}
-    .sg-search svg{width:14px;height:14px;color:var(--ink3)}
-    .sg-search input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:13px}
-    .sg-list{overflow:auto;padding:6px 8px 10px;scrollbar-width:thin}
-    .sg-room{width:100%;display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:9px 8px;border:0;border-radius:11px;background:none;text-align:left;color:inherit}
-    .sg-room:hover{background:rgba(255,255,255,.04)}
-    .sg-room.on{background:rgba(232,184,75,.1);box-shadow:inset 0 0 0 1px rgba(232,184,75,.3)}
-    .sg-ava{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:12px;color:#0b0d10;background:linear-gradient(135deg,#f0d07a,#c89a2c);flex:0 0 auto}
-    .sg-ava.all{background:rgba(232,184,75,.14);color:var(--gold);border:1px solid rgba(232,184,75,.35)}
-    .sg-ava.all svg{width:17px;height:17px}
-    .sg-room b{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .sg-room > div > span{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-top:2px}
-    .sg-room .t{font-family:var(--mono);font-size:10px;color:var(--ink4);align-self:start;margin-top:3px}
-    .sg-vf{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--gold);color:#141004;flex:0 0 auto}
-    .sg-vf svg{width:9px;height:9px}
-    .sg-hit{color:var(--up)!important}
-    .sg-rooms__f{margin-top:auto;padding:12px;border-top:1px solid var(--line)}
-    .sg-rooms__f p{margin:0 0 8px;font-size:12px;line-height:1.5;color:var(--ink3)}
-    .sg-lnk{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--gold-lo);color:var(--gold);font-family:var(--disp);font-weight:700;font-size:12.5px;background:rgba(232,184,75,.06)}
-    .sg-lnk:hover{background:rgba(232,184,75,.14)}
-
-    /* Chat */
-    .sg-chat{display:flex;flex-direction:column;min-height:calc(100vh - 230px)}
-    .sg-live{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;color:var(--up);letter-spacing:.08em;text-transform:uppercase}
-    .sg-live i{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);animation:sgp 1.6s infinite}
-    @keyframes sgp{0%,100%{opacity:1}50%{opacity:.35}}
-    .sg-ico{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--line2);background:rgba(0,0,0,.25);color:var(--ink2)}
-    .sg-ico:hover{border-color:var(--gold-lo);color:var(--gold)}
-    .sg-ico.on{border-color:var(--gold-lo);color:var(--gold);background:rgba(232,184,75,.1)}
-    .sg-ico svg{width:16px;height:16px}
-    .sg-msgs{flex:1;overflow:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
-    .sg-day{align-self:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.3)}
-    .sg-msg{display:grid;grid-template-columns:40px minmax(0,1fr);gap:11px;max-width:720px}
-    .sg-msg .sg-ava{width:40px;height:40px}
-    .sg-who{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;flex-wrap:wrap}
-    .sg-who b{display:inline-flex;align-items:center;gap:5px;font-size:13.5px}
-    .sg-who small{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
-    .sg-who .hr{font-family:var(--mono);font-size:10.5px;color:var(--up)}
-    .sg-bub{border:1px solid var(--line2);border-radius:4px 16px 16px 16px;background:var(--surf2);overflow:hidden}
-    .sg-bub__h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
-    .sg-coin{display:flex;align-items:center;gap:9px}
-    .sg-coin img,.sg-coin .f{width:28px;height:28px;border-radius:50%;flex:0 0 auto;object-fit:cover;background:#0b0d10}
-    .sg-coin .f{display:grid;place-items:center;border:1px solid var(--line2);font-family:var(--mono);font-size:9px;color:var(--ink2)}
-    .sg-coin b{font-family:var(--disp);font-size:17px;letter-spacing:.02em}
-    .sg-coin em{white-space:nowrap;font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-left:2px}
-    .sg-tag{margin-left:auto;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border:1px solid}
-    .sg-tag.lock{color:var(--gold);border-color:rgba(232,184,75,.4);background:rgba(232,184,75,.08)}
-    .sg-tag.hit{color:var(--up);border-color:rgba(46,189,133,.4);background:rgba(46,189,133,.08)}
-    .sg-tag.miss{color:var(--down);border-color:rgba(246,70,93,.4);background:rgba(246,70,93,.08)}
-    .sg-tag svg{width:11px;height:11px}
-    .sg-note{padding:10px 14px 0;font-size:13px;line-height:1.5;color:var(--ink2)}
-    /* Cuerpo bloqueado: el contenido va cifrado; aqui el candado centrado con aire y los botones de desbloqueo. */
-    .sg-lock{margin:12px 14px 14px;border-radius:12px;border:1px solid rgba(232,184,75,.22);background:linear-gradient(180deg,rgba(232,184,75,.06),rgba(0,0,0,.2));padding:22px 16px 18px;text-align:center}
-    .sg-lock .ic{width:44px;height:44px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.1);color:var(--gold)}
-    .sg-lock .ic svg{width:19px;height:19px}
-    .sg-lock b{display:block;font-family:var(--disp);font-size:14px;margin-bottom:4px}
-    .sg-lock p{margin:0 0 14px;font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--ink3)}
-    .sg-lock .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-    .sg-btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:12.5px;border:1px solid var(--gold-lo);color:var(--gold);background:rgba(232,184,75,.06)}
+    /* Aviso de riesgo (se recuerda al pulsar Got it) */
+    .sg-risk{display:flex;align-items:center;gap:14px;padding:12px 16px;margin-bottom:14px;border:1px solid rgba(232,184,75,.35);border-radius:14px;background:linear-gradient(90deg,rgba(232,184,75,.12),rgba(232,184,75,.04));backdrop-filter:blur(8px)}
+    .sg-risk.off{display:none}
+    .sg-risk .wi{width:36px;height:36px;flex:0 0 auto;display:grid;place-items:center;border-radius:10px;background:rgba(232,184,75,.14);color:var(--gold)}
+    .sg-risk .wi svg{width:19px;height:19px}
+    .sg-risk p{flex:1;margin:0;font-size:13px;line-height:1.5;color:var(--ink2)}
+    .sg-risk p b{color:var(--gold);font-family:var(--disp);letter-spacing:.04em;margin-right:6px}
+    .sg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 15px;border-radius:10px;font-family:var(--disp);font-weight:700;font-size:13px;border:1px solid var(--gold-lo);color:var(--gold);background:rgba(232,184,75,.06);white-space:nowrap}
     .sg-btn:hover{background:rgba(232,184,75,.14)}
-    .sg-btn.solid{background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:var(--on-gold);border-color:transparent}
+    .sg-btn.solid{background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:var(--on-gold);border-color:transparent;box-shadow:0 6px 20px rgba(232,184,75,.18)}
     .sg-btn.solid:hover{filter:brightness(1.05)}
-    /* Señal resuelta (publica tras la ventana): entrada, objetivos, stop y resultado, verificados contra el precio. */
-    .sg-res{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);margin:0}
-    .sg-res div{background:var(--surf2);padding:10px 14px}
-    .sg-res small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin-bottom:3px}
-    .sg-res b{font-family:var(--mono);font-weight:600;font-size:13px}
-    .sg-res b.up{color:var(--up)} .sg-res b.dn{color:var(--down)}
-    .sg-ver{display:flex;align-items:center;gap:6px;padding:9px 14px;font-family:var(--mono);font-size:10.5px;color:var(--ink3);border-top:1px solid var(--line)}
-    .sg-ver svg{width:12px;height:12px;color:var(--up)}
-    .sg-comp{margin:8px 12px 12px;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border:1px dashed var(--line2);border-radius:12px;background:rgba(0,0,0,.25)}
-    .sg-comp svg{width:16px;height:16px;color:var(--ink3);flex:0 0 auto}
-    .sg-comp span{flex:1;font-size:13px;color:var(--ink3)}
+    .sg-btn.sm{height:32px;padding:0 12px;font-size:12px}
+    .sg-btn svg{width:14px;height:14px}
 
-    /* Perfil del trader */
-    .sg-prof{position:sticky;top:78px}
-    .sg-prof__top{padding:18px 16px 14px;text-align:center;border-bottom:1px solid var(--line)}
-    .sg-prof__top .sg-ava{width:68px;height:68px;font-size:19px;margin:0 auto 10px;box-shadow:0 0 0 4px rgba(232,184,75,.12)}
-    .sg-prof__top h4{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;font-family:var(--disp);font-size:17px}
-    .sg-prof__top p{margin:4px 0 0;font-family:var(--mono);font-size:11px;color:var(--ink3)}
-    .sg-ring{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)}
-    .sg-ring svg{width:64px;height:64px;flex:0 0 auto}
-    .sg-ring b{display:block;font-family:var(--disp);font-size:22px;color:var(--up)}
-    .sg-ring span{font-family:var(--mono);font-size:10.5px;color:var(--ink3);line-height:1.5}
-    .sg-stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
-    .sg-stats div{background:var(--surf);padding:11px 16px}
-    .sg-stats small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin-bottom:3px}
-    .sg-stats b{font-family:var(--mono);font-size:14px}
-    .sg-plans{padding:14px 16px 16px}
-    .sg-plans h5{margin:0 0 10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3)}
-    .sg-plan{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;border:1px solid var(--line2);border-radius:11px;background:rgba(0,0,0,.22);text-align:left}
+    .sg-layout{display:grid;grid-template-columns:232px minmax(0,1fr) 300px;gap:14px;align-items:start}
+    .sg-layout > *{min-width:0}
+    .sg-pane{border:1px solid var(--line2);border-radius:16px;background:var(--surf);backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+    .sg-pane__h{display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid var(--line)}
+    .sg-pane__h h3{margin:0;font-family:var(--disp);font-size:14px;letter-spacing:.02em}
+    .sg-pane__h svg{width:17px;height:17px;color:var(--gold)}
+    .sg-pane__h .n{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+
+    /* Izquierda: mercados + referidos */
+    .sg-left{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px}
+    .sg-mk{padding:8px}
+    .sg-mk button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 10px;border:0;border-radius:11px;background:none;color:var(--ink2);text-align:left;font-size:13.5px;font-weight:600}
+    .sg-mk button svg{width:17px;height:17px;flex:0 0 auto;color:var(--ink3)}
+    .sg-mk button .n{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink4)}
+    .sg-mk button:hover{background:rgba(255,255,255,.04);color:var(--ink)}
+    .sg-mk button.on{background:rgba(232,184,75,.1);color:var(--gold);box-shadow:inset 0 0 0 1px rgba(232,184,75,.3)}
+    .sg-mk button.on svg,.sg-mk button.on .n{color:var(--gold)}
+    .sg-refc{padding:18px 16px 16px;text-align:center;background:linear-gradient(180deg,rgba(232,184,75,.08),rgba(0,0,0,0)),var(--surf)}
+    .sg-refc .sym{width:62px;height:62px;margin:0 auto 12px;border-radius:16px;display:grid;place-items:center;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.1);color:var(--gold)}
+    .sg-refc .sym svg{width:28px;height:28px}
+    .sg-refc b{display:block;font-family:var(--disp);font-size:14.5px;line-height:1.3;margin-bottom:6px}
+    .sg-refc p{margin:0 0 12px;font-size:12.5px;line-height:1.5;color:var(--ink3)}
+
+    /* Centro */
+    .sg-tabs{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+    .sg-tab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:11px;border:1px solid var(--line2);background:var(--surf);color:var(--ink2);font-family:var(--disp);font-weight:700;font-size:13px}
+    .sg-tab svg{width:15px;height:15px}
+    .sg-tab.on{background:rgba(232,184,75,.12);border-color:rgba(232,184,75,.5);color:var(--gold)}
+    .sg-sort{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:11px;background:var(--surf);color:var(--ink2);font-size:12.5px}
+    .sg-sort select{background:none;border:0;outline:0;color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer}
+    .sg-sort select option{background:#0b0e13}
+    .sg-feed{display:flex;flex-direction:column;gap:12px}
+    .sg-card{display:grid;grid-template-columns:118px minmax(0,1fr) 250px;border:1px solid var(--line2);border-radius:16px;background:var(--surf);backdrop-filter:blur(10px);overflow:hidden}
+    .sg-card__ring{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 10px;border-right:1px solid var(--line);background:rgba(0,0,0,.18)}
+    .sg-ring{position:relative;width:74px;height:74px}
+    .sg-ring svg{width:74px;height:74px;display:block}
+    .sg-ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--disp);font-size:17px;color:var(--ink)}
+    .sg-card__ring small{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+    .sg-card__main{display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-width:0}
+    .sg-who{display:flex;align-items:center;gap:11px}
+    .sg-ava{width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;overflow:hidden;background:#161b22;border:1px solid var(--line2);color:var(--ink2);font-family:var(--mono);font-weight:600;font-size:12px}
+    .sg-ava img{width:100%;height:100%;object-fit:cover}
+    .sg-who .nm{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:var(--ink);background:none;border:0;padding:0}
+    .sg-who .nm:hover{color:var(--gold)}
+    .sg-vf{width:16px;height:16px;object-fit:contain;flex:0 0 auto}
+    .sg-who .meta{display:flex;align-items:center;gap:8px;margin-top:3px;flex-wrap:wrap}
+    .sg-cert{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;border:1px solid rgba(232,184,75,.35);background:rgba(232,184,75,.08);color:var(--gold);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+    .sg-who .meta small{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+    .sg-new{display:flex;align-items:center;gap:9px;font-size:14.5px;color:var(--ink)}
+    .sg-new img,.sg-new .f{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#0b0d10;flex:0 0 auto}
+    .sg-new .f{display:grid;place-items:center;border:1px solid var(--line2);font-family:var(--mono);font-size:8px;color:var(--ink2)}
+    .sg-new b{font-family:var(--disp);font-size:15px}
+    .sg-stats{display:flex;gap:18px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink3)}
+    .sg-stats b{color:var(--ink);font-weight:600;margin-right:4px}
+    .sg-stats b.up{color:var(--up)} .sg-stats b.dn{color:var(--down)}
+    /* Señal protegida / desbloqueada */
+    .sg-card__sig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 14px;border-left:1px solid var(--line);background:linear-gradient(180deg,rgba(232,184,75,.07),rgba(0,0,0,.2));text-align:center}
+    .sg-card__sig .lk{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.1);color:var(--gold);margin-bottom:2px}
+    .sg-card__sig .lk svg{width:17px;height:17px}
+    .sg-card__sig b{font-family:var(--disp);font-size:14px}
+    .sg-card__sig p{margin:0 0 8px;font-size:11.5px;line-height:1.45;color:var(--ink3)}
+    .sg-card__sig.open{align-items:stretch;text-align:left;gap:0;padding:0;background:rgba(46,189,133,.05)}
+    .sg-card__sig.open .h{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--up)}
+    .sg-card__sig.open .h svg{width:13px;height:13px}
+    .sg-card__sig.open .h .st{margin-left:auto;color:var(--gold)}
+    .sg-card__sig.open .g{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);flex:1}
+    .sg-card__sig.open .g div{background:rgba(13,17,22,.9);padding:9px 14px}
+    .sg-card__sig.open .g small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin-bottom:2px}
+    .sg-card__sig.open .g b{font-family:var(--mono);font-size:13px;font-weight:600}
+    .sg-card__sig.open .g b.up{color:var(--up)} .sg-card__sig.open .g b.dn{color:var(--down)}
+    .sg-card__sig.open .nt{padding:9px 14px;font-size:12px;line-height:1.45;color:var(--ink2);border-top:1px solid var(--line)}
+    .sg-empty{padding:34px 16px;text-align:center;color:var(--ink3);font-size:13.5px;border:1px dashed var(--line2);border-radius:16px}
+
+    /* Composer: alto, invita a escribir. Texto y foto (comprimida); nada mas. */
+    .sg-comp{position:sticky;bottom:12px;margin-top:12px;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border:1px solid var(--line2);border-radius:16px;background:rgba(11,14,19,.96);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+    .sg-comp input[type=text]{flex:1;min-width:0;height:44px;background:none;border:0;outline:0;color:var(--ink);font-size:15px}
+    .sg-comp input::placeholder{color:var(--ink4)}
+    .sg-comp .ib{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink2);cursor:pointer}
+    .sg-comp .ib:hover{color:var(--gold);border-color:var(--gold-lo)}
+    .sg-comp .ib svg{width:18px;height:18px}
+    .sg-comp .send{display:grid;place-items:center;width:48px;height:44px;border-radius:12px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:var(--on-gold)}
+    .sg-comp .send svg{width:18px;height:18px}
+    .sg-comp .pv{display:none;align-items:center;gap:8px;height:34px;padding:0 6px 0 4px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+    .sg-comp .pv.on{display:inline-flex}
+    .sg-comp .pv img{width:26px;height:26px;border-radius:6px;object-fit:cover}
+    .sg-comp .pv button{border:0;background:none;color:var(--ink3);padding:0 2px;line-height:1}
+    .sg-toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:99;max-width:min(520px,92vw);padding:11px 16px;border-radius:12px;border:1px solid var(--gold-lo);background:#0b0e13;color:var(--ink);font-size:13px;line-height:1.45;box-shadow:0 20px 50px rgba(0,0,0,.6);display:none}
+    .sg-toast.on{display:block}
+
+    /* Derecha */
+    .sg-right{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px}
+    .sg-rk{padding:6px 8px 8px}
+    .sg-rk button{width:100%;display:grid;grid-template-columns:24px 34px 1fr auto;gap:9px;align-items:center;padding:8px;border:0;border-radius:11px;background:none;color:inherit;text-align:left}
+    .sg-rk button:hover{background:rgba(255,255,255,.04)}
+    .sg-rk .pos{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--ink3);border:1px solid var(--line2)}
+    .sg-rk .pos.m1{background:linear-gradient(135deg,#f6d57a,#c9962a);color:#141004;border:0}
+    .sg-rk .pos.m2{background:linear-gradient(135deg,#dfe4ea,#9aa3ad);color:#101317;border:0}
+    .sg-rk .pos.m3{background:linear-gradient(135deg,#e2a06b,#9d5a2c);color:#1a0f07;border:0}
+    .sg-rk .sg-ava{width:34px;height:34px;font-size:10px}
+    .sg-rk b{display:flex;align-items:center;gap:5px;font-size:13px}
+    .sg-rk b img{width:13px;height:13px}
+    .sg-rk div > span{display:block;font-family:var(--mono);font-size:10px;color:var(--ink3);margin-top:1px}
+    .sg-rk .pf{font-family:var(--mono);font-weight:600;font-size:13px;color:var(--up)}
+    .sg-rk__f{padding:4px 8px 10px}
+    .sg-rk__f a{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:10px;border:1px solid var(--line2);font-family:var(--disp);font-weight:700;font-size:12.5px;color:var(--ink2)}
+    .sg-rk__f a:hover{color:var(--gold);border-color:var(--gold-lo)}
+    .sg-gs{padding:6px 15px 10px}
+    .sg-gs div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2)}
+    .sg-gs div:last-child{border-bottom:0}
+    .sg-gs svg{width:16px;height:16px;color:var(--gold)}
+    .sg-gs b{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink)}
+    .sg-gs b.up{color:var(--up)}
+    .sg-cert-box{padding:16px;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;background:linear-gradient(135deg,rgba(232,184,75,.12),rgba(0,0,0,0)),var(--surf)}
+    .sg-cert-box .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.1);color:var(--gold)}
+    .sg-cert-box .ic svg{width:24px;height:24px}
+    .sg-cert-box b{display:block;font-family:var(--disp);font-size:14px;line-height:1.25;margin-bottom:3px}
+    .sg-cert-box p{margin:0 0 9px;font-size:12px;line-height:1.45;color:var(--ink3)}
+    .sg-cert-box .sg-btn{width:100%;height:auto;min-height:34px;padding:7px 10px;white-space:normal;text-align:center;line-height:1.2}
+    .sg-nfa{margin:14px 0 0;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--ink4);text-align:center}
+
+    /* Modal */
+    #sg-modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
+    #sg-modal.on{display:flex}
+    .sg-mcard{width:min(470px,100%);max-height:90vh;overflow:auto;border:1px solid var(--line2);border-radius:16px;background:#0b0e13;padding:20px 18px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+    .sg-mcard h4{margin:0 0 6px;font-family:var(--disp);font-size:18px;padding-right:36px}
+    .sg-mcard p{margin:0 0 12px;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+    .sg-mcard .x{float:right;width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--ink3)}
+    .sg-mcard .x svg{width:14px;height:14px}
+    .sg-mcard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    .sg-plan{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;border:1px solid var(--line2);border-radius:11px;background:rgba(255,255,255,.02);text-align:left}
     .sg-plan:hover{border-color:var(--gold-lo)}
     .sg-plan.best{border-color:rgba(232,184,75,.5);background:rgba(232,184,75,.07)}
     .sg-plan b{display:block;font-size:13px}
     .sg-plan small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-top:2px}
     .sg-plan .px{margin-left:auto;font-family:var(--disp);font-size:16px;color:var(--gold);white-space:nowrap}
     .sg-plan .px i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink3)}
-    .sg-ref{margin-top:10px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.2);display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink2);line-height:1.45}
-    .sg-ref svg{width:18px;height:18px;color:var(--gold);flex:0 0 auto}
-    .sg-ref b{color:var(--gold)}
-    .sg-nfa{margin:14px 0 0;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--ink4);text-align:center}
+    .sg-chk{display:flex;align-items:center;gap:10px;padding:10px 10px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;cursor:pointer}
+    .sg-chk input{width:16px;height:16px;accent-color:#E8B84B}
+    .sg-chk .sg-ava{width:30px;height:30px;font-size:9px}
+    .sg-chk b{font-size:13px;display:flex;align-items:center;gap:5px}
+    .sg-chk b img{width:13px;height:13px}
+    .sg-chk small{display:block;font-family:var(--mono);font-size:10px;color:var(--ink3)}
+    .sg-warn{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:11px;border:1px solid rgba(232,184,75,.3);background:rgba(232,184,75,.07);font-size:12.5px;line-height:1.45;color:var(--ink2);margin:6px 0 12px}
+    .sg-warn svg{width:16px;height:16px;color:var(--gold);flex:0 0 auto;margin-top:1px}
+    .sg-how{display:grid;gap:8px;margin:4px 0 12px}
+    .sg-how > div{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:11px}
+    .sg-how i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(232,184,75,.12);color:var(--gold);font-family:var(--mono);font-size:11px;font-style:normal;font-weight:600}
+    .sg-how b{display:block;font-size:13.5px;margin-bottom:2px}
+    .sg-how span{font-size:12.5px;line-height:1.5;color:var(--ink3)}
 
-    /* Pestañas movil */
-    .sg-tabs{display:none;gap:6px;margin:0 0 12px;padding:4px;border:1px solid var(--line2);border-radius:12px;background:var(--surf)}
-    .sg-tabs button{flex:1;height:36px;border:0;border-radius:9px;background:none;color:var(--ink3);font-family:var(--disp);font-weight:700;font-size:12.5px}
-    .sg-tabs button.on{background:rgba(232,184,75,.14);color:var(--gold)}
+    /* Chips de mercado (movil) */
+    .sg-chips{display:none;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+    .sg-chips::-webkit-scrollbar{display:none}
+    .sg-chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--surf);color:var(--ink2);font-size:12.5px;font-weight:600;white-space:nowrap;flex:0 0 auto}
+    .sg-chip svg{width:14px;height:14px}
+    .sg-chip.on{border-color:rgba(232,184,75,.5);background:rgba(232,184,75,.1);color:var(--gold)}
 
-    /* Modal planes */
-    #sg-modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px)}
-    #sg-modal.on{display:flex}
-    .sg-mcard{width:min(440px,100%);border:1px solid var(--line2);border-radius:16px;background:#0b0e13;padding:20px 18px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
-    .sg-mcard h4{margin:0 0 4px;font-family:var(--disp);font-size:18px}
-    .sg-mcard p{margin:0 0 14px;font-size:13px;line-height:1.55;color:var(--ink2)}
-    .sg-mcard .x{float:right;width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--ink3)}
-
-    @media(max-width:1180px){.sg-grid{grid-template-columns:240px minmax(0,1fr) 280px}}
-    @media(max-width:940px){
-      .sg-tabs{display:flex}
-      .sg-grid{grid-template-columns:1fr}
-      .sg-rooms,.sg-prof{position:static;max-height:none;display:none}
-      .sg-chat{display:none;min-height:0}
-      .sg-grid[data-tab="feed"] .sg-chat,.sg-grid[data-tab="rooms"] .sg-rooms,.sg-grid[data-tab="prof"] .sg-prof{display:flex;flex-direction:column}
-      .sg-msgs{max-height:none}
-      .sg-res{grid-template-columns:1fr 1fr}
-      .sg-bar{align-items:flex-start}
-      .sg-kpis{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
-      .sg-kpi{min-width:0}
-      .sg-cta{grid-column:1/-1;justify-content:center}
+    @media(max-width:1240px){.sg-layout{grid-template-columns:210px minmax(0,1fr) 270px}.sg-card{grid-template-columns:104px minmax(0,1fr) 224px}}
+    @media(max-width:1040px){.sg-layout{grid-template-columns:minmax(0,1fr) 270px}.sg-left{display:none}.sg-chips{display:flex}}
+    @media(max-width:800px){
+      .sg-layout{grid-template-columns:1fr}.sg-right{display:none}
+      .sg-card{grid-template-columns:92px minmax(0,1fr)}
+      .sg-card__sig{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:14px}
+      .sg-ring,.sg-ring svg{width:60px;height:60px}.sg-ring b{font-size:14px}
+      .sg-risk{flex-wrap:wrap}.sg-risk p{flex:1 1 100%;order:3}.sg-risk .sg-btn{margin-left:auto}
+      .sg-app{padding:12px 10px 30px}
+      .sg-tab{padding:0 12px;font-size:12.5px;height:36px}.sg-sort span{display:none}.sg-sort{height:36px;padding:0 8px}
+      .sg-stats{gap:12px;font-size:10.5px}
     }
-    @media(max-width:560px){.sg-app{padding:14px 10px 30px}.sg-coin em{display:none}.sg-kpi b{font-size:17px}.sg-msg{grid-template-columns:34px 1fr;gap:9px}.sg-msg .sg-ava{width:34px;height:34px}}
-    @media(prefers-reduced-motion:reduce){.sg-live i{animation:none}}
+    @media(max-width:420px){.sg-card{grid-template-columns:1fr}.sg-card__ring{flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}}
   </style>
 </head>
 <body>
@@ -210,198 +282,311 @@
         <div class="pt-nav__i"><a class="pt-nav__b" href="/modules/shield/shield">Shield</a></div>
         <div class="pt-nav__i"><a class="pt-nav__b lp-on" aria-current="page">Signals</a></div>
       </nav>
-      <div class="pt-hdr__a"><div id="cco-wallet"></div><a class="c-contratos" href="/transparency">Contracts</a></div>
+      <div class="pt-hdr__a">
+        <div id="cco-wallet"></div>
+        <button class="c-ico" id="b-bell" type="button" title="Signal alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+        <button class="c-ico c-help" id="b-how" type="button" title="How Signals works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
+        <a class="c-contratos" href="/transparency">Contracts</a>
+      </div>
     </div></header>
   </div>
 
   <main class="sg-app">
-    <div class="sg-bar">
-      <div>
-        <p class="sg-eye">Signals</p>
-        <h1 class="sg-h1">Certified traders. <em>Verified calls.</em></h1>
-        <p class="sg-sub">Only licensed traders post here. You see the coin and the time; the entry, targets and stop stay encrypted until you unlock them. Every call is scored against the real market price, so no track record can be faked.</p>
-      </div>
-      <div class="sg-kpis">
-        <div class="sg-kpi"><small>Traders</small><b id="k-tr">—</b></div>
-        <div class="sg-kpi"><small>Signals today</small><b id="k-sg">—</b></div>
-        <div class="sg-kpi"><small>Avg hit rate</small><b class="g" id="k-hr">—</b></div>
-        <button class="sg-cta" id="b-cert" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.6L21 8.6l-4.5 4.3 1.1 6.1L12 16.8 6.4 19l1.1-6.1L3 8.6l6.4-1z"/></svg>Become a certified trader</button>
+    <div class="sg-top">
+      <label class="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sg-q" type="search" placeholder="Search traders or assets" autocomplete="off"></label>
+      <div class="sg-fil">
+        <button id="b-fil" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="fil-lb">Filters</span></button>
+        <div class="sg-pop" id="sg-pop"></div>
       </div>
     </div>
 
-    <div class="sg-tabs" role="tablist">
-      <button type="button" data-tab="feed" class="on">Feed</button>
-      <button type="button" data-tab="rooms">Traders</button>
-      <button type="button" data-tab="prof">Profile</button>
+    <div class="sg-risk" id="sg-risk">
+      <span class="wi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></span>
+      <p><b>RISK WARNING</b>Signals are opinions and analysis from independent traders, not financial advice. Trading carries a high risk of losing your capital. Past results do not guarantee future results.</p>
+      <button class="sg-btn" id="b-risk" type="button">Got it</button>
     </div>
 
-    <div class="sg-grid" id="sg-grid" data-tab="feed">
-      <aside class="sg-pane sg-rooms">
-        <div class="sg-pane__h"><h3>Rooms</h3><span class="n" id="rooms-n"></span></div>
-        <label class="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sg-q" type="search" placeholder="Search traders" autocomplete="off"></label>
-        <div class="sg-list" id="sg-list"></div>
-        <div class="sg-rooms__f"><p>Trade well? Post your calls here and earn 75% of every unlock.</p><a class="sg-lnk" href="#" id="b-cert2">Get your license</a></div>
+    <div class="sg-layout">
+      <aside class="sg-left">
+        <div class="sg-pane">
+          <div class="sg-pane__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg><h3>Markets</h3></div>
+          <div class="sg-mk" id="sg-mk"></div>
+        </div>
+        <div class="sg-pane sg-refc">
+          <div class="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="6" r="3"/><circle cx="17" cy="18" r="3"/><path d="M9.6 10.7 14.4 7.3M9.6 13.3l4.8 3.4"/></svg></div>
+          <b>Share signals with your friends and earn commissions</b>
+          <p>Every unlock from the people you bring pays you 10%, for life.</p>
+          <button class="sg-btn sm" id="b-ref" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/></svg>Referral link</button>
+        </div>
       </aside>
 
-      <section class="sg-pane sg-chat">
-        <div class="sg-pane__h">
-          <h3 id="room-ttl">All signals</h3>
-          <span class="sg-live"><i></i>Live</span>
-          <span class="n" id="room-sub"></span>
-          <button class="sg-ico" id="b-bell" type="button" title="Notify me in this browser when a signal drops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <section>
+        <div class="sg-tabs">
+          <button class="sg-tab on" data-tab="all" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Global feed</button>
+          <button class="sg-tab" data-tab="fol" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.4-7 10-7 10z"/></svg>Following</button>
+          <label class="sg-sort"><span>Sort</span><select id="sg-sort"><option value="recent">Most recent</option><option value="hit">Highest hit rate</option><option value="active">Most active</option></select></label>
         </div>
-        <div class="sg-msgs" id="sg-msgs"></div>
-        <div class="sg-comp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Only certified traders can post here.</span><button class="sg-btn" id="b-cert3" type="button">Get licensed</button></div>
+        <div class="sg-chips" id="sg-chips"></div>
+        <div class="sg-feed" id="sg-feed"></div>
+        <form class="sg-comp" id="sg-comp" autocomplete="off">
+          <input type="text" id="sg-txt" placeholder="Write a message…" maxlength="500">
+          <span class="pv" id="sg-pv"><img id="sg-pv-img" alt=""><span id="sg-pv-tx"></span><button type="button" id="sg-pv-x" aria-label="Remove photo">✕</button></span>
+          <label class="ib" title="Add a photo (compressed before sending)"><input type="file" id="sg-img" accept="image/*" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></label>
+          <button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+        </form>
       </section>
 
-      <aside class="sg-pane sg-prof" id="sg-prof"></aside>
+      <aside class="sg-right">
+        <div class="sg-pane">
+          <div class="sg-pane__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><h3>Traders ranking</h3><span class="n">This week</span></div>
+          <div class="sg-rk" id="sg-rk"></div>
+          <div class="sg-rk__f"><a href="/#ranking">See full ranking <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+        </div>
+        <div class="sg-pane">
+          <div class="sg-pane__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><h3>Overall stats</h3></div>
+          <div class="sg-gs" id="sg-gs"></div>
+        </div>
+        <div class="sg-pane sg-cert-box">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.6L21 8.6l-4.5 4.3 1.1 6.1L12 16.8 6.4 19l1.1-6.1L3 8.6l6.4-1z"/></svg></div>
+          <div><b>Trade well? Post your signals here</b><p>Get a yearly license, open your room and keep 75% of every unlock.</p><button class="sg-btn sm solid" id="b-cert" type="button">Become a certified trader</button></div>
+        </div>
+      </aside>
     </div>
 
     <p class="sg-nfa">Signals are opinions and analysis from independent traders, not financial advice. Trading crypto can lose you part or all of your capital.</p>
   </main>
 
   <div id="sg-modal" role="dialog" aria-modal="true"><div class="sg-mcard" id="sg-mcard"></div></div>
+  <div class="sg-toast" id="sg-toast"></div>
 
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
+    import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
     const TW = 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains';
     const LOGO = { BTC: TW + '/bitcoin/info/logo.png', ETH: TW + '/ethereum/info/logo.png', SOL: TW + '/solana/info/logo.png', BNB: TW + '/smartchain/info/logo.png' };
-    const ICO = {
-      vf: '<span class="sg-vf" title="Licensed trader"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>',
+    const VF = '<img class="sg-vf" src="assets/img/certificado.png" alt="Certified" title="Certified trader">';
+    const I = {
       lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
-      ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',
+      open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>',
       x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-      all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>',
-      shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
-      gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7h14v-7M12 8v12M7.5 8a2.5 2.5 0 1 1 4.5-1.5M16.5 8A2.5 2.5 0 1 0 12 6.5"/></svg>'
+      ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',
+      arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+      warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg>',
+      user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.6-3.4 3.2-5 6.5-5s5.9 1.6 6.5 5"/></svg>',
+      users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c.5-3 2.7-5 6-5s5.5 2 6 5M16 11a3 3 0 1 0-2-5.2M21 20c-.3-2.4-1.7-4.2-4-4.8"/></svg>',
+      sig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+      mk: {
+        all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+        crypto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 7.5h4a2 2 0 0 1 0 4h-4zM9.5 11.5h4.5a2 2 0 0 1 0 4H9.5zM10.5 6v1.5M10.5 15.5V17"/></svg>',
+        forex: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>',
+        stocks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>',
+        indices: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+        commodities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5zM8 9V6a4 4 0 0 1 8 0v3"/></svg>',
+        futures: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+      }
     };
+    const MK = [['all', 'All markets'], ['crypto', 'Crypto'], ['forex', 'Forex'], ['stocks', 'Stocks'], ['indices', 'Indices'], ['commodities', 'Commodities'], ['futures', 'Futures']];
 
-    /* ── DEMO. Mientras el motor y el contrato no estan, el feed muestra datos de ejemplo
-       para que se vea la dinamica real: salas por trader, señales bloqueadas, señales
-       resueltas (publicas tras la ventana) con su resultado verificado, y los planes. ── */
+    /* ── DEMO. Hasta que el motor y el contrato esten, datos de ejemplo para ver la dinamica.
+       `foto` vacio = iniciales; con foto real del perfil, se muestra. `sub: true` = este usuario
+       ya paga el plan de ese trader (sirve para ver la señal desbloqueada y las alertas). ── */
     const TR = [
-      { id: 'cryptomar', n: 'cryptomar', ini: 'CM', hr: 72, calls: 140, hits: 101, avg: '+3.1%', subs: 318, px: { s: 5, m: 29, y: 199 } },
-      { id: 'jose_luis', n: 'jose_luis', ini: 'JL', hr: 64, calls: 97, hits: 62, avg: '+2.4%', subs: 146, px: { s: 4, m: 19, y: 149 } },
-      { id: 'nebula',    n: 'nebula',    ini: 'NB', hr: 69, calls: 212, hits: 146, avg: '+2.8%', subs: 402, px: { s: 6, m: 35, y: 249 } },
-      { id: 'kairos',    n: 'kairos',    ini: 'KS', hr: 58, calls: 54, hits: 31, avg: '+1.9%', subs: 61,  px: { s: 3, m: 15, y: 99 } }
+      { id: 'aurex',  n: 'AurexTrader', ini: 'AU', foto: '', hr: 72, sig: 140, won: 101, lost: 39, wk: 12.5, fol: 3200, mk: ['crypto'], px: { s: 5, m: 29, y: 199 }, sub: true },
+      { id: 'wolf',   n: 'TradingWolf', ini: 'TW', foto: '', hr: 64, sig: 97,  won: 62,  lost: 35, wk: 9.3,  fol: 2800, mk: ['crypto', 'forex'], px: { s: 4, m: 19, y: 149 }, sub: false },
+      { id: 'profx',  n: 'ProTraderFX', ini: 'PF', foto: '', hr: 69, sig: 212, won: 146, lost: 66, wk: 8.1,  fol: 2100, mk: ['forex', 'indices'], px: { s: 6, m: 35, y: 249 }, sub: false },
+      { id: 'kairos', n: 'Kairos',      ini: 'KS', foto: '', hr: 58, sig: 54,  won: 31,  lost: 23, wk: 6.4,  fol: 610,  mk: ['stocks', 'commodities'], px: { s: 3, m: 15, y: 99 }, sub: false },
+      { id: 'vision', n: 'VisionTrade', ini: 'VT', foto: '', hr: 61, sig: 88,  won: 54,  lost: 34, wk: 5.2,  fol: 1600, mk: ['crypto', 'futures'], px: { s: 4, m: 22, y: 169 }, sub: false }
     ];
     const SG = [
-      { tr: 'nebula',    c: 'BTC', t: '14:52', st: 'lock' },
-      { tr: 'cryptomar', c: 'SOL', t: '14:20', st: 'lock', note: 'Watching the 4h close before the next one.' },
-      { tr: 'jose_luis', c: 'ETH', t: '13:05', st: 'lock' },
-      { tr: 'kairos',    c: 'BNB', t: '11:40', st: 'hit',  e: '612.4', tp: '631.0', sl: '601.0', r: '+3.0%' },
-      { tr: 'cryptomar', c: 'BTC', t: '09:15', st: 'miss', e: '96,420', tp: '98,900', sl: '95,300', r: '-1.2%' },
-      { tr: 'nebula',    c: 'ETH', t: 'Yesterday', st: 'hit', e: '3,412', tp: '3,540', sl: '3,350', r: '+3.7%' }
+      { tr: 'aurex',  a: 'BTC', mk: 'crypto', t: '8 min ago',  st: 'active', e: '96,420', tp1: '98,900', tp2: '101,200', sl: '95,300', side: 'Long', note: 'Key zone. Entry on the retest, partials at TP1.' },
+      { tr: 'wolf',   a: 'ETH', mk: 'crypto', t: '15 min ago', st: 'active' },
+      { tr: 'profx',  a: 'EUR/USD', mk: 'forex', t: '28 min ago', st: 'active' },
+      { tr: 'vision', a: 'SOL', mk: 'crypto', t: '1 h ago', st: 'active' },
+      { tr: 'kairos', a: 'XAU/USD', mk: 'commodities', t: '2 h ago', st: 'active' },
+      { tr: 'aurex',  a: 'BNB', mk: 'crypto', t: '5 h ago', st: 'hit', e: '612.4', tp1: '631.0', tp2: '640.0', sl: '601.0', side: 'Long', note: 'TP1 hit, stop moved to entry.' }
     ];
     const byId = Object.fromEntries(TR.map((t) => [t.id, t]));
-    let room = 'all';
+    let tab = 'all', mk = 'all', fil = 'none', q = '';
 
-    const coin = (c) => `<span class="sg-coin"><img src="${esc(LOGO[c] || '')}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'f',textContent:'${esc(c)}'}))"><b>${esc(c)}</b><em>/ USDT · Spot</em></span>`;
-    const tag = (st) => st === 'lock' ? `<span class="sg-tag lock">${ICO.lock}Locked</span>` : st === 'hit' ? `<span class="sg-tag hit">${ICO.ok}Target hit</span>` : `<span class="sg-tag miss">${ICO.x}Stopped</span>`;
+    const ava = (t, cls = '') => `<span class="sg-ava ${cls}">${t.foto ? `<img src="${esc(t.foto)}" alt="">` : esc(t.ini)}</span>`;
+    const alogo = (a) => { const s = a.split('/')[0]; return LOGO[s] ? `<img src="${esc(LOGO[s])}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'f',textContent:'${esc(s.slice(0, 3))}'}))">` : `<span class="f">${esc(s.slice(0, 3))}</span>`; };
+    const ring = (p) => { const r = 31, c = 2 * Math.PI * r; return `<span class="sg-ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="37" cy="37" r="${r}" fill="none" stroke="${p >= 60 ? '#2ebd85' : p >= 45 ? '#E8B84B' : '#f6465d'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 37 37)"/></svg><b>${p}%</b></span>`; };
 
-    function msg(s) {
+    function card(s) {
       const t = byId[s.tr];
-      let body;
-      if (s.st === 'lock') {
-        body = (s.note ? `<p class="sg-note">${esc(s.note)}</p>` : '')
-          + `<div class="sg-lock"><div class="ic">${ICO.lock}</div><b>Entry, targets and stop are encrypted</b><p>Unlock this signal or subscribe to ${esc(t.n)}. Paid on-chain in BNB or USDT.</p>`
-          + `<div class="row"><button class="sg-btn solid" data-buy="s" data-tr="${t.id}">Unlock · $${t.px.s}</button><button class="sg-btn" data-buy="m" data-tr="${t.id}">Subscribe</button></div></div>`;
-      } else {
-        const up = s.st === 'hit';
-        body = `<div class="sg-res"><div><small>Entry</small><b>${esc(s.e)}</b></div><div><small>Target</small><b>${esc(s.tp)}</b></div><div><small>Stop</small><b>${esc(s.sl)}</b></div><div><small>Result</small><b class="${up ? 'up' : 'dn'}">${esc(s.r)}</b></div></div>`
-          + `<div class="sg-ver">${ICO.shield}Revealed after the window · checked against Binance spot price</div>`;
-      }
-      return `<article class="sg-msg"><span class="sg-ava">${esc(t.ini)}</span><div>`
-        + `<div class="sg-who"><b>${esc(t.n)} ${ICO.vf}</b><span class="hr">${t.hr}% hit</span><small>${esc(s.t)}</small></div>`
-        + `<div class="sg-bub"><div class="sg-bub__h">${coin(s.c)}${tag(s.st)}</div>${body}</div></div></article>`;
+      const sig = t.sub && s.e
+        ? `<div class="sg-card__sig open"><div class="h">${I.open}Unlocked<span class="st">${s.st === 'hit' ? 'Target hit' : 'Active'}</span></div>`
+          + `<div class="g"><div><small>Side</small><b class="${s.side === 'Long' ? 'up' : 'dn'}">${esc(s.side)}</b></div><div><small>Entry</small><b>${esc(s.e)}</b></div><div><small>TP1</small><b>${esc(s.tp1)}</b></div><div><small>TP2</small><b>${esc(s.tp2)}</b></div><div><small>Stop</small><b class="dn">${esc(s.sl)}</b></div><div><small>Asset</small><b>${esc(s.a)}</b></div></div>`
+          + (s.note ? `<div class="nt">${esc(s.note)}</div>` : '') + `</div>`
+        : `<div class="sg-card__sig"><span class="lk">${I.lock}</span><b>Protected signal</b><p>Subscribe to see the full signal</p><button class="sg-btn sm solid" data-plans="${t.id}">See trader's plans ${I.arrow}</button></div>`;
+      return `<article class="sg-card">`
+        + `<div class="sg-card__ring">${ring(t.hr)}<small>Hit rate</small></div>`
+        + `<div class="sg-card__main"><div class="sg-who">${ava(t)}<div><button class="nm" type="button" data-plans="${t.id}">${esc(t.n)} ${VF}</button><div class="meta"><span class="sg-cert">Certified trader</span><small>${esc(s.t)} · ${esc(MK.find((m) => m[0] === s.mk)[1])}</small></div></div></div>`
+        + `<div class="sg-new">${alogo(s.a)}<span>New signal for <b>${esc(s.a)}</b></span></div>`
+        + `<div class="sg-stats"><span><b>${t.sig}</b>Signals</span><span><b class="up">${t.won}</b>Won</span><span><b class="dn">${t.lost}</b>Lost</span></div></div>`
+        + sig + `</article>`;
     }
 
-    function pintarRooms(q = '') {
-      const f = TR.filter((t) => t.n.toLowerCase().includes(q.toLowerCase()));
-      $('sg-list').innerHTML = `<button class="sg-room ${room === 'all' ? 'on' : ''}" data-room="all"><span class="sg-ava all">${ICO.all}</span><div><b>All signals</b><span>${TR.length} traders · ${SG.length} calls</span></div><span class="t">${esc(SG[0].t)}</span></button>`
-        + f.map((t) => { const last = SG.find((s) => s.tr === t.id); return `<button class="sg-room ${room === t.id ? 'on' : ''}" data-room="${t.id}"><span class="sg-ava">${esc(t.ini)}</span><div><b>${esc(t.n)} ${ICO.vf}</b><span><i class="sg-hit">${t.hr}% hit</i> · ${t.calls} calls</span></div><span class="t">${esc(last ? last.t : '')}</span></button>`; }).join('');
-      $('rooms-n').textContent = TR.length + ' licensed';
-      $('sg-list').querySelectorAll('[data-room]').forEach((b) => b.onclick = () => { room = b.dataset.room; pintar(); if (innerWidth <= 940) tab('feed'); });
+    function lista() {
+      let l = SG.filter((s) => (mk === 'all' || s.mk === mk) && (tab === 'all' || byId[s.tr].sub));
+      if (q) l = l.filter((s) => (byId[s.tr].n + ' ' + s.a).toLowerCase().includes(q));
+      const sort = $('sg-sort').value;
+      if (sort === 'hit') l = [...l].sort((a, b) => byId[b.tr].hr - byId[a.tr].hr);
+      if (sort === 'active') l = [...l].sort((a, b) => byId[b.tr].sig - byId[a.tr].sig);
+      if (fil === 'profit') l = [...l].sort((a, b) => byId[b.tr].wk - byId[a.tr].wk);
+      if (fil === 'consistent') l = [...l].sort((a, b) => (byId[b.tr].won / byId[b.tr].sig) - (byId[a.tr].won / byId[a.tr].sig));
+      if (fil === 'active') l = [...l].sort((a, b) => byId[b.tr].sig - byId[a.tr].sig);
+      if (fil === 'followed') l = [...l].sort((a, b) => byId[b.tr].fol - byId[a.tr].fol);
+      return l;
+    }
+    function pintarFeed() {
+      const l = lista();
+      $('sg-feed').innerHTML = l.length ? l.map(card).join('') : `<div class="sg-empty">${tab === 'fol' ? 'You are not following any trader yet. Subscribe to a trader and their signals will show here.' : 'No signals in this market yet.'}</div>`;
+      $('sg-feed').querySelectorAll('[data-plans]').forEach((b) => b.onclick = () => planes(b.dataset.plans));
+    }
+    function pintarMk() {
+      const cnt = (k) => k === 'all' ? SG.length : SG.filter((s) => s.mk === k).length;
+      $('sg-mk').innerHTML = MK.map(([k, n]) => `<button type="button" data-mk="${k}" class="${mk === k ? 'on' : ''}">${I.mk[k]}${n}<span class="n">${cnt(k)}</span></button>`).join('');
+      $('sg-chips').innerHTML = MK.map(([k, n]) => `<button type="button" data-mk="${k}" class="sg-chip ${mk === k ? 'on' : ''}">${I.mk[k]}${n}</button>`).join('');
+      document.querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => { mk = b.dataset.mk; pintarMk(); pintarFeed(); });
+    }
+    function pintarRight() {
+      const top = [...TR].sort((a, b) => b.wk - a.wk).slice(0, 5);
+      $('sg-rk').innerHTML = top.map((t, i) => `<button type="button" data-plans="${t.id}"><span class="pos m${i + 1}">${i + 1}</span>${ava(t)}<div><b>${esc(t.n)} ${VF}</b><span>${(t.fol / 1000).toFixed(1)}K followers</span></div><span class="pf">+${t.wk.toFixed(1)}%</span></button>`).join('');
+      $('sg-rk').querySelectorAll('[data-plans]').forEach((b) => b.onclick = () => planes(b.dataset.plans));
+      const avg = Math.round(TR.reduce((a, t) => a + t.hr, 0) / TR.length);
+      $('sg-gs').innerHTML = `<div>${I.users}Active traders<b>${TR.length}</b></div><div>${I.sig}Signals published<b>${TR.reduce((a, t) => a + t.sig, 0).toLocaleString('en-US')}</b></div><div>${I.check}Average hit rate<b class="up">${avg}%</b></div>`;
     }
 
-    function pintarChat() {
-      const list = room === 'all' ? SG : SG.filter((s) => s.tr === room);
-      const t = byId[room];
-      $('room-ttl').textContent = t ? t.n : 'All signals';
-      $('room-sub').textContent = t ? t.subs + ' subscribers' : TR.reduce((a, x) => a + x.subs, 0) + ' subscribers';
-      const today = list.filter((s) => s.t !== 'Yesterday'), yest = list.filter((s) => s.t === 'Yesterday');
-      $('sg-msgs').innerHTML = (today.length ? `<span class="sg-day">Today</span>` + today.map(msg).join('') : '')
-        + (yest.length ? `<span class="sg-day">Yesterday</span>` + yest.map(msg).join('') : '')
-        + (!list.length ? `<p class="sg-note" style="text-align:center;color:var(--ink3)">No signals yet in this room.</p>` : '');
-      $('sg-msgs').querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => planes(b.dataset.tr, b.dataset.buy));
+    /* Pestañas, orden, busqueda, filtros */
+    document.querySelectorAll('.sg-tab').forEach((b) => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('.sg-tab').forEach((x) => x.classList.toggle('on', x === b)); pintarFeed(); });
+    $('sg-sort').onchange = pintarFeed;
+    $('sg-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); pintarFeed(); });
+    const FIL = [['none', 'All traders'], ['profit', 'Most profitable'], ['consistent', 'Most consistent'], ['active', 'Most active'], ['followed', 'Most followed']];
+    function pintarFil() {
+      $('sg-pop').innerHTML = '<h6>Show traders</h6>' + FIL.map(([k, n]) => `<button type="button" data-fil="${k}" class="${fil === k ? 'on' : ''}">${fil === k ? I.ok : '<span style="width:15px"></span>'}${n}</button>`).join('');
+      $('sg-pop').querySelectorAll('[data-fil]').forEach((b) => b.onclick = () => { fil = b.dataset.fil; $('fil-lb').textContent = fil === 'none' ? 'Filters' : FIL.find((f) => f[0] === fil)[1]; $('b-fil').classList.toggle('on', fil !== 'none'); cerrarPop(); pintarFeed(); });
     }
+    function cerrarPop() { $('sg-pop').classList.remove('on'); }
+    $('b-fil').onclick = (e) => { e.stopPropagation(); pintarFil(); $('sg-pop').classList.toggle('on'); };
+    document.addEventListener('click', (e) => { if (!$('sg-pop').contains(e.target)) cerrarPop(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cerrarPop(); cerrar(); } });
 
-    function ring(p) { const r = 26, c = 2 * Math.PI * r; return `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="#2ebd85" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`; }
+    /* Aviso de riesgo: Got it = no volver a mostrar. */
+    if (localStorage.getItem('sg-risk') === '1') $('sg-risk').classList.add('off');
+    $('b-risk').onclick = () => { localStorage.setItem('sg-risk', '1'); $('sg-risk').classList.add('off'); };
 
-    function pintarProf() {
-      const t = byId[room] || TR[0];
-      $('sg-prof').innerHTML = `<div class="sg-prof__top"><span class="sg-ava">${esc(t.ini)}</span><h4>${esc(t.n)} ${ICO.vf}</h4><p>Licensed trader · verified on-chain</p></div>`
-        + `<div class="sg-ring">${ring(t.hr)}<div><b>${t.hr}%</b><span>hit rate, scored automatically<br>against the real market price</span></div></div>`
-        + `<div class="sg-stats"><div><small>Calls</small><b>${t.calls}</b></div><div><small>Hits</small><b>${t.hits}</b></div><div><small>Avg gain</small><b style="color:var(--up)">${esc(t.avg)}</b></div><div><small>Subscribers</small><b>${t.subs}</b></div></div>`
-        + `<div class="sg-plans"><h5>Plans · set by the trader</h5>`
-        + `<button class="sg-plan" data-buy="s" data-tr="${t.id}"><div><b>Single signal</b><small>One call, unlocked for you</small></div><span class="px">$${t.px.s}</span></button>`
-        + `<button class="sg-plan best" data-buy="m" data-tr="${t.id}"><div><b>Monthly</b><small>Every signal for 30 days</small></div><span class="px">$${t.px.m}<i>/mo</i></span></button>`
-        + `<button class="sg-plan" data-buy="y" data-tr="${t.id}"><div><b>Yearly</b><small>Every signal for a year</small></div><span class="px">$${t.px.y}<i>/yr</i></span></button>`
-        + `<div class="sg-ref">${ICO.gift}<div>Share your link: you earn <b>10%</b> of every unlock from the people you bring, for life.</div></div></div>`;
-      $('sg-prof').querySelectorAll('[data-buy]').forEach((b) => b.onclick = () => planes(b.dataset.tr, b.dataset.buy));
-    }
-
-    function pintar() { pintarRooms($('sg-q').value); pintarChat(); pintarProf(); }
-    $('sg-q').addEventListener('input', (e) => pintarRooms(e.target.value));
-    $('k-tr').textContent = TR.length; $('k-sg').textContent = SG.filter((s) => s.t !== 'Yesterday').length;
-    $('k-hr').textContent = Math.round(TR.reduce((a, t) => a + t.hr, 0) / TR.length) + '%';
-
-    /* Pestañas movil */
-    function tab(k) { $('sg-grid').dataset.tab = k; document.querySelectorAll('.sg-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === k)); }
-    document.querySelectorAll('.sg-tabs button').forEach((b) => b.onclick = () => tab(b.dataset.tab));
-
-    /* Modal de planes / licencia. Honesto: el cobro on-chain llega con el contrato de reparto. */
-    function modal(html) { $('sg-mcard').innerHTML = `<button class="x" type="button" aria-label="Close">${ICO.x}</button>` + html; $('sg-modal').classList.add('on'); $('sg-mcard').querySelector('.x').onclick = cerrar; }
+    /* Modales */
+    function modal(html) { $('sg-mcard').innerHTML = `<button class="x" type="button" aria-label="Close">${I.x}</button>` + html; $('sg-modal').classList.add('on'); $('sg-mcard').querySelector('.x').onclick = cerrar; }
     function cerrar() { $('sg-modal').classList.remove('on'); }
     $('sg-modal').onclick = (e) => { if (e.target === $('sg-modal')) cerrar(); };
-    function planes(id, k) {
+    function planes(id) {
       const t = byId[id]; const cta = wallet.cuentaActual();
-      const nom = { s: 'Single signal', m: 'Monthly', y: 'Yearly' }[k], px = { s: t.px.s, m: t.px.m, y: t.px.y }[k];
-      modal(`<h4>${esc(nom)} · ${esc(t.n)}</h4><p>$${px} in BNB or USDT, paid on-chain in one transaction. The split is automatic: 75% to the trader, the rest to the platform and your referrer.</p>`
-        + (cta ? `<p style="color:var(--ink3);font-family:var(--mono);font-size:11px">Wallet …${esc(String(cta).slice(-4))} connected. Checkout opens when the payment contract is live.</p>` : `<button class="sg-btn solid" id="m-con" type="button">Connect wallet</button>`));
-      const b = $('m-con'); if (b) b.onclick = () => wallet.conectar().then(() => { chip(); planes(id, k); }).catch(() => {});
+      modal(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">${ava(t)}<div><h4 style="margin:0;padding:0">${esc(t.n)} ${VF}</h4><small style="font-family:var(--mono);font-size:10.5px;color:var(--ink3)">${t.hr}% hit rate · ${t.sig} signals · ${t.won} won · ${t.lost} lost</small></div></div>`
+        + `<p>Plans are set by the trader and paid on-chain in BNB or USDT, in one transaction. 75% goes to the trader, the rest to the platform and whoever referred you.</p>`
+        + `<button class="sg-plan" data-k="s"><div><b>Single signal</b><small>One call, unlocked for you</small></div><span class="px">$${t.px.s}</span></button>`
+        + `<button class="sg-plan best" data-k="m"><div><b>Monthly</b><small>Every signal for 30 days</small></div><span class="px">$${t.px.m}<i>/mo</i></span></button>`
+        + `<button class="sg-plan" data-k="y"><div><b>Yearly</b><small>Every signal for a year</small></div><span class="px">$${t.px.y}<i>/yr</i></span></button>`
+        + `<p id="pl-msg" style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:8px 0 0">${cta ? 'Wallet …' + esc(String(cta).slice(-4)) + ' connected. Checkout opens when the payment contract is live.' : 'Connect your wallet to subscribe.'}</p>`
+        + (cta ? '' : `<div class="row"><button class="sg-btn sm solid" id="m-con" type="button">Connect wallet</button></div>`));
+      const b = $('m-con'); if (b) b.onclick = () => wallet.conectar().then(() => { capsula(); planes(id); }).catch(() => {});
+      $('sg-mcard').querySelectorAll('.sg-plan').forEach((p) => p.onclick = () => { $('pl-msg').textContent = 'Checkout for this plan opens when the payment contract is live.'; });
     }
     function licencia() {
-      modal(`<h4>Become a certified trader</h4><p>A yearly license lets you post in your own room. No exam and no gatekeeper: your hit rate is scored automatically against the market, in public, and that is what people follow.</p><p>You keep <b style="color:var(--gold)">75%</b> of every unlock and subscription. Paid on-chain, straight to your wallet.</p>`
-        + `<p style="color:var(--ink3);font-family:var(--mono);font-size:11px">Applications open when the payment contract is live.</p>`);
+      modal(`<h4>Become a certified trader</h4><p>A yearly license lets you post signals in your own room. No exam and no gatekeeper: your hit rate is scored automatically against the market, in public, and that is what people follow.</p><p>You keep <b style="color:var(--gold)">75%</b> of every unlock and subscription, paid on-chain straight to your wallet.</p><p style="font-family:var(--mono);font-size:11px;color:var(--ink3)">Applications open when the payment contract is live.</p>`);
     }
-    ['b-cert', 'b-cert2', 'b-cert3'].forEach((id) => $(id).onclick = (e) => { e.preventDefault(); licencia(); });
+    function guia() {
+      modal(`<h4>How Signals works</h4><div class="sg-how">`
+        + `<div><i>1</i><div><b>Pick a market and a trader</b><span>Filter by market on the left. Every trader shows a public hit rate, computed automatically, so you can compare before you pay.</span></div></div>`
+        + `<div><i>2</i><div><b>Signals arrive live</b><span>You see the asset and the time. Entry, targets and stop stay encrypted until you unlock them.</span></div></div>`
+        + `<div><i>3</i><div><b>Subscribe</b><span>One signal, a month or a year of that trader, paid on-chain in BNB or USDT. 75% goes to the trader.</span></div></div>`
+        + `<div><i>4</i><div><b>Verified afterwards</b><span>When the window closes, the signal is revealed and scored against the real price. Wins and losses stay on the record.</span></div></div></div>`
+        + `<div class="row"><button class="sg-btn sm solid" id="g-ok" type="button">Got it</button></div>`);
+      $('g-ok').onclick = cerrar;
+    }
+    $('b-how').onclick = guia; $('b-cert').onclick = licencia;
 
-    /* Campana: notificaciones del navegador, sin servidor (igual que las graficas). */
-    const bell = $('b-bell');
-    const pintarBell = () => bell.classList.toggle('on', 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('sg-bell') === '1');
-    bell.onclick = async () => {
-      if (!('Notification' in window)) return;
-      if (localStorage.getItem('sg-bell') === '1') { localStorage.removeItem('sg-bell'); pintarBell(); return; }
-      try { const p = await Notification.requestPermission(); if (p === 'granted') { localStorage.setItem('sg-bell', '1'); new Notification('DecFreedom Signals', { body: 'Alerts are on in this browser.' }); } } catch (_) {}
-      pintarBell();
+    /* Referidos: copia el enlace con la wallet del usuario. */
+    $('b-ref').onclick = async () => {
+      const a = wallet.cuentaActual();
+      if (!a) { toast('Connect your wallet to get your referral link.'); return; }
+      const url = location.origin + '/signals?ref=' + a;
+      try { await navigator.clipboard.writeText(url); toast('Referral link copied. Share it: you earn 10% of every unlock from the people you bring.'); } catch (_) { toast(url); }
+    };
+
+    /* Campana: elige de que traders (de los que pagas) quieres alertas; activa las del navegador. */
+    const alertas = () => { try { return JSON.parse(localStorage.getItem('sg-alerts') || '[]'); } catch (_) { return []; } };
+    const BELL_SVG = $('b-bell').innerHTML;
+    const pintarBell = () => { const on = 'Notification' in window && Notification.permission === 'granted' && alertas().length > 0; $('b-bell').classList.toggle('on', on); $('b-bell').innerHTML = BELL_SVG + (on ? '<span class="dot"></span>' : ''); };
+    $('b-bell').onclick = () => {
+      const subs = TR.filter((t) => t.sub); const sel = alertas();
+      modal(`<h4>Signal alerts</h4><p>Which traders do you want alerts from? You can pick among the traders whose plan you are paying.</p>`
+        + (subs.length ? `<label class="sg-chk"><input type="checkbox" id="al-all" ${subs.every((t) => sel.includes(t.id)) ? 'checked' : ''}><b>Select all</b></label>`
+          + subs.map((t) => `<label class="sg-chk"><input type="checkbox" class="al" value="${t.id}" ${sel.includes(t.id) ? 'checked' : ''}>${ava(t)}<div><b>${esc(t.n)} ${VF}</b><small>${t.hr}% hit rate</small></div></label>`).join('')
+          : `<div class="sg-empty" style="margin-bottom:12px">You are not subscribed to any trader yet. Subscribe first and their alerts will appear here.</div>`)
+        + `<div class="sg-warn">${I.warn}<span>Keep this browser window open in the background so the alerts can reach you. Alerts arrive in this browser only.</span></div>`
+        + `<div class="row"><button class="sg-btn sm solid" id="al-ok" type="button">OK</button></div>`);
+      const all = $('al-all'); if (all) all.onchange = () => $('sg-mcard').querySelectorAll('.al').forEach((c) => c.checked = all.checked);
+      $('al-ok').onclick = async () => {
+        const ids = [...$('sg-mcard').querySelectorAll('.al:checked')].map((c) => c.value);
+        localStorage.setItem('sg-alerts', JSON.stringify(ids));
+        if (ids.length && 'Notification' in window) { try { const p = await Notification.requestPermission(); if (p === 'granted') new Notification('DecFreedom Signals', { body: 'Alerts on for ' + ids.map((i) => byId[i].n).join(', ') + '.' }); } catch (_) {} }
+        pintarBell(); cerrar();
+      };
     };
     pintarBell();
 
-    /* Chip de wallet en la cinta (mismo patron que Rewards). */
-    function chip() {
-      const h = $('cco-wallet'); const a = wallet.cuentaActual();
-      h.innerHTML = a ? `<button class="sg-chip" id="sg-chip" type="button" title="Disconnect"><i></i><span>…${esc(String(a).slice(-4))}</span></button>` : `<button class="sg-chip" id="sg-chip" type="button">Connect wallet</button>`;
-      $('sg-chip').onclick = async () => { try { if (wallet.cuentaActual()) { if (wallet.desconectar) await wallet.desconectar(); } else await wallet.conectar(); } catch (_) {} chip(); };
+    /* Composer: texto + foto comprimida (menos peso, no menos tamaño util). */
+    let foto = null;
+    function comprimir(file) {
+      return new Promise((res, rej) => {
+        const img = new Image(); const u = URL.createObjectURL(file);
+        img.onload = () => {
+          const MAX = 1280; const k = Math.min(1, MAX / Math.max(img.width, img.height));
+          const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob((b) => { URL.revokeObjectURL(u); b ? res(b) : rej(new Error('compress')); }, 'image/jpeg', 0.8);
+        };
+        img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
+        img.src = u;
+      });
     }
-    chip();
-    try { wallet.alCambiar(chip); } catch (_) {}
-    try { const r = wallet.reconectarSiProcede && wallet.reconectarSiProcede(); if (r && r.then) r.then(chip).catch(() => {}); } catch (_) {}
+    const kb = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
+    $('sg-img').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { const b = await comprimir(f); foto = b; $('sg-pv-img').src = URL.createObjectURL(b); $('sg-pv-tx').textContent = kb(f.size) + ' → ' + kb(b.size); $('sg-pv').classList.add('on'); }
+      catch (_) { toast('That image could not be read.'); }
+      e.target.value = '';
+    };
+    $('sg-pv-x').onclick = () => { foto = null; $('sg-pv').classList.remove('on'); };
+    $('sg-comp').onsubmit = (e) => {
+      e.preventDefault();
+      const tx = $('sg-txt').value.trim(); if (!tx && !foto) return;
+      toast('Posting opens for licensed traders when the engine is live. Your message was not sent.');
+    };
+    let tt; function toast(m) { $('sg-toast').textContent = m; $('sg-toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('sg-toast').classList.remove('on'), 4200); }
 
-    pintar();
+    /* Cinta: foto del usuario (perfil) + capsula de wallet, como en los modulos. */
+    function iconoWallet() {
+      try { const i = wallet.walletInfo ? wallet.walletInfo() : null; if (i && i.icon) return `<img class="dir-logo" src="${esc(i.icon)}" alt="">`; } catch (_) {}
+      return '<span class="dir-punto"></span>';
+    }
+    async function capsula() {
+      const h = $('cco-wallet'); const a = wallet.cuentaActual();
+      if (!a) { h.innerHTML = `<button class="dir dir-con" id="c-dir" type="button">${I.user}<span>Connect wallet</span></button>`; $('c-dir').querySelector('svg').style.cssText = 'width:15px;height:15px'; $('c-dir').onclick = () => wallet.conectar().then(capsula).catch(() => {}); return; }
+      h.innerHTML = `<a class="c-ico" id="c-perfil" href="/app?abrir=perfil" title="My profile">${I.user}</a><button class="dir" id="c-dir" type="button" title="Disconnect">${iconoWallet()}<span class="dir-tx">${esc(String(a).slice(-4))}</span><span class="dir-ch"></span></button>`;
+      $('c-dir').onclick = async () => { try { if (wallet.desconectar) await wallet.desconectar(); } catch (_) {} capsula(); };
+      try { const p = await leerPerfil(a); if (p.foto && $('c-perfil')) $('c-perfil').innerHTML = `<img src="${esc(p.foto)}" alt="">`; } catch (_) {}
+    }
+    capsula();
+    try { wallet.alCambiar(capsula); } catch (_) {}
+    try { const r = wallet.reconectarSiProcede && wallet.reconectarSiProcede(); if (r && r.then) r.then(capsula).catch(() => {}); } catch (_) {}
+
+    pintarMk(); pintarFeed(); pintarRight();
   </script>
 </body>
 </html>
