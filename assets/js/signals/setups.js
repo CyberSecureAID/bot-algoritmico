@@ -68,18 +68,21 @@ export const SETUPS = {
      (el retest de la ruptura) y el stop a 0,8 ATR bajo la banda; se activa con la primera vela que vuelve a la zona y
      cierra de nuevo fuera. */
   squeeze: {
-    nombre: 'Squeeze breakout', iv: '15m', cfg: { vol: 1.6, stop: 0.8, base: 60, tol: 1.0, modo: 'confirm', stopMid: false },
-    prep: (k) => { const c = k.map((x) => x[4]); const b = bollinger(c, 20, 2); const w = b.mid.map((m, i) => isNaN(m) ? NaN : (b.up[i] - b.lo[i]) / m); return { a: atr(k, 14), b, w, v: sma(k.map((x) => x[5]), 20) }; },
+    nombre: 'Squeeze breakout', iv: '15m', cfg: { vol: 1.6, stop: 0.8, base: 60, tol: 1.0, modo: 'confirm', stopMid: false, tend: true },
+    prep: (k) => { const c = k.map((x) => x[4]); const b = bollinger(c, 20, 2); const w = b.mid.map((m, i) => isNaN(m) ? NaN : (b.up[i] - b.lo[i]) / m); return { a: atr(k, 14), b, w, v: sma(k.map((x) => x[5]), 20), e200: ema(c, 200) }; },
     senal: (k, i, p, C = SETUPS.squeeze.cfg) => {
       if (i < C.base + 30 || isNaN(p.w[i - C.base - 1]) || isNaN(p.a[i]) || isNaN(p.v[i - 1])) return null;
       const reciente = minN(p.w, i - 3, i - 1), base = minN(p.w, i - C.base - 1, i - 1);
       if (!(reciente <= base * C.tol)) return null;
       const c = k[i][4]; if (!(k[i][5] > C.vol * p.v[i - 1])) return null;
-      if (c > p.b.up[i] && c > k[i][1]) {
+      // Solo a favor de la EMA 200: no se rompe en corto una zona que sostiene una tendencia alcista, ni al reves
+      // (backtest 25 dic: 51 % -> 54 %, 0,26R -> 0,35R, con menos señales).
+      const arriba = isNaN(p.e200[i]) ? null : c > p.e200[i];
+      if (c > p.b.up[i] && c > k[i][1] && (!C.tend || arriba !== false)) {
         if (C.modo === 'confirm') return { lado: 'Long', modo: 'confirm', zona: { lo: p.b.up[i], hi: c }, stop: p.b.up[i] - C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
         const e = C.modo === 'limit' ? p.b.up[i] : c; return { lado: 'Long', modo: C.modo, entrada: e, stop: C.stopMid ? Math.min(p.b.mid[i], e - 0.5 * p.a[i]) : e - C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
       }
-      if (c < p.b.lo[i] && c < k[i][1]) {
+      if (c < p.b.lo[i] && c < k[i][1] && (!C.tend || arriba !== true)) {
         if (C.modo === 'confirm') return { lado: 'Short', modo: 'confirm', zona: { lo: c, hi: p.b.lo[i] }, stop: p.b.lo[i] + C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
         const e = C.modo === 'limit' ? p.b.lo[i] : c; return { lado: 'Short', modo: C.modo, entrada: e, stop: C.stopMid ? Math.max(p.b.mid[i], e + 0.5 * p.a[i]) : e + C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
       }
@@ -152,7 +155,9 @@ export const VIGILA = {
   squeeze: (k, i, p, C = SETUPS.squeeze.cfg) => {
     const c = k[i][4]; const base = minN(p.w, i - C.base, i), ratio = p.w[i] / base;
     const dUp = (p.b.up[i] - c) / c, dLo = (c - p.b.lo[i]) / c;
-    return { lado: dUp <= dLo ? 'Long' : 'Short', nivel: dUp <= dLo ? p.b.up[i] : p.b.lo[i], dist: Math.max(0, Math.min(dUp, dLo)), ratio };
+    // Con el filtro de tendencia, el lado vigilado es el de la EMA 200 (la unica ruptura que publicaria).
+    const up = C.tend && p.e200 && !isNaN(p.e200[i]) ? c > p.e200[i] : dUp <= dLo;
+    return { lado: up ? 'Long' : 'Short', nivel: up ? p.b.up[i] : p.b.lo[i], dist: Math.max(0, up ? dUp : dLo), ratio };
   },
   vwapr: (k, i, p) => { const c = k[i][4], w = p.vb.w[i]; return c < w ? { lado: 'Long', nivel: w, dist: (w - c) / c } : { lado: 'Short', nivel: w, dist: (c - w) / c }; },
   ob: (k, i, p, C = SETUPS.ob.cfg) => {
