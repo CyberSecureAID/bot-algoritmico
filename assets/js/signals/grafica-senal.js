@@ -1,5 +1,5 @@
 /* assets/js/signals/grafica-senal.js — Grafica de UNA señal, embebida en la ventana "View full signal".
-   A secas: velas 15 m del activo y la operacion pintada con la herramienta de posicion larga/corta DE LA
+   A secas: velas de 5 o 15 m (segun el analista) del activo y la operacion pintada con la herramienta de posicion larga/corta DE LA
    CASA (niveles/barra.js + dibujo.js, las mismas de Chart, Smart Pools, Reaction, Strendbot). Sin
    indicadores, sin lista de seguimiento, sin barra de herramientas visible. No se persiste nada:
    la posicion se marca `_replay` (efimera, como las del bar replay) y la seccion es 'signals'.
@@ -46,14 +46,14 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   try { serie.applyOptions({ priceFormat: formatoLC(s.e) }); } catch (_) {}
 
   /* Velas: desde 60 antes de la señal hasta ahora (15 m), por Binance (el shim lo enruta al espejo). */
-  const VELA = 15 * 60 * 1000; const desde = s.t - 60 * VELA;
+  const IV = s.iv === '5m' ? '5m' : '15m'; const VELA = (IV === '5m' ? 5 : 15) * 60 * 1000; const desde = s.t - 60 * VELA;
   // Señal ya resuelta (s.hasta = cuando toco objetivo o stop): se enseña hasta un rato despues de resolverse, sin vela en vivo.
   const hasta = s.hasta ? s.hasta + 30 * VELA : Date.now();
   let velas = [];
   try {
     let start = desde;
     for (let n = 0; n < 6 && start < hasta; n++) {
-      const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=15m&startTime=${start}&limit=1000`);
+      const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=${IV}&startTime=${start}&limit=1000`);
       if (!r.ok) throw new Error('klines ' + r.status);
       const d = await r.json(); if (!d.length) break;
       for (const x of d) { if (+x[0] > hasta) break; velas.push({ time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }); }
@@ -87,7 +87,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   /* Vela en vivo: refresco ligero cada 20 s (sin WebSocket: una grafica pequeña dentro de una ventana). */
   const timer = s.hasta ? 0 : setInterval(async () => {
     try {
-      const last = velas[velas.length - 1]; const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=15m&startTime=${last.time * 1000}&limit=3`);
+      const last = velas[velas.length - 1]; const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=${IV}&startTime=${last.time * 1000}&limit=3`);
       if (!r.ok) return; const d = await r.json();
       for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; serie.update(c); }
     } catch (_) {}

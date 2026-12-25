@@ -1,0 +1,171 @@
+/* assets/js/signals/estrategias.js — Pagina publica de la estrategia de cada analista de la casa:
+   cuatro ilustraciones dibujadas (velas con cuerpo y mecha de verdad, zonas, niveles) y los pasos en EN y ES.
+   Las imagenes son esquemas del setup, no capturas de mercado: lo dice el pie de cada ventana. */
+
+const W = 320, H = 170;
+/* Escala por imagen: el rango de precios de las velas (y de los niveles anotados) llena el alto, y las velas
+   el ancho. Se fija con imagen(...) antes de dibujar. */
+let cur = { lo: 0, hi: 100, n: 10 };
+const Y = (p) => 148 - ((p - cur.lo) / (cur.hi - cur.lo)) * 118;
+const X = (i) => 16 + i * Math.min(21, (W - 40) / Math.max(1, cur.n - 1));
+function imagen(vs, niveles, fn) {
+  let lo = Infinity, hi = -Infinity; for (const v of vs) { lo = Math.min(lo, v[2]); hi = Math.max(hi, v[1]); } for (const p of niveles || []) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
+  const m = (hi - lo) * .06; cur = { lo: lo - m, hi: hi + m, n: vs.length };
+  return svg(fn());
+}
+const UP = '#2ee86a', DN = '#ff5b6e', GOLD = '#E8B84B', INK = '#aab2bd', LINE = '#1c232d';
+
+/* velas: [o,h,l,c] en escala 0..100. Opcional por vela: {dim:true} para atenuarla. */
+function velasSVG(vs, opts = {}) {
+  return vs.map((v, i) => {
+    const [o, h, l, c] = v; const x = X(i), up = c >= o, col = up ? UP : DN, alpha = v[4] && v[4].dim ? .35 : 1;
+    const top = Y(Math.max(o, c)), bot = Y(Math.min(o, c)), bh = Math.max(1.6, bot - top);
+    return `<g opacity="${alpha}"><line x1="${x}" y1="${Y(h)}" x2="${x}" y2="${Y(l)}" stroke="${col}" stroke-width="1.3"/><rect x="${x - 3.5}" y="${top}" width="7" height="${bh}" rx="1" fill="${col}"/></g>`;
+  }).join('');
+}
+const fondo = () => `<rect width="${W}" height="${H}" fill="#07090d"/>` + [20, 45, 70, 95].map((p) => `<line x1="8" y1="${Y(p)}" x2="${W - 8}" y2="${Y(p)}" stroke="${LINE}" stroke-dasharray="2 4"/>`).join('');
+const curva = (pts, col, w = 1.6, dash = '') => `<path d="M${pts.map(([i, p]) => `${X(i)},${Y(p)}`).join(' L')}" fill="none" stroke="${col}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linejoin="round"/>`;
+const nivel = (p, col, txt, x1 = 8, x2 = W - 8, pos = 'r') => `<line x1="${x1}" y1="${Y(p)}" x2="${x2}" y2="${Y(p)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>` + (txt ? `<text x="${pos === 'r' ? x2 : x1}" y="${Y(p) - 4}" text-anchor="${pos === 'r' ? 'end' : 'start'}" font-family="IBM Plex Mono,monospace" font-size="9" fill="${col}">${txt}</text>` : '');
+const zona = (pLo, pHi, i1, i2, col, txt) => `<rect x="${X(i1) - 6}" y="${Y(pHi)}" width="${X(i2) - X(i1) + 12}" height="${Math.max(2, Y(pLo) - Y(pHi))}" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="1"/>` + (txt ? `<text x="${X(i1) - 2}" y="${Y(pHi) - 5}" font-family="IBM Plex Mono,monospace" font-size="9" fill="${col}">${txt}</text>` : '');
+const etiqueta = (x, y, txt, col = INK) => `<text x="${x}" y="${y}" font-family="IBM Plex Mono,monospace" font-size="9" fill="${col}">${txt}</text>`;
+const flecha = (i, p, up, col) => `<path d="M${X(i)},${Y(p) + (up ? 10 : -10)} l-4,${up ? 6 : -6} h8 z" fill="${col}"/>`;
+const entrada = (i, pE, pS, pT, long) => {
+  const x = X(i); const lab = (p, t, c) => `<text x="${W - 8}" y="${Y(p) - 3}" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="9" fill="${c}">${t}</text>`;
+  return `<rect x="${x + 7}" y="${Y(Math.max(pE, pT))}" width="${W - 14 - x}" height="${Math.abs(Y(pE) - Y(pT))}" fill="${UP}" fill-opacity=".14"/>`
+    + `<rect x="${x + 7}" y="${Y(Math.max(pE, pS))}" width="${W - 14 - x}" height="${Math.abs(Y(pE) - Y(pS))}" fill="${DN}" fill-opacity=".14"/>`
+    + `<line x1="${x + 7}" y1="${Y(pE)}" x2="${W - 8}" y2="${Y(pE)}" stroke="#fff" stroke-width="1"/>` + lab(pE, 'ENTRY · close', '#fff')
+    + `<line x1="${x + 7}" y1="${Y(pT)}" x2="${W - 8}" y2="${Y(pT)}" stroke="${UP}" stroke-width="1.2"/>` + lab(pT, 'TARGET · 1.5R', UP)
+    + `<line x1="${x + 7}" y1="${Y(pS)}" x2="${W - 8}" y2="${Y(pS)}" stroke="${DN}" stroke-width="1.2"/>` + lab(pS, 'STOP · 1R', DN)
+    + `<circle cx="${x}" cy="${Y(pE)}" r="3.5" fill="${GOLD}"/>`;
+};
+const svg = (inner) => `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${fondo()}${inner}</svg>`;
+
+/* ── Secuencias de velas (dibujadas a mano para que se vea el patron con claridad) ── */
+const TEND = [[30, 36, 28, 34], [34, 39, 33, 37], [37, 38, 32, 33], [33, 41, 32, 40], [40, 45, 39, 44], [44, 46, 40, 41], [41, 49, 40, 48], [48, 53, 47, 52], [52, 54, 47, 49], [49, 57, 48, 56], [56, 61, 55, 60], [60, 62, 56, 57], [57, 65, 56, 64], [64, 69, 63, 68], [68, 70, 64, 66], [66, 73, 65, 72], [72, 76, 71, 75], [75, 77, 70, 71], [71, 79, 70, 78], [78, 83, 77, 82], [82, 84, 78, 80], [80, 86, 79, 85]];
+
+const FVG_IMP = [[40, 43, 37, 38], [38, 42, 36, 41], [41, 44, 39, 40], [40, 45, 38, 44], [44, 46, 42, 43], [43, 71, 42, 69], [69, 76, 66, 74], [74, 79, 72, 77], [77, 80, 74, 76], [76, 82, 75, 81]];
+const FVG_RET = [[43, 71, 42, 69], [69, 76, 66, 74], [74, 79, 72, 77], [77, 80, 74, 76], [76, 82, 75, 81], [81, 83, 77, 78], [78, 79, 72, 73], [73, 74, 68, 69], [69, 70, 63, 64], [64, 65, 57, 58], [58, 66, 54, 65], [65, 71, 64, 70], [70, 76, 69, 75], [75, 81, 74, 80], [80, 86, 79, 85]];
+
+const SW_RANGO = [[52, 58, 50, 55], [55, 59, 48, 50], [50, 53, 41, 43], [43, 47, 40, 46], [46, 52, 45, 51], [51, 57, 50, 56], [56, 60, 54, 58], [58, 59, 51, 52], [52, 54, 44, 46], [46, 48, 40, 41], [41, 46, 40, 45], [45, 52, 44, 51], [51, 56, 50, 55], [55, 58, 50, 51], [51, 53, 46, 47], [47, 49, 43, 44]];
+const SW_BARR = [[47, 49, 43, 44], [44, 46, 41, 42], [42, 51, 29, 50], [50, 56, 49, 55], [55, 60, 54, 59], [59, 63, 57, 62], [62, 66, 61, 65], [65, 69, 63, 68], [68, 72, 67, 71], [71, 74, 69, 72]];
+
+const SQ_COMP = [[50, 58, 44, 46], [46, 53, 42, 51], [51, 56, 46, 48], [48, 53, 45, 52], [52, 55, 47, 49], [49, 53, 46, 51], [51, 54, 48, 50], [50, 53, 48, 52], [52, 53, 49, 50], [50, 52, 49, 51], [51, 52, 50, 50.5], [50.5, 52, 49.5, 51], [51, 51.8, 50.2, 50.6], [50.6, 51.5, 50, 51], [51, 51.6, 50.4, 50.8], [50.8, 51.4, 50.2, 51]];
+const SQ_ROMP = [[51, 51.8, 50.2, 50.6], [50.6, 51.5, 50, 51], [51, 51.6, 50.4, 50.8], [50.8, 51.4, 50.2, 51], [51, 64, 50.8, 63], [63, 69, 61, 67], [67, 73, 66, 72], [72, 75, 69, 70], [70, 78, 69, 77], [77, 82, 76, 81]];
+
+const VW_DIA = [[60, 62, 55, 56], [56, 58, 50, 51], [51, 54, 46, 47], [47, 50, 42, 44], [44, 48, 41, 46], [46, 49, 43, 45], [45, 47, 40, 41], [41, 45, 39, 44], [44, 48, 43, 47], [47, 49, 44, 45], [45, 50, 44, 49], [49, 52, 48, 51], [51, 54, 50, 53], [53, 55, 50, 51], [51, 56, 50, 55], [55, 60, 54, 59]];
+const VW_REC = [[45, 47, 40, 41], [41, 45, 39, 44], [44, 48, 43, 47], [47, 49, 44, 45], [45, 50, 44, 49], [49, 57, 48, 56], [56, 61, 55, 60], [60, 63, 58, 62], [62, 67, 61, 66], [66, 70, 65, 69]];
+
+const OB_IMP = [[52, 55, 48, 49], [49, 52, 46, 51], [51, 53, 47, 48], [48, 50, 44, 45], [45, 46, 41, 42], [42, 56, 41, 55], [55, 66, 54, 65], [65, 74, 64, 73], [73, 76, 70, 72], [72, 78, 71, 77]];
+const OB_RET = [[42, 56, 41, 55], [55, 66, 54, 65], [65, 74, 64, 73], [73, 76, 70, 72], [72, 78, 71, 77], [77, 79, 72, 73], [73, 74, 66, 67], [67, 68, 59, 60], [60, 61, 52, 53], [53, 54, 46, 47], [47, 55, 44, 54], [54, 61, 53, 60], [60, 66, 59, 65], [65, 71, 64, 70], [70, 76, 69, 75]];
+
+/* ── Imagen 4, comun: como se puntua ── */
+const GESTION_V = [[40, 44, 38, 43], [43, 47, 42, 46], [46, 48, 43, 44], [44, 50, 43, 49], [49, 53, 48, 52], [52, 56, 50, 55], [55, 60, 54, 59], [59, 64, 58, 63], [63, 72, 62, 71], [71, 74, 68, 70]];
+const GESTION = imagen(GESTION_V, [], () =>
+  velasSVG([[40, 44, 38, 43], [43, 47, 42, 46], [46, 48, 43, 44], [44, 50, 43, 49], [49, 53, 48, 52], [52, 56, 50, 55], [55, 60, 54, 59], [59, 64, 58, 63], [63, 72, 62, 71], [71, 74, 68, 70]])
+  + entrada(3, 49, 40, 62.5, true)
+  + `<path d="M${X(8)},${Y(62.5)} l-5,-9 h10 z" fill="${UP}"/>` + etiqueta(X(8) - 42, Y(62.5) - 14, 'target first = WON', UP)
+  + etiqueta(10, 164, '12 h (5 m) · 24 h (15 m) · one at a time · max 2 a day', INK)
+);
+
+export const ESTRATEGIAS = {
+  fvg: {
+    svgs: [
+      imagen(TEND, [], () => velasSVG(TEND) + curva(TEND.map((v, i) => [i, 30 + i * 2.5]), GOLD, 1.8) + curva(TEND.map((v, i) => [i, 24 + i * 2.1]), '#5b8def', 1.4) + etiqueta(10, 20, '50 EMA (gold) above 200 EMA (blue): longs only', INK)),
+      imagen(FVG_IMP, [], () => velasSVG(FVG_IMP) + zona(46, 66, 4, 9, GOLD, '') + flecha(5, 71, false, GOLD) + etiqueta(10, 20, 'displacement: range 1.5 ATR, body 70 %', INK) + etiqueta(X(7) - 2, Y(56) + 3, 'FVG', GOLD) + etiqueta(X(4) + 14, Y(46) + 12, 'high of the candle before', INK) + etiqueta(X(6) + 12, Y(66) - 5, 'low of the candle after', INK)),
+      imagen(FVG_RET, [44, 96.5], () => velasSVG(FVG_RET) + zona(46, 66, 0, 14, GOLD, '') + entrada(10, 65, 44, 96.5, true) + etiqueta(X(1), Y(66) - 5, 'FVG, untouched until now', GOLD) + etiqueta(X(3), Y(50), 'first dip into the gap,', GOLD) + etiqueta(X(3), Y(50) + 11, 'close back above it', GOLD)),
+      GESTION
+    ],
+    en: { intro: 'BTC on the 5 minute chart. One written rule, the same every time. Nothing is decided by hand: every browser recomputes the same history from the same public candles.', pasos: [
+      ['Step 1 · Trend', '50 EMA above 200 EMA', 'Only longs when the 50 period EMA is above the 200 (uptrend) and only shorts when it is below. The gap is traded with the flow, never against it.'],
+      ['Step 2 · The gap', 'A displacement candle leaves a fair value gap', 'A candle with a range of at least 1.5 ATR and a body of at least 70 % of that range moves so fast that it leaves a hole: the space between the high of the candle before it and the low of the candle after it. That hole is the fair value gap. It has to be at least 0.25 ATR tall.'],
+      ['Step 3 · Entry, stop, target', 'First return to the gap, close back outside it', 'Within the next 40 candles, the first time price dips into the gap and the candle closes back above it, the entry is that close. Stop 0.4 ATR under the gap. Target at 1.5 times the risk.'],
+      ['Step 4 · Management and scoring', '12 hours, one at a time, max 2 a day', 'Target touched first: won. Stop touched first: lost. Both in the same candle: lost. Nothing in 12 hours: expired, no score. Verified against Binance spot candles by every browser.']],
+      fin: 'Tested on 17 days of real 5 minute candles across the five coins (63 signals): 44 % hit rate. Break even at 40 % with RRB 1x1.5. A modest edge, not a promise. Images are diagrams of the setup, not market screenshots. Signals are analysis, not financial advice.' },
+    es: { intro: 'BTC en la gráfica de 5 minutos. Una regla escrita, la misma siempre. Nada se decide a mano: cada navegador recalcula el mismo historial con las mismas velas públicas.', pasos: [
+      ['Paso 1 · Tendencia', 'EMA 50 sobre EMA 200', 'Solo largos cuando la EMA de 50 periodos está sobre la de 200 (tendencia alcista) y solo cortos cuando está debajo. El hueco se opera a favor del flujo, nunca en contra.'],
+      ['Paso 2 · El hueco', 'Una vela de desplazamiento deja un fair value gap', 'Una vela con rango de al menos 1,5 ATR y cuerpo de al menos el 70 % de ese rango se mueve tan rápido que deja un agujero: el espacio entre el máximo de la vela anterior y el mínimo de la siguiente. Ese agujero es el fair value gap. Debe medir al menos 0,25 ATR.'],
+      ['Paso 3 · Entrada, stop, objetivo', 'Primera vuelta al hueco y cierre de nuevo fuera', 'En las 40 velas siguientes, la primera vez que el precio entra en el hueco y la vela cierra de nuevo por encima, la entrada es ese cierre. Stop a 0,4 ATR bajo el hueco. Objetivo a 1,5 veces el riesgo.'],
+      ['Paso 4 · Gestión y puntuación', '12 horas, una a la vez, máximo 2 al día', 'Objetivo tocado primero: ganada. Stop tocado primero: perdida. Ambos en la misma vela: perdida. Nada en 12 horas: caduca, sin puntuar. Verificado contra las velas spot de Binance por cada navegador.']],
+      fin: 'Probada sobre 17 días de velas reales de 5 minutos en las cinco monedas (63 señales): 44 % de acierto. Equilibrio al 40 % con RRB 1x1.5. Una ventaja modesta, no una promesa. Las imágenes son esquemas del setup, no capturas de mercado. Las señales son análisis, no asesoría financiera.' }
+  },
+  sweep: {
+    svgs: [
+      imagen(SW_RANGO, [], () => velasSVG(SW_RANGO) + nivel(40, DN, '', 8, W - 8, 'l') + etiqueta(10, Y(40) + 13, '60 candle low: where the stops sit', DN) + curva(SW_RANGO.map((v, i) => [i, 36 + i * .3]), '#5b8def', 1.4) + etiqueta(10, 20, 'price above the 200 EMA (blue): longs only', INK)),
+      imagen(SW_BARR, [27, 84.5], () => velasSVG(SW_BARR) + nivel(41, DN, '', 8, W - 8, 'l') + `<rect x="${X(2) - 7}" y="${Y(41)}" width="14" height="${Y(29) - Y(41)}" fill="${DN}" fill-opacity=".25"/>` + flecha(2, 29, true, GOLD) + etiqueta(X(2) + 12, Y(35), 'wick under the low,', GOLD) + etiqueta(X(2) + 12, Y(35) + 11, 'close back above it, upper half', GOLD) + etiqueta(10, Y(41) + 13, 'low swept', DN) + etiqueta(10, 20, 'the sweep: a trap for the sellers of the breakdown', INK)),
+      imagen(SW_BARR, [27, 84.5], () => velasSVG(SW_BARR) + entrada(2, 50, 27, 84.5, true) + etiqueta(X(2) - 6, Y(27) + 12, 'stop 0.4 ATR under the wick', DN)),
+      GESTION
+    ],
+    en: { intro: 'ETH on the 5 minute chart. One written rule, the same every time. Nothing is decided by hand: every browser recomputes the same history from the same public candles.', pasos: [
+      ['Step 1 · Where the stops are', 'The low of the last 60 candles', 'Under the lowest low of the last 60 candles sit the stops of everyone who bought the range. Only longs when price is above the 200 EMA; only shorts, at the highs, when it is below.'],
+      ['Step 2 · The sweep', 'Pierce the low, close back above it', 'A candle with a range of at least 0.8 ATR goes under that low by 0.1 to 1.5 ATR, takes the stops, and closes back above the level in the upper half of its range, with RSI under 45. The breakdown failed: the sellers are trapped.'],
+      ['Step 3 · Entry, stop, target', 'Entry at the close, stop beyond the wick', 'Entry at the close of the sweep candle. Stop 0.4 ATR under its wick. Target at 1.5 times the risk.'],
+      ['Step 4 · Management and scoring', '12 hours, one at a time, max 2 a day', 'Target touched first: won. Stop touched first: lost. Both in the same candle: lost. Nothing in 12 hours: expired, no score. Verified against Binance spot candles by every browser.']],
+      fin: 'Tested on 17 days of real 5 minute candles across the five coins (45 signals): 49 % hit rate. Break even at 40 % with RRB 1x1.5. A small sample: treat it as a start, not a promise. Images are diagrams of the setup, not market screenshots. Signals are analysis, not financial advice.' },
+    es: { intro: 'ETH en la gráfica de 5 minutos. Una regla escrita, la misma siempre. Nada se decide a mano: cada navegador recalcula el mismo historial con las mismas velas públicas.', pasos: [
+      ['Paso 1 · Dónde están los stops', 'El mínimo de las últimas 60 velas', 'Bajo el mínimo más bajo de las últimas 60 velas están los stops de todos los que compraron el rango. Solo largos cuando el precio está sobre la EMA 200; solo cortos, en los máximos, cuando está debajo.'],
+      ['Paso 2 · El barrido', 'Perforar el mínimo y cerrar de vuelta por encima', 'Una vela con rango de al menos 0,8 ATR baja de ese mínimo entre 0,1 y 1,5 ATR, se lleva los stops y cierra de vuelta sobre el nivel en la mitad superior de su rango, con RSI bajo 45. La ruptura falló: los vendedores quedaron atrapados.'],
+      ['Paso 3 · Entrada, stop, objetivo', 'Entrada al cierre, stop más allá de la mecha', 'Entrada al cierre de la vela del barrido. Stop a 0,4 ATR bajo su mecha. Objetivo a 1,5 veces el riesgo.'],
+      ['Paso 4 · Gestión y puntuación', '12 horas, una a la vez, máximo 2 al día', 'Objetivo tocado primero: ganada. Stop tocado primero: perdida. Ambos en la misma vela: perdida. Nada en 12 horas: caduca, sin puntuar. Verificado contra las velas spot de Binance por cada navegador.']],
+      fin: 'Probada sobre 17 días de velas reales de 5 minutos en las cinco monedas (45 señales): 49 % de acierto. Equilibrio al 40 % con RRB 1x1.5. Muestra pequeña: tómalo como un comienzo, no como una promesa. Las imágenes son esquemas del setup, no capturas de mercado. Las señales son análisis, no asesoría financiera.' }
+  },
+  squeeze: {
+    svgs: [
+      imagen(SQ_COMP, [38, 62], () => velasSVG(SQ_COMP) + curva(SQ_COMP.map((v, i) => [i, 62 - i * .75]), '#5b8def', 1.4) + curva(SQ_COMP.map((v, i) => [i, 38 + i * .75]), '#5b8def', 1.4) + curva(SQ_COMP.map((v, i) => [i, 50]), '#5b8def', 1, '3 3') + etiqueta(10, 20, 'Bollinger (20, 2) at their tightest width in 60 candles', INK) + etiqueta(X(11), Y(44) + 14, 'compression', GOLD)),
+      imagen(SQ_ROMP, [84], () => velasSVG(SQ_ROMP) + curva(SQ_ROMP.slice(0, 8).map((v, i) => [i, 52 + (i > 3 ? (i - 3) * 3.2 : 0)]), '#5b8def', 1.4) + curva(SQ_ROMP.slice(0, 8).map((v, i) => [i, 48 - (i > 3 ? (i - 3) * 2.2 : 0)]), '#5b8def', 1.4) + flecha(4, 64, false, GOLD) + etiqueta(X(4) + 9, Y(68), 'close above the upper band', GOLD) + [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${X(i) - 3.5}" y="${162 - (i === 4 ? 14 : 5)}" width="7" height="${i === 4 ? 14 : 5}" fill="${i === 4 ? GOLD : '#2a3340'}"/>`).join('') + etiqueta(X(5) + 4, 160, 'volume 1.6x average', GOLD)),
+      imagen(SQ_ROMP, [84], () => velasSVG(SQ_ROMP) + entrada(4, 63, 49, 84, true) + etiqueta(X(4) - 6, Y(49) + 12, 'stop 1.2 ATR under the close', DN)),
+      GESTION
+    ],
+    en: { intro: 'SOL on the 15 minute chart. One written rule, the same every time. Nothing is decided by hand: every browser recomputes the same history from the same public candles.', pasos: [
+      ['Step 1 · Compression', 'Bands at their tightest in 60 candles', 'The width of the Bollinger bands (20 periods, 2 deviations) in one of the last 3 candles is the narrowest of the last 60. The market is coiled: volatility has been squeezed out.'],
+      ['Step 2 · Expansion', 'A close outside the band, with volume', 'The signal candle closes above the upper band (long) or below the lower band (short), in the direction of its own body, with volume at least 1.6 times the 20 candle average. Compression first, expansion next.'],
+      ['Step 3 · Entry, stop, target', 'Stop 1.2 ATR, target 1.5 times the risk', 'Entry at the breakout close. Stop 1.2 ATR (14) away. Target at 1.5 times the risk.'],
+      ['Step 4 · Management and scoring', '24 hours, one at a time, max 2 a day', 'Target touched first: won. Stop touched first: lost. Both in the same candle: lost. Nothing in 24 hours: expired, no score. Verified against Binance spot candles by every browser.']],
+      fin: 'Tested on 52 days of real 15 minute candles across the five coins (163 signals): 45 % hit rate. Break even at 40 % with RRB 1x1.5. A modest edge, not a promise. Images are diagrams of the setup, not market screenshots. Signals are analysis, not financial advice.' },
+    es: { intro: 'SOL en la gráfica de 15 minutos. Una regla escrita, la misma siempre. Nada se decide a mano: cada navegador recalcula el mismo historial con las mismas velas públicas.', pasos: [
+      ['Paso 1 · Compresión', 'Bandas en su punto más estrecho de 60 velas', 'La anchura de las bandas de Bollinger (20 periodos, 2 desviaciones) en una de las últimas 3 velas es la más estrecha de las últimas 60. El mercado está comprimido: la volatilidad se ha exprimido.'],
+      ['Paso 2 · Expansión', 'Un cierre fuera de la banda, con volumen', 'La vela de señal cierra sobre la banda superior (largo) o bajo la inferior (corto), en la dirección de su propio cuerpo, con volumen de al menos 1,6 veces la media de 20 velas. Primero compresión, luego expansión.'],
+      ['Paso 3 · Entrada, stop, objetivo', 'Stop a 1,2 ATR, objetivo a 1,5 veces el riesgo', 'Entrada al cierre de la ruptura. Stop a 1,2 ATR (14). Objetivo a 1,5 veces el riesgo.'],
+      ['Paso 4 · Gestión y puntuación', '24 horas, una a la vez, máximo 2 al día', 'Objetivo tocado primero: ganada. Stop tocado primero: perdida. Ambos en la misma vela: perdida. Nada en 24 horas: caduca, sin puntuar. Verificado contra las velas spot de Binance por cada navegador.']],
+      fin: 'Probada sobre 52 días de velas reales de 15 minutos en las cinco monedas (163 señales): 45 % de acierto. Equilibrio al 40 % con RRB 1x1.5. Una ventaja modesta, no una promesa. Las imágenes son esquemas del setup, no capturas de mercado. Las señales son análisis, no asesoría financiera.' }
+  },
+  vwapr: {
+    svgs: [
+      imagen(VW_DIA, [], () => velasSVG(VW_DIA) + curva(VW_DIA.map((v, i) => [i, 56 - Math.min(i, 6) * 1.2 + Math.max(0, i - 6) * .3]), GOLD, 1.8) + etiqueta(10, 20, 'daily VWAP (gold): the average price the market paid today', INK) + etiqueta(X(9), Y(41), 'price below VWAP', INK)),
+      imagen(VW_REC, [71], () => velasSVG(VW_REC) + curva(VW_REC.map((v, i) => [i, 50 + i * .4]), GOLD, 1.8) + curva(VW_REC.map((v, i) => [i, 44 + i * 2.4]), UP, 1.2) + curva(VW_REC.map((v, i) => [i, 46 + i * 1.5]), '#5b8def', 1.2) + flecha(5, 57, false, GOLD) + etiqueta(X(5) + 9, Y(61), 'close back above VWAP', GOLD) + etiqueta(10, 20, '9 EMA (green) crosses above 21 EMA (blue)', INK)),
+      imagen(VW_REC, [71], () => velasSVG(VW_REC) + entrada(5, 56, 46, 71, true) + etiqueta(X(5) - 6, Y(46) + 12, 'stop 1 ATR under the close', DN)),
+      GESTION
+    ],
+    en: { intro: 'XRP on the 5 minute chart. One written rule, the same every time. Nothing is decided by hand: every browser recomputes the same history from the same public candles.', pasos: [
+      ['Step 1 · The reference', 'The daily VWAP', 'The volume weighted average price of the day (UTC) is the price the market, on average, has paid today. Below it the buyers of the day are losing; above it they are winning. Nothing is traded in the first hour of the day, while the line is still unstable.'],
+      ['Step 2 · The reclaim', 'Close back above VWAP, short averages agree', 'The previous candle closed under the VWAP and this one closes above it, while the 9 EMA is above the 21 EMA. The day\'s buyers are back in control. Short: the mirror image.'],
+      ['Step 3 · Entry, stop, target', 'Stop 1 ATR, target 1.5 times the risk', 'Entry at the reclaim close. Stop 1 ATR (14) away. Target at 1.5 times the risk.'],
+      ['Step 4 · Management and scoring', '12 hours, one at a time, max 2 a day', 'Target touched first: won. Stop touched first: lost. Both in the same candle: lost. Nothing in 12 hours: expired, no score. Verified against Binance spot candles by every browser.']],
+      fin: 'Tested on 17 days of real 5 minute candles across the five coins (152 signals): 43 % hit rate. Break even at 40 % with RRB 1x1.5. Fast ideas that usually resolve within the hour. A modest edge, not a promise. Images are diagrams of the setup, not market screenshots. Signals are analysis, not financial advice.' },
+    es: { intro: 'XRP en la gráfica de 5 minutos. Una regla escrita, la misma siempre. Nada se decide a mano: cada navegador recalcula el mismo historial con las mismas velas públicas.', pasos: [
+      ['Paso 1 · La referencia', 'El VWAP diario', 'El precio medio ponderado por volumen del día (UTC) es el precio que el mercado, en promedio, ha pagado hoy. Debajo, los compradores del día pierden; encima, ganan. No se opera en la primera hora del día, cuando la línea aún es inestable.'],
+      ['Paso 2 · La recuperación', 'Cierre de vuelta sobre el VWAP, medias cortas a favor', 'La vela anterior cerró bajo el VWAP y esta cierra encima, con la EMA 9 sobre la EMA 21. Los compradores del día recuperan el control. Corto: la imagen espejo.'],
+      ['Paso 3 · Entrada, stop, objetivo', 'Stop a 1 ATR, objetivo a 1,5 veces el riesgo', 'Entrada al cierre de la recuperación. Stop a 1 ATR (14). Objetivo a 1,5 veces el riesgo.'],
+      ['Paso 4 · Gestión y puntuación', '12 horas, una a la vez, máximo 2 al día', 'Objetivo tocado primero: ganada. Stop tocado primero: perdida. Ambos en la misma vela: perdida. Nada en 12 horas: caduca, sin puntuar. Verificado contra las velas spot de Binance por cada navegador.']],
+      fin: 'Probada sobre 17 días de velas reales de 5 minutos en las cinco monedas (152 señales): 43 % de acierto. Equilibrio al 40 % con RRB 1x1.5. Ideas rápidas que suelen resolverse en menos de una hora. Una ventaja modesta, no una promesa. Las imágenes son esquemas del setup, no capturas de mercado. Las señales son análisis, no asesoría financiera.' }
+  },
+  ob: {
+    svgs: [
+      imagen(OB_IMP, [], () => velasSVG(OB_IMP) + zona(41, 45, 4, 9, GOLD, '') + flecha(4, 41, true, GOLD) + etiqueta(10, 20, 'last bearish candle before an impulse (1.2 ATR in 3 candles)', INK) + etiqueta(X(6) + 8, Y(62), 'impulse', UP) + etiqueta(X(0), Y(43) + 3, 'order block', GOLD)),
+      imagen(OB_RET, [75], () => velasSVG(OB_RET) + zona(41, 45, 0, 14, GOLD, '') + etiqueta(X(0), Y(45) - 5, 'order block, untouched until now', GOLD) + curva(OB_RET.map((v, i) => [i, 50 + i * 1.3]), GOLD, 1.2, '3 3') + curva(OB_RET.map((v, i) => [i, 46 + i * 1.0]), '#5b8def', 1.2, '3 3') + flecha(10, 44, true, GOLD) + etiqueta(X(6), Y(70) - 6, 'price comes back to the block', INK) + etiqueta(10, 20, '21 EMA (gold) above 55 EMA (blue): longs only', INK)),
+      imagen(OB_RET, [75], () => velasSVG(OB_RET) + zona(41, 45, 0, 14, GOLD, '') + entrada(10, 54, 40, 75, true) + etiqueta(X(2), Y(60), 'first touch of the block,', GOLD) + etiqueta(X(2), Y(60) + 11, 'close back above it', GOLD)),
+      GESTION
+    ],
+    en: { intro: 'BNB on the 15 minute chart. One written rule, the same every time. Nothing is decided by hand: every browser recomputes the same history from the same public candles.', pasos: [
+      ['Step 1 · The block', 'The last bearish candle before an impulse', 'When price rises at least 1.2 ATR in three candles, the last bearish candle before that move is where the big buyers stepped in. Its range from low to open is the order block. Mirror image for shorts: the last bullish candle before an impulsive drop.'],
+      ['Step 2 · The return', 'First touch of the block, with the trend', 'The block must stay untouched after the impulse. Within the next 48 candles, price comes back to it for the first time while the 21 EMA is above the 55 EMA (uptrend).'],
+      ['Step 3 · Entry, stop, target', 'Close back above the block, stop under it', 'The candle that touches the block and closes back above its top is the signal; entry at that close. Stop 0.2 ATR under the block. Target at 1.5 times the risk.'],
+      ['Step 4 · Management and scoring', '24 hours, one at a time, max 2 a day', 'Target touched first: won. Stop touched first: lost. Both in the same candle: lost. Nothing in 24 hours: expired, no score. Verified against Binance spot candles by every browser.']],
+      fin: 'Tested on 52 days of real 15 minute candles across the five coins (97 signals): 49 % hit rate. Break even at 40 % with RRB 1x1.5. Fewer ideas, about one every two or three days per coin. A modest edge, not a promise. Images are diagrams of the setup, not market screenshots. Signals are analysis, not financial advice.' },
+    es: { intro: 'BNB en la gráfica de 15 minutos. Una regla escrita, la misma siempre. Nada se decide a mano: cada navegador recalcula el mismo historial con las mismas velas públicas.', pasos: [
+      ['Paso 1 · El bloque', 'La última vela bajista antes de un impulso', 'Cuando el precio sube al menos 1,2 ATR en tres velas, la última vela bajista antes de ese movimiento es donde entraron los compradores grandes. Su rango del mínimo a la apertura es el order block. Espejo para cortos: la última vela alcista antes de una caída impulsiva.'],
+      ['Paso 2 · La vuelta', 'Primer toque del bloque, con la tendencia', 'El bloque debe quedar intacto tras el impulso. En las 48 velas siguientes, el precio vuelve a él por primera vez mientras la EMA 21 está sobre la EMA 55 (tendencia alcista).'],
+      ['Paso 3 · Entrada, stop, objetivo', 'Cierre de nuevo sobre el bloque, stop debajo', 'La vela que toca el bloque y cierra de nuevo sobre su techo es la señal; entrada a ese cierre. Stop a 0,2 ATR bajo el bloque. Objetivo a 1,5 veces el riesgo.'],
+      ['Paso 4 · Gestión y puntuación', '24 horas, una a la vez, máximo 2 al día', 'Objetivo tocado primero: ganada. Stop tocado primero: perdida. Ambos en la misma vela: perdida. Nada en 24 horas: caduca, sin puntuar. Verificado contra las velas spot de Binance por cada navegador.']],
+      fin: 'Probada sobre 52 días de velas reales de 15 minutos en las cinco monedas (97 señales): 49 % de acierto. Equilibrio al 40 % con RRB 1x1.5. Menos ideas, una cada dos o tres días por moneda. Una ventaja modesta, no una promesa. Las imágenes son esquemas del setup, no capturas de mercado. Las señales son análisis, no asesoría financiera.' }
+  }
+};

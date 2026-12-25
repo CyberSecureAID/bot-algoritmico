@@ -213,7 +213,9 @@
     .sg-gs svg{width:16px;height:16px;color:var(--gold)}
     .sg-gs b{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink)}
     .sg-gs b.up{color:var(--up)}
-    .sg-cert-box{padding:16px;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;background:linear-gradient(135deg,rgba(232,184,75,.12),rgba(0,0,0,0)),var(--surf)}
+    .sg-cert-box{position:relative;overflow:hidden;padding:16px;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;background:linear-gradient(90deg,rgba(5,8,14,.86),rgba(5,8,14,.55)),url('assets/portada/img/signals-cta.webp') center/cover no-repeat,var(--surf)}
+    .sg-cert-box > *{position:relative;z-index:1}
+    .sg-cert-box p{color:var(--ink2)}
     .sg-cert-box .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.1);color:var(--gold)}
     .sg-cert-box .ic svg{width:24px;height:24px}
     .sg-cert-box b{display:block;font-family:var(--disp);font-size:14px;line-height:1.25;margin-bottom:3px}
@@ -351,6 +353,8 @@
 
     /* Estado de señal como texto, sin pildoras */
     .sg-card.done{filter:saturate(.25) brightness(.78);border-color:rgba(255,255,255,.06)}
+    .sg-btn[disabled],.sg-card__sig .g button[disabled],.sg-full .pr button[disabled]{opacity:.38;cursor:not-allowed;filter:grayscale(1)}
+    .sg-full .pr button[disabled] small::after,.sg-card__sig .g button[disabled] small::after{content:''}
     .sg-card.done:hover{filter:saturate(.6) brightness(.92)}
     .sg-card.prev{position:relative}
     .sg-prev{position:absolute;top:10px;right:12px;z-index:2;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:3px 7px;background:rgba(0,0,0,.35)}
@@ -364,6 +368,14 @@
     .sg-rrb b{font-weight:600;font-size:12px}
     .sg-mid .tx .meta2{display:flex;gap:14px;align-items:center;margin-top:7px;flex-wrap:wrap;min-height:20px}
     .sg-mid .tx .meta2 > *{display:inline-flex;align-items:center;height:20px;line-height:1}
+    @media(max-width:760px){
+      .sg-mid{display:block;padding:10px 0 8px}
+      .sg-mid > img,.sg-mid > .f{width:30px;height:30px;float:left;margin:0 10px 6px 0}
+      .sg-mid .tx::before{content:attr(data-par);display:block;font-family:var(--disp);font-weight:700;font-size:14px;line-height:30px;color:var(--ink);margin-bottom:4px}
+      .sg-mid .tx{min-width:0}
+      .sg-mid .tx .ttl,.sg-mid .tx .short,.sg-mid .tx > span{clear:none}
+      .sg-mid .tx .meta2{clear:both}
+    }
     .sg-blur{filter:blur(5px);user-select:none;pointer-events:none;opacity:.6}
     .sg-casa{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;border:1px solid rgba(46,189,133,.5);background:rgba(46,189,133,.12);color:var(--up);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
     .sg-cert{cursor:pointer}
@@ -687,9 +699,10 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO } from './assets/js/signals/analistas.js?v=4';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES } from './assets/js/signals/analistas.js?v=5';
+    import { ESTRATEGIAS } from './assets/js/signals/estrategias.js?v=1';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
-    import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=2';
+    import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=3';
     import { discEs, botonIdiomaDisc } from './assets/js/disc-idioma.js?v=168';
     import { iniciarTutorial, tutorialVisto } from './assets/js/tutorial.js?v=1';
     import { TUTORIALES } from './assets/js/tutoriales.js?v=1';
@@ -768,6 +781,7 @@
     const ESTADO = { active: ['on', 'Active'], won: ['won', 'Inactive · Target hit'], lost: ['lost', 'Inactive · Stopped'], expired: ['', 'Inactive · Expired'] };
     const estadoHtml = (s) => { const e = ESTADO[s.estado] || ESTADO.active; return `<span class="sg-st ${e[0]}"><i></i>${e[1]}</span>`; };
     const activa = (s) => s.estado === 'active';
+    const tfTxt = (s) => (s && s.iv === '5m') ? '5 m' : '15 m';   // temporalidad del analista de esa señal
     const hitTxt = (t) => t.hr == null ? '—' : t.hr + '%';
     const hitNota = (t) => t.hr == null ? `${t.puntuadas || 0}/${MIN_MUESTRA} scored` : 'Hit rate';
 
@@ -780,12 +794,12 @@
       const t = byId[s.tr]; const open = puedeVer(t);
       const rr = `<span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>`;
       const mid = open
-        ? `<div class="sg-mid">${alogo(s.a)}<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span><span class="short">${esc(L(s, 'short'))}</span><div class="meta2">${rr}${estadoHtml(s)}<button class="more" type="button" data-full="${s.id}">View full signal ${I.arrow}</button></div></div></div>`
-        : `<div class="sg-mid">${alogo(s.a)}<div class="tx"><span>New signal for <b>${esc(s.a)}</b></span><div class="meta2">${rr}${estadoHtml(s)}</div></div></div>`;
+        ? `<div class="sg-mid">${alogo(s.a)}<div class="tx" data-par="${esc(s.a)}/USDT · ${tfTxt(s)}"><span class="ttl">${esc(L(s, 'title'))}</span><span class="short">${esc(L(s, 'short'))}</span><div class="meta2">${rr}${estadoHtml(s)}<button class="more" type="button" data-full="${s.id}">View full signal ${I.arrow}</button></div></div></div>`
+        : `<div class="sg-mid">${alogo(s.a)}<div class="tx" data-par="${esc(s.a)}/USDT · ${tfTxt(s)}"><span>New signal for <b>${esc(s.a)}</b></span><div class="meta2">${rr}${estadoHtml(s)}</div></div></div>`;
       const sig = open
         ? `<div class="sg-card__sig open"><div class="h">${I.open}Unlocked<span class="st">${esc(s.lado)}</span></div>`
-          + `<div class="g">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" data-copy="${esc(v)}" title="Copy ${k}"><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div>`
-          + `<div class="acts"><button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy</button><button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}Full signal</button></div></div>`
+          + `<div class="g">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" ${activa(s) ? `data-copy="${esc(v)}" title="Copy ${k}"` : 'disabled title="This signal is over"'}><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div>`
+          + `<div class="acts">${activa(s) ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy</button>`}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}Full signal</button></div></div>`
         : `<div class="sg-card__sig"><span class="lk">${I.lock}</span><b>Protected signal</b><p>Follow ${esc(t.n)} to see the full signal</p><button class="sg-btn sm solid" data-trader="${t.id}">${I.heart}Follow</button></div>`;
       const prevTag = s.previa ? `<span class="sg-prev" title="Scored on real candles before the launch. It does not count in the record.">Before launch · not scored</span>` : '';
       return `<article class="sg-card${activa(s) ? '' : ' done'}${s.previa ? ' prev' : ''}">` + prevTag
@@ -853,9 +867,9 @@
       cargando = true; pintarTodo();
       try {
         const an = await cargarAnalistas();
-        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
-        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', t: s.t, tFin: s.tFin, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
-        PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
+        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
       } catch (e) { errorCarga = String(e && e.message || e); TR = []; SG = []; }
       byId = Object.fromEntries(TR.map((t) => [t.id, t])); bySig = Object.fromEntries(SG.concat(PREV).map((s) => [s.id, s]));
@@ -896,16 +910,16 @@
       const s = bySig[id]; if (!s) return; const t = byId[s.tr]; const on = activa(s);
       destruirGraf();
       modal(`<div class="sg-full">`
-        + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live"><i></i>Live · 15 m</span>` : s.tFin ? `<span class="live done"><i></i>Resolved · 15 m</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · 15 min · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
+        + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live"><i></i>Live · ${tfTxt(s)}</span>` : s.tFin ? `<span class="live done"><i></i>Resolved · ${tfTxt(s)}</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · ${tfTxt(s)} · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
         + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.hr == null ? (t.puntuadas || 0) + ' of ' + MIN_MUESTRA + ' scored signals needed for a hit rate' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div><button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
         + `<div class="kv"><div><small>Status</small>${estadoHtml(s)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div></div></div>`
         + `<div class="dt"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="tg"><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s)}</span></div>`
         + `<div><h3>${esc(L(s, 'title'))}</h3><p class="desc">${esc(L(s, 'full'))}</p>`
-        + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" data-copy="${esc(v)}"><small>${k}</small><b class="${c}">${esc(v)}</b><em>tap to copy</em></button>`).join('')}</div></div>`
+        + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}"` : 'disabled'}><small>${k}</small><b class="${c}">${esc(v)}</b><em>tap to copy</em></button>`).join('')}</div></div>`
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. ${s.previa ? 'It was scored on real candles before the launch and does not count in the record.' : 'It stays on the record.'}</p>`)
-        + `<div class="foot"><button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button><button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · 15 m candles</small></div></div></div>`, true, true);
+        + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · ${tfTxt(s)} candles</small></div></div></div>`, true, true);
       enlazar($('sg-mcard'));
-      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=2').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
+      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=3').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */
@@ -921,7 +935,7 @@
       const abiertas = sig.filter((s) => s.estado === 'active').length;
       const rec = sig.slice().reverse().slice(0, 6);
       modal(`<div class="sg-tw">`
-        + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc(t.bio || '')}</p></div></div>`
+        + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p></div></div>`
         + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x1.5</i></div></div>`
         + (t.casa ? `<button class="strat" type="button" id="tw-strat"><span class="ic">${I.chart}</span><div><b>Strategy, step by step</b><small>Public rule with pictures: trend, pullback, entry, stop and target</small></div><span class="go">${I.arrow}</span></button>` : '')
         + `<div class="hrs"><div class="hrs__h">${I.clock}<b>Posting hours</b><small>${desdeH < 0 ? 'No signals yet' : hh(desdeH) + ' to ' + hh(hastaH + 1)} · your time (${esc(tz)})</small></div><div class="bars">${horas.map((v, i) => `<i style="height:${Math.max(4, Math.round(v / maxH * 100))}%;opacity:${v ? 1 : .18}" title="${hh(i)} · ${v}"></i>`).join('')}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${t.casa ? '<p>It only posts when the setup appears, at most 2 a day, one at a time. The bars show the hours it has posted in so far, in your time zone.</p>' : ''}</div></div>`
@@ -936,22 +950,14 @@
       enlazar($('sg-mcard'));
     }
 
-    /* Estrategia publica de un analista de la casa, con imagenes (dibujadas, no fotos). */
-    const SVG_EST = {
-      tendencia: `<svg viewBox="0 0 320 150"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ee86a" stop-opacity=".0"/><stop offset="1" stop-color="#2ee86a" stop-opacity=".18"/></linearGradient></defs><rect width="320" height="150" fill="#07090d"/><path d="M10 120 C 80 112, 120 96, 180 80 S 280 40, 310 30" fill="none" stroke="#E8B84B" stroke-width="2.2"/><path d="M10 132 C 80 126, 130 114, 190 100 S 280 66, 310 56" fill="none" stroke="#8a93a0" stroke-width="2" stroke-dasharray="4 3"/>${[18,38,58,78,98,118,138,158,178,198,218,238,258,278].map((x,i)=>{const y=126-i*6.2;const up=i%3!==1;return `<rect x="${x}" y="${y-(up?10:4)}" width="7" height="14" rx="1.5" fill="${up?'#2ee86a':'#ff5b6e'}"/><line x1="${x+3.5}" y1="${y-16}" x2="${x+3.5}" y2="${y+10}" stroke="${up?'#2ee86a':'#ff5b6e'}" stroke-width="1.2"/>`}).join('')}<text x="14" y="22" font-family="IBM Plex Mono,monospace" font-size="10" fill="#E8B84B">EMA 21</text><text x="80" y="22" font-family="IBM Plex Mono,monospace" font-size="10" fill="#8a93a0">EMA 55</text><text x="200" y="142" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">21 above 55 = uptrend</text></svg>`,
-      retroceso: `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#07090d"/><path d="M10 110 C 90 100, 150 92, 200 84 S 280 66, 310 58" fill="none" stroke="#E8B84B" stroke-width="2.2"/>${[20,40,60,80].map((x,i)=>`<rect x="${x}" y="${100-i*7}" width="7" height="12" rx="1.5" fill="#2ee86a"/>`).join('')}${[100,120,140].map((x,i)=>`<rect x="${x}" y="${82+i*5}" width="7" height="12" rx="1.5" fill="#ff5b6e"/>`).join('')}<rect x="160" y="92" width="7" height="12" rx="1.5" fill="#ff5b6e"/><rect x="180" y="74" width="7" height="22" rx="1.5" fill="#2ee86a"/><circle cx="183.5" cy="74" r="9" fill="none" stroke="#E8B84B" stroke-width="1.5" stroke-dasharray="3 2"/><text x="196" y="70" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#E8B84B">closes back above EMA 21</text><text x="104" y="124" font-family="IBM Plex Mono,monospace" font-size="9" fill="#8a93a0">dip under the 21</text><rect x="14" y="128" width="130" height="14" rx="3" fill="rgba(232,184,75,.1)"/><text x="20" y="138" font-family="IBM Plex Mono,monospace" font-size="9" fill="#E8B84B">RSI between 42 and 66</text></svg>`,
-      entrada: `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#07090d"/><rect x="120" y="34" width="170" height="40" fill="rgba(46,232,106,.16)" stroke="#2ee86a" stroke-width="1"/><rect x="120" y="74" width="170" height="28" fill="rgba(255,91,110,.16)" stroke="#ff5b6e" stroke-width="1"/><line x1="120" y1="74" x2="290" y2="74" stroke="#fff" stroke-width="1.6"/><text x="14" y="38" font-family="IBM Plex Mono,monospace" font-size="10" fill="#2ee86a">TP  +1.5 R</text><text x="14" y="78" font-family="IBM Plex Mono,monospace" font-size="10" fill="#f3f5f7">EN  close</text><text x="14" y="104" font-family="IBM Plex Mono,monospace" font-size="10" fill="#ff5b6e">SL  2 ATR</text>${[60,80,100].map((x,i)=>`<rect x="${x}" y="${88-i*6}" width="7" height="12" rx="1.5" fill="${i===1?'#ff5b6e':'#2ee86a'}"/>`).join('')}<text x="126" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#8a93a0">risk = entry to stop · target = 1.5 x risk</text><text x="126" y="142" font-family="IBM Plex Mono,monospace" font-size="9" fill="#E8B84B">RRB 1x1.5, always</text></svg>`,
-      gestion: `<svg viewBox="0 0 320 150"><rect width="320" height="150" fill="#07090d"/><line x1="16" y1="110" x2="304" y2="110" stroke="#232b35"/><text x="16" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">0 h</text><text x="150" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">24 h</text><text x="282" y="128" font-family="IBM Plex Mono,monospace" font-size="9" fill="#5d6672">48 h</text><rect x="16" y="40" width="288" height="70" fill="rgba(232,184,75,.05)"/><path d="M16 90 L 60 80 L 100 86 L 150 60 L 200 66 L 240 48" fill="none" stroke="#f3f5f7" stroke-width="1.6"/><line x1="16" y1="48" x2="304" y2="48" stroke="#2ee86a" stroke-dasharray="4 3"/><line x1="16" y1="96" x2="304" y2="96" stroke="#ff5b6e" stroke-dasharray="4 3"/><circle cx="240" cy="48" r="5" fill="#2ee86a"/><text x="250" y="44" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#2ee86a">target: won</text><text x="20" y="30" font-family="IBM Plex Mono,monospace" font-size="9.5" fill="#E8B84B">one position at a time · max 2 a day · scored by the real price</text></svg>`
-    };
+    /* Estrategia publica de un analista de la casa: cuatro esquemas dibujados y los pasos, en el idioma del perfil. */
     function estrategia(id) {
       REOPEN = () => estrategia(id);
       const t = byId[id]; if (!t) return;
-      modal(`<div class="sg-est"><h3>${ava(t)}${esc(t.n)} ${VF} · Strategy</h3><p>${esc(t.coin)} on the 15 minute chart. One written rule, the same every time. Nothing is decided by hand: every browser recomputes these signals from public candles.</p><div class="pasos">`
-        + `<div class="paso">${SVG_EST.tendencia}<div><i>Step 1 · Trend</i><b>21 EMA above 55 EMA</b><span>Only longs when the 21 period EMA is above the 55 (uptrend) and only shorts when it is below. No trend, no trade.</span></div></div>`
-        + `<div class="paso">${SVG_EST.retroceso}<div><i>Step 2 · Pullback</i><b>Dip under the 21 EMA and reclaim it</b><span>A candle closes under the 21 EMA and the next one closes back above it, with RSI 14 between 42 and 66 (not stretched). That close is the signal.</span></div></div>`
-        + `<div class="paso">${SVG_EST.entrada}<div><i>Step 3 · Entry, stop, target</i><b>Stop 2 ATR, target 1.5 times the risk</b><span>Entry at the signal close. Stop at 2 ATR (14) away. The target is always 1.5 times the distance to the stop: RRB 1x1.5, which breaks even at a 40% hit rate.</span></div></div>`
-        + `<div class="paso">${SVG_EST.gestion}<div><i>Step 4 · Management and scoring</i><b>48 hours, one at a time, max 2 a day</b><span>Target touched first: won. Stop touched first: lost. Both in the same candle: lost. Nothing in 48 hours: expired, no score. Verified against the Binance spot price.</span></div></div></div>`
-        + `<div class="fin">Tested on 50 days of real 15 minute candles (467 signals): 46% hit rate overall, 44 to 48% on each coin. A modest edge, not a promise. Signals are analysis, not financial advice.</div></div>`, true, true);
+      const E = ESTRATEGIAS[t.setup] || ESTRATEGIAS.fvg; const X = E[LANG] || E.en;
+      modal(`<div class="sg-est"><h3>${ava(t)}${esc(t.n)} ${VF} · ${LANG === 'es' ? 'Estrategia' : 'Strategy'} · ${esc(t.estrategia || '')}</h3><p>${esc(X.intro)}</p><div class="pasos">`
+        + X.pasos.map((pz, k) => `<div class="paso">${E.svgs[k]}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${esc(pz[2])}</span></div></div>`).join('')
+        + `</div><div class="fin">${esc(X.fin)}</div></div>`);
     }
 
     /* Programa de traders profesionales, 16:9 */
@@ -1107,14 +1113,14 @@
     function guia() {
       REOPEN = guia;
       modal(`<h4>How Signals works</h4><p>A marketplace of trading signals: house analysts and licensed traders post calls, paying followers unlock them, and every result is verified against the real market.</p>`
-        + `<h5>The house analysts</h5><p style="font-size:12.5px">Atlas (BTC), Nova (ETH), Helios (SOL), Tide (XRP) and Forge (BNB) each follow one written rule on the 15 minute chart: trend by the 21 and 55 EMA, a pullback that reclaims the 21 EMA with a healthy RSI, stop at 2 ATR and the target at 1.5 times the risk. Reward to risk is always 1x1.5. Trades last hours, not minutes: this is not scalping. At most two ideas a day, one at a time, never a "wait" post. The record starts at zero on launch day and is recomputed from public candles by every browser, so it cannot be edited. A hit rate is shown only after ${MIN_MUESTRA} scored signals: two out of two is not 100%.</p>`
+        + `<h5>The house analysts</h5><p style="font-size:12.5px">Atlas (BTC), Nova (ETH), Helios (SOL), Tide (XRP) and Forge (BNB) each follow one written rule, a different one each: Atlas trades displacement fair value gaps (5 m), Nova liquidity sweeps (5 m), Helios squeeze breakouts (15 m), Tide daily VWAP reclaims (5 m) and Forge order block retests (15 m). Open any analyst and tap Strategy to see the rule drawn step by step, with its results on real candles. Reward to risk is always 1x1.5. At most two ideas a day, one at a time, never a "wait" post. The record starts at zero on launch day and is recomputed from public candles by every browser, so it cannot be edited. A hit rate is shown only after ${MIN_MUESTRA} scored signals: two out of two is not 100%.</p>`
         + `<h5>If you follow signals</h5><div class="sg-how">`
         + `<div><i>1</i><div><b>Choose a market and a trader</b><span>Markets on the left; search and Filters at the top. Tap a name, a photo or Follow to open the trader: days active, signals per day and week, record, and the hours they post in.</span></div></div>`
         + `<div><i>2</i><div><b>What is public</b><span>The asset, the time and the RRB ("New signal for BTC · RRB 1x1.5"). Entry, target, stop, side and the explanation are encrypted for followers.</span></div></div>`
         + `<div><i>3</i><div><b>Follow</b><span>Single signal, monthly or yearly, paid on-chain in BNB or USDT. 75% to the trader, the rest to the platform and whoever referred you.</span></div></div>`
-        + `<div><i>4</i><div><b>Active or inactive</b><span>A signal is Active until the price touches the target (won) or the stop (lost), or 48 hours pass (expired). Inactive signals stay on the record with the text blurred: the idea is over.</span></div></div>`
+        + `<div><i>4</i><div><b>Active or inactive</b><span>A signal is Active until the price touches the target (won) or the stop (lost), or its validity runs out (12 hours for 5 minute analysts, 24 for 15 minute ones): expired. Inactive signals stay on the record, greyed out, with their chart up to the moment they resolved; Copy is disabled because the idea is over.</span></div></div>`
         + `<div><i>5</i><div><b>RRB</b><span>Reward to risk: 1x1.5 means the target is 1.5 times as far as the stop. At 1x1.5 a trader breaks even at a 40% hit rate; anything above that is edge.</span></div></div>`
-        + `<div><i>6</i><div><b>The chart of the signal</b><span>View full signal shows the live 15 minute chart of the asset with the position drawn by the platform's long/short tool: entry, target and stop, while the signal is active.</span></div></div>`
+        + `<div><i>6</i><div><b>The chart of the signal</b><span>View full signal shows the chart of the asset (5 or 15 minutes, the analyst's timeframe) with the position drawn by the platform's long/short tool: entry, target and stop. Live while the signal is active; frozen at the resolution when it is over.</span></div></div>`
         + `<div><i>7</i><div><b>Alerts</b><span>The bell lets you choose which traders alert you. Keep this browser window open in the background: alerts come from your own browser, there is no server.</span></div></div></div>`
         + `<h5>If you post signals</h5><p style="font-size:12.5px">Join the Pro Traders Program (yearly license), declare your posting hours, and post from your panel with photo, title, asset, side, leverage, entry, target, stop and one explanation. RRB is computed for you. 75% of every sale is yours, on-chain, in the same transaction.</p>`
         + `<h5>Questions</h5><div class="sg-faq">`
