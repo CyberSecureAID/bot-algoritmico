@@ -255,10 +255,18 @@ function estilos() {
 }
 
 /* ─────────── apertura / cierre ─────────── */
-export async function abrirChart() {
+/* opts (opcional, aditivo; sin opts todo sigue igual):
+     par: id del par ('BTC'), tf: temporalidad nativa ('15m'), indicadores: estado de la capa
+     ({ ovl:['ema','ema#2'], oscKs:['rsi'], cfg:{...} }). Lo usa Signals para abrir la gráfica de una
+     señal con la herramienta de posición de la casa ya pintada (el dibujo lo escribe Signals en
+     'cco-dibujos' bajo 'chart|PAR', el mismo sitio donde la barra los lee). */
+export async function abrirChart(opts = {}) {
   if ($('ch-overlay')) return;
   estilos();
   S.sideOn = window.innerWidth > 820;   // en móvil la lista de seguimiento arranca oculta (se abre con su botón)
+  if (opts && opts.par) { const p = parDe(String(opts.par)); if (p) { S.activo = p; S._vistaSet = false; } }
+  if (opts && opts.tf && SEG_TF[opts.tf]) S.tf = opts.tf;
+  if (opts && opts.indicadores) S._capaEst = opts.indicadores;
   if (!S.activo) S.activo = parDe('BTC') || { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', cg: 'bitcoin' };
   S.wl = cargarWL(); S.alertas = cargarAlertas();
   const ov = document.createElement('div'); ov.id = 'ch-overlay';

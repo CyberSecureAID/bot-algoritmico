@@ -224,7 +224,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=77', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=78', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=263', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=244', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=224', import.meta.url).href,
@@ -262,7 +262,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=77', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=78', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=263', import.meta.url).href)).abrirPools();
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=244', import.meta.url).href)).abrirMuros();
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=224', import.meta.url).href)).abrirNiveles();
@@ -681,7 +681,7 @@ export function abrirSelector(origen, wallet, ethers) {
     return `<div class="pt-nav__i"><a class="pt-nav__b" href="${esc(RAIZ + href)}">${esc(txt)}</a></div>`;
   }).join('');
   const colaHTML = `
-    <div class="pt-nav__i"><a class="pt-nav__b" href="${RAIZ}app?abrir=academy">Academy</a></div>`;
+    <div class="pt-nav__i"><a class="pt-nav__b" href="${RAIZ}signals">Signals</a></div>`;
 
   const cintaHTML = `
     <header class="pt-hdr">

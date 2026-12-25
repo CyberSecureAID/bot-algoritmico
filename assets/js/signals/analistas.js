@@ -1,19 +1,24 @@
 /* assets/js/signals/analistas.js — Analistas de la casa (DecFreedom Analysts).
-   Cada analista es una REGLA DETERMINISTA sobre velas publicas de 5 minutos de Binance SPOT.
+   Cada analista es una REGLA DETERMINISTA sobre velas publicas de 15 minutos de Binance SPOT.
    No hay servidor ni base de datos: cualquier navegador que descargue las mismas velas obtiene
    exactamente las mismas señales, el mismo historial y el mismo conteo de ganadas y perdidas.
    Reglas de producto (del usuario):
-     - Un analista por moneda. Temporalidad 5 m. RRB fijo 1:1.5 (el objetivo esta a 1,5 veces el riesgo).
+     - Un analista por moneda. Temporalidad 15 m (no es scalping: la operacion dura horas, mediana ~3 h,
+       p90 ~8 h en 50 dias de prueba). RRB fijo 1:1.5 (el objetivo esta a 1,5 veces el riesgo).
      - Maximo 2 señales al dia por analista, sin solaparse (no abre otra hasta resolver la anterior).
      - Nunca publica "esperar": si no hay setup, no hay señal.
      - Se puntua solo: objetivo tocado = ganada; stop tocado = perdida; si la misma vela toca ambos,
-       perdida (conservador). Si en 24 h no toca ninguno, caduca (no puntua, queda inactiva).
+       perdida (conservador). Si en 48 h no toca ninguno, caduca (no puntua, queda inactiva).
+     - El % de acierto solo se muestra con al menos MIN_MUESTRA señales puntuadas: 2 de 2 no es un 100 %.
    Velas: arrays [t, o, h, l, c, v] en orden ascendente. Solo se usan velas CERRADAS. */
 
 export const RRB = 1.5;
 export const MAX_DIA = 2;
-export const CADUCA_MS = 24 * 60 * 60 * 1000;
-const ESPACIO_MS = 90 * 60 * 1000;   // separacion minima entre dos señales del mismo analista
+export const CADUCA_MS = 48 * 60 * 60 * 1000;
+export const MIN_MUESTRA = 10;
+export const INTERVALO = '15m';
+export const VELA_MS = 15 * 60 * 1000;
+const ESPACIO_MS = 4 * 60 * 60 * 1000;   // separacion minima entre dos señales del mismo analista
 
 /* ── Indicadores (sobre arrays de cierres u otros) ── */
 export function ema(src, n) { const k = 2 / (n + 1); const out = new Array(src.length).fill(NaN); let e = NaN; for (let i = 0; i < src.length; i++) { const v = src[i]; e = isNaN(e) ? v : v * k + e * (1 - k); out[i] = i < n - 1 ? NaN : e; } return out; }
@@ -28,8 +33,9 @@ const minN = (arr, i, n) => { let m = Infinity; for (let j = i - n; j < i; j++) 
 /* ── Setups. Cada uno devuelve, para la vela i (cerrada), null o { lado:'Long'|'Short', stop } ── */
 export const SETUPS = {
   /* Tendencia + retroceso: EMA21 sobre EMA55, el precio volvio a cerrar por encima de la EMA21 tras
-     haber cerrado por debajo, RSI en zona sana. Stop a 2 ATR (probado el 25 dic 2026 sobre 17 dias de
-     velas 5m reales: por encima del 40 % de equilibrio en BTC, ETH, SOL, XRP y BNB). */
+     haber cerrado por debajo, RSI en zona sana. Stop a 2 ATR. Probado el 25 dic 2026 sobre 50 dias de velas
+     15m reales (467 señales): 46 % de acierto global, entre 44 y 48 % en cada una de las cinco monedas, con el
+     equilibrio en 40 % para RRB 1:1.5. Es una ventaja modesta y honesta, no una promesa. */
   pullback: {
     nombre: 'Trend pullback', prep: (k) => { const c = k.map((x) => x[4]); return { e21: ema(c, 21), e55: ema(c, 55), r: rsi(c, 14), a: atr(k, 14) }; },
     senal: (k, i, p) => {
@@ -140,7 +146,7 @@ export function simular(k, setupId, opts = {}) {
 export const INICIO = Date.UTC(2026, 11, 25);          // el historial empieza aqui, desde cero
 export const DIAS_HISTORIAL = 60;                      // y se conserva en ventana rodante de 60 dias
 export const ANALISTAS = [
-  { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'pullback', bio: 'Bitcoin desk. Trend pullbacks on the 5 minute chart, one idea at a time.' },
+  { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'pullback', bio: 'Bitcoin desk. Trend pullbacks on the 15 minute chart, one idea at a time.' },
   { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'ETH', sym: 'ETHUSDT', setup: 'pullback', bio: 'Ethereum desk. Same discipline: trend, pullback, defined risk.' },
   { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'pullback', bio: 'Solana desk. Fast market, strict rules.' },
   { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'pullback', bio: 'XRP desk. Patient entries, fixed 1:1.5 reward to risk.' },
@@ -156,24 +162,24 @@ export function textos(s, k, p, coin) {
   const short = long
     ? `Uptrend (21 EMA ${e21} above 55 EMA ${e55}). Price dipped under the 21 EMA and closed back above it with RSI ${r}. Long from ${fmtP(s.e)}, stop 2 ATR below, target at 1.5R.`
     : `Downtrend (21 EMA ${e21} below 55 EMA ${e55}). Price popped over the 21 EMA and closed back under it with RSI ${r}. Short from ${fmtP(s.e)}, stop 2 ATR above, target at 1.5R.`;
-  const full = `${short} Invalidation: a touch of ${fmtP(s.sl)} closes the idea as a loss. Target ${fmtP(s.tp)} is 1.5 times the risk. Valid for 24 hours from the signal candle; if neither level is touched it expires with no score. One position at a time and at most two ideas a day on ${coin}.`;
+  const full = `${short} Invalidation: a touch of ${fmtP(s.sl)} closes the idea as a loss. Target ${fmtP(s.tp)} is 1.5 times the risk. Valid for 48 hours from the signal candle; if neither level is touched it expires with no score. One position at a time and at most two ideas a day on ${coin}.`;
   return { title, short, full };
 }
 
-/* Velas 5m de Binance SPOT desde `desde` hasta ahora (paginadas de 1000), solo cerradas, con cache local.
+/* Velas 15m de Binance SPOT desde `desde` hasta ahora (paginadas de 1000), solo cerradas, con cache local.
    El shim reescribe api.binance.com al espejo abierto. */
 async function klinesDesde(sym, desde) {
-  const KEY = 'sg-k5:' + sym; let cache = null;
+  const KEY = 'sg-k15:' + sym; let cache = null;
   try { cache = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
   let arr = (cache && cache.desde === desde && Array.isArray(cache.k)) ? cache.k : [];
-  let start = arr.length ? arr[arr.length - 1][0] + 300000 : desde;
+  let start = arr.length ? arr[arr.length - 1][0] + VELA_MS : desde;
   const ahora = Date.now();
-  for (let n = 0; n < 40 && start < ahora - 300000; n++) {
-    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=5m&startTime=${start}&limit=1000`);
+  for (let n = 0; n < 40 && start < ahora - VELA_MS; n++) {
+    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${INTERVALO}&startTime=${start}&limit=1000`);
     if (!r.ok) throw new Error('klines ' + r.status);
     const d = await r.json(); if (!d.length) break;
-    for (const x of d) { const t = +x[0]; if (t + 300000 > ahora) break; arr.push([t, +x[1], +x[2], +x[3], +x[4], +x[5]]); }
-    start = +d[d.length - 1][0] + 300000;
+    for (const x of d) { const t = +x[0]; if (t + VELA_MS > ahora) break; arr.push([t, +x[1], +x[2], +x[3], +x[4], +x[5]]); }
+    start = +d[d.length - 1][0] + VELA_MS;
     if (d.length < 1000) break;
   }
   try { localStorage.setItem(KEY, JSON.stringify({ desde, k: arr })); } catch (_) {}
@@ -186,7 +192,7 @@ export async function cargarAnalistas() {
   const desde = Math.max(INICIO, Date.now() - DIAS_HISTORIAL * 86400000);
   return Promise.all(ANALISTAS.map(async (a) => {
     try {
-      const k = await klinesDesde(a.sym, desde - 70 * 300000);   // 70 velas extra para calentar los indicadores
+      const k = await klinesDesde(a.sym, desde - 70 * VELA_MS);   // 70 velas extra para calentar los indicadores
       const S = SETUPS[a.setup]; const p = S.prep(k);
       const sim = simular(k, a.setup);
       const señales = sim.señales.filter((s) => s.t >= desde).map((s) => ({ ...s, ...textos(s, k, p, a.coin), rrb: '1:' + RRB, coin: a.coin, analista: a.id }));
@@ -194,7 +200,8 @@ export async function cargarAnalistas() {
       const sem = Date.now() - 7 * 86400000;
       const rSemana = señales.filter((s) => s.t >= sem).reduce((acc, s) => acc + (s.estado === 'won' ? RRB : s.estado === 'lost' ? -1 : 0), 0);
       const ultimo = k.length ? k[k.length - 1][4] : null;
-      return { ...a, señales, won, lost, hit: won + lost ? Math.round(100 * won / (won + lost)) : null, rSemana, ultimo, velas: k.length };
-    } catch (e) { return { ...a, señales: [], won: 0, lost: 0, hit: null, rSemana: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
+      const puntuadas = won + lost;
+      return { ...a, señales, won, lost, puntuadas, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, ultimo, velas: k.length };
+    } catch (e) { return { ...a, señales: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
   }));
 }
