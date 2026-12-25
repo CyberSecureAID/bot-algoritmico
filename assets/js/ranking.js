@@ -56,6 +56,7 @@ let TRADERS = [];
 let orden = 'desc';
 let filtro = '';
 let selActual = null;
+let HOST = null;
 let pestana = 'df'; // 'df' = traders de DecFreedom | 'chain' = wallets externas verificadas
 let HL = null;           // modulo ranking-hl.js (carga perezosa)
 let EXT = { estado: 'idle', personas: [] };   // idle | cargando | ok | error
@@ -143,6 +144,7 @@ function pintarVentana(host) {
       <h2 class="rk-h">Proven on chain.</h2>
       <p class="rk-sub">Your real Spot results, ranked.</p>
       <p class="rk-p">Set a name and photo in your profile and trade on Spot: your track record builds itself from the blockchain. No screenshots, no claims, every trade verifiable. Download your official certificate and share it.</p>
+      <div class="rk-gowrap"><span class="rk-chev">&#10148;</span><button type="button" class="pt-gbtn" id="rk-gow"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 6V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V6"/><circle cx="16.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><span class="pt-gbtn__t">Go wallets</span></button><span class="rk-chev rk-chev--l">&#10148;</span></div>
       <div class="rk-acts">
         <a class="pt-gbtn" href="/modules/spot/spot"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M6 15v6M18 3v5M18 16v5"/><rect x="3.5" y="7" width="5" height="8" rx="1.2"/><rect x="15.5" y="8" width="5" height="8" rx="1.2"/></svg></span><span class="pt-gbtn__t">Go to Spot</span></a>
         <a class="pt-gbtn" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg></span><span class="pt-gbtn__t">Go to Analysis</span></a>
@@ -150,6 +152,7 @@ function pintarVentana(host) {
     </div>
     </div>
   </div>`;
+  const gw = $('rk-gow'); if (gw) gw.onclick = () => { if (pestana === 'df') { if (TRADERS.length) abrirModal(TRADERS[0]); } else if (EXT.estado === 'ok' && EXT.personas.length) abrirModal(EXT.personas[0]); else { pestana = 'df'; pintarVentana(host); if (TRADERS.length) abrirModal(TRADERS[0]); } };
   host.querySelectorAll('.rk-tab').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pestana = b.dataset.tab; pintarVentana(host); if (pestana === 'chain') cargarExternos(host); }; });
   const ab = $('rk-open'); const abre = () => { if (pestana === 'df') { if (TRADERS.length) abrirModal(TRADERS[0]); } else if (EXT.estado === 'ok' && EXT.personas.length) abrirModal(EXT.personas[0]); };
   if (ab) { ab.onclick = abre; ab.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(); } }; }
@@ -214,6 +217,32 @@ async function cargarMovs(t) {
     $('trk-act').innerHTML = `<div class="trk-ch"><h4>Assets traded</h4><span class="trk-tag">by realized PnL · 30d</span></div>` + (!d.fillsOk ? sinFills : d.activos.map((x) => `<div class="trk-arow">${coinLogo(x.coin)}<div class="trk-amid"><b>${esc(x.coin)}</b><i class="trk-bar"><u class="${ud(x.pnl)}" style="width:${Math.max(6, Math.abs(x.pnl) / maxA * 100)}%"></u></i></div><b class="trk-apn ${ud(x.pnl)}">${fmtPnl(x.pnl)}</b></div>`).join('') || '<div class="trk-empty">No realized trades in the last 30 days.</div>');
   } catch (_) { ['trk-pos', 'trk-ops', 'trk-act'].forEach((id) => { const e = $(id); if (e) e.querySelector('.trk-empty').textContent = 'Could not load right now.'; }); }
 }
+function panelTrader(t) {
+  const esMio = !!(t.demo || (cuentaCon() && t.wallet && cuentaCon().toLowerCase() === t.wallet.toLowerCase()));
+  const hold = t.holdings.map((h) => `<div class="trk-hrow">${logo(h.s)}<div class="trk-hmid"><b>${esc(h.s)}</b><span>${esc(h.when)}</span></div><div class="trk-hend"><span>${esc(h.amt)}</span><b class="${ud(h.pnl)}">${usd(h.pnl)}</b></div></div>`).join('');
+  const maxA = Math.max(1, ...t.assets.map((a) => Math.abs(a.pnl)));
+  const act = t.assets.map((a) => `<div class="trk-arow">${logo(a.s)}<div class="trk-amid"><b>${esc(a.s)}</b><i class="trk-bar"><u class="${ud(a.pnl)}" style="width:${Math.max(6, Math.abs(a.pnl) / maxA * 100)}%"></u></i></div><b class="trk-apn ${ud(a.pnl)}">${usd(a.pnl)}</b></div>`).join('');
+  return `<div class="trk-hd">
+      ${avatar(t, 'rk-ava--lg')}
+      <div class="trk-id"><div class="trk-nm">${esc(t.nombre)} ${rango(puestoDe(t))}</div><div class="trk-sub">${esc(last4(t.wallet))} · Active ${esc(t.since)}</div></div>
+      <div class="trk-tot"><span>Total PnL</span><b class="${ud(t.pnlUsd)}">${usd(t.pnlUsd)}</b></div>
+    </div>
+    ${esMio ? `<div class="trk-dlrow"><button class="trk-dl" id="trk-dl" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>Download</button><span class="trk-dlnote">Only visible on your own profile.</span></div>` : ''}
+    <div class="trk-stats">
+      <div class="trk-st"><span>Return</span><b class="${ud(t.pnlPct)}">${pct(t.pnlPct)}</b></div>
+      <div class="trk-st"><span>Win rate</span><b>${t.win}%</b></div>
+      <div class="trk-st"><span>Trades</span><b>${t.trades}</b></div>
+      <div class="trk-st"><span>Best trade</span><b class="up">${usd(t.best)}</b></div>
+      <div class="trk-st"><span>Volume</span><b>$${(t.vol / 1000).toFixed(1)}k</b></div>
+      <div class="trk-st"><span>Base capital</span><b>$${t.base.toLocaleString('en-US')}</b></div>
+    </div>
+    <div class="trk-card">
+      <div class="trk-ch"><h4>Equity curve</h4><div class="trk-seg">${['1W', '2W', '3W', '1M', '2M', '3M'].map((r) => `<button type="button"${r === '1M' ? ' class="on"' : ''}>${r}</button>`).join('')}</div></div>
+      <svg class="trk-eq" viewBox="0 0 520 110" preserveAspectRatio="none"><defs><linearGradient id="rk-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ebd85" stop-opacity=".22"/><stop offset="1" stop-color="#2ebd85" stop-opacity="0"/></linearGradient></defs><path d="${curvaPath(t.eq, 520, 110)} L520,110 L0,110 Z" fill="url(#rk-g)"/><path d="${curvaPath(t.eq, 520, 110)}" fill="none" stroke="#2ebd85" stroke-width="1.8"/></svg>
+    </div>
+    <div class="trk-card"><div class="trk-ch"><h4>Current holdings</h4><span class="trk-tag up"><i></i>live</span></div>${hold || '<div class="trk-empty">No open positions.</div>'}</div>
+    <div class="trk-card"><div class="trk-ch"><h4>Assets traded</h4><span class="trk-tag">by PnL</span></div>${act}</div>`;
+}
 function pintarModal(sel) {
   selActual = sel;
   const lista = listaOrdenada();
@@ -232,6 +261,7 @@ function abrirModal(sel) {
     ov.innerHTML = `<div class="trk" role="dialog" aria-modal="true" aria-label="Ranking">
       <div class="trk-top">
         <span class="trk-pill">Ranking</span>
+        <button type="button" class="trk-pill trk-pill--btn" id="trk-swap">Top on-chain wallets</button>
         <span class="trk-pill trk-pill--ok"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M8 12.4l2.6 2.6 5.4-6" fill="none" stroke="#06100b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified on-chain</span>
         <button class="trk-x" id="trk-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
@@ -245,14 +275,30 @@ function abrirModal(sel) {
     ($('pt') || document.body).appendChild(ov);
     ov.addEventListener('click', (e) => { if (e.target === ov) cerrarModal(); });
     $('trk-x').onclick = cerrarModal;
+    $('trk-swap').onclick = async () => {
+      const b = $('trk-swap');
+      if (pestana === 'df') {
+        pestana = 'chain'; if (HOST) pintarVentana(HOST);
+        if (EXT.estado !== 'ok') { b.disabled = true; b.innerHTML = '<span class="rk-spin"></span>Reading Hyperliquid…'; await cargarExternos(HOST); b.disabled = false; }
+        if (EXT.estado === 'ok' && EXT.personas.length) { filtro = ''; $('trk-q').value = ''; actualizarCabecera(); pintarModal(EXT.personas[0]); }
+        else { pestana = 'df'; if (HOST) pintarVentana(HOST); actualizarCabecera(); }
+      } else {
+        pestana = 'df'; if (HOST) pintarVentana(HOST); filtro = ''; $('trk-q').value = ''; actualizarCabecera(); if (TRADERS.length) pintarModal(TRADERS[0]);
+      }
+    };
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.style.display !== 'none') cerrarModal(); });
     $('trk-q').oninput = (e) => { filtro = (e.target.value || '').trim().toLowerCase(); pintarModal(selActual || sel); };
     $('trk-sort').onclick = () => { orden = orden === 'desc' ? 'asc' : 'desc'; const ic = $('trk-sort-ic'); if (ic) ic.style.transform = orden === 'asc' ? 'rotate(180deg)' : ''; pintarModal(selActual || sel); };
   }
   ov.style.display = 'grid';
   document.documentElement.style.overflow = 'hidden';
-  const vb = ov.querySelector('.trk-pill--ok'); if (vb) vb.lastChild.textContent = pestana === 'chain' ? 'Live from Hyperliquid' : 'Verified on-chain';
+  actualizarCabecera();
   pintarModal(sel);
+}
+function actualizarCabecera() {
+  const ov = $('trk-ov'); if (!ov) return;
+  const vb = ov.querySelector('.trk-pill--ok'); if (vb) vb.lastChild.textContent = pestana === 'chain' ? 'Live from Hyperliquid' : 'Verified on-chain';
+  const b = $('trk-swap'); if (b) { b.textContent = pestana === 'chain' ? 'DecFreedom traders' : 'Top on-chain wallets'; b.classList.toggle('on', pestana === 'chain'); }
 }
 function cerrarModal() { const ov = $('trk-ov'); if (ov) ov.style.display = 'none'; document.documentElement.style.overflow = ''; }
 
@@ -309,6 +355,7 @@ async function cargarReales() {
 
 export async function montarRanking(host) {
   if (!host) return;
+  HOST = host;
   inyectarCSS();
   TRADERS = DEMO.map((t) => ({ ...t, demo: true }));
   try { pintarVentana(host); } catch (_) {}
@@ -388,7 +435,13 @@ const CSS = `
 #pt .trk-link{color:var(--gold);text-decoration:none;font-family:var(--mono);font-size:11px}
 #pt .trk-link:hover{text-decoration:underline}
 #pt .trk-note{font-family:var(--mono);font-size:10.5px;line-height:1.55;color:var(--ink4);margin:4px 0 0}
-#pt .rk-acts{display:flex;gap:11px;justify-content:flex-start;flex-wrap:wrap;margin-top:auto;padding-top:22px}
+#pt .rk-gowrap{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:auto;padding-top:20px}
+#pt .rk-gowrap .pt-gbtn{cursor:pointer}
+#pt .rk-chev{color:var(--gold);font-size:22px;line-height:1;animation:rk-nudge 1.6s ease-in-out infinite}
+#pt .rk-chev--l{transform:scaleX(-1);animation-name:rk-nudge-l}
+@keyframes rk-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+@keyframes rk-nudge-l{0%,100%{transform:scaleX(-1) translateX(0)}50%{transform:scaleX(-1) translateX(5px)}}
+#pt .rk-acts{display:flex;gap:11px;justify-content:center;flex-wrap:wrap;margin-top:0;padding-top:16px}
 
 /* Rango y avatar (compartidos) */
 #pt .rk-rank{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 auto;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink3);line-height:1}
@@ -402,6 +455,10 @@ const CSS = `
 #pt .trk{width:min(940px,100%);max-height:88vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:#0a0d11;border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.7)}
 #pt .trk-top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
 #pt .trk-pill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.025);font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap}
+#pt .trk-pill--btn{cursor:pointer;color:var(--gold);border-color:rgba(232,184,75,.45);background:rgba(232,184,75,.06);font-size:12.5px}
+#pt .trk-pill--btn:hover{background:rgba(232,184,75,.14)}
+#pt .trk-pill--btn.on{color:var(--ink);border-color:var(--line2);background:rgba(255,255,255,.025)}
+#pt .trk-pill--btn:disabled{opacity:.7;cursor:default}
 #pt .trk-pill--ok{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--up);border-color:rgba(46,189,133,.35);background:rgba(46,189,133,.06)}
 #pt .trk-pill--ok svg{width:14px;height:14px;flex:0 0 auto}
 #pt .trk-x{width:32px;height:32px;flex:0 0 auto;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.025);color:var(--ink2);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -473,6 +530,6 @@ const CSS = `
   #pt .trk-dlrow{flex-direction:column;align-items:stretch;gap:8px}
   #pt .trk-dl{justify-content:center}#pt .trk-dlnote{text-align:center}
   #pt .trk-seg{width:100%}#pt .trk-seg button{flex:1}
-  #pt .trk-pill--ok span{display:none}
+  #pt .trk-top{flex-wrap:wrap}#pt .trk-pill--ok{margin-left:0}#pt .trk-x{margin-left:auto}#pt .trk-pill--btn{order:5;flex-basis:100%;justify-content:center;height:34px}
 }
 `;
