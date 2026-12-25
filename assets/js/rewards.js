@@ -3,6 +3,7 @@
    entonces se enseñan las cifras REALES de Contabilidad y una proyección etiquetada como tal. Nunca inventa. */
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
+import { montarCabecera } from './cabecera-comun.js?v=1';
 
 const REWARDS='0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4';
 const CONTAB ='0x7FdE85E0bD53208F380980cfE317A9D4982434Ab';
@@ -85,10 +86,6 @@ function estilos(){ if($('rw-css'))return; const s=document.createElement('style
   #rw .rw-empty{padding:26px 10px;color:#9aa4af;font-size:13px;text-align:center;line-height:1.6}
   #rw .rw-foot{margin-top:12px;font-size:11.5px;line-height:1.6;color:#6b7580}
   #rw .rw-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:999;padding:12px 18px;border-radius:12px;background:#0c0d11;border:1px solid var(--line);color:#eaecef;font-size:13px;box-shadow:0 18px 44px rgba(0,0,0,.6)}
-  #cco-volver #cco-wallet button.rw-chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(232,184,75,.45);background:rgba(232,184,75,.08);color:#f7db8d;font-family:var(--mono);font-size:12px;cursor:pointer}
-  #cco-volver #cco-wallet button.rw-chip i{width:7px;height:7px;border-radius:50%;background:#5fe39a;box-shadow:0 0 8px #5fe39a}
-  #cco-volver #cco-wallet button.rw-chip em{font-style:normal;font-weight:700;color:#5fe39a;letter-spacing:.2px}
-  #cco-volver #cco-wallet button.rw-chip span{opacity:.92}
   @media(max-width:980px){#rw .rw-kpis{grid-template-columns:1fr 1fr}#rw .rw-mid{grid-template-columns:1fr}}
   @media(max-width:560px){#rw .rw-kpis{grid-template-columns:1fr 1fr;gap:8px}#rw .rw-k{padding:12px}#rw .rw-chart{grid-template-columns:repeat(6,1fr)}#rw .rw-chart .rw-bar:nth-child(-n+6){display:none}#rw th:nth-child(3),#rw td:nth-child(3){display:none}}
 `; document.head.appendChild(s); }
@@ -119,16 +116,9 @@ export function montarRewards(cont){
   (async()=>{ try{ if(!cuenta()&&wallet.reconectarSiProcede) await wallet.reconectarSiProcede(); }catch(_){} chipWallet(); tu(); })();
   if(wallet.alCambiar) wallet.alCambiar(()=>{chipWallet();tu();cargar();pintarCampana();vigilar(true);});
 }
-async function chipWallet(){ const h=$('cco-wallet'); if(!h)return; const a=cuenta();
-  if(!a){ h.innerHTML=`<button class="rw-chip" id="rw-chip">Connect wallet</button>`; wireChip(); return; }
-  // Ultimos 4 de la wallet + cuanto ha ganado (recibido) esta wallet. Si aun no hay pagos, 0.
-  h.innerHTML=`<button class="rw-chip" id="rw-chip" title="Disconnect"><i></i><span>…${a.slice(-4)}</span><em id="rw-chip-earn">$0.00</em></button>`;
-  wireChip();
-  try{ if(await esV2()){ const c=new ethers.Contract(REWARDS,ABI,lector()); const px=await precioBNB();
-    const [pB,pW]=await Promise.all([c.pagadoA(a,CERO),c.pagadoA(a,WBNB)]);
-    const rec=Number(ethers.formatEther(pB+pW))*(px||0); const e=$('rw-chip-earn'); if(e) e.textContent=usd(rec);
-  } }catch(_){} }
-function wireChip(){ const b=$('rw-chip'); if(!b)return; b.onclick=async()=>{ try{ if(cuenta()){ if(wallet.desconectar) await wallet.desconectar(); } else await wallet.conectar(); }catch(_){} chipWallet(); tu(); }; }
+async function chipWallet(){ const h=$('pt-hdr-a'); if(!h)return;
+  const ganado=async(a)=>{ try{ if(!(await esV2())) return null; const c=new ethers.Contract(REWARDS,ABI,lector()); const px=await precioBNB(); const [pB,pW]=await Promise.all([c.pagadoA(a,CERO),c.pagadoA(a,WBNB)]); return { texto: usd(Number(ethers.formatEther(pB+pW))*(px||0)) }; }catch(_){ return null; } };
+  montarCabecera(h,{ wallet, nombre:'Rewards', raiz:'/', suscripcion: ganado, como: { en: { t: 'How Rewards works', ps: ['Every service sends part of its fee to this contract. Half goes to the team at once; the other half is the month\'s pool, split among the wallets that paid that month in proportion to what they paid.', 'No deposits, nothing locked. Everything you see comes straight from the contract on the blockchain.'] }, es: { t: 'Cómo funciona Rewards', ps: ['Cada servicio envía parte de su comisión a este contrato. La mitad va al equipo al momento; la otra mitad es el fondo del mes, repartido entre las wallets que pagaron ese mes en proporción a lo que pagaron.', 'Sin depósitos, nada bloqueado. Todo lo que ves sale directamente del contrato en la blockchain.'] } } }); }
 async function precioBNB(){ if(_px)return _px; try{ _px=Number(ethers.formatUnits(await new ethers.Contract(ORACULO,ABI_O,lector()).precioUSD(CERO),18)); }catch(_){ _px=0; } return _px; }
 async function esV2(){ if(_v2!==null)return _v2; try{ await new ethers.Contract(REWARDS,ABI,lector()).nParticipantes(); _v2=true; }catch(_){ _v2=false; } return _v2; }
 const k=(n,v,s,t)=>{ $('rw-k'+n).textContent=v; $('rw-k'+n+'s').textContent=s||''; if(t)$('rw-k'+n+'t').textContent=t; };

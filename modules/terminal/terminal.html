@@ -76,7 +76,7 @@
 <script type="module">
   import * as wallet from './wallet.js';
   import { brasas } from './chispas.js';
-  import { pintarCabecera } from './cabecera.js';
+  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=1';
   import { arrancar } from './terminal.js';
   import { avisoTerminal } from './aviso.js';
 
@@ -86,7 +86,7 @@
     if (!quieto && lienzo) brasas(lienzo);
   } catch (e) { console.warn('[terminal] chispas:', e); }
 
-  const pinta = () => { try { pintarCabecera(document.getElementById('pt-hdr-a')); } catch (e) { console.warn('[terminal] cabecera:', e); } };
+  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'Terminal', raiz: '/', como: { en: { t: 'How the Terminal works', ps: ['The Terminal reads new BNB Chain tokens and shows you, before you buy, what their contract allows today: whether you can sell, what taxes it has, whether the owner can mint or pause, and who that owner is.', 'It is an automated reading of public data, not a recommendation or an audit. It does not predict price. Anyone can lose money on a new token.'] }, es: { t: 'Cómo funciona el Terminal', ps: ['El Terminal lee los tokens nuevos de BNB Chain y te muestra, antes de comprar, lo que su contrato permite hoy: si puedes vender, qué impuestos tiene, si el dueño puede acuñar o pausar, y quién es ese dueño.', 'Es una lectura automática de datos públicos, no una recomendación ni una auditoría. No predice el precio. Cualquiera puede perder dinero con un token nuevo.'] } } }); } catch (e) { console.warn('[terminal] cabecera:', e); } };
   try { await wallet.reconectarSiProcede(); } catch (_) {}
   arrancar();
   pinta();

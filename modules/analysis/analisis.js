@@ -21,7 +21,8 @@ try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Analysis · b
 import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=8';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
-import * as SUB from './suscripcion.js?v=3';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
+import * as SUB from './suscripcion.js?v=3';
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=1';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la
@@ -640,11 +641,14 @@ function mostrarDisclaimer(reView) {
 /* Píldora de wallet + suscripción (arriba a la derecha). Con el contrato: Owner / Free (colaborador) / "N d" + Renew /
    Subscribe. Sin contrato: el lector antiguo. Se vuelve a pintar tras cada pago. */
 async function actualizarPildora() {
-  const chip = document.getElementById('an-wpill'); if (!chip) return;
+  const host = document.getElementById('pt-hdr-a'); if (!host) return;
+  const wallet = _walletRef;
+  if (!wallet) return;
+  montarCabecera(host, { wallet, nombre: 'Analysis', raiz: RAIZ, como: abrirComoFunciona, suscripcion: estadoSuscripcionCapsula });
+}
+/* Estado de la suscripción para la cápsula de la cinta: días que quedan y botón Renew / Subscribe. */
+async function estadoSuscripcionCapsula() {
   const wallet = _walletRef, ethers = _ethersRef;
-  let cuenta = ''; try { cuenta = (wallet && wallet.cuentaActual && wallet.cuentaActual()) || ''; } catch (_) {}
-  if (!cuenta) { chip.hidden = true; return; }
-  const last4 = String(cuenta).slice(-4);
   let cola = '', boton = '';
   try {
     if (SUB.activo()) {
@@ -659,10 +663,8 @@ async function actualizarPildora() {
       else { const seg = await segundosAnalisis(wallet, ethers); if (seg > 3650 * 86400) cola = 'Full'; else if (seg > 0) { const d = Math.floor(seg / 86400); cola = d >= 1 ? (d + 'd') : '<1d'; } }
     }
   } catch (_) {}
-  chip.innerHTML = `<span class="an-w4">${esc(last4)}</span>` + (cola ? `<span class="an-wsep">·</span><span class="an-wd">${esc(cola)}</span>` : '')
-    + (boton ? `<button class="an-wren" type="button">${esc(boton)}</button>` : '');
-  chip.hidden = false;
-  const rb = chip.querySelector('.an-wren'); if (rb) rb.onclick = (e) => { e.stopPropagation(); abrirServicio(null, null); };
+  if (!cola && !boton) return null;
+  return { texto: cola, boton, clase: cola === 'Expired' ? 'off' : '', onBoton: () => abrirServicio(null, null) };
 }
 
 export function abrirSelector(origen, wallet, ethers) {
@@ -689,10 +691,7 @@ export function abrirSelector(origen, wallet, ethers) {
         <a class="sw-back" id="an-back" href="${RAIZ}" aria-label="Back">${ICO.back}Back</a>
         <a class="pt-logo" href="${RAIZ}" aria-label="DecFreedom"><img src="${LOGO}" alt="DecFreedom" width="150" height="30"></a>
         <nav class="pt-nav" aria-label="Main">${navHTML}${colaHTML}</nav>
-        <div class="pt-hdr__a">
-          <span class="an-wpill" id="an-wpill" hidden></span>
-          <a class="c-contratos" href="${RAIZ}transparency">Contracts</a>
-        </div>
+        <div class="pt-hdr__a" id="pt-hdr-a"></div>
       </div>
     </header>`;
 
@@ -885,13 +884,6 @@ const CSS = `
 #an-sel .pt-nav__b.lp-on::before,#an-sel .pt-nav__b:hover::before{content:"";position:absolute;left:0;right:0;top:calc(50% + 7px);height:22px;pointer-events:none;background:radial-gradient(ellipse 60% 100% at 50% 100%,rgba(232,184,75,.42),rgba(232,184,75,.12) 45%,transparent 72%)}
 #an-sel .pt-nav__b.lp-on::after,#an-sel .pt-nav__b:hover::after{content:"";position:absolute;left:2px;right:2px;top:calc(50% + 26px);height:3px;pointer-events:none;border-radius:3px;background:radial-gradient(ellipse 50% 100% at 50% 100%,#fff3c4 0%,#E8B84B 30%,rgba(232,184,75,.55) 60%,transparent 100%)}
 /* boton unico wallet+suscripcion */
-#an-sel .an-wpill{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:9px;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink2);background:rgba(255,255,255,.05);border:1px solid var(--line2);white-space:nowrap}
-#an-sel .an-wpill[hidden]{display:none}
-#an-sel .an-wpill .an-w4{letter-spacing:.5px}
-#an-sel .an-wpill .an-wsep{opacity:.5}
-#an-sel .an-wpill .an-wd{color:var(--gold);letter-spacing:.3px}
-#an-sel .an-wpill .an-wren{margin-left:4px;height:24px;padding:0 9px;border-radius:7px;border:1px solid var(--gold-lo);background:linear-gradient(180deg,#f7db8d,#E8B84B 55%,#c79426);color:#3a2800;font:800 11px var(--sans);letter-spacing:.02em;cursor:pointer}
-#an-sel .an-wpill .an-wren:hover{filter:brightness(1.08)}
 #an-sel .c-contratos{display:inline-flex;align-items:center;height:36px;padding:0 15px;border:1px solid var(--gold);border-radius:9px;color:var(--gold);background:rgba(232,184,75,.08);font-family:var(--disp);font-weight:700;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 #an-sel .c-contratos:hover{background:rgba(232,184,75,.16)}
 

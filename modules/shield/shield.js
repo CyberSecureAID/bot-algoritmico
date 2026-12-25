@@ -14,6 +14,7 @@ import * as hashmod from './shield-hash.js';
 import * as poison from './shield-poison.js';
 import * as pago from './shield-pago.js';
 import * as lista from './shield-lista.js';
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 let _css = false;
@@ -40,14 +41,6 @@ function inyectarCSS() {
   #shd .shd-back:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
   #shd .shd-bar-t{font-size:15px;font-weight:800;letter-spacing:.2px}
   #shd .shd-bar-t span{color:var(--gold,#E8B84B)}
-  #shd .shd-sub{margin-left:auto;display:none;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;border:1px solid #29313b;background:rgba(14,19,25,.75);font-size:11.5px;line-height:1;white-space:nowrap}
-  #shd .shd-sub.on,#shd .shd-sub.off{display:inline-flex}
-  #shd .shd-sub b{font-weight:800;color:#eaecef}
-  #shd .shd-sub i{font-style:normal;font-family:var(--mono,monospace);font-size:10.5px;color:#79838f}
-  #shd .shd-sub.on{border-color:rgba(46,189,133,.35)} #shd .shd-sub.warn{border-color:rgba(232,184,75,.5)} #shd .shd-sub.warn b{color:var(--gold,#E8B84B)}
-  #shd .shd-sub.off{border-color:rgba(246,70,93,.35)} #shd .shd-sub.off b{color:#f6465d}
-  #shd .shd-sub-dot{width:7px;height:7px;border-radius:50%;background:#2ebd85;box-shadow:0 0 8px rgba(46,189,133,.6)} #shd .shd-sub-dot.off{background:#f6465d;box-shadow:none}
-  @media(max-width:560px){#shd .shd-sub i{display:none}}
   #shd .shd-in{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;z-index:1;width:100%;max-width:820px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom,0px));position:relative;z-index:2}
   /* Wallet conectada */
   #shd .shd-wallet{display:flex;align-items:center;gap:12px;background:rgba(14,19,25,.78);border:1px solid #1c232b;border-radius:14px;padding:14px 16px;margin-bottom:18px}
@@ -810,9 +803,8 @@ function cerrar() {
 }
 
 function cabecera() {
-  setTimeout(pintarSuscripcion, 0);   // la capsula de suscripcion se rellena leyendo el contrato
-  // Cinta del lobby (misma que Swap, Launchpad, Terminal y Bots), con Shield encendido. Sin perfil, wallet ni
-  // Contracts: la esquina derecha es la capsula de suscripcion (#shd-sub) de siempre. Back conserva su id.
+  setTimeout(pintarSuscripcion, 0);   // la esquina derecha comun (perfil, wallet con dias, How it works, Contracts)
+  // Cinta del lobby con Shield encendido. La esquina derecha la pinta cabecera-comun.js (dias leidos del contrato).
   const CH = '<svg width="12" height="12" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const it = (h, t, on) => '<div class="pt-nav__i"><a class="pt-nav__b' + (on ? ' lp-on' : '') + '" href="' + h + '">' + t + '</a></div>';
   return '<header class="pt-hdr"><div class="pt-hdr__in">'
@@ -824,7 +816,7 @@ function cabecera() {
     + it('/modules/shield/shield', 'Shield', true)
     + it('/signals', 'Signals')
     + '</nav>'
-    + '<div class="pt-hdr__a"><div class="shd-sub" id="shd-sub" title="Subscription status, read live from the contract"></div></div>'
+    + '<div class="pt-hdr__a" id="pt-hdr-a"></div>'
     + '</div></header>';
 }
 
@@ -834,32 +826,21 @@ function cabecera() {
    o la lectura falla, no se muestra nada (nunca un dato inventado). */
 let _subTimer = null;
 async function pintarSuscripcion() {
-  const el = $('shd-sub'); if (!el) return;
-  if (_subTimer) { clearInterval(_subTimer); _subTimer = null; }
-  const cuenta = wallet.cuentaActual && wallet.cuentaActual();
-  if (!cuenta) { el.innerHTML = ''; return; }
-  const miCuenta = cuenta;
-  const dibujar = async () => {
+  const host = $('pt-hdr-a'); if (!host) return;
+  const sub = async (miCuenta) => {
     const st = await pago.estadoSuscripcion(miCuenta);
-    const e = $('shd-sub'); if (!e) { if (_subTimer) clearInterval(_subTimer); return; }
-    const ahoraCuenta = wallet.cuentaActual && wallet.cuentaActual();
-    if (ahoraCuenta !== miCuenta) { pintarSuscripcion(); return; }   // cambio de wallet: volver a leer para la nueva
-    if (!st) { e.innerHTML = ''; return; }
-    const corta = miCuenta.slice(0, 6) + '\u2026' + miCuenta.slice(-4);
-    if (st.esOwner) { e.innerHTML = `<span class="shd-sub-dot on"></span><b>Owner</b><i>${corta}</i>`; e.className = 'shd-sub on'; return; }
+    if (!st) return null;
+    if (st.esOwner) return { texto: 'Owner', clase: '' };
     const resta = st.expira - st.ahora;
-    if (resta <= 0) { e.innerHTML = `<span class="shd-sub-dot off"></span><b>No active plan</b><i>${corta}</i>`; e.className = 'shd-sub off'; return; }
+    if (resta <= 0) return { texto: 'Expired', clase: 'off', boton: 'Renew', onBoton: () => abrirShield() };
     const d = Math.floor(resta / 86400), h = Math.floor((resta % 86400) / 3600), m = Math.floor((resta % 3600) / 60);
     const txt = d > 0 ? (d + 'd ' + h + 'h') : (h > 0 ? (h + 'h ' + m + 'm') : (m + 'm'));
-    const fin = new Date(st.expira * 1000).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    e.innerHTML = `<span class="shd-sub-dot on"></span><b>${txt} left</b><i>${corta}</i>`;
-    e.title = 'Subscription active until ' + fin + ' (read from the contract)';
-    e.className = 'shd-sub on' + (resta < 3 * 86400 ? ' warn' : '');
+    return { texto: txt, clase: resta < 3 * 86400 ? 'warn' : '' };
   };
-  await dibujar();
-  _subTimer = setInterval(dibujar, 60000);
+  montarCabecera(host, { wallet, nombre: 'Shield', raiz: '/', suscripcion: sub, como: { en: { t: 'How Shield works', ps: ['Shield reads your wallet and shows you which contracts have permission to move your coins, how much, and since when. You revoke in one click, signing yourself.', 'It includes a wallet health check and a transaction simulator. It never asks for your key or your seed phrase.', 'Full access to all seven tools for 30 days, with one small payment in BNB read live from the contract.'] }, es: { t: 'Cómo funciona Shield', ps: ['Shield lee tu wallet y te muestra qué contratos tienen permiso para mover tus monedas, cuánto y desde cuándo. Revocas en un clic, firmando tú.', 'Incluye un chequeo de salud de la wallet y un simulador de transacciones. Nunca pide tu clave ni tu frase semilla.', 'Acceso completo a las siete herramientas durante 30 días, con un pago pequeño en BNB leído en vivo del contrato.'] } } });
+  if (_subTimer) clearInterval(_subTimer);
+  _subTimer = setInterval(() => { const c = host._ccCab; if (c && $('pt-hdr-a')) c.actualizar(); else clearInterval(_subTimer); }, 60000);
 }
-
 function pintarConectar() {
   $('shd-barslot').innerHTML = cabecera();
   const IMG = './img/';

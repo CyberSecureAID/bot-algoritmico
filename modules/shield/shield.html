@@ -83,7 +83,7 @@
   (async () => {
     try { await wallet.reconectarSiProcede(); } catch (_) {}
     try {
-      const m = await import('./shield.js?v=8');
+      const m = await import('./shield.js?v=9');
       if (m.abrirShield) m.abrirShield();
     } catch (e) {
       console.warn('shield:', e);
