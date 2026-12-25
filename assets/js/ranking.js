@@ -382,9 +382,8 @@ function inyectarCSS() {
 
 const CSS = `
 /* Seccion mas compacta que el bloque anterior para que la foto de fondo (cover) no haga zoom. */
-#pt .pt-end__in:has(> #rk-mount){padding:46px 0 50px}
-/* Escritorio: la foto al ancho de la seccion (como se veia antes), sin que 'cover' la agrande. */
-@media(min-width:900px){#pt .pt-end:has(#rk-mount) .pt-art{background-size:100% auto;background-position:center}}
+#pt .pt-end__in:has(> #rk-mount){padding:74px 0 78px}
+
 #pt .pt-end__in:has(> #rk-mount){max-width:min(900px,100%)}
 #pt .rk-col{width:100%}
 #pt .rk-col .pt-eye{margin-bottom:12px}
