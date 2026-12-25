@@ -317,8 +317,8 @@
     .sg-in .cnt.bad{color:var(--down)}
     .sg-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .sg-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-    .sg-seg{display:flex;gap:6px;flex-wrap:wrap}
-    .sg-seg button{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--ink2);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+    .sg-seg{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+    .sg-seg button{height:34px;padding:0 8px;justify-content:center;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--ink2);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
     .sg-seg button img{width:16px;height:16px;border-radius:50%}
     .sg-seg button.on{border-color:var(--gold-lo);background:rgba(232,184,75,.1);color:var(--gold)}
     .sg-seg button.on.up{border-color:rgba(46,189,133,.5);background:rgba(46,189,133,.1);color:var(--up)}
@@ -336,7 +336,7 @@
 
     @media(max-width:1240px){.sg-layout{grid-template-columns:210px minmax(0,1fr) 270px}.sg-card{grid-template-columns:104px minmax(0,1fr) 224px}}
     @media(max-width:1040px){.sg-layout{grid-template-columns:minmax(0,1fr) 270px}.sg-left{display:none}.sg-chips{display:flex}}
-    @media(max-width:900px){.sg-mcard.wide{aspect-ratio:auto;height:92vh}.sg-full .pr{grid-template-columns:1fr 1fr}.sg-adm{grid-template-columns:1fr;overflow:auto}.sg-adm .side{border-right:0;border-bottom:1px solid var(--line)}.sg-adm .form{overflow:visible}.sg-f{grid-template-columns:1fr}.sg-g4{grid-template-columns:1fr 1fr}}
+    @media(max-width:900px){.sg-mcard.wide{aspect-ratio:auto;height:92vh}.sg-prog .body{overflow:visible}.sg-prog .cta small{max-width:none;flex-basis:100%}.sg-full .pr{grid-template-columns:1fr 1fr}.sg-adm{grid-template-columns:1fr;overflow:auto}.sg-adm .side{border-right:0;border-bottom:1px solid var(--line)}.sg-adm .form{overflow:visible}.sg-f{grid-template-columns:1fr}.sg-g4{grid-template-columns:1fr 1fr}}
     @media(max-width:800px){
       .sg-layout{grid-template-columns:1fr}.sg-right{display:none}
       .sg-card{grid-template-columns:92px minmax(0,1fr)}.sg-card__main{min-height:0}
@@ -355,8 +355,8 @@
     .sg-st.on{color:var(--up)} .sg-st.on i{background:var(--up);box-shadow:0 0 8px var(--up)}
     .sg-st.won{color:var(--up)} .sg-st.won i{background:var(--up)}
     .sg-st.lost{color:var(--down)} .sg-st.lost i{background:var(--down)}
-    .sg-rrb{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--gold);white-space:nowrap}
-    .sg-rrb b{font-weight:600;font-size:11px}
+    .sg-rrb{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--gold);white-space:nowrap}
+    .sg-rrb b{font-weight:600;font-size:12px}
     .sg-mid .tx .meta2{display:flex;gap:14px;align-items:center;margin-top:7px;flex-wrap:wrap;min-height:20px}
     .sg-mid .tx .meta2 > *{display:inline-flex;align-items:center;height:20px;line-height:1}
     .sg-blur{filter:blur(5px);user-select:none;pointer-events:none;opacity:.6}
@@ -364,7 +364,7 @@
     .sg-cert{cursor:pointer}
     .sg-who .avb{background:none;border:0;padding:0;display:block}
     .sg-who .wh{min-width:0;flex:1}
-    .sg-fol{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(232,184,75,.5);background:linear-gradient(180deg,rgba(232,184,75,.16),rgba(232,184,75,.06));color:var(--gold);font-family:var(--disp);font-weight:700;font-size:12.5px;white-space:nowrap;flex:0 0 auto;box-shadow:0 4px 14px rgba(232,184,75,.12)}
+    .sg-fol{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(232,184,75,.5);background:linear-gradient(180deg,rgba(232,184,75,.16),rgba(232,184,75,.06));color:var(--gold);font-family:var(--disp);font-weight:700;font-size:12.5px;white-space:nowrap;flex:0 0 auto;box-shadow:0 4px 14px rgba(232,184,75,.12)}
     .sg-fol:hover{background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:var(--on-gold)}
     .sg-fol.on{border-color:rgba(46,189,133,.5);background:rgba(46,189,133,.1);color:var(--up);box-shadow:none}
     .sg-fol svg{width:14px;height:14px}
@@ -376,6 +376,9 @@
     .sg-full{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
     .sg-full .lf{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:rgba(0,0,0,.2)}
     .sg-full .ph{position:relative;aspect-ratio:16/9;width:100%;background:#07090d;overflow:hidden;min-height:0}
+    .sg-full .ph .nv-host{position:absolute;inset:0}
+    .sg-full .ph .live{position:absolute;left:10px;top:10px;z-index:6;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:7px;background:rgba(5,7,10,.7);border:1px solid var(--line2);font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);pointer-events:none}
+    .sg-full .ph .live i{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up)}
     .sg-full .ph > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
     .sg-full .ph .nophoto{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 30% 40%,rgba(232,184,75,.16),rgba(5,7,10,0) 55%),linear-gradient(135deg,#10161e,#07090d)}
     .sg-full .ph .nophoto img,.sg-full .ph .nophoto .f{width:84px;height:84px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--line2),0 24px 50px rgba(0,0,0,.6)}
@@ -398,7 +401,7 @@
     /* Programa de traders, 16:9 */
     .sg-prog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);flex:1;min-height:0}
     .sg-prog .hero{position:relative;overflow:hidden;padding:30px 28px;display:flex;flex-direction:column;justify-content:flex-end;min-height:260px}
-    .sg-prog .hero::before{content:"";position:absolute;inset:0;background:url('assets/portada/img/signals-fondo.webp') center/cover no-repeat;z-index:0}
+    .sg-prog .hero::before{content:"";position:absolute;inset:0;background:url('assets/portada/img/signals-referidos.webp') center 30%/cover no-repeat;z-index:0}
     .sg-prog .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,10,.25),rgba(5,7,10,.85) 70%,rgba(5,7,10,.96));z-index:0}
     .sg-prog .hero > *{position:relative;z-index:1}
     .sg-prog .hero .eye{font-family:var(--mono);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
@@ -409,25 +412,26 @@
     .sg-prog .price b{font-family:var(--disp);font-size:30px;color:var(--gold);line-height:1}
     .sg-prog .price b i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--ink3);margin-left:4px}
     .sg-prog .price span{font-size:12.5px;line-height:1.4;color:var(--ink2)}
-    .sg-prog .body{padding:26px 26px 20px;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column}
+    .sg-prog .body{padding:22px 24px 18px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
     .sg-prog .body h5{margin:0 0 10px}
-    .sg-prog .steps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-    .sg-prog .steps div{padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
-    .sg-prog .steps i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(232,184,75,.12);color:var(--gold);font-family:var(--mono);font-size:11px;font-style:normal;font-weight:600;margin-bottom:8px}
-    .sg-prog .steps b{display:block;font-size:13.5px;margin-bottom:3px}
-    .sg-prog .steps span{font-size:12.5px;line-height:1.5;color:var(--ink3)}
-    .sg-prog .split{display:grid;grid-template-columns:3fr 1fr;gap:4px;margin:4px 0 14px}
+    .sg-prog .steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+    .sg-prog .steps div{display:grid;grid-template-columns:26px 1fr;grid-template-areas:"i b" "i s";column-gap:9px;row-gap:2px;align-items:start;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.02)}
+    .sg-prog .steps i{grid-area:i}.sg-prog .steps b{grid-area:b}.sg-prog .steps span{grid-area:s}
+    .sg-prog .steps i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(232,184,75,.12);color:var(--gold);font-family:var(--mono);font-size:11px;font-style:normal;font-weight:600}
+    .sg-prog .steps b{display:block;font-size:13px;margin-bottom:1px}
+    .sg-prog .steps span{font-size:11.5px;line-height:1.4;color:var(--ink3)}
+    .sg-prog .split{display:grid;grid-template-columns:3fr 1fr;gap:4px;margin:2px 0 10px}
     .sg-prog .split div{padding:10px 12px;border-radius:10px;font-family:var(--mono);font-size:11px}
     .sg-prog .split div b{display:block;font-family:var(--disp);font-size:20px;margin-bottom:2px}
     .sg-prog .split .a{background:rgba(46,189,133,.12);border:1px solid rgba(46,189,133,.4);color:var(--up)}
     .sg-prog .split .b{background:rgba(232,184,75,.1);border:1px solid rgba(232,184,75,.4);color:var(--gold)}
-    .sg-prog .rules{font-size:12.5px;line-height:1.55;color:var(--ink3);margin:0 0 14px}
-    .sg-prog .cta{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .sg-prog .cta small{font-family:var(--mono);font-size:10.5px;color:var(--ink3);flex-basis:100%}
+    .sg-prog .rules{font-size:11.5px;line-height:1.5;color:var(--ink3);margin:0 0 10px}
+    .sg-prog .cta{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+    .sg-prog .cta small{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-right:auto;max-width:46%}
     @media(max-width:900px){.sg-full{grid-template-columns:1fr;overflow:auto}.sg-full .lf{border-right:0}.sg-full .dt{overflow:visible}.sg-prog{grid-template-columns:1fr;overflow:auto}.sg-prog .hero{min-height:220px}.sg-prog .body{overflow:visible}.sg-prog .steps{grid-template-columns:1fr}}
 
     /* Ventana del trader, 16:9 */
-    .sg-tw{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);flex:1;min-height:0}
+    .sg-tw{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:0}
     .sg-tw .lf{padding:24px 24px 18px;border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:16px}
     .sg-tw .hd{display:flex;gap:16px;align-items:flex-start}
     .sg-tw .sg-ava.big{width:88px;height:88px;font-size:22px;box-shadow:0 0 0 4px rgba(232,184,75,.14)}
@@ -501,6 +505,7 @@
     .sg-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
     .sg-g5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
     .sg-adm .pub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;padding-top:6px}
+    .sg-adm .pub .sg-btn{height:44px;padding:0 18px;font-size:13.5px}
     .sg-adm .pub p{margin:0;margin-right:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink4)}
     .sg-btn.big{height:44px;padding:0 20px;font-size:14px}
     .sg-btn.green.big{background:linear-gradient(180deg,#3fd39a,#22a06d);color:#06130d;border-color:transparent;box-shadow:0 8px 22px rgba(46,189,133,.25)}
@@ -605,7 +610,7 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, VELA_MS } from './assets/js/signals/analistas.js?v=2';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO } from './assets/js/signals/analistas.js?v=3';
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -696,7 +701,7 @@
       const sig = open
         ? `<div class="sg-card__sig open"><div class="h">${I.open}Unlocked<span class="st">${esc(s.lado)}</span></div>`
           + `<div class="g">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" data-copy="${esc(v)}" title="Copy ${k}"><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div>`
-          + `<div class="acts"><button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy</button><button class="sg-btn ghost" type="button" data-chart="${s.id}">${I.chart}Live chart</button></div></div>`
+          + `<div class="acts"><button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy</button><button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}Full signal</button></div></div>`
         : `<div class="sg-card__sig"><span class="lk">${I.lock}</span><b>Protected signal</b><p>Follow ${esc(t.n)} to see the full signal</p><button class="sg-btn sm solid" data-trader="${t.id}">${I.heart}Follow</button></div>`;
       return `<article class="sg-card">`
         + `<div class="sg-card__ring">${ring(t)}<small>${hitNota(t)}</small></div>`
@@ -719,8 +724,7 @@
     function enlazar(root) {
       root.querySelectorAll('[data-trader]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); ventanaTrader(b.dataset.trader); });
       root.querySelectorAll('[data-full]').forEach((b) => b.onclick = () => señalCompleta(b.dataset.full));
-      root.querySelectorAll('[data-chart]').forEach((b) => b.onclick = () => abrirEnChart(b.dataset.chart));
-      root.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => copiar(b.dataset.copy, 'Copied: ' + b.dataset.copy));
+            root.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => copiar(b.dataset.copy, 'Copied: ' + b.dataset.copy));
       root.querySelectorAll('[data-copysig]').forEach((b) => b.onclick = () => copiarSeñal(b.dataset.copysig));
     }
     function pintarFeed() {
@@ -784,38 +788,27 @@
     const copiarSeñal = (id) => copiar(textoSeñal(bySig[id]), 'Signal copied: entry, target, stop and RRB.');
 
     function modal(html, wide, fit) { const c = $('sg-mcard'); c.className = 'sg-mcard' + (wide ? ' wide anim' : '') + (fit ? ' fit' : ''); c.style.position = wide ? 'relative' : ''; c.innerHTML = `<button class="x" type="button" aria-label="Close">${I.x}</button>` + html; $('sg-modal').classList.add('on'); c.querySelector('.x').onclick = cerrar; c.scrollTop = 0; }
-    function cerrar() { $('sg-modal').classList.remove('on'); }
+    function cerrar() { $('sg-modal').classList.remove('on'); destruirGraf(); }
     $('sg-modal').onclick = (e) => { if (e.target === $('sg-modal')) cerrar(); };
 
-    /* ── Grafica en vivo de la señal: el Chart gratuito de Analysis con la herramienta de posicion de la casa.
-       El dibujo se escribe donde la barra lo lee ('cco-dibujos' → 'chart|PAR'), misma estructura que
-       Strendbot; indicadores: EMA 21, EMA 55 y RSI 14, los de la regla del analista. ── */
-    function abrirEnChart(id) {
-      const s = bySig[id]; if (!s) return; const t = byId[s.tr];
-      try {
-        const m = JSON.parse(localStorage.getItem('cco-dibujos') || '{}'); const k = 'chart|' + (t.sym || (s.a + 'USDT'));
-        const arr = (Array.isArray(m[k]) ? m[k] : []).filter((d) => !(d && d._sig === id));
-        arr.push({ tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: s.t, p: s.e }, { t: s.t + VELA_MS * 24, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: true, _sig: id });
-        m[k] = arr; localStorage.setItem('cco-dibujos', JSON.stringify(m));
-      } catch (_) {}
-      cerrar(); toast('Opening the live chart with the position…');
-      import('./modules/chart/chart.js?v=78').then((ch) => ch.abrirChart({ par: s.a.split('/')[0], tf: '15m', indicadores: { ovl: ['ema', 'ema#2'], oscKs: ['rsi'], cfg: { ema: { periodo: 21 }, 'ema#2': { periodo: 55 }, rsi: { periodo: 14 } } } }))
-        .catch((e) => toast('The chart could not open: ' + (e && e.message || e)));
-    }
 
     /* Señal completa. Izquierda: la grafica en vivo (tile 16:9 que abre el Chart con la posicion). Inactiva = texto difuminado. */
+    let GRAF = null;
+    function destruirGraf() { try { GRAF && GRAF.destruir(); } catch (_) {} GRAF = null; }
     function señalCompleta(id) {
       const s = bySig[id]; if (!s) return; const t = byId[s.tr]; const on = activa(s);
+      destruirGraf();
       modal(`<div class="sg-full">`
-        + `<div class="lf"><div class="ph">${s.foto ? `<img src="${esc(s.foto)}" alt="">` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · 15 min · RRB ${esc(rrbTxt(s.rrb))}</small><button class="sg-btn green" type="button" data-chart="${s.id}" style="margin-top:12px">${I.chart}Open live chart with the position</button></div></div>`}</div>`
+        + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live"><i></i>Live · 15 m</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · 15 min · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
         + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.hr == null ? (t.puntuadas || 0) + ' of ' + MIN_MUESTRA + ' scored signals needed for a hit rate' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div><button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
         + `<div class="kv"><div><small>Status</small>${estadoHtml(s)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div></div></div>`
         + `<div class="dt"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="tg"><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s)}</span></div>`
         + `<div class="${on ? '' : 'sg-blur'}"><h3>${esc(s.title)}</h3><p class="desc">${esc(s.full)}</p>`
         + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" data-copy="${esc(v)}"><small>${k}</small><b class="${c}">${esc(v)}</b><em>tap to copy</em></button>`).join('')}</div></div>`
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. It stays on the record.</p>`)
-        + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : ''}<button class="sg-btn ghost" type="button" data-chart="${s.id}">${I.chart}Live chart</button><small>Scored against the Binance spot price · 15 m candles</small></div></div></div>`, true, true);
+        + `<div class="foot"><button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button><button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · 15 m candles</small></div></div></div>`, true, true);
       enlazar($('sg-mcard'));
+      if (on) import('./assets/js/signals/grafica-senal.js?v=1').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro y como seguirlo. */
@@ -882,14 +875,14 @@
         + `<div class="sg-f"><label class="sg-drop" id="a-drop"><input type="file" id="a-img" accept="image/*" hidden><span class="av">${I.photo}<span class="plus">+</span></span><small>Chart screenshot, 16:9<br>optional · lighter, same quality</small></label>`
         + `<div><div class="sg-in" style="margin-bottom:10px"><label>Title <span class="cnt" id="c-ttl">0/60</span></label><input id="a-ttl" maxlength="60" placeholder="BTC retest of the weekly key zone"></div>`
         + `<div class="sg-in" style="margin-bottom:10px;position:relative"><label>Asset</label><input id="a-asset" placeholder="Search: BTC, Apple, EUR/USD, gold…"><div class="sg-res" id="a-res"></div></div>`
-        + `<div class="sg-g3"><div class="sg-in"><label>Market</label><div class="sg-seg" id="a-mk">${MK.slice(1).map(([k, n]) => `<button type="button" data-m="${k}" class="${k === 'crypto' ? 'on' : ''}">${n}</button>`).join('')}</div></div>`
-        + `<div class="sg-in"><label>Side</label><div class="sg-seg" id="a-side"><button type="button" data-s="Long" class="on up">Long</button><button type="button" data-s="Short" class="dn">Short</button></div></div>`
-        + `<div class="sg-in"><label>Timeframe</label><div class="sg-seg" id="a-tf">${['15m', '1h', '4h', '1D'].map((x, i) => `<button type="button" data-tf="${x}" class="${i === 1 ? 'on' : ''}">${x}</button>`).join('')}</div></div></div></div></div>`
+        + `<div class="sg-in" style="margin-bottom:10px"><label>Market</label><div class="sg-seg" id="a-mk">${MK.slice(1).map(([k, n]) => `<button type="button" data-m="${k}" class="${k === 'crypto' ? 'on' : ''}">${n}</button>`).join('')}</div></div>`
+        + `<div class="sg-in" style="margin-bottom:10px"><label>Side</label><div class="sg-seg" id="a-side" style="grid-template-columns:1fr 1fr"><button type="button" data-s="Long" class="on up">Long</button><button type="button" data-s="Short" class="dn">Short</button></div></div>`
+        + `<div class="sg-in"><label>Timeframe</label><div class="sg-seg" id="a-tf" style="grid-template-columns:repeat(auto-fill,minmax(58px,1fr))">${['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1D', '1W'].map((x) => `<button type="button" data-tf="${x}" class="${x === '1h' ? 'on' : ''}">${x}</button>`).join('')}</div></div></div></div>`
         + `<div class="sg-g5" style="margin-bottom:6px"><div class="sg-in"><label>Entry</label><input id="a-e" inputmode="decimal" placeholder="96420"></div><div class="sg-in"><label>Target</label><input id="a-tp" inputmode="decimal" placeholder="98900"></div><div class="sg-in"><label>Stop</label><input id="a-sl" inputmode="decimal" placeholder="95300"></div><div class="sg-in"><label>Leverage</label><input id="a-lev" inputmode="decimal" placeholder="1x"></div><div class="sg-in"><label>RRB</label><input id="a-rrb" readonly placeholder="—" style="color:var(--gold)"></div></div>`
         + `<p style="margin:0 0 12px;font-family:var(--mono);font-size:10px;color:var(--ink4)">RRB is computed from your entry, target and stop. Followers see it before they open the signal.</p>`
         + `<div class="sg-in"><label>Explanation <span class="cnt" id="c-full">0/300</span></label><textarea id="a-full" maxlength="300" rows="5" placeholder="The idea, the invalidation, how you manage the trade."></textarea></div>`
         + `<div class="sg-prev"><small>Preview · what followers see in the feed</small><div class="sg-mid" style="padding:0" id="a-prev"></div></div>`
-        + `<div class="pub"><p>Encrypted for your followers. Revealed and scored when the window closes.</p><button class="sg-btn ghost sm" type="button" id="a-howmuch">How is it scored?</button><button class="sg-btn green big" type="submit">${I.sig}Send signal</button></div></form></div>`, true);
+        + `<div class="pub"><p>Encrypted for your followers. Revealed and scored when the window closes.</p><button class="sg-btn ghost" type="button" id="a-howmuch">How is it scored?</button><button class="sg-btn green big" type="submit">${I.sig}Send signal</button></div></form></div>`, true);
       const g = (id) => $(id); let asset = '', side = 'Long';
       const num = (id) => parseFloat(String(g(id).value).replace(/,/g, ''));
       const rrbCalc = () => { const e = num('a-e'), tp = num('a-tp'), sl = num('a-sl'); const r = Math.abs(e - sl), p = Math.abs(tp - e); g('a-rrb').value = (r > 0 && p > 0) ? '1x' + (Math.abs(p / r - Math.round(p / r)) < 0.05 ? Math.round(p / r) : (p / r).toFixed(1)) : ''; };
@@ -928,7 +921,7 @@
         + `<div><i>3</i><div><b>Follow</b><span>Single signal, monthly or yearly, paid on-chain in BNB or USDT. 75% to the trader, the rest to the platform and whoever referred you.</span></div></div>`
         + `<div><i>4</i><div><b>Active or inactive</b><span>A signal is Active until the price touches the target (won) or the stop (lost), or 48 hours pass (expired). Inactive signals stay on the record with the text blurred: the idea is over.</span></div></div>`
         + `<div><i>5</i><div><b>RRB</b><span>Reward to risk: 1x1.5 means the target is 1.5 times as far as the stop. At 1x1.5 a trader breaks even at a 40% hit rate; anything above that is edge.</span></div></div>`
-        + `<div><i>6</i><div><b>Live chart</b><span>Every unlocked signal opens on the platform's free Chart with the position drawn by the long/short tool and the analyst's indicators, in real time.</span></div></div>`
+        + `<div><i>6</i><div><b>The chart of the signal</b><span>View full signal shows the live 15 minute chart of the asset with the position drawn by the platform's long/short tool: entry, target and stop, while the signal is active.</span></div></div>`
         + `<div><i>7</i><div><b>Alerts</b><span>The bell lets you choose which traders alert you. Keep this browser window open in the background: alerts come from your own browser, there is no server.</span></div></div></div>`
         + `<h5>If you post signals</h5><p style="font-size:12.5px">Join the Pro Traders Program (yearly license), declare your posting hours, and post from your panel with photo, title, asset, side, leverage, entry, target, stop and one explanation. RRB is computed for you. 75% of every sale is yours, on-chain, in the same transaction.</p>`
         + `<h5>Questions</h5><div class="sg-faq">`

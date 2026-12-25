@@ -143,7 +143,7 @@ export function simular(k, setupId, opts = {}) {
 }
 
 /* ── Los cinco analistas de la casa. Misma regla, una moneda cada uno. ── */
-export const INICIO = Date.UTC(2026, 11, 25);          // el historial empieza aqui, desde cero
+export const INICIO = Date.UTC(2026, 11, 25, 18, 0);   // lanzamiento: el historial empieza aqui, desde cero (nada anterior cuenta)
 export const DIAS_HISTORIAL = 60;                      // y se conserva en ventana rodante de 60 dias
 export const ANALISTAS = [
   { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'pullback', bio: 'Bitcoin desk. Trend pullbacks on the 15 minute chart, one idea at a time.' },

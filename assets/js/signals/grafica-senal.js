@@ -1,0 +1,103 @@
+/* assets/js/signals/grafica-senal.js — Grafica de UNA señal, embebida en la ventana "View full signal".
+   A secas: velas 15 m del activo y la operacion pintada con la herramienta de posicion larga/corta DE LA
+   CASA (niveles/barra.js + dibujo.js, las mismas de Chart, Smart Pools, Reaction, Strendbot). Sin
+   indicadores, sin lista de seguimiento, sin barra de herramientas visible. No se persiste nada:
+   la posicion se marca `_replay` (efimera, como las del bar replay) y la seccion es 'signals'.
+   Librería: la lightweight-charts local de la plataforma. Ejes: precio.js (uniformes). */
+import { montarBarra } from '../niveles/barra.js?v=77';
+import { N } from '../niveles/estado.js?v=1';
+import { EJE_LC, formatoLC } from '../precio.js?v=3';
+
+const LIB = new URL('../../../modules/trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
+function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = () => rej(new Error('chart lib')); document.head.appendChild(s); }); }
+
+/* Geometria para la barra: copia de geoBar() de Chart (precio <-> pixel, vela <-> pixel). */
+function geoDe(chart, serie, body, nV) {
+  if (!chart || !serie || !body || !nV) return null;
+  let ts; try { ts = chart.timeScale(); } catch (_) { return null; }
+  const W = body.clientWidth, H = body.clientHeight;
+  let x1; try { x1 = ts.width(); } catch (_) { x1 = W; } if (!(x1 > 0)) x1 = W;
+  let y1 = H; try { const pn = chart.panes(); y1 = (pn && pn[0]) ? pn[0].getHeight() : H; } catch (_) { y1 = H; } if (!(y1 > 0)) y1 = H;
+  let vr; try { vr = ts.getVisibleLogicalRange(); } catch (_) { vr = null; } if (!vr) return null;
+  const iA = Math.max(0, Math.min(nV - 1, Math.ceil(vr.from))), iB = Math.max(0, Math.min(nV - 1, iA + 1));
+  let paso, b; const xA = ts.logicalToCoordinate(iA), xB = ts.logicalToCoordinate(iB);
+  if (xA == null || xB == null || iB === iA) { paso = (ts.options().barSpacing) || 7; b = (xA != null) ? xA - paso * iA : 0; } else { paso = (xB - xA) / (iB - iA); b = xA - paso * iA; }
+  if (!(paso > 0)) paso = 7;
+  const pri = 0.5 - b / paso, ancho = x1 / paso, fin = pri + ancho;
+  const pMax = serie.coordinateToPrice(0), pMin = serie.coordinateToPrice(y1);
+  if (pMax == null || pMin == null) return null;
+  const Y = (pp) => { const c = serie.priceToCoordinate(pp); return (c == null) ? (y1 * (pMax - pp) / ((pMax - pMin) || 1)) : c; };
+  return { W, H, x1, y1, pMin, pMax, Y, ancho, paso, fin };
+}
+
+/* host: caja (position:relative) donde va la grafica. s: { sym:'BTCUSDT', lado:'Long'|'Short', t(ms), e, tp, sl }.
+   Devuelve { destruir }. */
+export async function montarGraficaSenal(host, s, opts = {}) {
+  const LC = await lib();
+  host.innerHTML = ''; host.style.position = 'relative';
+  const cv = document.createElement('div'); cv.style.cssText = 'position:absolute;inset:0'; host.appendChild(cv);
+  const chart = LC.createChart(cv, Object.assign({}, EJE_LC(), {
+    width: host.clientWidth, height: host.clientHeight, autoSize: true,
+    grid: { vertLines: { visible: false }, horzLines: { visible: true, color: 'rgba(255,255,255,.05)' } },
+    crosshair: { mode: 0 }, handleScroll: true, handleScale: true,
+    localization: { locale: 'en' }
+  }));
+  const serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
+  try { serie.applyOptions({ priceFormat: formatoLC(s.e) }); } catch (_) {}
+
+  /* Velas: desde 60 antes de la señal hasta ahora (15 m), por Binance (el shim lo enruta al espejo). */
+  const VELA = 15 * 60 * 1000; const desde = s.t - 60 * VELA;
+  let velas = [];
+  try {
+    let start = desde;
+    for (let n = 0; n < 6 && start < Date.now(); n++) {
+      const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=15m&startTime=${start}&limit=1000`);
+      if (!r.ok) throw new Error('klines ' + r.status);
+      const d = await r.json(); if (!d.length) break;
+      for (const x of d) velas.push({ time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] });
+      start = +d[d.length - 1][0] + VELA; if (d.length < 1000) break;
+    }
+  } catch (e) { host.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;color:#8a93a0;text-align:center;padding:16px">Market data could not be loaded.<br>${String(e.message || e)}</div>`; return { destruir() {} }; }
+  if (!velas.length) { host.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;color:#8a93a0">No market data.</div>`; return { destruir() {} }; }
+  serie.setData(velas);
+  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - 110), to: velas.length + 12 }); } catch (_) { chart.timeScale().fitContent(); }
+
+  /* Barra de la casa, sin herramientas visibles: solo pinta la posicion. */
+  const prevSec = N.seccion; N.seccion = 'signals';
+  const barra = montarBarra(host);
+  try { if (barra && barra._tools) barra._tools.style.display = 'none'; } catch (_) {}
+  // Solo la grafica y el lienzo de la posicion: cualquier otro control que cuelgue la barra (paleta, deslizadores) se oculta.
+  const ocultarExtras = () => { try { [...host.children].forEach((el) => { if (el !== cv && !(el.tagName === 'CANVAS' && el.classList.contains('nv-cvh'))) el.style.display = 'none'; }); } catch (_) {} };
+  ocultarExtras();
+  try { N.herr = 'cursor'; N.sel = -1; N.dib = null; } catch (_) {}
+  const velasB = () => velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume }));
+  const dib = { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: s.t, p: s.e }, { t: s.t + VELA * 24, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: true, _replay: true, _sig: true };
+  let raf = 0, puesto = false;
+  const loop = () => {
+    raf = requestAnimationFrame(loop);
+    const g = geoDe(chart, serie, host, velas.length); if (!g || !barra) return;
+    try { barra.redibujar(g, velasB(), s.sym); } catch (_) {}
+    if ((raf & 63) === 0) ocultarExtras();
+    if (!puesto) { puesto = true; N.dibujos = (N.dibujos || []).filter((d) => d && !d._sig); N.dibujos.push(dib); }
+  };
+  loop();
+
+  /* Vela en vivo: refresco ligero cada 20 s (sin WebSocket: una grafica pequeña dentro de una ventana). */
+  const timer = setInterval(async () => {
+    try {
+      const last = velas[velas.length - 1]; const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=15m&startTime=${last.time * 1000}&limit=3`);
+      if (!r.ok) return; const d = await r.json();
+      for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; serie.update(c); }
+    } catch (_) {}
+  }, 20000);
+
+  return {
+    destruir() {
+      clearInterval(timer); cancelAnimationFrame(raf);
+      try { N.dibujos = (N.dibujos || []).filter((d) => d && !d._sig); } catch (_) {}
+      try { barra && barra.desmontar && barra.desmontar(); } catch (_) {}
+      try { chart.remove(); } catch (_) {}
+      N.seccion = prevSec;
+    }
+  };
+}
