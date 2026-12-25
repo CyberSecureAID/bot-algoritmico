@@ -1465,6 +1465,28 @@ const DIC = {
     'Solo nos comunicamos por nuestros canales oficiales aquí indicados. Nadie de nuestro equipo te contactará por vías privadas o informales.': 'We only communicate through our official channels listed here. No one on our team will ever contact you through private or informal channels.',
     'Operar con criptomonedas conlleva riesgo. Un bot ordena y ejecuta tus operaciones, pero no predice el mercado y no garantiza ganancias. Puedes perder parte o la totalidad de lo que inviertas. Opera solo con dinero que puedas permitirte perder. Esta plataforma es no custodial: tú eres el único responsable de la custodia de tu wallet y de tus claves.': 'Trading crypto carries risk. A bot organises and executes your trades, but it does not predict the market and guarantees no profit. You can lose part or all of what you invest. Only trade with money you can afford to lose. This platform is non-custodial: you are solely responsible for the custody of your wallet and your keys.',
     'Plataforma no custodial · BNB Smart Chain': 'Non-custodial platform · BNB Smart Chain',
+    /* Pie de pagina corporativo (dic 2026) */
+    'Sin custodia: los fondos nunca salen de tu wallet': 'Non-custodial: funds never leave your wallet',
+    'Sin registro, sin documentos, sin aprobación': 'No sign-up, no documents, no approval',
+    'Contratos verificados en BNB Smart Chain': 'Verified contracts on BNB Smart Chain',
+    'Servicios': 'Services',
+    'Transparencia': 'Transparency',
+    'Trading profesional': 'Professional trading',
+    'Ecosistema': 'Ecosystem',
+    'Libro público': 'Public ledger',
+    'Contratos': 'Contracts',
+    'Aplicación móvil': 'Mobile app',
+    'Cómo funciona': 'How it works',
+    '1. Conecta tu wallet': '1. Connect your wallet',
+    'Sin cuenta ni correo. Tu wallet es tu identidad.': 'No account, no email. Your wallet is your identity.',
+    '2. Firma cada operación': '2. Sign every trade',
+    'Solo se mueve lo que tú autorizas, cuando tú firmas.': 'Only what you authorise moves, and only when you sign.',
+    '3. Verifícalo en cadena': '3. Verify it on-chain',
+    'Cada comisión y cada operación quedan en BscScan.': 'Every fee and every trade is on BscScan.',
+    'Solo nos comunicamos por nuestros canales oficiales aquí indicados. Nadie de nuestro equipo te contactará por vías privadas o informales ni te pedirá jamás tu frase semilla.': 'We only communicate through the official channels listed here. No one on our team will ever contact you privately or informally, or ever ask for your seed phrase.',
+    'Operar con criptomonedas conlleva riesgo. DecFreedom es una plataforma no custodial: organiza y ejecuta las operaciones que tú firmas desde tu propia wallet, no predice el mercado, no gestiona fondos de terceros y no garantiza ganancias. Puedes perder parte o la totalidad de lo que inviertas; opera solo con dinero que puedas permitirte perder. Las herramientas de análisis y los resultados publicados en el Ranking son información, no asesoramiento financiero. Tú eres el único custodio de tu wallet y de tus claves.': 'Trading crypto carries risk. DecFreedom is a non-custodial platform: it organises and executes the trades you sign from your own wallet; it does not predict the market, does not manage anyone\'s funds and guarantees no profit. You can lose part or all of what you invest; only trade with money you can afford to lose. The analysis tools and the results published in the Ranking are information, not financial advice. You are the sole custodian of your wallet and your keys.',
+    '© 2026 DecFreedom · Todos los derechos reservados': '© 2026 DecFreedom · All rights reserved',
+    'Plataforma no custodial · BNB Smart Chain · Datos de mercado: Binance Spot': 'Non-custodial platform · BNB Smart Chain · Market data: Binance Spot',
     /* ── App MÓVIL: barra inferior + ventana de Inicio ──
        Estos textos van escritos en español en la cáscara móvil (assets/js/movil/)
        y se traducen aquí, igual que el resto de la web. Solo se añaden a 'en': el

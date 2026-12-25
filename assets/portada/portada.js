@@ -670,7 +670,7 @@ try {
 (async () => {
   let idi;
   try {
-    idi = await import(J + 'idioma.js?v=179');
+    idi = await import(J + 'idioma.js?v=180');
     idi.arrancarIdioma();
   } catch (e) {
     console.warn('[portada] idioma:', e);
@@ -682,7 +682,7 @@ try {
   if (!bot) return;
 
   const pintar = () => {
-    if (tx) tx.textContent = idi.idiomaActual() === 'es' ? 'English' : 'Español';
+    if (tx) tx.textContent = idi.idiomaActual() === 'es' ? 'English' : 'Spanish';
   };
   pintar();
 

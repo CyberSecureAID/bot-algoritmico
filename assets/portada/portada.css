@@ -836,3 +836,24 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
   #pt .pt-tag,#pt .pt-tag[data-t]{position:static;left:auto;top:auto;width:auto;height:auto;padding:11px 10px;border:1px solid rgba(232,184,75,.4);border-radius:10px;background:rgba(10,13,17,.9);transform:none}
   #pt .pt-tag b{font-size:14px}#pt .pt-tag span{font-size:10px}
 }
+
+/* ── Pie de pagina corporativo ───────────────────────────────────── */
+#pt .pt-foot{padding-top:clamp(36px,4vw,56px)}
+#pt .pt-foot .pt-art{background-position:center top}   /* que se vea el arco de arriba */
+#pt .pt-foot__g5{grid-template-columns:minmax(0,1.35fr) minmax(0,.7fr) minmax(0,.85fr) minmax(0,1.15fr) minmax(0,1.2fr);gap:clamp(18px,2.4vw,40px);padding-bottom:26px}
+#pt .pt-foot__facts{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:7px}
+#pt .pt-foot__facts li{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.45;color:var(--ink2)}
+#pt .pt-foot__facts svg{flex:0 0 auto;margin-top:2px;color:var(--gold)}
+#pt .pt-foot__how{gap:11px!important}
+#pt .pt-foot__how li{display:flex;flex-direction:column;gap:2px}
+#pt .pt-foot__how b{font-family:var(--disp);font-size:12.5px;color:var(--ink)}
+#pt .pt-foot__how span{font-size:11.5px;line-height:1.5;color:var(--ink3)}
+/* Redes con el color de cada marca, siempre visibles */
+#pt .pt-soc a{color:#dfe3e8;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.04)}
+#pt .pt-soc a.s-tg{color:#2AABEE}#pt .pt-soc a.s-x{color:#f2f4f6}#pt .pt-soc a.s-ig{color:#E1306C}#pt .pt-soc a.s-th{color:#f2f4f6}
+#pt .pt-soc a.s-fb{color:#1877F2}#pt .pt-soc a.s-yt{color:#FF3333}#pt .pt-soc a.s-li{color:#2E8BD9}
+#pt .pt-soc a:hover{border-color:currentColor;background:rgba(255,255,255,.08);color:inherit}
+#pt .pt-soc a.s-tg:hover{color:#2AABEE}#pt .pt-soc a.s-ig:hover{color:#E1306C}#pt .pt-soc a.s-fb:hover{color:#1877F2}#pt .pt-soc a.s-yt:hover{color:#FF3333}#pt .pt-soc a.s-li:hover{color:#2E8BD9}#pt .pt-soc a.s-x:hover,#pt .pt-soc a.s-th:hover{color:#fff}
+#pt .pt-risk{max-width:none;color:var(--ink3);border-top:1px solid rgba(255,255,255,.07);padding-top:14px}
+@media (max-width:1100px){#pt .pt-foot__g5{grid-template-columns:repeat(3,minmax(0,1fr))}#pt .pt-foot__b{grid-column:1/-1}}
+@media (max-width:720px){#pt .pt-foot__g5{grid-template-columns:1fr 1fr}#pt .pt-foot__b,#pt .pt-foot__j{grid-column:1/-1}}

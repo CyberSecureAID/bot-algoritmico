@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/portada/portada.css?v=262">
+<link rel="stylesheet" href="assets/portada/portada.css?v=263">
 <link rel="preload" as="image" href="/assets/portada/red/cerebro.webp?v=2" fetchpriority="high">
 <link rel="stylesheet" href="assets/css/asistente.css?v=125">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/cco-16.png">
@@ -363,7 +363,7 @@ if ('serviceWorker' in navigator) {
 </section>
 
 <!-- ══ CIERRE ══ -->
-<section class="pt-end">
+<section class="pt-end" id="ranking">
   <div class="pt-art" style="background-image:url('assets/portada/img/ranking-galaxia.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
     <div class="pt-end__in"><div id="rk-mount"></div></div>
@@ -409,32 +409,53 @@ if ('serviceWorker' in navigator) {
 <footer class="pt-foot">
   <div class="pt-art pt-dim" style="background-image:url('assets/portada/img/footer-cueva.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
-    <div class="pt-foot__g">
+    <div class="pt-foot__g pt-foot__g5">
       <div class="pt-foot__b">
         <div class="pt-logo"><img src="assets/img/cco-movil.webp" alt="DecFreedom" width="170" height="110"></div>
         <p>Análisis y trading no custodial desde tu propia wallet. Tú controlas tus activos.</p>
+        <ul class="pt-foot__facts">
+          <li><svg width="13" height="13" viewBox="0 0 24 24"><use href="#shd"/></svg>Sin custodia: los fondos nunca salen de tu wallet</li>
+          <li><svg width="13" height="13" viewBox="0 0 24 24"><use href="#glb"/></svg>Sin registro, sin documentos, sin aprobación</li>
+          <li><svg width="13" height="13" viewBox="0 0 24 24"><use href="#blt"/></svg>Contratos verificados en BNB Smart Chain</li>
+        </ul>
         <div class="pt-soc">
-          <a href="https://t.me/DecFreedom" target="_blank" rel="noopener" aria-label="Telegram"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#tg"/></svg></a>
-          <a href="https://x.com/DecFreedom" target="_blank" rel="noopener" aria-label="X"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#xx"/></svg></a>
-          <a href="https://www.instagram.com/decfreedom" target="_blank" rel="noopener" aria-label="Instagram"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#ig"/></svg></a>
-          <a href="https://www.threads.com/@decfreedom" target="_blank" rel="noopener" aria-label="Threads"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#th"/></svg></a>
-          <a href="https://www.facebook.com/profile.php?id=61595121668424" target="_blank" rel="noopener" aria-label="Facebook"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#fb"/></svg></a>
-          <a href="https://www.facebook.com/profile.php?id=61595479222906" target="_blank" rel="noopener" aria-label="Facebook (perfil profesional)"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#fb"/></svg></a>
-          <a href="https://www.youtube.com/@DecFreedom" target="_blank" rel="noopener" aria-label="YouTube"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#yt"/></svg></a>
-          <a href="https://www.linkedin.com/in/DecFreedom" target="_blank" rel="noopener" aria-label="LinkedIn"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#li"/></svg></a>
+          <a class="s-tg" href="https://t.me/DecFreedom" target="_blank" rel="noopener" aria-label="Telegram"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#tg"/></svg></a>
+          <a class="s-x" href="https://x.com/DecFreedom" target="_blank" rel="noopener" aria-label="X"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#xx"/></svg></a>
+          <a class="s-ig" href="https://www.instagram.com/decfreedom" target="_blank" rel="noopener" aria-label="Instagram"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#ig"/></svg></a>
+          <a class="s-th" href="https://www.threads.com/@decfreedom" target="_blank" rel="noopener" aria-label="Threads"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#th"/></svg></a>
+          <a class="s-fb" href="https://www.facebook.com/profile.php?id=61595121668424" target="_blank" rel="noopener" aria-label="Facebook"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#fb"/></svg></a>
+          <a class="s-fb" href="https://www.facebook.com/profile.php?id=61595479222906" target="_blank" rel="noopener" aria-label="Facebook (perfil profesional)"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#fb"/></svg></a>
+          <a class="s-yt" href="https://www.youtube.com/@DecFreedom" target="_blank" rel="noopener" aria-label="YouTube"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#yt"/></svg></a>
+          <a class="s-li" href="https://www.linkedin.com/in/DecFreedom" target="_blank" rel="noopener" aria-label="LinkedIn"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#li"/></svg></a>
         </div>
       </div>
 
-      <div><h4>Producto</h4><ul>
-        <li><a href="#activos">Spot</a></li>
-        <li><a href="/modules/listing/listing">List Your Token</a></li>
+      <div><h4>Servicios</h4><ul>
+        <li><a href="/modules/spot/spot">Spot</a></li>
         <li><a href="/app?abrir=swap" data-abrir="swap">Swap</a></li>
-        <li><a href="/app?abrir=analisis" data-abrir="analisis">Liquidity Pools</a></li>
+        <li><a href="/app?abrir=analisis" data-abrir="analisis">Analysis</a></li>
+        <li><a href="/modules/terminal/terminal">Terminal</a></li>
+        <li><a href="/modules/launchpad/launchpad">Launchpad</a></li>
+        <li><a href="/modules/listing/listing">Sale</a></li>
+        <li><a href="/modules/shield/shield">Shield</a></li>
+        <li><a href="/rewards">Rewards</a></li>
+        <li><a href="/modules/academy/academy">Academy</a></li>
       </ul></div>
 
       <div><h4>Plataforma</h4><ul>
-        <li><a href="/app?abrir=academy" data-abrir="academy">Academia</a></li>
-        <li><a href="/transparency">Contracts</a></li>
+        <li><a href="#verificable">Transparencia</a></li>
+        <li><a href="#herramientas">Trading profesional</a></li>
+        <li><a href="#ecosistema">Ecosistema</a></li>
+        <li><a href="#ranking">Ranking</a></li>
+        <li><a href="#libro">Libro público</a></li>
+        <li><a href="/transparency">Contratos</a></li>
+        <li><a href="/app">Aplicación móvil</a></li>
+      </ul></div>
+
+      <div><h4>Cómo funciona</h4><ul class="pt-foot__how">
+        <li><b>1. Conecta tu wallet</b><span>Sin cuenta ni correo. Tu wallet es tu identidad.</span></li>
+        <li><b>2. Firma cada operación</b><span>Solo se mueve lo que tú autorizas, cuando tú firmas.</span></li>
+        <li><b>3. Verifícalo en cadena</b><span>Cada comisión y cada operación quedan en BscScan.</span></li>
       </ul></div>
 
       <div class="pt-foot__j">
@@ -444,25 +465,24 @@ if ('serviceWorker' in navigator) {
           <a href="mailto:support@decfreedom.com">support@decfreedom.com</a>
           <a href="mailto:supportdecfreedom@gmail.com">supportdecfreedom@gmail.com</a>
         </div>
-        <p class="pt-foot__sec">Solo nos comunicamos por nuestros canales oficiales aquí indicados. Nadie de nuestro equipo te contactará por vías privadas o informales.</p>
+        <p class="pt-foot__sec">Solo nos comunicamos por nuestros canales oficiales aquí indicados. Nadie de nuestro equipo te contactará por vías privadas o informales ni te pedirá jamás tu frase semilla.</p>
         <div class="pt-foot__acts">
           <a class="pt-btn pt-ghost" href="https://t.me/DecFreedom" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24"><use href="#tg"/></svg>Abrir Telegram</a>
-          <!-- Cambio de idioma. Lo gestiona idioma.js, el módulo que ya
-               existía. Aquí solo está el botón: nada de un sistema paralelo. -->
+          <!-- Cambio de idioma de TODO el lobby. Lo gestiona idioma.js (portada.js
+               conecta este botón): en inglés dice "Spanish", en español dice "English". -->
           <button class="pt-btn pt-ghost" id="pt-lang" type="button" aria-label="Idioma">
             <svg width="15" height="15" viewBox="0 0 24 24"><use href="#glb"/></svg>
-            <span id="pt-lang-tx">Español</span>
+            <span id="pt-lang-tx">Spanish</span>
           </button>
         </div>
       </div>
     </div>
-    <p class="pt-risk">
-      Trading crypto carries risk. The platform organises and executes the trades you sign, but it does not predict the market and guarantees no profit. You can lose part or all of what you invest. Only trade with money you can afford to lose. This platform is non-custodial: you are the sole custodian of your wallet and your keys.
-    </p>
+
+    <p class="pt-risk">Operar con criptomonedas conlleva riesgo. DecFreedom es una plataforma no custodial: organiza y ejecuta las operaciones que tú firmas desde tu propia wallet, no predice el mercado, no gestiona fondos de terceros y no garantiza ganancias. Puedes perder parte o la totalidad de lo que inviertas; opera solo con dinero que puedas permitirte perder. Las herramientas de análisis y los resultados publicados en el Ranking son información, no asesoramiento financiero. Tú eres el único custodio de tu wallet y de tus claves.</p>
 
     <div class="pt-foot__bar">
-      <span>© 2026 DecFreedom</span>
-      <span>Plataforma no custodial · BNB Smart Chain</span>
+      <span>© 2026 DecFreedom · Todos los derechos reservados</span>
+      <span>Plataforma no custodial · BNB Smart Chain · Datos de mercado: Binance Spot</span>
     </div>
   </div>
 </footer>
@@ -557,7 +577,7 @@ if ('serviceWorker' in navigator) {
      módulo no carga el visitante acaba en la misma sección de siempre.
      La sección de los bots no se toca: sigue viviendo en app.html.
      ══════════════════════════════════════════════════════════════════════ -->
-<script type="module" src="assets/portada/portada.js?v=582"></script>
+<script type="module" src="assets/portada/portada.js?v=583"></script>
 <script type="module">
   /* Ranking (lobby). Defensivo: si falla la carga, la seccion queda vacia pero el lobby NO se rompe. */
   import('/assets/js/ranking.js?v=19').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
