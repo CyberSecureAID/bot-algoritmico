@@ -382,7 +382,12 @@ function inyectarCSS() {
 
 const CSS = `
 /* Seccion mas compacta que el bloque anterior para que la foto de fondo (cover) no haga zoom. */
-#pt .pt-end__in:has(> #rk-mount){padding:74px 0 78px}
+#pt .pt-end__in:has(> #rk-mount){padding:46px 0 50px}
+/* La seccion mide lo que mide la foto a todo el ancho (1672x941): la galaxia se ve ENTERA,
+   sin recortes ni franjas, y el contenido queda centrado en vertical. */
+#pt .pt-end:has(#rk-mount){min-height:calc(100vw * 941 / 1672);display:flex;align-items:center}
+#pt .pt-end:has(#rk-mount) .pt-art{background-size:cover;background-position:center}
+#pt .pt-end:has(#rk-mount) > .pt-wrap{width:100%}
 
 #pt .pt-end__in:has(> #rk-mount){max-width:min(900px,100%)}
 #pt .rk-col{width:100%}

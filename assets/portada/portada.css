@@ -782,15 +782,15 @@ html{scrollbar-width:thin;scrollbar-color:#2b3139 #0e1319}
 @media(max-width:560px){#pt .pt-gbtn{height:46px;border-radius:14px;padding-right:14px}#pt .pt-gbtn__i{width:46px;margin-right:10px}#pt .pt-gbtn__t{font-size:15px}}
 
 /* ── Ecosistema (arbol con nueve placas) ──────────────────────────
-   La imagen manda: la caja guarda la proporcion de la foto (1672x941) y
-   NUNCA supera el alto de la ventana (88vh), centrada, para que la escena se
-   vea completa de un vistazo. Los nueve servicios van encima de las placas en
+   La imagen manda: la caja ocupa TODO el ancho, como el resto de fondos del
+   lobby, y guarda la proporcion de la foto (1672x941) para que las placas
+   coincidan. Los nueve servicios van encima de las placas en
    porcentajes de la caja. El telefono flota sobre la base de la izquierda.
    Viñeta suave arriba y a los lados, y fundido a negro arriba y abajo. */
 #pt .pt-ecosec{padding:0 0 clamp(26px,2.6vw,48px)}
 #pt .pt-eco-eye{position:absolute;left:0;right:0;top:clamp(26px,3vw,48px);z-index:4;pointer-events:none}
 #pt .pt-eco{position:relative;width:100%;display:flex;justify-content:center;background:#000}
-#pt .pt-eco__box{position:relative;width:min(100%,calc(88vh * 1672 / 941));aspect-ratio:1672/941;
+#pt .pt-eco__box{position:relative;width:100%;aspect-ratio:1672/941;
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 89%,transparent 100%);
   mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 89%,transparent 100%)}
 #pt .pt-eco__bg,#pt .pt-eco__bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
