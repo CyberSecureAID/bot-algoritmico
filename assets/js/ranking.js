@@ -57,20 +57,23 @@ let orden = 'desc';
 let filtro = '';
 let selActual = null;
 let pestana = 'df'; // 'df' = traders de DecFreedom | 'chain' = wallets externas verificadas
-let ETH = null;          // modulo ranking-eth.js (carga perezosa)
-let EXT = { estado: 'idle', personas: [], px: {} };   // idle | cargando | ok | error
-const fmtUsd = (n) => n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : '$' + Math.round(n).toLocaleString('en-US');
+let HL = null;           // modulo ranking-hl.js (carga perezosa)
+let EXT = { estado: 'idle', personas: [] };   // idle | cargando | ok | error
+const fmtUsd = (n) => { const s = n < 0 ? '-' : ''; n = Math.abs(n); return s + (n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : '$' + Math.round(n).toLocaleString('en-US')); };
+const fmtPnl = (n) => (n >= 0 ? '+' : '') + fmtUsd(n);
 const fmtQty = (q) => q >= 1000 ? Math.round(q).toLocaleString('en-US') : q >= 1 ? (Math.round(q * 100) / 100).toLocaleString('en-US') : q.toFixed(4);
 const fecha = (t) => t ? new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' · ' + new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
-const EXT_ACTIVO = false;   // Apagado hasta verificar la nueva fuente (Hyperliquid) con datos reales.
+const retorno = (w, cuenta) => { const base = cuenta - w.pnl; if (!(base > 1000)) return null; const r = w.pnl / base; return Math.abs(r) > 5 ? null : r * 100; };
+const EXT_ACTIVO = true;
 async function cargarExternos(host) {
   if (!EXT_ACTIVO) return;
   if (EXT.estado === 'cargando' || EXT.estado === 'ok') return;
   EXT.estado = 'cargando'; pintarVentana(host);
   try {
-    ETH = ETH || await import('./ranking-eth.js?v=1');
-    const r = await ETH.resumenPersonas();
-    EXT = { estado: r.personas.some((x) => x.ok) ? 'ok' : 'error', personas: r.personas, px: r.px };
+    HL = HL || await import('./ranking-hl.js?v=3');
+    const r = await HL.resumenTodos();
+    const per = r.filter((x) => x.ok).map((x) => ({ ...x, nombre: x.n, wallet: x.a, pnlUsd: x.mes.pnl, pnlPct: retorno(x.mes, x.cuenta) }));
+    EXT = { estado: per.length ? 'ok' : 'error', personas: per };
   } catch (_) { EXT.estado = 'error'; }
   pintarVentana(host);
 }
@@ -111,14 +114,15 @@ function pintarVentana(host) {
       <svg class="rk-spark" viewBox="0 0 52 18"><polyline fill="none" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" points="${sparkPts(t.eq)}"/></svg>
       <span class="rk-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span></div>`).join('');
   } else if (EXT.estado === 'ok') {
-    filas = EXT.personas.slice(0, 5).map((t, i) => `<div class="rk-row rk-row--eth">${rango(i + 1)}
-      <div class="rk-who">${avatar(t)}<div class="rk-who2"><span class="rk-name">${esc(t.nombre)}</span><span class="rk-role">${esc(t.rol)}</span></div></div>
-      <span class="rk-usd">${t.ok ? fmtUsd(t.usd) : '—'}</span></div>`).join('');
+    filas = EXT.personas.slice(0, 5).map((t, i) => `<div class="rk-row">${rango(i + 1)}
+      <div class="rk-who">${avatar(t)}<span class="rk-name">${esc(t.nombre)}</span></div>
+      <svg class="rk-spark" viewBox="0 0 52 18"><polyline fill="none" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" points="${t.eq.length > 1 ? sparkPts(t.eq) : ''}"/></svg>
+      <span class="rk-pnl ${ud(t.pnlUsd)}">${fmtPnl(t.pnlUsd)}</span></div>`).join('');
   }
   const vacio = pestana === 'df' ? 'No ranked traders yet. Trade on Spot and set a name to appear.'
-    : EXT.estado === 'cargando' ? '<span class="rk-spin"></span>Reading Ethereum mainnet…'
-    : EXT.estado === 'error' ? 'Could not reach an Ethereum RPC right now. Try again in a moment.'
-    : 'Verified traders are being curated. Only names with a real, checkable on-chain record will appear here.';
+    : EXT.estado === 'cargando' ? '<span class="rk-spin"></span>Reading Hyperliquid…'
+    : EXT.estado === 'error' ? 'Could not reach Hyperliquid right now. Try again in a moment.'
+    : 'Top on-chain traders, read live from Hyperliquid.';
   host.innerHTML = `<div class="rk-col">
     <p class="pt-eye">Ranking</p>
     <div class="rk-grid">
@@ -129,9 +133,9 @@ function pintarVentana(host) {
         <button type="button" role="tab" class="rk-tab${pestana === 'chain' ? ' on' : ''}" data-tab="chain">Top on-chain wallets</button>
       </div>
       <div class="rk-body" id="rk-open" role="button" tabindex="0">
-      <div class="rk-head"><span class="rk-ttl">${pestana === 'df' ? 'Top traders' : 'Tracked assets'}</span><span class="rk-live"><i></i>Live</span><span class="rk-all">View all</span></div>
+      <div class="rk-head"><span class="rk-ttl">${pestana === 'df' ? 'Top traders' : '30-day PnL'}</span><span class="rk-live"><i></i>Live</span><span class="rk-all">View all</span></div>
       ${filas || `<div class="rk-empty">${vacio}</div>`}
-      <div class="rk-foot"><span>${pestana === 'df' ? 'Open full ranking and track records' : 'Open holdings and 30-day moves'}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="rk-foot"><span>Open full ranking and track records</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
       </div>
     </div>
     </div>
@@ -153,7 +157,7 @@ function pintarVentana(host) {
 
 /* ───────── Modal Track Record ───────── */
 function listaOrdenada() {
-  if (pestana === 'chain') { let a = EXT.personas.slice(); if (filtro) a = a.filter((t) => (t.nombre || '').toLowerCase().includes(filtro)); if (orden === 'asc') a.reverse(); return a; }
+  if (pestana === 'chain') { let a = EXT.personas.slice(); if (filtro) a = a.filter((t) => (t.nombre || '').toLowerCase().includes(filtro)); a.sort((x, y) => orden === 'desc' ? y.pnlUsd - x.pnlUsd : x.pnlUsd - y.pnlUsd); return a; }
   let a = TRADERS.slice();
   if (filtro) a = a.filter((t) => (t.nombre || '').toLowerCase().includes(filtro));
   a.sort((x, y) => orden === 'desc' ? y.pnlPct - x.pnlPct : x.pnlPct - y.pnlPct);
@@ -161,65 +165,54 @@ function listaOrdenada() {
 }
 const puestoDe = (t) => (pestana === 'chain' ? EXT.personas : TRADERS).findIndex((x) => x.wallet === t.wallet) + 1;
 function filaLista(t, sel) {
-  const der = pestana === 'chain' ? `<span class="trk-li-pnl">${t.ok ? fmtUsd(t.usd) : '—'}</span>` : `<span class="trk-li-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span>`;
+  const der = pestana === 'chain' ? `<span class="trk-li-pnl ${ud(t.pnlUsd)}">${fmtPnl(t.pnlUsd)}</span>` : `<span class="trk-li-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span>`;
   return `<div class="trk-li${sel ? ' trk-li--sel' : ''}" data-w="${esc(t.wallet)}">${rango(puestoDe(t))}${avatar(t)}<span class="trk-li-nm">${esc(t.nombre)}</span>${der}</div>`;
 }
-/* Ficha de una persona con wallet publica: tenencias + movimientos 30 dias. Sin PnL. */
+/* Ficha de un trader de Hyperliquid: PnL 30d, cuenta, curva, posiciones, operaciones. Datos de la cadena. */
 function panelPersona(t) {
-  const h = t.holdings || [];
-  const eth = h.filter((x) => ['ETH', 'WETH', 'stETH', 'wstETH'].includes(x.sym)).reduce((s, x) => s + x.usd, 0);
-  const btc = h.filter((x) => ['WBTC', 'cbBTC'].includes(x.sym)).reduce((s, x) => s + x.usd, 0);
-  const stb = h.filter((x) => ['USDC', 'USDT', 'DAI'].includes(x.sym)).reduce((s, x) => s + x.usd, 0);
-  const hold = h.map((x) => `<div class="trk-hrow">${logo(x.sym.replace('wstETH', 'ETH').replace('stETH', 'ETH').replace('WETH', 'ETH').replace('cbBTC', 'BTC').replace('WBTC', 'BTC'))}<div class="trk-hmid"><b>${esc(x.sym)}</b><span>${esc(fmtQty(x.qty))} ${esc(x.sym)}</span></div><div class="trk-hend"><span>${fmtUsd(x.usd)}</span></div></div>`).join('');
+  const ret = t.pnlPct;
   return `<div class="trk-hd">
       ${avatar(t, 'rk-ava--lg')}
-      <div class="trk-id"><div class="trk-nm">${esc(t.nombre)} ${rango(puestoDe(t))}</div><div class="trk-sub">${esc(t.rol)} · <a class="trk-link" href="${ETH ? ETH.etherscanAddr(t.wallet) : '#'}" target="_blank" rel="noopener">${esc(last4(t.wallet))} ↗</a></div></div>
-      <div class="trk-tot"><span>Tracked assets</span><b>${t.ok ? fmtUsd(t.usd) : '—'}</b></div>
+      <div class="trk-id"><div class="trk-nm">${esc(t.nombre)} ${rango(puestoDe(t))}</div><div class="trk-sub">Hyperliquid · <a class="trk-link" href="${HL ? HL.explorador(t.wallet) : '#'}" target="_blank" rel="noopener">${esc(last4(t.wallet))} ↗</a></div></div>
+      <div class="trk-tot"><span>30-day PnL</span><b class="${ud(t.pnlUsd)}">${fmtPnl(t.pnlUsd)}</b></div>
     </div>
     <div class="trk-stats">
-      <div class="trk-st"><span>ETH & staked</span><b>${fmtUsd(eth)}</b></div>
-      <div class="trk-st"><span>BTC on Ethereum</span><b>${fmtUsd(btc)}</b></div>
-      <div class="trk-st"><span>Stablecoins</span><b>${fmtUsd(stb)}</b></div>
-    </div>
-    <div class="trk-card"><div class="trk-ch"><h4>Current holdings</h4><span class="trk-tag up"><i></i>live</span></div>${hold || '<div class="trk-empty">No tracked assets in this wallet right now.</div>'}</div>
-    <div class="trk-card" id="trk-movs"><div class="trk-ch"><h4>Token moves · last 30 days</h4><span class="trk-tag">Ethereum</span></div><div class="trk-empty"><span class="rk-spin"></span>Reading 30 days of transfers…</div></div>
-    <p class="trk-note">Source: Ethereum mainnet, read live through public RPC. Attribution: ${esc(t.fuente)}. Shows ERC-20 moves of major assets; native ETH transfers and other chains are not included. No profit figure is computed for third parties.</p>`;
-}
-async function cargarMovs(t) {
-  const box = $('trk-movs'); if (!box || !ETH) return;
-  try {
-    const d = await ETH.detallePersona(t.id);
-    const b2 = $('trk-movs'); if (!b2 || selActual !== t) return;
-    const movs = (d && d.movs) || [];
-    const filas = movs.map((m) => `<div class="trk-hrow">${logo(m.sym.replace('wstETH', 'ETH').replace('stETH', 'ETH').replace('WETH', 'ETH').replace('cbBTC', 'BTC').replace('WBTC', 'BTC'))}<div class="trk-hmid"><b>${m.salida ? 'Sent' : 'Received'} ${esc(fmtQty(m.qty))} ${esc(m.sym)}</b><span>${esc(fecha(m.t))}${m.t ? ' · ' : ''}${m.salida ? 'to' : 'from'} ${esc(last4(m.otro))}</span></div><div class="trk-hend"><span>${fmtUsd(m.usd)}</span><a class="trk-link" href="${ETH.etherscanTx(m.tx)}" target="_blank" rel="noopener">tx ↗</a></div></div>`).join('');
-    b2.innerHTML = `<div class="trk-ch"><h4>Token moves · last 30 days</h4><span class="trk-tag">${movs.length} ${movs.length === 1 ? 'move' : 'moves'}</span></div>` + (d && !d.ok ? '<div class="trk-empty">Could not read the transfers right now.</div>' : (filas || '<div class="trk-empty">No moves of tracked assets in the last 30 days.</div>'));
-  } catch (_) { const b2 = $('trk-movs'); if (b2) b2.querySelector('.trk-empty').textContent = 'Could not read the transfers right now.'; }
-}
-function panelTrader(t) {
-  const esMio = !!(t.demo || (cuentaCon() && t.wallet && cuentaCon().toLowerCase() === t.wallet.toLowerCase()));
-  const hold = t.holdings.map((h) => `<div class="trk-hrow">${logo(h.s)}<div class="trk-hmid"><b>${esc(h.s)}</b><span>${esc(h.when)}</span></div><div class="trk-hend"><span>${esc(h.amt)}</span><b class="${ud(h.pnl)}">${usd(h.pnl)}</b></div></div>`).join('');
-  const maxA = Math.max(1, ...t.assets.map((a) => Math.abs(a.pnl)));
-  const act = t.assets.map((a) => `<div class="trk-arow">${logo(a.s)}<div class="trk-amid"><b>${esc(a.s)}</b><i class="trk-bar"><u class="${ud(a.pnl)}" style="width:${Math.max(6, Math.abs(a.pnl) / maxA * 100)}%"></u></i></div><b class="trk-apn ${ud(a.pnl)}">${usd(a.pnl)}</b></div>`).join('');
-  return `<div class="trk-hd">
-      ${avatar(t, 'rk-ava--lg')}
-      <div class="trk-id"><div class="trk-nm">${esc(t.nombre)} ${rango(puestoDe(t))}</div><div class="trk-sub">${esc(last4(t.wallet))} · Active ${esc(t.since)}</div></div>
-      <div class="trk-tot"><span>Total PnL</span><b class="${ud(t.pnlUsd)}">${usd(t.pnlUsd)}</b></div>
-    </div>
-    ${esMio ? `<div class="trk-dlrow"><button class="trk-dl" id="trk-dl" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>Download</button><span class="trk-dlnote">Only visible on your own profile.</span></div>` : ''}
-    <div class="trk-stats">
-      <div class="trk-st"><span>Return</span><b class="${ud(t.pnlPct)}">${pct(t.pnlPct)}</b></div>
-      <div class="trk-st"><span>Win rate</span><b>${t.win}%</b></div>
-      <div class="trk-st"><span>Trades</span><b>${t.trades}</b></div>
-      <div class="trk-st"><span>Best trade</span><b class="up">${usd(t.best)}</b></div>
-      <div class="trk-st"><span>Volume</span><b>$${(t.vol / 1000).toFixed(1)}k</b></div>
-      <div class="trk-st"><span>Base capital</span><b>$${t.base.toLocaleString('en-US')}</b></div>
+      <div class="trk-st"><span>Account value</span><b>${fmtUsd(t.cuenta)}</b></div>
+      <div class="trk-st"><span>30-day return</span><b class="${ret == null ? '' : ud(ret)}">${ret == null ? '—' : pct(ret)}</b></div>
+      <div class="trk-st"><span>30-day volume</span><b>${fmtUsd(t.mes.vlm)}</b></div>
+      <div class="trk-st"><span>All-time PnL</span><b class="${ud(t.total.pnl)}">${fmtPnl(t.total.pnl)}</b></div>
+      <div class="trk-st" id="trk-st-win"><span>Win rate</span><b>…</b></div>
+      <div class="trk-st" id="trk-st-ops"><span>Trades · 30d</span><b>…</b></div>
     </div>
     <div class="trk-card">
-      <div class="trk-ch"><h4>Equity curve</h4><div class="trk-seg">${['1W', '2W', '3W', '1M', '2M', '3M'].map((r) => `<button type="button"${r === '1M' ? ' class="on"' : ''}>${r}</button>`).join('')}</div></div>
-      <svg class="trk-eq" viewBox="0 0 520 110" preserveAspectRatio="none"><defs><linearGradient id="rk-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ebd85" stop-opacity=".22"/><stop offset="1" stop-color="#2ebd85" stop-opacity="0"/></linearGradient></defs><path d="${curvaPath(t.eq, 520, 110)} L520,110 L0,110 Z" fill="url(#rk-g)"/><path d="${curvaPath(t.eq, 520, 110)}" fill="none" stroke="#2ebd85" stroke-width="1.8"/></svg>
+      <div class="trk-ch"><h4>Equity curve</h4><div class="trk-seg" id="trk-segp">${[['1D', 'dia'], ['1W', 'semana'], ['1M', 'mes'], ['ALL', 'total']].map(([l, k]) => `<button type="button" data-k="${k}"${k === 'mes' ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>
+      <div id="trk-eqwrap">${curvaSvg(t.eq, t.pnlUsd >= 0)}</div>
     </div>
-    <div class="trk-card"><div class="trk-ch"><h4>Current holdings</h4><span class="trk-tag up"><i></i>live</span></div>${hold || '<div class="trk-empty">No open positions.</div>'}</div>
-    <div class="trk-card"><div class="trk-ch"><h4>Assets traded</h4><span class="trk-tag">by PnL</span></div>${act}</div>`;
+    <div class="trk-card" id="trk-pos"><div class="trk-ch"><h4>Open positions</h4><span class="trk-tag up"><i></i>live</span></div><div class="trk-empty"><span class="rk-spin"></span>Loading…</div></div>
+    <div class="trk-card" id="trk-ops"><div class="trk-ch"><h4>Recent trades</h4><span class="trk-tag">last 30 days</span></div><div class="trk-empty"><span class="rk-spin"></span>Loading…</div></div>
+    <div class="trk-card" id="trk-act"><div class="trk-ch"><h4>Assets traded</h4><span class="trk-tag">by realized PnL · 30d</span></div><div class="trk-empty"><span class="rk-spin"></span>Loading…</div></div>
+    <p class="trk-note">Source: Hyperliquid on-chain data, read live. Names are the public display names set by each account on Hyperliquid. Figures include leveraged perpetuals; past results are not a guarantee. Not financial advice.</p>`;
+}
+function curvaSvg(eq, up) {
+  if (!eq || eq.length < 2) return '<div class="trk-empty">No curve data.</div>';
+  const col = up ? '#2ebd85' : '#f6465d';
+  return `<svg class="trk-eq" viewBox="0 0 520 110" preserveAspectRatio="none"><defs><linearGradient id="rk-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${curvaPath(eq, 520, 110)} L520,110 L0,110 Z" fill="url(#rk-g2)"/><path d="${curvaPath(eq, 520, 110)}" fill="none" stroke="${col}" stroke-width="1.8"/></svg>`;
+}
+const coinLogo = (c) => logo(String(c).toUpperCase().replace(/^K/, '').replace('XAUT', 'GOLD'));
+async function cargarMovs(t) {
+  if (!HL) return;
+  const seg = $('trk-segp'); if (seg) seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { seg.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); const w = t[b.dataset.k]; const wrap = $('trk-eqwrap'); if (wrap) wrap.innerHTML = curvaSvg(w && w.curva, (w ? w.pnl : 0) >= 0); }; });
+  try {
+    const d = await HL.detalleDe(t.wallet);
+    if (selActual !== t || !$('trk-pos')) return;
+    const win = $('trk-st-win'); if (win) win.querySelector('b').textContent = !d.fillsOk || d.win == null ? '—' : d.win + '%';
+    const ops = $('trk-st-ops'); if (ops) ops.querySelector('b').textContent = !d.fillsOk ? '—' : d.nOps >= 2000 ? '2,000+' : String(d.nOps);
+    const sinFills = '<div class="trk-empty">Trade history could not be loaded right now.</div>';
+    $('trk-pos').innerHTML = `<div class="trk-ch"><h4>Open positions</h4><span class="trk-tag up"><i></i>${d.pos.length} open</span></div>` + (d.pos.slice(0, 8).map((p) => `<div class="trk-hrow">${coinLogo(p.coin)}<div class="trk-hmid"><b>${esc(p.coin)} <i class="trk-side ${p.lado === 'Long' ? 'up' : 'down'}">${p.lado}${p.lev ? ' · ' + p.lev + 'x' : ''}</i></b><span>${esc(fmtQty(p.sz))} ${esc(p.coin)} · entry $${p.entry.toLocaleString('en-US', { maximumFractionDigits: p.entry < 10 ? 4 : 2 })}</span></div><div class="trk-hend"><span>${fmtUsd(p.valor)}</span><b class="${ud(p.upnl)}">${fmtPnl(p.upnl)}</b></div></div>`).join('') || '<div class="trk-empty">No open positions.</div>');
+    $('trk-ops').innerHTML = `<div class="trk-ch"><h4>Recent trades</h4><span class="trk-tag">last 30 days</span></div>` + (!d.fillsOk ? sinFills : d.ops.slice(0, 10).map((o) => `<div class="trk-hrow">${coinLogo(o.coin)}<div class="trk-hmid"><b>${esc(o.dir)} ${esc(o.coin)}</b><span>${esc(fecha(o.t))} · ${esc(fmtQty(o.sz))} @ $${o.px.toLocaleString('en-US', { maximumFractionDigits: o.px < 10 ? 4 : 2 })}${o.n > 1 ? ' · ' + o.n + ' fills' : ''}</span></div><div class="trk-hend">${o.pnl ? `<b class="${ud(o.pnl)}">${fmtPnl(o.pnl)}</b>` : '<span>—</span>'}</div></div>`).join('') || '<div class="trk-empty">No trades in the last 30 days.</div>');
+    const maxA = Math.max(1, ...d.activos.map((x) => Math.abs(x.pnl)));
+    $('trk-act').innerHTML = `<div class="trk-ch"><h4>Assets traded</h4><span class="trk-tag">by realized PnL · 30d</span></div>` + (!d.fillsOk ? sinFills : d.activos.map((x) => `<div class="trk-arow">${coinLogo(x.coin)}<div class="trk-amid"><b>${esc(x.coin)}</b><i class="trk-bar"><u class="${ud(x.pnl)}" style="width:${Math.max(6, Math.abs(x.pnl) / maxA * 100)}%"></u></i></div><b class="trk-apn ${ud(x.pnl)}">${fmtPnl(x.pnl)}</b></div>`).join('') || '<div class="trk-empty">No realized trades in the last 30 days.</div>');
+  } catch (_) { ['trk-pos', 'trk-ops', 'trk-act'].forEach((id) => { const e = $(id); if (e) e.querySelector('.trk-empty').textContent = 'Could not load right now.'; }); }
 }
 function pintarModal(sel) {
   selActual = sel;
@@ -258,7 +251,7 @@ function abrirModal(sel) {
   }
   ov.style.display = 'grid';
   document.documentElement.style.overflow = 'hidden';
-  const vb = ov.querySelector('.trk-pill--ok'); if (vb) vb.lastChild.textContent = pestana === 'chain' ? 'Live from Ethereum' : 'Verified on-chain';
+  const vb = ov.querySelector('.trk-pill--ok'); if (vb) vb.lastChild.textContent = pestana === 'chain' ? 'Live from Hyperliquid' : 'Verified on-chain';
   pintarModal(sel);
 }
 function cerrarModal() { const ov = $('trk-ov'); if (ov) ov.style.display = 'none'; document.documentElement.style.overflow = ''; }
@@ -391,6 +384,7 @@ const CSS = `
 #pt .rk-usd{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap}
 #pt .rk-spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid rgba(232,184,75,.25);border-top-color:var(--gold);animation:rk-rot .8s linear infinite;vertical-align:-2px;margin-right:8px}
 @keyframes rk-rot{to{transform:rotate(360deg)}}
+#pt .trk-side{font-style:normal;font-family:var(--mono);font-size:10px;font-weight:600;margin-left:6px}
 #pt .trk-link{color:var(--gold);text-decoration:none;font-family:var(--mono);font-size:11px}
 #pt .trk-link:hover{text-decoration:underline}
 #pt .trk-note{font-family:var(--mono);font-size:10.5px;line-height:1.55;color:var(--ink4);margin:4px 0 0}
