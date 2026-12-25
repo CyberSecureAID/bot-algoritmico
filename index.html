@@ -6,6 +6,7 @@
 <!-- feed-shim PRIMERO: la portada abre Análisis y otras gráficas en overlay (mismo
      documento), así que necesita el shim aquí para el failover de región a Binance.US. -->
 <script src="assets/js/feed-shim.js?v=2"></script>
+  <link rel="preload" as="image" href="assets/portada/img/hero.webp" fetchpriority="high">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DecFreedom · Non-custodial crypto platform in your own wallet</title>
 
@@ -524,13 +525,13 @@ if ('serviceWorker' in navigator) {
     // que app.html. Antes la portada solo cargaba la española y el motor
     // viejo, por eso el chatbot siempre hablaba español aquí.
     var kbEs = document.createElement('script');
-    kbEs.src = 'assets/js/asistente/conocimiento.js?v=141';
+    kbEs.src = 'assets/js/asistente/conocimiento.js?v=142';
     kbEs.onload = function () {
       var kbEn = document.createElement('script');
-      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=17';
+      kbEn.src = 'assets/js/asistente/conocimiento-en.js?v=18';
       var arrancarMotor = function () {
         var m = document.createElement('script');
-        m.src = 'assets/js/asistente/motor.js?v=136';
+        m.src = 'assets/js/asistente/motor.js?v=137';
         document.body.appendChild(m);
       };
       kbEn.onload = arrancarMotor;

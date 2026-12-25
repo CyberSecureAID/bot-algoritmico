@@ -6,6 +6,7 @@
   <title>Signals · DecFreedom</title>
   <!-- Datos de mercado por el espejo (regla 4): primer script del head -->
   <script src="assets/js/feed-shim.js?v=2"></script>
+  <link rel="preload" as="image" href="assets/portada/img/signals-fondo.webp" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -547,6 +548,8 @@
     .sg-lev input{height:34px;border-radius:9px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--ink);padding:0 10px;font-size:12.5px;width:100%}
     .sg-adm .pub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;padding-top:6px}
     .sg-adm .pub .sg-btn{height:44px;padding:0 18px;font-size:13.5px}
+    .sg-adm input.bad,.sg-adm textarea.bad{border-color:var(--down)!important;box-shadow:0 0 0 2px rgba(246,70,93,.18)}
+    .sg-badword{display:block;margin-top:5px;font-family:var(--mono);font-size:10px;color:var(--down)}
     .sg-adm .pub p{margin:0;margin-right:auto;flex:1 1 180px;min-width:0;font-family:var(--mono);font-size:10.5px;color:var(--ink4)}
     .sg-adm .pub .sg-btn{flex:0 0 auto;white-space:nowrap}
     .sg-btn.big{height:44px;padding:0 20px;font-size:14px}
@@ -750,6 +753,7 @@
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
     import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=7';
     import { ESTRATEGIAS } from './assets/js/signals/estrategias.js?v=2';
+    import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
     import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=4';
     import { discEs, botonIdiomaDisc } from './assets/js/disc-idioma.js?v=168';
@@ -1186,7 +1190,10 @@
         pop.querySelectorAll('[data-h]').forEach((o) => o.onclick = (e) => { e.stopPropagation(); inp.value = o.dataset.h; b.querySelector('.v').textContent = o.textContent; pop.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === o)); pop.classList.remove('on'); }); });
       document.addEventListener('click', () => document.querySelectorAll('.hdd .sg-pop.on').forEach((x) => x.classList.remove('on')), { once: false });
       g('a-levseg').querySelectorAll('[data-lev]').forEach((bt) => bt.onclick = () => { g('a-levseg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === bt)); g('a-lev').value = bt.dataset.lev.replace('x', ''); });
-      g('a-form').onsubmit = (e) => { e.preventDefault(); if (!g('a-asset').value.trim() || !g('a-e').value.trim() || !g('a-sl').value.trim() || !g('a-tp').value.trim()) { toast('Asset, entry, target and stop are required.'); return; } if (+g('a-h1').value === +g('a-h2').value) { toast('Set your posting hours (from and to must differ).'); return; } toast('Sending opens when the Signals engine is live. Nothing was sent.'); };
+      // Filtro de lenguaje: titulo y explicacion no pueden llevar palabras ofensivas (ES/EN). Se marca en vivo y bloquea el envio.
+      const revisarTexto = (el) => { const m = malasPalabras(el.value); el.classList.toggle('bad', m.length > 0); let h = el.parentElement.querySelector('.sg-badword'); if (m.length) { if (!h) { h = document.createElement('small'); h.className = 'sg-badword'; el.parentElement.appendChild(h); } h.textContent = (LANG === 'es' ? 'Lenguaje no permitido: ' : 'Language not allowed: ') + m.slice(0, 3).join(', '); } else if (h) h.remove(); return m.length === 0; };
+      ['a-ttl', 'a-full'].forEach((id) => { const el = g(id); if (el) el.addEventListener('input', () => revisarTexto(el)); });
+      g('a-form').onsubmit = (e) => { e.preventDefault(); if (!revisarTexto(g('a-ttl')) || !revisarTexto(g('a-full'))) { toast(LANG === 'es' ? 'Quita el lenguaje ofensivo del título o la explicación.' : 'Remove the offensive language from the title or the explanation.'); return; } if (!g('a-asset').value.trim() || !g('a-e').value.trim() || !g('a-sl').value.trim() || !g('a-tp').value.trim()) { toast('Asset, entry, target and stop are required.'); return; } if (+g('a-h1').value === +g('a-h2').value) { toast('Set your posting hours (from and to must differ).'); return; } toast('Sending opens when the Signals engine is live. Nothing was sent.'); };
       prev();
       setTimeout(() => tutorial(false), 500);
     }

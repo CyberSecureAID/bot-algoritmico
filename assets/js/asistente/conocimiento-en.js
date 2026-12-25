@@ -309,6 +309,29 @@
       ]
     },
     {
+      topic: 'what is signals',
+      accion: 'signals',
+      keys: ['signals', 'what is signals', 'trading signals', 'signal', 'analysts', 'analyst', 'follow a trader', 'copy a signal', 'copy signal',
+             'verified trader', 'certified traders', 'pro traders program', 'live desk', 'atlas', 'nova', 'helios', 'tide', 'forge',
+             'fair value gap', 'fvg', 'order block', 'liquidity sweep', 'vwap', 'hit rate', 'rrb', 'win rate'],
+      answer: [
+        "**Signals** is the platform's marketplace of trading signals.\n\nFive house analysts (Atlas on BTC, Nova on ETH, Helios on SOL, Tide on XRP and Forge on BNB) publish signals with entry, target and stop, each with a different written strategy (fair value gap, liquidity sweep, squeeze breakout, daily VWAP and order block) on 5 and 15 minute charts. Every signal is scored automatically against the real Binance price: won, lost or expired. Nobody can edit the record, because your own browser recomputes it from the same public candles.\n\nTo see a full signal you follow the trader (single signal, monthly or yearly, paid from your wallet). In **Live desk** you see what each analyst is watching right now and how far price is from their entry. And if you trade well, the **Pro Traders Program** lets you publish your own signals and keep 75% of every unlock.",
+        'Signals: entry, target and stop from five house analysts and from verified traders, scored automatically against the real price. A hit rate is shown only after 10 scored signals; two out of two is not 100%. Not financial advice.'
+      ],
+      opciones: [
+        { label: 'How do I follow a trader?', q: 'follow a trader' },
+        { label: 'What is the Shield?', q: 'what is shield' }
+      ]
+    },
+    {
+      topic: 'follow a trader',
+      accion: 'signals',
+      keys: ['follow a trader', 'how do i follow a trader', 'how do i pay for a signal', 'unlock a signal', 'signals plans', 'how much is a signal', 'following tab'],
+      answer: [
+        "In Signals, tap **Follow** on a trader's card (or on their name or photo) and pick a plan: single signal, monthly or yearly, paid from your wallet in BNB or USDT. From then on you see their entry, target, stop and explanation, their signals show under the **Following** tab and you can turn on the bell to be alerted when they post.\n\nBefore paying you can see their record for free: signals, won, lost, the hours they post and, for the house analysts, the strategy step by step."
+      ]
+    },
+    {
       topic: 'what is the academy',
       accion: 'academy',
       keys: ['what is the academy', 'academy', 'course', 'courses', 'learn', 'classes', 'i want to learn',

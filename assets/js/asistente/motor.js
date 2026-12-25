@@ -1340,7 +1340,8 @@
     terminal: { txt: 'Abrir el Terminal',   ir: function () { location.href = '/modules/terminal/terminal'; } },
     spot:     { txt: 'Abrir el Spot',       ir: function () { location.href = '/modules/spot/spot'; } },
     aportar:  { txt: 'Abrir Rewards',    ir: function () { location.href = '/rewards'; } },
-    shield:   { txt: 'Abrir Wallet Shield', ir: function () { location.href = '/modules/shield/shield'; } }
+    shield:   { txt: 'Abrir Wallet Shield', ir: function () { location.href = '/modules/shield/shield'; } },
+    signals:  { txt: 'Abrir Signals',       ir: function () { location.href = '/signals'; } }
   };
   function clic(sel) {
     var e = document.querySelector(sel);

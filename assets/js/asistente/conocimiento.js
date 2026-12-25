@@ -131,7 +131,7 @@ window.NP_BOT_KB = {
 
     redirect: {
       any:      ['Eso se sale de lo mío: yo estoy aquí para DecFreedom.\n\n¿Te ayudo con algo de la plataforma?'],
-      nuevo:    ['De eso no sé, lo siento. Lo mío es la plataforma: Spot, Swap, Análisis, Shield, Launchpad, Rewards.\n\n¿Quieres que te cuente cómo funciona?'],
+      nuevo:    ['De eso no sé, lo siento. Lo mío es la plataforma: Spot, Swap, Análisis, Shield, Launchpad, Rewards, Signals.\n\n¿Quieres que te cuente cómo funciona?'],
       experto:  ['Ahí no te puedo ayudar. Pregúntame de la plataforma y te respondo mejor.'],
       problema: ['Eso no lo llevo yo. Si tienes algún problema con DecFreedom, cuéntamelo y lo miramos.']
     },
@@ -843,6 +843,29 @@ window.NP_BOT_KB = {
       answer: [
         'Wallet Shield revisa tu wallet, te lista los permisos que diste y te deja revocar los peligrosos. También detecta envenenamiento de direcciones y te ayuda a sacar tus fondos rápido.\n\nLo que no tiene permiso, no te lo pueden mover.',
         'Es tu capa de seguridad: escanea permisos, marca los de riesgo, los revocas firmando, y si algo huele mal sacas tus fondos a lugar seguro.'
+      ]
+    },
+    {
+      topic: 'signals',
+      accion: 'signals',
+      keys: ['signals', 'señales', 'senales', 'que es signals', 'señales de trading', 'analistas', 'analista', 'seguir a un trader', 'seguir trader',
+             'copiar señal', 'copiar senal', 'trader verificado', 'traders certificados', 'pro traders program', 'programa de traders', 'mesa en vivo', 'live desk',
+             'atlas', 'nova', 'helios', 'tide', 'forge', 'fair value gap', 'fvg', 'order block', 'barrido de liquidez', 'vwap', 'acierto', 'hit rate', 'rrb'],
+      answer: [
+        '**Signals** es el mercado de señales de trading de la plataforma.\n\nCinco analistas de la casa (Atlas en BTC, Nova en ETH, Helios en SOL, Tide en XRP y Forge en BNB) publican señales con entrada, objetivo y stop, cada uno con una estrategia distinta y escrita (fair value gap, barrido de liquidez, ruptura de compresión, VWAP diario y order block), en gráficas de 5 y 15 minutos. Cada señal se califica sola contra el precio real de Binance: ganada, perdida o caducada. Nadie puede editar el historial, porque tu propio navegador lo recalcula con las mismas velas públicas.\n\nPara ver una señal completa sigues al trader (señal suelta, mensual o anual, pagado desde tu wallet). En **Live desk** ves qué vigila cada analista ahora y a qué distancia está el precio de su entrada. Y si tú operas bien, el **Pro Traders Program** te deja publicar tus propias señales y quedarte con el 75 % de cada desbloqueo.',
+        'Signals: señales con entrada, objetivo y stop, de cinco analistas de la casa y de traders verificados, calificadas automáticamente contra el precio real. El acierto solo se muestra a partir de 10 señales puntuadas; dos de dos no es un 100 %. No es asesoría financiera.'
+      ],
+      opciones: [
+        { label: 'Cómo sigo a un trader', q: 'seguir a un trader' },
+        { label: 'Qué es Shield', q: 'que es shield' }
+      ]
+    },
+    {
+      topic: 'seguir a un trader',
+      accion: 'signals',
+      keys: ['seguir a un trader', 'como sigo a un trader', 'como pago una señal', 'desbloquear señal', 'planes de signals', 'cuanto cuesta una señal', 'following'],
+      answer: [
+        'En Signals tocas **Follow** en la tarjeta de un trader (o en su nombre o foto) y eliges plan: señal suelta, mensual o anual, pagado desde tu wallet en BNB o USDT. Desde ese momento ves su entrada, objetivo, stop y explicación, sus señales aparecen en la pestaña **Following** y puedes activar la campana para que te avise cuando publique.\n\nAntes de pagar puedes ver gratis su historial: señales, ganadas, perdidas, horas a las que publica y, en los analistas de la casa, la estrategia paso a paso.'
       ]
     },
     {
