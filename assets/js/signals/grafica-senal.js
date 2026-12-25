@@ -47,14 +47,16 @@ export async function montarGraficaSenal(host, s, opts = {}) {
 
   /* Velas: desde 60 antes de la señal hasta ahora (15 m), por Binance (el shim lo enruta al espejo). */
   const VELA = 15 * 60 * 1000; const desde = s.t - 60 * VELA;
+  // Señal ya resuelta (s.hasta = cuando toco objetivo o stop): se enseña hasta un rato despues de resolverse, sin vela en vivo.
+  const hasta = s.hasta ? s.hasta + 30 * VELA : Date.now();
   let velas = [];
   try {
     let start = desde;
-    for (let n = 0; n < 6 && start < Date.now(); n++) {
+    for (let n = 0; n < 6 && start < hasta; n++) {
       const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=15m&startTime=${start}&limit=1000`);
       if (!r.ok) throw new Error('klines ' + r.status);
       const d = await r.json(); if (!d.length) break;
-      for (const x of d) velas.push({ time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] });
+      for (const x of d) { if (+x[0] > hasta) break; velas.push({ time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }); }
       start = +d[d.length - 1][0] + VELA; if (d.length < 1000) break;
     }
   } catch (e) { host.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;color:#8a93a0;text-align:center;padding:16px">Market data could not be loaded.<br>${String(e.message || e)}</div>`; return { destruir() {} }; }
@@ -71,7 +73,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   ocultarExtras();
   try { N.herr = 'cursor'; N.sel = -1; N.dib = null; } catch (_) {}
   const velasB = () => velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume }));
-  const dib = { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: s.t, p: s.e }, { t: s.t + VELA * 24, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: true, _replay: true, _sig: true };
+  const dib = { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: s.t, p: s.e }, { t: s.hasta || (s.t + VELA * 24), p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: true, _replay: true, _sig: true };
   let raf = 0, puesto = false;
   const loop = () => {
     raf = requestAnimationFrame(loop);
@@ -83,7 +85,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   loop();
 
   /* Vela en vivo: refresco ligero cada 20 s (sin WebSocket: una grafica pequeña dentro de una ventana). */
-  const timer = setInterval(async () => {
+  const timer = s.hasta ? 0 : setInterval(async () => {
     try {
       const last = velas[velas.length - 1]; const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=15m&startTime=${last.time * 1000}&limit=3`);
       if (!r.ok) return; const d = await r.json();

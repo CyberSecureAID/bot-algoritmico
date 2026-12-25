@@ -30,7 +30,7 @@ const CSS = `
   #tut svg.linea .pto{fill:#E8B84B;filter:drop-shadow(0 0 8px rgba(232,184,75,.9))}
   #tut svg.linea .pto2{fill:none;stroke:#E8B84B;stroke-width:1.5;opacity:.6;animation:tutPulso 1.6s ease-out infinite}
   @keyframes tutPulso{0%{r:5;opacity:.7}100%{r:14;opacity:0}}
-  #tut .card{position:absolute;box-sizing:border-box;width:320px;max-width:calc(100vw - 24px);background:linear-gradient(180deg,#141921,#0a0d12);border:1px solid rgba(232,184,75,.5);border-radius:16px;padding:16px 16px 14px;box-shadow:0 26px 70px rgba(0,0,0,.75);color:#f3f5f7;transition:top .28s cubic-bezier(.2,.8,.2,1),left .28s cubic-bezier(.2,.8,.2,1)}
+  #tut .card{position:absolute;box-sizing:border-box;width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:linear-gradient(180deg,#141921,#0a0d12);border:1px solid rgba(232,184,75,.5);border-radius:16px;padding:16px 16px 14px;box-shadow:0 26px 70px rgba(0,0,0,.75);color:#f3f5f7;transition:top .28s cubic-bezier(.2,.8,.2,1),left .28s cubic-bezier(.2,.8,.2,1)}
   #tut .card .top{display:flex;align-items:center;gap:6px;margin-bottom:8px}
   #tut .card .n{font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.8px;color:#E8B84B;text-transform:uppercase;flex:1}
   #tut .card button.lg,#tut .card button.x{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:none;color:#8a93a0;cursor:pointer;padding:0;display:grid;place-items:center;font:700 10.5px 'IBM Plex Mono',ui-monospace,monospace}
@@ -73,6 +73,13 @@ export function iniciarTutorial(opts) {
     card.querySelector('.next').onclick = () => { const k = siguienteValido(i + 1); if (k < 0) salir(true); else ir(k); };
   }
 
+  /* Contenedor con scroll que manda sobre el elemento (la seccion puede tener su propio panel con scroll). */
+  function scrollerDe(e) {
+    let n = e.parentElement;
+    while (n && n !== document.body) { const st = getComputedStyle(n); if (/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 4) return n; n = n.parentElement; }
+    return document.scrollingElement || document.documentElement;
+  }
+  let intentoScroll = 0;
   function pintar() {
     if (!el || !el.isConnected) {
       // La seccion pudo repintar su panel: se vuelve a buscar el mismo elemento; si no esta, el siguiente que exista.
@@ -81,28 +88,53 @@ export function iniciarTutorial(opts) {
     }
     perdidos = 0;
     const r = el.getBoundingClientRect(), pad = 8;
-    const hx = r.left - pad, hy = r.top - pad, hw = r.width + pad * 2, hh = r.height + pad * 2;
+    // Un elemento mas alto que la pantalla (una lista, una seccion entera): se enfoca su parte visible de arriba.
+    const grande = r.height > innerHeight * .55;
+    const hx = r.left - pad, hy = Math.max(grande ? 4 : -1e9, r.top - pad), hw = r.width + pad * 2;
+    const hh = grande ? Math.min(r.bottom - hy, innerHeight * .42) : r.height + pad * 2;
     [hueco, aro].forEach((n) => { n.setAttribute('x', hx); n.setAttribute('y', hy); n.setAttribute('width', hw); n.setAttribute('height', hh); });
-    // Tarjeta: en el lado con mas sitio, separada 34 px del elemento y sin salirse de la pantalla.
-    const W = innerWidth, H = innerHeight, cw = card.offsetWidth || Math.min(320, W - 24), ch = card.offsetHeight || 170, sep = 34;
-    const espacio = { abajo: H - (hy + hh), arriba: hy, der: W - (hx + hw), izq: hx };
-    let lado = 'abajo';
-    if (espacio.abajo < ch + sep && espacio.arriba >= ch + sep) lado = 'arriba';
-    if (W > 760 && espacio.abajo < ch + sep && espacio.arriba < ch + sep) lado = espacio.der >= espacio.izq ? 'der' : 'izq';
+    const W = innerWidth, H = innerHeight, M = 12, sep = W > 760 ? 34 : 26;
+    const cw = card.offsetWidth || Math.min(320, W - 2 * M), ch = card.offsetHeight || 170;
+    // Lado con sitio REAL para la tarjeta entera (sin recortes ni encima del elemento).
+    const cabe = { abajo: H - (hy + hh) >= ch + sep + M, arriba: hy >= ch + sep + M, der: W - (hx + hw) >= cw + sep + M, izq: hx >= cw + sep + M };
+    const orden = W > 760 ? ['abajo', 'arriba', 'der', 'izq'] : ['abajo', 'arriba'];
+    let lado = orden.find((l) => cabe[l]);
+    if (!lado) {
+      // No cabe en ningun lado: se desplaza el scroll para hacer sitio debajo (o arriba) del elemento, una sola vez por paso.
+      if (intentoScroll < 2) {
+        intentoScroll++;
+        const sc = scrollerDe(el);
+        const faltaAbajo = (ch + sep + M) - (H - (hy + hh));
+        const puedeBajar = sc.scrollHeight - sc.clientHeight - sc.scrollTop;
+        if (faltaAbajo > 0 && puedeBajar > 0 && hy - faltaAbajo > 60) sc.scrollTop += Math.min(faltaAbajo, puedeBajar);
+        else { const faltaArriba = (ch + sep + M) - hy; if (faltaArriba > 0 && sc.scrollTop > 0) sc.scrollTop -= Math.min(faltaArriba, sc.scrollTop); }
+        requestAnimationFrame(pintar); return;
+      }
+      // Ultimo recurso: la tarjeta va pegada al borde contrario al elemento, nunca encima de el.
+      lado = (hy + hh / 2) < H / 2 ? 'abajoFijo' : 'arribaFijo';
+    }
     let cx, cy;
-    if (lado === 'abajo') { cy = hy + hh + sep; cx = hx + hw / 2 - cw / 2 + 40; }
-    else if (lado === 'arriba') { cy = hy - sep - ch; cx = hx + hw / 2 - cw / 2 + 40; }
+    if (lado === 'abajo') { cy = hy + hh + sep; cx = hx + hw / 2 - cw / 2 + (W > 760 ? 40 : 0); }
+    else if (lado === 'arriba') { cy = hy - sep - ch; cx = hx + hw / 2 - cw / 2 + (W > 760 ? 40 : 0); }
     else if (lado === 'der') { cx = hx + hw + sep; cy = hy + hh / 2 - ch / 2 + 30; }
-    else { cx = hx - sep - cw; cy = hy + hh / 2 - ch / 2 + 30; }
-    cx = Math.max(12, Math.min(W - cw - 12, cx)); cy = Math.max(12, Math.min(H - ch - 12, cy));
+    else if (lado === 'izq') { cx = hx - sep - cw; cy = hy + hh / 2 - ch / 2 + 30; }
+    else if (lado === 'abajoFijo') { cy = H - ch - M; cx = hx + hw / 2 - cw / 2; }
+    else { cy = M; cx = hx + hw / 2 - cw / 2; }
+    cx = Math.max(M, Math.min(W - cw - M, cx)); cy = Math.max(M, Math.min(H - ch - M, cy));
     card.style.left = cx + 'px'; card.style.top = cy + 'px';
-    // Linea punteada curva: sale del borde de la tarjeta y acaba en un punto sobre el borde del elemento.
-    const ex = Math.max(hx + 10, Math.min(hx + hw - 10, cx + cw / 2));
+    // Linea punteada curva: sale del borde de la tarjeta y acaba en un punto sobre el borde del elemento mas cercano.
+    const tcx = hx + hw / 2, tcy = hy + hh / 2, ccx = cx + cw / 2, ccy = cy + ch / 2;
     let x1, y1, x2, y2;
-    if (lado === 'abajo') { x1 = cx + Math.min(cw - 30, Math.max(30, ex - cx)); y1 = cy; x2 = ex; y2 = hy + hh; }
-    else if (lado === 'arriba') { x1 = cx + Math.min(cw - 30, Math.max(30, ex - cx)); y1 = cy + ch; x2 = ex; y2 = hy; }
-    else if (lado === 'der') { x1 = cx; y1 = cy + Math.min(ch - 24, Math.max(24, hy + hh / 2 - cy)); x2 = hx + hw; y2 = hy + hh / 2; }
-    else { x1 = cx + cw; y1 = cy + Math.min(ch - 24, Math.max(24, hy + hh / 2 - cy)); x2 = hx; y2 = hy + hh / 2; }
+    const vertical = (lado === 'abajo' || lado === 'arriba' || lado === 'abajoFijo' || lado === 'arribaFijo');
+    if (vertical) {
+      const arribaDeEl = ccy < tcy;
+      x1 = Math.max(cx + 28, Math.min(cx + cw - 28, tcx)); y1 = arribaDeEl ? cy + ch : cy;
+      x2 = Math.max(hx + 10, Math.min(hx + hw - 10, x1)); y2 = arribaDeEl ? hy : hy + hh;
+    } else {
+      const izqDeEl = ccx < tcx;
+      x1 = izqDeEl ? cx + cw : cx; y1 = Math.max(cy + 24, Math.min(cy + ch - 24, tcy));
+      x2 = izqDeEl ? hx : hx + hw; y2 = Math.max(hy + 8, Math.min(hy + hh - 8, y1));
+    }
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
     const k = Math.min(60, len * .35), qx = mx - dy / len * k, qy = my + dx / len * k;   // parabola hacia un lado
     linea.setAttribute('d', `M${x1},${y1} Q${qx},${qy} ${x2},${y2}`);
@@ -110,8 +142,8 @@ export function iniciarTutorial(opts) {
   }
 
   function ir(k) {
-    i = k; el = buscar(pasos[k]); if (!el) { const n = siguienteValido(k + 1); if (n < 0) return salir(true); return ir(n); }
-    try { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); } catch (_) {}
+    i = k; intentoScroll = 0; el = buscar(pasos[k]); if (!el) { const n = siguienteValido(k + 1); if (n < 0) return salir(true); return ir(n); }
+    try { const alto = el.getBoundingClientRect().height > innerHeight * .55; el.scrollIntoView({ block: alto ? 'start' : 'center', inline: 'nearest', behavior: 'auto' }); if (alto) { const sc = scrollerDe(el); sc.scrollTop -= 70; } } catch (_) {}
     tarjeta(pasos[k]);
     let n = 0; const loop = () => { pintar(); if (n++ < 40) raf = requestAnimationFrame(loop); }; cancelAnimationFrame(raf); loop();
   }

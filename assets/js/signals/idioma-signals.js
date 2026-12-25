@@ -21,6 +21,7 @@ const EXACTO = {
   'You are not following any trader yet. Follow a trader and their signals will show here.': 'Todavía no sigues a ningún trader. Sigue a uno y sus señales aparecerán aquí.',
   'Hit rate': 'Acierto', 'Signals': 'Señales', 'Won': 'Ganadas', 'Lost': 'Perdidas', 'Follow': 'Seguir', 'Following ': 'Siguiendo', 'Certified trader': 'Trader certificado', 'DecFreedom analyst': 'Analista DecFreedom',
   'Protected signal': 'Señal protegida', 'Unlocked': 'Desbloqueada', 'Entry': 'Entrada', 'Target': 'Objetivo', 'Stop': 'Stop', 'Copy': 'Copiar', 'Full signal': 'Señal completa', 'Copy signal': 'Copiar señal', 'View full signal': 'Ver señal completa',
+  'Before launch · not scored': 'Previa al lanzamiento · no puntúa', 'Resolved · 15 m': 'Resuelta · 15 m',
   'Active': 'Activa', 'Inactive · Target hit': 'Inactiva · Objetivo tocado', 'Inactive · Stopped': 'Inactiva · Stop tocado', 'Inactive · Expired': 'Inactiva · Caducada', 'Target hit': 'Objetivo tocado', 'Stopped': 'Stop tocado', 'Expired': 'Caducada', 'Long': 'Long', 'Short': 'Short',
   'Status': 'Estado', 'Side': 'Lado', 'tap to copy': 'toca para copiar', 'Scored against the Binance spot price · 15 m candles': 'Puntuada contra el precio spot de Binance · velas de 15 m', 'Live · 15 m': 'En vivo · 15 m',
   'Since': 'Desde', 'Open now': 'Vigentes', 'Record': 'Registro', 'won / lost': 'ganadas / perdidas', 'won over scored': 'ganadas entre puntuadas', 'net · RRB 1x1.5': 'neto · RRB 1x1.5', 'every signal': 'cada señal', 'Posting hours': 'Horario de publicación', 'No signals yet': 'Aún sin señales', 'No signals yet.': 'Aún sin señales.',
@@ -57,6 +58,7 @@ const EXACTO = {
 };
 /* Patrones con partes variables. */
 const PATRON = [
+  [/^This signal is no longer valid: (target hit|stopped|expired)\. (It stays on the record\.|It was scored on real candles before the launch and does not count in the record\.)$/, (m) => `Esta señal ya no es válida: ${{ 'target hit': 'objetivo tocado', stopped: 'stop tocado', expired: 'caducada' }[m[1]]}. ${m[2].startsWith('It stays') ? 'Queda en el historial.' : 'Se calificó sobre velas reales antes del lanzamiento y no cuenta en el historial.'}`],
   [/^(\d+) signals? · (—|\d+%) hit$/, (m) => `${m[1]} señales · ${m[2]} acierto`],
   [/^(\d+)\/(\d+) scored$/, (m) => `${m[1]}/${m[2]} puntuadas`],
   [/^(\d+) of (\d+) scored signals needed for a hit rate · (\d+) signals · (.+)$/, (m) => `faltan ${m[2]} señales puntuadas para el acierto (${m[1]}) · ${m[3]} señales · ${hace(m[4])}`],

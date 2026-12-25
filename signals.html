@@ -350,6 +350,11 @@
     @media(max-width:420px){.sg-card{grid-template-columns:1fr}.sg-card__ring{flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}}
 
     /* Estado de señal como texto, sin pildoras */
+    .sg-card.done{filter:saturate(.25) brightness(.78);border-color:rgba(255,255,255,.06)}
+    .sg-card.done:hover{filter:saturate(.6) brightness(.92)}
+    .sg-card.prev{position:relative}
+    .sg-prev{position:absolute;top:10px;right:12px;z-index:2;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:3px 7px;background:rgba(0,0,0,.35)}
+    .sg-full .ph .live.done{color:var(--ink3)} .sg-full .ph .live.done i{background:var(--ink3);box-shadow:none;animation:none}
     .sg-st{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
     .sg-st i{width:8px;height:8px;border-radius:50%;background:var(--ink4)}
     .sg-st.on{color:var(--up)} .sg-st.on i{background:var(--up);box-shadow:0 0 8px var(--up)}
@@ -682,9 +687,9 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO } from './assets/js/signals/analistas.js?v=3';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO } from './assets/js/signals/analistas.js?v=4';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
-    import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=1';
+    import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=2';
     import { discEs, botonIdiomaDisc } from './assets/js/disc-idioma.js?v=168';
     import { iniciarTutorial, tutorialVisto } from './assets/js/tutorial.js?v=1';
     import { TUTORIALES } from './assets/js/tutoriales.js?v=1';
@@ -749,7 +754,7 @@
     /* ── Estado ── */
     let LANG = idioma(); let REOPEN = null;
     const L = (s, k) => (LANG === 'es' && s[k + '_es']) ? s[k + '_es'] : s[k];
-    let TR = [], SG = [], byId = {}, bySig = {};
+    let TR = [], SG = [], PREV = [], byId = {}, bySig = {};   // PREV: señales resueltas antes del lanzamiento, solo relleno
     let tab = 'all', mk = 'all', fil = 'none', sort = 'recent', q = '', cargando = true, errorCarga = '';
     const PX_CASA = { s: 3, m: 15, y: 99 };   // plan basico de los analistas de la casa (lo fija la plataforma)
     const cuentaLc = () => { const a = wallet.cuentaActual(); return a ? String(a).toLowerCase() : ''; };
@@ -782,7 +787,8 @@
           + `<div class="g">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" data-copy="${esc(v)}" title="Copy ${k}"><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div>`
           + `<div class="acts"><button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy</button><button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}Full signal</button></div></div>`
         : `<div class="sg-card__sig"><span class="lk">${I.lock}</span><b>Protected signal</b><p>Follow ${esc(t.n)} to see the full signal</p><button class="sg-btn sm solid" data-trader="${t.id}">${I.heart}Follow</button></div>`;
-      return `<article class="sg-card">`
+      const prevTag = s.previa ? `<span class="sg-prev" title="Scored on real candles before the launch. It does not count in the record.">Before launch · not scored</span>` : '';
+      return `<article class="sg-card${activa(s) ? '' : ' done'}${s.previa ? ' prev' : ''}">` + prevTag
         + `<div class="sg-card__ring">${ring(t)}<small>${hitNota(t)}</small></div>`
         + `<div class="sg-card__main"><div class="sg-who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div class="wh"><button class="nm" type="button" data-trader="${t.id}">${esc(t.n)} ${VF}</button><div class="meta">${chipTrader(t)}<small>${esc(hace(s.t))} · ${esc(mkName(s.mk))}</small></div></div><button class="sg-fol${open ? ' on' : ''}" type="button" data-trader="${t.id}">${open ? I.ok + 'Following' : I.heart + 'Follow'}</button></div>`
         + mid
@@ -798,7 +804,17 @@
       if (fil === 'profit') l = [...l].sort((a, b) => byId[b.tr].wk - byId[a.tr].wk);
       if (fil === 'consistent') l = [...l].sort((a, b) => (byId[b.tr].hr || 0) - (byId[a.tr].hr || 0));
       if (fil === 'active') l = [...l].sort((a, b) => byId[b.tr].sig - byId[a.tr].sig);
-      return l.slice(0, 40);
+      l = l.slice(0, 40);
+      /* El feed nunca se ve vacio: si NO hay ninguna señal activa, se rellena hasta 5 tarjetas con señales ya
+         resueltas de antes del lanzamiento (en gris, se pueden abrir y ver en la grafica como se cumplieron).
+         En cuanto alguien publica una señal activa, el relleno desaparece: lo nuevo manda. */
+      const RELLENO = 5;
+      if (tab === 'all' && !l.some(activa) && l.length < RELLENO) {
+        let f = PREV.filter((s) => (mk === 'all' || s.mk === mk) && byId[s.tr]);
+        if (q) f = f.filter((s) => (byId[s.tr].n + ' ' + s.a).toLowerCase().includes(q));
+        l = l.concat(f.slice(0, RELLENO - l.length));
+      }
+      return l;
     }
     function enlazar(root) {
       root.querySelectorAll('[data-trader]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); ventanaTrader(b.dataset.trader); });
@@ -838,10 +854,11 @@
       try {
         const an = await cargarAnalistas();
         TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
-        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', t: s.t, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', t: s.t, tFin: s.tFin, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
       } catch (e) { errorCarga = String(e && e.message || e); TR = []; SG = []; }
-      byId = Object.fromEntries(TR.map((t) => [t.id, t])); bySig = Object.fromEntries(SG.map((s) => [s.id, s]));
+      byId = Object.fromEntries(TR.map((t) => [t.id, t])); bySig = Object.fromEntries(SG.concat(PREV).map((s) => [s.id, s]));
       cargando = false; pintarTodo();
     }
 
@@ -879,16 +896,16 @@
       const s = bySig[id]; if (!s) return; const t = byId[s.tr]; const on = activa(s);
       destruirGraf();
       modal(`<div class="sg-full">`
-        + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live"><i></i>Live · 15 m</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · 15 min · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
+        + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live"><i></i>Live · 15 m</span>` : s.tFin ? `<span class="live done"><i></i>Resolved · 15 m</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · 15 min · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
         + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.hr == null ? (t.puntuadas || 0) + ' of ' + MIN_MUESTRA + ' scored signals needed for a hit rate' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div><button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
         + `<div class="kv"><div><small>Status</small>${estadoHtml(s)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div></div></div>`
         + `<div class="dt"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="tg"><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s)}</span></div>`
-        + `<div class="${on ? '' : 'sg-blur'}"><h3>${esc(L(s, 'title'))}</h3><p class="desc">${esc(L(s, 'full'))}</p>`
+        + `<div><h3>${esc(L(s, 'title'))}</h3><p class="desc">${esc(L(s, 'full'))}</p>`
         + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), '']].map(([k, v, c]) => `<button type="button" data-copy="${esc(v)}"><small>${k}</small><b class="${c}">${esc(v)}</b><em>tap to copy</em></button>`).join('')}</div></div>`
-        + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. It stays on the record.</p>`)
+        + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. ${s.previa ? 'It was scored on real candles before the launch and does not count in the record.' : 'It stays on the record.'}</p>`)
         + `<div class="foot"><button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button><button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · 15 m candles</small></div></div></div>`, true, true);
       enlazar($('sg-mcard'));
-      if (on) import('./assets/js/signals/grafica-senal.js?v=1').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
+      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=2').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */

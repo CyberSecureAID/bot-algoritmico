@@ -143,6 +143,7 @@ export function simular(k, setupId, opts = {}) {
 }
 
 /* ── Los cinco analistas de la casa. Misma regla, una moneda cada uno. ── */
+export const DIAS_PREVIOS = 7;   // dias anteriores al lanzamiento cuyas señales resueltas rellenan el feed vacio (no puntuan)
 export const INICIO = Date.UTC(2026, 11, 25, 18, 0);   // lanzamiento: el historial empieza aqui, desde cero (nada anterior cuenta)
 export const DIAS_HISTORIAL = 60;                      // y se conserva en ventana rodante de 60 dias
 export const ANALISTAS = [
@@ -195,18 +196,23 @@ async function klinesDesde(sym, desde) {
    ese analista llega con `error`. */
 export async function cargarAnalistas() {
   const desde = Math.max(INICIO, Date.now() - DIAS_HISTORIAL * 86400000);
+  // Ademas del historial oficial (desde el lanzamiento), se traen DIAS_PREVIOS dias anteriores: sus señales ya
+  // resueltas sirven SOLO para que el feed no se vea vacio cuando no hay señales activas. No cuentan en el record.
+  const desdePrevias = Math.max(INICIO - DIAS_PREVIOS * 86400000, Date.now() - DIAS_HISTORIAL * 86400000);
   return Promise.all(ANALISTAS.map(async (a) => {
     try {
-      const k = await klinesDesde(a.sym, desde - 70 * VELA_MS);   // 70 velas extra para calentar los indicadores
+      const k = await klinesDesde(a.sym, desdePrevias - 70 * VELA_MS);   // 70 velas extra para calentar los indicadores
       const S = SETUPS[a.setup]; const p = S.prep(k);
       const sim = simular(k, a.setup);
       const señales = sim.señales.filter((s) => s.t >= desde).map((s) => ({ ...s, ...textos(s, k, p, a.coin), rrb: '1:' + RRB, coin: a.coin, analista: a.id }));
+      const previas = sim.señales.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).slice(-12)
+        .map((s) => ({ ...s, ...textos(s, k, p, a.coin), rrb: '1:' + RRB, coin: a.coin, analista: a.id, previa: true }));
       const won = señales.filter((s) => s.estado === 'won').length, lost = señales.filter((s) => s.estado === 'lost').length;
       const sem = Date.now() - 7 * 86400000;
       const rSemana = señales.filter((s) => s.t >= sem).reduce((acc, s) => acc + (s.estado === 'won' ? RRB : s.estado === 'lost' ? -1 : 0), 0);
       const ultimo = k.length ? k[k.length - 1][4] : null;
       const puntuadas = won + lost;
-      return { ...a, señales, won, lost, puntuadas, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, ultimo, velas: k.length };
-    } catch (e) { return { ...a, señales: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
+      return { ...a, señales, previas, won, lost, puntuadas, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, ultimo, velas: k.length };
+    } catch (e) { return { ...a, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
   }));
 }
