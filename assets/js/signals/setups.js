@@ -64,60 +64,65 @@ export const SETUPS = {
     }
   },
   /* HELIOS · Ruptura de compresion (15 m). Bandas de Bollinger (20, 2) en su anchura minima de 60 velas y una vela que
-     cierra fuera con volumen 1,6x. Se publica al cerrar esa vela con la entrada en la banda rota (el retest de la
-     ruptura) y el stop a 1,2 ATR. */
+     cierra fuera con volumen 1,6x. Se PUBLICA al cerrar esa vela con la zona de entrada entre la banda rota y el cierre
+     (el retest de la ruptura) y el stop a 0,8 ATR bajo la banda; se activa con la primera vela que vuelve a la zona y
+     cierra de nuevo fuera. */
   squeeze: {
-    nombre: 'Squeeze breakout', iv: '15m', cfg: { vol: 1.6, stop: 1.2, base: 60, tol: 1.0 },
+    nombre: 'Squeeze breakout', iv: '15m', cfg: { vol: 1.6, stop: 0.8, base: 60, tol: 1.0, modo: 'confirm', stopMid: false },
     prep: (k) => { const c = k.map((x) => x[4]); const b = bollinger(c, 20, 2); const w = b.mid.map((m, i) => isNaN(m) ? NaN : (b.up[i] - b.lo[i]) / m); return { a: atr(k, 14), b, w, v: sma(k.map((x) => x[5]), 20) }; },
     senal: (k, i, p, C = SETUPS.squeeze.cfg) => {
       if (i < C.base + 30 || isNaN(p.w[i - C.base - 1]) || isNaN(p.a[i]) || isNaN(p.v[i - 1])) return null;
       const reciente = minN(p.w, i - 3, i - 1), base = minN(p.w, i - C.base - 1, i - 1);
       if (!(reciente <= base * C.tol)) return null;
       const c = k[i][4]; if (!(k[i][5] > C.vol * p.v[i - 1])) return null;
-      if (c > p.b.up[i] && c > k[i][1]) return { lado: 'Long', modo: 'market', stop: c - C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
-      if (c < p.b.lo[i] && c < k[i][1]) return { lado: 'Short', modo: 'market', stop: c + C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
+      if (c > p.b.up[i] && c > k[i][1]) {
+        if (C.modo === 'confirm') return { lado: 'Long', modo: 'confirm', zona: { lo: p.b.up[i], hi: c }, stop: p.b.up[i] - C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
+        const e = C.modo === 'limit' ? p.b.up[i] : c; return { lado: 'Long', modo: C.modo, entrada: e, stop: C.stopMid ? Math.min(p.b.mid[i], e - 0.5 * p.a[i]) : e - C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
+      }
+      if (c < p.b.lo[i] && c < k[i][1]) {
+        if (C.modo === 'confirm') return { lado: 'Short', modo: 'confirm', zona: { lo: c, hi: p.b.lo[i] }, stop: p.b.lo[i] + C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
+        const e = C.modo === 'limit' ? p.b.lo[i] : c; return { lado: 'Short', modo: C.modo, entrada: e, stop: C.stopMid ? Math.max(p.b.mid[i], e + 0.5 * p.a[i]) : e + C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
+      }
       return null;
     }
   },
   /* TIDE · Recuperacion del VWAP diario (5 m). El precio cruza de vuelta el VWAP del dia con la EMA 9 sobre la 21 y
-     el precio sobre la EMA 200. Se publica al cerrar esa vela con la entrada en el propio VWAP (el retest) y el stop
-     a 1 ATR. */
+     el precio sobre la EMA 200. Se PUBLICA al cerrar esa vela con la entrada esperando en el propio VWAP (el retest)
+     y el stop a 2 ATR. */
   vwapr: {
-    nombre: 'VWAP reclaim', iv: '5m', cfg: { stop: 1.0, minIdx: 12, ema: true, tend: true },
+    nombre: 'VWAP reclaim', iv: '5m', cfg: { stop: 2.0, minIdx: 12, ema: true, tend: true, modo: 'limit', minDist: 0 },
     prep: (k) => { const c = k.map((x) => x[4]); return { a: atr(k, 14), vb: vwapBandas(k), e9: ema(c, 9), e21: ema(c, 21), e200: ema(c, 200) }; },
     senal: (k, i, p, C = SETUPS.vwapr.cfg) => {
       if (i < 30 || isNaN(p.a[i]) || isNaN(p.e21[i]) || p.vb.idx[i] < C.minIdx) return null;
       if (C.tend && isNaN(p.e200[i])) return null;
       const w = p.vb.w, c = k[i][4], c1 = k[i - 1][4];
-      if (c1 < w[i - 1] && c > w[i] && (!C.ema || p.e9[i] > p.e21[i]) && (!C.tend || c > p.e200[i])) return { lado: 'Long', modo: 'market', stop: c - C.stop * p.a[i], ref: { w: w[i] } };
-      if (c1 > w[i - 1] && c < w[i] && (!C.ema || p.e9[i] < p.e21[i]) && (!C.tend || c < p.e200[i])) return { lado: 'Short', modo: 'market', stop: c + C.stop * p.a[i], ref: { w: w[i] } };
+      if (Math.abs(c - w[i]) < C.minDist * p.a[i]) return null;
+      if (c1 < w[i - 1] && c > w[i] && (!C.ema || p.e9[i] > p.e21[i]) && (!C.tend || c > p.e200[i])) { const e = C.modo === 'limit' ? w[i] : c; return { lado: 'Long', modo: C.modo, entrada: e, stop: e - C.stop * p.a[i], ref: { w: w[i] } }; }
+      if (c1 > w[i - 1] && c < w[i] && (!C.ema || p.e9[i] < p.e21[i]) && (!C.tend || c < p.e200[i])) { const e = C.modo === 'limit' ? w[i] : c; return { lado: 'Short', modo: C.modo, entrada: e, stop: e + C.stop * p.a[i], ref: { w: w[i] } }; }
       return null;
     }
   },
-  /* FORGE · Order block (15 m). La ultima vela bajista antes de un impulso alcista (1,2 ATR en tres velas) marca la
-     zona donde entraron los compradores grandes. La MESA EN VIVO anuncia el bloque y la distancia en cuanto se forma;
-     la señal se emite cuando el precio vuelve a la zona por primera vez y la vela cierra de nuevo por encima (con
-     EMA 21 sobre EMA 55): publicar el bloque antes cancelaba 3 de cada 4 ideas en la prueba. Stop bajo la zona. */
+  /* FORGE · Order block (15 m). La ultima vela bajista antes de un impulso alcista de 1,5 ATR en tres velas marca la zona
+     donde entraron los compradores grandes. En cuanto el impulso se completa, con tendencia (EMA 21 sobre EMA 55) y con
+     el bloque a menos de 2,5 ATR del precio, se PUBLICA la señal: zona de entrada en el bloque, stop debajo. Se activa con
+     la primera vela que toca el bloque y cierra de nuevo por encima. Si el precio no vuelve en 6 horas, se retira. */
   ob: {
-    nombre: 'Order block retest', iv: '15m', cfg: { imp: 1.2, look: 48, aire: 0.4, salto: false, tend: true },
+    nombre: 'Order block retest', iv: '15m', cfg: { imp: 1.5, aire: 0.4, tend: true, maxDist: 2.5 },
     prep: (k) => { const c = k.map((x) => x[4]); return { a: atr(k, 14), e21: ema(c, 21), e55: ema(c, 55) }; },
     senal: (k, i, p, C = SETUPS.ob.cfg) => {
-      if (i < 130 || isNaN(p.e55[i]) || isNaN(p.a[i])) return null;
-      const o = k[i][1], h = k[i][2], l = k[i][3], c = k[i][4], a = p.a[i];
-      for (let j = i - 4; j >= i - C.look; j--) {
-        const aj = p.a[j]; if (isNaN(aj)) break;
-        if (k[j][4] < k[j][1] && k[j + 3][4] - k[j][4] >= C.imp * aj && (!C.salto || k[j + 1][4] > k[j][2])) {   // OB alcista
-          const zLo = k[j][3], zHi = k[j][1];
-          let tocado = false; for (let m = j + 4; m < i; m++) if (k[m][3] <= zHi) { tocado = true; break; } if (tocado) continue;
-          if (l <= zHi && l >= zLo - 0.1 * a && c > zHi && c > o && (!C.tend || p.e21[i] > p.e55[i])) return { lado: 'Long', stop: zLo - C.aire * a, ref: { lo: zLo, hi: zHi, j } };
-          return null;
-        }
-        if (k[j][4] > k[j][1] && k[j][4] - k[j + 3][4] >= C.imp * aj && (!C.salto || k[j + 1][4] < k[j][3])) {   // OB bajista
-          const zLo = k[j][1], zHi = k[j][2];
-          let tocado = false; for (let m = j + 4; m < i; m++) if (k[m][2] >= zLo) { tocado = true; break; } if (tocado) continue;
-          if (h >= zLo && h <= zHi + 0.1 * a && c < zLo && c < o && (!C.tend || p.e21[i] < p.e55[i])) return { lado: 'Short', stop: zHi + C.aire * a, ref: { lo: zLo, hi: zHi, j } };
-          return null;
-        }
+      const j = i - 3; if (j < 60 || isNaN(p.e55[i]) || isNaN(p.a[j])) return null;
+      const aj = p.a[j], a = p.a[i], c = k[i][4];
+      if (k[j][4] < k[j][1] && k[i][4] - k[j][4] >= C.imp * aj && (!C.tend || p.e21[i] > p.e55[i])) {
+        const zLo = k[j][3], zHi = k[j][1];
+        for (let m = j + 1; m <= i; m++) if (k[m][4] <= zHi) return null;
+        if (c - zHi > C.maxDist * a) return null;
+        return { lado: 'Long', modo: 'confirm', zona: { lo: zLo, hi: zHi }, stop: zLo - C.aire * a, ref: { lo: zLo, hi: zHi, j } };
+      }
+      if (k[j][4] > k[j][1] && k[j][4] - k[i][4] >= C.imp * aj && (!C.tend || p.e21[i] < p.e55[i])) {
+        const zLo = k[j][1], zHi = k[j][2];
+        for (let m = j + 1; m <= i; m++) if (k[m][4] >= zLo) return null;
+        if (zLo - c > C.maxDist * a) return null;
+        return { lado: 'Short', modo: 'confirm', zona: { lo: zLo, hi: zHi }, stop: zHi + C.aire * a, ref: { lo: zLo, hi: zHi, j } };
       }
       return null;
     }

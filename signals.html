@@ -361,12 +361,15 @@
     .sg-mesa .h .lg{flex:0 0 auto;width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--gold);font:700 11px var(--mono);cursor:pointer}.sg-mesa .h .lg:hover{border-color:var(--gold-lo)}
     .sg-mesa .nota{margin:0;padding:10px 14px;font-size:11.5px;line-height:1.5;color:var(--ink3);border-top:1px solid var(--line)}
     .sg-tab--mesa.on{border-color:rgba(46,189,133,.5);background:rgba(46,189,133,.1);color:var(--up)}
-    .sg-mesa .row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left}
-    .sg-mesa .row:last-child{border-bottom:0}.sg-mesa .row:hover{background:rgba(255,255,255,.03)}
-    .sg-mesa .row img,.sg-mesa .row .f{width:30px;height:30px;border-radius:50%;flex:0 0 auto;object-fit:cover}
+    .sg-mesa .row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--ink);text-align:left}
+    .sg-mesa .row:last-of-type{border-bottom:0}
+    .sg-mesa .row .who{border:0;background:none;padding:0;flex:0 0 auto;cursor:pointer}
+    .sg-mesa .row img,.sg-mesa .row .f{width:34px;height:34px;border-radius:50%;flex:0 0 auto;object-fit:cover;display:block}
+    .sg-mesa .row .ver{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink2);font-family:var(--disp);font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer}
+    .sg-mesa .row .ver svg{width:14px;height:14px}.sg-mesa .row .ver.on{border-color:rgba(46,189,133,.5);color:var(--up);background:rgba(46,189,133,.08)}.sg-mesa .row .ver:hover:not([disabled]){border-color:var(--gold-lo);color:var(--gold)}.sg-mesa .row .ver[disabled]{opacity:.4;cursor:default}
     .sg-mesa .row > div{flex:1;min-width:0}.sg-mesa .row b{display:block;font-family:var(--disp);font-size:13px}.sg-mesa .row b span{font-family:var(--mono);font-weight:400;font-size:10px;color:var(--ink3);margin-left:6px}
+    @media(max-width:640px){.sg-mesa .row{flex-wrap:wrap;gap:10px 12px}.sg-mesa .row .sg-ava{width:36px;height:36px;font-size:12px}.sg-mesa .row > div{flex:1 1 calc(100% - 60px);min-width:0;max-width:calc(100% - 48px)}.sg-mesa .row .ver{flex:1 1 100%;justify-content:center;height:38px}}
     .sg-mesa .row p{margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--ink2)}
-    .sg-mesa .row i{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:0 0 auto;box-shadow:0 0 8px var(--gold)}.sg-mesa .row i.on{background:var(--up);box-shadow:0 0 8px var(--up)}
     .sg-tw .mira{margin:0 0 12px;padding:11px 13px;border:1px solid rgba(232,184,75,.35);border-radius:12px;background:rgba(232,184,75,.06)}
     .sg-tw .mira small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}.sg-tw .mira p{margin:0;font-size:12.5px;line-height:1.5;color:var(--ink)}
     @media(max-width:760px){.sg-mesa .h small{display:none}}
@@ -548,6 +551,12 @@
     .sg-lev input{height:34px;border-radius:9px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--ink);padding:0 10px;font-size:12.5px;width:100%}
     .sg-adm .pub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;padding-top:6px}
     .sg-adm .pub .sg-btn{height:44px;padding:0 18px;font-size:13.5px}
+    .sg-pick{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;border-radius:11px;border:1px solid var(--line2);background:rgba(0,0,0,.3);color:var(--ink);text-align:left;cursor:pointer}
+    .sg-pick:hover{border-color:var(--gold-lo)}
+    .sg-pick .psel-logo{width:28px;height:28px;border-radius:50%;flex:0 0 auto;background:#141820 center/cover no-repeat;display:grid;place-items:center;font-family:var(--mono);font-size:10px;color:var(--ink3)}
+    .sg-pick b{font-family:var(--disp);font-size:14px;white-space:nowrap}
+    .sg-pick span:not(.ch){flex:1;min-width:0;font-size:11.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sg-pick .ch{width:7px;height:7px;flex:0 0 auto;opacity:.65;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
     .sg-adm input.bad,.sg-adm textarea.bad{border-color:var(--down)!important;box-shadow:0 0 0 2px rgba(246,70,93,.18)}
     .sg-badword{display:block;margin-top:5px;font-family:var(--mono);font-size:10px;color:var(--down)}
     .sg-adm .pub p{margin:0;margin-right:auto;flex:1 1 180px;min-width:0;font-family:var(--mono);font-size:10.5px;color:var(--ink4)}
@@ -607,6 +616,20 @@
     .sg-estw .paso b{display:block;font-family:var(--disp);font-size:15px;margin-bottom:5px}
     .sg-estw .paso span{display:block;font-size:12.5px;line-height:1.55;color:var(--ink2)}
     @media(max-width:900px){.sg-estw{grid-template-columns:1fr;max-height:none}.sg-estw .lf{border-right:0;border-bottom:1px solid var(--line);overflow:visible}.sg-estw .rt{overflow:visible}.sg-estw .pasos{grid-template-columns:1fr}}
+    .sg-vivo{display:flex;flex-direction:column;min-height:0;max-height:92vh;overflow:auto;scrollbar-width:thin;padding:0 0 16px}
+    .sg-vivo .hd{display:flex;align-items:center;gap:14px;padding:20px 22px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+    .sg-vivo .hd > div{flex:1;min-width:200px}.sg-vivo .hd h3{margin:0;font-family:var(--disp);font-size:22px;display:flex;align-items:center;gap:8px}
+    .sg-vivo .hd small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-top:2px}
+    .sg-vivo .hd .st{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(232,184,75,.4);border-radius:6px;padding:3px 8px}
+    .sg-vivo .hd .st.abierta{color:var(--up);border-color:rgba(46,189,133,.5)}
+    .sg-vivo .hd .acts{display:flex;gap:8px;flex-wrap:wrap}
+    .sg-vivo .gph{position:relative;height:min(46vh,420px);min-height:260px;margin:14px 22px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#07090d}
+    .sg-vivo .gph .nophoto{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink3);font-family:var(--mono);font-size:12px}
+    .sg-vivo .tx{margin:14px 22px 0;font-size:13.5px;line-height:1.6;color:var(--ink)}
+    .sg-vivo .lv{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 22px 0}
+    .sg-vivo .lv div{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.3)}.sg-vivo .lv small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}.sg-vivo .lv b{font-family:var(--mono);font-size:14px}.sg-vivo .lv b.up{color:var(--up)}.sg-vivo .lv b.dn{color:var(--down)}.sg-vivo .lv b.gold{color:var(--gold)}
+    .sg-vivo .nota{margin:12px 22px 0;font-size:11.5px;line-height:1.5;color:var(--ink3)}
+    @media(max-width:760px){.sg-vivo .lv{grid-template-columns:1fr 1fr}.sg-vivo .gph{margin:12px 14px 0;height:46vh}.sg-vivo .tx,.sg-vivo .lv,.sg-vivo .nota{margin-left:14px;margin-right:14px}}
     .sg-rank{padding:22px 22px 18px}
     .sg-rank h4{margin:0 0 4px;font-family:var(--disp);font-size:20px}
     .sg-rank > p{margin:0 0 14px;font-size:12.5px;color:var(--ink3)}
@@ -751,9 +774,10 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=7';
-    import { ESTRATEGIAS } from './assets/js/signals/estrategias.js?v=2';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=8';
+    import { ESTRATEGIAS } from './assets/js/signals/estrategias.js?v=3';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
+    import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
     import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=4';
     import { discEs, botonIdiomaDisc } from './assets/js/disc-idioma.js?v=168';
@@ -894,10 +918,10 @@
       if (cargando) { $('sg-feed').innerHTML = `<div class="sg-load">Loading live signals from the market…</div>`; return; }
       const l = lista();
       if (tab === 'mesa') {
-        $('sg-feed').innerHTML = `<div class="sg-mesa"><div class="h">${I.clock}<b>${LANG === 'es' ? 'Mesa en vivo' : 'Live desk'}</b><small>${LANG === 'es' ? 'qué vigila cada analista ahora, a qué distancia está el precio de su entrada y cuánto es eso al ritmo de hoy' : 'what each analyst is watching now, how far price is from their entry and how long that is at today\'s pace'}</small><button type="button" class="lg" id="mesa-lg" title="${LANG === 'es' ? 'Read in English' : 'Leer en español'}">${LANG === 'es' ? 'EN' : 'ES'}</button></div>`
-          + TR.filter((t) => t.casa).map((t) => `<button type="button" class="row ${t.mira ? t.mira.estado : ''}" data-trader="${t.id}">${ava(t)}<div><b>${esc(t.n)} <span>${esc(t.coin)} · ${tfTxt({ iv: t.iv })} · ${esc(t.estrategia || '')}</span></b><p>${t.cargando ? (LANG === 'es' ? 'Leyendo velas…' : 'Reading candles…') : t.mira ? esc(LANG === 'es' ? t.mira.es : t.mira.en) : (LANG === 'es' ? 'Sin datos de mercado ahora mismo.' : 'No market data right now.')}</p></div><i class="${t.mira && (t.mira.estado === 'abierta' || t.mira.estado === 'pendiente') ? 'on' : ''}"></i></button>`).join('')
+        $('sg-feed').innerHTML = `<div class="sg-mesa"><div class="h">${I.clock}<b>${LANG === 'es' ? 'Mesa en vivo' : 'Live desk'}</b><button type="button" class="lg" id="mesa-lg" title="${LANG === 'es' ? 'Read in English' : 'Leer en español'}">${LANG === 'es' ? 'EN' : 'ES'}</button></div>`
+          + TR.filter((t) => t.casa).map((t) => `<div class="row ${t.mira ? t.mira.estado : ''}"><button type="button" class="who" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} <span>${esc(t.coin)} · ${tfTxt({ iv: t.iv })} · ${esc(t.estrategia || '')}</span></b><p>${t.cargando ? (LANG === 'es' ? 'Leyendo velas…' : 'Reading candles…') : t.mira ? esc(LANG === 'es' ? t.mira.es : t.mira.en) : (LANG === 'es' ? 'Sin datos de mercado ahora mismo.' : 'No market data right now.')}</p></div><button type="button" class="ver ${t.mira && (t.mira.estado === 'abierta' || t.mira.estado === 'pendiente') ? 'on' : ''}" data-ver="${t.id}" ${t.mira && t.mira.plan ? '' : 'disabled'}>${I.eye}<span>${LANG === 'es' ? 'Ver análisis' : 'View analysis'}</span></button></div>`).join('')
           + `<p class="nota">${LANG === 'es' ? 'Atlas y Nova publican la señal antes de la entrada (el hueco o el nivel barrido), con la entrada esperando en su nivel. Helios, Tide y Forge publican en el cierre que confirma el setup; aquí ves de antemano el nivel que vigilan y a cuánto está. Distancias y tiempos son una estimación al ritmo medio de hoy, no una predicción.' : 'Atlas and Nova publish the signal before the entry (the gap or the swept level), with the entry waiting at its level. Helios, Tide and Forge publish on the close that confirms the setup; here you see beforehand the level they are watching and how far it is. Distances and times are an estimate at today\'s average pace, not a prediction.'}</p></div>`;
-        enlazar($('sg-feed'));
+        enlazar($('sg-feed')); $('sg-feed').querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => analisisVivo(b.dataset.ver));
         const lg = $('mesa-lg'); if (lg) lg.onclick = () => { fijarIdioma(LANG === 'es' ? 'en' : 'es'); };
         return;
       }
@@ -917,6 +941,25 @@
       enlazar($('sg-rk'));
       const conHit = TR.filter((t) => t.hr != null); const avg = conHit.length ? Math.round(conHit.reduce((a, t) => a + t.hr, 0) / conHit.length) : null;
       $('sg-gs').innerHTML = `<div>${I.users}Active analysts<b>${TR.length}</b></div><div>${I.sig}Signals published<b>${TR.reduce((a, t) => a + t.sig, 0)}</b></div><div>${I.check}Average hit rate<b class="up">${avg == null ? '—' : avg + '%'}</b></div>`;
+    }
+    /* Analisis en vivo de un analista de la casa: ventana grande con el analista arriba y la grafica con su entrada
+       (pendiente de activacion o plan provisional del nivel que vigila) frente al precio actual. */
+    function analisisVivo(id) {
+      REOPEN = () => analisisVivo(id);
+      const t = byId[id]; if (!t || !t.mira) return; const M = t.mira, P = M.plan; const es = LANG === 'es';
+      destruirGraf();
+      const pendiente = M.estado === 'pendiente', prov = !!(P && P.provisional);
+      const titulo = pendiente ? (es ? 'Señal publicada · esperando la entrada' : 'Signal published · waiting for entry') : M.estado === 'abierta' ? (es ? 'Operación en marcha' : 'Trade in progress') : (es ? 'Plan provisional · setup vigilado' : 'Provisional plan · setup being watched');
+      const px = t.ultimo != null ? fmtP(t.ultimo) : '—';
+      const dist = M.dist != null ? (M.dist * 100).toFixed(2) + ' %' : '—';
+      const filas = P ? [[es ? 'Entrada' : 'Entry', fmtP(P.e), ''], [es ? 'Objetivo' : 'Target', fmtP(P.tp), 'up'], ['Stop', fmtP(P.sl), 'dn'], [es ? 'Precio ahora' : 'Price now', px, ''], [es ? 'Distancia' : 'Distance', dist, 'gold']] : [];
+      modal(`<div class="sg-vivo"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3><small>${esc(t.coin)}/USDT · ${tfTxt({ iv: t.iv })} · ${esc(t.estrategia || '')}</small><span class="st ${M.estado}">${titulo}</span></div><div class="acts">${pendiente && P ? `<button class="sg-btn sm solid" type="button" data-full="${t.id + ':' + P.id}">${I.eye}${es ? 'Ver la señal' : 'Open the signal'}</button>` : ''}<button class="sg-btn sm" type="button" data-trader="${t.id}">${es ? 'Ficha del analista' : 'Analyst profile'}</button></div></div>`
+        + `<div class="gph" id="sg-gph">${P ? '' : `<div class="nophoto"><div><b>${es ? 'Sin nivel que dibujar ahora mismo' : 'No level to draw right now'}</b></div></div>`}</div>`
+        + `<p class="tx">${esc(es ? M.es : M.en)}</p>`
+        + (filas.length ? `<div class="lv">${filas.map(([k, v, c]) => `<div><small>${k}</small><b class="${c}">${esc(v)}</b></div>`).join('')}</div>` : '')
+        + `<p class="nota">${prov ? (es ? 'Plan provisional: niveles que el analista publicaría si el setup se completa; cambian con cada vela. La señal real aparece en el feed cuando se publica.' : 'Provisional plan: the levels the analyst would publish if the setup completes; they move with every candle. The real signal appears in the feed when it is published.') : (es ? 'La entrada está publicada y esperando. Se activa cuando el precio llega; hasta entonces no puntúa.' : 'The entry is published and waiting. It activates when price gets there; until then it does not score.')}</p></div>`, true, true);
+      enlazar($('sg-mcard'));
+      if (P) import('./assets/js/signals/grafica-senal.js?v=3').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (t.coin + 'USDT'), iv: t.iv, lado: P.lado, t: P.t, e: P.e, tp: P.tp, sl: P.sl, hasta: 0 })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
     }
     /* Ranking completo: todos los traders, dentro de Signals (no se sale al lobby). */
     function rankingCompleto() {
@@ -941,7 +984,7 @@
       pintarTodo();
       try {
         const an = await cargarAnalistas();
-        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, mira: a.mira || null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
+        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, mira: a.mira || null, ultimo: a.ultimo != null ? a.ultimo : null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
         SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, tFill: s.tFill, modo: s.modo, zona: s.zona, pub: s.pub, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
@@ -1070,11 +1113,11 @@
     const TXT = {
       en: {
         info_ttl: 'Optional. If you leave it empty we build it for you from asset, timeframe and side, like "BTC/USDT · 15m · Long". Use it only when you want to say something specific, like "BTC retest of the weekly zone".',
-        info_asset: 'Type to search: coins (BTC, SOL, XRP…), stocks (Apple, Tesla…) or pairs (EUR/USD, XAU/USD). Pick from the list so the logo and the market are set for you. You can also type any symbol.',
+        info_asset: 'Tap the selector: the same coin list as the Analysis desk (crypto, forex and commodities), each with its logo and live price. Pick one and the logo and the market are set for you. For stocks or indices, choose that market and type the name (Apple, Tesla…).',
         tut: [
           { k: 'Welcome', h: 'This is how you send a signal', p: 'Thirty seconds, in order. Followers get it the second you send it; the public feed only sees the asset, the time and the RRB.', l: ['Choose the language of this guide below.'], sel: null },
           { k: 'Step 1 · Title', h: 'Title (optional)', p: 'Leave it empty and we write it for you: "BTC/USDT · 15m · Long". Write one only when you want to say something specific.', l: ['BTC retest of the weekly zone', 'ETH breakout above 3,500', 'SOL short into resistance'], sel: '#a-ttl' },
-          { k: 'Step 2 · Asset', h: 'What are you trading', p: 'Type and pick from the list: the logo and the market are set for you.', l: ['BTC, ETH, SOL, XRP…', 'Apple, Tesla, Nvidia…', 'EUR/USD, XAU/USD'], sel: '#a-asset' },
+          { k: 'Step 2 · Asset', h: 'What are you trading', p: 'Tap the selector and pick the coin from the Analysis list, with its logo and live price. The market is set for you. Stocks: choose that market and type the name.', l: ['BTC, ETH, SOL, XRP…', 'Apple, Tesla, Nvidia…', 'EUR/USD, XAU/USD'], sel: '#a-pick' },
           { k: 'Step 3 · Photo', h: 'Your chart, if you want', p: 'Optional. A screenshot of the chart you analyzed. We shrink and compress it here, in your browser, so it stays sharp but light.', l: [], sel: '#a-drop' },
           { k: 'Step 4 · Market', h: 'Pick the market', p: 'Crypto, Forex, Stocks, Indices, Commodities or Futures. Followers filter the feed by this.', l: [], sel: '#a-mk' },
           { k: 'Step 5 · Side', h: 'Long or Short', p: 'Long if you expect the price to go up, Short if down. It is hidden from the public: only followers see it.', l: [], sel: '#a-side' },
@@ -1088,11 +1131,11 @@
       },
       es: {
         info_ttl: 'Opcional. Si lo dejas vacío lo armamos por ti con activo, temporalidad y lado: "BTC/USDT · 15m · Long". Úsalo solo cuando quieras decir algo concreto, como "Retest de BTC en la zona semanal".',
-        info_asset: 'Escribe para buscar: monedas (BTC, SOL, XRP…), acciones (Apple, Tesla…) o pares (EUR/USD, XAU/USD). Elige de la lista para que el logo y el mercado queden puestos. También puedes escribir cualquier símbolo.',
+        info_asset: 'Toca el selector: la misma lista de monedas de la mesa de Analysis (cripto, forex y materias primas), cada una con su logo y precio en vivo. Elige una y el logo y el mercado quedan puestos. Para acciones o índices, elige ese mercado y escribe el nombre (Apple, Tesla…).',
         tut: [
           { k: 'Bienvenido', h: 'Así se envía una señal', p: 'Treinta segundos, en orden. Tus seguidores la reciben al instante; el feed público solo ve el activo, la hora y el RRB.', l: ['Elige abajo el idioma de esta guía.'], sel: null },
           { k: 'Paso 1 · Título', h: 'Título (opcional)', p: 'Déjalo vacío y lo escribimos por ti: "BTC/USDT · 15m · Long". Escribe uno solo cuando quieras decir algo concreto.', l: ['Retest de BTC en la zona semanal', 'ETH rompe los 3,500', 'SOL en corto contra resistencia'], sel: '#a-ttl' },
-          { k: 'Paso 2 · Activo', h: 'Qué estás operando', p: 'Escribe y elige de la lista: el logo y el mercado quedan puestos solos.', l: ['BTC, ETH, SOL, XRP…', 'Apple, Tesla, Nvidia…', 'EUR/USD, XAU/USD'], sel: '#a-asset' },
+          { k: 'Paso 2 · Activo', h: 'Qué estás operando', p: 'Toca el selector y elige la moneda de la lista de Analysis, con su logo y precio en vivo. El mercado queda puesto solo. Acciones: elige ese mercado y escribe el nombre.', l: ['BTC, ETH, SOL, XRP…', 'Apple, Tesla, Nvidia…', 'EUR/USD, XAU/USD'], sel: '#a-pick' },
           { k: 'Paso 3 · Foto', h: 'Tu gráfica, si quieres', p: 'Opcional. Una captura de la gráfica que analizaste. La reducimos y comprimimos aquí, en tu navegador, para que se vea bien pero pese poco.', l: [], sel: '#a-drop' },
           { k: 'Paso 4 · Mercado', h: 'Elige el mercado', p: 'Cripto, Forex, Acciones, Índices, Materias primas o Futuros. Los seguidores filtran el feed por esto.', l: [], sel: '#a-mk' },
           { k: 'Paso 5 · Lado', h: 'Long o Short', p: 'Long si esperas que suba, Short si esperas que baje. El público no lo ve: solo tus seguidores.', l: [], sel: '#a-side' },
@@ -1148,7 +1191,7 @@
         + `<form class="form" id="a-form" autocomplete="off"><h4>New signal</h4><p>Fill it in order. Followers get it the second you send it; the public feed only sees the asset, the time and the RRB.</p>`
         + `<div class="sg-f"><label class="sg-drop" id="a-drop"><input type="file" id="a-img" accept="image/*" hidden><span class="av">${I.photo}<span class="plus">+</span></span><small>Chart screenshot<br>optional · we make it light</small></label>`
         + `<div><div class="sg-in" style="margin-bottom:10px"><label><span>Title <em style="font-style:normal;color:var(--ink4)">optional</em><button type="button" class="sg-info" id="i-ttl">i</button></span><span class="cnt" id="c-ttl">0/60</span></label><input id="a-ttl" maxlength="60" placeholder="Auto: BTC/USDT · 15m · Long"></div>`
-        + `<div class="sg-in" style="margin-bottom:10px;position:relative"><label><span>Asset<button type="button" class="sg-info" id="i-asset">i</button></span></label><input id="a-asset" placeholder="Search: BTC, Apple, EUR/USD, gold…"><div class="sg-res" id="a-res"></div></div>`
+        + `<div class="sg-in" style="margin-bottom:10px;position:relative"><label><span>Asset<button type="button" class="sg-info" id="i-asset">i</button></span></label><button type="button" class="sg-pick" id="a-pick"><i class="psel-logo" id="a-pick-lg"></i><b id="a-pick-s">Choose the asset</b><span id="a-pick-n">crypto, forex and commodities, with logo and live price</span><span class="ch"></span></button><input id="a-asset" placeholder="Search a stock: Apple, Tesla, Nvidia…" hidden><div class="sg-res" id="a-res"></div></div>`
         + `<div class="sg-in" style="margin-bottom:10px"><label>Market</label><div class="sg-seg sg-tf6" id="a-mk">${MK.slice(1).map(([k, n]) => `<button type="button" data-m="${k}" class="${k === 'crypto' ? 'on' : ''}">${n}</button>`).join('')}</div></div>`
         + `<div class="sg-in" style="margin-bottom:10px"><label>Side</label><div class="sg-seg" id="a-side" style="grid-template-columns:1fr 1fr"><button type="button" data-s="Long" class="on up">Long</button><button type="button" data-s="Short" class="dn">Short</button></div></div>`
         + `<div class="sg-in"><label>Timeframe</label><div class="sg-seg sg-tf6" id="a-tf">${['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1D', '1W'].map((x) => `<button type="button" data-tf="${x}" class="${x === '15m' ? 'on' : ''}">${x}</button>`).join('')}</div></div></div></div>`
@@ -1161,9 +1204,10 @@
       const g = (id) => $(id); let asset = '', side = 'Long', tf = '15m', logoSel = '';
       const num = (id) => parseFloat(String(g(id).value).replace(/,/g, ''));
       const rrbCalc = () => { const e = num('a-e'), tp = num('a-tp'), sl = num('a-sl'); const r = Math.abs(e - sl), p = Math.abs(tp - e); g('a-rrb').value = (r > 0 && p > 0) ? '1x' + (Math.abs(p / r - Math.round(p / r)) < 0.05 ? Math.round(p / r) : (p / r).toFixed(1)) : ''; };
-      const activo = () => (g('a-asset').value.trim() || asset || 'BTC').toUpperCase();
+      const activo = () => ((g('a-asset').hidden ? asset : g('a-asset').value.trim()) || asset || 'BTC').toUpperCase();
       const tituloAuto = () => { const a = activo(); return (a.includes('/') ? a : a + '/USDT') + ' · ' + tf + ' · ' + side; };
-      const prev = () => { const a = activo(); const sym = a.split('/')[0]; const lg = logoSel ? `<img src="${esc(logoSel)}" alt="">` : LOGO[sym] ? `<img src="${LOGO[sym]}" alt="">` : `<span class="f">${esc(sym.slice(0, 3))}</span>`; g('a-ttl').placeholder = 'Auto: ' + tituloAuto(); g('a-prev').innerHTML = `${lg}<div class="tx"><span class="ttl">${esc(g('a-ttl').value.trim() || tituloAuto())}</span><span class="short">${esc((g('a-full').value.trim() || 'Entry, target and stop go to your followers. Your explanation, if any, appears here.').slice(0, 150))}</span><div class="meta2"><span class="sg-rrb">RRB <b>${esc(g('a-rrb').value || '—')}</b></span></div></div>`; };
+      let selPar = null;
+      const prev = () => { const a = activo(); const sym = a.split('/')[0]; const lg = selPar ? `<i class="psel-logo prev-lg" data-cg="${esc(selPar.cg || '')}" data-ico="${esc(selPar.ico || '')}"></i>` : logoSel ? `<img src="${esc(logoSel)}" alt="">` : LOGO[sym] ? `<img src="${LOGO[sym]}" alt="">` : `<span class="f">${esc(sym.slice(0, 3))}</span>`; g('a-ttl').placeholder = 'Auto: ' + tituloAuto(); g('a-prev').innerHTML = `${lg}<div class="tx"><span class="ttl">${esc(g('a-ttl').value.trim() || tituloAuto())}</span><span class="short">${esc((g('a-full').value.trim() || 'Entry, target and stop go to your followers. Your explanation, if any, appears here.').slice(0, 150))}</span><div class="meta2"><span class="sg-rrb">RRB <b>${esc(g('a-rrb').value || '—')}</b></span></div></div>`; const pl = g('a-prev').querySelector('.prev-lg'); if (pl) { try { pintarLogoPar(pl); } catch (_) {} } };
       const cnt = (inp, out) => { const f = () => { g(out).textContent = g(inp).value.length + '/' + g(inp).maxLength; g(out).classList.toggle('bad', g(inp).value.length >= g(inp).maxLength); prev(); }; g(inp).addEventListener('input', f); f(); };
       cnt('a-ttl', 'c-ttl'); cnt('a-full', 'c-full');
       ['a-e', 'a-tp', 'a-sl'].forEach((id) => g(id).addEventListener('input', () => { rrbCalc(); prev(); }));
@@ -1178,7 +1222,12 @@
         box.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const x = all[+b.dataset.i]; asset = x.s; g('a-asset').value = x.s; logoSel = x.logo || ''; box.classList.remove('on'); g('a-mk').querySelectorAll('button').forEach((y) => y.classList.toggle('on', y.dataset.m === x.mk)); prev(); });
       }, 160); });
       document.addEventListener('click', (e) => { const box = g('a-res'); if (box && !box.contains(e.target) && e.target !== g('a-asset')) box.classList.remove('on'); });
-      g('a-mk').querySelectorAll('[data-m]').forEach((b) => b.onclick = () => g('a-mk').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)));
+      const GRUPO_MK = { cripto: 'crypto', divisa: 'forex', materia: 'commodities' };
+      const mercadoActual = () => { const b = g('a-mk').querySelector('button.on'); return b ? b.dataset.m : 'crypto'; };
+      const modoActivo = () => { const bolsa = ['stocks', 'indices'].includes(mercadoActual()); g('a-asset').hidden = !bolsa; g('a-pick').hidden = bolsa; if (!bolsa) { g('a-res').classList.remove('on'); } };
+      g('a-pick').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares(g('a-pick'), { actual: asset || null, analisis: true, alSeleccionar: (id, par) => { asset = id; selPar = par || null; logoSel = ''; g('a-pick-s').textContent = id + (par && par.n ? ' · ' + par.n : ''); g('a-pick-n').textContent = par && par.s ? par.s : ''; const lg = g('a-pick-lg'); if (lg) { lg.dataset.cg = (par && par.cg) || ''; lg.dataset.ico = (par && par.ico) || ''; try { pintarLogoPar(lg); } catch (_) {} } const mk = GRUPO_MK[(par && par.grupo) || 'cripto'] || 'crypto'; g('a-mk').querySelectorAll('button').forEach((y) => y.classList.toggle('on', y.dataset.m === mk)); prev(); } }); };
+      g('a-mk').querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { g('a-mk').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); modoActivo(); });
+      modoActivo();
       g('a-side').querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { side = b.dataset.s; g('a-side').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); prev(); });
       g('a-tf').querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { tf = b.dataset.tf; g('a-tf').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); prev(); });
       g('a-img').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = await comprimir(f); const old = g('a-drop').querySelector('img.pv'); if (old) old.remove(); g('a-drop').insertAdjacentHTML('beforeend', `<img class="pv" src="${URL.createObjectURL(b)}" alt="">`); toast('Photo attached: ' + kb(f.size) + ' → ' + kb(b.size) + ', same visual quality.'); } catch (_) { toast('That image could not be read.'); } };
@@ -1193,7 +1242,7 @@
       // Filtro de lenguaje: titulo y explicacion no pueden llevar palabras ofensivas (ES/EN). Se marca en vivo y bloquea el envio.
       const revisarTexto = (el) => { const m = malasPalabras(el.value); el.classList.toggle('bad', m.length > 0); let h = el.parentElement.querySelector('.sg-badword'); if (m.length) { if (!h) { h = document.createElement('small'); h.className = 'sg-badword'; el.parentElement.appendChild(h); } h.textContent = (LANG === 'es' ? 'Lenguaje no permitido: ' : 'Language not allowed: ') + m.slice(0, 3).join(', '); } else if (h) h.remove(); return m.length === 0; };
       ['a-ttl', 'a-full'].forEach((id) => { const el = g(id); if (el) el.addEventListener('input', () => revisarTexto(el)); });
-      g('a-form').onsubmit = (e) => { e.preventDefault(); if (!revisarTexto(g('a-ttl')) || !revisarTexto(g('a-full'))) { toast(LANG === 'es' ? 'Quita el lenguaje ofensivo del título o la explicación.' : 'Remove the offensive language from the title or the explanation.'); return; } if (!g('a-asset').value.trim() || !g('a-e').value.trim() || !g('a-sl').value.trim() || !g('a-tp').value.trim()) { toast('Asset, entry, target and stop are required.'); return; } if (+g('a-h1').value === +g('a-h2').value) { toast('Set your posting hours (from and to must differ).'); return; } toast('Sending opens when the Signals engine is live. Nothing was sent.'); };
+      g('a-form').onsubmit = (e) => { e.preventDefault(); if (!revisarTexto(g('a-ttl')) || !revisarTexto(g('a-full'))) { toast(LANG === 'es' ? 'Quita el lenguaje ofensivo del título o la explicación.' : 'Remove the offensive language from the title or the explanation.'); return; } if (!activo() || activo() === 'BTC' && !asset && !g('a-asset').value.trim() || !g('a-e').value.trim() || !g('a-sl').value.trim() || !g('a-tp').value.trim()) { toast('Asset, entry, target and stop are required.'); return; } if (+g('a-h1').value === +g('a-h2').value) { toast('Set your posting hours (from and to must differ).'); return; } toast('Sending opens when the Signals engine is live. Nothing was sent.'); };
       prev();
       setTimeout(() => tutorial(false), 500);
     }
