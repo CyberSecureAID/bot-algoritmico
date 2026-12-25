@@ -392,6 +392,7 @@ const CSS = `
 #pt .rk-left{min-width:0}
 /* Texto a la derecha, separado por una linea vertical dorada que se apaga en los extremos. */
 #pt .rk-text{position:relative;padding:6px 0 0 34px;align-self:stretch;display:flex;flex-direction:column}
+#pt .rk-text .rk-p{margin-bottom:0}
 #pt .rk-text::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--gold) 14%,var(--gold) 86%,transparent)}
 #pt .rk-h{font-family:var(--disp);font-weight:700;font-size:clamp(26px,2.6vw,38px);line-height:1.1;letter-spacing:-.012em;color:var(--ink);margin:0 0 10px;white-space:nowrap}
 #pt .rk-sub{font-family:var(--disp);font-weight:600;font-size:clamp(16px,1.5vw,20px);color:var(--gold);margin:0 0 14px}
@@ -435,13 +436,13 @@ const CSS = `
 #pt .trk-link{color:var(--gold);text-decoration:none;font-family:var(--mono);font-size:11px}
 #pt .trk-link:hover{text-decoration:underline}
 #pt .trk-note{font-family:var(--mono);font-size:10.5px;line-height:1.55;color:var(--ink4);margin:4px 0 0}
-#pt .rk-gowrap{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:auto;padding-top:20px}
+#pt .rk-gowrap{display:flex;align-items:center;justify-content:center;gap:16px;margin:auto 0;padding:18px 0}
 #pt .rk-gowrap .pt-gbtn{cursor:pointer}
 #pt .rk-chev{color:var(--gold);font-size:22px;line-height:1;animation:rk-nudge 1.6s ease-in-out infinite}
 #pt .rk-chev--l{transform:scaleX(-1);animation-name:rk-nudge-l}
 @keyframes rk-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
 @keyframes rk-nudge-l{0%,100%{transform:scaleX(-1) translateX(0)}50%{transform:scaleX(-1) translateX(5px)}}
-#pt .rk-acts{display:flex;gap:11px;justify-content:center;flex-wrap:wrap;margin-top:0;padding-top:16px}
+#pt .rk-acts{display:flex;gap:11px;justify-content:center;flex-wrap:wrap;margin-top:0;padding-top:0}
 
 /* Rango y avatar (compartidos) */
 #pt .rk-rank{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 auto;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink3);line-height:1}
@@ -457,7 +458,8 @@ const CSS = `
 #pt .trk-pill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.025);font-family:var(--display);font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap}
 #pt .trk-pill--btn{cursor:pointer;color:var(--gold);border-color:rgba(232,184,75,.45);background:rgba(232,184,75,.06);font-size:12.5px}
 #pt .trk-pill--btn:hover{background:rgba(232,184,75,.14)}
-#pt .trk-pill--btn.on{color:var(--ink);border-color:var(--line2);background:rgba(255,255,255,.025)}
+#pt .trk-pill--btn.on{color:var(--ink);border-color:var(--gold-lo);background:rgba(255,255,255,.03)}
+#pt .trk-pill--btn::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
 #pt .trk-pill--btn:disabled{opacity:.7;cursor:default}
 #pt .trk-pill--ok{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--up);border-color:rgba(46,189,133,.35);background:rgba(46,189,133,.06)}
 #pt .trk-pill--ok svg{width:14px;height:14px;flex:0 0 auto}
