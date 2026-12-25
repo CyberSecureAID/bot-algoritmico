@@ -580,7 +580,7 @@ if ('serviceWorker' in navigator) {
 <script type="module" src="assets/portada/portada.js?v=587"></script>
 <script type="module">
   /* Ranking (lobby). Defensivo: si falla la carga, la seccion queda vacia pero el lobby NO se rompe. */
-  import('/assets/js/ranking.js?v=21').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
+  import('/assets/js/ranking.js?v=22').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
 </script>
 <script src="assets/js/contracts-data.js?v=29"></script>
 <script src="assets/js/contracts-view.js?v=20"></script>
@@ -598,7 +598,7 @@ if ('serviceWorker' in navigator) {
 }}catch(e){console.warn("contracts view:",e);}</script>
 
 <!-- Aviso de riesgo (general), sale una vez a cada visitante -->
-<script src="assets/js/disclaimer.js?v=7"></script>
+<script src="assets/js/disclaimer.js?v=8"></script>
 
 
 </body>

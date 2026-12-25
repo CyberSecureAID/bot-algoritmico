@@ -9,28 +9,28 @@
        ninguno en 12 h (5 m) o 24 h (15 m), caduca sin puntuar.
      - El % de acierto solo se muestra con MIN_MUESTRA señales puntuadas.
    Resultados sobre velas reales (25 dic 2026, pruebas/backtest-analistas.mjs; 17 dias en 5 m, 52 en 15 m,
-   las cinco monedas juntas): FVG 44 % (63 señales), barrido 49 % (45), compresion 45 % (163),
-   VWAP 43 % (152), order block 49 % (97). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS } from './setups.js';
+   las cinco monedas juntas): FVG 51 % (115 señales), barrido 49 % (45), compresion 45 % (163),
+   VWAP 49 % (144), order block 49 % (97). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
+import { SETUPS, VIGILA } from './setups.js';
 import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js';
 export { RRB, MIN_MUESTRA, SETUPS };
 
 export const DIAS_PREVIOS = 7;   // dias anteriores al lanzamiento cuyas señales resueltas rellenan el feed vacio (no puntuan)
 export const INICIO = Date.UTC(2026, 11, 25, 18, 0);   // lanzamiento: el historial empieza aqui, desde cero (nada anterior cuenta)
-export const DIAS_HISTORIAL = 60;                      // tope de la ventana rodante (en 5 m se usan 30 dias: PARAMS)
+export const DIAS_HISTORIAL = 30;                      // tope de la ventana rodante (5 m: 14 dias, 15 m: 30; PARAMS)
 
 export const ANALISTAS = [
-  { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'fvg',     bio: 'Bitcoin desk. Displacement fair value gaps on the 5 minute chart: the first retest of the gap, with the trend.' },
+  { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'fvg',     bio: 'Bitcoin desk. Displacement fair value gaps on the 5 minute chart: the first retest of the gap, in the direction of the impulse.' },
   { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'ETH', sym: 'ETHUSDT', setup: 'sweep',   bio: 'Ethereum desk. Liquidity sweeps on the 5 minute chart: the trap behind the stops, traded back with the trend.' },
   { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'squeeze', bio: 'Solana desk. Volatility compression on the 15 minute chart and the expansion that follows, with volume.' },
-  { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'vwapr',   bio: 'XRP desk. Reclaims of the daily VWAP on the 5 minute chart, with the short moving averages in agreement.' },
+  { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'vwapr',   bio: 'XRP desk. Reclaims of the daily VWAP on the 5 minute chart, with the short averages and the 200 EMA in agreement.' },
   { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'BNB', sym: 'BNBUSDT', setup: 'ob',      bio: 'BNB desk. Order blocks on the 15 minute chart: where the big buyers stepped in, traded on the first return.' }
 ];
 export const BIO_ES = {
-  atlas: 'Mesa de Bitcoin. Fair value gaps de desplazamiento en 5 minutos: la primera vuelta al hueco, a favor de la tendencia.',
+  atlas: 'Mesa de Bitcoin. Fair value gaps de desplazamiento en 5 minutos: la primera vuelta al hueco, en la dirección del impulso.',
   nova: 'Mesa de Ethereum. Barridos de liquidez en 5 minutos: la trampa detrás de los stops, operada de vuelta con la tendencia.',
   helios: 'Mesa de Solana. Compresión de volatilidad en 15 minutos y la expansión que sigue, con volumen.',
-  tide: 'Mesa de XRP. Recuperaciones del VWAP diario en 5 minutos, con las medias cortas a favor.',
+  tide: 'Mesa de XRP. Recuperaciones del VWAP diario en 5 minutos, con las medias cortas y la EMA 200 a favor.',
   forge: 'Mesa de BNB. Order blocks en 15 minutos: donde entraron los compradores grandes, operados en la primera vuelta.'
 };
 
@@ -44,9 +44,9 @@ export function textos(s, k, p, coin, setup) {
   let title, short, title_es, short_es;
   if (setup === 'fvg') {
     title = `${coin} ${long ? 'bullish' : 'bearish'} fair value gap, first retest`;
-    short = `A displacement candle left a ${long ? 'bullish' : 'bearish'} gap between ${fmtP(ref.lo)} and ${fmtP(ref.hi)} on the ${tfEn} chart. Price came back into it for the first time and closed back ${long ? 'above' : 'below'} it, with the trend (50 EMA ${long ? 'above' : 'below'} 200 EMA). ${lado} from ${e}, stop just ${long ? 'under' : 'over'} the gap.`;
+    short = `A displacement candle left a ${long ? 'bullish' : 'bearish'} gap between ${fmtP(ref.lo)} and ${fmtP(ref.hi)} on the ${tfEn} chart. Price came back into it for the first time and closed back ${long ? 'above' : 'below'} it: the gap held. ${lado} from ${e}, stop 0.4 ATR ${long ? 'under' : 'over'} the gap.`;
     title_es = `${coin}: fair value gap ${long ? 'alcista' : 'bajista'}, primera vuelta`;
-    short_es = `Una vela de desplazamiento dejó un hueco ${long ? 'alcista' : 'bajista'} entre ${fmtP(ref.lo)} y ${fmtP(ref.hi)} en ${tfEs}. El precio volvió a él por primera vez y cerró de nuevo por ${long ? 'encima' : 'debajo'}, con la tendencia (EMA 50 ${long ? 'sobre' : 'bajo'} EMA 200). ${lado} desde ${e}, stop justo ${long ? 'bajo' : 'sobre'} el hueco.`;
+    short_es = `Una vela de desplazamiento dejó un hueco ${long ? 'alcista' : 'bajista'} entre ${fmtP(ref.lo)} y ${fmtP(ref.hi)} en ${tfEs}. El precio volvió a él por primera vez y cerró de nuevo por ${long ? 'encima' : 'debajo'}: el hueco aguantó. ${lado} desde ${e}, stop a 0,4 ATR ${long ? 'bajo' : 'sobre'} el hueco.`;
   } else if (setup === 'sweep') {
     title = `${coin} liquidity sweep ${long ? 'under the lows' : 'over the highs'}`;
     short = `Price pierced the ${long ? 'low' : 'high'} of the last 60 candles at ${fmtP(ref.nivel)}, where the stops were, and the ${tfEn} candle closed back ${long ? 'above' : 'below'} it in its ${long ? 'upper' : 'lower'} half, with RSI ${Math.round(p.r[s.i])} and price ${long ? 'above' : 'below'} the 200 EMA. ${lado} from ${e}, stop beyond the wick.`;
@@ -59,9 +59,9 @@ export function textos(s, k, p, coin, setup) {
     short_es = `Las bandas de Bollinger (20, 2) llegaron a su anchura mínima de las últimas 60 velas y esta vela de ${tfEs} cerró ${long ? 'sobre la banda superior' : 'bajo la banda inferior'} (${fmtP(long ? ref.up : ref.lo)}) con volumen 1,6 veces la media. Primero compresión, luego expansión. ${lado} desde ${e}, stop a 1,2 ATR ${long ? 'por debajo' : 'por encima'}.`;
   } else if (setup === 'vwapr') {
     title = `${coin} reclaims the daily VWAP ${long ? 'from below' : 'from above'}`;
-    short = `The ${tfEn} candle closed back ${long ? 'above' : 'below'} the day's VWAP (${fmtP(ref.w)}), the average price the market paid today, with the 9 EMA ${long ? 'above' : 'below'} the 21 EMA. ${lado} from ${e}, stop 1 ATR ${long ? 'below' : 'above'}.`;
+    short = `The ${tfEn} candle closed back ${long ? 'above' : 'below'} the day's VWAP (${fmtP(ref.w)}), the average price the market paid today, with the 9 EMA ${long ? 'above' : 'below'} the 21 EMA and price ${long ? 'above' : 'below'} the 200 EMA (the day's drift is ${long ? 'up' : 'down'}). ${lado} from ${e}, stop 1 ATR ${long ? 'below' : 'above'}.`;
     title_es = `${coin}: recupera el VWAP diario ${long ? 'desde abajo' : 'desde arriba'}`;
-    short_es = `La vela de ${tfEs} cerró de vuelta por ${long ? 'encima' : 'debajo'} del VWAP del día (${fmtP(ref.w)}), el precio medio que pagó el mercado hoy, con la EMA 9 ${long ? 'sobre' : 'bajo'} la EMA 21. ${lado} desde ${e}, stop a 1 ATR ${long ? 'por debajo' : 'por encima'}.`;
+    short_es = `La vela de ${tfEs} cerró de vuelta por ${long ? 'encima' : 'debajo'} del VWAP del día (${fmtP(ref.w)}), el precio medio que pagó el mercado hoy, con la EMA 9 ${long ? 'sobre' : 'bajo'} la EMA 21 y el precio ${long ? 'sobre' : 'bajo'} la EMA 200 (la deriva del día es ${long ? 'alcista' : 'bajista'}). ${lado} desde ${e}, stop a 1 ATR ${long ? 'por debajo' : 'por encima'}.`;
   } else {
     title = `${coin} ${long ? 'bullish' : 'bearish'} order block, first retest`;
     short = `The last ${long ? 'bearish' : 'bullish'} candle before an impulse marked an order block between ${fmtP(ref.lo)} and ${fmtP(ref.hi)} on the ${tfEn} chart. Price returned to it for the first time and closed back ${long ? 'above' : 'below'} it, with the trend (21 EMA ${long ? 'above' : 'below'} 55 EMA). ${lado} from ${e}, stop ${long ? 'under' : 'over'} the block.`;
@@ -73,22 +73,47 @@ export function textos(s, k, p, coin, setup) {
   return { title, short, full, title_es, short_es, full_es };
 }
 
+/* "Mesa en vivo": que esta vigilando el analista en la ultima vela cerrada y cuanto falta, al ritmo medio actual
+   (distancia al disparador dividida entre el ATR de la vela: es una estimacion de ritmo, no una prediccion). */
+const minTxt = (min, es) => min < 1 ? (es ? 'menos de 1 min' : 'under 1 min') : min < 60 ? Math.round(min) + ' min' : (Math.round(min / 60 * 10) / 10) + ' h';
+function vigilancia(a, S, k, p, señales) {
+  const i = k.length - 2; if (i < 10 || !VIGILA[a.setup]) return null;   // la ultima vela puede estar sin cerrar
+  const abierta = señales.find((s) => s.estado === 'active');
+  if (abierta) return { estado: 'abierta', en: `Managing an open ${abierta.lado} on ${a.coin}: no new idea until it resolves (target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: no abre otra idea hasta que se resuelva (objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).` };
+  let v = null; try { v = VIGILA[a.setup](k, i, p); } catch (_) {}
+  const c = k[i][4], atr = p.a[i], ms = MS[S.iv];
+  if (!v) return { estado: 'sin', en: `No setup forming on ${a.coin} right now: waiting for a fresh ${S.nombre} to appear.`, es: `No hay setup formándose en ${a.coin} ahora mismo: esperando que aparezca un nuevo ${S.nombre}.` };
+  const velas = atr > 0 ? (v.dist * c) / atr : 0, min = velas * ms / 60000;
+  const pct = (v.dist * 100).toFixed(2) + ' %';
+  const eta = v.dist <= 0.0005 ? { en: 'at the level now, waiting for the candle to close', es: 'en el nivel ahora, esperando el cierre de la vela' } : { en: `about ${minTxt(min, false)} away at today's average pace`, es: `a unos ${minTxt(min, true)} al ritmo medio de hoy` };
+  const zona = v.hasta != null ? ` (${fmtP(Math.min(v.nivel, v.hasta))} to ${fmtP(Math.max(v.nivel, v.hasta))})` : '';
+  const zonaEs = v.hasta != null ? ` (${fmtP(Math.min(v.nivel, v.hasta))} a ${fmtP(Math.max(v.nivel, v.hasta))})` : '';
+  const Q = {
+    fvg: [`Watching a ${v.lado === 'Long' ? 'bullish' : 'bearish'} gap${zona}, untouched: price is ${pct} away, ${eta.en}. A dip into it that closes back out triggers.`, `Vigilando un hueco ${v.lado === 'Long' ? 'alcista' : 'bajista'}${zonaEs}, intacto: el precio está a ${pct}, ${eta.es}. Dispara una entrada al hueco que cierre de vuelta fuera.`],
+    sweep: [`Stops sit ${v.lado === 'Long' ? 'under' : 'over'} ${fmtP(v.nivel)} (60 candle ${v.lado === 'Long' ? 'low' : 'high'}): price is ${pct} away, ${eta.en}. A wick through it that closes back triggers.`, `Los stops están ${v.lado === 'Long' ? 'bajo' : 'sobre'} ${fmtP(v.nivel)} (${v.lado === 'Long' ? 'mínimo' : 'máximo'} de 60 velas): el precio está a ${pct}, ${eta.es}. Dispara una mecha que lo atraviese y cierre de vuelta.`],
+    squeeze: [`Band width at ${Math.round((v.ratio || 1) * 100)} % of its 60 candle minimum${(v.ratio || 1) <= 1.05 ? ' (compressed)' : ''}: a close ${v.lado === 'Long' ? 'above' : 'below'} ${fmtP(v.nivel)} with volume triggers, ${pct} away, ${eta.en}.`, `Anchura de bandas al ${Math.round((v.ratio || 1) * 100)} % de su mínimo de 60 velas${(v.ratio || 1) <= 1.05 ? ' (comprimida)' : ''}: dispara un cierre ${v.lado === 'Long' ? 'sobre' : 'bajo'} ${fmtP(v.nivel)} con volumen, a ${pct}, ${eta.es}.`],
+    vwapr: [`Price is ${v.lado === 'Long' ? 'below' : 'above'} the daily VWAP (${fmtP(v.nivel)}) by ${pct}, ${eta.en}. A close back ${v.lado === 'Long' ? 'above' : 'below'} it with the averages aligned triggers.`, `El precio está ${v.lado === 'Long' ? 'bajo' : 'sobre'} el VWAP diario (${fmtP(v.nivel)}) a ${pct}, ${eta.es}. Dispara un cierre de vuelta ${v.lado === 'Long' ? 'encima' : 'debajo'} con las medias a favor.`],
+    ob: [`Watching a ${v.lado === 'Long' ? 'bullish' : 'bearish'} order block${zona}, untouched: price is ${pct} away, ${eta.en}. The first touch that closes back out triggers.`, `Vigilando un order block ${v.lado === 'Long' ? 'alcista' : 'bajista'}${zonaEs}, intacto: el precio está a ${pct}, ${eta.es}. Dispara el primer toque que cierre de vuelta fuera.`]
+  }[a.setup];
+  return { estado: 'vigila', lado: v.lado, nivel: v.nivel, dist: v.dist, min, en: Q[0], es: Q[1] };
+}
+
 /* Velas de Binance SPOT desde `desde` hasta ahora (paginadas de 1000), solo cerradas, con cache local por
    simbolo e intervalo. El shim reescribe api.binance.com al espejo abierto. */
 async function klinesDesde(sym, iv, desde) {
   const ms = MS[iv], KEY = 'sg-k:' + iv + ':' + sym; let cache = null;
   try { cache = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
   let arr = (cache && cache.desde === desde && Array.isArray(cache.k)) ? cache.k : [];
-  let start = arr.length ? arr[arr.length - 1][0] + ms : desde;
   const ahora = Date.now();
-  for (let n = 0; n < 40 && start < ahora - ms; n++) {
-    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${iv}&startTime=${start}&limit=1000`);
+  let start = arr.length ? arr[arr.length - 1][0] + ms : desde;
+  // Todas las paginas de 1000 velas a la vez (en paralelo), no una detras de otra: la carga tarda lo que una sola.
+  const inicios = []; for (let t = start, n = 0; t < ahora - ms && n < 40; t += 1000 * ms, n++) inicios.push(t);
+  const paginas = await Promise.all(inicios.map(async (t) => {
+    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${iv}&startTime=${t}&limit=1000`);
     if (!r.ok) throw new Error('klines ' + r.status);
-    const d = await r.json(); if (!d.length) break;
-    for (const x of d) { const t = +x[0]; if (t + ms > ahora) break; arr.push([t, +x[1], +x[2], +x[3], +x[4], +x[5]]); }
-    start = +d[d.length - 1][0] + ms;
-    if (d.length < 1000) break;
-  }
+    return r.json();
+  }));
+  for (const d of paginas) for (const x of d) { const t = +x[0]; if (t + ms > ahora) break; if (!arr.length || t > arr[arr.length - 1][0]) arr.push([t, +x[1], +x[2], +x[3], +x[4], +x[5]]); }
   try { localStorage.setItem(KEY, JSON.stringify({ desde, k: arr })); } catch (_) {}
   return arr;
 }
@@ -111,7 +136,8 @@ export async function cargarAnalistas() {
       const rSemana = señales.filter((s) => s.t >= sem).reduce((acc, s) => acc + (s.estado === 'won' ? RRB : s.estado === 'lost' ? -1 : 0), 0);
       const ultimo = k.length ? k[k.length - 1][4] : null;
       const puntuadas = won + lost;
-      return { ...a, iv: S.iv, estrategia: S.nombre, señales, previas, won, lost, puntuadas, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, ultimo, velas: k.length };
+      const mira = vigilancia(a, S, k, p, señales);
+      return { ...a, iv: S.iv, estrategia: S.nombre, señales, previas, won, lost, puntuadas, mira, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, ultimo, velas: k.length };
     } catch (e) { return { ...a, iv: S.iv, estrategia: S.nombre, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
   }));
 }

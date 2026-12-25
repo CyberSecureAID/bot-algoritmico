@@ -6,7 +6,7 @@ import * as flogos from './firebase-logos.js';
 import * as wallet from './wallet.js';
 import * as ethers from './ethers.min.js';
 import { modalError } from './util.js';
-import { avisoListing } from './aviso.js';
+import { avisoListing } from './aviso.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 let _css = false;

@@ -354,6 +354,18 @@
     @media(max-width:760px){.sg-card{grid-template-columns:1fr}.sg-card__ring{flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}}
 
     /* Estado de señal como texto, sin pildoras */
+    .sg-mesa{border:1px solid var(--line2);border-radius:16px;background:var(--surf);backdrop-filter:blur(10px);overflow:hidden;margin-bottom:12px}
+    .sg-mesa .h{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
+    .sg-mesa .h svg{width:15px;height:15px;color:var(--gold)}.sg-mesa .h b{font-family:var(--disp);font-size:13px}.sg-mesa .h small{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-left:auto;text-align:right}
+    .sg-mesa .row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left}
+    .sg-mesa .row:last-child{border-bottom:0}.sg-mesa .row:hover{background:rgba(255,255,255,.03)}
+    .sg-mesa .row img,.sg-mesa .row .f{width:30px;height:30px;border-radius:50%;flex:0 0 auto;object-fit:cover}
+    .sg-mesa .row > div{flex:1;min-width:0}.sg-mesa .row b{display:block;font-family:var(--disp);font-size:13px}.sg-mesa .row b span{font-family:var(--mono);font-weight:400;font-size:10px;color:var(--ink3);margin-left:6px}
+    .sg-mesa .row p{margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--ink2)}
+    .sg-mesa .row i{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:0 0 auto;box-shadow:0 0 8px var(--gold)}.sg-mesa .row i.on{background:var(--up);box-shadow:0 0 8px var(--up)}
+    .sg-tw .mira{margin:0 0 12px;padding:11px 13px;border:1px solid rgba(232,184,75,.35);border-radius:12px;background:rgba(232,184,75,.06)}
+    .sg-tw .mira small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}.sg-tw .mira p{margin:0;font-size:12.5px;line-height:1.5;color:var(--ink)}
+    @media(max-width:760px){.sg-mesa .h small{display:none}}
     .sg-card.done{filter:saturate(.25) brightness(.78);border-color:rgba(255,255,255,.06)}
     @media(max-width:760px){.sg-prevtag{position:static;display:inline-block;margin:10px 12px 0;order:-1}}
     .sg-btn[disabled],.sg-card__sig .g button[disabled],.sg-full .pr button[disabled]{opacity:.38;cursor:not-allowed;filter:grayscale(1)}
@@ -729,7 +741,7 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES } from './assets/js/signals/analistas.js?v=5';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=6';
     import { ESTRATEGIAS } from './assets/js/signals/estrategias.js?v=1';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
     import { idioma, fijarIdioma, traducir } from './assets/js/signals/idioma-signals.js?v=3';
@@ -870,8 +882,10 @@
     function pintarFeed() {
       if (cargando) { $('sg-feed').innerHTML = `<div class="sg-load">Loading live signals from the market…</div>`; return; }
       const l = lista();
-      $('sg-feed').innerHTML = l.length ? l.map(card).join('')
-        : `<div class="sg-empty">${errorCarga ? 'Market data could not be loaded: ' + esc(errorCarga) : tab === 'fol' ? 'You are not following any trader yet. Follow a trader and their signals will show here.' : mk !== 'all' ? 'No signals in this market yet.' : 'No signals yet. The analysts only post when a setup appears.'}</div>`;
+      const mesa = (tab === 'all' && !q) ? `<div class="sg-mesa"><div class="h">${I.clock}<b>${LANG === 'es' ? 'Mesa en vivo' : 'Live desk'}</b><small>${LANG === 'es' ? 'qué vigila cada analista ahora y cuánto falta, al ritmo de hoy' : 'what each analyst is watching now and how far it is, at today\'s pace'}</small></div>`
+        + TR.filter((t) => t.casa).map((t) => `<button type="button" class="row ${t.mira ? t.mira.estado : ''}" data-trader="${t.id}">${ava(t)}<div><b>${esc(t.n)} <span>${esc(t.coin)} · ${tfTxt({ iv: t.iv })}</span></b><p>${t.cargando ? (LANG === 'es' ? 'Leyendo velas…' : 'Reading candles…') : t.mira ? esc(LANG === 'es' ? t.mira.es : t.mira.en) : (LANG === 'es' ? 'Sin datos de mercado ahora mismo.' : 'No market data right now.')}</p></div><i class="${t.mira && t.mira.estado === 'abierta' ? 'on' : ''}"></i></button>`).join('') + `</div>` : '';
+      $('sg-feed').innerHTML = mesa + (l.length ? l.map(card).join('')
+        : `<div class="sg-empty">${errorCarga ? 'Market data could not be loaded: ' + esc(errorCarga) : tab === 'fol' ? 'You are not following any trader yet. To follow one: tap Follow on any card (or open the trader) and pick a plan: single signal, monthly or yearly. Their signals unlock here and the bell can alert you when they post.' : mk !== 'all' ? 'No signals in this market yet.' : 'No signals yet. The analysts only post when a setup appears.'}</div>`);
       enlazar($('sg-feed'));
     }
     function pintarMk() {
@@ -903,11 +917,14 @@
     }
     function pintarTodo() { pintarMk(); pintarFeed(); pintarRight(); pintarPro(); }
 
-    async function cargar() {
-      cargando = true; pintarTodo();
+    async function cargar(silencioso) {
+      cargando = !silencioso && !TR.length;
+      // Los analistas se pintan al instante (nombre, foto, estrategia) mientras llegan las velas: la pagina nunca se ve vacia.
+      if (!TR.length) { TR = ANALISTAS.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: SETUPS[a.setup].iv, setup: a.setup, estrategia: SETUPS[a.setup].nombre, bio_es: BIO_ES[a.id] || '', hr: null, puntuadas: 0, sig: 0, won: 0, lost: 0, wk: 0, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: [], cargando: true })); byId = Object.fromEntries(TR.map((t) => [t.id, t])); }
+      pintarTodo();
       try {
         const an = await cargarAnalistas();
-        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
+        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, mira: a.mira || null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
         SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
@@ -981,6 +998,7 @@
       modal(`<div class="sg-tw">`
         + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p></div></div>`
         + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x1.5</i></div></div>`
+        + (t.casa && t.mira ? `<div class="mira ${t.mira.estado}"><small>${LANG === 'es' ? 'Ahora mismo' : 'Watching now'}</small><p>${esc(LANG === 'es' ? t.mira.es : t.mira.en)}</p></div>` : '')
         + (t.casa ? `<button class="strat" type="button" id="tw-strat"><span class="ic">${I.chart}</span><div><b>Strategy, step by step</b><small>Public rule with pictures: trend, pullback, entry, stop and target</small></div><span class="go">${I.arrow}</span></button>` : '')
         + `<div class="hrs"><div class="hrs__h">${I.clock}<b>Posting hours</b><small>${desdeH < 0 ? 'No signals yet' : hh(desdeH) + ' to ' + hh(hastaH + 1)} · your time (${esc(tz)})</small></div><div class="bars">${horas.map((v, i) => `<i style="height:${Math.max(4, Math.round(v / maxH * 100))}%;opacity:${v ? 1 : .18}" title="${hh(i)} · ${v}"></i>`).join('')}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${t.casa ? '<p>It only posts when the setup appears, at most 2 a day, one at a time. The bars show the hours it has posted in so far, in your time zone.</p>' : ''}</div></div>`
         + `<div class="rt"><h5>Follow ${esc(t.n)}</h5><p>${t.casa ? 'Basic plan set by the platform.' : 'Prices set by the trader.'} Paid on-chain in BNB or USDT, one transaction. You get every signal unlocked, alerts and the live chart of each signal.</p>`
@@ -1185,8 +1203,12 @@
     }
     // How it works: la primera vez, recorrido guiado por la pantalla; despues, la guia completa.
     const PASOS_SG = [
-      { sel: '#cco-wallet', en: { t: 'Your profile and wallet', p: 'Your photo opens the profile; the capsule shows the last 4 of your wallet. Tap it to switch or disconnect.' }, es: { t: 'Tu perfil y tu wallet', p: 'Tu foto abre el perfil; la cápsula muestra los últimos 4 de tu wallet. Tócala para cambiar o desconectar.' } }
-    ].concat(TUTORIALES.signals.pasos);
+      { sel: '#cco-wallet', en: { t: 'Your profile and wallet', p: 'Your photo opens the profile; the capsule shows the last 4 of your wallet. Tap it to switch or disconnect.' }, es: { t: 'Tu perfil y tu wallet', p: 'Tu foto abre el perfil; la cápsula muestra los últimos 4 de tu wallet. Tócala para cambiar o desconectar.' } },
+      { sel: '.sg-mesa', en: { t: 'Live desk', p: 'What each analyst is watching right now: the level that would trigger their next signal, how far price is from it and roughly how long that is at today\'s pace. Tap a row to open the analyst.' }, es: { t: 'Mesa en vivo', p: 'Qué vigila cada analista ahora mismo: el nivel que dispararía su próxima señal, a cuánto está el precio y cuánto es eso, más o menos, al ritmo de hoy. Toca una fila para abrir al analista.' } },
+      { sel: '.sg-card .sg-fol', en: { t: 'Follow: this is where you pay', p: 'To follow a trader and unlock their full signals, tap Follow here (or on their name or photo). A window opens with the plans: single signal, monthly or yearly, paid from your wallet in BNB or USDT. After that their entry, target and stop open for you.' }, es: { t: 'Seguir: aquí es donde se paga', p: 'Para seguir a un trader y desbloquear sus señales completas, toca Follow aquí (o en su nombre o su foto). Se abre una ventana con los planes: señal suelta, mensual o anual, pagados desde tu wallet en BNB o USDT. Desde entonces su entrada, objetivo y stop se abren para ti.' } },
+      { sel: '.sg-tab:nth-child(2)', en: { t: 'Following', p: 'Your traders live here. Once you follow someone, this tab shows only their signals, unlocked.' }, es: { t: 'Following', p: 'Aquí viven tus traders. Cuando sigas a alguien, esta pestaña muestra solo sus señales, desbloqueadas.' } },
+      { sel: '#b-bell', en: { t: 'Alerts', p: 'Turn the bell on for the traders you follow and this browser will notify you the moment they post. Keep the tab open in the background.' }, es: { t: 'Alertas', p: 'Activa la campana para los traders que sigues y este navegador te avisará en cuanto publiquen. Deja la pestaña abierta en segundo plano.' } }
+    ].concat(TUTORIALES.signals.pasos.filter((p) => p.sel !== '#b-bell'));
     $('b-how').onclick = () => { if (!tutorialVisto('signals')) iniciarTutorial({ clave: 'signals', pasos: PASOS_SG, alTerminar: () => {} }); else guia(); };
     $('b-cert').onclick = programa;
     $('b-rank').onclick = (e) => { e.preventDefault(); rankingCompleto(); };
@@ -1304,7 +1326,7 @@
     mostrarDisclaimer(false);
 
     cargar();
-    setInterval(cargar, 5 * 60 * 1000);
+    setInterval(() => cargar(true), 60 * 1000);
   </script>
 </body>
 </html>

@@ -20,7 +20,7 @@
   var SEAL = '/assets/portada/red/disclaimer.webp';
   var SEAL_D = 176;
 
-  var css = ''
+  var css = '.cc-disc-lbl::after{content:attr(data-t)}.cc-disc{position:relative}.cc-disc-lang{position:absolute;top:12px;right:12px;z-index:6;width:34px;height:34px;border-radius:9px;border:1px solid #3a4250;background:#12161c;color:#E8B84B;font:800 12px ui-monospace,monospace;cursor:pointer;display:grid;place-items:center}.cc-disc-lang:hover{border-color:#C9A84B;background:#1b1407;color:#ffd978}'
     + '.cc-disc{position:fixed;right:92px;bottom:24px;left:auto;z-index:190;'
     + 'width:min(720px,54vw);box-sizing:border-box;padding:18px 20px;border-radius:15px;'
     + 'background:linear-gradient(180deg,rgba(14,16,20,.975),rgba(8,9,12,.975));'
@@ -79,28 +79,39 @@
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     var el = document.createElement('section');
     el.className = 'cc-disc'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Risk notice and terms');
-    el.innerHTML = ''
-      + '<div class="cc-disc-top"><img src="' + SEAL + '" alt="Disclaimer seal" width="124" height="124"></div>'
-      + '<div class="cc-disc-push" aria-hidden="true"></div>'
-      + '<div class="cc-disc-fl"><img src="' + SEAL + '" alt="Disclaimer seal" width="' + SEAL_D + '" height="' + SEAL_D + '"></div>'
-      + '<div class="cc-disc-h">' + WARN + 'Risk notice</div>'
-      + '<p class="cc-disc-t">This is a decentralized platform, and we never hold or move your funds: you alone control your wallet and your keys.</p>'
-      + '<p class="cc-disc-t">Nothing we offer guarantees a fixed return, a profit, or the safety of your capital, in the short or long term. Crypto is a volatile, variable market and you can lose part or all of what you put in, so use only money you can afford to lose. Our tools only show information and execute the exact operation you sign: they do not predict the market or ensure any result, and past or simulated results never guarantee future ones.</p>'
-      + '<p class="cc-disc-t last">This is not financial, investment, legal, or tax advice. You are responsible for your own decisions and for how you use these tools, and we are not liable for your losses or for any misuse. Every contract we run is public and verifiable on BscScan.</p>'
-      + '<div class="cc-disc-a">'
-      +   '<button class="cc-disc-btn" type="button" id="cc-disc-ok">I understand</button>'
-      +   '<a class="cc-disc-btn" href="/transparency" role="button">' + SHIELD + 'Transparency</a>'
-      + '</div>';
+    var T = {
+      en: { h: 'Risk notice', p1: 'This is a decentralized platform, and we never hold or move your funds: you alone control your wallet and your keys.', p2: 'Nothing we offer guarantees a fixed return, a profit, or the safety of your capital, in the short or long term. Crypto is a volatile, variable market and you can lose part or all of what you put in, so use only money you can afford to lose. Our tools only show information and execute the exact operation you sign: they do not predict the market or ensure any result, and past or simulated results never guarantee future ones.', p3: 'This is not financial, investment, legal, or tax advice. You are responsible for your own decisions and for how you use these tools, and we are not liable for your losses or for any misuse. Every contract we run is public and verifiable on BscScan.', ok: 'I understand', tr: 'Transparency' },
+      es: { h: 'Aviso de riesgo', p1: 'Esta es una plataforma descentralizada y nunca custodiamos ni movemos tus fondos: solo tú controlas tu wallet y tus llaves.', p2: 'Nada de lo que ofrecemos garantiza un rendimiento fijo, una ganancia ni la seguridad de tu capital, a corto ni a largo plazo. Cripto es un mercado volátil y variable y puedes perder parte o todo lo que pongas, así que usa solo dinero que puedas permitirte perder. Nuestras herramientas solo muestran información y ejecutan la operación exacta que firmas: no predicen el mercado ni aseguran ningún resultado, y los resultados pasados o simulados nunca garantizan los futuros.', p3: 'Esto no es asesoría financiera, de inversión, legal ni fiscal. Eres responsable de tus propias decisiones y de cómo usas estas herramientas, y no respondemos por tus pérdidas ni por ningún mal uso. Todos los contratos que operamos son públicos y verificables en BscScan.', ok: 'Entendido', tr: 'Transparencia' }
+    };
+    var esActivo = function () { try { return localStorage.getItem('df-disc-lang') === 'es'; } catch (e) { return false; } };
+    var pintar = function () {
+      var es = esActivo(), X = es ? T.es : T.en;
+      el.innerHTML = ''
+        + '<button class="cc-disc-lang" type="button" id="cc-disc-lang" title="' + (es ? 'Read this notice in English' : 'Leer este aviso en español') + '">' + (es ? 'EN' : 'ES') + '</button>'
+        + '<div class="cc-disc-top"><img src="' + SEAL + '" alt="Disclaimer seal" width="124" height="124"></div>'
+        + '<div class="cc-disc-push" aria-hidden="true"></div>'
+        + '<div class="cc-disc-fl"><img src="' + SEAL + '" alt="Disclaimer seal" width="' + SEAL_D + '" height="' + SEAL_D + '"></div>'
+        + '<div class="cc-disc-h">' + WARN + X.h + '</div>'
+        + '<p class="cc-disc-t">' + X.p1 + '</p>'
+        + '<p class="cc-disc-t">' + X.p2 + '</p>'
+        + '<p class="cc-disc-t last">' + X.p3 + '</p>'
+        + '<div class="cc-disc-a">'
+        +   '<button class="cc-disc-btn cc-disc-lbl" type="button" id="cc-disc-ok" data-t="' + X.ok + '"></button>'
+        +   '<a class="cc-disc-btn cc-disc-lbl" href="/transparency" role="button" data-t="' + X.tr + '">' + SHIELD + '</a>'
+        + '</div>';
+      el.querySelector('#cc-disc-lang').addEventListener('click', function () { try { localStorage.setItem('df-disc-lang', es ? 'en' : 'es'); } catch (e) {} pintar(); place(el); });
+      el.querySelector('#cc-disc-ok').addEventListener('click', function () {
+        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+        el.classList.remove('in');
+        setTimeout(function () { try { el.remove(); } catch (e) {} }, 340);
+      });
+    };
+    pintar();
     document.body.appendChild(el);
     place(el);
     requestAnimationFrame(function () { el.classList.add('in'); place(el); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { place(el); });
     var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { place(el); }, 150); });
-    el.querySelector('#cc-disc-ok').addEventListener('click', function () {
-      try { localStorage.setItem(KEY, '1'); } catch (e) {}
-      el.classList.remove('in');
-      setTimeout(function () { try { el.remove(); } catch (e) {} }, 340);
-    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
   else show();

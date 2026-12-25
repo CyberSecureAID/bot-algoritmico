@@ -8,8 +8,8 @@ export const MS = { '5m': 5 * 60000, '15m': 15 * 60000 };
 /* Por temporalidad: cuanto dura una señal sin resolverse antes de caducar, separacion minima entre dos
    señales del mismo analista y maximo al dia. En 5 m la idea debe resolverse en horas, no en dias. */
 export const PARAMS = {
-  '5m':  { caduca: 12 * 3600000, espacio: 2 * 3600000, maxDia: 2, dias: 30, calienta: 260 },
-  '15m': { caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 60, calienta: 120 }
+  '5m':  { caduca: 12 * 3600000, espacio: 2 * 3600000, maxDia: 2, dias: 14, calienta: 260 },   // 14 dias de 5 m: 4 paginas de velas
+  '15m': { caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 30, calienta: 120 }    // 30 dias de 15 m: 3 paginas
 };
 
 /* Estado de una señal frente a las velas posteriores. Objetivo y stop en la misma vela: perdida (conservador). */

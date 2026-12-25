@@ -11,7 +11,7 @@ let _css = false;
 function css() {
   if (_css) return; _css = true;
   const st = document.createElement('style'); st.id = 'av-css';
-  st.textContent = ''
+  st.textContent = '.av-lbl::after{content:attr(data-t)}.av-box{position:relative}.av-lang{position:absolute;top:12px;right:12px;z-index:6;width:34px;height:34px;border-radius:9px;border:1px solid #3a4250;background:#12161c;color:#E8B84B;font:800 12px ui-monospace,monospace;cursor:pointer;display:grid;place-items:center}.av-lang:hover{border-color:#C9A84B;background:#1b1407;color:#ffd978}'
     + '.av-ov{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(6,8,11,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .3s ease}'
     + '.av-ov.in{opacity:1}'
     + '.av-box{width:min(600px,100%);max-height:calc(100dvh - 36px);display:flex;flex-direction:column;box-sizing:border-box;border-radius:16px;'
@@ -56,42 +56,53 @@ function css() {
 function mostrar({ key, titulo, cuerpo, firma, ok, cancelar, enlace }) {
   try { if (localStorage.getItem(key)) return Promise.resolve(true); } catch (_) {}
   css();
+  const EN = { titulo, cuerpo, firma, ok, cancelar, enlace: 'Transparency' };
+  /* Idioma del aviso: la eleccion ES/EN se guarda en df-disc-lang y vale para todos los avisos de la plataforma.
+     Los textos en espanol viven en /assets/js/avisos-es.js; si no cargan, el aviso sigue en ingles. */
+  const esActivo = () => { try { return localStorage.getItem('df-disc-lang') === 'es'; } catch (_) { return false; } };
+  let ES = null;
+  const cargarES = () => ES ? Promise.resolve(ES) : import('/assets/js/avisos-es.js?v=1').then((m) => (ES = m.AVISOS_ES[key] || null)).catch(() => null);
   return new Promise((resolve) => {
     const ov = document.createElement('div'); ov.className = 'av-ov';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', titulo);
-    ov.innerHTML = ''
-      + '<section class="av-box">'
-      +   '<div class="av-scroll">'
-      +     '<div class="av-top"><img src="' + SEAL + '" alt="" width="112" height="112"></div>'
-      +     '<div class="av-fl"><img src="' + SEAL + '" alt="" width="138" height="138"></div>'
-      +     '<div class="av-h">' + WARN + titulo + '</div>'
-      +     cuerpo
-      +   '<div class="av-foot">'
-      +     '<label class="av-chk"><input type="checkbox" id="av-agree"><span>' + firma + '</span></label>'
-      +     '<div class="av-a">'
-      +       '<button class="av-btn off" type="button" id="av-ok" disabled>' + ok + '</button>'
-      +       (cancelar ? '<button class="av-btn sec" type="button" id="av-no">' + cancelar + '</button>' : '')
-      +       (enlace ? '<a class="av-btn sec" href="' + enlace + '" role="button">' + SHIELD + 'Transparency</a>' : '')
-      +     '</div>'
-      +   '</div>'
-      +   '</div>'
-      + '</section>';
     document.body.appendChild(ov);
+    const pintar = (T, es) => {
+      ov.innerHTML = ''
+        + '<section class="av-box">'
+        +   '<button class="av-lang" type="button" title="' + (es ? 'Read this notice in English' : 'Leer este aviso en español') + '">' + (es ? 'EN' : 'ES') + '</button>'
+        +   '<div class="av-scroll">'
+        +     '<div class="av-top"><img src="' + SEAL + '" alt="" width="112" height="112"></div>'
+        +     '<div class="av-fl"><img src="' + SEAL + '" alt="" width="138" height="138"></div>'
+        +     '<div class="av-h">' + WARN + T.titulo + '</div>'
+        +     T.cuerpo
+        +   '<div class="av-foot">'
+        +     '<label class="av-chk"><input type="checkbox" id="av-agree"><span>' + T.firma + '</span></label>'
+        +     '<div class="av-a">'
+        +       '<button class="av-btn off av-lbl" type="button" id="av-ok" disabled data-t="' + T.ok + '"></button>'
+        +       (T.cancelar ? '<button class="av-btn sec av-lbl" type="button" id="av-no" data-t="' + T.cancelar + '"></button>' : '')
+        +       (enlace ? '<a class="av-btn sec av-lbl" href="' + enlace + '" role="button" data-t="' + (T.enlace || 'Transparency') + '">' + SHIELD + '</a>' : '')
+        +     '</div>'
+        +   '</div>'
+        +   '</div>'
+        + '</section>';
+      const chk = ov.querySelector('#av-agree'), okb = ov.querySelector('#av-ok');
+      chk.addEventListener('change', () => {
+        if (chk.checked) { okb.classList.remove('off'); okb.removeAttribute('disabled'); }
+        else { okb.classList.add('off'); okb.setAttribute('disabled', ''); }
+      });
+      okb.addEventListener('click', () => {
+        if (!chk.checked) return;
+        try { localStorage.setItem(key, '1'); } catch (_) {}
+        cerrar(true);
+      });
+      const no = ov.querySelector('#av-no'); if (no) no.addEventListener('click', () => cerrar(false));
+      ov.querySelector('.av-lang').onclick = (e) => { e.preventDefault(); e.stopPropagation(); try { localStorage.setItem('df-disc-lang', es ? 'en' : 'es'); } catch (_) {} render(); };
+    };
+    const render = () => { if (esActivo()) cargarES().then((t) => pintar(t ? Object.assign({}, EN, t) : EN, !!t)); else pintar(EN, false); };
+    render();
     requestAnimationFrame(() => ov.classList.add('in'));
     ov.addEventListener('click', (e) => { if (e.target === ov) { e.preventDefault(); e.stopPropagation(); } });
-
-    const chk = ov.querySelector('#av-agree'), okb = ov.querySelector('#av-ok');
-    chk.addEventListener('change', () => {
-      if (chk.checked) { okb.classList.remove('off'); okb.removeAttribute('disabled'); }
-      else { okb.classList.add('off'); okb.setAttribute('disabled', ''); }
-    });
     const cerrar = (v) => { ov.classList.remove('in'); setTimeout(() => { try { ov.remove(); } catch (_) {} }, 320); resolve(v); };
-    okb.addEventListener('click', () => {
-      if (!chk.checked) return;
-      try { localStorage.setItem(key, '1'); } catch (_) {}
-      cerrar(true);
-    });
-    const no = ov.querySelector('#av-no'); if (no) no.addEventListener('click', () => cerrar(false));
   });
 }
 

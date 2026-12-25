@@ -12,7 +12,7 @@ import { referidorGuardado } from './referidos.js';
 import { conRotacion } from './rpc.js';
 import { precioBNBUSDT } from './motor.js';
 import { registrarCompra, registrarVenta } from './posiciones.js';
-import { avisoCompra } from './aviso.js';
+import { avisoCompra } from './aviso.js?v=2';
 
 const log = (...a) => { try { console.info('[TERM-BUY]', ...a); } catch (_) {} };
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

@@ -5,13 +5,11 @@ const dir = '/tmp/sig6', COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'BNB'];
 const K = {}; for (const c of COINS) for (const iv of ['5m', '15m']) K[c + iv] = JSON.parse(fs.readFileSync(`${dir}/${c}_${iv}.json`, 'utf8'));
 const prod = (o) => Object.entries(o).reduce((acc, [k, vs]) => acc.flatMap((a) => vs.map((v) => ({ ...a, [k]: v }))), [{}]);
 const GRID = {
-  fvg: { imp: [1.3, 1.5, 1.8], cuerpo: [0.5, 0.6, 0.7], gap: [0.15, 0.25, 0.35], aire: [0.2, 0.4], tend: [true, false] },
-  sweep: { n: [30, 40, 60], rsi: [40, 45, 50], aire: [0.15, 0.4, 0.7], rango: [0, 0.8, 1.1], tend: [0, 1, -1] },
-  squeeze: { vol: [1.0, 1.3, 1.6], stop: [1.0, 1.2, 1.6], base: [40, 60, 90], tol: [1.0, 1.05, 1.15] },
-  vwap: { sig: [2, 2.5, 3], rsi: [30, 35, 40], aire: [0.3, 0.6, 1.0], minIdx: [12, 36] },
-  vwapr: { stop: [0.8, 1.0, 1.5], minIdx: [12, 36], ema: [true, false] },
-  orb: { velas: [6, 12], horas: [6, 10], vol: [1.0, 1.2, 1.5], stop: [0.8, 1.0, 1.5] },
-  ob: { imp: [1.0, 1.2, 1.5], look: [48, 96], aire: [0.2, 0.5], salto: [true, false], tend: [true, false] }
+  vwapr: { stop: [1.0, 1.3], minIdx: [12], ema: [true], tend: [true, false] },
+  squeeze: { vol: [1.3, 1.6], stop: [1.2, 1.5], base: [60], tol: [1.0], tend: [true, false] },
+  sweep: { n: [40, 60], rsi: [45, 50], aire: [0.4], rango: [0.8], tend: [1] },
+  ob: { imp: [1.0, 1.2], look: [48], aire: [0.2, 0.4], salto: [false], tend: [true] },
+  fvg: { imp: [1.5], cuerpo: [0.7], gap: [0.25], aire: [0.4], tend: [true, false] }
 };
 const solo = process.argv[2];
 for (const id of Object.keys(GRID)) {

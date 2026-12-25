@@ -5,8 +5,8 @@
 import * as ethers from './ethers.min.js';
 import * as gb from './motor.js';
 import { auditar, PASOS, PASOS_TXT } from './auditoria.js';
-import { abrirCompra, saldoBNB, saldoToken } from './compra.js';
-import { comoFunciona } from './aviso.js';
+import { abrirCompra, saldoBNB, saldoToken } from './compra.js?v=2';
+import { comoFunciona } from './aviso.js?v=2';
 import { abrirFiltros } from './filtros.js';
 import { abrirReferidos, capturarRef } from './referidos.js';
 import { velasDeToken, montarGrafico, destruirGrafico, precioActual, tradesRecientes } from './grafico.js';

@@ -32,7 +32,7 @@ export const SETUPS = {
      ese hueco por primera vez y la vela cierra de nuevo fuera de el, a favor del impulso, con la tendencia
      (EMA 50 sobre EMA 200). Stop al otro lado del hueco. */
   fvg: {
-    nombre: 'Displacement FVG', iv: '5m', cfg: { imp: 1.5, cuerpo: 0.7, gap: 0.25, aire: 0.4, look: 40, tend: true },
+    nombre: 'Displacement FVG', iv: '5m', cfg: { imp: 1.5, cuerpo: 0.7, gap: 0.25, aire: 0.4, look: 40, tend: false },
     prep: (k) => { const c = k.map((x) => x[4]); return { a: atr(k, 14), e50: ema(c, 50), e200: ema(c, 200) }; },
     senal: (k, i, p, C = SETUPS.fvg.cfg) => {
       if (i < 210 || isNaN(p.e200[i]) || isNaN(p.a[i])) return null;
@@ -76,15 +76,16 @@ export const SETUPS = {
      ultimas 60 velas (el mercado se comprime) y una vela cierra fuera de la banda con volumen 1,3x la media.
      Se opera la expansion que sigue a la compresion. Stop a 1,2 ATR. */
   squeeze: {
-    nombre: 'Squeeze breakout', iv: '15m', cfg: { vol: 1.6, stop: 1.2, base: 60, tol: 1.0 },
-    prep: (k) => { const c = k.map((x) => x[4]); const b = bollinger(c, 20, 2); const w = b.mid.map((m, i) => isNaN(m) ? NaN : (b.up[i] - b.lo[i]) / m); return { a: atr(k, 14), b, w, v: sma(k.map((x) => x[5]), 20) }; },
+    nombre: 'Squeeze breakout', iv: '15m', cfg: { vol: 1.6, stop: 1.2, base: 60, tol: 1.0, tend: false },
+    prep: (k) => { const c = k.map((x) => x[4]); const b = bollinger(c, 20, 2); const w = b.mid.map((m, i) => isNaN(m) ? NaN : (b.up[i] - b.lo[i]) / m); return { a: atr(k, 14), b, w, v: sma(k.map((x) => x[5]), 20), e200: ema(c, 200) }; },
     senal: (k, i, p, C = SETUPS.squeeze.cfg) => {
       if (i < C.base + 30 || isNaN(p.w[i - C.base - 1]) || isNaN(p.a[i]) || isNaN(p.v[i - 1])) return null;
       const reciente = minN(p.w, i - 3, i - 1), base = minN(p.w, i - C.base - 1, i - 1);
       if (!(reciente <= base * C.tol)) return null;            // venia de la compresion mas estrecha de 60 velas
       const c = k[i][4]; if (!(k[i][5] > C.vol * p.v[i - 1])) return null;
-      if (c > p.b.up[i] && c > k[i][1]) return { lado: 'Long', stop: c - C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
-      if (c < p.b.lo[i] && c < k[i][1]) return { lado: 'Short', stop: c + C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
+      if (C.tend && isNaN(p.e200[i])) return null;
+      if (c > p.b.up[i] && c > k[i][1] && (!C.tend || c > p.e200[i])) return { lado: 'Long', stop: c - C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
+      if (c < p.b.lo[i] && c < k[i][1] && (!C.tend || c < p.e200[i])) return { lado: 'Short', stop: c + C.stop * p.a[i], ref: { up: p.b.up[i], lo: p.b.lo[i] } };
       return null;
     }
   },
@@ -92,13 +93,14 @@ export const SETUPS = {
      pago el mercado hoy) y las EMA 9 y 21 acompañan en esa direccion. Stop a 1 ATR. Probada frente a
      dos alternativas (bandas del VWAP a 2 sigma y rango de apertura): fue la unica con ventaja y frecuencia. */
   vwapr: {
-    nombre: 'VWAP reclaim', iv: '5m', cfg: { stop: 1.0, minIdx: 12, ema: true },
-    prep: (k) => { const c = k.map((x) => x[4]); return { a: atr(k, 14), vb: vwapBandas(k), e9: ema(c, 9), e21: ema(c, 21) }; },
+    nombre: 'VWAP reclaim', iv: '5m', cfg: { stop: 1.0, minIdx: 12, ema: true, tend: true },
+    prep: (k) => { const c = k.map((x) => x[4]); return { a: atr(k, 14), vb: vwapBandas(k), e9: ema(c, 9), e21: ema(c, 21), e200: ema(c, 200) }; },
     senal: (k, i, p, C = SETUPS.vwapr.cfg) => {
       if (i < 30 || isNaN(p.a[i]) || isNaN(p.e21[i]) || p.vb.idx[i] < C.minIdx) return null;
       const w = p.vb.w, c = k[i][4], c1 = k[i - 1][4];
-      if (c1 < w[i - 1] && c > w[i] && (!C.ema || p.e9[i] > p.e21[i])) return { lado: 'Long', stop: c - C.stop * p.a[i], ref: { w: w[i] } };
-      if (c1 > w[i - 1] && c < w[i] && (!C.ema || p.e9[i] < p.e21[i])) return { lado: 'Short', stop: c + C.stop * p.a[i], ref: { w: w[i] } };
+      if (C.tend && isNaN(p.e200[i])) return null;
+      if (c1 < w[i - 1] && c > w[i] && (!C.ema || p.e9[i] > p.e21[i]) && (!C.tend || c > p.e200[i])) return { lado: 'Long', stop: c - C.stop * p.a[i], ref: { w: w[i] } };
+      if (c1 > w[i - 1] && c < w[i] && (!C.ema || p.e9[i] < p.e21[i]) && (!C.tend || c < p.e200[i])) return { lado: 'Short', stop: c + C.stop * p.a[i], ref: { w: w[i] } };
       return null;
     }
   },
@@ -107,7 +109,7 @@ export const SETUPS = {
      primera vez y la vela cierra de nuevo por encima, con tendencia (EMA 21 sobre EMA 55), se entra. Stop bajo
      la zona. */
   ob: {
-    nombre: 'Order block retest', iv: '15m', cfg: { imp: 1.2, look: 48, aire: 0.2, salto: false, tend: true },
+    nombre: 'Order block retest', iv: '15m', cfg: { imp: 1.2, look: 48, aire: 0.4, salto: false, tend: true },
     prep: (k) => { const c = k.map((x) => x[4]); return { a: atr(k, 14), e21: ema(c, 21), e55: ema(c, 55) }; },
     senal: (k, i, p, C = SETUPS.ob.cfg) => {
       if (i < 130 || isNaN(p.e55[i]) || isNaN(p.a[i])) return null;
@@ -129,5 +131,42 @@ export const SETUPS = {
       }
       return null;
     }
+  }
+};
+
+/* ── Que vigila cada analista ahora (sobre la ultima vela cerrada i). Devuelve null o
+   { lado, nivel, hasta?, dist } con dist = distancia del precio al disparador en fraccion (0.004 = 0,4 %). ── */
+export const VIGILA = {
+  fvg: (k, i, p, C = SETUPS.fvg.cfg) => {
+    const c = k[i][4]; let mejor = null;
+    for (let j = i - 1; j >= i - C.look && j >= 2; j--) {
+      const rj = k[j][2] - k[j][3], bj = Math.abs(k[j][4] - k[j][1]), aj = p.a[j]; if (!(rj >= C.imp * aj && bj >= C.cuerpo * rj)) continue;
+      const alc = k[j][4] > k[j][1]; const lo = alc ? k[j - 1][2] : (j + 1 <= i ? k[j + 1][2] : NaN), hi = alc ? (j + 1 <= i ? k[j + 1][3] : NaN) : k[j - 1][3];
+      if (!(hi - lo >= C.gap * aj)) continue;
+      let tocado = false; for (let m = j + 2; m <= i; m++) if (alc ? k[m][3] <= hi : k[m][2] >= lo) { tocado = true; break; } if (tocado) continue;
+      const d = alc ? (c - hi) / c : (lo - c) / c; if (d < 0) continue;
+      if (!mejor || d < mejor.dist) mejor = { lado: alc ? 'Long' : 'Short', nivel: alc ? hi : lo, hasta: alc ? lo : hi, dist: d };
+    }
+    return mejor;
+  },
+  sweep: (k, i, p, C = SETUPS.sweep.cfg) => {
+    const c = k[i][4]; const sl = minN(p.l, i - C.n, i - 1), sh = maxN(p.h, i - C.n, i - 1);
+    const arriba = c > p.e200[i];
+    return arriba ? { lado: 'Long', nivel: sl, dist: (c - sl) / c } : { lado: 'Short', nivel: sh, dist: (sh - c) / c };
+  },
+  squeeze: (k, i, p, C = SETUPS.squeeze.cfg) => {
+    const c = k[i][4]; const base = minN(p.w, i - C.base, i), ratio = p.w[i] / base;
+    const dUp = (p.b.up[i] - c) / c, dLo = (c - p.b.lo[i]) / c;
+    return { lado: dUp <= dLo ? 'Long' : 'Short', nivel: dUp <= dLo ? p.b.up[i] : p.b.lo[i], dist: Math.max(0, Math.min(dUp, dLo)), ratio };
+  },
+  vwapr: (k, i, p) => { const c = k[i][4], w = p.vb.w[i]; return c < w ? { lado: 'Long', nivel: w, dist: (w - c) / c } : { lado: 'Short', nivel: w, dist: (c - w) / c }; },
+  ob: (k, i, p, C = SETUPS.ob.cfg) => {
+    const c = k[i][4], a = p.a[i]; let mejor = null;
+    for (let j = i - 4; j >= i - C.look && j >= 1; j--) {
+      const aj = p.a[j]; if (isNaN(aj)) break;
+      if (k[j][4] < k[j][1] && k[j + 3][4] - k[j][4] >= C.imp * aj) { const zLo = k[j][3], zHi = k[j][1]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][3] <= zHi) { t = true; break; } if (!t && c > zHi && p.e21[i] > p.e55[i]) { const d = (c - zHi) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Long', nivel: zHi, hasta: zLo, dist: d }; } }
+      if (k[j][4] > k[j][1] && k[j][4] - k[j + 3][4] >= C.imp * aj) { const zLo = k[j][1], zHi = k[j][2]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][2] >= zLo) { t = true; break; } if (!t && c < zLo && p.e21[i] < p.e55[i]) { const d = (zLo - c) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Short', nivel: zLo, hasta: zHi, dist: d }; } }
+    }
+    return mejor;
   }
 };
