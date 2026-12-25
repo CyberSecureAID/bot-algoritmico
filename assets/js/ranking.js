@@ -384,10 +384,10 @@ function inyectarCSS() {
 const CSS = `
 /* Seccion mas compacta que el bloque anterior para que la foto de fondo (cover) no haga zoom. */
 #pt .pt-end__in:has(> #rk-mount){padding:46px 0 50px}
-/* La seccion mide lo que mide la foto a todo el ancho (1705x922): con 'cover' se ve entera.
+/* La seccion mide lo que mide la foto a todo el ancho (1884x835): con 'cover' se ve entera.
    Lleva el MISMO velo y la misma mascara que el resto de fondos del lobby (.pt-art):
    oscuro a la izquierda, donde va el contenido, y la foto respira a la derecha. */
-#pt .pt-end:has(#rk-mount){min-height:calc(100vw * 922 / 1705);display:flex;align-items:center}
+#pt .pt-end:has(#rk-mount){min-height:calc(100vw * 835 / 1884);display:flex;align-items:center}
 #pt .pt-end:has(#rk-mount) > .pt-wrap{width:100%}
 #pt .pt-end__in:has(> #rk-mount){max-width:min(1120px,100%)}
 #pt .rk-col{width:100%}
