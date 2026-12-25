@@ -384,11 +384,10 @@ function inyectarCSS() {
 const CSS = `
 /* Seccion mas compacta que el bloque anterior para que la foto de fondo (cover) no haga zoom. */
 #pt .pt-end__in:has(> #rk-mount){padding:46px 0 50px}
-/* La seccion mide lo que mide la foto a todo el ancho (1705x922) y la foto se muestra ENTERA,
-   sin mascara ni velo (la viñeta ya viene en la imagen). Contenido centrado en vertical. */
+/* La seccion mide lo que mide la foto a todo el ancho (1705x922): con 'cover' se ve entera.
+   Lleva el MISMO velo y la misma mascara que el resto de fondos del lobby (.pt-art):
+   oscuro a la izquierda, donde va el contenido, y la foto respira a la derecha. */
 #pt .pt-end:has(#rk-mount){min-height:calc(100vw * 922 / 1705);display:flex;align-items:center}
-#pt .pt-end:has(#rk-mount) .pt-art{background-size:100% 100%;background-position:center}
-#pt .pt-end:has(#rk-mount) .pt-art::after{display:none}
 #pt .pt-end:has(#rk-mount) > .pt-wrap{width:100%}
 #pt .pt-end__in:has(> #rk-mount){max-width:min(1120px,100%)}
 #pt .rk-col{width:100%}
@@ -397,11 +396,7 @@ const CSS = `
 #pt .rk-left{min-width:0}
 /* Texto a la derecha, separado por una linea vertical dorada que se apaga en los extremos. */
 #pt .rk-text{position:relative;padding:6px 0 0 48px;align-self:stretch;display:flex;flex-direction:column}
-/* Sombreado suave detras del texto para leerlo sobre la galaxia (sin caja). */
-#pt .pt-end:has(#rk-mount) .rk-text::after{content:"";position:absolute;inset:-40px -60px -40px -10px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 45% 45%,rgba(0,0,0,.72) 0,rgba(0,0,0,.45) 45%,rgba(0,0,0,0) 72%)}
-#pt .pt-end:has(#rk-mount) .rk-h,#pt .pt-end:has(#rk-mount) .rk-sub,#pt .pt-end:has(#rk-mount) .rk-p{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.7)}
-#pt .pt-end:has(#rk-mount) .rk-p{color:var(--ink)}
-#pt .pt-end:has(#rk-mount) .pt-eye{color:var(--ink2);text-shadow:0 1px 3px rgba(0,0,0,.9)}
+
 #pt .rk-text .rk-p{margin-bottom:0}
 #pt .rk-text::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,var(--gold) 14%,var(--gold) 86%,transparent)}
 #pt .rk-h{font-family:var(--disp);font-weight:700;font-size:clamp(26px,2.6vw,38px);line-height:1.1;letter-spacing:-.012em;color:var(--ink);margin:0 0 10px;white-space:nowrap}
@@ -410,7 +405,7 @@ const CSS = `
 @media(max-width:1000px){#pt .rk-grid{grid-template-columns:1fr;gap:22px}#pt .rk-text{order:-1;padding:0;align-self:auto}#pt .rk-acts{padding-top:18px}#pt .rk-tab{font-size:12px;padding:0 6px}#pt .rk-text::before{display:none}#pt .rk-p{max-width:none}}
 
 /* Ventana */
-#pt .rk-win{border:1px solid var(--line2);border-radius:14px;background:rgba(10,13,17,.82);margin:0;transition:border-color .16s;overflow:hidden}
+#pt .rk-win{border:1px solid var(--line2);border-radius:14px;background:rgba(9,12,16,.97);margin:0;transition:border-color .16s;overflow:hidden}
 #pt .rk-win:hover{border-color:rgba(232,184,75,.5)}
 #pt .rk-body{cursor:pointer;min-height:303px;display:flex;flex-direction:column}
 #pt .rk-body .rk-empty{flex:1;display:grid;place-items:center}
