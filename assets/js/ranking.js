@@ -9,6 +9,9 @@
 
 import { listarPerfiles } from './firebase-perfil.js?v=3';
 import { LOGOS } from './movil/fmt.js?v=3';
+import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
+import { LISTA_MONEDAS } from './tokens.js?v=125';
+import { EXTRA } from './niveles/tokens-bsc-extra.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -21,36 +24,9 @@ const sparkPts = (eq) => { const n = eq.length, mx = Math.max(...eq), mn = Math.
 const curvaPath = (eq, W, H) => { const n = eq.length, mx = Math.max(...eq), mn = Math.min(...eq), r = (mx - mn) || 1; return eq.map((v, i) => `${(i / (n - 1) * W).toFixed(1)},${(H - (v - mn) / r * (H - 8) - 4).toFixed(1)}`).map((p, i) => (i ? 'L' : 'M') + p).join(' '); };
 
 /* ───────── USUARIOS DE EJEMPLO (QUITAR cuando haya traders reales: DEMO = []) ───────── */
-const DEMO = [
-  { nombre: 'cryptomar', wallet: '0x0000000000000000000000000000000000004e21', pnlUsd: 1284, pnlPct: 42.1, win: 68, trades: 142, best: 420, vol: 18200, base: 3050, since: '12 Aug 26',
-    holdings: [{ s: 'BTC', amt: '0.021 BTC', when: 'Bought yesterday · 14:20', pnl: 84 }, { s: 'BNB', amt: '1.4 BNB', when: 'Bought 2 days ago · 09:05', pnl: 41 }, { s: 'SOL', amt: '3.2 SOL', when: 'Bought 5 days ago · 20:48', pnl: -12 }],
-    assets: [{ s: 'BTC', pnl: 620 }, { s: 'ETH', pnl: 310 }, { s: 'BNB', pnl: 210 }],
-    eq: [10, 11, 12, 13, 15, 16, 19, 22, 26, 31, 36, 42] },
-  { nombre: 'jose_luis', wallet: '0x0000000000000000000000000000000000001a02', pnlUsd: 806, pnlPct: 28, win: 61, trades: 97, best: 280, vol: 11400, base: 2900, since: '03 Sep 26',
-    holdings: [{ s: 'ETH', amt: '0.4 ETH', when: 'Bought today · 08:10', pnl: 33 }, { s: 'BTC', amt: '0.006 BTC', when: 'Bought 3 days ago · 17:22', pnl: 18 }],
-    assets: [{ s: 'ETH', pnl: 440 }, { s: 'BTC', pnl: 240 }, { s: 'CAKE', pnl: 126 }],
-    eq: [10, 10, 11, 12, 12, 14, 15, 17, 19, 22, 25, 28] },
-  { nombre: 'anita.bnb', wallet: '0x00000000000000000000000000000000000071c3', pnlUsd: 512, pnlPct: 19, win: 58, trades: 64, best: 190, vol: 7600, base: 2700, since: '21 Sep 26',
-    holdings: [{ s: 'BNB', amt: '2.1 BNB', when: 'Bought yesterday · 11:40', pnl: 22 }],
-    assets: [{ s: 'BNB', pnl: 300 }, { s: 'ETH', pnl: 140 }, { s: 'XRP', pnl: 72 }],
-    eq: [10, 11, 11, 13, 12, 14, 14, 15, 16, 17, 18, 19] },
-  { nombre: 'dfreedom_pro', wallet: '0x00000000000000000000000000000000000090df', pnlUsd: 190, pnlPct: 7, win: 54, trades: 120, best: 150, vol: 14800, base: 2700, since: '01 Aug 26',
-    holdings: [{ s: 'BTC', amt: '0.004 BTC', when: 'Bought 4 days ago · 13:00', pnl: 9 }],
-    assets: [{ s: 'BTC', pnl: 120 }, { s: 'BNB', pnl: 70 }],
-    eq: [10, 10, 11, 11, 10, 11, 12, 12, 12, 13, 13, 14] },
-  { nombre: 'yosvany', wallet: '0x0000000000000000000000000000000000002f05', pnlUsd: 44, pnlPct: 2, win: 51, trades: 38, best: 60, vol: 3400, base: 2200, since: '14 Oct 26',
-    holdings: [{ s: 'BNB', amt: '0.6 BNB', when: 'Bought today · 19:30', pnl: 4 }],
-    assets: [{ s: 'BNB', pnl: 30 }, { s: 'CAKE', pnl: 14 }],
-    eq: [10, 10, 11, 10, 11, 10, 11, 11, 10, 11, 11, 11] },
-  { nombre: 'karla_t', wallet: '0x000000000000000000000000000000000000a1c6', pnlUsd: -61, pnlPct: -3, win: 44, trades: 52, best: 40, vol: 4100, base: 2000, since: '09 Oct 26',
-    holdings: [{ s: 'SOL', amt: '1.1 SOL', when: 'Bought 6 days ago · 15:12', pnl: -14 }],
-    assets: [{ s: 'SOL', pnl: -40 }, { s: 'BNB', pnl: -21 }],
-    eq: [10, 11, 10, 11, 10, 10, 9, 10, 9, 10, 9, 9] },
-  { nombre: 'rbtrader', wallet: '0x000000000000000000000000000000000000b5c7', pnlUsd: -138, pnlPct: -9, win: 39, trades: 71, best: 55, vol: 6200, base: 1800, since: '27 Sep 26',
-    holdings: [{ s: 'ETH', amt: '0.2 ETH', when: 'Bought 2 days ago · 10:05', pnl: -22 }],
-    assets: [{ s: 'ETH', pnl: -90 }, { s: 'BTC', pnl: -48 }],
-    eq: [10, 10, 9, 10, 9, 9, 8, 9, 8, 8, 9, 8] }
-];
+/* Usuarios de EJEMPLO retirados (24 dic 2026). El ranking de DecFreedom se llena
+   solo con wallets reales: perfiles con nombre + posiciones reales de Spot. */
+const DEMO = [];
 
 let TRADERS = [];
 let orden = 'desc';
@@ -112,8 +88,8 @@ function pintarVentana(host) {
   if (pestana === 'df') {
     filas = TRADERS.slice(0, 5).map((t, i) => `<div class="rk-row">${rango(i + 1)}
       <div class="rk-who">${avatar(t)}<span class="rk-name">${esc(t.nombre)}</span></div>
-      <svg class="rk-spark" viewBox="0 0 52 18"><polyline fill="none" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" points="${sparkPts(t.eq)}"/></svg>
-      <span class="rk-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span></div>`).join('');
+      <svg class="rk-spark" viewBox="0 0 52 18">${(t.eq && t.eq.length > 1) ? `<polyline fill="none" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" points="${sparkPts(t.eq)}"/>` : `<line x1="0" y1="9" x2="52" y2="9" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" opacity=".5"/>`}</svg>
+      <span class="rk-pnl ${ud(t.pnlUsd)}">${t.pnlPct == null ? fmtPnl(t.pnlUsd) : pct(t.pnlPct)}</span></div>`).join('');
   } else if (EXT.estado === 'ok') {
     filas = EXT.personas.slice(0, 5).map((t, i) => `<div class="rk-row">${rango(i + 1)}
       <div class="rk-who">${avatar(t)}<span class="rk-name">${esc(t.nombre)}</span></div>
@@ -169,7 +145,7 @@ function listaOrdenada() {
 }
 const puestoDe = (t) => (pestana === 'chain' ? EXT.personas : TRADERS).findIndex((x) => x.wallet === t.wallet) + 1;
 function filaLista(t, sel) {
-  const der = pestana === 'chain' ? `<span class="trk-li-pnl ${ud(t.pnlUsd)}">${fmtPnl(t.pnlUsd)}</span>` : `<span class="trk-li-pnl ${ud(t.pnlUsd)}">${pct(t.pnlPct)}</span>`;
+  const der = pestana === 'chain' ? `<span class="trk-li-pnl ${ud(t.pnlUsd)}">${fmtPnl(t.pnlUsd)}</span>` : `<span class="trk-li-pnl ${ud(t.pnlUsd)}">${t.pnlPct == null ? fmtPnl(t.pnlUsd) : pct(t.pnlPct)}</span>`;
   return `<div class="trk-li${sel ? ' trk-li--sel' : ''}" data-w="${esc(t.wallet)}">${rango(puestoDe(t))}${avatar(t)}<span class="trk-li-nm">${esc(t.nombre)}</span>${der}</div>`;
 }
 /* Ficha de un trader de Hyperliquid: PnL 30d, cuenta, curva, posiciones, operaciones. Datos de la cadena. */
@@ -219,30 +195,33 @@ async function cargarMovs(t) {
   } catch (_) { ['trk-pos', 'trk-ops', 'trk-act'].forEach((id) => { const e = $(id); if (e) e.querySelector('.trk-empty').textContent = 'Could not load right now.'; }); }
 }
 function panelTrader(t) {
-  const esMio = !!(t.demo || (cuentaCon() && t.wallet && cuentaCon().toLowerCase() === t.wallet.toLowerCase()));
-  const hold = t.holdings.map((h) => `<div class="trk-hrow">${logo(h.s)}<div class="trk-hmid"><b>${esc(h.s)}</b><span>${esc(h.when)}</span></div><div class="trk-hend"><span>${esc(h.amt)}</span><b class="${ud(h.pnl)}">${usd(h.pnl)}</b></div></div>`).join('');
-  const maxA = Math.max(1, ...t.assets.map((a) => Math.abs(a.pnl)));
-  const act = t.assets.map((a) => `<div class="trk-arow">${logo(a.s)}<div class="trk-amid"><b>${esc(a.s)}</b><i class="trk-bar"><u class="${ud(a.pnl)}" style="width:${Math.max(6, Math.abs(a.pnl) / maxA * 100)}%"></u></i></div><b class="trk-apn ${ud(a.pnl)}">${usd(a.pnl)}</b></div>`).join('');
+  const esMio = !!(cuentaCon() && t.wallet && cuentaCon().toLowerCase() === t.wallet.toLowerCase());
+  const hold = (t.holdings || []).map((h) => `<div class="trk-hrow">${logo(h.s)}<div class="trk-hmid"><b>${esc(h.s)}</b><span>${esc(h.when)}</span></div><div class="trk-hend"><span>${esc(h.amt)}</span>${h.pnlNull ? `<span>${fmtUsd(h.value || 0)}</span>` : `<b class="${ud(h.pnl)}">${usd(h.pnl)}</b>`}</div></div>`).join('');
+  const assets = t.assets || [];
+  const maxA = Math.max(1, ...assets.map((a) => Math.abs(a.pnl)));
+  const act = assets.map((a) => `<div class="trk-arow">${logo(a.s)}<div class="trk-amid"><b>${esc(a.s)}</b><i class="trk-bar"><u class="${ud(a.pnl)}" style="width:${Math.max(6, Math.abs(a.pnl) / maxA * 100)}%"></u></i></div><b class="trk-apn ${ud(a.pnl)}">${usd(a.pnl)}</b></div>`).join('');
+  const val = (x, suf) => (x == null ? '—' : (suf || '') + x);
   return `<div class="trk-hd">
       ${avatar(t, 'rk-ava--lg')}
-      <div class="trk-id"><div class="trk-nm">${esc(t.nombre)} ${rango(puestoDe(t))}</div><div class="trk-sub">${esc(last4(t.wallet))} · Active ${esc(t.since)}</div></div>
-      <div class="trk-tot"><span>Total PnL</span><b class="${ud(t.pnlUsd)}">${usd(t.pnlUsd)}</b></div>
+      <div class="trk-id"><div class="trk-nm">${esc(t.nombre)} ${rango(puestoDe(t))}</div><div class="trk-sub">${esc(last4(t.wallet))}${t.since ? ' · Active ' + esc(t.since) : ''}</div></div>
+      <div class="trk-tot"><span>Open PnL</span><b class="${ud(t.pnlUsd)}">${usd(t.pnlUsd)}</b></div>
     </div>
     ${esMio ? `<div class="trk-dlrow"><button class="trk-dl" id="trk-dl" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>Download</button><span class="trk-dlnote">Only visible on your own profile.</span></div>` : ''}
     <div class="trk-stats">
-      <div class="trk-st"><span>Return</span><b class="${ud(t.pnlPct)}">${pct(t.pnlPct)}</b></div>
-      <div class="trk-st"><span>Win rate</span><b>${t.win}%</b></div>
-      <div class="trk-st"><span>Trades</span><b>${t.trades}</b></div>
-      <div class="trk-st"><span>Best trade</span><b class="up">${usd(t.best)}</b></div>
-      <div class="trk-st"><span>Volume</span><b>$${(t.vol / 1000).toFixed(1)}k</b></div>
-      <div class="trk-st"><span>Base capital</span><b>$${t.base.toLocaleString('en-US')}</b></div>
+      <div class="trk-st"><span>Open PnL %</span><b class="${t.pnlPct == null ? '' : ud(t.pnlPct)}">${t.pnlPct == null ? '—' : pct(t.pnlPct)}</b></div>
+      <div class="trk-st"><span>Win rate</span><b>${val(t.win, '') }${t.win == null ? '' : '%'}</b></div>
+      <div class="trk-st"><span>Trades</span><b>${val(t.trades)}</b></div>
+      <div class="trk-st"><span>Best trade</span><b class="${t.best == null ? '' : 'up'}">${t.best == null ? '—' : usd(t.best)}</b></div>
+      <div class="trk-st"><span>Volume</span><b>${t.vol == null ? '—' : '$' + (t.vol / 1000).toFixed(1) + 'k'}</b></div>
+      <div class="trk-st"><span>Base capital</span><b>${t.base == null ? '—' : '$' + Math.round(t.base).toLocaleString('en-US')}</b></div>
     </div>
-    <div class="trk-card">
-      <div class="trk-ch"><h4>Equity curve</h4><div class="trk-seg">${['1W', '2W', '3W', '1M', '2M', '3M'].map((r) => `<button type="button"${r === '1M' ? ' class="on"' : ''}>${r}</button>`).join('')}</div></div>
+    ${(t.eq && t.eq.length > 1) ? `<div class="trk-card">
+      <div class="trk-ch"><h4>Equity curve</h4></div>
       <svg class="trk-eq" viewBox="0 0 520 110" preserveAspectRatio="none"><defs><linearGradient id="rk-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ebd85" stop-opacity=".22"/><stop offset="1" stop-color="#2ebd85" stop-opacity="0"/></linearGradient></defs><path d="${curvaPath(t.eq, 520, 110)} L520,110 L0,110 Z" fill="url(#rk-g)"/><path d="${curvaPath(t.eq, 520, 110)}" fill="none" stroke="#2ebd85" stroke-width="1.8"/></svg>
-    </div>
+    </div>` : ''}
     <div class="trk-card"><div class="trk-ch"><h4>Current holdings</h4><span class="trk-tag up"><i></i>live</span></div>${hold || '<div class="trk-empty">No open positions.</div>'}</div>
-    <div class="trk-card"><div class="trk-ch"><h4>Assets traded</h4><span class="trk-tag">by PnL</span></div>${act}</div>`;
+    ${act ? `<div class="trk-card"><div class="trk-ch"><h4>Assets traded</h4><span class="trk-tag">open · by PnL</span></div>${act}</div>` : ''}
+    <p class="trk-note">Figures above are this trader's OPEN Spot positions, valued live on BNB Smart Chain. Win rate, trade count and equity curve build from closed-trade history (coming soon). Not financial advice.</p>`;
 }
 function pintarModal(sel) {
   selActual = sel;
@@ -344,13 +323,89 @@ function descargarCert(t) {
 function rr(x, px, py, w, h, r) { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); }
 
 /* ───────── Datos reales (defensivo): perfiles con nombre + PnL on-chain de Spot ───────── */
+const SPOT_ADDR = '0x18f8d4BCE71CF169Abf3fd7ba799b76069B0CfC6';
+const SPOT_ABI = [
+  'function posicionesDe(address w) view returns (uint256[])',
+  'function posicionInfo(uint256 id) view returns (tuple(address user, address coin, bool esShort, uint256 qty, uint256 costo, uint256 refQty, uint256 floorOut, uint40 t, bool abierta))'
+];
+let _prov = null;
+const lectorBSC = () => (_prov = _prov || new ethers.JsonRpcProvider('https://bsc-rpc.publicnode.com', 56, { staticNetwork: true }));
+
+/* Mapa direccion -> {sym, dec, ref} con las mismas listas que usa la plataforma. */
+let _byAddr = null;
+function byAddr() {
+  if (_byAddr) return _byAddr;
+  const m = {};
+  const WBNB = '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c';
+  m[WBNB] = { sym: 'BNB', dec: 18, ref: 0 };
+  try { for (const t of LISTA_MONEDAS) { if (t.address) m[t.address.toLowerCase()] = { sym: t.simbolo, dec: +t.decimals || 18, ref: +t.precioUSD || 0 }; } } catch (_) {}
+  try { for (const [k, v] of Object.entries(EXTRA)) { if (v && v.address) m[v.address.toLowerCase()] = { sym: k, dec: +v.decimals || 18, ref: 0 }; } } catch (_) {}
+  _byAddr = m; return m;
+}
+const ESTABLE = (s) => ['USDT', 'USDC', 'DAI', 'BUSD', 'FDUSD', 'TUSD'].includes(String(s).toUpperCase());
+const _pxCache = {};
+/* Precio USD por el espejo de datos de Binance (el feed-shim reescribe el host); respaldo: precio de tokens.js. */
+async function precioUSD(sym, ref) {
+  const S = String(sym).toUpperCase();
+  if (ESTABLE(S)) return 1;
+  if (_pxCache[S] != null) return _pxCache[S];
+  const base = S === 'BTCB' ? 'BTC' : S === 'WETH' ? 'ETH' : S === 'WBNB' ? 'BNB' : S;
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 9000);
+    const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=' + base + 'USDT', { signal: ctl.signal });
+    clearTimeout(to);
+    if (r.ok) { const j = await r.json(); const v = Number(j.price); if (v > 0) return (_pxCache[S] = v); }
+  } catch (_) {}
+  return (_pxCache[S] = (ref > 0 ? ref : 0));
+}
+
+/* Lee las posiciones ABIERTAS de una wallet en Spot y las valora en USD.
+   Unidades (del open path de contrato.js): costo = USDT 18 dec = base en USD; qty en decimales de la moneda. */
+async function posicionesReales(wallet) {
+  const c = new ethers.Contract(SPOT_ADDR, SPOT_ABI, lectorBSC());
+  let ids = [];
+  try { ids = await c.posicionesDe(wallet); } catch (_) { return null; }
+  const map = byAddr();
+  const hold = []; let pnlUsd = 0, base = 0, valor = 0; const porSym = {}; let tMin = 0;
+  for (const id of ids) {
+    let i; try { i = await c.posicionInfo(id); } catch (_) { continue; }
+    if (!i.abierta) continue;
+    const meta = map[String(i.coin).toLowerCase()] || { sym: '?', dec: 18, ref: 0 };
+    const qty = Number(ethers.formatUnits(i.qty, meta.dec));
+    const costo = Number(ethers.formatUnits(i.costo, 18));       // USDT 18 dec = USD
+    if (!(qty > 0) || !(costo > 0)) continue;
+    const px = await precioUSD(meta.sym, meta.ref);
+    const val = qty * px;
+    // Short: el PnL se invierte y depende del colateral; no lo afirmamos aun. Solo longs cuentan al PnL.
+    const pnl = i.esShort ? null : (px > 0 ? val - costo : null);
+    base += costo; if (px > 0) valor += val;
+    if (pnl != null) { pnlUsd += pnl; porSym[meta.sym] = (porSym[meta.sym] || 0) + pnl; }
+    const tt = Number(i.t) * 1000; if (!tMin || (tt && tt < tMin)) tMin = tt;
+    hold.push({ s: meta.sym, amt: fmtQtyR(qty) + ' ' + meta.sym, when: (i.esShort ? 'Short · ' : '') + 'Opened ' + fechaCorta(tt), pnl: pnl == null ? 0 : pnl, pnlNull: pnl == null, value: val });
+  }
+  if (!hold.length) return { vacio: true };
+  const assets = Object.entries(porSym).map(([s, pnl]) => ({ s, pnl })).sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl)).slice(0, 6);
+  return { pnlUsd, base, valor, holdings: hold, assets, since: fechaCorta(tMin) };
+}
+const fmtQtyR = (q) => q >= 1000 ? Math.round(q).toLocaleString('en-US') : q >= 1 ? (Math.round(q * 1000) / 1000).toLocaleString('en-US') : q.toPrecision(3);
+const fechaCorta = (t) => t ? new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '';
+
 async function cargarReales() {
   try {
     const perfiles = await listarPerfiles(300);
     if (!perfiles || !perfiles.length) return [];
-    // El PnL on-chain por wallet (posicionesDe/posicionInfo + precio de mercado) se activa en el
-    // siguiente paso, una vez verificada la aritmetica contra posiciones reales.
-    return [];
+    const out = [];
+    for (const p of perfiles) {
+      if (!p.wallet) continue;
+      const r = await posicionesReales(p.wallet);
+      if (!r || r.vacio) continue;                      // solo aparecen wallets con posiciones reales
+      out.push({ nombre: p.nombre, foto: p.foto, wallet: p.wallet,
+        pnlUsd: r.pnlUsd, pnlPct: r.base > 0 ? r.pnlUsd / r.base * 100 : null,
+        base: r.base, valor: r.valor, holdings: r.holdings, assets: r.assets, since: r.since,
+        win: null, trades: null, best: null, vol: null, eq: null, real: true });
+    }
+    out.sort((a, b) => b.pnlUsd - a.pnlUsd);
+    return out;
   } catch (_) { return []; }
 }
 
@@ -358,7 +413,7 @@ export async function montarRanking(host) {
   if (!host) return;
   HOST = host;
   inyectarCSS();
-  TRADERS = DEMO.map((t) => ({ ...t, demo: true }));
+  TRADERS = DEMO.slice();   // vacio: se llena con cargarReales()
   try { pintarVentana(host); } catch (_) {}
   try { const reales = await cargarReales(); if (reales && reales.length) { TRADERS = reales; pintarVentana(host); } } catch (_) {}
 }
