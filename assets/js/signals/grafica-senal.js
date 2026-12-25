@@ -46,7 +46,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   try { serie.applyOptions({ priceFormat: formatoLC(s.e) }); } catch (_) {}
 
   /* Velas: desde 60 antes de la señal hasta ahora (15 m), por Binance (el shim lo enruta al espejo). */
-  const IV = s.iv === '5m' ? '5m' : '15m'; const VELA = (IV === '5m' ? 5 : 15) * 60 * 1000; const desde = s.t - 60 * VELA;
+  const IV = s.iv === '5m' ? '5m' : '15m'; const VELA = (IV === '5m' ? 5 : 15) * 60 * 1000; const desde = s.t - (s.vivo ? 220 : 60) * VELA;
   // Señal ya resuelta (s.hasta = cuando toco objetivo o stop): se enseña hasta un rato despues de resolverse, sin vela en vivo.
   const hasta = s.hasta ? s.hasta + 30 * VELA : Date.now();
   let velas = [];
@@ -62,7 +62,34 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   } catch (e) { host.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;color:#8a93a0;text-align:center;padding:16px">Market data could not be loaded.<br>${String(e.message || e)}</div>`; return { destruir() {} }; }
   if (!velas.length) { host.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;color:#8a93a0">No market data.</div>`; return { destruir() {} }; }
   serie.setData(velas);
-  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - 110), to: velas.length + 12 }); } catch (_) { chart.timeScale().fitContent(); }
+  /* Marcas del analisis (ventana Ver analisis): zonas, lineas y etiquetas de la estructura en la que se apoya la entrada.
+     Se pintan con series de la propia libreria, debajo de las velas, sin tocar la herramienta de posicion. */
+  const ES = s.lang === 'es'; const tx = (t) => (t && typeof t === 'object') ? (ES ? t.es : t.en) : (t || '');
+  const marcadores = []; const t0 = velas[0].time;
+  (s.marcas || []).forEach((m) => {
+    try {
+      if (m.tipo === 'zona') {
+        const d0 = Math.max(t0, Math.floor(m.desde / 1000)); const pts = velas.filter((v) => v.time >= d0).map((v) => ({ time: v.time, value: m.hi }));
+        if (!pts.length) return;
+        const z = chart.addSeries(LC.BaselineSeries, { baseValue: { type: 'price', price: m.lo }, topLineColor: `rgba(${m.color},.9)`, topFillColor1: `rgba(${m.color},.22)`, topFillColor2: `rgba(${m.color},.22)`, bottomLineColor: 'transparent', bottomFillColor1: 'transparent', bottomFillColor2: 'transparent', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        z.setData(pts);
+        const z2 = chart.addSeries(LC.LineSeries, { color: `rgba(${m.color},.9)`, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        z2.setData(pts.map((x) => ({ time: x.time, value: m.lo })));
+      } else if (m.tipo === 'serie') {
+        const l = chart.addSeries(LC.LineSeries, { color: m.color, lineWidth: m.ancho || 1, lineStyle: m.punteada ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        l.setData(m.pts.map(([t, v]) => ({ time: Math.floor(t / 1000), value: v })).filter((x, i2, arr) => x.time >= t0 && (i2 === 0 || x.time > arr[i2 - 1].time)));
+      } else if (m.tipo === 'marca') {
+        if (Math.floor(m.t / 1000) < t0) return; marcadores.push({ time: Math.floor(m.t / 1000), position: m.pos === 'above' ? 'aboveBar' : 'belowBar', color: m.color, shape: m.pos === 'above' ? 'arrowDown' : 'arrowUp', text: tx(m.texto) });
+      }
+    } catch (e) { console.warn('[grafica-senal] marca', e); }
+  });
+  if (s.disparo != null) {
+    try { serie.createPriceLine({ price: s.disparo, color: '#e8b84b', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: ES ? 'Disparo' : 'Trigger' }); } catch (_) {}
+  }
+  if (marcadores.length) { try { if (LC.createSeriesMarkers) LC.createSeriesMarkers(serie, marcadores.sort((a, b) => a.time - b.time)); else if (serie.setMarkers) serie.setMarkers(marcadores.sort((a, b) => a.time - b.time)); } catch (_) {} }
+  // Vista: en la ventana viva se deja aire a la derecha para que la caja de la posicion no se pegue al eje de precios.
+  const margenDer = s.sinPosicion ? 14 : s.vivo ? 56 : 12;
+  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (s.vivo ? 90 : 110)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
 
   /* Barra de la casa, sin herramientas visibles: solo pinta la posicion. */
   const prevSec = N.seccion; N.seccion = 'signals';
@@ -73,14 +100,19 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   ocultarExtras();
   try { N.herr = 'cursor'; N.sel = -1; N.dib = null; } catch (_) {}
   const velasB = () => velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume }));
-  const dib = { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: s.t, p: s.e }, { t: s.hasta || (s.t + VELA * 24), p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: true, _replay: true, _sig: true };
+  const ultimaT = velas[velas.length - 1].time * 1000;
+  // Caja compacta: arranca en la señal (como mucho 30 velas atras) y se proyecta 18 velas por delante del precio; con el
+  // margen derecho de arriba queda aire entre la caja y el eje de precios, no pegada ni estirada.
+  const tIni = s.vivo ? Math.max(s.t, ultimaT - VELA * 30) : s.t;
+  const tFinCaja = s.vivo ? ultimaT + VELA * 18 : (s.hasta || (s.t + VELA * 24));
+  const dib = s.sinPosicion ? null : { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: tIni, p: s.e }, { t: tFinCaja, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: s.minimizada !== false, _replay: true, _sig: true };
   let raf = 0, puesto = false;
   const loop = () => {
     raf = requestAnimationFrame(loop);
     const g = geoDe(chart, serie, host, velas.length); if (!g || !barra) return;
     try { barra.redibujar(g, velasB(), s.sym); } catch (_) {}
     if ((raf & 63) === 0) ocultarExtras();
-    if (!puesto) { puesto = true; N.dibujos = (N.dibujos || []).filter((d) => d && !d._sig); N.dibujos.push(dib); }
+    if (!puesto) { puesto = true; N.dibujos = (N.dibujos || []).filter((d) => d && !d._sig); if (dib) N.dibujos.push(dib); }
   };
   loop();
 

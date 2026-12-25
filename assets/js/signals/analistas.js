@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA } from './setups.js?v=3';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=3';
+import { SETUPS, VIGILA } from './setups.js?v=4';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=4';
 export { RRB, MIN_MUESTRA, SETUPS };
 
 export const DIAS_PREVIOS = 7;   // dias anteriores al lanzamiento cuyas señales resueltas rellenan el feed vacio (no puntuan)
@@ -78,16 +78,46 @@ export function textos(s, k, p, coin, setup) {
 /* "Mesa en vivo": que esta vigilando el analista en la ultima vela cerrada y cuanto falta, al ritmo medio actual
    (distancia al disparador dividida entre el ATR de la vela: es una estimacion de ritmo, no una prediccion). */
 const minTxt = (min, es) => min < 1 ? (es ? 'menos de 1 min' : 'under 1 min') : min < 60 ? Math.round(min) + ' min' : (Math.round(min / 60 * 10) / 10) + ' h';
+/* Marcas del analisis para la grafica (ventana Ver analisis): la estructura en la que se apoya la entrada, no una caja
+   suelta. zona = rectangulo [lo,hi] desde una vela; serie = linea (nivel, media, banda, VWAP); marca = etiqueta en una vela. */
+function marcasDe(setup, k, p, i, v, lado, ms) {
+  const M = [], T = (j) => k[Math.max(0, Math.min(k.length - 1, j))][0];
+  const serie = (arr, desde, color, texto, ancho = 1) => { const pts = []; for (let j = Math.max(0, desde); j <= i; j++) if (!isNaN(arr[j])) pts.push([k[j][0], arr[j]]); if (pts.length > 1) M.push({ tipo: 'serie', pts, color, texto, ancho }); };
+  const up = lado === 'Long';
+  if (setup === 'fvg' && v.j != null) {
+    M.push({ tipo: 'zona', lo: Math.min(v.nivel, v.hasta), hi: Math.max(v.nivel, v.hasta), desde: T(v.j - 1), color: up ? '46,232,106' : '255,59,82', texto: { en: 'Fair value gap', es: 'Hueco de valor' } });
+    M.push({ tipo: 'marca', t: T(v.j), pos: up ? 'below' : 'above', color: up ? '#2ee86a' : '#ff3b52', texto: { en: 'Impulse', es: 'Impulso' } });
+  } else if (setup === 'ob' && v.j != null) {
+    M.push({ tipo: 'zona', lo: Math.min(v.nivel, v.hasta), hi: Math.max(v.nivel, v.hasta), desde: T(v.j), color: up ? '46,232,106' : '255,59,82', texto: { en: 'Order block', es: 'Order block' } });
+    M.push({ tipo: 'marca', t: T(v.j), pos: up ? 'below' : 'above', color: '#e8b84b', texto: { en: 'Last opposite candle', es: 'Última vela contraria' } });
+    M.push({ tipo: 'marca', t: T(v.j + 3), pos: up ? 'below' : 'above', color: up ? '#2ee86a' : '#ff3b52', texto: { en: 'Impulse', es: 'Impulso' } });
+  } else if (setup === 'sweep') {
+    const n = SETUPS.sweep.cfg.n; const pts = []; for (let j = Math.max(0, i - n); j <= i; j++) pts.push([k[j][0], v.nivel]);
+    M.push({ tipo: 'serie', pts, color: '#e8b84b', texto: { en: `${n} candle ${up ? 'low' : 'high'} · stops`, es: `${up ? 'Mínimo' : 'Máximo'} de ${n} velas · stops` }, ancho: 2, punteada: true });
+    if (p.e200) serie(p.e200, i - 160, '#8a93a0', { en: 'EMA 200', es: 'EMA 200' });
+  } else if (setup === 'squeeze' && p.b) {
+    serie(p.b.up, i - 120, '#5fa8ff', { en: 'Bollinger upper', es: 'Bollinger superior' });
+    serie(p.b.mid, i - 120, '#8a93a0', { en: 'Bollinger mid', es: 'Bollinger media' });
+    serie(p.b.lo, i - 120, '#5fa8ff', { en: 'Bollinger lower', es: 'Bollinger inferior' });
+  } else if (setup === 'vwapr' && p.vb) {
+    serie(p.vb.w, i - 300, '#e8b84b', { en: 'Daily VWAP', es: 'VWAP del día' }, 2);
+    if (p.e21) serie(p.e21, i - 120, '#8a93a0', { en: 'EMA 21', es: 'EMA 21' });
+  }
+  return M;
+}
+
 function vigilancia(a, S, k, p, señales) {
   const i = k.length - 2; if (i < 10 || !VIGILA[a.setup]) return null;   // la ultima vela puede estar sin cerrar
   const abierta = señales.find((s) => s.estado === 'active');
-  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, id: abierta.t }, en: `Managing an open ${abierta.lado} on ${a.coin}: no new idea until it resolves (target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: no abre otra idea hasta que se resuelva (objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).` };
+  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv]) }, en: `Managing an open ${abierta.lado} on ${a.coin}: no new idea until it resolves (target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: no abre otra idea hasta que se resuelva (objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).` };
   const pend = señales.find((s) => s.estado === 'pending');
   if (pend) {
     const c0 = k[i][4], atr0 = p.a[i], d = Math.abs(c0 - pend.e) / c0, velas0 = atr0 > 0 ? (d * c0) / atr0 : 0, min0 = velas0 * MS[S.iv] / 60000;
     const pct0 = (d * 100).toFixed(2) + ' %';
     const lleg = d <= 0.0005 ? ['at the entry now', 'en la entrada ahora'] : [`about ${minTxt(min0, false)} away at today's average pace`, `a unos ${minTxt(min0, true)} al ritmo medio de hoy`];
-    return { estado: 'pendiente', lado: pend.lado, nivel: pend.e, dist: d, min: min0, plan: { e: pend.e, sl: pend.sl, tp: pend.tp, lado: pend.lado, t: pend.t, zona: pend.zona || null, id: pend.t }, en: `Signal published: ${pend.lado} on ${a.coin} with the entry waiting at ${fmtP(pend.e)}. Price is ${pct0} away, ${lleg[0]}.${pend.modo === 'confirm' ? ' It activates on the first candle that touches the zone and closes back out.' : ' It activates when price touches the level.'}`, es: `Señal publicada: ${pend.lado} en ${a.coin} con la entrada esperando en ${fmtP(pend.e)}. El precio está a ${pct0}, ${lleg[1]}.${pend.modo === 'confirm' ? ' Se activa con la primera vela que toca la zona y cierra de vuelta fuera.' : ' Se activa cuando el precio toca el nivel.'}` };
+    const iP = Math.max(0, k.findIndex((x) => x[0] >= pend.t)); const vP = pend.zona ? { nivel: pend.e, hasta: pend.lado === 'Long' ? pend.zona.lo : pend.zona.hi, j: Math.max(1, iP - 1) } : { nivel: pend.e };
+    const marcasP = marcasDe(a.setup, k, p, i, vP, pend.lado, MS[S.iv]);
+    return { estado: 'pendiente', lado: pend.lado, nivel: pend.e, dist: d, min: min0, plan: { e: pend.e, sl: pend.sl, tp: pend.tp, lado: pend.lado, t: pend.t, zona: pend.zona || null, id: pend.t, marcas: marcasP }, en: `Signal published: ${pend.lado} on ${a.coin} with the entry waiting at ${fmtP(pend.e)}. Price is ${pct0} away, ${lleg[0]}.${pend.modo === 'confirm' ? ' It activates on the first candle that touches the zone and closes back out.' : ' It activates when price touches the level.'}`, es: `Señal publicada: ${pend.lado} en ${a.coin} con la entrada esperando en ${fmtP(pend.e)}. El precio está a ${pct0}, ${lleg[1]}.${pend.modo === 'confirm' ? ' Se activa con la primera vela que toca la zona y cierra de vuelta fuera.' : ' Se activa cuando el precio toca el nivel.'}` };
   }
   let v = null; try { v = VIGILA[a.setup](k, i, p); } catch (_) {}
   const c = k[i][4], atr = p.a[i], ms = MS[S.iv];
@@ -107,7 +137,7 @@ function vigilancia(a, S, k, p, señales) {
   // Plan provisional que publicaria el analista si el setup se completa: entrada en el nivel vigilado, stop segun su regla.
   const AIRE = { fvg: (v) => (v.hasta != null ? v.hasta : v.nivel) + (v.lado === 'Long' ? -0.4 : 0.4) * atr, ob: (v) => (v.hasta != null ? v.hasta : v.nivel) + (v.lado === 'Long' ? -0.4 : 0.4) * atr, sweep: (v) => v.nivel + (v.lado === 'Long' ? -0.4 : 0.4) * atr, vwapr: (v) => v.nivel + (v.lado === 'Long' ? -2 : 2) * atr, squeeze: (v) => v.nivel + (v.lado === 'Long' ? -0.8 : 0.8) * atr };
   const sl = AIRE[a.setup] ? AIRE[a.setup](v) : null; const riesgo = sl != null ? Math.abs(v.nivel - sl) : 0;
-  const plan = sl != null && riesgo > 0 ? { e: v.nivel, sl, tp: v.lado === 'Long' ? v.nivel + RRB * riesgo : v.nivel - RRB * riesgo, lado: v.lado, t: k[i][0], zona: v.hasta != null ? { lo: Math.min(v.nivel, v.hasta), hi: Math.max(v.nivel, v.hasta) } : null, provisional: true } : null;
+  const plan = sl != null && riesgo > 0 ? { e: v.nivel, sl, tp: v.lado === 'Long' ? v.nivel + RRB * riesgo : v.nivel - RRB * riesgo, lado: v.lado, t: k[i][0], zona: v.hasta != null ? { lo: Math.min(v.nivel, v.hasta), hi: Math.max(v.nivel, v.hasta) } : null, provisional: true, marcas: marcasDe(a.setup, k, p, i, v, v.lado, ms), tDesde: k[Math.max(0, v.j != null ? v.j - 1 : i - 20)][0] } : null;
   return { estado: 'vigila', lado: v.lado, nivel: v.nivel, dist: v.dist, min, plan, en: Q[0], es: Q[1] };
 }
 

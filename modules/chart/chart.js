@@ -335,6 +335,10 @@ export async function abrirChart(opts = {}) {
   pintarCoin(); pintarTfs(); renderSide();
   await montarChart();
   NIV.seccion = 'chart';
+  // Limpieza de residuos: una version antigua de Signals guardaba la posicion de cada señal en 'cco-dibujos' bajo
+  // 'chart|PAR' (marcada _sig) y aparecia aqui como si la hubiera puesto el usuario. Signals ya no escribe aqui;
+  // se borran las que quedaron en el navegador antes de que la barra las cargue.
+  try { const m = JSON.parse(localStorage.getItem('cco-dibujos') || '{}'); let sucio = false; for (const kk of Object.keys(m)) { if (Array.isArray(m[kk]) && m[kk].some((d) => d && d._sig)) { m[kk] = m[kk].filter((d) => !(d && d._sig)); sucio = true; } } if (sucio) localStorage.setItem('cco-dibujos', JSON.stringify(m)); } catch (_) {}
   try { S.barra = montarBarra($('ch-cvwrap')); } catch (_) { S.barra = null; }
   try { NIV.herr = 'cursor'; NIV.sel = -1; } catch (_) {}
   try {

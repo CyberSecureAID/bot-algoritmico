@@ -140,7 +140,7 @@ export const VIGILA = {
       if (!(hi - lo >= C.gap * aj)) continue;
       let tocado = false; for (let m = j + 2; m <= i; m++) if (alc ? k[m][3] <= hi : k[m][2] >= lo) { tocado = true; break; } if (tocado) continue;
       const d = alc ? (c - hi) / c : (lo - c) / c; if (d < 0) continue;
-      if (!mejor || d < mejor.dist) mejor = { lado: alc ? 'Long' : 'Short', nivel: alc ? hi : lo, hasta: alc ? lo : hi, dist: d };
+      if (!mejor || d < mejor.dist) mejor = { lado: alc ? 'Long' : 'Short', nivel: alc ? hi : lo, hasta: alc ? lo : hi, dist: d, j };
     }
     return mejor;
   },
@@ -159,8 +159,8 @@ export const VIGILA = {
     const c = k[i][4], a = p.a[i]; let mejor = null;
     for (let j = i - 4; j >= i - C.look && j >= 1; j--) {
       const aj = p.a[j]; if (isNaN(aj)) break;
-      if (k[j][4] < k[j][1] && k[j + 3][4] - k[j][4] >= C.imp * aj) { const zLo = k[j][3], zHi = k[j][1]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][3] <= zHi) { t = true; break; } if (!t && c > zHi && p.e21[i] > p.e55[i]) { const d = (c - zHi) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Long', nivel: zHi, hasta: zLo, dist: d }; } }
-      if (k[j][4] > k[j][1] && k[j][4] - k[j + 3][4] >= C.imp * aj) { const zLo = k[j][1], zHi = k[j][2]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][2] >= zLo) { t = true; break; } if (!t && c < zLo && p.e21[i] < p.e55[i]) { const d = (zLo - c) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Short', nivel: zLo, hasta: zHi, dist: d }; } }
+      if (k[j][4] < k[j][1] && k[j + 3][4] - k[j][4] >= C.imp * aj) { const zLo = k[j][3], zHi = k[j][1]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][3] <= zHi) { t = true; break; } if (!t && c > zHi && p.e21[i] > p.e55[i]) { const d = (c - zHi) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Long', nivel: zHi, hasta: zLo, dist: d, j }; } }
+      if (k[j][4] > k[j][1] && k[j][4] - k[j + 3][4] >= C.imp * aj) { const zLo = k[j][1], zHi = k[j][2]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][2] >= zLo) { t = true; break; } if (!t && c < zLo && p.e21[i] < p.e55[i]) { const d = (zLo - c) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Short', nivel: zLo, hasta: zHi, dist: d, j }; } }
     }
     return mejor;
   }
