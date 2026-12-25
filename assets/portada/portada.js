@@ -326,6 +326,17 @@ async function pintarWallet() {
   $('c-perfil').onclick = () => abrir('perfil', null);
   $('c-dir').onclick = (e) => { e.stopPropagation(); selectorWallet($('c-dir')); };
 
+  // Foto del usuario en el boton de perfil (si la tiene): primero la cache local que
+  // guarda perfil.js, si no, Firestore. Cuadradito con bordes redondeados (el del boton).
+  (async () => {
+    let foto = '';
+    try { foto = localStorage.getItem('aurex-foto:' + String(cta).toLowerCase()) || ''; } catch (_) {}
+    if (!foto) { try { const fp = await import(J + 'firebase-perfil.js?v=3'); foto = (await fp.leerPerfil(cta)).foto || ''; } catch (_) {} }
+    const b = $('c-perfil'); if (!foto || !b) return;
+    b.style.cssText += ';padding:0;overflow:hidden';
+    b.innerHTML = '<img src="' + foto.replace(/"/g, '&quot;') + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block">';
+  })();
+
   // Reintentos del logo, igual que hace la app.
   [200, 700, 1500, 3000].forEach((ms) => setTimeout(() => {
     const d = $('c-dir'); if (!d) return;
