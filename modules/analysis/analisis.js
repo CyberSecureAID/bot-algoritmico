@@ -536,25 +536,25 @@ function abrirComoFunciona() {
   const old = sel.querySelector('#an-how-m'); if (old) old.remove();
   const m = document.createElement('div');
   m.className = 'an-modal'; m.id = 'an-how-m';
-  m.innerHTML = `
+  const EN = { h: 'The Analysis desk', btn: 'Open our Telegram community' };
+  const pintar = (es, T) => { m.innerHTML = `
     <div class="an-modal-bg"></div>
     <div class="an-modal-card an-how-card">
       <button class="an-modal-x" aria-label="Close">${ICO.x}</button>
       <div class="an-how-ic">${ICO.premium}</div>
-      <h2 class="an-how-h">The Analysis desk</h2>
-      <p class="an-how-p">A section built for serious traders: fast, professional grade analysis with <b>${HERRAMIENTAS.length} tools</b> today, and more arriving over time. Here is the part that matters: <b>one payment unlocks the whole desk</b>. Pay for any single tool and every other tool in here opens for you automatically, for the same period you paid, at no extra cost. You never pay twice for the same window of time.</p>
-      <p class="an-how-p">Trade right from any chart. Open a long or a short at market in one tap, and the desk reads whatever you hold and shows your buying power already converted, live, into the coin on screen. Your open profit shows on the chart, and you can drag a take profit and a stop loss straight onto it, with an alert the moment price reaches them, so you always close on your own terms.</p>
-      <p class="an-how-p">A word on what this is. These tools are for analysis and for learning. They are <b>not financial advice</b> and we promise no profit and no result. Trading carries real risk, every decision is yours alone, and you are the only person responsible for what you choose to do with your money.</p>
-      <p class="an-how-p">We are a team and we read everything. If something looks off, if you have a doubt, or if you want to suggest an improvement, write to us in our <b>Telegram community</b>: that is where we are most active and where you get the fastest reply. You can also email us at <a href="mailto:support@decfreedom.com">support@decfreedom.com</a> or <a href="mailto:supportdecfreedom@gmail.com">supportdecfreedom@gmail.com</a>, though email takes us longer to answer. Just tell us which tool you are using and what you noticed, and we will get back to you.</p>
-      <a class="an-pay gold an-how-colab" href="https://t.me/DecFreedom" target="_blank" rel="noopener">${ICO.colab}<span>Open our Telegram community</span></a>
-    </div>`;
+      <h2 class="an-how-h">${es ? T.h : EN.h}</h2>
+      <p class="an-how-p">${es ? T.p1.replace('{N}', HERRAMIENTAS.length) : `A section built for serious traders: fast, professional grade analysis with <b>${HERRAMIENTAS.length} tools</b> today, and more arriving over time. Here is the part that matters: <b>one payment unlocks the whole desk</b>. Pay for any single tool and every other tool in here opens for you automatically, for the same period you paid, at no extra cost. You never pay twice for the same window of time.`}</p>
+      <p class="an-how-p">${es ? T.p2.replace('{N}', HERRAMIENTAS.length) : `Trade right from any chart. Open a long or a short at market in one tap, and the desk reads whatever you hold and shows your buying power already converted, live, into the coin on screen. Your open profit shows on the chart, and you can drag a take profit and a stop loss straight onto it, with an alert the moment price reaches them, so you always close on your own terms.`}</p>
+      <p class="an-how-p">${es ? T.p3.replace('{N}', HERRAMIENTAS.length) : `A word on what this is. These tools are for analysis and for learning. They are <b>not financial advice</b> and we promise no profit and no result. Trading carries real risk, every decision is yours alone, and you are the only person responsible for what you choose to do with your money.`}</p>
+      <p class="an-how-p">${es ? T.p4.replace('{N}', HERRAMIENTAS.length) : `We are a team and we read everything. If something looks off, if you have a doubt, or if you want to suggest an improvement, write to us in our <b>Telegram community</b>: that is where we are most active and where you get the fastest reply. You can also email us at <a href="mailto:support@decfreedom.com">support@decfreedom.com</a> or <a href="mailto:supportdecfreedom@gmail.com">supportdecfreedom@gmail.com</a>, though email takes us longer to answer. Just tell us which tool you are using and what you noticed, and we will get back to you.`}</p>
+      <a class="an-pay gold an-how-colab" href="https://t.me/DecFreedom" target="_blank" rel="noopener">${ICO.colab}<span>${es ? T.btn : EN.btn}</span></a>
+    </div>`; enganchar();
+  };
+  const render = () => { if (discEs('en')) import('/assets/js/avisos-es.js?v=2').then((x) => pintar(true, x.AVISOS_ES.analysis_como)).catch(() => pintar(false)); else pintar(false); };
+  const enganchar = () => { setTimeout(() => { const cerrar = () => { m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); }; const x = m.querySelector('.an-modal-x'); if (x) x.onclick = cerrar; const bg = m.querySelector('.an-modal-bg'); if (bg) bg.onclick = cerrar; const cb = m.querySelector('.an-how-colab'); if (cb) cb.onclick = () => { setTimeout(cerrar, 60); }; const card = m.querySelector('.an-how-card'); if (card) botonIdiomaDisc(card, discEs('en'), render, { alx: true }); }, 0); };
+  render();
   sel.appendChild(m);
   requestAnimationFrame(() => m.classList.add('on'));
-  const cerrar = () => { m.classList.remove('on'); setTimeout(() => { try { m.remove(); } catch (_) {} }, 180); };
-  m.querySelector('.an-modal-x').onclick = cerrar;
-  m.querySelector('.an-modal-bg').onclick = cerrar;
-  const cb = m.querySelector('.an-how-colab');
-  if (cb) cb.onclick = () => { setTimeout(cerrar, 60); };   // el enlace abre Telegram en otra pestaña; solo cerramos el modal
 }
 
 /* Disclaimer corporativo (reutiliza el sello del sitio). Sale una vez por

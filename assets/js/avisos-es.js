@@ -107,4 +107,71 @@ export const AVISOS_ES = {
     p2: 'Nada de lo que ofrecemos garantiza un rendimiento fijo, una ganancia ni la seguridad de tu capital, a corto ni a largo plazo. Cripto es un mercado volátil y variable y puedes perder parte o todo lo que pongas, así que usa solo dinero que puedas permitirte perder. Nuestras herramientas solo muestran información y ejecutan la operación exacta que firmas: no predicen el mercado ni aseguran ningún resultado, y los resultados pasados o simulados nunca garantizan los futuros.',
     p3: 'Esto no es asesoría financiera, de inversión, legal ni fiscal. Eres responsable de tus propias decisiones y de cómo usas estas herramientas, y no respondemos por tus pérdidas ni por ningún mal uso. Todos los contratos que operamos son públicos y verificables en BscScan.'
   }
+  ,
+  /* Ventanas informativas largas (no son avisos legales, pero tambien van en ES) */
+  terminal_como: {
+    titulo: 'Cómo funciona el Terminal', ok: 'Entendido',
+    cuerpo: ''
+      + '<p class="av-t">El Terminal es una mesa de trading no custodial para tokens recién nacidos en BNB Chain. Captura una moneda en el segundo en que su par sale a cotizar, le hace una radiografía al contrato antes de que arriesgues un centavo, y te deja graficarla, poner alertas y operarla desde tu propia wallet, sin salir de la página ni entregar tus llaves. <b>¿Nuevo en esto?</b> Un token nuevo es una moneda que acaba de crearse y apenas empieza a operarse. Sus primeros minutos tienen el mayor potencial y el mayor riesgo; el Terminal está hecho para que leas ese riesgo antes de actuar.</p>'
+      + '<ul class="av-li">'
+      +   '<li><b>Prime Mover y Top Movers.</b> La moneda que más sube en BNB Chain en este preciso momento arriba del todo, y justo debajo las que más suben en las últimas 24 horas, ambas en vivo. Ves el impulso mientras se forma, en vez de leerlo cuando ya pasó.</li>'
+      +   '<li><b>New Pairs, el flujo en vivo.</b> Cada par nuevo de PancakeSwap contra BNB o USDT, cada moneda nacida en el Launchpad de DecFreedom y cualquier contrato que pegues, leídos directamente de la cadena en segundos. Aquí viven las oportunidades del primer minuto, y también sus riesgos.</li>'
+      +   '<li><b>Filtros.</b> Acota ese flujo a tus propias reglas, por liquidez, compradores, volumen o edad, para ver solo los lanzamientos que encajan con tu estrategia y saltarte el ruido.</li>'
+      +   '<li><b>Toca una moneda y abre el Full Chart.</b> La tarjeta lateral enseña un ejemplo en vivo de cómo se ve aquí una posición abierta. Tócala, o toca cualquier moneda del flujo, para abrirla en Open Full Chart: una gráfica de velas profesional con varias temporalidades, una regla que arrastras para medir el movimiento exacto entre dos puntos, el informe de seguridad completo a un lado y tu panel de operación al otro, todo en una pantalla.</li>'
+      +   '<li><b>Revisión de Seguridad.</b> Un toque lee el contrato en vivo y lo sigue releyendo: si de verdad puedes vender, el impuesto real de compra y venta, si el dueño puede acuñar, pausar o cambiar las reglas, cuán concentrado está el suministro y si la liquidez está bloqueada o quemada. Cruza varias fuentes independientes en cadena a la vez y puntúa la wallet del creador contra un historial de estafas pasadas. El veredicto es un semáforo claro, verde, precaución o no comprar, con un informe completo que puedes descargar. Un explorador de bloques no te dirá que una moneda no se puede vender, que el impuesto es del 40 % o que quien la desplegó está ligado a diez rug pulls anteriores. Esto sí.</li>'
+      +   '<li><b>Alertas de precio, incluido Tron.</b> Fija un precio objetivo, o un movimiento porcentual, y recibes una notificación en el instante en que el precio lo toca mientras el Terminal esté abierto, nunca antes. Puedes poner alertas también en monedas de Tron, no solo de BNB Chain, y todas las alertas que creas quedan listadas juntas para que ninguna se pierda. Clic derecho en la gráfica para poner una en el nivel exacto bajo el cursor.</li>'
+      +   '<li><b>Posiciones e Historial.</b> Cada compra que haces aquí se convierte en una posición con su ganancia o pérdida en vivo según se mueve el precio, y salta directo a su gráfica para que pongas una alerta de tomar ganancia o cortar la pérdida. Tus swaps y órdenes quedan registrados en Historial, para que revises qué hiciste, cuándo y a qué precio.</li>'
+      + '</ul>'
+      + '<div class="av-cost">'
+      +   '<p><span class="g">Tu wallet, siempre.</span> Cada operación va de tu wallet, a través de un contrato inteligente público, a PancakeSwap y de vuelta a ti en una sola transacción. Nada se agrupa, custodia ni gestiona por ti, y cada firma la apruebas tú.</p>'
+      +   '<p><span class="g">Mirar es gratis; cada herramienta se desbloquea por separado.</span> El flujo en vivo y las gráficas están abiertos a todos. Los servicios de fondo se desbloquean uno a uno, cada uno por su pequeña tarifa en BNB: la Revisión de Seguridad rápida del lobby es una vista previa ligera, cerca del 10 % de la completa, y cuesta menos ($1); la Revisión de Seguridad completa dentro de Open Full Chart, Prime Mover, Top Movers, Recent Activity y Protect cuestan $2,50 cada una. Pagas solo lo que quieres usar. Pagar una no desbloquea las demás, cada una dura 30 días y luego vuelve a bloquearse, y lo que pagas se desbloquea al instante, sin recargar la página.</p>'
+      + '</div>'
+      + '<p class="av-t"><b>Sin promesas.</b> El Terminal te ayuda a encontrar movimientos temprano y a actuar sobre ellos, y hay gente que gana dinero real aquí, pero no garantizamos nada. No hay seguridad de que una moneda vaya a moverse, y un token nuevo puede perder todo su valor en minutos. Compra solo con dinero que estés totalmente dispuesto a perder. Te damos la información y las herramientas para actuar rápido; el riesgo de mercado, y la decisión, son completamente tuyos.</p>'
+  },
+  analysis_como: {
+    h: 'La mesa de Analysis',
+    p1: 'Una sección hecha para traders serios: análisis rápido y de nivel profesional con <b>{N} herramientas</b> hoy, y más en camino. Lo importante: <b>un solo pago desbloquea toda la mesa</b>. Paga cualquier herramienta y todas las demás se abren para ti automáticamente, durante el mismo periodo que pagaste, sin coste extra. Nunca pagas dos veces por la misma ventana de tiempo.',
+    p2: 'Opera desde cualquier gráfica. Abre un largo o un corto a mercado de un toque, y la mesa lee lo que tienes y te muestra tu poder de compra ya convertido, en vivo, a la moneda en pantalla. Tu ganancia abierta se ve en la gráfica, y puedes arrastrar un take profit y un stop loss directamente sobre ella, con una alerta en cuanto el precio los alcance, para cerrar siempre en tus propios términos.',
+    p3: 'Una aclaración sobre qué es esto. Estas herramientas son para analizar y aprender. <b>No son asesoría financiera</b> y no prometemos ninguna ganancia ni resultado. Operar conlleva riesgo real, cada decisión es solo tuya y eres la única persona responsable de lo que decidas hacer con tu dinero.',
+    p4: 'Somos un equipo y lo leemos todo. Si algo se ve mal, si tienes una duda o quieres sugerir una mejora, escríbenos en nuestra <b>comunidad de Telegram</b>: ahí estamos más activos y ahí respondemos más rápido. También puedes escribirnos a <a href="mailto:support@decfreedom.com">support@decfreedom.com</a> o <a href="mailto:supportdecfreedom@gmail.com">supportdecfreedom@gmail.com</a>, aunque el correo nos lleva más tiempo. Solo dinos qué herramienta y qué pasó.',
+    btn: 'Abrir nuestra comunidad de Telegram'
+  },
+  launchpad_info: {
+    t: 'Resumen técnico',
+    s: 'Qué despliega la fábrica, cómo funciona cada mecanismo y qué no puede cambiar nadie después. Si algo de esto no es cierto del contrato desplegado, es un error y es público.',
+    secs: [
+      ['Datos del contrato', [
+        '<b>BEP-20 estándar</b> (ABI ERC-20), 18 decimales, suministro total fijo acuñado una sola vez al crear. Sin <code>mint</code>, sin cambios de suministro, nunca.',
+        '<b>Token inmutable.</b> Sin proxy, sin ruta de actualización, sin <code>pause</code>, sin lista negra, sin bloqueo de transferencias. Las únicas acciones privilegiadas pertenecen a los mecanismos de abajo y están acotadas por los parámetros que fijas al crear.',
+        '<b>Código verificado.</b> Cada token lo despliega la fábrica pública desde el mismo código, así que BscScan muestra el código completo desde el momento en que existe.',
+        '<b>Comisión del ecosistema: 0,5 % de lo que recibe un vendedor, fija en el pool y pagada en el activo de cotización del pool (BNB o USDT), nunca en tu token.</b> La tasa no puede cambiar. Se reparte 0,20 % a cada uno de los dos dueños de la plataforma y 0,10 % al staking de DecFreedom; las wallets de destino se leen del contrato público del Launchpad, así que una rotación de wallet nunca toca tu token. Las compras y las transferencias entre wallets no pagan nada.',
+        '<b>Eres dueño del 100 % de tu suministro.</b> Todo el suministro se acuña para ti, el creador: la parte que te quedas y la parte que se te va liberando con el tiempo. DecFreedom no tiene ninguna participación en tu moneda, ni ahora ni nunca, lo que te deja el control total de lo que hagas con ella.'
+      ]],
+      ['Mecanismos', [
+        '<b>Precio suelo (respaldado por reserva).</b> En cada venta, la parte que elegiste (1 a 5 %) se convierte a BNB y se guarda dentro del token. <code>suelo = reserva / suministroCirculante</code>. Cualquier tenedor puede llamar a <code>redeem(cantidad)</code>: los tokens se queman y el tenedor recibe <code>cantidad × suelo</code> de la reserva. La reserva solo crece; el suelo no puede bajar. Es un límite inferior duro, no un precio de mercado.',
+        '<b>Bloqueo de liquidez (en la fábrica).</b> El pool vive dentro del contrato público del Launchpad: producto constante, BNB o USDT como cotización. No hay tokens LP que tener ni que tirar; las reservas quedan bloqueadas hasta la fecha que elegiste (6, 12, 24 meses o para siempre). El retiro solo es posible después de la fecha, solo por el creador, y nadie puede acortar la fecha.',
+        '<b>Liberación del fundador (lineal).</b> Tu parte (0 a 20 % del suministro) queda en el token bajo un calendario lineal de 3 a 24 meses. <code>reclamable = parte × transcurrido / duración − reclamado</code>. Sin cliff, sin liberación anticipada y sin anulación por administrador.',
+        '<b>Guardia de lanzamiento (caduca sola).</b> La impone el pool durante las primeras 24 horas tras abrir: ninguna wallet puede comprar más del 1 % del suministro al pool, y comprar y vender en el mismo bloque se rechaza. Después, las comprobaciones se saltan por marca de tiempo del bloque. Tu token en sí nunca restringe transferencias.'
+      ]],
+      ['Lo que tú controlas', [
+        'Nombre, ticker, suministro, logo y todos los parámetros de los mecanismos, una vez, al crear.',
+        'Liquidez inicial en BNB o USDT, y el plazo de bloqueo.',
+        'Quemar monedas de tu propia wallet; reclamar las monedas liberadas; retirar la LP tras la fecha de bloqueo.',
+        'Tu página pública: logo, fotos y enlaces. La página en sí (precio, gráfica, operaciones, reserva, bloqueos) se lee de la cadena y no se puede editar.'
+      ]],
+      ['Lo que nadie controla', [
+        'Suministro, tasa de comisión, parte del suelo, fechas de bloqueo y calendario de liberación tras el despliegue.',
+        'La reserva: solo puede salir del contrato mediante <code>redeem</code>, pagada al tenedor que quema.',
+        'Transferencias: ninguna dirección puede ser congelada, gravada de forma distinta ni bloqueada.'
+      ]],
+      ['Distribución', [
+        'Listada en el Swap de DecFreedom por nombre, ticker o contrato desde el primer bloque.',
+        'Página pública de la moneda con velas en cadena construidas a partir de los swaps del par, cinta de operaciones y estado de reserva, bloqueo y liberación.',
+        'Widget de swap incrustable (un <code>iframe</code>) con tu par por defecto y la marca de DecFreedom. Todo el volumen pasa por el mismo pool público, así que cada venta alimenta tu suelo.'
+      ]]
+    ],
+    nota: '<b>Coste.</b> Crear una moneda tiene una tarifa única de unos $5, cobrada en BNB al cambio del momento (la cantidad exacta se muestra antes de firmar) y con el exceso devuelto, más el gas de la red. Cuando alguien vende a través del pool, el 0,5 % de lo obtenido va al ecosistema (0,40 % plataforma, 0,10 % staking), pagado en BNB o USDT, y el pool conserva una comisión de swap del 0,3 % en sus propias reservas, que pertenecen a tu liquidez bloqueada. Compras y transferencias son gratis. Nada más: sin suscripción, sin tarifa de listado. Crear una moneda no le da valor; su precio es el que fije un pool público.',
+    ok: 'Crear'
+  }
+
 };

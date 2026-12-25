@@ -61,7 +61,7 @@ function mostrar({ key, titulo, cuerpo, firma, ok, cancelar, enlace }) {
      Los textos en espanol viven en /assets/js/avisos-es.js; si no cargan, el aviso sigue en ingles. */
   const esActivo = () => { try { return localStorage.getItem('df-disc-lang') === 'es'; } catch (_) { return false; } };
   let ES = null;
-  const cargarES = () => ES ? Promise.resolve(ES) : import('/assets/js/avisos-es.js?v=1').then((m) => (ES = m.AVISOS_ES[key] || null)).catch(() => null);
+  const cargarES = () => ES ? Promise.resolve(ES) : import('/assets/js/avisos-es.js?v=2').then((m) => (ES = m.AVISOS_ES[key] || null)).catch(() => null);
   return new Promise((resolve) => {
     const ov = document.createElement('div'); ov.className = 'av-ov';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', titulo);
@@ -107,20 +107,28 @@ function mostrar({ key, titulo, cuerpo, firma, ok, cancelar, enlace }) {
 }
 
 /* Ventana informativa (sin firma): mismo marco, boton unico para cerrar. */
-function mostrarInfo({ titulo, cuerpo, ok }) {
+function mostrarInfo({ titulo, cuerpo, ok, clave }) {
   css();
+  const EN = { titulo, cuerpo, ok };
+  const esActivo = () => { try { return localStorage.getItem('df-disc-lang') === 'es'; } catch (_) { return false; } };
+  let ES = null; const cargarES = () => ES ? Promise.resolve(ES) : import('/assets/js/avisos-es.js?v=2').then((m) => (ES = (clave && m.AVISOS_ES[clave]) || null)).catch(() => null);
   return new Promise((resolve) => {
     const ov = document.createElement('div'); ov.className = 'av-ov';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', titulo);
-    ov.innerHTML = ''
-      + '<section class="av-box"><div class="av-scroll">'
-      +   '<div class="av-h">' + SHIELD + titulo + '</div>' + cuerpo
-      +   '<div class="av-foot"><div class="av-a"><button class="av-btn" type="button" id="av-ok">' + ok + '</button></div></div>'
-      + '</div></section>';
     document.body.appendChild(ov);
-    requestAnimationFrame(() => ov.classList.add('in'));
     const cerrar = () => { ov.classList.remove('in'); setTimeout(() => { try { ov.remove(); } catch (_) {} }, 320); resolve(true); };
-    ov.querySelector('#av-ok').addEventListener('click', cerrar);
+    const pintar = (T, es) => {
+      ov.innerHTML = ''
+        + '<section class="av-box">' + (clave ? '<button class="av-lang" type="button" title="' + (es ? 'Read in English' : 'Leer en español') + '">' + (es ? 'EN' : 'ES') + '</button>' : '') + '<div class="av-scroll">'
+        +   '<div class="av-h">' + SHIELD + T.titulo + '</div>' + T.cuerpo
+        +   '<div class="av-foot"><div class="av-a"><button class="av-btn av-lbl" type="button" id="av-ok" data-t="' + T.ok + '"></button></div></div>'
+        + '</div></section>';
+      ov.querySelector('#av-ok').addEventListener('click', cerrar);
+      const lg = ov.querySelector('.av-lang'); if (lg) lg.onclick = (e) => { e.preventDefault(); e.stopPropagation(); try { localStorage.setItem('df-disc-lang', es ? 'en' : 'es'); } catch (_) {} render(); };
+    };
+    const render = () => { if (esActivo() && clave) cargarES().then((t) => pintar(t ? Object.assign({}, EN, t) : EN, !!t)); else pintar(EN, false); };
+    render();
+    requestAnimationFrame(() => ov.classList.add('in'));
     ov.addEventListener('click', (e) => { if (e.target === ov) cerrar(); });
   });
 }
@@ -191,6 +199,7 @@ export function avisoCompra(sim) {
 /* ─────────── How it works ─────────── */
 export function comoFunciona() {
   return mostrarInfo({
+    clave: 'terminal_como',
     titulo: 'How the Terminal works',
     ok: 'Got it',
     cuerpo: ''

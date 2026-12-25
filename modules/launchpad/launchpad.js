@@ -807,7 +807,8 @@ function lplViewAll(key, filtro) {
 function abrirInfo() {
   const prev = $('lp-info-box'); if (prev) prev.remove();
   const d = document.createElement('div'); d.id = 'lp-info-box'; d.className = 'lp-wiz-bg';
-  d.innerHTML = `<div class="lp-wiz lp-infobox">
+  const esActivo = () => { try { return localStorage.getItem('df-disc-lang') === 'es'; } catch (_) { return false; } };
+  const htmlEN = () => `<div class="lp-wiz lp-infobox">
     <button class="lp-wiz-x" id="lp-info-x" type="button">✕</button>
     <div class="lp-wiz-t">Technical overview</div>
     <div class="lp-wiz-s">What the factory deploys, how each mechanism works, and what nobody can change afterwards. If something here is not true of the deployed contract, it is a bug and it is public.</div>
@@ -854,10 +855,30 @@ function abrirInfo() {
     <div class="lp-nota"><b>Cost.</b> Creating a coin has a one-time fee of about $5, charged in BNB at the live rate (the exact amount is shown before you sign) and any excess refunded, plus the network gas. When someone sells through the pool, 0.5% of the proceeds goes to the ecosystem (0.40% platform, 0.10% staking), paid in BNB or USDT, and the pool keeps a 0.3% swap fee in its own reserves, which belong to your locked liquidity. Buys and transfers are free. Nothing else, no subscription, no listing fee. Creating a coin does not give it value; its price is whatever a public pool clears.</div>
     <div class="lp-wiz-acts"><button class="lp-b" id="lp-info-ok" type="button">Create</button></div>
   </div>`;
+  const htmlES = (T) => `<div class="lp-wiz lp-infobox">
+    <button class="lp-wiz-x" id="lp-info-x" type="button">✕</button>
+    <div class="lp-wiz-t">${T.t}</div>
+    <div class="lp-wiz-s">${T.s}</div>
+    ${T.secs.map((sec, n) => n === 1
+      ? `<div class="lp-sec"><div class="lp-sec-t">${sec[0]}</div><div class="lp-poderes">${sec[1].map((it, q) => `<div class="lp-poder"><div class="ic">${[ICO.suelo, ICO.candado, ICO.goteo, ICO.escudo][q] || ''}</div>${it.replace(/^<b>(.*?)<\/b>\s*/, '<b>$1</b><span>')}</span></div>`).join('')}</div></div>`
+      : `<div class="lp-sec"><div class="lp-sec-t">${sec[0]}</div><ul class="lp-ul">${sec[1].map((it) => `<li>${it}</li>`).join('')}</ul></div>`).join('')}
+    <div class="lp-nota">${T.nota}</div>
+    <div class="lp-wiz-acts"><button class="lp-b lp-lbl" id="lp-info-ok" type="button" data-t="${T.ok}"></button></div>
+  </div>`;
+  const pintar = (T) => {
+    d.innerHTML = T ? htmlES(T) : htmlEN();
+    const es = !!T;
+    const box = d.querySelector('.lp-infobox');
+    const lg = document.createElement('button'); lg.type = 'button'; lg.className = 'lp-wiz-x lp-lang'; lg.style.cssText = 'right:58px;border-radius:9px;color:#E8B84B;font:800 12px ui-monospace,monospace'; lg.textContent = es ? 'EN' : 'ES'; lg.title = es ? 'Read in English' : 'Leer en español';
+    lg.onclick = () => { try { localStorage.setItem('df-disc-lang', es ? 'en' : 'es'); } catch (_) {} render(); };
+    box.appendChild(lg);
+    d.querySelector('#lp-info-x').onclick = () => d.remove();
+    d.querySelector('#lp-info-ok').onclick = () => { d.remove(); abrirAsistente(); };
+  };
+  const render = () => { if (esActivo()) import('/assets/js/avisos-es.js?v=2').then((m) => pintar(m.AVISOS_ES.launchpad_info)).catch(() => pintar(null)); else pintar(null); };
+  render();
   document.body.appendChild(d);
-  $('lp-info-x').onclick = () => d.remove();
   d.onclick = (e) => { if (e.target === d) d.remove(); };
-  $('lp-info-ok').onclick = () => { d.remove(); abrirAsistente(); };
 }
 
 /* Guia de listado: como mostrar el logo del token en Trust Wallet, MetaMask, BscScan

@@ -63,7 +63,7 @@ function mostrar({ key, titulo, cuerpo, firma, ok, cancelar, enlace }) {
      Los textos en espanol viven en /assets/js/avisos-es.js; si no cargan, el aviso sigue en ingles. */
   const esActivo = () => { try { return localStorage.getItem('df-disc-lang') === 'es'; } catch (_) { return false; } };
   let ES = null;
-  const cargarES = () => ES ? Promise.resolve(ES) : import('/assets/js/avisos-es.js?v=1').then((m) => (ES = m.AVISOS_ES[key] || null)).catch(() => null);
+  const cargarES = () => ES ? Promise.resolve(ES) : import('/assets/js/avisos-es.js?v=2').then((m) => (ES = m.AVISOS_ES[key] || null)).catch(() => null);
   return new Promise((resolve) => {
     const ov = document.createElement('div'); ov.className = 'av-ov';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', titulo);

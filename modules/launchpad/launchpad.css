@@ -759,3 +759,4 @@
   .ftw-val{font-size:36px}
   .ftd-k{flex:0 0 84px}
 }
+.lp-lbl::after{content:attr(data-t)}
