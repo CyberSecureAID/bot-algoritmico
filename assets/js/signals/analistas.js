@@ -113,7 +113,7 @@ function marcasFVG(k, p, i, v, lado, a) {
   let vivos = []; try { vivos = huecosVivos(k, i, p); } catch (_) {}
   // Huecos menores (regla suelta, como los pinta Sweep Reversal): se enseñan mas tenues; no se publican porque en la prueba
   // bajan el acierto (46-51 % frente a 53 %), pero el seguidor los ve y sabe que el analista los tiene en cuenta.
-  let menores = []; try { menores = huecosVivos(k, i, p, { imp: 0.8, cuerpo: 0.5, gap: 0.25 }).filter((h) => !vivos.some((x) => x.j === h.j)); } catch (_) {}
+  let menores = []; try { const cc = k[i][4], aa = (p.a && p.a[i]) || 0; menores = huecosVivos(k, i, p, { imp: 0.8, cuerpo: 0.5, gap: 0.25 }).filter((h) => !vivos.some((x) => x.j === h.j) && (!aa || (Math.min(Math.abs(cc - h.lo), Math.abs(cc - h.hi)) <= 4 * aa))).slice(-5); } catch (_) {}
   const esEl = (h) => v && v.j != null && h.j === v.j;
   for (const h of menores.slice(-8)) M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: 0.07, texto: null });
   for (const h of vivos.slice(-8)) M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.36 : 0.18, texto: null });
@@ -121,53 +121,72 @@ function marcasFVG(k, p, i, v, lado, a) {
   if (menores.length) M.push({ tipo: 'leyenda', color: col, alfa: 0.25, texto: { en: `Minor gaps · context only (${menores.length})`, es: `Huecos menores · solo contexto (${menores.length})` } });
   if (v && v.j != null) { M.push({ tipo: 'marca', t: T(v.j), pos: lado === 'Long' ? 'below' : 'above', color: `rgb(${col})`, texto: { en: 'Impulse', es: 'Impulso' } }); }
   const L = a.lente;
-  // pivotes (fractal 3/3) para swings, lineas de tendencia y rupturas de estructura
+  const A = p.a || atr(k, 14); const atrI = A[i] || 0; const VEL = k[i][0] - k[i - 1][0];
+  // Linea del 50 % de cada hueco publicable (consequent encroachment): donde el precio suele reaccionar antes de rellenarlo
+  for (const h of vivos.slice(-6)) M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 60 * VEL, (h.lo + h.hi) / 2]], color: `rgba(${col},.55)`, texto: null, ancho: 1, punteada: true });
+  if (vivos.length) M.push({ tipo: 'leyenda', color: col, alfa: 0.55, texto: { en: 'Gap midline (50 %)', es: 'Línea media del hueco (50 %)' } });
+  // pivotes (fractal 3/3) para swings, lineas de tendencia, rupturas de estructura y maximos/minimos iguales
   const piv = (q) => { const H = [], Lw = []; for (let x = Math.max(3, i - 220); x <= i - 3; x++) { let h = true, l = true; for (let d = 1; d <= 3; d++) { if (!(k[x][2] > k[x - d][2] && k[x][2] >= k[x + d][2])) h = false; if (!(k[x][3] < k[x - d][3] && k[x][3] <= k[x + d][3])) l = false; } if (h) H.push(x); if (l) Lw.push(x); } return q === 'h' ? H : Lw; };
-  const recta = (x1, y1, x2, y2, color, texto, punteada = true, hasta = i + 12) => { const m = (y2 - y1) / Math.max(1, x2 - x1); const pts = []; for (let x = x1; x <= hasta; x++) pts.push([x <= i ? k[x][0] : k[i][0] + (x - i) * (k[i][0] - k[i - 1][0]), y1 + m * (x - x1)]); M.push({ tipo: 'serie', pts, color, texto, ancho: 1, punteada }); };
+  const recta = (x1, y1, x2, y2, color, texto, punteada = true, hasta = i + 12) => { const m = (y2 - y1) / Math.max(1, x2 - x1); const pts = []; for (let x = x1; x <= hasta; x++) pts.push([x <= i ? k[x][0] : k[i][0] + (x - i) * VEL, y1 + m * (x - x1)]); M.push({ tipo: 'serie', pts, color, texto, ancho: 1, punteada }); };
+  const nivel = (desdeJ, y, color, texto, punteada = true, ancho = 1) => M.push({ tipo: 'serie', pts: [[T(desdeJ), y], [k[i][0] + 40 * VEL, y]], color, texto, ancho, punteada });
+  // rango de una sesion UTC del dia en curso (caja cerrada): [h0, h1)
+  const sesion = (h0, h1, color, texto) => { const dia = Math.floor(k[i][0] / 86400000) * 86400000; const t0 = dia + h0 * 3600000, t1 = dia + h1 * 3600000; let lo = Infinity, hi = -Infinity, j0 = -1, j1 = -1; for (let x = Math.max(0, i - 400); x <= i; x++) { if (k[x][0] >= t0 && k[x][0] < t1) { lo = Math.min(lo, k[x][3]); hi = Math.max(hi, k[x][2]); if (j0 < 0) j0 = x; j1 = x; } } if (j0 >= 0 && j1 > j0) { M.push({ tipo: 'zona', lo, hi, desde: k[j0][0], hasta: k[j1][0], color, alfa: 0.09, texto: null }); M.push({ tipo: 'leyenda', color, alfa: 0.35, texto }); return { lo, hi, j0, j1 }; } return null; };
+  // apertura del dia (00:00 UTC)
+  const aperturaDia = () => { const dia = Math.floor(k[i][0] / 86400000) * 86400000; for (let x = i; x >= 0; x--) if (k[x][0] <= dia) { const o = k[Math.min(i, x + (k[x][0] < dia ? 1 : 0))][1]; return { o, j: Math.min(i, x + 1) }; } return null; };
   if (L === 'estructura') {
+    /* ATLAS · estructura: medias, tendencia por pivotes, rango de negociacion con equilibrio, premium / discount, OTE. */
     serie(ema(c, 50), i - 220, '#8a93a0', { en: 'EMA 50', es: 'EMA 50' }); serie(ema(c, 200), i - 220, '#5b8def', { en: 'EMA 200', es: 'EMA 200' }, 1.5);
     const H = piv('h'), Lw = piv('l');
-    // linea de tendencia: los dos ultimos minimos (si sube) o maximos (si baja) relevantes
-    if (Lw.length >= 2 && H.length >= 2) { const l1 = Lw[Lw.length - 2], l2 = Lw[Lw.length - 1], h1 = H[H.length - 2], h2 = H[H.length - 1]; if (k[l2][3] > k[l1][3]) recta(l1, k[l1][3], l2, k[l2][3], '#2ee86a', { en: 'Trendline (higher lows)', es: 'Línea de tendencia (mínimos crecientes)' }); else recta(h1, k[h1][2], h2, k[h2][2], '#ff5b6e', { en: 'Trendline (lower highs)', es: 'Línea de tendencia (máximos decrecientes)' }); }
-    // ultimo swing y sus retrocesos de Fibonacci
-    let hi = -Infinity, lo = Infinity, jh = i, jl = i; for (let x = Math.max(0, i - 100); x <= i; x++) { if (k[x][2] > hi) { hi = k[x][2]; jh = x; } if (k[x][3] < lo) { lo = k[x][3]; jl = x; } }
-    M.push({ tipo: 'serie', pts: [[T(jh), hi], [T(i), hi]], color: '#ff5b6e', texto: { en: 'Swing high', es: 'Máximo relevante' }, ancho: 1, punteada: true });
-    M.push({ tipo: 'serie', pts: [[T(jl), lo], [T(i), lo]], color: '#2ee86a', texto: { en: 'Swing low', es: 'Mínimo relevante' }, ancho: 1, punteada: true });
-    const desdeF = T(Math.min(jh, jl)); const alc = jl < jh; [0.382, 0.5, 0.618].forEach((f, n) => { const y = alc ? hi - (hi - lo) * f : lo + (hi - lo) * f; M.push({ tipo: 'serie', pts: [[desdeF, y], [T(i), y]], color: 'rgba(232,184,75,.7)', texto: n === 1 ? { en: 'Fibonacci 38.2 · 50 · 61.8', es: 'Fibonacci 38,2 · 50 · 61,8' } : null, ancho: 1, punteada: true }); });
+    if (Lw.length >= 2 && H.length >= 2) { const l1 = Lw[Lw.length - 2], l2 = Lw[Lw.length - 1], h1 = H[H.length - 2], h2 = H[H.length - 1]; if (k[l2][3] > k[l1][3]) recta(l1, k[l1][3], l2, k[l2][3], '#2ee86a', { en: 'Trendline · higher lows', es: 'Línea de tendencia · mínimos crecientes' }); else recta(h1, k[h1][2], h2, k[h2][2], '#ff5b6e', { en: 'Trendline · lower highs', es: 'Línea de tendencia · máximos decrecientes' }); }
+    let hi = -Infinity, lo = Infinity, jh = i, jl = i; for (let x = Math.max(0, i - 120); x <= i; x++) { if (k[x][2] > hi) { hi = k[x][2]; jh = x; } if (k[x][3] < lo) { lo = k[x][3]; jl = x; } }
+    const eq = (hi + lo) / 2, j0 = Math.min(jh, jl);
+    M.push({ tipo: 'zona', lo: eq, hi, desde: T(j0), color: '255,91,110', alfa: 0.05, texto: null }); M.push({ tipo: 'zona', lo, hi: eq, desde: T(j0), color: '46,232,106', alfa: 0.05, texto: null });
+    M.push({ tipo: 'leyenda', color: '255,91,110', alfa: 0.3, texto: { en: 'Premium (sell side of the range)', es: 'Premium (lado de venta del rango)' } }); M.push({ tipo: 'leyenda', color: '46,232,106', alfa: 0.3, texto: { en: 'Discount (buy side of the range)', es: 'Discount (lado de compra del rango)' } });
+    nivel(jh, hi, '#ff5b6e', { en: 'Range high', es: 'Techo del rango' }); nivel(jl, lo, '#2ee86a', { en: 'Range low', es: 'Suelo del rango' }); nivel(j0, eq, '#e8b84b', { en: 'Equilibrium (50 %)', es: 'Equilibrio (50 %)' }, false);
+    const alc = jl < jh; const ote = alc ? [hi - (hi - lo) * 0.79, hi - (hi - lo) * 0.62] : [lo + (hi - lo) * 0.62, lo + (hi - lo) * 0.79];
+    M.push({ tipo: 'zona', lo: Math.min(...ote), hi: Math.max(...ote), desde: T(Math.max(jh, jl)), color: '232,184,75', alfa: 0.14, texto: null }); M.push({ tipo: 'leyenda', color: '232,184,75', alfa: 0.5, texto: { en: 'OTE · 62 to 79 % retracement', es: 'OTE · retroceso 62 a 79 %' } });
+    const ap = aperturaDia(); if (ap) nivel(ap.j, ap.o, '#ffffff', { en: 'Daily open (00:00 UTC)', es: 'Apertura del día (00:00 UTC)' }, true);
   } else if (L === 'liquidez') {
+    /* NOVA · liquidez: donde descansan los stops: extremos de 60 velas, dia anterior, rango de Asia, maximos y minimos iguales, barridos. */
     let hi = -Infinity, lo = Infinity, jh = i, jl = i; for (let x = Math.max(0, i - 60); x <= i; x++) { if (k[x][2] > hi) { hi = k[x][2]; jh = x; } if (k[x][3] < lo) { lo = k[x][3]; jl = x; } }
-    M.push({ tipo: 'serie', pts: [[T(i - 60), hi], [T(i), hi]], color: '#ff5b6e', texto: { en: '60 candle high · stops above', es: 'Máximo de 60 velas · stops encima' }, ancho: 2, punteada: true });
-    M.push({ tipo: 'serie', pts: [[T(i - 60), lo], [T(i), lo]], color: '#2ee86a', texto: { en: '60 candle low · stops below', es: 'Mínimo de 60 velas · stops debajo' }, ancho: 2, punteada: true });
-    // maximo y minimo del dia anterior (UTC)
+    nivel(i - 60, hi, '#ff5b6e', { en: 'Buy side liquidity · 60 candle high', es: 'Liquidez compradora · máximo de 60 velas' }, true, 2); nivel(i - 60, lo, '#2ee86a', { en: 'Sell side liquidity · 60 candle low', es: 'Liquidez vendedora · mínimo de 60 velas' }, true, 2);
     const dia = Math.floor(k[i][0] / 86400000); let ph = -Infinity, pl = Infinity, hayPrev = false; for (let x = i; x >= 0 && Math.floor(k[x][0] / 86400000) >= dia - 1; x--) { if (Math.floor(k[x][0] / 86400000) === dia - 1) { hayPrev = true; ph = Math.max(ph, k[x][2]); pl = Math.min(pl, k[x][3]); } }
-    if (hayPrev) { M.push({ tipo: 'serie', pts: [[T(i - 200), ph], [T(i), ph]], color: '#e8b84b', texto: { en: 'Previous day high', es: 'Máximo del día anterior' }, ancho: 1, punteada: false }); M.push({ tipo: 'serie', pts: [[T(i - 200), pl], [T(i), pl]], color: '#e8b84b', texto: { en: 'Previous day low', es: 'Mínimo del día anterior' }, ancho: 1, punteada: false }); }
-    // barridos recientes: mecha que supera el extremo de 40 velas y cierre de vuelta
-    let nS = 0; for (let x = i; x > i - 120 && x > 45 && nS < 3; x--) { let h40 = -Infinity, l40 = Infinity; for (let q = x - 40; q < x; q++) { h40 = Math.max(h40, k[q][2]); l40 = Math.min(l40, k[q][3]); } if (k[x][2] > h40 && k[x][4] < h40) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#ff5b6e', texto: { en: 'Sweep', es: 'Barrido' } }); nS++; } else if (k[x][3] < l40 && k[x][4] > l40) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#2ee86a', texto: { en: 'Sweep', es: 'Barrido' } }); nS++; } }
+    if (hayPrev) { nivel(i - 200, ph, '#e8b84b', { en: 'Previous day high', es: 'Máximo del día anterior' }, false); nivel(i - 200, pl, '#e8b84b', { en: 'Previous day low', es: 'Mínimo del día anterior' }, false); }
+    sesion(0, 7, '136,150,190', { en: 'Asia range (00 to 07 UTC)', es: 'Rango de Asia (00 a 07 UTC)' });
+    // maximos / minimos iguales: dos pivotes a menos de 0,15 ATR
+    const H = piv('h'), Lw = piv('l'); let nEq = 0;
+    for (let x = H.length - 1; x > 0 && nEq < 2; x--) { for (let y = x - 1; y >= 0 && y > x - 8; y--) { if (Math.abs(k[H[x]][2] - k[H[y]][2]) <= 0.15 * atrI) { nivel(H[y], Math.max(k[H[x]][2], k[H[y]][2]), '#ff8c42', { en: 'Equal highs', es: 'Máximos iguales' }, true, 1); nEq++; break; } } }
+    nEq = 0; for (let x = Lw.length - 1; x > 0 && nEq < 2; x--) { for (let y = x - 1; y >= 0 && y > x - 8; y--) { if (Math.abs(k[Lw[x]][3] - k[Lw[y]][3]) <= 0.15 * atrI) { nivel(Lw[y], Math.min(k[Lw[x]][3], k[Lw[y]][3]), '#ff8c42', { en: 'Equal lows', es: 'Mínimos iguales' }, true, 1); nEq++; break; } } }
+    let nS = 0; for (let x = i; x > i - 150 && x > 45 && nS < 3; x--) { let h40 = -Infinity, l40 = Infinity; for (let q = x - 40; q < x; q++) { h40 = Math.max(h40, k[q][2]); l40 = Math.min(l40, k[q][3]); } if (k[x][2] > h40 && k[x][4] < h40) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#ff5b6e', texto: { en: 'Sweep', es: 'Barrido' } }); nS++; } else if (k[x][3] < l40 && k[x][4] > l40) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#2ee86a', texto: { en: 'Sweep', es: 'Barrido' } }); nS++; } }
     serie(ema(c, 200), i - 220, '#8a93a0', { en: 'EMA 200', es: 'EMA 200' });
   } else if (L === 'volatilidad') {
+    /* HELIOS · volatilidad: Bollinger, Keltner, compresiones, estiramientos y el recorrido esperado de la proxima hora. */
     const b = bollinger(c, 20, 2); serie(b.up, i - 200, '#5fa8ff', { en: 'Bollinger upper', es: 'Bollinger superior' }); serie(b.mid, i - 200, '#8a93a0', { en: 'Bollinger mid', es: 'Bollinger media' }); serie(b.lo, i - 200, '#5fa8ff', { en: 'Bollinger lower', es: 'Bollinger inferior' });
-    const e20 = ema(c, 20), A = p.a || atr(k, 14); const ku = e20.map((x, q) => x + 1.5 * A[q]), kl = e20.map((x, q) => x - 1.5 * A[q]);
+    const e20 = ema(c, 20); const ku = e20.map((x, q) => x + 1.5 * A[q]), kl = e20.map((x, q) => x - 1.5 * A[q]);
     serie(ku, i - 200, 'rgba(255,140,66,.8)', { en: 'Keltner upper', es: 'Keltner superior' }, 1, true); serie(kl, i - 200, 'rgba(255,140,66,.8)', { en: 'Keltner lower', es: 'Keltner inferior' }, 1, true);
-    // compresion: Bollinger dentro de Keltner
     let dentro = false; for (let x = Math.max(25, i - 200); x <= i; x++) { const d = b.up[x] < ku[x] && b.lo[x] > kl[x]; if (d && !dentro) M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#ff8c42', texto: { en: 'Squeeze', es: 'Compresión' } }); dentro = d; }
-    // estiramiento: cierres fuera de la banda
     let nE = 0; for (let x = i; x > i - 120 && nE < 2; x--) { if (k[x][4] > b.up[x]) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#5fa8ff', texto: { en: 'Stretched', es: 'Estirado' } }); nE++; } else if (k[x][4] < b.lo[x]) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#5fa8ff', texto: { en: 'Stretched', es: 'Estirado' } }); nE++; } }
+    // cono del recorrido esperado: ± ATR · raiz(n) para las proximas 12 velas (una hora en 5 m)
+    { const c0 = k[i][4]; const up = [], dn = []; for (let n = 0; n <= 12; n++) { const d = atrI * Math.sqrt(Math.max(1, n)) * (n ? 1 : 0); up.push([k[i][0] + n * VEL, c0 + d]); dn.push([k[i][0] + n * VEL, c0 - d]); } M.push({ tipo: 'serie', pts: up, color: 'rgba(122,96,255,.9)', texto: { en: 'Expected range next hour (±ATR·√n)', es: 'Recorrido esperado próxima hora (±ATR·√n)' }, ancho: 1, punteada: true }); M.push({ tipo: 'serie', pts: dn, color: 'rgba(122,96,255,.9)', texto: null, ancho: 1, punteada: true }); }
   } else if (L === 'vwap') {
+    /* TIDE · VWAP y sesiones: VWAP con bandas, medias rapidas, apertura del dia y los killzones de Londres y Nueva York. */
     const vb = vwapBandas(k); serie(vb.w, i - 300, '#e8b84b', { en: 'Daily VWAP', es: 'VWAP del día' }, 2);
     serie(vb.w.map((x, q) => x + vb.sd[q]), i - 300, 'rgba(138,150,160,.9)', { en: 'VWAP ±1σ', es: 'VWAP ±1σ' }); serie(vb.w.map((x, q) => x - vb.sd[q]), i - 300, 'rgba(138,150,160,.9)', null);
     serie(vb.w.map((x, q) => x + 2 * vb.sd[q]), i - 300, 'rgba(0,170,210,.7)', { en: 'VWAP ±2σ', es: 'VWAP ±2σ' }, 1, true); serie(vb.w.map((x, q) => x - 2 * vb.sd[q]), i - 300, 'rgba(0,170,210,.7)', null, 1, true);
     serie(ema(c, 9), i - 200, '#2ee86a', { en: 'EMA 9', es: 'EMA 9' }); serie(ema(c, 21), i - 200, '#ff5b6e', { en: 'EMA 21', es: 'EMA 21' });
-    // recuperaciones del VWAP: cierre que cruza de vuelta
+    sesion(7, 10, '0,170,210', { en: 'London killzone (07 to 10 UTC)', es: 'Killzone de Londres (07 a 10 UTC)' }); sesion(12, 15, '232,184,75', { en: 'New York killzone (12 to 15 UTC)', es: 'Killzone de Nueva York (12 a 15 UTC)' });
+    const ap = aperturaDia(); if (ap) nivel(ap.j, ap.o, '#ffffff', { en: 'Daily open (00:00 UTC)', es: 'Apertura del día (00:00 UTC)' }, true);
     let nR = 0; for (let x = i; x > i - 150 && x > 1 && nR < 3; x--) { if (k[x - 1][4] < vb.w[x - 1] && k[x][4] > vb.w[x]) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#e8b84b', texto: { en: 'VWAP reclaim', es: 'Recupera VWAP' } }); nR++; } else if (k[x - 1][4] > vb.w[x - 1] && k[x][4] < vb.w[x]) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#e8b84b', texto: { en: 'VWAP loss', es: 'Pierde VWAP' } }); nR++; } }
   } else if (L === 'bloques') {
-    // order blocks: la ultima vela contraria antes de cada impulso (rango >= 1,2 ATR) de las ultimas 200 velas, mientras el
-    // precio no haya cerrado a traves del bloque
-    { const A = p.a || atr(k, 14); let nOB = 0; for (let x = i - 2; x > Math.max(6, i - 200) && nOB < 5; x--) { const r = k[x][2] - k[x][3]; if (!(A[x] && r >= 1.2 * A[x] && Math.abs(k[x][4] - k[x][1]) >= 0.6 * r)) continue; const alc = k[x][4] > k[x][1]; let q = x - 1; while (q > 0 && q > x - 6 && ((alc && k[q][4] > k[q][1]) || (!alc && k[q][4] < k[q][1]))) q--; if (q <= 0) continue; const lo = k[q][3], hi = k[q][2]; let roto = false; for (let m = x + 1; m <= i; m++) { if (alc ? k[m][4] < lo : k[m][4] > hi) { roto = true; break; } } if (roto) continue; M.push({ tipo: 'zona', lo, hi, desde: T(q), color: alc ? '46,232,106' : '255,91,110', alfa: 0.16, texto: null }); M.push({ tipo: 'marca', t: T(x), pos: alc ? 'below' : 'above', color: alc ? '#2ee86a' : '#ff5b6e', texto: { en: 'Impulse', es: 'Impulso' } }); nOB++; x -= 3; } }
-    M.push({ tipo: 'leyenda', color: '46,232,106', texto: { en: 'Bullish order blocks', es: 'Order blocks alcistas' } }); M.push({ tipo: 'leyenda', color: '255,91,110', texto: { en: 'Bearish order blocks', es: 'Order blocks bajistas' } });
-    // rupturas de estructura: cierre por encima del ultimo maximo pivote / por debajo del ultimo minimo pivote
-    const H = piv('h'), Lw = piv('l'); let nB = 0;
-    for (let x = Math.max(10, i - 150); x <= i && nB < 6; x++) { const lh = H.filter((q) => q < x - 3).pop(), ll = Lw.filter((q) => q < x - 3).pop(); if (lh != null && k[x][4] > k[lh][2] && k[x - 1][4] <= k[lh][2]) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#2ee86a', texto: { en: 'BOS ↑', es: 'BOS ↑' } }); nB++; } else if (ll != null && k[x][4] < k[ll][3] && k[x - 1][4] >= k[ll][3]) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#ff5b6e', texto: { en: 'BOS ↓', es: 'BOS ↓' } }); nB++; } }
-    serie(ema(c, 20), i - 200, '#8a93a0', { en: 'EMA 20', es: 'EMA 20' }); serie(ema(c, 100), i - 220, '#f0b90b', { en: 'EMA 100', es: 'EMA 100' });
+    /* FORGE · mesa de desequilibrios: TODOS los huecos (fuertes y menores) con su 50 %, rangos equilibrados donde se solapan,
+       rupturas de estructura y la cinta de medias 8 / 13 / 21 / 34 / 55. */
+    for (const h of menores.slice(-6)) M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 60 * VEL, (h.lo + h.hi) / 2]], color: `rgba(${col},.3)`, texto: null, ancho: 1, punteada: true });
+    const todos = vivos.concat(menores); let nB = 0;
+    for (let x = 0; x < todos.length && nB < 3; x++) for (let y = x + 1; y < todos.length && nB < 3; y++) { const a1 = todos[x], a2 = todos[y]; if (a1.lado === a2.lado) continue; const lo = Math.max(a1.lo, a2.lo), hi = Math.min(a1.hi, a2.hi); if (hi > lo) { M.push({ tipo: 'zona', lo, hi, desde: T(Math.max(a1.j, a2.j)), color: '255,255,255', alfa: 0.12, texto: null }); nB++; } }
+    if (nB) M.push({ tipo: 'leyenda', color: '255,255,255', alfa: 0.4, texto: { en: 'Balanced price range (overlapping gaps)', es: 'Rango equilibrado (huecos solapados)' } });
+    const H = piv('h'), Lw = piv('l'); let nS = 0;
+    for (let x = Math.max(10, i - 150); x <= i && nS < 6; x++) { const lh = H.filter((q) => q < x - 3).pop(), ll = Lw.filter((q) => q < x - 3).pop(); if (lh != null && k[x][4] > k[lh][2] && k[x - 1][4] <= k[lh][2]) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#2ee86a', texto: { en: 'BOS ↑', es: 'BOS ↑' } }); nS++; } else if (ll != null && k[x][4] < k[ll][3] && k[x - 1][4] >= k[ll][3]) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#ff5b6e', texto: { en: 'BOS ↓', es: 'BOS ↓' } }); nS++; } }
+    const cinta = [[8, '#f0b90b'], [13, '#e2a80a'], [21, '#c99309'], [34, '#a97a08'], [55, '#8a6307']]; cinta.forEach(([n, colr], q) => serie(ema(c, n), i - 200, colr, q === 0 ? { en: 'EMA ribbon 8 · 13 · 21 · 34 · 55', es: 'Cinta de medias 8 · 13 · 21 · 34 · 55' } : null, 1));
   }
   return M;
 }
@@ -202,7 +221,7 @@ function marcasDe(setup, k, p, i, v, lado, ms, a) {
 function vigilancia(a, S, k, p, señales) {
   const i = k.length - 2; if (i < 10 || !VIGILA[a.setup]) return null;   // la ultima vela puede estar sin cerrar
   const abierta = señales.find((s) => s.estado === 'active');
-  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a) }, en: `Managing an open ${abierta.lado} on ${a.coin}: target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. It runs until one of them is hit. A fresh gap on the other side can still be published.`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. Corre hasta que toque uno de los dos. Un hueco nuevo del otro lado sigue pudiendo publicarse.` };
+  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, tFill: abierta.tFill || null, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a) }, en: `Managing an open ${abierta.lado} on ${a.coin}: target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. It runs until one of them is hit. A fresh gap on the other side can still be published.`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. Corre hasta que toque uno de los dos. Un hueco nuevo del otro lado sigue pudiendo publicarse.` };
   const pend = señales.find((s) => s.estado === 'pending');
   if (pend) {
     const c0 = k[i][4], atr0 = p.a[i], d = Math.abs(c0 - pend.e) / c0, velas0 = atr0 > 0 ? (d * c0) / atr0 : 0, min0 = velas0 * MS[S.iv] / 60000;

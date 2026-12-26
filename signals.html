@@ -813,7 +813,7 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=15';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=17';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=6';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -1010,8 +1010,8 @@
       enlazar($('sg-mcard'));
       if (puedeGraf) {
         const base = { sym: t.sym || (t.coin + 'USDT'), iv: t.iv, vivo: true, lang: LANG, marcas, hasta: 0, velas: M.velas || null };
-        const cfg = P ? Object.assign(base, { lado: P.lado, t: P.t, e: P.e, tp: P.tp, sl: P.sl }) : Object.assign(base, { sinPosicion: true, disparo: M.nivel != null ? M.nivel : null, lado: M.lado || 'Long', t: Date.now(), e: M.nivel || t.ultimo || 1, tp: M.nivel || t.ultimo || 1, sl: M.nivel || t.ultimo || 1 });
-        import('./assets/js/signals/grafica-senal.js?v=11').then((m) => m.montarGraficaSenal($('sg-gph'), cfg)).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
+        const cfg = P ? Object.assign(base, { lado: P.lado, t: P.t, e: P.e, tp: P.tp, sl: P.sl, estado: abierta ? 'active' : 'pending', tFill: P.tFill || null }) : Object.assign(base, { sinPosicion: true, disparo: M.nivel != null ? M.nivel : null, lado: M.lado || 'Long', t: Date.now(), e: M.nivel || t.ultimo || 1, tp: M.nivel || t.ultimo || 1, sl: M.nivel || t.ultimo || 1 });
+        import('./assets/js/signals/grafica-senal.js?v=13').then((m) => m.montarGraficaSenal($('sg-gph'), cfg)).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
       }
     }
     /* Ranking completo: todos los traders, dentro de Signals (no se sale al lobby). */
@@ -1093,7 +1093,7 @@
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. ${s.previa ? 'It was scored on real candles before the launch and does not count in the record.' : 'It stays on the record.'}</p>`)
         + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · ${tfTxt(s)} candles</small></div></div></div>`, true, true);
       enlazar($('sg-mcard'));
-      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=11').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin, lang: LANG, viva: on, color: (t.color || '232,184,75'), marcas: s.zona ? [{ tipo: 'zona', lo: s.zona.lo, hi: s.zona.hi, desde: s.t - 2 * 60000, color: t.color || '232,184,75', alfa: 0.3, texto: { en: 'Fair value gap of the signal', es: 'Hueco de valor de la señal' } }] : [] })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
+      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=13').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin, lang: LANG, viva: on, estado: s.estado, tFill: s.tFill || null, color: (t.color || '232,184,75'), marcas: s.zona ? [{ tipo: 'zona', lo: s.zona.lo, hi: s.zona.hi, desde: s.t - 2 * 60000, color: t.color || '232,184,75', alfa: 0.3, texto: { en: 'Fair value gap of the signal', es: 'Hueco de valor de la señal' } }] : [] })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */

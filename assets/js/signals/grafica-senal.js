@@ -76,10 +76,10 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   (s.marcas || []).forEach((m) => {
     try {
       if (m.tipo === 'zona') {
-        const d0 = Math.max(t0, Math.floor(m.desde / 1000)); const pts = velas.filter((v) => v.time >= d0).map((v) => ({ time: v.time, value: m.hi }));
+        const d0 = Math.max(t0, Math.floor(m.desde / 1000)); const d1 = m.hasta ? Math.floor(m.hasta / 1000) : Infinity; const pts = velas.filter((v) => v.time >= d0 && v.time <= d1).map((v) => ({ time: v.time, value: m.hi }));
         if (!pts.length) return;
-        // El hueco nace a la izquierda y se proyecta hacia la derecha sin cortarse (hasta el margen derecho visible y mas).
-        { const paso = VELA / 1000; let tt = velas[velas.length - 1].time; for (let n = 1; n <= 80; n++) { tt += paso; pts.push({ time: tt, value: m.hi }); } }
+        // Sin 'hasta', la zona nace a la izquierda y se proyecta hacia la derecha sin cortarse (huecos, bloques); con 'hasta' es una caja cerrada (sesiones).
+        if (!m.hasta) { const paso = VELA / 1000; let tt = velas[velas.length - 1].time; for (let n = 1; n <= 80; n++) { tt += paso; pts.push({ time: tt, value: m.hi }); } }
         const z = chart.addSeries(LC.BaselineSeries, { baseValue: { type: 'price', price: m.lo }, topLineColor: `rgba(${m.color},.9)`, topFillColor1: `rgba(${m.color},${m.alfa != null ? m.alfa : .22})`, topFillColor2: `rgba(${m.color},${m.alfa != null ? m.alfa : .22})`, bottomLineColor: 'transparent', bottomFillColor1: 'transparent', bottomFillColor2: 'transparent', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
         z.setData(pts);
         const z2 = chart.addSeries(LC.LineSeries, { color: `rgba(${m.color},.9)`, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
@@ -117,7 +117,8 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   // Señal viva (pendiente o activa): la caja va DELANTE del precio, desde las ultimas velas hacia la derecha, porque la
   // operacion esta por delante. Señal resuelta: la caja ocupa el tramo real, de la publicacion a la resolucion.
   const delante = s.vivo || s.viva || !s.hasta;
-  const tIni = delante ? Math.max(s.t, ultimaT - VELA * 4) : s.t;
+  // Activa: la caja arranca donde se activo la entrada (ahi se quedo fija) y sigue hacia la derecha.
+  const tIni = (s.estado === 'active' && s.tFill) ? s.tFill : delante ? Math.max(s.t, ultimaT - VELA * 4) : s.t;
   const tFinCaja = delante ? ultimaT + VELA * 18 : s.hasta;
   const dib = s.sinPosicion ? null : { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: tIni, p: s.e }, { t: tFinCaja, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: s.minimizada !== false, _replay: true, _sig: true };
   let raf = 0, puesto = false;
@@ -135,7 +136,10 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     try {
       const last = velas[velas.length - 1]; const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=${IV}&startTime=${last.time * 1000}&limit=3`);
       if (!r.ok) return; const d = await r.json();
-      for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; serie.update(c); }
+      for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; serie.update(c);
+      // La caja de una señal viva avanza con el precio: siempre pegada a las ultimas velas hasta que la entrada se active.
+      if (dib && delante && s.estado !== 'active') { const uT = velas[velas.length - 1].time * 1000; dib.pts[0].t = Math.max(s.t, uT - VELA * 4); dib.pts[1].t = uT + VELA * 18; }
+    }
     } catch (_) {}
   }, 20000);
 
