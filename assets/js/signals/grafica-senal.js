@@ -99,7 +99,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   if (marcadores.length) { try { if (LC.createSeriesMarkers) LC.createSeriesMarkers(serie, marcadores.sort((a, b) => a.time - b.time)); else if (serie.setMarkers) serie.setMarkers(marcadores.sort((a, b) => a.time - b.time)); } catch (_) {} }
   // Vista: en la ventana viva se deja aire a la derecha para que la caja de la posicion no se pegue al eje de precios.
   const delanteV = s.vivo || s.viva || !s.hasta;
-  const margenDer = s.sinPosicion ? 14 : delanteV ? 56 : 12;
+  const margenDer = s.sinPosicion ? 14 : delanteV ? 40 : 12;
   try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (delanteV ? 90 : 110)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
 
   /* Barra de la casa, sin herramientas visibles: solo pinta la posicion. */
@@ -107,7 +107,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const barra = montarBarra(host);
   try { if (barra && barra._tools) barra._tools.style.display = 'none'; } catch (_) {}
   // Solo la grafica y el lienzo de la posicion: cualquier otro control que cuelgue la barra (paleta, deslizadores) se oculta.
-  const ocultarExtras = () => { try { [...host.children].forEach((el) => { if (el !== cv && !(el.tagName === 'CANVAS' && el.classList.contains('nv-cvh'))) el.style.display = 'none'; }); } catch (_) {} };
+  const ocultarExtras = () => { try { [...host.children].forEach((el) => { if (el !== cv && !el.classList.contains('sg-capa-pos') && !(el.tagName === 'CANVAS' && el.classList.contains('nv-cvh'))) el.style.display = 'none'; }); } catch (_) {} };
   ocultarExtras();
   try { N.herr = 'cursor'; N.sel = -1; N.dib = null; } catch (_) {}
   const velasB = () => velas.map((v) => ({ t: v.time, o: v.open, h: v.high, l: v.low, c: v.close, v: v.volume }));
@@ -120,10 +120,33 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   // Activa: la caja arranca donde se activo la entrada (ahi se quedo fija) y sigue hacia la derecha.
   const tIni = (s.estado === 'active' && s.tFill) ? s.tFill : delante ? Math.max(s.t, ultimaT - VELA * 4) : s.t;
   const tFinCaja = delante ? ultimaT + VELA * 18 : s.hasta;
-  const dib = s.sinPosicion ? null : { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: tIni, p: s.e }, { t: tFinCaja, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: s.minimizada !== false, _replay: true, _sig: true };
+  const activa = s.estado === 'active';
+  const dib = (s.sinPosicion || activa) ? null : { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: tIni, p: s.e }, { t: tFinCaja, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: s.minimizada !== false, _replay: true, _sig: true };
+  /* Posicion ACTIVA, dibujada como en Trading Demo: banda entre la entrada y el precio (verde en ganancia, roja en perdida),
+     linea de entrada con brillo, TP y SL punteados con su etiqueta y la tachuela LONG/SHORT con apalancamiento y resultado. */
+  const capa = document.createElement('canvas'); capa.className = 'sg-capa-pos'; capa.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6'; host.appendChild(capa);
+  const fmtP = (v) => v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : v >= 10 ? v.toFixed(2) : v.toFixed(4);
+  const redondea = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const etiqueta = (g, xRight, y, txt, bg, fg) => { g.save(); g.font = '700 10px "IBM Plex Mono", monospace'; const w = g.measureText(txt).width + 12; const x = xRight - w - 6; g.fillStyle = bg; redondea(g, x, y - 8, w, 16, 4); g.fill(); g.fillStyle = fg; g.textBaseline = 'middle'; g.fillText(txt, x + 6, y + 0.5); g.restore(); return x; };
+  const pintarActiva = () => {
+    const W = host.clientWidth, H = host.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
+    if (capa.width !== Math.round(W * d) || capa.height !== Math.round(H * d)) { capa.width = Math.round(W * d); capa.height = Math.round(H * d); }
+    const g = capa.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    if (!activa || !velas.length) return;
+    let ey, ty, sy, my, plotR; try { ey = serie.priceToCoordinate(s.e); ty = serie.priceToCoordinate(s.tp); sy = serie.priceToCoordinate(s.sl); my = serie.priceToCoordinate(velas[velas.length - 1].close); plotR = chart.timeScale().width(); } catch (_) { return; }
+    if (ey == null) return; plotR = plotR || W;
+    const long = s.lado === 'Long'; const mark = velas[velas.length - 1].close; const pct = (long ? (mark - s.e) / s.e : (s.e - mark) / s.e) * 100; const lev = s.lev || 1; const verde = pct >= 0; const col = verde ? '#2ee86a' : '#ff5b6e';
+    const gp = 0.5 + 0.5 * Math.sin(performance.now() / 600);
+    if (my != null) { g.fillStyle = verde ? 'rgba(46,232,106,.08)' : 'rgba(255,91,110,.08)'; const a = Math.min(ey, my), b = Math.max(ey, my); g.fillRect(0, a, plotR, b - a); }
+    g.save(); g.strokeStyle = col; g.lineWidth = 1.8; g.shadowColor = verde ? 'rgba(46,232,106,.95)' : 'rgba(255,91,110,.95)'; g.shadowBlur = 5 + 9 * gp; g.beginPath(); g.moveTo(0, ey); g.lineTo(plotR, ey); g.stroke(); g.restore();
+    const linea = (y, c2, txt) => { if (y == null) return; g.save(); g.setLineDash([7, 4]); g.strokeStyle = c2; g.lineWidth = 1.5; g.shadowColor = c2; g.shadowBlur = 3 + 6 * gp; g.beginPath(); g.moveTo(0, y); g.lineTo(plotR - 4, y); g.stroke(); g.setLineDash([]); g.restore(); etiqueta(g, plotR - 2, y, txt, c2, '#04210f'); };
+    linea(ty, '#2ee86a', 'TP ' + fmtP(s.tp)); linea(sy, '#ff5b6e', 'SL ' + fmtP(s.sl));
+    const signo = pct >= 0 ? '+' : ''; etiqueta(g, plotR - 2, ey, `${long ? 'LONG' : 'SHORT'} ${lev}x  ${signo}${pct.toFixed(2)}% (${signo}${(pct * lev).toFixed(1)}%)`, col, '#04210f');
+  };
   let raf = 0, puesto = false;
   const loop = () => {
     raf = requestAnimationFrame(loop);
+    try { pintarActiva(); } catch (_) {}
     const g = geoDe(chart, serie, host, velas.length); if (!g || !barra) return;
     try { barra.redibujar(g, velasB(), s.sym); } catch (_) {}
     if ((raf & 63) === 0) ocultarExtras();

@@ -22,6 +22,8 @@ export function vwapBandas(k) {
   }
   return { w, sd, idx };
 }
+/* Rango medio (alto - bajo) de las ultimas n velas, como lo usa Sweep Reversal para el ancho minimo del hueco. */
+export function rangoMedio(k, n = 40) { const out = new Array(k.length).fill(NaN); let s = 0, c = 0; const q = []; for (let i = 0; i < k.length; i++) { const r = k[i][2] - k[i][3]; q.push(r); s += r; if (r > 0) c++; if (q.length > n) { const v = q.shift(); s -= v; if (v > 0) c--; } out[i] = c ? s / c : NaN; } return out; }
 const minN = (arr, a, b) => { let m = Infinity; for (let j = a; j <= b; j++) m = Math.min(m, arr[j]); return m; };
 const maxN = (arr, a, b) => { let m = -Infinity; for (let j = a; j <= b; j++) m = Math.max(m, arr[j]); return m; };
 
@@ -32,25 +34,23 @@ export const SETUPS = {
      entre el maximo de la vela anterior y el minimo de la siguiente. En cuanto el hueco queda formado (cierra la vela
      siguiente), se publica: entrada en el borde cercano del hueco, stop al otro lado. El precio suele volver a rellenarlo. */
   fvg: {
-    nombre: 'Displacement FVG', iv: '5m', porLado: true, cfg: { imp: 1.5, cuerpo: 0.7, gap: 0.4, aire: 0.3 },   // aire 0,3: stop justo tras el borde lejano (decision de producto 26 dic; 0,8 daba 52 % y 0,3 da 50 %, con mas canceladas)
-    /* VALIDACION LARGA (26 dic 2026, Binance data.binance.vision): 12 monedas, 5 m, mayo a noviembre 2026, 9.723 huecos.
-       Resultado honesto: NINGUNA variante del hueco de desplazamiento tiene ventaja a 1:1,5 en 7 meses.
-       - Confirmacion (vela que toca el hueco y cierra fuera, lo que esta en produccion): 39,3 % = equilibrio (-0,02R).
-       - Entrada en espera en el borde: 38,5 a 39,0 %. En el 50 % del hueco: 36,4 a 38,8 %. RR de 1 a 3: siempre en el
-         equilibrio. Filtro EMA 200, tendencia 1h, barrido previo, sesion, hueco >= 0,8 ATR, impulso 2,5 ATR: sin cambio.
-       - Los 50-54 % de las pruebas de 17 dias eran suerte de muestra (10 monedas, ~190 señales).
-       Se deja la confirmacion porque es la variante que no pierde; la pagina de estrategia dice estos numeros.
-       Script: pruebas/laboratorio-fvg.mjs (con los datos en /tmp/sigL). */
-    prep: (k) => ({ a: atr(k, 14) }),
+    nombre: 'Fair value gap', iv: '5m', porLado: true, cfg: { ancho: 0.22, velasRango: 40, aire: 0.3, look: 300 },
+    /* REGLA (26 dic 2026, decision del usuario): el MISMO detector de FVG de Sweep Reversal (modules/sweep/estrategia.js,
+       detectarFVG): hueco de tres velas, ancho minimo 0,22 veces el rango medio de las ultimas 40 velas, sin exigir vela
+       de impulso; mitigado cuando una vela CIERRA mas alla del borde cercano. Señal publicada al formarse, con la entrada
+       en espera en el BORDE CERCANO (como la proyeccion Single de Sweep), stop a 0,3 del alto del hueco tras el borde
+       lejano, objetivo 1:1,5. Hasta 3 señales vivas por lado y moneda, 1 h entre señales del mismo lado; cada una dice a que distancia esta del precio.
+       Validacion de 7 meses (12 monedas, Binance 5 m, 29.070 puntuadas): 38,0 %, -0,05R a 1:1,5 (equilibrio 40 %).
+       Solo con huecos anchos (>= 1,0 rango medio): 40,5 %, +0,01R. Variante anterior (impulso 1,5 ATR, confirmacion):
+       39,3 %. Es un marco disciplinado y verificable, no una ventaja; la pagina de estrategia lo dice. Detalle en
+       pruebas/AUDITORIA-2026-12-26.md. */
+    prep: (k) => ({ a: atr(k, 14), r: rangoMedio(k, 40) }),
     senal: (k, i, p, C = SETUPS.fvg.cfg) => {
-      const j = i - 1; if (j < 20 || isNaN(p.a[j])) return null;                       // la vela j es el impulso; i cierra el hueco
-      const rj = k[j][2] - k[j][3], bj = Math.abs(k[j][4] - k[j][1]), aj = p.a[j]; if (!(rj >= C.imp * aj && bj >= C.cuerpo * rj)) return null;
-      if (k[j][4] > k[j][1]) {
-        const lo = k[j - 1][2], hi = k[i][3]; if (!(hi - lo >= C.gap * aj)) return null;
-        return { lado: 'Long', modo: 'confirm', zona: { lo, hi }, stop: lo - C.aire * aj, ref: { lo, hi, j } };
-      }
-      const lo = k[i][2], hi = k[j - 1][3]; if (!(hi - lo >= C.gap * aj)) return null;
-      return { lado: 'Short', modo: 'confirm', zona: { lo, hi }, stop: hi + C.aire * aj, ref: { lo, hi, j } };
+      const j = i - 1; if (j < 41) return null; const minAncho = p.r[i] * C.ancho; if (!(minAncho > 0)) return null;
+      const a = k[j - 1], c = k[i];
+      if (a[2] < c[3]) { const lo = a[2], hi = c[3]; if (hi - lo < minAncho) return null; const alto = hi - lo; return { lado: 'Long', modo: 'limit', entrada: hi, zona: { lo, hi }, stop: lo - C.aire * alto, ref: { lo, hi, j } }; }
+      if (a[3] > c[2]) { const lo = c[2], hi = a[3]; if (hi - lo < minAncho) return null; const alto = hi - lo; return { lado: 'Short', modo: 'limit', entrada: lo, zona: { lo, hi }, stop: hi + C.aire * alto, ref: { lo, hi, j } }; }
+      return null;
     }
   },
   /* NOVA · Barrido de liquidez (5 m). El precio perfora el minimo de 60 velas (los stops) pero la vela cierra de vuelta
@@ -146,28 +146,19 @@ export const SETUPS = {
    sin mitigar (ninguna vela ha cerrado dentro ni mas alla del borde cercano). Para dibujar el contexto; la señal solo
    se publica con el hueco recien formado (publicar los viejos probo peor). */
 export function huecosVivos(k, i, p, C = SETUPS.fvg.cfg, look = 300) {
-  const out = []; const desde = Math.max(1, i - look);
+  const out = []; const desde = Math.max(1, i - (look || 300)); const minAncho = (p.r ? p.r[i] : NaN) * (C.ancho || 0.22);
   for (let j = desde; j <= i - 1; j++) {
-    const aj = p.a[j]; if (!aj || isNaN(aj)) continue; const rj = k[j][2] - k[j][3], bj = Math.abs(k[j][4] - k[j][1]); if (!(rj >= C.imp * aj && bj >= C.cuerpo * rj)) continue;
-    if (k[j][4] > k[j][1]) { const lo = k[j - 1][2], hi = k[j + 1][3]; if (!(hi - lo >= C.gap * aj)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] < lo) { roto = true; break; } if (k[q][3] <= hi) toques++; } if (!roto) out.push({ lado: 'Long', lo, hi, j, toques }); }   // mitigado solo si una vela CIERRA mas alla del borde lejano (lo atraviesa entero); mecha o cierre dentro no lo anulan
-    else { const lo = k[j + 1][2], hi = k[j - 1][3]; if (!(hi - lo >= C.gap * aj)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] > hi) { roto = true; break; } if (k[q][2] >= lo) toques++; } if (!roto) out.push({ lado: 'Short', lo, hi, j, toques }); }
+    const a = k[j - 1], c = k[j + 1]; if (!c) continue;
+    if (a[2] < c[3]) { const lo = a[2], hi = c[3]; if (!(hi - lo >= minAncho)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] < hi) { roto = true; break; } if (k[q][3] <= hi) toques++; } if (!roto) out.push({ lado: 'Long', lo, hi, j, toques }); }
+    else if (a[3] > c[2]) { const lo = c[2], hi = a[3]; if (!(hi - lo >= minAncho)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] > lo) { roto = true; break; } if (k[q][2] >= lo) toques++; } if (!roto) out.push({ lado: 'Short', lo, hi, j, toques }); }
   }
   return out;
 }
 
 export const VIGILA = {
   fvg: (k, i, p, C = SETUPS.fvg.cfg) => {
-    const c = k[i][4]; let mejor = null;
-    // (bug corregido 26 dic: C.look no existia en la cfg del fvg y el bucle nunca corria: la mesa decia siempre 'sin setup')
-    const look = C.look || 300;
-    for (let j = i - 1; j >= i - look && j >= 2; j--) {
-      const rj = k[j][2] - k[j][3], bj = Math.abs(k[j][4] - k[j][1]), aj = p.a[j]; if (!(rj >= C.imp * aj && bj >= C.cuerpo * rj)) continue;
-      const alc = k[j][4] > k[j][1]; const lo = alc ? k[j - 1][2] : (j + 1 <= i ? k[j + 1][2] : NaN), hi = alc ? (j + 1 <= i ? k[j + 1][3] : NaN) : k[j - 1][3];
-      if (!(hi - lo >= C.gap * aj)) continue;
-      let tocado = false; for (let m = j + 2; m <= i; m++) if (alc ? k[m][3] <= hi : k[m][2] >= lo) { tocado = true; break; } if (tocado) continue;
-      const d = alc ? (c - hi) / c : (lo - c) / c; if (d < 0) continue;
-      if (!mejor || d < mejor.dist) mejor = { lado: alc ? 'Long' : 'Short', nivel: alc ? hi : lo, hasta: alc ? lo : hi, dist: d, j };
-    }
+    const c = k[i][4]; let mejor = null; let vivos = []; try { vivos = huecosVivos(k, i, p, C); } catch (_) { return null; }
+    for (const h of vivos) { if (h.toques) continue; const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; if (d < 0) continue; if (!mejor || d < mejor.dist) mejor = { lado: h.lado, nivel: alc ? h.hi : h.lo, hasta: alc ? h.lo : h.hi, dist: d, j: h.j }; }
     return mejor;
   },
   sweep: (k, i, p, C = SETUPS.sweep.cfg) => {

@@ -1,6 +1,6 @@
 // Laboratorio: hueco de desplazamiento con entradas, stops, objetivos y filtros alternativos sobre 7 meses × 12 monedas.
 import fs from 'fs';
-import { atr, ema } from '../setups.js?v=9';
+import { atr, ema } from '../setups.js?v=10';
 const COINS=fs.readdirSync('/tmp/sigL').map(f=>f.split('_')[0]);
 const K={}, P={};
 for(const c of COINS){ const k=JSON.parse(fs.readFileSync(`/tmp/sigL/${c}_5m.json`,'utf8')); K[c]=k; const cl=k.map(x=>x[4]); P[c]={a:atr(k,14), e200:ema(cl,200), e50:ema(cl,50), e600:ema(cl,600) /* ~EMA50 de 1h */, e2400:ema(cl,2400) /* ~EMA200 de 1h */}; }

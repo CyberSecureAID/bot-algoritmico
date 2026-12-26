@@ -105,3 +105,12 @@ tiene ventaja estadística** a 1:1,5 en siete meses. Es un marco disciplinado y 
 con esas palabras y esos números. Nota: en una primera pasada el laboratorio dio +0,12R para la entrada en el
 50 %; era un sesgo del simulador (contaba como "cancelada" la vela que llenaba la orden y tocaba el stop a la
 vez). Corregido, desaparece. El motor de producción no tenía ese sesgo.
+
+## Regla final (26 dic, 11:30) · decisión del usuario: el detector de Sweep Reversal
+
+Por decisión de producto, los cinco analistas usan el MISMO detector de FVG de Sweep Reversal (tres velas, ancho
+mínimo 0,22 del rango medio de 40 velas, mitigado al cerrar más allá del borde cercano), entrada en espera en el
+borde cercano, stop a 0,3 del alto del hueco tras el borde lejano, 1:1,5, hasta 3 vivas por lado, 1 h entre
+señales del mismo lado, 6 por lado y día. Validación 7 meses, 12 monedas: **38,0 % (29.070 puntuadas), −0,05R**.
+Stop más amplio (1,0 del alto): 38,7 %. Solo huecos anchos (≥ 1,0 rango medio): 40,5 %, +0,01R.
+El usuario conoce los números y asume que "respetar la estrategia" prima; la página de estrategia los publica.

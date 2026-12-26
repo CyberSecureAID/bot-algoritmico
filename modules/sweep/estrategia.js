@@ -262,10 +262,13 @@ function nivel(g, W, H, S, price, t, etq, hex, kind, opts) {
 /* ── FVG (desequilibrio de 3 velas): hueco sin rellenar. Debajo del precio = alcista (verde),
    encima = bajista (rojo). Se detecta sobre la dinámica real del precio, no se inventa. ── */
 let _fvg = null, _fvgAt = -1, _fvgLast = null;
-/* ANULACIÓN (criterio del usuario, actualizado 26 dic 2026): un FVG se forma con tres velas y la cuarta NO lo anula
-   por entrar en él. Solo se anula cuando una vela CIERRA más allá del borde LEJANO (lo atraviesa entero y el precio
-   se queda al otro lado). Si lo perfora con mecha, o cierra dentro, y después retrocede, el FVG sigue haciendo su
-   trabajo y se mantiene. Además se descartan los FVG demasiado ESTRECHOS (poco fiables), según el rango típico de vela. */
+/* MITIGACIÓN (criterio del usuario): un FVG solo es fiable mientras el precio lo RESPETA. Se QUITA cuando
+   una vela CIERRA con cuerpo dentro de la zona o más allá del borde CERCANO (el gap se "rellena"/mitiga);
+   se MANTIENE si el precio solo lo pincha con mecha y la vela CIERRA de vuelta en el lado cercano (rechazo),
+   aunque la mecha lo haya perforado entero. El borde cercano es el que mira al precio: en un FVG alcista
+   (soporte, precio por encima) es el TECHO; en uno bajista (resistencia, precio por debajo) es el FONDO.
+   Además se descartan los FVG demasiado ESTRECHOS (poco fiables), según el rango típico de vela.
+   (26 dic 2026: se probó anular solo al atravesar el borde lejano y el usuario pidió volver a esta regla.) */
 function detectarFVG(v) {
   const n = v.length, out = { bull: [], bear: [] };
   const desde = Math.max(1, n - 500);  // toda la historia cargada: un FVG antiguo que el precio sigue respetando vale igual que uno nuevo
@@ -276,12 +279,12 @@ function detectarFVG(v) {
     if (a.high < c.low) {                 // hueco alcista (gap up): zona [fondo=a.high, techo=c.low], precio por ENCIMA
       const g0 = a.high, g1 = c.low; if ((g1 - g0) < minAncho) continue;
       let roto = false;
-      for (let j = i + 2; j < n; j++) if (v[j].close < g0) { roto = true; break; }   // ANULADO solo si una vela CIERRA bajo el FONDO (lo atraviesa entero); mecha o cierre dentro = el hueco sigue haciendo su trabajo (regla del usuario, 26 dic)
+      for (let j = i + 2; j < n; j++) if (v[j].close < g1) { roto = true; break; }   // una vela CIERRA bajo el techo (borde cercano) = mitigado
       if (!roto) out.bull.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });
     } else if (a.low > c.high) {          // hueco bajista (gap down): zona [fondo=c.high, techo=a.low], precio por DEBAJO
       const g0 = c.high, g1 = a.low; if ((g1 - g0) < minAncho) continue;
       let roto = false;
-      for (let j = i + 2; j < n; j++) if (v[j].close > g1) { roto = true; break; }   // ANULADO solo si una vela CIERRA sobre el TECHO (lo atraviesa entero)
+      for (let j = i + 2; j < n; j++) if (v[j].close > g0) { roto = true; break; }   // una vela CIERRA sobre el fondo (borde cercano) = mitigado
       if (!roto) out.bear.push({ bottom: g0, top: g1, time: v[i].time, t2: c.time });
     }
   }
