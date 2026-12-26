@@ -135,10 +135,18 @@ function marcasFVG(k, p, i, v, lado, a, vivas = []) {
   // Los huecos van en el color del analista (el de su moneda): es SU mapa. El de la señal, mas opaco.
   for (const h of cerca) { M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.34 : 0.14, texto: null }); M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 400 * VEL, (h.lo + h.hi) / 2]], color: `rgba(${col},.45)`, texto: null, ancho: 1, punteada: true }); }
   if (cerca.length) { M.push({ tipo: 'leyenda', color: col, alfa: 0.6, texto: { en: `Fair value gaps in play (${cerca.length} · dotted: 50 %)`, es: `Fair value gaps en juego (${cerca.length} · punteada: 50 %)` } }); }
-  // Linea de tendencia: por los dos ultimos pivotes (minimos si el precio sube, maximos si baja), proyectada a la derecha.
+  // Linea de tendencia, de atras hacia adelante: si el precio sube, la recta que apoya TODOS los minimos desde el minimo
+  // de la ventana (ultimo tramo de la envolvente inferior); si baja, la que tapa todos los maximos. Proyectada a la derecha.
   try {
-    const PV = pivotes(k, i); const sube = c[i] >= c[Math.max(0, i - 120)]; const pts = (sube ? PV.L : PV.H).slice(-2);
-    if (pts.length === 2 && pts[1] > pts[0]) { const y0 = sube ? k[pts[0]][3] : k[pts[0]][2], y1 = sube ? k[pts[1]][3] : k[pts[1]][2]; const m = (y1 - y0) / (pts[1] - pts[0]); const jF = i + 60; M.push({ tipo: 'serie', pts: [[k[pts[0]][0], y0], [k[i][0] + (jF - i) * VEL, y0 + m * (jF - pts[0])]], color: 'rgba(255,255,255,.55)', texto: { en: sube ? 'Trend line (higher lows)' : 'Trend line (lower highs)', es: sube ? 'Línea de tendencia (mínimos crecientes)' : 'Línea de tendencia (máximos decrecientes)' }, ancho: 1, punteada: true }); }
+    const sube = ema(c, 50)[i] >= ema(c, 50)[Math.max(0, i - 40)]; const W0 = Math.max(0, i - 260);
+    const val = (x) => sube ? k[x][3] : k[x][2];
+    let x0 = W0; for (let x = W0; x <= i - 20; x++) if (sube ? val(x) < val(x0) : val(x) > val(x0)) x0 = x;
+    // Envolvente desde x0: el punto siguiente es el que da la recta mas "pegada" (minima pendiente de apoyo).
+    const hull = [x0]; let xa = x0;
+    while (xa < i - 5) { let mejor = -1, mp = null; for (let x = xa + 5; x <= i - 2; x++) { const m = (val(x) - val(xa)) / (x - xa); if (mp == null || (sube ? m < mp : m > mp)) { mp = m; mejor = x; } } if (mejor < 0) break; hull.push(mejor); xa = mejor; }
+    // Se usa el tramo MAS LARGO de la envolvente: la recta que mas tiempo lleva apoyando (o tapando) el precio, no la punta.
+    let A = null, B = null; for (let q = 1; q < hull.length; q++) if (A == null || hull[q] - hull[q - 1] > B - A) { A = hull[q - 1]; B = hull[q]; }
+    if (A != null && B != null && B > A) { const m = (val(B) - val(A)) / (B - A); const jF = i + 80; M.push({ tipo: 'serie', pts: [[k[A][0], val(A)], [k[i][0] + (jF - i) * VEL, val(A) + m * (jF - A)]], color: 'rgba(255,255,255,.75)', texto: { en: sube ? 'Trend line (support)' : 'Trend line (resistance)', es: sube ? 'Línea de tendencia (soporte)' : 'Línea de tendencia (resistencia)' }, ancho: 1.6, punteada: false }); }
   } catch (_) {}
   const L = a.lente;
   const sesion = (h0, h1, color, texto) => { const dia = Math.floor(k[i][0] / 86400000) * 86400000; const t0 = dia + h0 * 3600000, t1 = dia + h1 * 3600000; let lo = Infinity, hi = -Infinity, j0 = -1, j1 = -1; for (let x = Math.max(0, i - 400); x <= i; x++) { if (k[x][0] >= t0 && k[x][0] < t1) { lo = Math.min(lo, k[x][3]); hi = Math.max(hi, k[x][2]); if (j0 < 0) j0 = x; j1 = x; } } if (j0 >= 0 && j1 > j0) { M.push({ tipo: 'zona', lo, hi, desde: k[j0][0], hasta: k[j1][0], color, alfa: 0.09, texto: null }); M.push({ tipo: 'leyenda', color, alfa: 0.35, texto }); } };
@@ -165,7 +173,8 @@ function marcasFVG(k, p, i, v, lado, a, vivas = []) {
     /* FORGE: rupturas de estructura y EMA 20/50. */
     const { H, L: Lw } = pivotes(k, i); let nB = 0;
     for (let x = Math.max(10, i - 150); x <= i && nB < 4; x++) { const lh = H.filter((q) => q < x - 3).pop(), ll = Lw.filter((q) => q < x - 3).pop(); if (lh != null && k[x][4] > k[lh][2] && k[x - 1][4] <= k[lh][2]) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#2ee86a', texto: { en: 'BOS ↑', es: 'BOS ↑' } }); nB++; } else if (ll != null && k[x][4] < k[ll][3] && k[x - 1][4] >= k[ll][3]) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#ff5b6e', texto: { en: 'BOS ↓', es: 'BOS ↓' } }); nB++; } }
-    serie(ema(c, 20), i - 320, '#f0b90b', { en: 'EMA 20', es: 'EMA 20' }); serie(ema(c, 50), i - 320, '#8a93a0', { en: 'EMA 50', es: 'EMA 50' });
+    // Cinta de medias (Fibonacci): 8, 13, 21, 34, 55, 89, 144 y 200.
+    [[8, '#ffe08a'], [13, '#f7cf5a'], [21, '#f0b90b'], [34, '#e0a20c'], [55, '#c98e12'], [89, '#a97a1a'], [144, '#8a6a22'], [200, '#5b8def']].forEach(([n, col], q) => serie(ema(c, n), i - 320, col, q === 0 ? { en: 'EMA ribbon 8 to 200', es: 'Cinta de EMAs 8 a 200' } : (n === 200 ? { en: 'EMA 200', es: 'EMA 200' } : null), n === 200 ? 1.5 : 1));
   }
   return M;
 }
@@ -226,7 +235,7 @@ function vigilancia(a, S, k, p, señales) {
   const zona = v.hasta != null ? ` (${fmtP(Math.min(v.nivel, v.hasta))} to ${fmtP(Math.max(v.nivel, v.hasta))})` : '';
   const zonaEs = v.hasta != null ? ` (${fmtP(Math.min(v.nivel, v.hasta))} a ${fmtP(Math.max(v.nivel, v.hasta))})` : '';
   const Q = {
-    fvg: [`Open ${v.lado === 'Long' ? 'bullish' : 'bearish'} gap${zona}: price is ${pct} away, ${eta.en}. Not published as a signal: the ${v.lado} slots for today are used (three a day per side) or it formed outside the publishing window.`, `Hueco ${v.lado === 'Long' ? 'alcista' : 'bajista'}${zonaEs} abierto: el precio está a ${pct}, ${eta.es}. No está publicado como señal: los cupos ${v.lado} de hoy ya se usaron (tres al día por lado) o se formó fuera de la ventana de publicación.`],
+    fvg: [`Open ${v.lado === 'Long' ? 'bullish' : 'bearish'} gap${zona}: price is ${pct} away, ${eta.en}. Not published as a signal yet: the gap is too tight for a valid stop or its side already has three live ideas.`, `Hueco ${v.lado === 'Long' ? 'alcista' : 'bajista'}${zonaEs} abierto: el precio está a ${pct}, ${eta.es}. Todavía no está publicado como señal: el hueco es demasiado estrecho para un stop válido o su lado ya tiene tres ideas vivas.`],
     sweep: [`Stops sit ${v.lado === 'Long' ? 'under' : 'over'} ${fmtP(v.nivel)} (60 candle ${v.lado === 'Long' ? 'low' : 'high'}): price is ${pct} away, ${eta.en}. A wick through it that closes back triggers.`, `Los stops están ${v.lado === 'Long' ? 'bajo' : 'sobre'} ${fmtP(v.nivel)} (${v.lado === 'Long' ? 'mínimo' : 'máximo'} de 60 velas): el precio está a ${pct}, ${eta.es}. Dispara una mecha que lo atraviese y cierre de vuelta.`],
     squeeze: [`Band width at ${Math.round((v.ratio || 1) * 100)} % of its 60 candle minimum${(v.ratio || 1) <= 1.05 ? ' (compressed)' : ''}: a close ${v.lado === 'Long' ? 'above' : 'below'} ${fmtP(v.nivel)} with volume triggers (${v.lado === 'Long' ? 'above' : 'below'} the 200 EMA, the only side he trades), ${pct} away, ${eta.en}.`, `Anchura de bandas al ${Math.round((v.ratio || 1) * 100)} % de su mínimo de 60 velas${(v.ratio || 1) <= 1.05 ? ' (comprimida)' : ''}: dispara un cierre ${v.lado === 'Long' ? 'sobre' : 'bajo'} ${fmtP(v.nivel)} con volumen (${v.lado === 'Long' ? 'sobre' : 'bajo'} la EMA 200, el único lado que opera), a ${pct}, ${eta.es}.`],
     vwapr: [`Price is ${v.lado === 'Long' ? 'below' : 'above'} the daily VWAP (${fmtP(v.nivel)}) by ${pct}, ${eta.en}. A close back ${v.lado === 'Long' ? 'above' : 'below'} it with the averages aligned triggers.`, `El precio está ${v.lado === 'Long' ? 'bajo' : 'sobre'} el VWAP diario (${fmtP(v.nivel)}) a ${pct}, ${eta.es}. Dispara un cierre de vuelta ${v.lado === 'Long' ? 'encima' : 'debajo'} con las medias a favor.`],

@@ -284,7 +284,6 @@
     .sg-full .pr em{display:block;font-family:var(--mono);font-size:8.5px;color:var(--ink4);margin-top:3px;font-style:normal;letter-spacing:.08em;text-transform:uppercase}
     .sg-full .foot{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
     .sg-full .foot{justify-content:flex-end}
-    .sg-full .foot small{margin-right:auto;font-family:var(--mono);font-size:10px;color:var(--ink4)}
 
     /* Panel del trader (16:9) */
     .sg-adm{display:grid;grid-template-columns:280px minmax(0,1fr);flex:1;min-height:0}
@@ -462,12 +461,11 @@
     .sg-full .kv b{font-family:var(--mono);font-size:13px;font-weight:600}
     .sg-full .dt{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:22px 22px 18px;scrollbar-width:thin}
     /* Cabecera de la señal completa: todo CENTRADO (activo + RRB, estado grande, subestado, distancia). El texto largo va debajo, a la izquierda. */
-    .sg-full .cab{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;margin:30px 0 16px;padding:0 60px}
-    .sg-full .asset{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-    .sg-full .cab .big{font-family:var(--disp);font-size:26px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1;margin-top:4px}
-    .sg-full .cab .big.pend{color:var(--gold)}.sg-full .cab .big.on,.sg-full .cab .big.won{color:var(--up)}.sg-full .cab .big.lost{color:var(--down)}.sg-full .cab .big.exp,.sg-full .cab .big.canc{color:var(--ink3)}
-    .sg-full .cab .sub{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
-    .sg-full .cab .sg-dist{margin-top:2px}
+    /* Cabecera de la señal completa, a la izquierda: logo + activo + RRB + estado en una linea; debajo, subestado + distancia. */
+    .sg-full .cab{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0 0 14px;padding-right:84px}
+    .sg-full .asset{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .sg-full .asset .sg-st{font-size:12px}
+    .sg-full .cab .sub{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
     /* Programa de traders, 16:9 */
     .sg-prog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);flex:1;min-height:0}
     .sg-prog .hero{position:relative;overflow:hidden;padding:30px 28px;display:flex;flex-direction:column;justify-content:flex-end;min-height:260px}
@@ -830,8 +828,8 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=30';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=12';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=31';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=13';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -927,7 +925,7 @@
     const distChip = (s) => { if (s.estado !== 'pending') return ''; const t = byId[s.tr]; const px = t && t.ultimo; if (!px) return ''; const d = (s.e - px) / px * 100; const lejos = Math.abs(d) > 1; return `<span class="sg-dist ${lejos ? 'far' : ''}" title="${LANG === 'es' ? 'Distancia del precio actual a la entrada' : 'Distance from the current price to the entry'}">${d > 0 ? '↑' : '↓'} ${Math.abs(d).toFixed(2)} % ${LANG === 'es' ? 'a la entrada' : 'to entry'}</span>`; };
     const levTxt = (s) => s.lev ? (String(s.lev).match(/x$/) ? s.lev : s.lev + 'x') : '1x · spot';   // apalancamiento que indica la señal (los de la casa: 3x, ver LEV en analistas.js)
     const hitTxt = (t) => t.hr == null ? '—' : t.hr + '%';
-    const hitNota = (t) => t.pruebas ? 'Calibration · not counting yet' : t.hr == null ? 'No scored signal yet' : 'Hit rate';
+    const hitNota = (t) => 'Hit rate';
 
     const ava = (t, cls = '') => `<span class="sg-ava ${cls}">${t.foto ? `<img src="${esc(t.foto)}" alt="">` : esc(t.ini)}</span>`;
     const alogo = (a) => { const s = a.split('/')[0]; return LOGO[s] ? `<img src="${esc(LOGO[s])}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'f',textContent:'${esc(s.slice(0, 3))}'}))">` : `<span class="f">${esc(s.slice(0, 3))}</span>`; };
@@ -969,8 +967,10 @@
       /* (26 dic) Con las vivas van tambien las resueltas de las ultimas 24 h, en gris, para que el conteo de ganadas y
          perdidas del analista se vea en el propio feed: nada de "14 señales" que nadie encuentra. */
       const RELLENO = 5;
-      const act = l.filter(activa);
-      if (act.length) { const dia = Date.now() - 24 * 3600000; const rec = l.filter((s) => s.tFin && (s.tFin || s.t) >= dia).sort((x, y) => (y.tFin || y.t) - (x.tFin || x.t)); return act.concat(rec).slice(0, 60); }
+      // (26 dic) El feed enseña las señales PENDIENTES (la entrada aun no conecto). Una operacion ya conectada deja de ser señal:
+      // se sigue en la mesa y en Ver analisis. Las grises solo rellenan cuando no hay ninguna viva.
+      const act = l.filter((s) => s.estado === 'pending');
+      if (act.length) return act;
       let f = PREV.filter((s) => (mk === 'all' || s.mk === mk) && byId[s.tr] && (tab === 'all' || puedeVer(byId[s.tr])));
       if (q) f = f.filter((s) => (byId[s.tr].n + ' ' + s.a).toLowerCase().includes(q));
       const res = l.filter((s) => s.tFin).sort((x, y) => y.t - x.t).concat(f.sort((x, y) => y.t - x.t));
@@ -1116,14 +1116,14 @@
       destruirGraf();
       modal(`<div class="sg-full">`
         + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live${s.estado === 'pending' ? ' pend' : ''}"><i></i>${s.estado === 'pending' ? 'Waiting for entry' : 'Live'} · ${tfTxt(s)}</span>` : s.tFin ? `<span class="live done"><i></i>Resolved · ${tfTxt(s)}</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · ${tfTxt(s)} · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
-        + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.pruebas ? 'Calibration · not counting yet' : t.hr == null ? 'No scored signal yet' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div>${saldoChip(t, true)}<button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
+        + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.pruebas || t.hr == null ? '' : t.hr + '% hit rate · '}${t.sig} signals · ${esc(hace(s.t))}</small></div>${saldoChip(t, true)}<button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
         + (t.casa && t.saldo ? `<div class="bal"><div><small>${LANG === 'es' ? 'Saldo del analista' : 'Analyst balance'}</small><b>${usd(t.saldo)}</b><i>${LANG === 'es' ? 'desde' : 'from'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Esta operación' : 'This trade'}</small>${(s.estado === 'won' || s.estado === 'lost') && !s.previa ? `<b class="${s.pnl >= 0 ? 'up' : 'dn'}">${usd2(s.pnl)}</b><i>${pct2(s.pnlPct)} ${LANG === 'es' ? 'del saldo' : 'of balance'}</i>` : s.previa ? `<b>—</b><i>${LANG === 'es' ? 'anterior al lanzamiento' : 'before launch'}</i>` : `<b>${usd(s.riesgo || t.saldo * 0.01)}</b><i>${LANG === 'es' ? 'en riesgo (1 %) · gana' : 'at risk (1 %) · wins'} ${usd2((s.riesgo || t.saldo * 0.01) * 1.5)}</i>`}</div><div><small>${LANG === 'es' ? 'Hoy' : 'Today'}</small><b class="${t.pnlHoy > 0 ? 'up' : t.pnlHoy < 0 ? 'dn' : ''}">${usd2(t.pnlHoy)}</b><i>${LANG === 'es' ? '7 días' : '7 days'} ${usd2(t.pnlSemana)}</i></div></div>` : '')
         + `<div class="kv"><div><small>Status</small>${estadoHtml(s, true)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div><div><small>Leverage</small><b>${esc(levTxt(s))}</b></div></div></div>`
-        + `<div class="dt"><div class="cab"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span></div><div class="big ${(ESTADO[s.estado] || ESTADO.active)[0]}">${esc((ESTADO[s.estado] || ESTADO.active)[2])}</div><div class="sub">${esc(((ESTADO[s.estado] || ESTADO.active)[1].split('·')[1] || (ESTADO[s.estado] || ESTADO.active)[1]).trim())}</div>${distChip(s)}</div>`
+        + `<div class="dt"><div class="cab"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s, true)}</div><div class="sub"><span>${esc(((ESTADO[s.estado] || ESTADO.active)[1].split('·')[1] || (ESTADO[s.estado] || ESTADO.active)[1]).trim())}</span>${distChip(s)}</div></div>`
         + `<div><h3>${esc(L(s, 'title'))}</h3><p class="desc">${esc(L(s, 'full'))}</p>`
-        + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), ''], ['Leverage', levTxt(s), 'lev']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}"` : 'disabled'}><small>${k}</small><b class="${c}">${esc(v)}</b><em>tap to copy</em></button>`).join('')}</div></div>`
+        + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), ''], ['Leverage', levTxt(s), 'lev']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}"` : 'disabled'}><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div></div>`
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. ${s.previa ? 'It was scored on real candles before the launch and does not count in the record.' : 'It stays on the record.'}</p>`)
-        + `<div class="foot"><small>Scored against the Binance spot price · ${tfTxt(s)} candles</small>${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button></div></div></div>`, true, true);
+        + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button></div></div></div>`, true, true);
       enlazar($('sg-mcard'));
       if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=19').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin, lang: LANG, viva: on, estado: s.estado, tFill: s.tFill || null, lev: s.lev || 1, color: (t.color || '232,184,75'), marcas: ((t.mira && ((t.mira.plan && t.mira.plan.marcas) || t.mira.marcas)) || []).filter((m) => on || m.tipo !== 'zona').concat(s.zona && !on ? [{ tipo: 'zona', lo: s.zona.lo, hi: s.zona.hi, desde: s.t - 2 * 60000, color: t.color || '232,184,75', alfa: 0.4, texto: { en: 'Gap of this signal', es: 'Hueco de esta señal' } }] : []), velas: (t.mira && t.mira.velas) || null, otras: on ? SG.filter((o) => o.tr === s.tr && o.id !== s.id && activa(o)).map((o) => ({ lado: o.lado, e: o.e, tp: o.tp, sl: o.sl, t: o.t, zona: o.zona || null, estado: o.estado, tFill: o.tFill || null })) : [] })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
@@ -1163,7 +1163,7 @@
       const t = byId[id]; if (!t) return;
       const E = ESTRATEGIAS[t.setup] || ESTRATEGIAS.fvg; const X = textoEstrategia(E, LANG, t.coin || 'BTC', t.id);
       modal(`<div class="sg-estw"><div class="lf">${ava(t, 'big')}<h3>${esc(t.n)} ${VF}</h3><i>${LANG === 'es' ? 'Estrategia' : 'Strategy'} · ${esc(t.estrategia || '')} · ${esc(t.coin)} · ${tfTxt({ iv: t.iv })}</i><p>${esc(X.intro)}</p><div class="fin">${esc(X.fin)}</div><button class="sg-btn sm" type="button" data-trader="${t.id}">${LANG === 'es' ? 'Volver al trader' : 'Back to the trader'}</button></div>`
-        + `<div class="rt"><div class="pasos">` + X.pasos.map((pz, k) => `<div class="paso">${E.svgs[k]}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${esc(pz[2])}</span></div></div>`).join('') + `</div></div></div>`, true, true);
+        + `<div class="rt"><div class="pasos">` + X.pasos.map((pz, k, arr) => `<div class="paso">${k >= arr.length - E.svgs.length ? E.svgs[k - (arr.length - E.svgs.length)] : ''}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${esc(pz[2])}</span></div></div>`).join('') + `</div></div></div>`, true, true);
       enlazar($('sg-mcard'));
     }
 
@@ -1450,14 +1450,14 @@
         p2: 'Los <b>analistas de la casa</b> son reglas automáticas y públicas sobre datos de mercado. Su historial lo recalcula tu propio navegador y puede equivocarse; un porcentaje de acierto pasado no asegura nada. Los <b>traders independientes</b> no son empleados ni representantes de DecFreedom y respondemos únicamente de verificar sus señales contra el precio, no de su criterio ni de sus resultados.',
         p3: '<b>Cada decisión es tuya.</b> Operar con criptomonedas, divisas, acciones o derivados conlleva un alto riesgo y puedes perder parte o la totalidad de tu capital, especialmente con apalancamiento. Antes de seguir cualquier señal evalúa tu situación y, si lo necesitas, consulta a un profesional autorizado. Los pagos se realizan on-chain entre wallets a través de un contrato público, son definitivos y no admiten reembolso.',
         p4: 'Todo se ofrece tal cual, sin garantía de ningún tipo, y parte de los datos proviene de terceros. En la máxima medida que permita la ley, DecFreedom, sus dueños, analistas, colaboradores y afiliados no aceptan responsabilidad alguna por pérdidas o daños, directos o indirectos, derivados de seguir, copiar o interpretar cualquier señal o contenido de esta sección, ni por interrupciones, errores o retrasos en los datos o en las alertas.',
-        chk: 'He leído y acepto los <b>Términos y Condiciones</b> y este aviso. Entiendo que las señales no garantizan ningún resultado, que nadie aquí me asesora y que opero bajo mi entera responsabilidad.', ok: 'Aceptar y entrar', close: 'Cerrar'
+        chk: 'He leído y acepto los <b>Términos y Condiciones</b> y este aviso. Entiendo que las señales no garantizan ningún resultado, que nadie aquí me asesora y que opero bajo mi entera responsabilidad.', ok: 'Acepto', close: 'Cerrar'
       } : {
         h: 'Signals disclaimer',
         p1: 'DecFreedom Signals is a space where house analysts and independent traders publish <b>opinions and analysis</b> about the markets. Nothing published here is financial, investment, legal or tax advice, nor a recommendation to buy or sell any asset. We guarantee no result, profit or performance, past or future.',
         p2: 'The <b>house analysts</b> are automatic, public rules applied to market data. Their record is recomputed by your own browser and they can be wrong; a past hit rate assures nothing. <b>Independent traders</b> are not employees or representatives of DecFreedom, and we are responsible only for verifying their signals against the price, not for their judgment or their results.',
         p3: '<b>Every decision is yours.</b> Trading cryptocurrencies, currencies, stocks or derivatives carries a high risk and you can lose part or all of your capital, especially with leverage. Before following any signal assess your situation and, if needed, consult a licensed professional. Payments are made on-chain between wallets through a public contract, are final and cannot be refunded.',
         p4: 'Everything is provided as is, without warranty of any kind, and part of the data comes from third parties. To the maximum extent permitted by law, DecFreedom, its owners, analysts, contributors and affiliates accept no liability for any loss or damage, direct or indirect, arising from following, copying or interpreting any signal or content in this section, nor for interruptions, errors or delays in data or alerts.',
-        chk: 'I have read and I accept the <b>Terms and Conditions</b> and this notice. I understand that signals guarantee no result, that nobody here advises me and that I trade entirely at my own risk.', ok: 'Accept and enter', close: 'Close'
+        chk: 'I have read and I accept the <b>Terms and Conditions</b> and this notice. I understand that signals guarantee no result, that nobody here advises me and that I trade entirely at my own risk.', ok: 'Accept', close: 'Close'
       };
       m.innerHTML = `<div class="card">${reView ? `<button class="x" type="button" aria-label="Close">${I.x}</button>` : ''}<div class="box"><img class="fl" src="${DISC_IMG}" alt=""><h3></h3><p class="p1"></p><p class="p2"></p><p class="p3"></p><p class="p4"></p>${reView ? '' : `<label class="chk"><input type="checkbox" id="disc-agree"><span class="chk-t"></span></label>`}<button class="ok" id="disc-ok" type="button"${reView ? '' : ' disabled'}></button></div></div>`;
       m.classList.add('on');
