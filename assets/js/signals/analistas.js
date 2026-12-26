@@ -116,7 +116,11 @@ const minTxt = (min, es) => min < 1 ? (es ? 'menos de 1 min' : 'under 1 min') : 
    su moneda (el que vigila, resaltado); cada uno añade su lente: estructura (EMA 50/200 y ultimo swing), liquidez (maximo y
    minimo de 60 velas), volatilidad (Bollinger), VWAP (con bandas) o bloques (ultima vela contraria antes de cada impulso).
    Nada de esto se escribe en Chart ni en Analysis: vive solo en la grafica de la ventana. */
-function marcasFVG(k, p, i, v, lado, a) {
+/* Pivotes de 3 velas a cada lado en las ultimas 220 velas (indices). */
+function pivotes(k, i) { const H = [], L = []; for (let x = Math.max(3, i - 220); x <= i - 3; x++) { let h = true, l = true; for (let d = 1; d <= 3; d++) { if (!(k[x][2] > k[x - d][2] && k[x][2] >= k[x + d][2])) h = false; if (!(k[x][3] < k[x - d][3] && k[x][3] <= k[x + d][3])) l = false; } if (h) H.push(x); if (l) L.push(x); } return { H, L }; }
+/* Ichimoku: Senkou A y B (9/26/52) desplazados 26 velas adelante, como nube. */
+function ichimoku(k, i) { const mid = (n, x) => { let h = -Infinity, l = Infinity; for (let q = Math.max(0, x - n + 1); q <= x; q++) { h = Math.max(h, k[q][2]); l = Math.min(l, k[q][3]); } return (h + l) / 2; }; const A = [], B = []; const VEL = k[i][0] - k[i - 1][0]; for (let x = Math.max(60, i - 300); x <= i; x++) { const t = k[x][0] + 26 * VEL; A.push([t, (mid(9, x) + mid(26, x)) / 2]); B.push([t, mid(52, x)]); } return { A, B }; }
+function marcasFVG(k, p, i, v, lado, a, vivas = []) {
   /* Lectura limpia: los huecos vivos (la regla de Sweep Reversal) con su linea del 50 %, el hueco de la señal resaltado,
      y DOS capas de contexto por analista, nada mas. Sin cono, sin Fibonacci, sin cinta: lo que se mira, no un rayero. */
   const M = []; const T = (j) => k[Math.max(0, Math.min(k.length - 1, j))][0]; const c = k.map((x) => x[4]); const VEL = k[i][0] - k[i - 1][0];
@@ -125,18 +129,25 @@ function marcasFVG(k, p, i, v, lado, a) {
   const col = a.color || '232,184,75';
   let vivos = []; try { vivos = huecosVivos(k, i, p); } catch (_) {}
   const esEl = (h) => v && v.j != null && h.j === v.j;
-  const cerca = vivos.filter((h) => { const cc = k[i][4]; return Math.min(Math.abs(cc - h.lo), Math.abs(cc - h.hi)) / cc <= 0.03; }).slice(-8);
+  // Solo los huecos que el analista esta TOMANDO (sus señales vivas): los demas no se pintan, para no llenar la grafica.
+  const tomado = (h) => vivas.some((sg) => sg.zona && Math.abs(sg.zona.lo - h.lo) <= 1e-9 * Math.max(1, h.lo) && Math.abs(sg.zona.hi - h.hi) <= 1e-9 * Math.max(1, h.hi)) || esEl(h);
+  const cerca = vivos.filter(tomado).slice(-8);
   // Los huecos van en el color del analista (el de su moneda): es SU mapa. El de la señal, mas opaco.
   for (const h of cerca) { M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.34 : 0.14, texto: null }); M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 400 * VEL, (h.lo + h.hi) / 2]], color: `rgba(${col},.45)`, texto: null, ancho: 1, punteada: true }); }
-  if (cerca.length) { M.push({ tipo: 'leyenda', color: col, alfa: 0.6, texto: { en: `${a.coin} fair value gaps (${cerca.length} live · dotted: 50 %)`, es: `Fair value gaps de ${a.coin} (${cerca.length} vivos · punteada: 50 %)` } }); }
+  if (cerca.length) { M.push({ tipo: 'leyenda', color: col, alfa: 0.6, texto: { en: `Fair value gaps in play (${cerca.length} · dotted: 50 %)`, es: `Fair value gaps en juego (${cerca.length} · punteada: 50 %)` } }); }
+  // Linea de tendencia: por los dos ultimos pivotes (minimos si el precio sube, maximos si baja), proyectada a la derecha.
+  try {
+    const PV = pivotes(k, i); const sube = c[i] >= c[Math.max(0, i - 120)]; const pts = (sube ? PV.L : PV.H).slice(-2);
+    if (pts.length === 2 && pts[1] > pts[0]) { const y0 = sube ? k[pts[0]][3] : k[pts[0]][2], y1 = sube ? k[pts[1]][3] : k[pts[1]][2]; const m = (y1 - y0) / (pts[1] - pts[0]); const jF = i + 60; M.push({ tipo: 'serie', pts: [[k[pts[0]][0], y0], [k[i][0] + (jF - i) * VEL, y0 + m * (jF - pts[0])]], color: 'rgba(255,255,255,.55)', texto: { en: sube ? 'Trend line (higher lows)' : 'Trend line (lower highs)', es: sube ? 'Línea de tendencia (mínimos crecientes)' : 'Línea de tendencia (máximos decrecientes)' }, ancho: 1, punteada: true }); }
+  } catch (_) {}
   const L = a.lente;
-  const piv = (q) => { const H = [], Lw = []; for (let x = Math.max(3, i - 220); x <= i - 3; x++) { let h = true, l = true; for (let d = 1; d <= 3; d++) { if (!(k[x][2] > k[x - d][2] && k[x][2] >= k[x + d][2])) h = false; if (!(k[x][3] < k[x - d][3] && k[x][3] <= k[x + d][3])) l = false; } if (h) H.push(x); if (l) Lw.push(x); } return q === 'h' ? H : Lw; };
   const sesion = (h0, h1, color, texto) => { const dia = Math.floor(k[i][0] / 86400000) * 86400000; const t0 = dia + h0 * 3600000, t1 = dia + h1 * 3600000; let lo = Infinity, hi = -Infinity, j0 = -1, j1 = -1; for (let x = Math.max(0, i - 400); x <= i; x++) { if (k[x][0] >= t0 && k[x][0] < t1) { lo = Math.min(lo, k[x][3]); hi = Math.max(hi, k[x][2]); if (j0 < 0) j0 = x; j1 = x; } } if (j0 >= 0 && j1 > j0) { M.push({ tipo: 'zona', lo, hi, desde: k[j0][0], hasta: k[j1][0], color, alfa: 0.09, texto: null }); M.push({ tipo: 'leyenda', color, alfa: 0.35, texto }); } };
   if (L === 'estructura') {
     /* ATLAS: rango de negociacion (techo, suelo, equilibrio) y EMA 200. */
     let hi = -Infinity, lo = Infinity, jh = i, jl = i; for (let x = Math.max(0, i - 120); x <= i; x++) { if (k[x][2] > hi) { hi = k[x][2]; jh = x; } if (k[x][3] < lo) { lo = k[x][3]; jl = x; } }
     nivel(jh, hi, '#ff5b6e', { en: 'Range high', es: 'Techo del rango' }); nivel(jl, lo, '#2ee86a', { en: 'Range low', es: 'Suelo del rango' }); nivel(Math.min(jh, jl), (hi + lo) / 2, '#e8b84b', { en: 'Equilibrium (50 %)', es: 'Equilibrio (50 %)' }, false);
-    serie(ema(c, 200), i - 220, '#5b8def', { en: 'EMA 200', es: 'EMA 200' }, 1.5);
+    serie(ema(c, 200), i - 320, '#5b8def', { en: 'EMA 200', es: 'EMA 200' }, 1.5);
+    try { const ic = ichimoku(k, i); M.push({ tipo: 'nube', a: ic.A, b: ic.B, colorUp: '46,232,106', colorDn: '255,91,110', alfa: 0.1, texto: { en: 'Ichimoku cloud (9, 26, 52)', es: 'Nube de Ichimoku (9, 26, 52)' } }); } catch (_) {}
   } else if (L === 'liquidez') {
     /* NOVA: maximo y minimo del dia anterior y barridos. */
     const dia = Math.floor(k[i][0] / 86400000); let ph = -Infinity, pl = Infinity, hayPrev = false; for (let x = i; x >= 0 && Math.floor(k[x][0] / 86400000) >= dia - 1; x--) { if (Math.floor(k[x][0] / 86400000) === dia - 1) { hayPrev = true; ph = Math.max(ph, k[x][2]); pl = Math.min(pl, k[x][3]); } }
@@ -144,7 +155,7 @@ function marcasFVG(k, p, i, v, lado, a) {
     let nS = 0; for (let x = i; x > i - 150 && x > 45 && nS < 3; x--) { let h40 = -Infinity, l40 = Infinity; for (let q = x - 40; q < x; q++) { h40 = Math.max(h40, k[q][2]); l40 = Math.min(l40, k[q][3]); } if (k[x][2] > h40 && k[x][4] < h40) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#ff5b6e', texto: { en: 'Sweep', es: 'Barrido' } }); nS++; } else if (k[x][3] < l40 && k[x][4] > l40) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#2ee86a', texto: { en: 'Sweep', es: 'Barrido' } }); nS++; } }
   } else if (L === 'volatilidad') {
     /* HELIOS: Bollinger 20/2 y los cierres fuera de banda. */
-    const b = bollinger(c, 20, 2); serie(b.up, i - 200, '#5fa8ff', { en: 'Bollinger (20, 2)', es: 'Bollinger (20, 2)' }); serie(b.mid, i - 200, '#8a93a0', null); serie(b.lo, i - 200, '#5fa8ff', null);
+    const b = bollinger(c, 20, 2); serie(b.up, i - 320, '#5fa8ff', { en: 'Bollinger (20, 2)', es: 'Bollinger (20, 2)' }); serie(b.mid, i - 320, '#8a93a0', null); serie(b.lo, i - 320, '#5fa8ff', null);
     let nE = 0; for (let x = i; x > i - 120 && nE < 2; x--) { if (k[x][4] > b.up[x]) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#5fa8ff', texto: { en: 'Stretched', es: 'Estirado' } }); nE++; } else if (k[x][4] < b.lo[x]) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#5fa8ff', texto: { en: 'Stretched', es: 'Estirado' } }); nE++; } }
   } else if (L === 'vwap') {
     /* TIDE: VWAP del dia con ±1σ y killzone de Nueva York. */
@@ -152,16 +163,16 @@ function marcasFVG(k, p, i, v, lado, a) {
     sesion(12, 15, '232,184,75', { en: 'New York killzone (12 to 15 UTC)', es: 'Killzone de Nueva York (12 a 15 UTC)' });
   } else if (L === 'bloques') {
     /* FORGE: rupturas de estructura y EMA 20/50. */
-    const H = piv('h'), Lw = piv('l'); let nB = 0;
+    const { H, L: Lw } = pivotes(k, i); let nB = 0;
     for (let x = Math.max(10, i - 150); x <= i && nB < 4; x++) { const lh = H.filter((q) => q < x - 3).pop(), ll = Lw.filter((q) => q < x - 3).pop(); if (lh != null && k[x][4] > k[lh][2] && k[x - 1][4] <= k[lh][2]) { M.push({ tipo: 'marca', t: T(x), pos: 'below', color: '#2ee86a', texto: { en: 'BOS ↑', es: 'BOS ↑' } }); nB++; } else if (ll != null && k[x][4] < k[ll][3] && k[x - 1][4] >= k[ll][3]) { M.push({ tipo: 'marca', t: T(x), pos: 'above', color: '#ff5b6e', texto: { en: 'BOS ↓', es: 'BOS ↓' } }); nB++; } }
-    serie(ema(c, 20), i - 200, '#f0b90b', { en: 'EMA 20', es: 'EMA 20' }); serie(ema(c, 50), i - 220, '#8a93a0', { en: 'EMA 50', es: 'EMA 50' });
+    serie(ema(c, 20), i - 320, '#f0b90b', { en: 'EMA 20', es: 'EMA 20' }); serie(ema(c, 50), i - 320, '#8a93a0', { en: 'EMA 50', es: 'EMA 50' });
   }
   return M;
 }
 
-function marcasDe(setup, k, p, i, v, lado, ms, a) {
+function marcasDe(setup, k, p, i, v, lado, ms, a, vivas = []) {
   const M = [], T = (j) => k[Math.max(0, Math.min(k.length - 1, j))][0];
-  if (setup === 'fvg' && a) return marcasFVG(k, p, i, v, lado, a);
+  if (setup === 'fvg' && a) return marcasFVG(k, p, i, v, lado, a, vivas);
   const serie = (arr, desde, color, texto, ancho = 1) => { const pts = []; for (let j = Math.max(0, desde); j <= i; j++) if (!isNaN(arr[j])) pts.push([k[j][0], arr[j]]); if (pts.length > 1) M.push({ tipo: 'serie', pts, color, texto, ancho }); };
   const up = lado === 'Long';
   if (setup === 'fvg' && v.j != null) {
@@ -188,16 +199,18 @@ function marcasDe(setup, k, p, i, v, lado, ms, a) {
 
 function vigilancia(a, S, k, p, señales) {
   const i = k.length - 2; if (i < 10 || !VIGILA[a.setup]) return null;   // la ultima vela puede estar sin cerrar
-  const abierta = señales.find((s) => s.estado === 'active');
-  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, tFill: abierta.tFill || null, lev: abierta.lev || 10, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a) }, en: `Managing an open ${abierta.lado} on ${a.coin}: target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. It runs until one of them is hit. A fresh gap on the other side can still be published.`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. Corre hasta que toque uno de los dos. Un hueco nuevo del otro lado sigue pudiendo publicarse.` };
-  const pend = señales.find((s) => s.estado === 'pending');
+  const vivasA = señales.filter((s) => s.estado === 'pending' || s.estado === 'active'); const abierta = señales.find((s) => s.estado === 'active');
+  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, tFill: abierta.tFill || null, lev: abierta.lev || 10, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a, vivasA), otras: vivasA.filter((s) => s !== abierta).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: s.zona || null, estado: s.estado, tFill: s.tFill || null })) }, en: `Managing an open ${abierta.lado} on ${a.coin}: target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. It runs until one of them is hit. A fresh gap on the other side can still be published.`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. Corre hasta que toque uno de los dos. Un hueco nuevo del otro lado sigue pudiendo publicarse.` };
+  const vivasL = señales.filter((s) => s.estado === 'pending' || s.estado === 'active');
+  const cI = k[i][4]; const pend = vivasL.filter((s) => s.estado === 'pending').sort((x, y) => Math.abs(x.e - cI) - Math.abs(y.e - cI))[0];   // la mas cercana al precio
   if (pend) {
     const c0 = k[i][4], atr0 = p.a[i], d = Math.abs(c0 - pend.e) / c0, velas0 = atr0 > 0 ? (d * c0) / atr0 : 0, min0 = velas0 * MS[S.iv] / 60000;
     const pct0 = (d * 100).toFixed(2) + ' %';
     const lleg = d <= 0.0005 ? ['at the entry now', 'en la entrada ahora'] : [`about ${minTxt(min0, false)} away at today's average pace`, `a unos ${minTxt(min0, true)} al ritmo medio de hoy`];
     const iP = Math.max(0, k.findIndex((x) => x[0] >= pend.t)); const vP = pend.zona ? { nivel: pend.e, hasta: pend.lado === 'Long' ? pend.zona.lo : pend.zona.hi, j: Math.max(1, iP - 1) } : { nivel: pend.e };
-    const marcasP = marcasDe(a.setup, k, p, i, vP, pend.lado, MS[S.iv], a);
-    return { estado: 'pendiente', lado: pend.lado, nivel: pend.e, dist: d, min: min0, plan: { e: pend.e, sl: pend.sl, tp: pend.tp, lado: pend.lado, t: pend.t, zona: pend.zona || null, id: pend.t, marcas: marcasP }, en: `Signal published: ${pend.lado} on ${a.coin} with the entry waiting at ${fmtP(pend.e)}. Price is ${pct0} away, ${lleg[0]}.${pend.modo === 'confirm' ? ' It fills when price comes back to the edge of the gap.' : ' It activates when price touches the level.'}`, es: `Señal publicada: ${pend.lado} en ${a.coin} con la entrada esperando en ${fmtP(pend.e)}. El precio está a ${pct0}, ${lleg[1]}.${pend.modo === 'confirm' ? ' Se activa con la primera vela que toca la zona y cierra de vuelta fuera.' : ' Se activa cuando el precio toca el nivel.'}` };
+    const marcasP = marcasDe(a.setup, k, p, i, vP, pend.lado, MS[S.iv], a, vivasL);
+    const otrasP = vivasL.filter((s) => s !== pend).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: s.zona || null, estado: s.estado, tFill: s.tFill || null }));
+    return { estado: 'pendiente', lado: pend.lado, nivel: pend.e, dist: d, min: min0, plan: { e: pend.e, sl: pend.sl, tp: pend.tp, lado: pend.lado, t: pend.t, zona: pend.zona || null, id: pend.t, marcas: marcasP, otras: otrasP }, en: `Signal published: ${pend.lado} on ${a.coin} with the entry waiting at ${fmtP(pend.e)}. Price is ${pct0} away, ${lleg[0]}.${pend.modo === 'confirm' ? ' It fills when price comes back to the edge of the gap.' : ' It activates when price touches the level.'}`, es: `Señal publicada: ${pend.lado} en ${a.coin} con la entrada esperando en ${fmtP(pend.e)}. El precio está a ${pct0}, ${lleg[1]}.${pend.modo === 'confirm' ? ' Se activa con la primera vela que toca la zona y cierra de vuelta fuera.' : ' Se activa cuando el precio toca el nivel.'}` };
   }
   let v = null; try { v = VIGILA[a.setup](k, i, p); } catch (_) {}
   const c = k[i][4], atr = p.a[i], ms = MS[S.iv];

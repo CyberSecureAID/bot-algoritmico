@@ -283,7 +283,8 @@
     .sg-full .pr b.dn{color:var(--down)} .sg-full .pr b.up{color:var(--up)}
     .sg-full .pr em{display:block;font-family:var(--mono);font-size:8.5px;color:var(--ink4);margin-top:3px;font-style:normal;letter-spacing:.08em;text-transform:uppercase}
     .sg-full .foot{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
-    .sg-full .foot small{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink4)}
+    .sg-full .foot{justify-content:flex-end}
+    .sg-full .foot small{margin-right:auto;font-family:var(--mono);font-size:10px;color:var(--ink4)}
 
     /* Panel del trader (16:9) */
     .sg-adm{display:grid;grid-template-columns:280px minmax(0,1fr);flex:1;min-height:0}
@@ -460,8 +461,13 @@
     .sg-full .kv small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin-bottom:3px}
     .sg-full .kv b{font-family:var(--mono);font-size:13px;font-weight:600}
     .sg-full .dt{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:22px 22px 18px;scrollbar-width:thin}
-    .sg-full .asset{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-right:84px;flex-wrap:wrap}
-    .sg-full .asset .tg{margin-left:auto;display:inline-flex;gap:10px 14px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    /* Cabecera de la señal completa: todo CENTRADO (activo + RRB, estado grande, subestado, distancia). El texto largo va debajo, a la izquierda. */
+    .sg-full .cab{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;margin:30px 0 16px;padding:0 60px}
+    .sg-full .asset{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+    .sg-full .cab .big{font-family:var(--disp);font-size:26px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1;margin-top:4px}
+    .sg-full .cab .big.pend{color:var(--gold)}.sg-full .cab .big.on,.sg-full .cab .big.won{color:var(--up)}.sg-full .cab .big.lost{color:var(--down)}.sg-full .cab .big.exp,.sg-full .cab .big.canc{color:var(--ink3)}
+    .sg-full .cab .sub{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+    .sg-full .cab .sg-dist{margin-top:2px}
     /* Programa de traders, 16:9 */
     .sg-prog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);flex:1;min-height:0}
     .sg-prog .hero{position:relative;overflow:hidden;padding:30px 28px;display:flex;flex-direction:column;justify-content:flex-end;min-height:260px}
@@ -824,7 +830,7 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=29';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=30';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=12';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -1021,7 +1027,7 @@
       const filas = P ? [[prov ? (es ? 'Entrada prevista' : 'Planned entry') : (es ? 'Entrada' : 'Entry'), fmtP(P.e), ''], [es ? 'Objetivo' : 'Target', fmtP(P.tp), 'up'], ['Stop', fmtP(P.sl), 'dn'], [es ? 'Precio ahora' : 'Price now', px, ''], [es ? 'Distancia' : 'Distance', dist, 'gold']]
         : (M.nivel != null ? [[es ? 'Nivel disparador' : 'Trigger level', fmtP(M.nivel), 'gold'], [es ? 'Precio ahora' : 'Price now', px, ''], [es ? 'Distancia' : 'Distance', dist, '']] : []);
       const marcas = (P && P.marcas) || M.marcas || [];
-      const vistos = new Set(); const leyenda = marcas.filter((m) => m.texto && !vistos.has(m.texto.en) && vistos.add(m.texto.en)).map((m) => `<span><i style="background:${(m.tipo === 'zona' || m.tipo === 'leyenda') ? `rgba(${m.color},${m.alfa != null ? m.alfa : .7})` : m.color}"></i>${esc(es ? m.texto.es : m.texto.en)}</span>`)
+      const vistos = new Set(); const leyenda = marcas.filter((m) => m.texto && !vistos.has(m.texto.en) && vistos.add(m.texto.en)).map((m) => `<span><i style="background:${(m.tipo === 'zona' || m.tipo === 'leyenda') ? `rgba(${m.color},${m.alfa != null ? m.alfa : .7})` : m.tipo === 'nube' ? `rgba(${m.colorUp},.6)` : m.color}"></i>${esc(es ? m.texto.es : m.texto.en)}</span>`)
         .concat(P ? [`<span><i style="background:${P.lado === 'Long' ? 'var(--up)' : 'var(--down)'}"></i>${es ? 'Posición' : 'Position'} ${P.lado}${prov ? (es ? ' prevista' : ' planned') : ''}: ${es ? 'entrada, objetivo y stop' : 'entry, target and stop'}</span>`] : [], (!P && prov && M.nivel != null) ? [`<span><i style="background:var(--gold)"></i>${es ? 'Nivel disparador (punteado)' : 'Trigger level (dotted)'}</span>`] : []);
       const puedeGraf = !!(P || M.nivel != null || marcas.length);
       modal(`<div class="sg-vivo"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3><small>${esc(t.coin)}/USDT · ${tfTxt({ iv: t.iv })} · ${esc(t.estrategia || '')}</small><span class="st ${M.estado}">${titulo}</span></div></div>`
@@ -1033,8 +1039,8 @@
       enlazar($('sg-mcard'));
       if (puedeGraf) {
         const base = { sym: t.sym || (t.coin + 'USDT'), iv: t.iv, vivo: true, lang: LANG, marcas, hasta: 0, velas: M.velas || null };
-        const cfg = P ? Object.assign(base, { lado: P.lado, t: P.t, e: P.e, tp: P.tp, sl: P.sl, estado: abierta ? 'active' : 'pending', tFill: P.tFill || null, lev: P.lev || 10 }) : Object.assign(base, { sinPosicion: true, disparo: M.nivel != null ? M.nivel : null, lado: M.lado || 'Long', t: Date.now(), e: M.nivel || t.ultimo || 1, tp: M.nivel || t.ultimo || 1, sl: M.nivel || t.ultimo || 1 });
-        import('./assets/js/signals/grafica-senal.js?v=18').then((m) => m.montarGraficaSenal($('sg-gph'), cfg)).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
+        const cfg = P ? Object.assign(base, { lado: P.lado, t: P.t, e: P.e, tp: P.tp, sl: P.sl, estado: abierta ? 'active' : 'pending', tFill: P.tFill || null, lev: P.lev || 10, otras: P.otras || [] }) : Object.assign(base, { sinPosicion: true, disparo: M.nivel != null ? M.nivel : null, lado: M.lado || 'Long', t: Date.now(), e: M.nivel || t.ultimo || 1, tp: M.nivel || t.ultimo || 1, sl: M.nivel || t.ultimo || 1 });
+        import('./assets/js/signals/grafica-senal.js?v=19').then((m) => m.montarGraficaSenal($('sg-gph'), cfg)).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
       }
     }
     /* Ranking completo: todos los traders, dentro de Signals (no se sale al lobby). */
@@ -1113,13 +1119,13 @@
         + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.pruebas ? 'Calibration · not counting yet' : t.hr == null ? 'No scored signal yet' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div>${saldoChip(t, true)}<button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
         + (t.casa && t.saldo ? `<div class="bal"><div><small>${LANG === 'es' ? 'Saldo del analista' : 'Analyst balance'}</small><b>${usd(t.saldo)}</b><i>${LANG === 'es' ? 'desde' : 'from'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Esta operación' : 'This trade'}</small>${(s.estado === 'won' || s.estado === 'lost') && !s.previa ? `<b class="${s.pnl >= 0 ? 'up' : 'dn'}">${usd2(s.pnl)}</b><i>${pct2(s.pnlPct)} ${LANG === 'es' ? 'del saldo' : 'of balance'}</i>` : s.previa ? `<b>—</b><i>${LANG === 'es' ? 'anterior al lanzamiento' : 'before launch'}</i>` : `<b>${usd(s.riesgo || t.saldo * 0.01)}</b><i>${LANG === 'es' ? 'en riesgo (1 %) · gana' : 'at risk (1 %) · wins'} ${usd2((s.riesgo || t.saldo * 0.01) * 1.5)}</i>`}</div><div><small>${LANG === 'es' ? 'Hoy' : 'Today'}</small><b class="${t.pnlHoy > 0 ? 'up' : t.pnlHoy < 0 ? 'dn' : ''}">${usd2(t.pnlHoy)}</b><i>${LANG === 'es' ? '7 días' : '7 days'} ${usd2(t.pnlSemana)}</i></div></div>` : '')
         + `<div class="kv"><div><small>Status</small>${estadoHtml(s, true)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div><div><small>Leverage</small><b>${esc(levTxt(s))}</b></div></div></div>`
-        + `<div class="dt"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="tg"><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s)}${distChip(s)}</span></div>`
+        + `<div class="dt"><div class="cab"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span></div><div class="big ${(ESTADO[s.estado] || ESTADO.active)[0]}">${esc((ESTADO[s.estado] || ESTADO.active)[2])}</div><div class="sub">${esc(((ESTADO[s.estado] || ESTADO.active)[1].split('·')[1] || (ESTADO[s.estado] || ESTADO.active)[1]).trim())}</div>${distChip(s)}</div>`
         + `<div><h3>${esc(L(s, 'title'))}</h3><p class="desc">${esc(L(s, 'full'))}</p>`
         + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), ''], ['Leverage', levTxt(s), 'lev']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}"` : 'disabled'}><small>${k}</small><b class="${c}">${esc(v)}</b><em>tap to copy</em></button>`).join('')}</div></div>`
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. ${s.previa ? 'It was scored on real candles before the launch and does not count in the record.' : 'It stays on the record.'}</p>`)
-        + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · ${tfTxt(s)} candles</small></div></div></div>`, true, true);
+        + `<div class="foot"><small>Scored against the Binance spot price · ${tfTxt(s)} candles</small>${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button></div></div></div>`, true, true);
       enlazar($('sg-mcard'));
-      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=18').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin, lang: LANG, viva: on, estado: s.estado, tFill: s.tFill || null, lev: s.lev || 1, color: (t.color || '232,184,75'), marcas: ((t.mira && ((t.mira.plan && t.mira.plan.marcas) || t.mira.marcas)) || []).concat(s.zona ? [{ tipo: 'zona', lo: s.zona.lo, hi: s.zona.hi, desde: s.t - 2 * 60000, color: t.color || '232,184,75', alfa: 0.4, texto: { en: 'Gap of this signal', es: 'Hueco de esta señal' } }] : []), velas: (t.mira && t.mira.velas) || null, otras: on ? SG.filter((o) => o.tr === s.tr && o.id !== s.id && activa(o)).map((o) => ({ lado: o.lado, e: o.e, tp: o.tp, sl: o.sl, t: o.t })) : [] })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
+      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=19').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin, lang: LANG, viva: on, estado: s.estado, tFill: s.tFill || null, lev: s.lev || 1, color: (t.color || '232,184,75'), marcas: ((t.mira && ((t.mira.plan && t.mira.plan.marcas) || t.mira.marcas)) || []).filter((m) => on || m.tipo !== 'zona').concat(s.zona && !on ? [{ tipo: 'zona', lo: s.zona.lo, hi: s.zona.hi, desde: s.t - 2 * 60000, color: t.color || '232,184,75', alfa: 0.4, texto: { en: 'Gap of this signal', es: 'Hueco de esta señal' } }] : []), velas: (t.mira && t.mira.velas) || null, otras: on ? SG.filter((o) => o.tr === s.tr && o.id !== s.id && activa(o)).map((o) => ({ lado: o.lado, e: o.e, tp: o.tp, sl: o.sl, t: o.t, zona: o.zona || null, estado: o.estado, tFill: o.tFill || null })) : [] })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */
