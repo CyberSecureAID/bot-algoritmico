@@ -16,7 +16,7 @@ export const MS = { '5m': 5 * 60000, '15m': 15 * 60000 };
 /* Por temporalidad: velas que se espera la entrada, cuanto dura la operacion activa antes de caducar,
    separacion minima entre dos señales del mismo analista y maximo al dia. */
 export const PARAMS = {
-  '5m':  { espera: 144, caduca: 12 * 3600000, espacio: 2 * 3600000, maxDia: 2, dias: 14, calienta: 260 },   // 14 dias de 5 m
+  '5m':  { espera: 144, caduca: 12 * 3600000, caducaActiva: 48 * 3600000, espacio: 2 * 3600000, maxDia: 2, dias: 14, calienta: 260 },   // activa: hasta objetivo o stop (tope 48 h)   // 14 dias de 5 m
   '15m': { espera: 24, caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 30, calienta: 120 }    // 30 dias de 15 m
 };
 
@@ -47,7 +47,7 @@ export function avanzar(s, k, j, P) {
     return false;
   }
   if (s.estado === 'active') {
-    if (t - s.tFill > P.caduca) { s.estado = 'expired'; s.tFin = t; return true; }
+    if (t - s.tFill > (P.caducaActiva || P.caduca)) { s.estado = 'expired'; s.tFin = t; return true; }   // activa: corre hasta objetivo o stop (tope de seguridad caducaActiva)
     const tp = long ? h >= s.tp : l <= s.tp, sl = long ? l <= s.sl : h >= s.sl;
     if (sl) { s.estado = 'lost'; s.tFin = t; return true; }
     if (tp) { s.estado = 'won'; s.tFin = t; return true; }
