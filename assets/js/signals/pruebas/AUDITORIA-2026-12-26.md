@@ -126,3 +126,10 @@ el hueco (hasta 72 h). 7 meses, 12 monedas: 37,7 % (28.957 puntuadas), −0,06R;
 - Motor (`porLado`): sin tope diario ni espacio mínimo. Se publican todos los huecos vivos sin publicar a menos del 1,5 % hasta llenar 3 cupos por lado, varios en la misma vela si hace falta. Nuevas señales solo cuando queda cupo y aparece un hueco nuevo.
 - Validación 7 meses × 12 monedas con esta publicación: 113 288 publicadas, 110 405 puntuadas, **37,3 %** a 1:1,5 (−0,067R). Igual de honesto que antes: no es ventaja probada.
 - Señal completa: ventana de 260 velas, huecos vivos en el color del analista, y las demás señales vivas del analista dibujadas en la misma gráfica. Ids de señal únicos por lado y entrada (antes chocaban al nacer en la misma vela).
+
+### Ajuste 2 (26 dic, tarde)
+
+- Los huecos **tocados y respetados** también se publican (como los pinta Sweep); solo se excluyen los cerrados a través y los que tienen el precio dentro.
+- **Relevo por cercanía:** si un lado está lleno y una de sus señales sigue pendiente y lejos, un hueco a menos del 60 % de esa distancia la releva (la lejana se retira sin puntuar, `motivo: relevo`). Una señal activa nunca se releva.
+- Validación 7 meses × 12 monedas con esto: 111 930 puntuadas, **37,2 %** a 1:1,5 (−0,070R).
+- Señal completa: huecos y niveles proyectados 400 velas a la derecha; sin botón de copiar precio en las posiciones (solo en este módulo; `dibujo.js` intacto).

@@ -1,6 +1,6 @@
 import fs from 'fs';
-import { SETUPS } from '../setups.js?v=13';
-import { simular, RRB } from '../motor-analistas.js?v=16';
+import { SETUPS } from '../setups.js?v=14';
+import { simular, RRB } from '../motor-analistas.js?v=17';
 const COINS=['BTC','ETH','SOL','XRP','BNB','DOGE','ADA','LINK','AVAX','SUI','TRX','DOT','LTC','BCH','NEAR','APT','ARB','OP','INJ','UNI','ATOM','FIL','AAVE','WIF','SEI','TIA','RENDER'];
 const K={}; for(const c of COINS){ try{K[c]=JSON.parse(fs.readFileSync(`/tmp/sig6/${c}_5m.json`,'utf8'));}catch(_){} }
 const corre=(cfg={},params={},filtro=null)=>{ let w=0,l=0,n=0,canc=0; const porC={}; for(const c of Object.keys(K)){ const r=simular(K[c],'fvg',{cfg,params}); let cw=0,cl=0; for(const s of r.señales){ if(filtro&&!filtro(s))continue; n++; if(s.estado==='won'){w++;cw++;} else if(s.estado==='lost'){l++;cl++;} else if(s.estado==='cancelled')canc++; } porC[c]=[cw,cl]; } return {w,l,n,canc,porC,hit:w/(w+l),exp:(w*RRB-l)/(w+l)}; };

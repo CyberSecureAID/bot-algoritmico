@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=13';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=16';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=14';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=17';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -67,9 +67,9 @@ export function textos(s, k, p, coin, setup) {
   if (setup === 'fvg') {
     const zona = `${fmtP(Math.min(ref.lo, ref.hi))} to ${fmtP(Math.max(ref.lo, ref.hi))}`, zonaEs = `${fmtP(Math.min(ref.lo, ref.hi))} a ${fmtP(Math.max(ref.lo, ref.hi))}`;
     title = `${coin} ${long ? 'bullish' : 'bearish'} fair value gap at ${fmtP(s.e)}`;
-    detalle = `A three candle ${long ? 'bullish' : 'bearish'} fair value gap is open on the ${tfEn} chart (${zona}), untouched and the same gap Sweep Reversal draws. Plan: ${lado} with the entry resting on the near edge of the gap at ${fmtP(s.e)}; it fills when price comes back to it. Stop just ${long ? 'under' : 'over'} the far edge. If price closes through the gap before filling, the gap is gone and the idea is withdrawn without a score; the entry stays live as long as the gap does.`;
+    detalle = `A three candle ${long ? 'bullish' : 'bearish'} fair value gap is open on the ${tfEn} chart (${zona}), not closed through yet and the same gap Sweep Reversal draws. Plan: ${lado} with the entry resting on the near edge of the gap at ${fmtP(s.e)}; it fills when price comes back to it. Stop just ${long ? 'under' : 'over'} the far edge. If price closes through the gap before filling, the gap is gone and the idea is withdrawn without a score; the entry stays live as long as the gap does.`;
     title_es = `${coin}: fair value gap ${long ? 'alcista' : 'bajista'} en ${fmtP(s.e)}`;
-    detalle_es = `Hay un fair value gap ${long ? 'alcista' : 'bajista'} de tres velas abierto en ${tfEs} (${zonaEs}), sin tocar y el mismo hueco que dibuja Sweep Reversal. Plan: ${lado} con la entrada esperando en el borde cercano del hueco, en ${fmtP(s.e)}; se llena cuando el precio vuelve a él. Stop justo ${long ? 'bajo' : 'sobre'} el borde lejano. Si el precio cierra a través del hueco antes de llenarse, el hueco deja de valer y la idea se retira sin puntuar; la entrada sigue viva mientras lo esté el hueco.`;
+    detalle_es = `Hay un fair value gap ${long ? 'alcista' : 'bajista'} de tres velas abierto en ${tfEs} (${zonaEs}), aún sin cerrar y el mismo hueco que dibuja Sweep Reversal. Plan: ${lado} con la entrada esperando en el borde cercano del hueco, en ${fmtP(s.e)}; se llena cuando el precio vuelve a él. Stop justo ${long ? 'bajo' : 'sobre'} el borde lejano. Si el precio cierra a través del hueco antes de llenarse, el hueco deja de valer y la idea se retira sin puntuar; la entrada sigue viva mientras lo esté el hueco.`;
     short = `${long ? 'Bullish' : 'Bearish'} gap (${zona}). ${lado} resting on its edge at ${fmtP(s.e)}; stop beyond the far edge.`;
     short_es = `Hueco ${long ? 'alcista' : 'bajista'} (${zonaEs}). ${lado} esperando en su borde, en ${fmtP(s.e)}; stop tras el borde lejano.`;
   } else if (setup === 'sweep') {
@@ -120,13 +120,13 @@ function marcasFVG(k, p, i, v, lado, a) {
      y DOS capas de contexto por analista, nada mas. Sin cono, sin Fibonacci, sin cinta: lo que se mira, no un rayero. */
   const M = []; const T = (j) => k[Math.max(0, Math.min(k.length - 1, j))][0]; const c = k.map((x) => x[4]); const VEL = k[i][0] - k[i - 1][0];
   const serie = (arr, desde, color, texto, ancho = 1, punteada = false) => { const pts = []; for (let j = Math.max(0, desde); j <= i; j++) if (!isNaN(arr[j])) pts.push([k[j][0], arr[j]]); if (pts.length > 1) M.push({ tipo: 'serie', pts, color, texto, ancho, punteada }); };
-  const nivel = (desdeJ, y, color, texto, punteada = true, ancho = 1) => M.push({ tipo: 'serie', pts: [[T(desdeJ), y], [k[i][0] + 30 * VEL, y]], color, texto, ancho, punteada });
+  const nivel = (desdeJ, y, color, texto, punteada = true, ancho = 1) => M.push({ tipo: 'serie', pts: [[T(desdeJ), y], [k[i][0] + 400 * VEL, y]], color, texto, ancho, punteada });
   const col = a.color || '232,184,75';
   let vivos = []; try { vivos = huecosVivos(k, i, p); } catch (_) {}
   const esEl = (h) => v && v.j != null && h.j === v.j;
   const cerca = vivos.filter((h) => { const cc = k[i][4]; return Math.min(Math.abs(cc - h.lo), Math.abs(cc - h.hi)) / cc <= 0.03; }).slice(-8);
   // Los huecos van en el color del analista (el de su moneda): es SU mapa. El de la señal, mas opaco.
-  for (const h of cerca) { M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.34 : 0.14, texto: null }); M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 30 * VEL, (h.lo + h.hi) / 2]], color: `rgba(${col},.45)`, texto: null, ancho: 1, punteada: true }); }
+  for (const h of cerca) { M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.34 : 0.14, texto: null }); M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 400 * VEL, (h.lo + h.hi) / 2]], color: `rgba(${col},.45)`, texto: null, ancho: 1, punteada: true }); }
   if (cerca.length) { M.push({ tipo: 'leyenda', color: col, alfa: 0.6, texto: { en: `${a.coin} fair value gaps (${cerca.length} live · dotted: 50 %)`, es: `Fair value gaps de ${a.coin} (${cerca.length} vivos · punteada: 50 %)` } }); }
   const L = a.lente;
   const piv = (q) => { const H = [], Lw = []; for (let x = Math.max(3, i - 220); x <= i - 3; x++) { let h = true, l = true; for (let d = 1; d <= 3; d++) { if (!(k[x][2] > k[x - d][2] && k[x][2] >= k[x + d][2])) h = false; if (!(k[x][3] < k[x - d][3] && k[x][3] <= k[x + d][3])) l = false; } if (h) H.push(x); if (l) Lw.push(x); } return q === 'h' ? H : Lw; };
@@ -204,7 +204,7 @@ function vigilancia(a, S, k, p, señales) {
     let vivos = 0; try { vivos = a.setup === 'fvg' ? huecosVivos(k, i, p).length : 0; } catch (_) {}
     const marcas = marcasDe(a.setup, k, p, i, null, 'Long', MS[S.iv], a);
     const ctx = a.setup === 'fvg' ? (vivos ? { en: ` ${vivos} gap${vivos > 1 ? 's' : ''} on the chart ${vivos > 1 ? 'have' : 'has'} already been tested, so ${vivos > 1 ? 'they do' : 'it does'} not qualify.`, es: ` ${vivos} hueco${vivos > 1 ? 's' : ''} de la gráfica ya ${vivos > 1 ? 'fueron probados' : 'fue probado'}, así que no vale${vivos > 1 ? 'n' : ''}.` } : { en: '', es: '' }) : { en: '', es: '' };
-    return { estado: 'sin', marcas, en: `No untouched displacement gap on ${a.coin} right now.${ctx.en} The signal goes out the moment a displacement candle leaves a new one.`, es: `No hay ningún hueco de desplazamiento intacto en ${a.coin} ahora mismo.${ctx.es} La señal sale en cuanto una vela de desplazamiento deje uno nuevo.` };
+    return { estado: 'sin', marcas, en: `No open gap near price on ${a.coin} right now.${ctx.en} The signal goes out the moment a displacement candle leaves a new one.`, es: `No hay ningún hueco abierto cerca del precio en ${a.coin} ahora mismo.${ctx.es} La señal sale en cuanto una vela de desplazamiento deje uno nuevo.` };
   }
   const velas = atr > 0 ? (v.dist * c) / atr : 0, min = velas * ms / 60000;
   const pct = (v.dist * 100).toFixed(2) + ' %';
@@ -212,7 +212,7 @@ function vigilancia(a, S, k, p, señales) {
   const zona = v.hasta != null ? ` (${fmtP(Math.min(v.nivel, v.hasta))} to ${fmtP(Math.max(v.nivel, v.hasta))})` : '';
   const zonaEs = v.hasta != null ? ` (${fmtP(Math.min(v.nivel, v.hasta))} a ${fmtP(Math.max(v.nivel, v.hasta))})` : '';
   const Q = {
-    fvg: [`Untouched ${v.lado === 'Long' ? 'bullish' : 'bearish'} gap${zona}: price is ${pct} away, ${eta.en}. Not published as a signal: the ${v.lado} slots for today are used (three a day per side) or it formed outside the publishing window.`, `Hueco ${v.lado === 'Long' ? 'alcista' : 'bajista'}${zonaEs} intacto: el precio está a ${pct}, ${eta.es}. No está publicado como señal: los cupos ${v.lado} de hoy ya se usaron (tres al día por lado) o se formó fuera de la ventana de publicación.`],
+    fvg: [`Open ${v.lado === 'Long' ? 'bullish' : 'bearish'} gap${zona}: price is ${pct} away, ${eta.en}. Not published as a signal: the ${v.lado} slots for today are used (three a day per side) or it formed outside the publishing window.`, `Hueco ${v.lado === 'Long' ? 'alcista' : 'bajista'}${zonaEs} abierto: el precio está a ${pct}, ${eta.es}. No está publicado como señal: los cupos ${v.lado} de hoy ya se usaron (tres al día por lado) o se formó fuera de la ventana de publicación.`],
     sweep: [`Stops sit ${v.lado === 'Long' ? 'under' : 'over'} ${fmtP(v.nivel)} (60 candle ${v.lado === 'Long' ? 'low' : 'high'}): price is ${pct} away, ${eta.en}. A wick through it that closes back triggers.`, `Los stops están ${v.lado === 'Long' ? 'bajo' : 'sobre'} ${fmtP(v.nivel)} (${v.lado === 'Long' ? 'mínimo' : 'máximo'} de 60 velas): el precio está a ${pct}, ${eta.es}. Dispara una mecha que lo atraviese y cierre de vuelta.`],
     squeeze: [`Band width at ${Math.round((v.ratio || 1) * 100)} % of its 60 candle minimum${(v.ratio || 1) <= 1.05 ? ' (compressed)' : ''}: a close ${v.lado === 'Long' ? 'above' : 'below'} ${fmtP(v.nivel)} with volume triggers (${v.lado === 'Long' ? 'above' : 'below'} the 200 EMA, the only side he trades), ${pct} away, ${eta.en}.`, `Anchura de bandas al ${Math.round((v.ratio || 1) * 100)} % de su mínimo de 60 velas${(v.ratio || 1) <= 1.05 ? ' (comprimida)' : ''}: dispara un cierre ${v.lado === 'Long' ? 'sobre' : 'bajo'} ${fmtP(v.nivel)} con volumen (${v.lado === 'Long' ? 'sobre' : 'bajo'} la EMA 200, el único lado que opera), a ${pct}, ${eta.es}.`],
     vwapr: [`Price is ${v.lado === 'Long' ? 'below' : 'above'} the daily VWAP (${fmtP(v.nivel)}) by ${pct}, ${eta.en}. A close back ${v.lado === 'Long' ? 'above' : 'below'} it with the averages aligned triggers.`, `El precio está ${v.lado === 'Long' ? 'bajo' : 'sobre'} el VWAP diario (${fmtP(v.nivel)}) a ${pct}, ${eta.es}. Dispara un cierre de vuelta ${v.lado === 'Long' ? 'encima' : 'debajo'} con las medias a favor.`],

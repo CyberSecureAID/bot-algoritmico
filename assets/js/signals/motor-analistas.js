@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=13';
+import { SETUPS } from './setups.js?v=14';
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
 export const MIN_MUESTRA = 1;      // el % de acierto se muestra desde la primera señal puntuada (antes 10; el usuario quiere verlo desde el principio)
@@ -83,13 +83,24 @@ export function simular(k, setupId, opts = {}) {
       // mientras sus señales sigan vivas y no aparezca un hueco nuevo. El setup recibe en C._lados los lados con cupo.
       for (const L of ['Long', 'Short']) { vivas[L] = (vivas[L] || []).filter((v) => !(v.tFin != null && t >= v.tFin)); }
       const tope = P.vivasPorLado || 1;
+      // Relevo: si un lado esta lleno pero alguna de sus señales sigue PENDIENTE y lejos, un hueco claramente mas cercano
+      // (a menos del 60 % de esa distancia) la releva: la lejana se retira sin puntuar y entra la cercana. Nunca se toca
+      // una señal ya activa (entrada llenada): esa corre a TP o SL.
+      const c = k[i][4]; const pendiente = (v) => (v.tFill == null || v.tFill > t) && (v.tFin == null || v.tFin > t);
+      const dist = (v) => Math.abs(v.e - c) / c;
       let guard = 0;
       while (guard++ < 2 * tope) {
-        const libres = ['Long', 'Short'].filter((L) => vivas[L].length < tope);
+        const lim = {}; const relevo = {};
+        const libres = ['Long', 'Short'].filter((L) => {
+          if (vivas[L].length < tope) return true;
+          const pend = vivas[L].filter(pendiente); if (!pend.length) return false;
+          const lejana = pend.reduce((a, b) => (dist(a) >= dist(b) ? a : b)); lim[L] = dist(lejana) * 0.6; relevo[L] = lejana; return true;
+        });
         if (!libres.length) break;
-        C._lados = libres;
-        const x = S.senal(k, i, p, C); if (!x || libres.indexOf(x.lado) < 0) break;
+        C._lados = libres; C._maxDistLado = lim;
+        const x = S.senal(k, i, p, C); C._maxDistLado = null; if (!x || libres.indexOf(x.lado) < 0) break;
         const s = armar(x, k, i, p, P, S); if (!s) continue;
+        if (relevo[x.lado]) { const v = relevo[x.lado]; v.estado = 'cancelled'; v.tFin = t; v.motivo = 'relevo'; vivas[x.lado] = vivas[x.lado].filter((w) => w !== v); }
         out.push(s); ultima = s; ultimaLado[s.lado] = s; porDia[dia] = (porDia[dia] || 0) + 1;
         if (s.estado === 'pending' || s.estado === 'active') vivas[s.lado].push(s);
       }

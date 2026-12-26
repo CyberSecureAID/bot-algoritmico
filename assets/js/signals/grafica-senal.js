@@ -80,7 +80,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
         const d0 = Math.max(t0, Math.floor(m.desde / 1000)); const d1 = m.hasta ? Math.floor(m.hasta / 1000) : Infinity; const pts = velas.filter((v) => v.time >= d0 && v.time <= d1).map((v) => ({ time: v.time, value: m.hi }));
         if (!pts.length) return;
         // Sin 'hasta', la zona nace a la izquierda y se proyecta hacia la derecha sin cortarse (huecos, bloques); con 'hasta' es una caja cerrada (sesiones).
-        if (!m.hasta) { const paso = VELA / 1000; let tt = velas[velas.length - 1].time; for (let n = 1; n <= 80; n++) { tt += paso; pts.push({ time: tt, value: m.hi }); } }
+        if (!m.hasta) { const paso = VELA / 1000; let tt = velas[velas.length - 1].time; for (let n = 1; n <= 400; n++) { tt += paso; pts.push({ time: tt, value: m.hi }); } }
         const z = chart.addSeries(LC.BaselineSeries, { baseValue: { type: 'price', price: m.lo }, topLineColor: `rgba(${m.color},.9)`, topFillColor1: `rgba(${m.color},${m.alfa != null ? m.alfa : .22})`, topFillColor2: `rgba(${m.color},${m.alfa != null ? m.alfa : .22})`, bottomLineColor: 'transparent', bottomFillColor1: 'transparent', bottomFillColor2: 'transparent', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
         z.setData(pts);
         const z2 = chart.addSeries(LC.LineSeries, { color: `rgba(${m.color},.9)`, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
@@ -106,6 +106,11 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   /* Barra de la casa, sin herramientas visibles: solo pinta la posicion. */
   const prevSec = N.seccion; N.seccion = 'signals';
   const barra = montarBarra(host);
+  // Sin boton de copiar precio en las posiciones de este modulo (la señal ya da los niveles para copiar). dibujo.js
+  // registra los botones en N._copyHits; aqui se desvian a una lista sombra (clics anulados) y se tapan al pintar.
+  const copiasSombra = []; const copiasFalsas = []; copiasFalsas.push = (...h) => { copiasSombra.push(...h); return 0; };
+  const copiasPrev = Object.getOwnPropertyDescriptor(N, '_copyHits');
+  try { Object.defineProperty(N, '_copyHits', { configurable: true, get: () => copiasFalsas, set: () => { copiasSombra.length = 0; } }); } catch (_) {}
   try { if (barra && barra._tools) barra._tools.style.display = 'none'; } catch (_) {}
   // Solo la grafica y el lienzo de la posicion: cualquier otro control que cuelgue la barra (paleta, deslizadores) se oculta.
   const ocultarExtras = () => { try { [...host.children].forEach((el) => { if (el !== cv && !el.classList.contains('sg-capa-pos') && !(el.tagName === 'CANVAS' && el.classList.contains('nv-cvh'))) el.style.display = 'none'; }); } catch (_) {} };
@@ -135,6 +140,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     const W = host.clientWidth, H = host.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
     if (capa.width !== Math.round(W * d) || capa.height !== Math.round(H * d)) { capa.width = Math.round(W * d); capa.height = Math.round(H * d); }
     const g = capa.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    if (copiasSombra.length) { let fondo = '#0b0d12'; try { const cs = getComputedStyle(host).backgroundColor; if (cs && cs !== 'rgba(0, 0, 0, 0)' && cs !== 'transparent') fondo = cs; else { const m = host.closest('.sg-full, .sg-ventana, .modal, body'); const c2 = m && getComputedStyle(m).backgroundColor; if (c2 && c2 !== 'rgba(0, 0, 0, 0)') fondo = c2; } } catch (_) {} g.fillStyle = fondo; for (const h of copiasSombra) g.fillRect(h.x - 1, h.y, h.w + 2, h.h); }
     if (!activa || !velas.length) return;
     let ey, ty, sy, my, plotR; try { ey = serie.priceToCoordinate(s.e); ty = serie.priceToCoordinate(s.tp); sy = serie.priceToCoordinate(s.sl); my = serie.priceToCoordinate(velas[velas.length - 1].close); plotR = chart.timeScale().width(); } catch (_) { return; }
     if (ey == null) return; plotR = plotR || W;
@@ -174,6 +180,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
       clearInterval(timer); cancelAnimationFrame(raf);
       try { N.dibujos = (N.dibujos || []).filter((d) => d && !d._sig); } catch (_) {}
       try { barra && barra.desmontar && barra.desmontar(); } catch (_) {}
+      try { delete N._copyHits; if (copiasPrev) Object.defineProperty(N, '_copyHits', copiasPrev); else N._copyHits = []; } catch (_) {}
       try { chart.remove(); } catch (_) {}
       N.seccion = prevSec;
     }

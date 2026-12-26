@@ -52,8 +52,10 @@ export const SETUPS = {
       if (i < 45) return null; const c = k[i][4]; let vivos = []; try { vivos = huecosVivos(k, i, p, C); } catch (_) { return null; }
       const lados = C._lados || ['Long', 'Short']; let mejor = null;
       for (const h of vivos) {
-        if (h.toques || p._pub.has(h.j) || lados.indexOf(h.lado) < 0) continue;
-        const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; if (d < 0 || d > (C.maxDist || 0.02)) continue;
+        // Tocado y respetado tambien vale (igual que lo pinta Sweep): solo se excluye lo mitigado (cerrado a traves) y lo que
+        // tiene el precio dentro ahora mismo (d < 0). C._maxDistLado permite exigir mas cercania en un lado (relevo).
+        if (p._pub.has(h.j) || lados.indexOf(h.lado) < 0) continue;
+        const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; const lim = (C._maxDistLado && C._maxDistLado[h.lado] != null) ? C._maxDistLado[h.lado] : (C.maxDist || 0.02); if (d < 0 || d > lim) continue;
         if (!mejor || d < mejor.d) mejor = { ...h, d };
       }
       if (!mejor) return null; p._pub.add(mejor.j); const alto = mejor.hi - mejor.lo;
@@ -167,7 +169,7 @@ export function huecosVivos(k, i, p, C = SETUPS.fvg.cfg, look = 300) {
 export const VIGILA = {
   fvg: (k, i, p, C = SETUPS.fvg.cfg) => {
     const c = k[i][4]; let mejor = null; let vivos = []; try { vivos = huecosVivos(k, i, p, C); } catch (_) { return null; }
-    for (const h of vivos) { if (h.toques) continue; const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; if (d < 0) continue; if (!mejor || d < mejor.dist) mejor = { lado: h.lado, nivel: alc ? h.hi : h.lo, hasta: alc ? h.lo : h.hi, dist: d, j: h.j }; }
+    for (const h of vivos) { const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; if (d < 0) continue; if (!mejor || d < mejor.dist) mejor = { lado: h.lado, nivel: alc ? h.hi : h.lo, hasta: alc ? h.lo : h.hi, dist: d, j: h.j }; }
     return mejor;
   },
   sweep: (k, i, p, C = SETUPS.sweep.cfg) => {
