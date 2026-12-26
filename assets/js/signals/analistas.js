@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=17';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=20';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=18';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=21';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -148,6 +148,8 @@ function marcasFVG(k, p, i, v, lado, a, vivas = []) {
   // Solo los huecos que el analista esta TOMANDO (sus señales vivas): los demas no se pintan, para no llenar la grafica.
   const tomado = (h) => vivas.some((sg) => sg.zona && Math.abs(sg.zona.lo - h.lo) <= 1e-9 * Math.max(1, h.lo) && Math.abs(sg.zona.hi - h.hi) <= 1e-9 * Math.max(1, h.hi)) || esEl(h);
   const cerca = vivos.filter(tomado).slice(-8);
+  // Huecos de señales vivas que ya no estan en el pool (el precio entro en ellos: operacion activa): se añaden desde la propia señal.
+  for (const sg of vivas) { if (!sg.zona) continue; if (cerca.some((h) => Math.abs(h.lo - sg.zona.lo) <= 1e-9 * Math.max(1, h.lo) && Math.abs(h.hi - sg.zona.hi) <= 1e-9 * Math.max(1, h.hi))) continue; const jZ = Math.max(1, k.findIndex((x) => x[0] >= sg.t) - 1); cerca.push({ lo: sg.zona.lo, hi: sg.zona.hi, j: jZ, lado: sg.lado }); }
   // Los huecos van en el color del analista (el de su moneda): es SU mapa. El de la señal, mas opaco.
   for (const h of cerca) { M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.34 : 0.14, texto: null }); M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 400 * VEL, (h.lo + h.hi) / 2]], color: `rgba(${col},.45)`, texto: null, ancho: 1, punteada: true }); }
   if (cerca.length) { M.push({ tipo: 'leyenda', color: col, alfa: 0.6, texto: { en: `Fair value gaps in play (${cerca.length} · dotted: 50 %)`, es: `Fair value gaps en juego (${cerca.length} · punteada: 50 %)` } }); }

@@ -81,10 +81,11 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   if (marcadores.length) { try { if (LC.createSeriesMarkers) LC.createSeriesMarkers(serie, marcadores.sort((a, b) => a.time - b.time)); else if (serie.setMarkers) serie.setMarkers(marcadores.sort((a, b) => a.time - b.time)); } catch (_) {} }
   // Vista: en la ventana viva se deja aire a la derecha para que la caja de la posicion no se pegue al eje de precios.
   const delanteV = s.vivo || s.viva || !s.hasta;
-  const ANCHO_POS = 9, HUECO_POS = 3;   // cajas de posicion: ancho y hueco entre ellas, en velas
+  const ANCHO_POS = 7, HUECO_POS = 2;   // cajas de posicion: ancho y hueco entre ellas, en velas
   const margenPos = 2 + (1 + (s.otras || []).length) * (ANCHO_POS + HUECO_POS) + 4;
-  const margenDer = s.sinPosicion ? 14 : delanteV ? Math.max(24, margenPos) : 12;
-  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (delanteV ? 130 : 110)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
+  const margenDer = s.sinPosicion ? 14 : delanteV ? Math.max(20, margenPos) : 12;
+  // A la vista: 230 velas (casi un dia en 5 m) con el indicador entero encima, mas el margen de las cajas.
+  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (delanteV ? 230 : 160)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
 
   /* Posiciones: dibujo PROPIO de este modulo sobre un lienzo encima de las velas. No se usa la herramienta de posicion
      de Analysis (barra.js / dibujo.js): aqui no hay interaccion, ni botones de copiar, ni etiquetas en el eje de precios,
@@ -154,7 +155,6 @@ export async function montarGraficaSenal(host, s, opts = {}) {
       const uT = velas[velas.length - 1].time * 1000; const pz = Object.fromEntries(ranking());
       todas.forEach((o, n) => {
         if (o.yo && activa) return;   // la activa se pinta aparte, estilo Trading Demo
-        if (o.estado === 'active' && !o.yo) { const [a, b] = [o.tFill || uT, uT + VELA * 6]; pintarCaja(g, o, a, b, false); return; }   // otra ya activa: caja corta desde donde se llenó
         if (!delante && o.yo) { pintarCaja(g, o, s.t, s.hasta || uT, true); return; }
         if (o.yo && !activa && (s.estado === 'won' || s.estado === 'lost')) return;   // resuelta mientras se miraba: fuera
         const [a, b] = slotDe(pz[n], uT); pintarCaja(g, o, a, b, !!o.yo);

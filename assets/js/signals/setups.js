@@ -47,13 +47,15 @@ export const SETUPS = {
        Solo con huecos anchos (>= 1,0 rango medio): 40,5 %, +0,01R. Variante anterior (impulso 1,5 ATR, confirmacion):
        39,3 %. Es un marco disciplinado y verificable, no una ventaja; la pagina de estrategia lo dice. Detalle en
        pruebas/AUDITORIA-2026-12-26.md. */
-    prep: (k) => ({ a: atr(k, 14), r: rangoMedio(k, 40), _pub: new Set() }),
+    prep: (k) => ({ a: atr(k, 14), r: rangoMedio(k, 40), e50: ema(k.map((x) => x[4]), 50), _pub: new Set() }),
     /* En cada vela se mira el POOL de huecos vivos (los mismos que pinta Sweep Reversal): sin mitigar, sin tocar y a menos
        de C.maxDist del precio. Se publica el mas cercano que aun no se haya publicado, del lado que tenga cupo. Asi un
        hueco de hace 10 horas que sigue intacto tambien sale como señal, igual que se ve en Sweep. */
     senal: (k, i, p, C = SETUPS.fvg.cfg) => {
       if (i < 45) return null; const c = k[i][4]; let vivos = []; try { vivos = huecosVivos(k, i, p, C); } catch (_) { return null; }
-      const lados = C._lados || ['Long', 'Short']; let mejor = null;
+      // Solo A FAVOR de la tendencia (26 dic): EMA 50 subiendo en las ultimas 40 velas -> solo largos; bajando -> solo cortos.
+      const sube = p.e50 && !isNaN(p.e50[i]) && !isNaN(p.e50[i - 40]) ? p.e50[i] >= p.e50[i - 40] : null;
+      const lados = (C._lados || ['Long', 'Short']).filter((L) => sube == null || (sube ? L === 'Long' : L === 'Short')); let mejor = null;
       for (const h of vivos) {
         // Tocado y respetado tambien vale (igual que lo pinta Sweep): solo se excluye lo mitigado (cerrado a traves) y lo que
         // tiene el precio dentro ahora mismo (d < 0). C._maxDistLado permite exigir mas cercania en un lado (relevo).
@@ -172,7 +174,8 @@ export function huecosVivos(k, i, p, C = SETUPS.fvg.cfg, look = 300) {
 export const VIGILA = {
   fvg: (k, i, p, C = SETUPS.fvg.cfg) => {
     const c = k[i][4]; let mejor = null; let vivos = []; try { vivos = huecosVivos(k, i, p, C); } catch (_) { return null; }
-    for (const h of vivos) { const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; if (d < 0) continue; if (!mejor || d < mejor.dist) mejor = { lado: h.lado, nivel: alc ? h.hi : h.lo, hasta: alc ? h.lo : h.hi, dist: d, j: h.j }; }
+    const sube = p.e50 && !isNaN(p.e50[i]) && !isNaN(p.e50[i - 40]) ? p.e50[i] >= p.e50[i - 40] : null;   // misma regla de tendencia que la publicacion
+    for (const h of vivos) { const alc = h.lado === 'Long'; if (sube != null && alc !== sube) continue; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; if (d < 0) continue; if (!mejor || d < mejor.dist) mejor = { lado: h.lado, nivel: alc ? h.hi : h.lo, hasta: alc ? h.lo : h.hi, dist: d, j: h.j }; }
     return mejor;
   },
   sweep: (k, i, p, C = SETUPS.sweep.cfg) => {
