@@ -114,3 +114,8 @@ borde cercano, stop a 0,3 del alto del hueco tras el borde lejano, 1:1,5, hasta 
 señales del mismo lado, 6 por lado y día. Validación 7 meses, 12 monedas: **38,0 % (29.070 puntuadas), −0,05R**.
 Stop más amplio (1,0 del alto): 38,7 %. Solo huecos anchos (≥ 1,0 rango medio): 40,5 %, +0,01R.
 El usuario conoce los números y asume que "respetar la estrategia" prima; la página de estrategia los publica.
+
+## Publicación desde el pool (26 dic, 12:00)
+Los analistas publican desde el POOL de huecos vivos (los mismos que pinta Sweep Reversal): cualquier hueco sin mitigar
+y sin tocar a menos del 1,5 % del precio, el más cercano primero, también los antiguos. La pendiente vive mientras viva
+el hueco (hasta 72 h). 7 meses, 12 monedas: 37,7 % (28.957 puntuadas), −0,06R; con hueco ≥ 1,0 rango medio 40,2 %.

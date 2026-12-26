@@ -823,8 +823,8 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=23';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=10';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=25';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=12';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -959,9 +959,11 @@
          vea vacio, enseña las 5 resueltas mas recientes (en gris, sin Copy, con su grafica): primero las del
          historial desde el lanzamiento y, si faltan, las de antes del lanzamiento. Siempre rotan: entran las
          recien resueltas y salen las viejas, nunca una lista interminable. */
+      /* (26 dic) Con las vivas van tambien las resueltas de las ultimas 24 h, en gris, para que el conteo de ganadas y
+         perdidas del analista se vea en el propio feed: nada de "14 señales" que nadie encuentra. */
       const RELLENO = 5;
       const act = l.filter(activa);
-      if (act.length) return act.slice(0, 40);
+      if (act.length) { const dia = Date.now() - 24 * 3600000; const rec = l.filter((s) => s.tFin && (s.tFin || s.t) >= dia).sort((x, y) => (y.tFin || y.t) - (x.tFin || x.t)); return act.concat(rec).slice(0, 60); }
       let f = PREV.filter((s) => (mk === 'all' || s.mk === mk) && byId[s.tr] && (tab === 'all' || puedeVer(byId[s.tr])));
       if (q) f = f.filter((s) => (byId[s.tr].n + ' ' + s.a).toLowerCase().includes(q));
       const res = l.filter((s) => s.tFin).sort((x, y) => y.t - x.t).concat(f.sort((x, y) => y.t - x.t));
@@ -1006,6 +1008,8 @@
     function analisisVivo(id) {
       REOPEN = () => analisisVivo(id);
       const t = byId[id]; if (!t || !t.mira) return; const M = t.mira, P = M.plan; const es = LANG === 'es';
+      // Ver analisis es de pago: sin seguir al analista (o ser el owner) se abre su ficha con el boton Follow.
+      if (!puedeVer(t)) { ventanaTrader(id); return; }
       destruirGraf();
       const pendiente = M.estado === 'pendiente', abierta = M.estado === 'abierta', prov = !(pendiente || abierta);
       const titulo = pendiente ? (es ? 'Señal publicada · esperando la entrada' : 'Signal published · waiting for entry') : abierta ? (es ? 'Operación en marcha' : 'Trade in progress') : (es ? 'Setup vigilado · sin entrada todavía' : 'Setup being watched · no entry yet');
@@ -1051,7 +1055,7 @@
     async function cargar(silencioso) {
       cargando = !silencioso && !TR.length;
       // Los analistas se pintan al instante (nombre, foto, estrategia) mientras llegan las velas: la pagina nunca se ve vacia.
-      if (!TR.length) { TR = ANALISTAS.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: SETUPS[a.setup].iv, setup: a.setup, estrategia: SETUPS[a.setup].nombre, bio_es: BIO_ES[a.id] || '', hr: null, puntuadas: 0, sig: 0, won: 0, lost: 0, wk: 0, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: [], cargando: true })); byId = Object.fromEntries(TR.map((t) => [t.id, t])); }
+      if (!TR.length) { TR = ANALISTAS.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: SETUPS[a.setup].iv, setup: a.setup, estrategia: a.estrategia || SETUPS[a.setup].nombre, bio_es: BIO_ES[a.id] || '', hr: null, puntuadas: 0, sig: 0, won: 0, lost: 0, wk: 0, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: [], cargando: true })); byId = Object.fromEntries(TR.map((t) => [t.id, t])); }
       pintarTodo();
       try {
         const an = await cargarAnalistas();
@@ -1100,6 +1104,8 @@
     function señalCompleta(id) {
       REOPEN = () => señalCompleta(id);
       const s = bySig[id]; if (!s) return; const t = byId[s.tr]; const on = activa(s);
+      // Señal VIVA de un analista al que no sigues: no se enseña ni la operacion ni la grafica; se abre su ficha con Follow.
+      if (on && !puedeVer(t)) { ventanaTrader(t.id); return; }
       destruirGraf();
       modal(`<div class="sg-full">`
         + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live${s.estado === 'pending' ? ' pend' : ''}"><i></i>${s.estado === 'pending' ? 'Waiting for entry' : 'Live'} · ${tfTxt(s)}</span>` : s.tFin ? `<span class="live done"><i></i>Resolved · ${tfTxt(s)}</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · ${tfTxt(s)} · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`

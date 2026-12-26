@@ -34,7 +34,7 @@ export const SETUPS = {
      entre el maximo de la vela anterior y el minimo de la siguiente. En cuanto el hueco queda formado (cierra la vela
      siguiente), se publica: entrada en el borde cercano del hueco, stop al otro lado. El precio suele volver a rellenarlo. */
   fvg: {
-    nombre: 'Fair value gap', iv: '5m', porLado: true, cfg: { ancho: 0.22, velasRango: 40, aire: 0.3, look: 300 },
+    nombre: 'Fair value gap', iv: '5m', porLado: true, cfg: { ancho: 0.22, velasRango: 40, aire: 0.3, look: 300, maxDist: 0.015 },
     /* REGLA (26 dic 2026, decision del usuario): el MISMO detector de FVG de Sweep Reversal (modules/sweep/estrategia.js,
        detectarFVG): hueco de tres velas, ancho minimo 0,22 veces el rango medio de las ultimas 40 velas, sin exigir vela
        de impulso; mitigado cuando una vela CIERRA mas alla del borde cercano. Señal publicada al formarse, con la entrada
@@ -44,13 +44,22 @@ export const SETUPS = {
        Solo con huecos anchos (>= 1,0 rango medio): 40,5 %, +0,01R. Variante anterior (impulso 1,5 ATR, confirmacion):
        39,3 %. Es un marco disciplinado y verificable, no una ventaja; la pagina de estrategia lo dice. Detalle en
        pruebas/AUDITORIA-2026-12-26.md. */
-    prep: (k) => ({ a: atr(k, 14), r: rangoMedio(k, 40) }),
+    prep: (k) => ({ a: atr(k, 14), r: rangoMedio(k, 40), _pub: new Set() }),
+    /* En cada vela se mira el POOL de huecos vivos (los mismos que pinta Sweep Reversal): sin mitigar, sin tocar y a menos
+       de C.maxDist del precio. Se publica el mas cercano que aun no se haya publicado, del lado que tenga cupo. Asi un
+       hueco de hace 10 horas que sigue intacto tambien sale como señal, igual que se ve en Sweep. */
     senal: (k, i, p, C = SETUPS.fvg.cfg) => {
-      const j = i - 1; if (j < 41) return null; const minAncho = p.r[i] * C.ancho; if (!(minAncho > 0)) return null;
-      const a = k[j - 1], c = k[i];
-      if (a[2] < c[3]) { const lo = a[2], hi = c[3]; if (hi - lo < minAncho) return null; const alto = hi - lo; return { lado: 'Long', modo: 'limit', entrada: hi, zona: { lo, hi }, stop: lo - C.aire * alto, ref: { lo, hi, j } }; }
-      if (a[3] > c[2]) { const lo = c[2], hi = a[3]; if (hi - lo < minAncho) return null; const alto = hi - lo; return { lado: 'Short', modo: 'limit', entrada: lo, zona: { lo, hi }, stop: hi + C.aire * alto, ref: { lo, hi, j } }; }
-      return null;
+      if (i < 45) return null; const c = k[i][4]; let vivos = []; try { vivos = huecosVivos(k, i, p, C); } catch (_) { return null; }
+      const lados = C._lados || ['Long', 'Short']; let mejor = null;
+      for (const h of vivos) {
+        if (h.toques || p._pub.has(h.j) || lados.indexOf(h.lado) < 0) continue;
+        const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; if (d < 0 || d > (C.maxDist || 0.02)) continue;
+        if (!mejor || d < mejor.d) mejor = { ...h, d };
+      }
+      if (!mejor) return null; p._pub.add(mejor.j); const alto = mejor.hi - mejor.lo;
+      return mejor.lado === 'Long'
+        ? { lado: 'Long', modo: 'limit', entrada: mejor.hi, zona: { lo: mejor.lo, hi: mejor.hi }, stop: mejor.lo - C.aire * alto, ref: { lo: mejor.lo, hi: mejor.hi, j: mejor.j } }
+        : { lado: 'Short', modo: 'limit', entrada: mejor.lo, zona: { lo: mejor.lo, hi: mejor.hi }, stop: mejor.hi + C.aire * alto, ref: { lo: mejor.lo, hi: mejor.hi, j: mejor.j } };
     }
   },
   /* NOVA · Barrido de liquidez (5 m). El precio perfora el minimo de 60 velas (los stops) pero la vela cierra de vuelta

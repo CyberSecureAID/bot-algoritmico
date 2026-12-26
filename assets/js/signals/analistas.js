@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=10';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=12';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=12';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=14';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -42,11 +42,11 @@ export const DIAS_HISTORIAL = 30;                      // tope de la ventana rod
 /* Los cinco operan la MISMA regla (hueco de desplazamiento, 5 m), cada uno en su moneda. Lo que cambia es el contexto que
    cada uno dibuja y comenta (lente) y el color de sus huecos. Se dice asi, sin disfraz, en la pagina de estrategia. */
 export const ANALISTAS = [
-  { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'fvg', lente: 'estructura', color: '232,184,75',  bio: 'Bitcoin desk. Displacement fair value gaps on the 5 minute chart, read against market structure: the 50 and 200 EMAs and the last swing high and low.' },
-  { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'ETH', sym: 'ETHUSDT', setup: 'fvg', lente: 'liquidez',   color: '136,150,190', bio: 'Ethereum desk. Displacement fair value gaps on the 5 minute chart, read against liquidity: the highs and lows of the last 60 candles where the stops sit.' },
-  { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'fvg', lente: 'volatilidad', color: '122,96,255', bio: 'Solana desk. Displacement fair value gaps on the 5 minute chart, read against volatility: the Bollinger bands and how far price has stretched from its mean.' },
-  { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'fvg', lente: 'vwap',       color: '0,170,210',  bio: 'XRP desk. Displacement fair value gaps on the 5 minute chart, read against the daily VWAP: the average price the market paid today and its bands.' },
-  { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'BNB', sym: 'BNBUSDT', setup: 'fvg', lente: 'bloques',    color: '240,185,11', bio: 'BNB desk. Displacement fair value gaps on the 5 minute chart, read as an imbalance map: every gap with its midline, the balanced ranges where gaps overlap, structure breaks and the EMA ribbon.' }
+  { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'fvg', estrategia: 'Structure gaps', lente: 'estructura', color: '232,184,75',  bio: 'Bitcoin desk. Displacement fair value gaps on the 5 minute chart, read against market structure: the 50 and 200 EMAs and the last swing high and low.' },
+  { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'ETH', sym: 'ETHUSDT', setup: 'fvg', estrategia: 'Liquidity gaps', lente: 'liquidez',   color: '136,150,190', bio: 'Ethereum desk. Displacement fair value gaps on the 5 minute chart, read against liquidity: the highs and lows of the last 60 candles where the stops sit.' },
+  { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'fvg', estrategia: 'Volatility gaps', lente: 'volatilidad', color: '122,96,255', bio: 'Solana desk. Displacement fair value gaps on the 5 minute chart, read against volatility: the Bollinger bands and how far price has stretched from its mean.' },
+  { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'fvg', estrategia: 'Session gaps', lente: 'vwap',       color: '0,170,210',  bio: 'XRP desk. Displacement fair value gaps on the 5 minute chart, read against the daily VWAP: the average price the market paid today and its bands.' },
+  { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'BNB', sym: 'BNBUSDT', setup: 'fvg', estrategia: 'Imbalance map', lente: 'bloques',    color: '240,185,11', bio: 'BNB desk. Displacement fair value gaps on the 5 minute chart, read as an imbalance map: every gap with its midline, the balanced ranges where gaps overlap, structure breaks and the EMA ribbon.' }
 ];
 export const BIO_ES = {
   atlas: 'Mesa de Bitcoin. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la estructura: las EMA 50 y 200 y el último máximo y mínimo relevantes.',
@@ -67,9 +67,9 @@ export function textos(s, k, p, coin, setup) {
   if (setup === 'fvg') {
     const zona = `${fmtP(Math.min(ref.lo, ref.hi))} to ${fmtP(Math.max(ref.lo, ref.hi))}`, zonaEs = `${fmtP(Math.min(ref.lo, ref.hi))} a ${fmtP(Math.max(ref.lo, ref.hi))}`;
     title = `${coin} ${long ? 'bullish' : 'bearish'} fair value gap at ${fmtP(s.e)}`;
-    detalle = `A three candle ${long ? 'bullish' : 'bearish'} fair value gap just formed on the ${tfEn} chart (${zona}), the same gap Sweep Reversal draws. Plan: ${lado} with the entry resting on the near edge of the gap at ${fmtP(s.e)}; it fills when price comes back to it. Stop just ${long ? 'under' : 'over'} the far edge. If price closes through the gap before filling, the gap is gone and the idea is withdrawn without a score; if it never returns within 12 hours, same.`;
+    detalle = `A three candle ${long ? 'bullish' : 'bearish'} fair value gap just formed on the ${tfEn} chart (${zona}), the same gap Sweep Reversal draws. Plan: ${lado} with the entry resting on the near edge of the gap at ${fmtP(s.e)}; it fills when price comes back to it. Stop just ${long ? 'under' : 'over'} the far edge. If price closes through the gap before filling, the gap is gone and the idea is withdrawn without a score; the entry stays live as long as the gap does.`;
     title_es = `${coin}: fair value gap ${long ? 'alcista' : 'bajista'} en ${fmtP(s.e)}`;
-    detalle_es = `Acaba de formarse un fair value gap ${long ? 'alcista' : 'bajista'} de tres velas en ${tfEs} (${zonaEs}), el mismo hueco que dibuja Sweep Reversal. Plan: ${lado} con la entrada esperando en el borde cercano del hueco, en ${fmtP(s.e)}; se llena cuando el precio vuelve a él. Stop justo ${long ? 'bajo' : 'sobre'} el borde lejano. Si el precio cierra a través del hueco antes de llenarse, el hueco deja de valer y la idea se retira sin puntuar; si no vuelve en 12 horas, igual.`;
+    detalle_es = `Acaba de formarse un fair value gap ${long ? 'alcista' : 'bajista'} de tres velas en ${tfEs} (${zonaEs}), el mismo hueco que dibuja Sweep Reversal. Plan: ${lado} con la entrada esperando en el borde cercano del hueco, en ${fmtP(s.e)}; se llena cuando el precio vuelve a él. Stop justo ${long ? 'bajo' : 'sobre'} el borde lejano. Si el precio cierra a través del hueco antes de llenarse, el hueco deja de valer y la idea se retira sin puntuar; la entrada sigue viva mientras lo esté el hueco.`;
     short = `${long ? 'Bullish' : 'Bearish'} gap (${zona}). ${lado} resting on its edge at ${fmtP(s.e)}; stop beyond the far edge.`;
     short_es = `Hueco ${long ? 'alcista' : 'bajista'} (${zonaEs}). ${lado} esperando en su borde, en ${fmtP(s.e)}; stop tras el borde lejano.`;
   } else if (setup === 'sweep') {
@@ -267,7 +267,7 @@ export async function cargarAnalistas() {
       const puntuadas = won + lost;
       const mira = vigilancia(a, S, k, p, señales);
       if (mira) mira.velas = k.slice(-260);   // para la grafica de Ver analisis, sin segunda descarga
-      return { ...a, iv: S.iv, estrategia: S.nombre, señales, previas, won, lost, puntuadas, mira, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, saldo0, saldo, pnlSemana: +pnlSemana.toFixed(2), pnlHoy: +pnlHoy.toFixed(2), ultimo, velas: k.length };
-    } catch (e) { return { ...a, iv: S.iv, estrategia: S.nombre, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, saldo0: CAPITAL[a.id] || 3280, saldo: CAPITAL[a.id] || 3280, pnlSemana: 0, pnlHoy: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
+      return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales, previas, won, lost, puntuadas, mira, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, saldo0, saldo, pnlSemana: +pnlSemana.toFixed(2), pnlHoy: +pnlHoy.toFixed(2), ultimo, velas: k.length };
+    } catch (e) { return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, saldo0: CAPITAL[a.id] || 3280, saldo: CAPITAL[a.id] || 3280, pnlSemana: 0, pnlHoy: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
   }));
 }

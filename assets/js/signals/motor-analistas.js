@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=10';
+import { SETUPS } from './setups.js?v=12';
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
 export const MIN_MUESTRA = 1;      // el % de acierto se muestra desde la primera señal puntuada (antes 10; el usuario quiere verlo desde el principio)
@@ -16,7 +16,7 @@ export const MS = { '5m': 5 * 60000, '15m': 15 * 60000 };
 /* Por temporalidad: velas que se espera la entrada, cuanto dura la operacion activa antes de caducar,
    separacion minima entre dos señales del mismo analista y maximo al dia. */
 export const PARAMS = {
-  '5m':  { espera: 144, caduca: 12 * 3600000, caducaActiva: 48 * 3600000, espacio: 60 * 60000, maxDia: 12, vivasPorLado: 3, dias: 14, calienta: 260 },   // 3 vivas por lado a la vez, 1 h entre señales del mismo lado, tope 6 por lado y dia (el dia UTC se agotaba antes de la mañana de Mexico);   // 2 largos y 2 cortos al dia (26 dic: 1+1 daba 50 % / 2/dia; 2+2 da 49 % / 3,9/dia); activa hasta objetivo o stop (tope 48 h); relevo apagado: sustituir una pendiente valida por un hueco mas nuevo la retiraba sin motivo (probado, sin ganancia)   // 14 dias de 5 m
+  '5m':  { espera: 864, caduca: 72 * 3600000, caducaActiva: 48 * 3600000, espacio: 60 * 60000, maxDia: 12, vivasPorLado: 3, dias: 14, calienta: 260 },   // 3 vivas por lado a la vez, 1 h entre señales del mismo lado, tope 6 por lado y dia (el dia UTC se agotaba antes de la mañana de Mexico);   // 2 largos y 2 cortos al dia (26 dic: 1+1 daba 50 % / 2/dia; 2+2 da 49 % / 3,9/dia); activa hasta objetivo o stop (tope 48 h); relevo apagado: sustituir una pendiente valida por un hueco mas nuevo la retiraba sin motivo (probado, sin ganancia)   // 14 dias de 5 m
   '15m': { espera: 24, caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 30, calienta: 120 }    // 30 dias de 15 m
 };
 
