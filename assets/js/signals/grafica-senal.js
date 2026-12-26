@@ -44,6 +44,9 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   }));
   const serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   try { serie.applyOptions({ priceFormat: formatoLC(s.e) }); } catch (_) {}
+  // Aire arriba y abajo para que entren el stop y el objetivo de la caja (las capas de contexto no entran en la escala).
+  try { chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.18, bottom: 0.18 } }); } catch (_) {}
+
 
   /* Velas: desde 60 antes de la señal hasta ahora (15 m), por Binance (el shim lo enruta al espejo). */
   const IV = s.iv === '5m' ? '5m' : '15m'; const VELA = (IV === '5m' ? 5 : 15) * 60 * 1000; const desde = s.t - (s.vivo ? 220 : 60) * VELA;
@@ -64,6 +67,8 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   } catch (e) { host.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;color:#8a93a0;text-align:center;padding:16px">Market data could not be loaded.<br>${String(e.message || e)}</div>`; return { destruir() {} }; }
   if (!velas.length) { host.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;color:#8a93a0">No market data.</div>`; return { destruir() {} }; }
   serie.setData(velas);
+  // La propia señal (entrada, stop, objetivo) si entra en la escala: una linea invisible con esos tres precios sobre las ultimas velas.
+  try { if (!s.sinPosicion && s.e && s.sl && s.tp && velas.length > 3) { const inv = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); const n = velas.length; inv.setData([{ time: velas[n - 3].time, value: s.sl }, { time: velas[n - 2].time, value: s.e }, { time: velas[n - 1].time, value: s.tp }]); } } catch (_) {}
   /* Marcas del analisis (ventana Ver analisis): zonas, lineas y etiquetas de la estructura en la que se apoya la entrada.
      Se pintan con series de la propia libreria, debajo de las velas, sin tocar la herramienta de posicion. */
   const ES = s.lang === 'es'; const tx = (t) => (t && typeof t === 'object') ? (ES ? t.es : t.en) : (t || '');
@@ -73,13 +78,14 @@ export async function montarGraficaSenal(host, s, opts = {}) {
       if (m.tipo === 'zona') {
         const d0 = Math.max(t0, Math.floor(m.desde / 1000)); const pts = velas.filter((v) => v.time >= d0).map((v) => ({ time: v.time, value: m.hi }));
         if (!pts.length) return;
-        const z = chart.addSeries(LC.BaselineSeries, { baseValue: { type: 'price', price: m.lo }, topLineColor: `rgba(${m.color},.9)`, topFillColor1: `rgba(${m.color},.22)`, topFillColor2: `rgba(${m.color},.22)`, bottomLineColor: 'transparent', bottomFillColor1: 'transparent', bottomFillColor2: 'transparent', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        const z = chart.addSeries(LC.BaselineSeries, { baseValue: { type: 'price', price: m.lo }, topLineColor: `rgba(${m.color},.9)`, topFillColor1: `rgba(${m.color},${m.alfa != null ? m.alfa : .22})`, topFillColor2: `rgba(${m.color},${m.alfa != null ? m.alfa : .22})`, bottomLineColor: 'transparent', bottomFillColor1: 'transparent', bottomFillColor2: 'transparent', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
         z.setData(pts);
-        const z2 = chart.addSeries(LC.LineSeries, { color: `rgba(${m.color},.9)`, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        const z2 = chart.addSeries(LC.LineSeries, { color: `rgba(${m.color},.9)`, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
         z2.setData(pts.map((x) => ({ time: x.time, value: m.lo })));
       } else if (m.tipo === 'serie') {
-        const l = chart.addSeries(LC.LineSeries, { color: m.color, lineWidth: m.ancho || 1, lineStyle: m.punteada ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        const l = chart.addSeries(LC.LineSeries, { color: m.color, lineWidth: m.ancho || 1, lineStyle: m.punteada ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
         l.setData(m.pts.map(([t, v]) => ({ time: Math.floor(t / 1000), value: v })).filter((x, i2, arr) => x.time >= t0 && (i2 === 0 || x.time > arr[i2 - 1].time)));
+      } else if (m.tipo === 'leyenda') { /* solo leyenda */
       } else if (m.tipo === 'marca') {
         if (Math.floor(m.t / 1000) < t0) return; marcadores.push({ time: Math.floor(m.t / 1000), position: m.pos === 'above' ? 'aboveBar' : 'belowBar', color: m.color, shape: m.pos === 'above' ? 'arrowDown' : 'arrowUp', text: tx(m.texto) });
       }
@@ -105,7 +111,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const ultimaT = velas[velas.length - 1].time * 1000;
   // Caja compacta: arranca en la señal (como mucho 30 velas atras) y se proyecta 18 velas por delante del precio; con el
   // margen derecho de arriba queda aire entre la caja y el eje de precios, no pegada ni estirada.
-  const tIni = s.vivo ? Math.max(s.t, ultimaT - VELA * 30) : s.t;
+  const tIni = s.vivo ? Math.max(s.t, ultimaT - VELA * 4) : s.t;
   const tFinCaja = s.vivo ? ultimaT + VELA * 18 : (s.hasta || (s.t + VELA * 24));
   const dib = s.sinPosicion ? null : { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: tIni, p: s.e }, { t: tFinCaja, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: s.minimizada !== false, _replay: true, _sig: true };
   let raf = 0, puesto = false;

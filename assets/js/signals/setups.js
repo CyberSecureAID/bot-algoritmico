@@ -32,7 +32,10 @@ export const SETUPS = {
      entre el maximo de la vela anterior y el minimo de la siguiente. En cuanto el hueco queda formado (cierra la vela
      siguiente), se publica: entrada en el borde cercano del hueco, stop al otro lado. El precio suele volver a rellenarlo. */
   fvg: {
-    nombre: 'Displacement FVG', iv: '5m', cfg: { imp: 1.5, cuerpo: 0.7, gap: 0.4, aire: 0.4 },
+    nombre: 'Displacement FVG', iv: '5m', porLado: true, cfg: { imp: 1.5, cuerpo: 0.7, gap: 0.4, aire: 0.8 },
+    /* 26 dic 2026, 10 monedas, 5 m, 17 dias: publicar al formarse el hueco y activar con la primera vela que lo toca y
+       cierra fuera = 53 % (211 puntuadas, esperando las 12 h; con retirada a las 3 h 54 % / 193) con un largo y un corto vivos a la vez (porLado). Alternativas probadas y
+       peores: limit ciego en el borde 45 %, publicar huecos viejos del pool 43-47 %, aire 0,4 = 51 %, imp 1,2 = 52 %. */
     prep: (k) => ({ a: atr(k, 14) }),
     senal: (k, i, p, C = SETUPS.fvg.cfg) => {
       const j = i - 1; if (j < 20 || isNaN(p.a[j])) return null;                       // la vela j es el impulso; i cierra el hueco
@@ -134,10 +137,25 @@ export const SETUPS = {
 
 /* ── Que vigila cada analista ahora (sobre la ultima vela cerrada i). Devuelve null o
    { lado, nivel, hasta?, dist } con dist = distancia del precio al disparador en fraccion (0.004 = 0,4 %). ── */
+/* Huecos de desplazamiento VIVOS hasta la vela i (cerrada): nacidos de una vela de impulso (misma regla que la señal),
+   sin mitigar (ninguna vela ha cerrado dentro ni mas alla del borde cercano). Para dibujar el contexto; la señal solo
+   se publica con el hueco recien formado (publicar los viejos probo peor). */
+export function huecosVivos(k, i, p, C = SETUPS.fvg.cfg, look = 300) {
+  const out = []; const desde = Math.max(1, i - look);
+  for (let j = desde; j <= i - 1; j++) {
+    const aj = p.a[j]; if (!aj || isNaN(aj)) continue; const rj = k[j][2] - k[j][3], bj = Math.abs(k[j][4] - k[j][1]); if (!(rj >= C.imp * aj && bj >= C.cuerpo * rj)) continue;
+    if (k[j][4] > k[j][1]) { const lo = k[j - 1][2], hi = k[j + 1][3]; if (!(hi - lo >= C.gap * aj)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] < hi) { roto = true; break; } if (k[q][3] <= hi) toques++; } if (!roto) out.push({ lado: 'Long', lo, hi, j, toques }); }
+    else { const lo = k[j + 1][2], hi = k[j - 1][3]; if (!(hi - lo >= C.gap * aj)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] > lo) { roto = true; break; } if (k[q][2] >= lo) toques++; } if (!roto) out.push({ lado: 'Short', lo, hi, j, toques }); }
+  }
+  return out;
+}
+
 export const VIGILA = {
   fvg: (k, i, p, C = SETUPS.fvg.cfg) => {
     const c = k[i][4]; let mejor = null;
-    for (let j = i - 1; j >= i - C.look && j >= 2; j--) {
+    // (bug corregido 26 dic: C.look no existia en la cfg del fvg y el bucle nunca corria: la mesa decia siempre 'sin setup')
+    const look = C.look || 300;
+    for (let j = i - 1; j >= i - look && j >= 2; j--) {
       const rj = k[j][2] - k[j][3], bj = Math.abs(k[j][4] - k[j][1]), aj = p.a[j]; if (!(rj >= C.imp * aj && bj >= C.cuerpo * rj)) continue;
       const alc = k[j][4] > k[j][1]; const lo = alc ? k[j - 1][2] : (j + 1 <= i ? k[j + 1][2] : NaN), hi = alc ? (j + 1 <= i ? k[j + 1][3] : NaN) : k[j - 1][3];
       if (!(hi - lo >= C.gap * aj)) continue;
@@ -162,7 +180,7 @@ export const VIGILA = {
   vwapr: (k, i, p) => { const c = k[i][4], w = p.vb.w[i]; return c < w ? { lado: 'Long', nivel: w, dist: (w - c) / c } : { lado: 'Short', nivel: w, dist: (c - w) / c }; },
   ob: (k, i, p, C = SETUPS.ob.cfg) => {
     const c = k[i][4], a = p.a[i]; let mejor = null;
-    for (let j = i - 4; j >= i - C.look && j >= 1; j--) {
+    for (let j = i - 4; j >= i - (C.look || 300) && j >= 1; j--) {
       const aj = p.a[j]; if (isNaN(aj)) break;
       if (k[j][4] < k[j][1] && k[j + 3][4] - k[j][4] >= C.imp * aj) { const zLo = k[j][3], zHi = k[j][1]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][3] <= zHi) { t = true; break; } if (!t && c > zHi && p.e21[i] > p.e55[i]) { const d = (c - zHi) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Long', nivel: zHi, hasta: zLo, dist: d, j }; } }
       if (k[j][4] > k[j][1] && k[j][4] - k[j + 3][4] >= C.imp * aj) { const zLo = k[j][1], zHi = k[j][2]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][2] >= zLo) { t = true; break; } if (!t && c < zLo && p.e21[i] < p.e55[i]) { const d = (zLo - c) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Short', nivel: zLo, hasta: zHi, dist: d, j }; } }

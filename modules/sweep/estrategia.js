@@ -24,7 +24,7 @@ export function iniciar(api) {
 }
 
 function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-function dec(p) { const a = Math.abs(p); return a >= 100 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 5 : 6; }
+function dec(p) { const a = Math.abs(p); return a >= 1000 ? 0 : a >= 100 ? 2 : a >= 1 ? 4 : a >= 0.1 ? 5 : 6; }   // >= 1000 sin decimales (BTC: 50,705, no 50,704.68; la etiqueta no se desborda)
 function fmt(p) { return p.toLocaleString('en-US', { minimumFractionDigits: dec(p), maximumFractionDigits: dec(p) }); }
 
 /* ── evaluar: el máximo y el mínimo del rango. REGLA CLAVE: en TF alta (1H-4H) se calculan y se CONGELAN
