@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=15';
+import { SETUPS } from './setups.js?v=16';
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
 export const MIN_MUESTRA = 1;      // el % de acierto se muestra desde la primera señal puntuada (antes 10; el usuario quiere verlo desde el principio)
@@ -27,7 +27,7 @@ export const PARAMS = {
      confirm  zona (FVG, order block): la señal se publica al formarse la zona, con la entrada prevista en su borde;
               entra cuando una vela toca la zona y cierra de vuelta fuera de ella (la confirmacion), al precio de ese
               cierre. Si el precio atraviesa la zona hasta el stop antes de confirmar, se cancela sin puntuar. */
-export function avanzar(s, k, j, P) {
+export function avanzar(s, k, j, P, enCurso = false) {
   const long = s.lado === 'Long', o = k[j][1], h = k[j][2], l = k[j][3], c = k[j][4], t = k[j][0];
   if (s.estado === 'pending') {
     if (j - s.i > P.espera) { s.estado = 'cancelled'; s.tFin = t; return true; }
@@ -37,7 +37,8 @@ export function avanzar(s, k, j, P) {
       if (long ? l <= s.sl : h >= s.sl) { s.estado = 'lost'; s.tFin = t; return true; }   // misma vela hasta el stop: perdida (conservador)
       return false;
     }
-    // confirm: zona [lo, hi]
+    // confirm: zona [lo, hi] (decide por CIERRE: con la vela en curso no se decide)
+    if (enCurso) return false;
     const z = s.zona;
     if (long ? l <= s.sl : h >= s.sl) { s.estado = 'cancelled'; s.tFin = t; return true; }   // la zona no aguanto antes de confirmar
     const toca = long ? (l <= z.hi && l >= z.lo - 0.1 * (s.atr || 0)) : (h >= z.lo && h <= z.hi + 0.1 * (s.atr || 0));
@@ -61,10 +62,12 @@ function armar(x, k, i, p, P, S) {
   const t = k[i][0];
   const modo = x.modo || (x.entrada != null ? 'limit' : x.zona ? 'confirm' : 'market');
   const e = modo === 'market' ? k[i][4] : modo === 'limit' ? x.entrada : (x.lado === 'Long' ? x.zona.hi : x.zona.lo);   // en confirm: entrada PREVISTA (borde de la zona)
-  const riesgo = Math.abs(e - x.stop); if (!(riesgo > 0) || riesgo / e < 0.0003) return null;   // riesgo minimo 0,03 %
+  const riesgo = Math.abs(e - x.stop); if (!(riesgo > 0) || riesgo / e < 0.0006) return null;   // riesgo minimo 0,06 %: huecos microscopicos fuera
   const tp = x.lado === 'Long' ? e + RRB * riesgo : e - RRB * riesgo;
   const s = { t, i, lado: x.lado, modo, e, sl: x.stop, tp, zona: x.zona || null, atr: p.a ? p.a[i] : 0, estado: modo === 'market' ? 'active' : 'pending', tFill: modo === 'market' ? t : null, tFin: null, ref: x.ref || null, iv: S.iv, pub: k[i][4] };
-  for (let j = i + 1; j < k.length - 1; j++) { if (avanzar(s, k, j, P)) break; }
+  // Se recorre TAMBIEN la vela en curso: un toque de la entrada, del stop o del objetivo ya ocurrio aunque la vela no haya cerrado
+  // (maximos y minimos solo crecen). Lo que depende del cierre (modo confirm) espera a que cierre.
+  for (let j = i + 1; j < k.length; j++) { if (avanzar(s, k, j, P, j === k.length - 1)) break; }
   return s;
 }
 

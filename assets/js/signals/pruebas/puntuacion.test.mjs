@@ -3,7 +3,7 @@
    objetivo, cuenta como GANADA; si toca el stop, como PERDIDA; si toca ambos en la misma vela, PERDIDA (conservador); si
    nunca llega a la entrada, no puntua (cancelada / caducada). Y que won / lost / hit (%) salen de ese conteo.
    Uso: node puntuacion.test.mjs  -> debe terminar en TODO OK */
-import { avanzar, PARAMS, RRB } from '../motor-analistas.js?v=18';
+import { avanzar, PARAMS, RRB } from '../motor-analistas.js?v=19';
 
 const P = PARAMS['5m']; const VELA = 300000; let t0 = Date.UTC(2026, 11, 26);
 const vela = (o, h, l, c, n) => [t0 + n * VELA, o, h, l, c, 1000];

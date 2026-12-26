@@ -34,7 +34,7 @@ export const SETUPS = {
      entre el maximo de la vela anterior y el minimo de la siguiente. En cuanto el hueco queda formado (cierra la vela
      siguiente), se publica: entrada en el borde cercano del hueco, stop al otro lado. El precio suele volver a rellenarlo. */
   fvg: {
-    nombre: 'Fair value gap', iv: '5m', porLado: true, cfg: { ancho: 0.22, velasRango: 40, aire: 0.1, look: 300, maxDist: 0.015 },
+    nombre: 'Fair value gap', iv: '5m', porLado: true, cfg: { ancho: 0.22, velasRango: 40, aire: 0.1, look: 300, maxDist: 0.015, minDist: 0.001 },
     /* REGLA (26 dic 2026, decision del usuario): el MISMO detector de FVG de Sweep Reversal (modules/sweep/estrategia.js,
        detectarFVG): hueco de tres velas, ancho minimo 0,22 veces el rango medio de las ultimas 40 velas, sin exigir vela
        de impulso; mitigado cuando una vela CIERRA mas alla del borde cercano. Señal publicada al formarse, con la entrada
@@ -55,7 +55,7 @@ export const SETUPS = {
         // Tocado y respetado tambien vale (igual que lo pinta Sweep): solo se excluye lo mitigado (cerrado a traves) y lo que
         // tiene el precio dentro ahora mismo (d < 0). C._maxDistLado permite exigir mas cercania en un lado (relevo).
         if (p._pub.has(h.j) || lados.indexOf(h.lado) < 0) continue;
-        const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; const lim = (C._maxDistLado && C._maxDistLado[h.lado] != null) ? C._maxDistLado[h.lado] : (C.maxDist || 0.02); if (d < 0 || d > lim) continue;
+        const alc = h.lado === 'Long'; const d = alc ? (c - h.hi) / c : (h.lo - c) / c; const lim = (C._maxDistLado && C._maxDistLado[h.lado] != null) ? C._maxDistLado[h.lado] : (C.maxDist || 0.02); if (d < (C.minDist || 0) || d > lim) continue;   // ni pegado al precio (se llena al azar) ni lejos
         if (!mejor || d < mejor.d) mejor = { ...h, d };
       }
       if (!mejor) return null; p._pub.add(mejor.j); const alto = mejor.hi - mejor.lo;

@@ -87,10 +87,21 @@ export async function montarGraficaSenal(host, s, opts = {}) {
      ni rayas punteadas hasta el eje. Solo la caja (rojo = riesgo, verde = objetivo), la linea de entrada y la chapa L/S. */
   const ultimaT = velas[velas.length - 1].time * 1000;
   const delante = s.vivo || s.viva || !s.hasta;
-  const activa = s.estado === 'active';
+  let activa = s.estado === 'active';
   // Colocacion: una AL LADO de otra, nunca encima. La mas cercana a activarse va pegada al precio; cuanto mas lejos la
   // entrada, mas a la derecha. Ancho fijo ANCHO_POS velas y HUECO_POS entre cajas.
-  const todas = [{ e: s.e, tp: s.tp, sl: s.sl, lado: s.lado, t: s.t, estado: s.estado, tFill: s.tFill, yo: true }].concat((s.otras || []).map((o) => ({ ...o, yo: false })));
+  let todas = [{ e: s.e, tp: s.tp, sl: s.sl, lado: s.lado, t: s.t, estado: s.estado, tFill: s.tFill, yo: true }].concat((s.otras || []).map((o) => ({ ...o, yo: false })));
+  /* Evaluacion EN VIVO con cada vela nueva (la en curso incluida): una pendiente cuya entrada toca el precio pasa a activa;
+     una activa que toca el stop o el objetivo desaparece de la grafica en ese momento. Nada vulnerado se queda dibujado. */
+  const evaluar = (c) => {
+    if (!delante) return;
+    todas = todas.filter((o) => {
+      const long = o.lado === 'Long';
+      if (o.estado === 'pending') { const toca = long ? c.low <= o.e : c.high >= o.e; if (!toca) return true; o.estado = 'active'; o.tFill = c.time * 1000; if (o.yo) { s.estado = 'active'; s.tFill = o.tFill; activa = true; } }
+      if (o.estado === 'active') { const sl = long ? c.low <= o.sl : c.high >= o.sl, tp = long ? c.high >= o.tp : c.low <= o.tp; if (sl || tp) { if (o.yo) { s.estado = sl ? 'lost' : 'won'; activa = false; } return false; } }
+      return true;
+    });
+  };
   const ranking = () => { const px = velas[velas.length - 1].close; return todas.map((o, n) => ({ n, d: Math.abs(o.e - px) / px })).sort((a, b) => a.d - b.d).map((x, pos) => [x.n, pos]); };
   const slotDe = (pos, uT) => { const a = uT + VELA * (2 + pos * (ANCHO_POS + HUECO_POS)); return [a, a + VELA * ANCHO_POS]; };
   const capa = document.createElement('canvas'); capa.className = 'sg-capa-pos'; capa.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6'; host.appendChild(capa);
@@ -137,8 +148,9 @@ export async function montarGraficaSenal(host, s, opts = {}) {
       const uT = velas[velas.length - 1].time * 1000; const pz = Object.fromEntries(ranking());
       todas.forEach((o, n) => {
         if (o.yo && activa) return;   // la activa se pinta aparte, estilo Trading Demo
-        if (o.estado === 'active' && !o.yo) { const [a, b] = [o.tFill || uT, uT + VELA * 6]; pintarCaja(g, o, a, b, false); return; }
+        if (o.estado === 'active' && !o.yo) { const [a, b] = [o.tFill || uT, uT + VELA * 6]; pintarCaja(g, o, a, b, false); return; }   // otra ya activa: caja corta desde donde se llenó
         if (!delante && o.yo) { pintarCaja(g, o, s.t, s.hasta || uT, true); return; }
+        if (o.yo && !activa && (s.estado === 'won' || s.estado === 'lost')) return;   // resuelta mientras se miraba: fuera
         const [a, b] = slotDe(pz[n], uT); pintarCaja(g, o, a, b, !!o.yo);
       });
     }
@@ -154,6 +166,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     linea(ty, '#2ee86a', 'TP ' + fmtP(s.tp)); linea(sy, '#ff5b6e', 'SL ' + fmtP(s.sl));
     const signo = pct >= 0 ? '+' : ''; etiqueta(g, plotR - 2, ey, `${long ? 'LONG' : 'SHORT'} ${lev}x  ${signo}${pct.toFixed(2)}% (${signo}${(pct * lev).toFixed(1)}%)`, col, '#04210f');
   };
+  try { evaluar(velas[velas.length - 1]); } catch (_) {}   // la vela en curso ya pudo tocar algo desde que el analista calculo
   let raf = 0;
   const loop = () => { raf = requestAnimationFrame(loop); try { pintar(); } catch (_) {} };
   loop();
@@ -163,7 +176,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     try {
       const last = velas[velas.length - 1]; const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=${IV}&startTime=${last.time * 1000}&limit=3`);
       if (!r.ok) return; const d = await r.json();
-      for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; serie.update(c);
+      for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; evaluar(c); serie.update(c);
     }
     } catch (_) {}
   }, 20000);
