@@ -13,7 +13,7 @@
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
 import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=18';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=22';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=23';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -236,7 +236,7 @@ function marcasDe(setup, k, p, i, v, lado, ms, a, vivas = []) {
 function vigilancia(a, S, k, p, señales) {
   const i = k.length - 2; if (i < 10 || (!VIGILA[a.setup] && a.setup !== 'verdict')) return null;   // la ultima vela puede estar sin cerrar
   const vivasA = señales.filter((s) => s.estado === 'pending' || s.estado === 'active'); const abierta = señales.find((s) => s.estado === 'active');
-  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, tFill: abierta.tFill || null, lev: abierta.lev || 10, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a, vivasA), otras: vivasA.filter((s) => s !== abierta).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: s.zona || null, estado: s.estado, tFill: s.tFill || null })) }, en: `Managing an open ${abierta.lado} on ${a.coin}: target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. It runs until one of them is hit. A fresh gap on the other side can still be published.`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. Corre hasta que toque uno de los dos. Un hueco nuevo del otro lado sigue pudiendo publicarse.` };
+  if (abierta && a.setup !== 'verdict') return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, tFill: abierta.tFill || null, lev: abierta.lev || 10, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a, vivasA), otras: vivasA.filter((s) => s !== abierta).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: s.zona || null, estado: s.estado, tFill: s.tFill || null })) }, en: `Managing an open ${abierta.lado} on ${a.coin}: target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. It runs until one of them is hit. A fresh gap on the other side can still be published.`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. Corre hasta que toque uno de los dos. Un hueco nuevo del otro lado sigue pudiendo publicarse.` };
   const vivasL = señales.filter((s) => s.estado === 'pending' || s.estado === 'active');
   const cI = k[i][4]; const pend = vivasL.filter((s) => s.estado === 'pending').sort((x, y) => Math.abs(x.e - cI) - Math.abs(y.e - cI))[0];   // la mas cercana al precio
   if (pend) {
@@ -255,7 +255,7 @@ function vigilancia(a, S, k, p, señales) {
     const regla = { en: ' **Mandatory rule: if The Verdict prints an opposite tag, I close every open trade at that candle, in profit or in loss, and I open in the new direction.**', es: ' **Regla obligatoria: si The Verdict imprime una etiqueta contraria, cierro todas las operaciones abiertas en esa vela, en ganancia o en pérdida, y abro en la nueva dirección.**' };
     // Sesgo y zona de la proxima entrada: el siguiente rombo salta cuando el precio vuelve a la media rapida (EMA 20 de maximos
     // en LONG, de minimos en SHORT) y la respeta. Esa media es la zona donde dejar la orden si no se quiere esperar al aviso.
-    const zonaE = st ? (dir === 'LONG' ? st.eu[i] : st.el[i]) : null; const zonaTxt = zonaE != null ? fmtP(zonaE) : null;
+    const iS = st ? i - (k.length - st.n) : i; const zonaE = st && iS >= 0 ? (dir === 'LONG' ? st.eu[iS] : st.el[iS]) : null; const zonaTxt = zonaE != null ? fmtP(zonaE) : null;   /* st va sobre las ultimas 3000 velas */
     const sesgo = dir ? { en: ` Current bias: ${dir}. I only call ${dir === 'LONG' ? 'longs' : 'shorts'} until an opposite tag.${zonaTxt ? ` Next entry zone: the fast average, now at ${zonaTxt}; the next diamond fires when price pulls back there and holds. A limit order resting on it takes the same trade without waiting for my alert.` : ''} Turn on the bell to be notified the moment I open.`,
       es: ` Sesgo actual: ${dir}. Solo aviso ${dir === 'LONG' ? 'largos' : 'cortos'} hasta que salga una etiqueta contraria.${zonaTxt ? ` Zona de la próxima entrada: la media rápida, ahora en ${zonaTxt}; el siguiente rombo salta cuando el precio vuelve ahí y aguanta. Una orden limit apoyada en ella toma la misma operación sin esperar mi aviso.` : ''} Activa la campana para enterarte en el momento en que abro.` } : { en: '', es: '' };
     if (abiertasV.length) {
@@ -264,7 +264,10 @@ function vigilancia(a, S, k, p, señales) {
         en: `The Verdict run on ${a.coin} is ${dir}: ${abiertasV.length} trade${abiertasV.length > 1 ? 's' : ''} open (${Math.min(nK, 5)} of 5 entries used), each with its stop at the tip of its diamond.${sesgo.en}${regla.en}`,
         es: `La racha de The Verdict en ${a.coin} es ${dir}: ${abiertasV.length} operación${abiertasV.length > 1 ? 'es' : ''} abierta${abiertasV.length > 1 ? 's' : ''} (${Math.min(nK, 5)} de 5 entradas usadas), cada una con su stop en la punta de su rombo.${sesgo.es}${regla.es}` };
     }
-    return { estado: 'sin', marcas, en: dir ? `The Verdict run on ${a.coin} is ${dir} (${Math.min(nK, 5)} of 5 entries used). ${sesgo.en}${regla.en}` : `No Verdict signal on ${a.coin} yet in this window.`, es: dir ? `La racha de The Verdict en ${a.coin} es ${dir} (${Math.min(nK, 5)} de 5 entradas usadas).${sesgo.es}${regla.es}` : `Todavía no hay señal de The Verdict en ${a.coin} en esta ventana.` };
+    // Ultima operacion cerrada de la racha: que el lector vea que SI hubo señal y como acabo.
+    const ultCerr = señales.filter((s) => s.estado === 'won' || s.estado === 'lost').slice(-1)[0];
+    const ultTxt = ultCerr ? { en: ` Last trade: ${ultCerr.lado} at ${fmtP(ultCerr.e)}, ${ultCerr.motivo === 'objetivo' ? 'target hit' : ultCerr.motivo === 'stop' ? 'stopped out' : 'closed by the opposite tag'} ${minTxt((Date.now() - (ultCerr.tFin || ultCerr.t)) / 60000, false)} ago (${ultCerr.rMult >= 0 ? '+' : ''}${ultCerr.rMult}R).`, es: ` Última operación: ${ultCerr.lado} en ${fmtP(ultCerr.e)}, ${ultCerr.motivo === 'objetivo' ? 'objetivo tocado' : ultCerr.motivo === 'stop' ? 'salió por stop' : 'cerrada por la etiqueta contraria'} hace ${minTxt((Date.now() - (ultCerr.tFin || ultCerr.t)) / 60000, true)} (${ultCerr.rMult >= 0 ? '+' : ''}${ultCerr.rMult}R).` } : { en: '', es: '' };
+    return { estado: 'sin', marcas, en: dir ? `The Verdict run on ${a.coin} is ${dir} (${Math.min(nK, 5)} of 5 entries used).${ultTxt.en} ${sesgo.en}${regla.en}` : `No Verdict signal on ${a.coin} yet in this window.`, es: dir ? `La racha de The Verdict en ${a.coin} es ${dir} (${Math.min(nK, 5)} de 5 entradas usadas).${ultTxt.es}${sesgo.es}${regla.es}` : `Todavía no hay señal de The Verdict en ${a.coin} en esta ventana.` };
   }
   let v = null; try { v = VIGILA[a.setup](k, i, p); } catch (_) {}
   const c = k[i][4], atr = p.a[i], ms = MS[S.iv];
@@ -321,7 +324,9 @@ export async function cargarAnalistas() {
     const desde = Math.max(INICIO, Date.now() - P.dias * 86400000);
     const desdePrevias = Math.max(INICIO - DIAS_PREVIOS * 86400000, Date.now() - P.dias * 86400000);
     try {
-      const k = await klinesDesde(a.sym, S.iv, desdePrevias - P.calienta * ms);   // velas extra para calentar los indicadores
+      // Velas extra para calentar los indicadores. The Verdict: las mismas 3000 velas que carga su seccion (EMA 200 convergida).
+      const calienta = S.motor === 'verdict' ? 3000 : P.calienta;
+      const k = await klinesDesde(a.sym, S.iv, Math.min(desdePrevias, Date.now()) - calienta * ms);
       const sim = simular(k, a.setup, { params: { inicio: INICIO } }); const p = sim.prep;
       const conTexto = (s) => ({ ...s, ...textos(s, k, p, a.coin, a.setup), rrb: '1:' + (s.rrbNum || RRB), coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv) });
       const señales = sim.señales.filter((s) => s.t >= desde).map(conTexto);
@@ -335,9 +340,9 @@ export async function cargarAnalistas() {
       const ultimo = k.length ? k[k.length - 1][4] : null;
       const puntuadas = won + lost;
       const mira = vigilancia(a, S, k, p, señales);
-      if (mira) mira.velas = k.slice(a.setup === 'verdict' ? -600 : -260);   // para la grafica de Ver analisis, sin segunda descarga (The Verdict: con calentamiento de la media 200)
+      if (mira) mira.velas = k.slice(a.setup === 'verdict' ? -3000 : -260);   // para la grafica de Ver analisis, sin segunda descarga (The Verdict: con calentamiento de la media 200)
       if (PRUEBAS) return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales: señales.map((x) => ({ ...x, pnl: 0 })), previas, won: 0, lost: 0, puntuadas: 0, mira, hit: null, rSemana: 0, saldo0, saldo: saldo0, pnlSemana: 0, pnlHoy: 0, ultimo, velas: k.length, pruebas: true };
       return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales, previas, won, lost, puntuadas, mira, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, saldo0, saldo, pnlSemana: +pnlSemana.toFixed(2), pnlHoy: +pnlHoy.toFixed(2), ultimo, velas: k.length };
-    } catch (e) { return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, saldo0: CAPITAL[a.id] || 3280, saldo: CAPITAL[a.id] || 3280, pnlSemana: 0, pnlHoy: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
+    } catch (e) { console.warn('[analistas]', a.id, e); return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, saldo0: CAPITAL[a.id] || 3280, saldo: CAPITAL[a.id] || 3280, pnlSemana: 0, pnlHoy: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
   }));
 }

@@ -23,13 +23,13 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   try { serie.applyOptions({ priceFormat: formatoLC(s.e) }); } catch (_) {}
   // Aire arriba y abajo para que entren el stop y el objetivo de la caja (las capas de contexto no entran en la escala).
-  try { chart.priceScale('right').applyOptions({ scaleMargins: s.indicador === 'verdict' ? { top: 0.3, bottom: 0.3 } : { top: 0.18, bottom: 0.18 } }); } catch (_) {}   // The Verdict: aire para rombos y etiquetas fuera del cluster de velas
+  try { chart.priceScale('right').applyOptions({ scaleMargins: s.indicador === 'verdict' ? { top: 0.22, bottom: 0.2 } : { top: 0.18, bottom: 0.18 } }); } catch (_) {}   // The Verdict: aire para rombos y etiquetas fuera del cluster de velas
 
 
   /* Velas: desde 60 antes de la señal hasta ahora (15 m), por Binance (el shim lo enruta al espejo). */
   const IV = s.iv === '5m' ? '5m' : '15m'; const VELA = (IV === '5m' ? 5 : 15) * 60 * 1000; // Ventana de velas: señal VIVA = las ultimas 260 velas (casi un dia en 5 m), se publicara cuando se publicara; resuelta = 60 velas antes de la señal.
   const esVerdict = s.indicador === 'verdict';
-  const calienta = esVerdict ? 320 * VELA : 0;   // The Verdict necesita 200 velas de calentamiento para la media blanca
+  const calienta = esVerdict ? 3000 * VELA : 0;   // The Verdict: las mismas 3000 velas que carga su seccion, para que la EMA 200 y las señales coincidan
   const desde = ((s.vivo || s.viva || !s.hasta) ? Math.min(s.t - 60 * VELA, Date.now() - 260 * VELA) : s.t - 60 * VELA) - calienta;
   // Señal ya resuelta (s.hasta = cuando toco objetivo o stop): se enseña hasta un rato despues de resolverse, sin vela en vivo.
   const hasta = s.hasta ? s.hasta + 30 * VELA : Date.now();
