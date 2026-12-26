@@ -81,7 +81,9 @@ export function simularVerdict(k, S, P, C) {
   const velas = k.map((x) => ({ time: x[0], open: x[1], high: x[2], low: x[3], close: x[4] }));
   const res = computarVerdict(velas, C);   // señales con i, side, k (indice en la racha)
   const out = []; let abiertas = [];
-  const n = k.length; const sen = res.senales.filter((x) => x.i < n - 1);   // la etiqueta/rombo exige vela CERRADA
+  const n = k.length; const sen = res.senales.filter((x) => x.i < n - 1);
+  // Punta del rombo en precio: el rombo cuelga del extremo de la vela a una distancia visible; aqui es medio ATR(14) (minimo 0,05 %).
+  const atrV = (() => { const a = new Array(n).fill(0); let s0 = 0; for (let j = 1; j < n; j++) { const tr = Math.max(k[j][2] - k[j][3], Math.abs(k[j][2] - k[j - 1][4]), Math.abs(k[j][3] - k[j - 1][4])); s0 = j <= 14 ? s0 + tr : s0; a[j] = j < 14 ? tr : j === 14 ? s0 / 14 : (a[j - 1] * 13 + tr) / 14; } return a; })();   // la etiqueta/rombo exige vela CERRADA
   const porI = {}; for (const x of sen) (porI[x.i] = porI[x.i] || []).push(x);
   const cierra = (s, j, precio, motivo) => { const long = s.lado === 'Long'; const r = long ? (precio - s.e) / s.riesgoAbs : (s.e - precio) / s.riesgoAbs; s.rMult = +Math.max(-1, Math.min(s.rrbNum || 1, r)).toFixed(3); s.estado = r >= 0 ? 'won' : 'lost'; s.tFin = k[j][0]; s.motivo = motivo; };
   for (let j = 1; j < n; j++) {
@@ -95,7 +97,7 @@ export function simularVerdict(k, S, P, C) {
       const lado = x.side === 'long' ? 'Long' : 'Short';
       if (x.k === 0) { for (const s of abiertas) if (s.lado !== lado) cierra(s, j, c, 'contraria'); abiertas = abiertas.filter((s) => s.estado === 'active'); }
       if (x.k > (C.maxRacha || 5) - 1) continue;   // cinco entradas por racha: etiqueta + cuatro rombos
-      const long = lado === 'Long'; const e = c; const pad = (C.padStop || 0.0003) * e; const sl = long ? l - pad : h + pad; const riesgo = Math.abs(e - sl);
+      const long = lado === 'Long'; const e = c; const pad = Math.max((C.padAtr || 0.5) * (atrV[j] || 0), (C.padStop || 0.0005) * e); const sl = long ? l - pad : h + pad; const riesgo = Math.abs(e - sl);
       if (!(riesgo > 0) || riesgo / e < 0.0006) continue;
       // REGLA: la etiqueta (k 0) y el primer rombo (k 1) van a 1:2; los rombos 2, 3 y 4 a 1:1.
       const rr = x.k <= 1 ? (C.rrPrimeras || 2) : (C.rr || 1);

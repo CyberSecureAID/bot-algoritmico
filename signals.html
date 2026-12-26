@@ -229,7 +229,7 @@
     /* Modales: normal y ancho 16:9 */
     #sg-modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.74);backdrop-filter:blur(6px)}
     #sg-modal.on{display:flex}
-    .sg-mcard{width:min(480px,100%);max-height:92vh;overflow:auto;border:1px solid var(--line2);border-radius:16px;background:#0b0e13;padding:20px 18px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7);scrollbar-width:thin}
+    .sg-mcard{position:relative;width:min(480px,100%);max-height:92vh;overflow:auto;border:1px solid var(--line2);border-radius:16px;background:#0b0e13;padding:20px 18px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7);scrollbar-width:thin}
     .sg-mcard.wide{width:min(1100px,100%);aspect-ratio:16/9;max-height:92vh;padding:0;display:flex;flex-direction:column}
     .sg-mcard.wide.fit{aspect-ratio:auto}
     .sg-mcard h4{margin:0 0 6px;font-family:var(--disp);font-size:18px;padding-right:36px}
@@ -523,6 +523,15 @@
     .sg-tw .rt h5{margin:0 0 8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
     .sg-tw .rt > p{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--ink2)}
     .sg-tw .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+    /* Aviso previo al pago: capa sobre la ficha del trader */
+    .sg-pay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,7,10,.82);backdrop-filter:blur(3px);border-radius:inherit}
+    .sg-pay .box{width:min(460px,100%);padding:20px 20px 16px;border-radius:16px;border:1px solid rgba(232,184,75,.45);background:#0b0e13;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+    .sg-pay .k{margin:0 0 6px;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+    .sg-pay h4{margin:0 0 10px;font-family:var(--disp);font-size:18px;line-height:1.25}.sg-pay h4 b{color:var(--gold)}
+    .sg-pay p{margin:0 0 10px;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+    .sg-pay ul{margin:0 0 12px;padding-left:16px;font-size:12px;line-height:1.55;color:var(--ink3)}.sg-pay li{margin-bottom:6px}
+    .sg-pay .ck{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:12px;cursor:pointer}.sg-pay .ck input{accent-color:var(--gold);width:16px;height:16px}
+    .sg-pay .row{display:flex;justify-content:flex-end;gap:8px}.sg-pay .sg-btn[disabled]{opacity:.45}
     .sg-tw .pl{padding:14px 10px;border:1px solid var(--line2);border-radius:14px;background:rgba(255,255,255,.02);text-align:center;color:inherit}
     .sg-tw .pl b{display:block;font-family:var(--disp);font-size:24px;color:var(--gold);line-height:1}
     .sg-tw .pl span{display:block;font-size:12.5px;font-weight:600;margin-top:6px}
@@ -543,6 +552,7 @@
     .sg-mcard.wide.anim > div > :first-child{animation:sgInL .55s cubic-bezier(.2,.7,.2,1) both}
     .sg-mcard.wide.anim > div > :last-child{animation:sgInR .55s cubic-bezier(.2,.7,.2,1) both}
     .sg-mcard.wide.anim > div > :last-child > *{animation:sgInU .5s cubic-bezier(.2,.7,.2,1) both}
+    .sg-pay .box > *{animation:none !important;opacity:1}
     .sg-mcard.wide.anim > div > :last-child > :nth-child(1){animation-delay:.12s}.sg-mcard.wide.anim > div > :last-child > :nth-child(2){animation-delay:.18s}.sg-mcard.wide.anim > div > :last-child > :nth-child(3){animation-delay:.24s}.sg-mcard.wide.anim > div > :last-child > :nth-child(4){animation-delay:.3s}.sg-mcard.wide.anim > div > :last-child > :nth-child(5){animation-delay:.36s}.sg-mcard.wide.anim > div > :last-child > :nth-child(6){animation-delay:.42s}.sg-mcard.wide.anim > div > :last-child > :nth-child(n+7){animation-delay:.48s}
     @media(prefers-reduced-motion:reduce){.sg-mcard.wide.anim *{animation:none!important}}
     /* Barra de scroll con estilo y separada de la X */
@@ -633,6 +643,8 @@
     #sg-tut .card ul{margin:0 0 10px;padding-left:16px;font-size:12px;color:var(--ink3);line-height:1.5}
     #sg-tut .card .row{display:flex;align-items:center;gap:8px}
     #sg-tut .card .lang{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;margin-right:auto}
+    #sg-tut .card .lang.esq{position:absolute;top:10px;right:10px;margin:0}
+    #sg-tut .card .lang.esq button{height:24px;padding:0 8px;font-size:10px}
     #sg-tut .card .lang button{height:28px;padding:0 10px;border:0;background:none;color:var(--ink3);font-family:var(--mono);font-size:11px}
     #sg-tut .card .lang button.on{background:rgba(232,184,75,.14);color:var(--gold)}
     #sg-tut .card .n{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink4)}
@@ -822,14 +834,14 @@
   <div id="sg-modal" role="dialog" aria-modal="true"><div class="sg-mcard" id="sg-mcard"></div></div>
   <div class="sg-toast" id="sg-toast"></div>
   <div class="sg-tip" id="sg-tip"></div>
-  <div id="sg-tut"><div class="spot" id="tut-spot"></div><div class="card" id="tut-card"></div></div>
+  <div id="sg-tut"><div class="spot" id="tut-spot"></div><svg id="tut-line" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible"><path id="tut-path" fill="none" stroke="rgba(232,184,75,.85)" stroke-width="1.6" stroke-dasharray="4 5"/><circle id="tut-dot" r="4" fill="var(--gold)"/><circle id="tut-dot2" r="3" fill="none" stroke="var(--gold)" stroke-width="1.5"/></svg><div class="card" id="tut-card"></div></div>
   <div id="sg-disc" role="dialog" aria-modal="true"></div>
 
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=35';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=15';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=36';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=16';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -1130,6 +1142,27 @@
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */
+    /* Aviso de claridad ANTES de pagar (no es un aviso de peligro): que, por cuanto tiempo, cuanto, sin reembolsos y que el
+       usuario confirma que entiende lo que compra. Se abre sobre la ficha del trader; "I agree" sigue con el pago. */
+    function confirmarPago(t, k, sigue) {
+      const es = LANG === 'es'; const px = t.px[k];
+      const plan = { s: es ? ['una señal', 'Una sola señal de ' + t.n + ': se desbloquea esa señal completa, con su gráfica en vivo, hasta que se resuelva.'] : ['one signal', 'One single signal from ' + t.n + ': that full signal is unlocked, with its live chart, until it resolves.'],
+        m: es ? ['30 días', 'Treinta días seguidos de todas las señales de ' + t.n + ', con alertas y gráfica en vivo de cada una, desde el momento del pago.'] : ['30 days', 'Thirty consecutive days of every signal from ' + t.n + ', with alerts and the live chart of each one, counted from the moment you pay.'],
+        y: es ? ['365 días', 'Un año entero de todas las señales de ' + t.n + ', con alertas y gráfica en vivo de cada una, desde el momento del pago.'] : ['365 days', 'A full year of every signal from ' + t.n + ', with alerts and the live chart of each one, counted from the moment you pay.'] }[k] || ['', ''];
+      const old = document.getElementById('sg-pay'); if (old) old.remove();
+      const d = document.createElement('div'); d.id = 'sg-pay'; d.className = 'sg-pay';
+      d.innerHTML = `<div class="box"><p class="k">${es ? 'Antes de pagar' : 'Before you pay'}</p><h4>${es ? 'Estás a punto de pagar' : 'You are about to pay'} <b>$${px}</b> ${es ? 'por' : 'for'} ${plan[0]}</h4>`
+        + `<p>${esc(plan[1])}</p>`
+        + `<ul><li>${es ? 'El servicio empieza al confirmarse el pago y dura exactamente ese tiempo. No hay reembolsos, ni parciales ni totales, una vez iniciado.' : 'The service starts when the payment confirms and lasts exactly that long. There are no refunds, partial or full, once it starts.'}</li>`
+        + `<li>${es ? 'Lo que recibes son análisis y señales de un analista; no es asesoría financiera y ningún resultado está garantizado. Cada operación la decides y la ejecutas tú, en tu propia cuenta.' : 'What you receive is analysis and signals from an analyst; it is not financial advice and no result is guaranteed. Every trade is your decision and your execution, in your own account.'}</li>`
+        + `<li>${es ? 'Antes de seguir, asegúrate de que entiendes cómo se lee una señal (entrada, stop, objetivo, apalancamiento) y de que quieres consumir este servicio. DecFreedom no se hace responsable de una ejecución equivocada por actuar sin estar preparado para lo que estás pagando.' : 'Before you continue, make sure you understand how a signal is read (entry, stop, target, leverage) and that you want this service. DecFreedom is not responsible for a wrong execution caused by acting without being ready for what you are paying for.'}</li></ul>`
+        + `<label class="ck"><input type="checkbox" id="pay-ok"><span>${es ? 'Lo entiendo y estoy de acuerdo.' : 'I understand and I agree.'}</span></label>`
+        + `<div class="row"><button class="sg-btn ghost" type="button" id="pay-no">${es ? 'Cancelar' : 'Cancel'}</button><button class="sg-btn solid" type="button" id="pay-si" disabled>${es ? 'De acuerdo, continuar' : 'OK, I agree, continue'}</button></div></div>`;
+      $('sg-mcard').appendChild(d);
+      d.querySelector('#pay-ok').onchange = (e) => { d.querySelector('#pay-si').disabled = !e.target.checked; };
+      d.querySelector('#pay-no').onclick = () => d.remove();
+      d.querySelector('#pay-si').onclick = () => { d.remove(); sigue && sigue(); };
+    }
     function ventanaTrader(id) {
       REOPEN = () => ventanaTrader(id);
       const t = byId[id]; if (!t) return; const cta = wallet.cuentaActual(); const sig = t.señales || [];
@@ -1153,7 +1186,7 @@
         + (cta ? '' : `<button class="sg-btn solid" id="m-con" type="button">Connect wallet</button>`)
         + `<h5 style="margin-top:18px">Recent signals</h5><div class="rec">${rec.length ? rec.map((s) => `<button type="button" data-full="${t.id + ':' + s.t}">${alogo(t.coin)}<b>${esc(t.coin)}</b><span>${esc(s.lado)} · ${esc(hace(s.t))}</span><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1].replace('Inactive · ', '')}</span></button>`).join('') : '<div class="sg-empty">No signals yet.</div>'}</div></div></div>`, true, true);
       const b = $('m-con'); if (b) b.onclick = () => wallet.conectar().then(() => { capsula(); ventanaTrader(id); }).catch(() => {});
-      $('sg-mcard').querySelectorAll('.pl').forEach((p) => p.onclick = () => { $('sg-mcard').querySelectorAll('.pl').forEach((x) => x.classList.toggle('on', x === p)); $('pl-msg').textContent = cta ? 'Checkout for this plan opens when the payment contract is live.' : 'Connect your wallet to follow.'; });
+      $('sg-mcard').querySelectorAll('.pl').forEach((p) => p.onclick = () => { $('sg-mcard').querySelectorAll('.pl').forEach((x) => x.classList.toggle('on', x === p)); if (!cta) { $('pl-msg').textContent = 'Connect your wallet to follow.'; return; } confirmarPago(t, p.dataset.k, () => { $('pl-msg').textContent = 'Checkout for this plan opens when the payment contract is live.'; }); });
       const st = $('tw-strat'); if (st) st.onclick = () => estrategia(id);
       enlazar($('sg-mcard'));
     }
@@ -1164,7 +1197,7 @@
       const t = byId[id]; if (!t) return;
       const E = ESTRATEGIAS[t.setup] || ESTRATEGIAS.fvg; const X = textoEstrategia(E, LANG, t.coin || 'BTC', t.id);
       modal(`<div class="sg-estw"><div class="lf">${ava(t, 'big')}<h3>${esc(t.n)} ${VF}</h3><i>${LANG === 'es' ? 'Estrategia' : 'Strategy'} · ${esc(t.estrategia || '')} · ${esc(t.coin)} · ${tfTxt({ iv: t.iv })}</i><p>${esc(X.intro)}</p><div class="fin">${esc(X.fin)}</div><button class="sg-btn sm" type="button" data-trader="${t.id}">${LANG === 'es' ? 'Volver al trader' : 'Back to the trader'}</button></div>`
-        + `<div class="rt"><div class="pasos">` + X.pasos.map((pz, k, arr) => `<div class="paso">${k >= arr.length - E.svgs.length ? E.svgs[k - (arr.length - E.svgs.length)] : ''}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${esc(pz[2])}</span></div></div>`).join('') + `</div></div></div>`, true, true);
+        + `<div class="rt"><div class="pasos">` + X.pasos.map((pz, k) => `<div class="paso">${(X.svgs || E.svgs)[k] || ''}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${negritas(esc(pz[2]))}</span></div></div>`).join('') + `</div></div></div>`, true, true);
       enlazar($('sg-mcard'));
     }
 
@@ -1246,10 +1279,26 @@
         setTimeout(() => {
           const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 1, top: innerHeight / 2 - 1, width: 2, height: 2 };
           spot.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px;opacity:${el ? 1 : 0}`;
-          card.innerHTML = `<p class="k">${esc(st.k)}</p><h6>${esc(st.h)}</h6><p>${esc(st.p)}</p>${st.l.length ? '<ul>' + st.l.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}<div class="row">${i === 0 ? `<span class="lang"><button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">English</button><button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">Español</button></span>` : `<span class="n">${i} ${T.of} ${T.tut.length - 1}</span>`}<button class="sg-btn sm solid" type="button" id="tut-next">${last ? T.done : T.next}</button></div>`;
-          const cw = Math.min(340, innerWidth - 24); let left = el ? r.right + 16 : innerWidth / 2 - cw / 2; if (left + cw > innerWidth - 12) left = Math.max(12, r.left - cw - 16); if (!el || left < 12 || (el && r.width > innerWidth * .6)) left = Math.max(12, Math.min(innerWidth - cw - 12, (el ? r.left : innerWidth / 2 - cw / 2)));
+          card.innerHTML = `<p class="k">${esc(st.k)}</p><h6>${esc(st.h)}</h6><p>${esc(st.p)}</p>${st.l.length ? '<ul>' + st.l.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}<span class="lang esq"><button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">EN</button><button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">ES</button></span><div class="row"><span class="n">${i ? i + ' ' + T.of + ' ' + (T.tut.length - 1) : ''}</span><button class="sg-btn sm solid" type="button" id="tut-next">${last ? T.done : T.next}</button></div>`;
+          const cw = Math.min(340, innerWidth - 24); let left = el ? r.right + 40 : innerWidth / 2 - cw / 2; if (left + cw > innerWidth - 12) left = Math.max(12, r.left - cw - 40); if (!el || left < 12 || (el && r.width > innerWidth * .6)) left = Math.max(12, Math.min(innerWidth - cw - 12, (el ? r.left : innerWidth / 2 - cw / 2)));
           let top = el ? r.top : innerHeight / 2 - 120; if (el && (left + cw > r.left && left < r.right)) top = r.bottom + 14; if (top + 260 > innerHeight) top = Math.max(12, innerHeight - 270);
           card.style.left = left + 'px'; card.style.top = top + 'px';
+          // Linea punteada curva, con un punto, desde el borde de la tarjeta hasta el elemento al que se refiere.
+          try {
+            const pth = $('tut-path'), d1 = $('tut-dot'), d2 = $('tut-dot2');
+            if (!el) { pth.setAttribute('d', ''); d1.setAttribute('r', 0); d2.setAttribute('r', 0); }
+            else {
+              const c = card.getBoundingClientRect(); let a, b;
+              if (c.left >= r.right) { a = [c.left, c.top + Math.min(c.height / 2, 60)]; b = [r.right + 6, r.top + r.height / 2]; }
+              else if (c.right <= r.left) { a = [c.right, c.top + Math.min(c.height / 2, 60)]; b = [r.left - 6, r.top + r.height / 2]; }
+              else if (c.top >= r.bottom) { a = [c.left + c.width / 2, c.top]; b = [r.left + r.width / 2, r.bottom + 6]; }
+              else { a = [c.left + c.width / 2, c.bottom]; b = [r.left + r.width / 2, r.top - 6]; }
+              const dx = (b[0] - a[0]) / 2, dy = (b[1] - a[1]) / 2; const horiz = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]);
+              const c1 = horiz ? [a[0] + dx, a[1]] : [a[0], a[1] + dy], c2 = horiz ? [b[0] - dx, b[1]] : [b[0], b[1] - dy];
+              pth.setAttribute('d', `M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b[0]},${b[1]}`);
+              d1.setAttribute('r', 4); d1.setAttribute('cx', a[0]); d1.setAttribute('cy', a[1]); d2.setAttribute('r', 3.5); d2.setAttribute('cx', b[0]); d2.setAttribute('cy', b[1]);
+            }
+          } catch (_) {}
           card.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; paso(); });
           $('tut-next').onclick = () => { if (last) { ov.classList.remove('on'); localStorage.setItem('sg-tut-panel', '1'); try { $('sg-mcard').scrollLeft = 0; $('sg-mcard').querySelector('.sg-adm').scrollLeft = 0; } catch (_) {} return; } i++; paso(); };
         }, el ? 260 : 0);
