@@ -3,6 +3,7 @@
    en un lienzo propio (sin la herramienta de posicion de Analysis: nada se escribe en N ni en localStorage).
    Librería: la lightweight-charts local de la plataforma. Ejes: precio.js (uniformes). */
 import { EJE_LC, formatoLC } from '../precio.js?v=3';
+import { computarVerdict, pintarVerdict } from './verdict-capa.js?v=1';   // clon del pintado de The Verdict (Argos)
 
 const LIB = new URL('../../../modules/trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = () => rej(new Error('chart lib')); document.head.appendChild(s); }); }
@@ -22,12 +23,14 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const serie = chart.addSeries(LC.CandlestickSeries, { upColor: '#2ee86a', downColor: '#ff5b6e', borderVisible: false, wickUpColor: '#2ee86a', wickDownColor: '#ff5b6e', priceLineVisible: true, lastValueVisible: true });
   try { serie.applyOptions({ priceFormat: formatoLC(s.e) }); } catch (_) {}
   // Aire arriba y abajo para que entren el stop y el objetivo de la caja (las capas de contexto no entran en la escala).
-  try { chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.18, bottom: 0.18 } }); } catch (_) {}
+  try { chart.priceScale('right').applyOptions({ scaleMargins: s.indicador === 'verdict' ? { top: 0.3, bottom: 0.3 } : { top: 0.18, bottom: 0.18 } }); } catch (_) {}   // The Verdict: aire para rombos y etiquetas fuera del cluster de velas
 
 
   /* Velas: desde 60 antes de la señal hasta ahora (15 m), por Binance (el shim lo enruta al espejo). */
   const IV = s.iv === '5m' ? '5m' : '15m'; const VELA = (IV === '5m' ? 5 : 15) * 60 * 1000; // Ventana de velas: señal VIVA = las ultimas 260 velas (casi un dia en 5 m), se publicara cuando se publicara; resuelta = 60 velas antes de la señal.
-  const desde = (s.vivo || s.viva || !s.hasta) ? Math.min(s.t - 60 * VELA, Date.now() - 260 * VELA) : s.t - 60 * VELA;
+  const esVerdict = s.indicador === 'verdict';
+  const calienta = esVerdict ? 320 * VELA : 0;   // The Verdict necesita 200 velas de calentamiento para la media blanca
+  const desde = ((s.vivo || s.viva || !s.hasta) ? Math.min(s.t - 60 * VELA, Date.now() - 260 * VELA) : s.t - 60 * VELA) - calienta;
   // Señal ya resuelta (s.hasta = cuando toco objetivo o stop): se enseña hasta un rato despues de resolverse, sin vela en vivo.
   const hasta = s.hasta ? s.hasta + 30 * VELA : Date.now();
   let velas = [];
@@ -112,21 +115,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const X = (tMs) => { try { const ts = chart.timeScale(); const n = velas.length - 1; return ts.logicalToCoordinate(n + (tMs - ultimaT) / VELA); } catch (_) { return null; } };
   const Y = (p) => { try { return serie.priceToCoordinate(p); } catch (_) { return null; } };
   const nubes = (s.marcas || []).filter((m) => m.tipo === 'nube');
-  const rombos = (s.marcas || []).filter((m) => m.tipo === 'marca' && m.forma === 'rombo');
-  const velaEn = (tMs) => { const t = Math.floor(tMs / 1000); let lo = 0, hi = velas.length - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (velas[md].time < t) lo = md + 1; else hi = md; } return velas[lo] && velas[lo].time === t ? velas[lo] : null; };
-  /* Rombos de The Verdict: cuelgan del extremo de la vela que los dispara (abajo en long, arriba en short), con la punta
-     estirada hacia fuera; la etiqueta LONG/SHORT solo en el primero de cada racha. */
-  const pintarRombos = (g) => {
-    for (const m of rombos) {
-      const v = velaEn(m.t); if (!v) continue; const x = X(m.t); if (x == null) continue; const abajo = m.pos === 'below'; const yv = Y(abajo ? v.low : v.high); if (yv == null) continue;
-      const b = 5, corto = 6, largo = 11; const yc = abajo ? yv + 12 : yv - 12;
-      g.save(); g.fillStyle = m.color; g.globalAlpha = 0.95;
-      g.beginPath(); g.moveTo(x, yc - (abajo ? corto : largo)); g.lineTo(x + b, yc); g.lineTo(x, yc + (abajo ? largo : corto)); g.lineTo(x - b, yc); g.closePath(); g.fill();
-      g.strokeStyle = m.color; g.globalAlpha = 0.5; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(x, yv); g.lineTo(x, abajo ? yc - corto : yc + corto); g.stroke(); g.setLineDash([]);
-      if (m.texto) { const txt = tx(m.texto); g.globalAlpha = 1; g.font = '800 9px "IBM Plex Mono", monospace'; const w = g.measureText(txt).width + 10; const yl = abajo ? yc + largo + 3 : yc - largo - 17; redondea(g, x - w / 2, yl, w, 14, 3); g.fillStyle = m.color; g.fill(); g.fillStyle = abajo ? '#04210f' : '#ffe11a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, yl + 7.5); }
-      g.restore();
-    }
-  };
+  let resV = esVerdict ? computarVerdict(velas) : null;   // indicador The Verdict, mismo nucleo que la seccion
   const pintarNube = (g, plotR) => {
     for (const m of nubes) {
       const A = m.a.map(([t, v]) => [X(t), Y(v)]).filter((q) => q[0] != null && q[1] != null), B = m.b.map(([t, v]) => [X(t), Y(v)]).filter((q) => q[0] != null && q[1] != null);
@@ -159,7 +148,8 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     if (!velas.length) return;
     let plotR = W, plotB = H; try { plotR = chart.timeScale().width() || W; const pn = chart.panes(); plotB = (pn && pn[0]) ? pn[0].getHeight() : H; } catch (_) {}
     g.save(); g.beginPath(); g.rect(0, 0, plotR, plotB); g.clip();
-    pintarNube(g, plotR); pintarRombos(g);
+    if (resV) { try { const ts = chart.timeScale(); const vr = ts.getVisibleLogicalRange(); const n = velas.length; const iA = vr ? Math.max(0, Math.floor(vr.from) - 1) : 0, iB = vr ? Math.min(n - 1, Math.ceil(vr.to) + 1) : n - 1; resV._pTop = serie.coordinateToPrice(0); resV._pBot = serie.coordinateToPrice(plotB); pintarVerdict(g, resV, velas, (i) => ts.logicalToCoordinate(i), Y, iA, iB, plotR, plotB, performance.now()); } catch (_) {} }
+    pintarNube(g, plotR);
     if (!s.sinPosicion) {
       const uT = velas[velas.length - 1].time * 1000; const pz = Object.fromEntries(ranking());
       todas.forEach((o, n) => {
@@ -192,7 +182,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     try {
       const last = velas[velas.length - 1]; const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=${IV}&startTime=${last.time * 1000}&limit=3`);
       if (!r.ok) return; const d = await r.json();
-      for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; evaluar(c); serie.update(c);
+      for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; evaluar(c); serie.update(c); if (esVerdict) { try { resV = computarVerdict(velas); } catch (_) {} }
     }
     } catch (_) {}
   }, 20000);

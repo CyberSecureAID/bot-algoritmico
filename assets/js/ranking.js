@@ -44,7 +44,7 @@ async function cargarSignals(host) {
   try { const c = JSON.parse(localStorage.getItem('sg-resumen') || 'null'); if (c && Date.now() - c.t < 30 * 60000 && Array.isArray(c.lista)) { SIG.lista = c.lista; SIG.pro = c.pro || []; SIG.estado = 'ok'; pintarVentana(host); return; } } catch (_) {}
   SIG.estado = 'cargando'; pintarVentana(host);
   try {
-    const m = await import('/assets/js/signals/analistas.js?v=33');
+    const m = await import('/assets/js/signals/analistas.js?v=34');
     const an = await m.cargarAnalistas();
     SIG.lista = an.map((a) => ({ id: a.id, nombre: a.n, foto: FOTO_SIG(a.id), hit: a.hit, pruebas: !!a.pruebas, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, coin: a.coin, iv: a.iv, estrategia: a.estrategia }));
     SIG.estado = 'ok';
@@ -117,8 +117,8 @@ function pintarVentana(host) {
       <svg class="rk-spark" viewBox="0 0 52 18"><polyline fill="none" stroke="currentColor" class="${ud(t.pnlUsd)}" stroke-width="1.5" points="${t.eq.length > 1 ? sparkPts(t.eq) : ''}"/></svg>
       <span class="rk-pnl ${ud(t.pnlUsd)}">${fmtPnl(t.pnlUsd)}</span></div>`).join('');
   }
-  if (pestana === 'sig' && SIG.estado === 'ok') filas = [...SIG.lista].sort((a, b) => (b.wk - a.wk) || ((b.hit || 0) - (a.hit || 0))).slice(0, 5).map(filaSig).join('');
-  if (pestana === 'pro' && SIG.estado === 'ok') filas = [...SIG.pro].sort((a, b) => b.wk - a.wk).slice(0, 5).map(filaSig).join('');
+  if (pestana === 'sig' && SIG.estado === 'ok') filas = [...SIG.lista].sort((a, b) => (b.wk - a.wk) || ((b.hit || 0) - (a.hit || 0))).slice(0, 6).map(filaSig).join('');
+  if (pestana === 'pro' && SIG.estado === 'ok') filas = [...SIG.pro].sort((a, b) => b.wk - a.wk).slice(0, 6).map(filaSig).join('');
   const vacio = pestana === 'sig' ? (SIG.estado === 'cargando' ? '<span class="rk-spin"></span>Scoring the analysts against public candles…' : SIG.estado === 'error' ? 'Could not load market data right now. Open Signals to see them.' : 'Open Signals to see the house analysts.')
     : pestana === 'pro' ? (SIG.estado === 'cargando' ? '<span class="rk-spin"></span>Reading…' : 'No certified traders yet. The Pro Traders Program is opening: the first verified traders will appear here with their hit rate.')
     : pestana === 'df' ? 'No ranked traders yet. Trade on Spot and set a name to appear.'
