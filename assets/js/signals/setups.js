@@ -34,7 +34,7 @@ export const SETUPS = {
      entre el maximo de la vela anterior y el minimo de la siguiente. En cuanto el hueco queda formado (cierra la vela
      siguiente), se publica: entrada en el borde cercano del hueco, stop al otro lado. El precio suele volver a rellenarlo. */
   fvg: {
-    nombre: 'Fair value gap', iv: '5m', porLado: true, cfg: { ancho: 0.22, velasRango: 40, aire: 0.3, look: 300, maxDist: 0.015 },
+    nombre: 'Fair value gap', iv: '5m', porLado: true, cfg: { ancho: 0.22, velasRango: 40, aire: 0.1, look: 300, maxDist: 0.015 },
     /* REGLA (26 dic 2026, decision del usuario): el MISMO detector de FVG de Sweep Reversal (modules/sweep/estrategia.js,
        detectarFVG): hueco de tres velas, ancho minimo 0,22 veces el rango medio de las ultimas 40 velas, sin exigir vela
        de impulso; mitigado cuando una vela CIERRA mas alla del borde cercano. Señal publicada al formarse, con la entrada

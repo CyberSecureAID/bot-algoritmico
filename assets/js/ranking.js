@@ -44,16 +44,16 @@ async function cargarSignals(host) {
   try { const c = JSON.parse(localStorage.getItem('sg-resumen') || 'null'); if (c && Date.now() - c.t < 30 * 60000 && Array.isArray(c.lista)) { SIG.lista = c.lista; SIG.pro = c.pro || []; SIG.estado = 'ok'; pintarVentana(host); return; } } catch (_) {}
   SIG.estado = 'cargando'; pintarVentana(host);
   try {
-    const m = await import('/assets/js/signals/analistas.js?v=28');
+    const m = await import('/assets/js/signals/analistas.js?v=29');
     const an = await m.cargarAnalistas();
-    SIG.lista = an.map((a) => ({ id: a.id, nombre: a.n, foto: FOTO_SIG(a.id), hit: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, coin: a.coin, iv: a.iv, estrategia: a.estrategia }));
+    SIG.lista = an.map((a) => ({ id: a.id, nombre: a.n, foto: FOTO_SIG(a.id), hit: a.hit, pruebas: !!a.pruebas, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, coin: a.coin, iv: a.iv, estrategia: a.estrategia }));
     SIG.estado = 'ok';
     try { localStorage.setItem('sg-resumen', JSON.stringify({ t: Date.now(), lista: SIG.lista, pro: [] })); } catch (_) {}
   } catch (e) { console.warn('[ranking] signals:', e); SIG.estado = 'error'; }
   pintarVentana(host);
 }
 const filaSig = (t, i) => `<a class="rk-row rk-row--sig" href="/signals?trader=${encodeURIComponent(t.id)}">${rango(i + 1)}
-      <div class="rk-who">${avatar(t)}<div class="rk-two"><span class="rk-name">${esc(t.nombre)}</span><span class="rk-sub">${t.sig} signals · ${t.hit == null ? (t.puntuadas || 0) + '/10 scored' : t.hit + '% hit'}${t.coin ? ' · ' + esc(t.coin) : ''}</span></div></div>
+      <div class="rk-who">${avatar(t)}<div class="rk-two"><span class="rk-name">${esc(t.nombre)}</span><span class="rk-sub">${t.sig} signals · ${t.pruebas ? 'calibration' : t.hit == null ? (t.puntuadas || 0) + '/10 scored' : t.hit + '% hit'}${t.coin ? ' · ' + esc(t.coin) : ''}</span></div></div>
       <span class="rk-pnl ${ud(t.wk)}">${t.wk >= 0 ? '+' : ''}${(t.wk || 0).toFixed(1)}R</span></a>`;
 let HL = null;           // modulo ranking-hl.js (carga perezosa)
 let EXT = { estado: 'idle', personas: [] };   // idle | cargando | ok | error

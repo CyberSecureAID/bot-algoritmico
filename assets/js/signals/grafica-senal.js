@@ -100,7 +100,9 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   if (marcadores.length) { try { if (LC.createSeriesMarkers) LC.createSeriesMarkers(serie, marcadores.sort((a, b) => a.time - b.time)); else if (serie.setMarkers) serie.setMarkers(marcadores.sort((a, b) => a.time - b.time)); } catch (_) {} }
   // Vista: en la ventana viva se deja aire a la derecha para que la caja de la posicion no se pegue al eje de precios.
   const delanteV = s.vivo || s.viva || !s.hasta;
-  const margenDer = s.sinPosicion ? 14 : delanteV ? 40 : 12;
+  const ANCHO_POS = 9, HUECO_POS = 3;   // cajas de posicion: ancho y hueco entre ellas, en velas
+  const margenPos = 2 + (1 + (s.otras || []).length) * (ANCHO_POS + HUECO_POS) + 4;
+  const margenDer = s.sinPosicion ? 14 : delanteV ? Math.max(24, margenPos) : 12;
   try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (delanteV ? 130 : 110)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
 
   /* Barra de la casa, sin herramientas visibles: solo pinta la posicion. */
@@ -108,7 +110,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const barra = montarBarra(host);
   // Sin boton de copiar precio en las posiciones de este modulo (la señal ya da los niveles para copiar). dibujo.js
   // registra los botones en N._copyHits; aqui se desvian a una lista sombra (clics anulados) y se tapan al pintar.
-  const copiasSombra = []; const copiasFalsas = []; copiasFalsas.push = (...h) => { copiasSombra.push(...h); return 0; };
+  let fondoHost = null; const copiasSombra = []; const copiasFalsas = []; copiasFalsas.push = (...h) => { copiasSombra.push(...h); return 0; };
   const copiasPrev = Object.getOwnPropertyDescriptor(N, '_copyHits');
   try { Object.defineProperty(N, '_copyHits', { configurable: true, get: () => copiasFalsas, set: () => { copiasSombra.length = 0; } }); } catch (_) {}
   try { if (barra && barra._tools) barra._tools.style.display = 'none'; } catch (_) {}
@@ -124,11 +126,17 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   // operacion esta por delante. Señal resuelta: la caja ocupa el tramo real, de la publicacion a la resolucion.
   const delante = s.vivo || s.viva || !s.hasta;
   // Activa: la caja arranca donde se activo la entrada (ahi se quedo fija) y sigue hacia la derecha.
-  const tIni = (s.estado === 'active' && s.tFill) ? s.tFill : delante ? Math.max(s.t, ultimaT - VELA * 4) : s.t;
-  const tFinCaja = delante ? ultimaT + VELA * 18 : s.hasta;
   const activa = s.estado === 'active';
-  // Otras señales vivas del mismo analista en la misma moneda: se dibujan tambien, minimizadas, para ver el mapa completo.
-  const otras = (s.otras || []).map((o) => ({ tipo: o.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: Math.max(o.t || 0, ultimaT - VELA * 4), p: o.e }, { t: ultimaT + VELA * 12, p: o.tp }], pTarget: o.tp, pStop: o.sl, grosor: 1, intensidad: 0.5, oculto: true, _replay: true, _sig: true }));
+  // Colocacion de las posiciones vivas (esta y las demas del analista): una AL LADO de otra, nunca encima. La mas cercana a
+  // activarse va pegada al precio; cuanto mas lejos la entrada, mas a la derecha. Ancho fijo ANCHO_POS velas y HUECO_POS entre cajas.
+  const todas = [{ e: s.e, tp: s.tp, sl: s.sl, lado: s.lado, t: s.t, yo: true }].concat((s.otras || []).map((o) => ({ ...o, yo: false })));
+  const ranking = () => { const px = velas[velas.length - 1].close; return todas.map((o, n) => ({ n, d: Math.abs(o.e - px) / px })).sort((a, b) => a.d - b.d).map((x, pos) => [x.n, pos]); };
+  const slotDe = (pos, uT) => { const a = uT + VELA * (2 + pos * (ANCHO_POS + HUECO_POS)); return [a, a + VELA * ANCHO_POS]; };
+  const posiciones = Object.fromEntries(ranking());
+  const [tIni0, tFin0] = slotDe(posiciones[0], ultimaT);
+  const tIni = (s.estado === 'active' && s.tFill) ? s.tFill : delante ? tIni0 : s.t;
+  const tFinCaja = delante ? ((s.estado === 'active' && s.tFill) ? ultimaT + VELA * 18 : tFin0) : s.hasta;
+  const otras = todas.slice(1).map((o, idx) => { const [a, b] = slotDe(posiciones[idx + 1], ultimaT); return { tipo: o.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: a, p: o.e }, { t: b, p: o.tp }], pTarget: o.tp, pStop: o.sl, grosor: 1, intensidad: 0.6, oculto: true, _replay: true, _sig: true }; });
   const dib = (s.sinPosicion || activa) ? null : { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: tIni, p: s.e }, { t: tFinCaja, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: s.minimizada !== false, _replay: true, _sig: true };
   /* Posicion ACTIVA, dibujada como en Trading Demo: banda entre la entrada y el precio (verde en ganancia, roja en perdida),
      linea de entrada con brillo, TP y SL punteados con su etiqueta y la tachuela LONG/SHORT con apalancamiento y resultado. */
@@ -140,7 +148,18 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     const W = host.clientWidth, H = host.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
     if (capa.width !== Math.round(W * d) || capa.height !== Math.round(H * d)) { capa.width = Math.round(W * d); capa.height = Math.round(H * d); }
     const g = capa.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-    if (copiasSombra.length) { let fondo = '#0b0d12'; try { const cs = getComputedStyle(host).backgroundColor; if (cs && cs !== 'rgba(0, 0, 0, 0)' && cs !== 'transparent') fondo = cs; else { const m = host.closest('.sg-full, .sg-ventana, .modal, body'); const c2 = m && getComputedStyle(m).backgroundColor; if (c2 && c2 !== 'rgba(0, 0, 0, 0)') fondo = c2; } } catch (_) {} g.fillStyle = fondo; for (const h of copiasSombra) g.fillRect(h.x - 1, h.y, h.w + 2, h.h); }
+    if (copiasSombra.length) {
+      // Donde dibujo.js pinto el boton de copiar se vuelve a poner la grafica de debajo (bandas incluidas), copiando
+      // los pixeles del lienzo principal de lightweight-charts: asi no queda ni boton ni hueco.
+      try {
+        const src = cv.querySelector('table canvas, canvas'); if (src && src.width > 0) {
+          const r0 = host.getBoundingClientRect(), r1 = src.getBoundingClientRect(); const k = src.width / r1.width; const ox = r1.left - r0.left, oy = r1.top - r0.top;
+          // El lienzo de la grafica es transparente: primero el fondo real (del contenedor), luego los pixeles de la grafica.
+          if (!fondoHost) { let el = host; while (el && el !== document.body) { const c = getComputedStyle(el).backgroundColor; if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') { fondoHost = c; break; } el = el.parentElement; } fondoHost = fondoHost || '#0b0e13'; }
+          for (const h of copiasSombra) { const x = h.x - 1, y = h.y, w = h.w + 2, hh = h.h; g.fillStyle = fondoHost; g.fillRect(x, y, w, hh); g.drawImage(src, (x - ox) * k, (y - oy) * k, w * k, hh * k, x, y, w, hh); }
+        }
+      } catch (_) {}
+    }
     if (!activa || !velas.length) return;
     let ey, ty, sy, my, plotR; try { ey = serie.priceToCoordinate(s.e); ty = serie.priceToCoordinate(s.tp); sy = serie.priceToCoordinate(s.sl); my = serie.priceToCoordinate(velas[velas.length - 1].close); plotR = chart.timeScale().width(); } catch (_) { return; }
     if (ey == null) return; plotR = plotR || W;
@@ -170,7 +189,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
       if (!r.ok) return; const d = await r.json();
       for (const x of d) { const c = { time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }; if (c.time > velas[velas.length - 1].time) velas.push(c); else if (c.time === velas[velas.length - 1].time) velas[velas.length - 1] = c; else continue; serie.update(c);
       // La caja de una señal viva avanza con el precio: siempre pegada a las ultimas velas hasta que la entrada se active.
-      if (dib && delante && s.estado !== 'active') { const uT = velas[velas.length - 1].time * 1000; dib.pts[0].t = Math.max(s.t, uT - VELA * 4); dib.pts[1].t = uT + VELA * 18; }
+      if (delante) { const uT = velas[velas.length - 1].time * 1000; const pz = Object.fromEntries(ranking()); if (dib && s.estado !== 'active') { const [a, b] = slotDe(pz[0], uT); dib.pts[0].t = a; dib.pts[1].t = b; } otras.forEach((o, idx) => { const [a, b] = slotDe(pz[idx + 1], uT); o.pts[0].t = a; o.pts[1].t = b; }); }
     }
     } catch (_) {}
   }, 20000);

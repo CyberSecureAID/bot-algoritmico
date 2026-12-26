@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=14';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=17';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=15';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=18';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -35,6 +35,7 @@ export const LEV = LEV_POR_TF['5m'];
 export function levDe(s, iv) { const base = LEV_POR_TF[iv] || LEV; const pct = s.e ? Math.abs(s.e - s.sl) / s.e * 100 : 0; if (iv === '15m') return base; if (pct > 0 && pct < 0.08) return 25; if (pct > 0 && pct < 0.12) return 20; if (pct > 0 && pct < 0.2) return 15; return base; }   // regla: la perdida al stop sobre el margen nunca pasa del 25 %
 export { RRB, MIN_MUESTRA, SETUPS };
 
+export const PRUEBAS = true;     // CALIBRACION: los analistas publican y sus señales se ven, pero el historial y los saldos NO cuentan hasta que el usuario de luz verde (poner false y fijar INICIO en ese momento)
 export const DIAS_PREVIOS = 0;   // (26 dic) sin relleno anterior al lanzamiento: el historial empieza en cero con la regla nueva
 export const INICIO = Date.UTC(2026, 11, 26, 17, 30);   // RESET 26 dic 2026 17:30 UTC: historial desde cero con la regla de huecos de Sweep Reversal (lo anterior, con otra regla, no cuenta)
 export const DIAS_HISTORIAL = 30;                      // tope de la ventana rodante (5 m: 14 dias, 15 m: 30; PARAMS)
@@ -268,6 +269,7 @@ export async function cargarAnalistas() {
       const puntuadas = won + lost;
       const mira = vigilancia(a, S, k, p, señales);
       if (mira) mira.velas = k.slice(-260);   // para la grafica de Ver analisis, sin segunda descarga
+      if (PRUEBAS) return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales: señales.map((x) => ({ ...x, pnl: 0 })), previas, won: 0, lost: 0, puntuadas: 0, mira, hit: null, rSemana: 0, saldo0, saldo: saldo0, pnlSemana: 0, pnlHoy: 0, ultimo, velas: k.length, pruebas: true };
       return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales, previas, won, lost, puntuadas, mira, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, saldo0, saldo, pnlSemana: +pnlSemana.toFixed(2), pnlHoy: +pnlHoy.toFixed(2), ultimo, velas: k.length };
     } catch (e) { return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, saldo0: CAPITAL[a.id] || 3280, saldo: CAPITAL[a.id] || 3280, pnlSemana: 0, pnlHoy: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
   }));
