@@ -1347,6 +1347,13 @@ export async function abrirMuros() {
   d.querySelector('.mu-bg').onclick = cerrar;
   { const bk = $('mu-back'); if (bk) bk.onclick = cerrar; }
   $('mu-ayuda').onclick = () => ayuda();
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia clasica.
+  import(new URL('./tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('./tutor/guias/heat.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('mu-graf'); const b = $('mu-ayuda'); if (!b) return;
+    b.onclick = async () => { if (TU.primeraVez('heat')) await TU.guiar({ id: 'heat', pasos: G.pasos(), vivo }); else ayuda(); };
+    TU.autoArrancar({ id: 'heat', pasos: G.pasos, espera: 2500, vivo });
+  }).catch(() => {});
   $('mu-sel').onclick = (e) => { e.stopPropagation(); menuPares(); };
 
   $('mu-foto').onclick = () => guardarImagen();

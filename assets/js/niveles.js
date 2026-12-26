@@ -187,6 +187,13 @@ export async function abrirNiveles() {
   d.querySelector('.nv-bg').onclick = cerrar;
   { const bk = $('nv-back'); if (bk) bk.onclick = cerrar; }
   $('nv-ayuda').onclick = () => ayuda();
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia clasica.
+  import(new URL('./tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('./tutor/guias/levels.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('nv-graf'); const b = $('nv-ayuda'); if (!b) return;
+    b.onclick = async () => { if (TU.primeraVez('levels')) await TU.guiar({ id: 'levels', pasos: G.pasos(), vivo }); else ayuda(); };
+    TU.autoArrancar({ id: 'levels', pasos: G.pasos, espera: 2500, vivo });
+  }).catch(() => {});
   { const cb = $('nv-cal'); if (cb) cb.onclick = () => abrirCalendarioSeguro(); }
   { const pb = $('nv-perfil'); if (pb) pb.onclick = () => { N.verPerfil = !N.verPerfil; pb.classList.toggle('on', N.verPerfil); dibujar(); }; }
   { const tb = $('nv-tend'); if (tb) tb.onclick = () => { N.verTendencia = !N.verTendencia; tb.classList.toggle('on', N.verTendencia); dibujar(); }; }

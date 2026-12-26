@@ -67,9 +67,11 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const T = { en: { of: 'of', next: 'Next', done: 'Done', guide: 'Guided tour' }, es: { of: 'de', next: 'Siguiente', done: 'Listo', guide: 'Recorrido guiado' } };
 
 /* Arranca la guia. No se puede cerrar antes del final: no hay X, Escape no hace nada y el velo no cierra. */
-export function guiar({ id, pasos, idioma, alTerminar }) {
+export function guiar({ id, pasos, idioma, alTerminar, vivo }) {
   estilos();
   return new Promise((resolver) => {
+    const sigueVivo = () => { try { return !vivo || !!vivo(); } catch (_) { return true; } };
+    if (!sigueVivo()) { resolver(false); return; }
     const viejo = document.getElementById('df-tut'); if (viejo) viejo.remove();
     let lang = idioma || idiomaActual(); let i = 0; let ctx = { lang };
     const root = document.createElement('div'); root.id = 'df-tut';
@@ -81,11 +83,13 @@ export function guiar({ id, pasos, idioma, alTerminar }) {
     let enPaso = false;
     const pintar = async () => {
       if (enPaso) return; enPaso = true;
+      if (!sigueVivo()) { abortar(); return; }   // la seccion se cerro o no llego a cargar: fuera sin marcar como visto
       const p = pasos[i]; const last = i === pasos.length - 1; ctx.lang = lang;
       try { if (p.antes) await p.antes(ctx); } catch (_) {}
       await esperar(p.espera || 120);
       let e = el(p.sel); let r = null;
-      if (e) { try { e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {} await esperar(60); r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) { e = null; r = null; } }
+      if (e && !e.getBoundingClientRect && e.width != null) { r = e; e = null; if (!(r.width > 0 && r.height > 0)) r = null; }   // rectangulo directo (cosas pintadas en canvas)
+      else if (e) { try { e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {} await esperar(60); r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) { e = null; r = null; } }
       const tx = (v) => (v && (v[lang] || v.en)) || '';
       const lista = p.lista && (p.lista[lang] || p.lista.en);
       card.innerHTML = `<span class="lang"><button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">EN</button><button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">ES</button></span>`
@@ -133,6 +137,8 @@ export function guiar({ id, pasos, idioma, alTerminar }) {
       };
       enPaso = false;
     };
+    const abortar = () => { window.removeEventListener('keydown', bloquear, true); root.remove(); resolver(false); };
+    const vigia = setInterval(() => { if (!document.getElementById('df-tut')) { clearInterval(vigia); return; } if (!sigueVivo()) { clearInterval(vigia); abortar(); } }, 700);
     const terminar = () => { window.removeEventListener('keydown', bloquear, true); root.remove(); marcarVisto(id); try { alTerminar && alTerminar(); } catch (_) {} resolver(true); };
     const onResize = () => { if (document.getElementById('df-tut')) { enPaso = false; pintar(); } else window.removeEventListener('resize', onResize); };
     window.addEventListener('resize', onResize);
@@ -141,21 +147,22 @@ export function guiar({ id, pasos, idioma, alTerminar }) {
 }
 
 /* Boton ? estandar. 1ª vez: guia completa. Despues: lo clasico del servicio (leyenda de colores) si lo tiene; si no, la guia otra vez. */
-export function botonComoFunciona({ donde, id, pasos, clasico, idioma, antesDe }) {
+export function botonComoFunciona({ donde, id, pasos, clasico, idioma, antesDe, vivo }) {
   estilos();
   const cont = typeof donde === 'string' ? document.querySelector(donde) : donde; if (!cont) return null;
   let b = cont.querySelector('.df-hb[data-tut="' + id + '"]');
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'df-hb'; b.dataset.tut = id; b.title = 'How it works'; b.setAttribute('aria-label', 'How it works'); b.innerHTML = ICO_HELP; if (antesDe && antesDe.parentNode === cont) cont.insertBefore(b, antesDe); else cont.appendChild(b); }
-  b.onclick = async () => { if (primeraVez(id) || !clasico) await guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma }); else { try { clasico(); } catch (_) {} } };
+  b.onclick = async () => { if (primeraVez(id) || !clasico) await guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma, vivo }); else { try { clasico(); } catch (_) {} } };
   return b;
 }
 
 /* Arranque automatico al entrar por primera vez a un servicio (solo con el disclaimer firmado). Devuelve true si arranco. */
-export async function autoArrancar({ id, pasos, idioma, espera = 900 }) {
+export async function autoArrancar({ id, pasos, idioma, espera = 900, vivo }) {
   if (!disclaimerFirmado() || !primeraVez(id)) return false;
   await esperar(espera);
   if (document.getElementById('df-tut')) return false;
-  await guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma });
+  if (vivo && !vivo()) return false;
+  await guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma, vivo });
   return true;
 }
 

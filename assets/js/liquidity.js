@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=244');
+        const mu = await import('./muros.js?v=245');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=224');
+        const sl = await import('./niveles.js?v=225');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -954,6 +954,19 @@ function avisoSinAcceso() {
 }
 
 /** El mapa de liquidaciones. */
+/* Gancho para el tutorial guiado (assets/js/tutor): abre o cierra la tarjeta de una tachuela y da sus rectangulos en
+   coordenadas de pagina. No cambia nada del comportamiento normal. */
+export function tutorLQ() {
+  const cv = document.getElementById('lq-cv'); const r0 = cv ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+  const aPag = (b) => b ? { left: r0.left + b.x, top: r0.top + b.y, width: b.w, height: b.h } : null;
+  return {
+    tachuelas: (V.tachuelas || []).map(aPag),
+    abrir: (i) => { if (!(V.tachuelas || []).length) return false; const b = V.tachuelas[Math.min(i, V.tachuelas.length - 1)]; V.tachAbierta = b.idx; try { animarTarjeta(); dibujar(); } catch (_) {} return true; },
+    cerrar: () => { V.tachAbierta = null; try { animarTarjeta(); dibujar(); } catch (_) {} },
+    tarjeta: () => aPag(V.tachPanel),
+    tachuela: (i) => aPag((V.tachuelas || [])[Math.min(i, Math.max(0, (V.tachuelas || []).length - 1))])
+  };
+}
 export async function abrirPools() {
   estilos();
   N.seccion = 'liquidity';   // aísla los dibujos de Liquidity (no se mezclan con las otras secciones)
@@ -1029,6 +1042,14 @@ export async function abrirPools() {
       </div>
     </div>`;
   document.body.appendChild(d);
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la ayuda clasica de siempre.
+  import(new URL('./tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('./tutor/guias/pools.js?v=1', import.meta.url).href);
+    const b = d.querySelector('#lq-ayuda'); if (!b) return;
+    const vivo = () => !!document.getElementById('lq-cv');
+    b.onclick = async () => { if (TU.primeraVez('pools')) await TU.guiar({ id: 'pools', pasos: G.pasos(), vivo }); else ayuda(); };
+    TU.autoArrancar({ id: 'pools', pasos: G.pasos, espera: 2500, vivo });
+  }).catch(() => {});
 
   const cerrar = () => {
     cerrarMenus(); try { V._rep && V._rep.destruir(); } catch (_) {} V._rep = null;

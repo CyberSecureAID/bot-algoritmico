@@ -152,6 +152,16 @@ export async function abrirInstitutional() {
   window.addEventListener('resize', S.onResize);
   if (!S._fsWired) { S._fsWired = true; document.addEventListener('fullscreenchange', onFsChange); document.addEventListener('webkitfullscreenchange', onFsChange); }
   mostrarDisclaimer(false);
+  // "How it works" guiado (26 dic): boton ? en la barra; 1ª vez recorrido completo (al entrar por primera vez, cuando el
+  // disclaimer de la seccion ya esta aceptado); despues, la leyenda rapida.
+  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/inst.js?v=1', import.meta.url).href);
+    const top = ov.querySelector('.it-top-r'); if (!top) return;
+    const vivo = () => !!document.getElementById('it-cv') && !document.getElementById('it-disc');
+    TU.botonComoFunciona({ donde: top, id: 'inst', pasos: G.pasos, vivo, clasico: () => TU.mostrarLeyenda({ id: 'inst', titulo: G.leyenda.titulo, filas: G.leyenda.filas, pasos: G.pasos }) });
+    // Arranque automatico: espera a que el disclaimer propio de VWAP Pro se acepte (si estaba pendiente).
+    let n = 0; const esperaDisc = setInterval(() => { n++; if (!document.getElementById('it-overlay') || n > 600) { clearInterval(esperaDisc); return; } if (document.getElementById('it-disc')) return; clearInterval(esperaDisc); TU.autoArrancar({ id: 'inst', pasos: G.pasos, espera: 1500, vivo }); }, 500);
+  }).catch(() => {});
 
   D.logos().then((m) => { S.logos = m || {}; pintarCoin(); try { if (S.board && S.board.length) { S.tileEls = {}; const bd = document.getElementById('it-p-board-body'); if (bd) bd.innerHTML = ''; pintarHeat({ instant: true }); } } catch (_) {} }).catch(() => {});   // al llegar los logos, repinta el heatmap con ellos
   try { await cargarLWC(); } catch (_) {}

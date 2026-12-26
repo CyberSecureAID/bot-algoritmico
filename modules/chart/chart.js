@@ -311,8 +311,9 @@ export async function abrirChart(opts = {}) {
   import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/chart.js?v=1', import.meta.url).href);
     const top = ov.querySelector('.ch-top'); if (!top) return;
-    TU.botonComoFunciona({ donde: top, id: 'chart', pasos: G.pasos, antesDe: top.querySelector('#ch-shot'), clasico: () => TU.mostrarLeyenda({ id: 'chart', titulo: G.leyenda.titulo, filas: G.leyenda.filas, pasos: G.pasos }) });
-    TU.autoArrancar({ id: 'chart', pasos: G.pasos });
+    const vivo = () => !!document.getElementById('ch-overlay');
+    TU.botonComoFunciona({ donde: top, id: 'chart', pasos: G.pasos, antesDe: top.querySelector('#ch-shot'), vivo, clasico: () => TU.mostrarLeyenda({ id: 'chart', titulo: G.leyenda.titulo, filas: G.leyenda.filas, pasos: G.pasos }) });
+    TU.autoArrancar({ id: 'chart', pasos: G.pasos, vivo });
   }).catch(() => {});
   $('ch-back').onclick = cerrar;
   // Moneda: el selector compartido (rápido, el de siempre). Lupa/"+": la ventana GRANDE de búsqueda (nombre o par).
