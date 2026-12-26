@@ -12,13 +12,17 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=7';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=8';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=8';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=9';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
 export const LEV_POR_TF = { '1m': 15, '5m': 10, '15m': 7 };
 export const LEV = LEV_POR_TF['5m'];
+/* El apalancamiento tambien depende del tamaño de la operacion: el hueco fija el stop, y un stop muy corto (0,08 %) a 10x
+   es un -0,8 % que no compensa seguir; se sube a 15x o 20x. Criterio del usuario (26 dic): que la perdida al stop sobre el
+   margen quede entre el 16 y el 25 %. */
+export function levDe(s, iv) { const base = LEV_POR_TF[iv] || LEV; const pct = s.e ? Math.abs(s.e - s.sl) / s.e * 100 : 0; if (iv === '15m') return base; if (pct > 0 && pct < 0.12) return 20; if (pct > 0 && pct < 0.2) return 15; return base; }
 export { RRB, MIN_MUESTRA, SETUPS };
 
 export const DIAS_PREVIOS = 7;   // dias anteriores al lanzamiento cuyas señales resueltas rellenan el feed vacio (no puntuan)
@@ -198,7 +202,7 @@ function marcasDe(setup, k, p, i, v, lado, ms, a) {
 function vigilancia(a, S, k, p, señales) {
   const i = k.length - 2; if (i < 10 || !VIGILA[a.setup]) return null;   // la ultima vela puede estar sin cerrar
   const abierta = señales.find((s) => s.estado === 'active');
-  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a) }, en: `Managing an open ${abierta.lado} on ${a.coin}: no new idea until it resolves (target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: no abre otra idea hasta que se resuelva (objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}).` };
+  if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a) }, en: `Managing an open ${abierta.lado} on ${a.coin}: target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. It runs until one of them is hit. A fresh gap on the other side can still be published.`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. Corre hasta que toque uno de los dos. Un hueco nuevo del otro lado sigue pudiendo publicarse.` };
   const pend = señales.find((s) => s.estado === 'pending');
   if (pend) {
     const c0 = k[i][4], atr0 = p.a[i], d = Math.abs(c0 - pend.e) / c0, velas0 = atr0 > 0 ? (d * c0) / atr0 : 0, min0 = velas0 * MS[S.iv] / 60000;
@@ -265,7 +269,7 @@ export async function cargarAnalistas() {
     try {
       const k = await klinesDesde(a.sym, S.iv, desdePrevias - P.calienta * ms);   // velas extra para calentar los indicadores
       const sim = simular(k, a.setup); const p = sim.prep;
-      const conTexto = (s) => ({ ...s, ...textos(s, k, p, a.coin, a.setup), rrb: '1:' + RRB, coin: a.coin, analista: a.id, iv: S.iv, lev: LEV_POR_TF[S.iv] || LEV });
+      const conTexto = (s) => ({ ...s, ...textos(s, k, p, a.coin, a.setup), rrb: '1:' + RRB, coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv) });
       const señales = sim.señales.filter((s) => s.t >= desde).map(conTexto);
       const previas = sim.señales.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).slice(-12).map((s) => ({ ...conTexto(s), previa: true }));
       const won = señales.filter((s) => s.estado === 'won').length, lost = señales.filter((s) => s.estado === 'lost').length;

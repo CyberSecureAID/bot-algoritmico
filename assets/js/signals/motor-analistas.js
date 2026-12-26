@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=7';
+import { SETUPS } from './setups.js?v=8';
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
 export const MIN_MUESTRA = 1;      // el % de acierto se muestra desde la primera señal puntuada (antes 10; el usuario quiere verlo desde el principio)
@@ -16,7 +16,7 @@ export const MS = { '5m': 5 * 60000, '15m': 15 * 60000 };
 /* Por temporalidad: velas que se espera la entrada, cuanto dura la operacion activa antes de caducar,
    separacion minima entre dos señales del mismo analista y maximo al dia. */
 export const PARAMS = {
-  '5m':  { espera: 144, caduca: 12 * 3600000, caducaActiva: 48 * 3600000, espacio: 2 * 3600000, maxDia: 2, dias: 14, calienta: 260 },   // activa: hasta objetivo o stop (tope 48 h)   // 14 dias de 5 m
+  '5m':  { espera: 144, caduca: 12 * 3600000, caducaActiva: 48 * 3600000, espacio: 2 * 3600000, maxDia: 4, relevo: false, dias: 14, calienta: 260 },   // 2 largos y 2 cortos al dia (26 dic: 1+1 daba 50 % / 2/dia; 2+2 da 49 % / 3,9/dia); activa hasta objetivo o stop (tope 48 h); relevo apagado: sustituir una pendiente valida por un hueco mas nuevo la retiraba sin motivo (probado, sin ganancia)   // 14 dias de 5 m
   '15m': { espera: 24, caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 30, calienta: 120 }    // 30 dias de 15 m
 };
 
@@ -66,7 +66,9 @@ export function simular(k, setupId, opts = {}) {
     const t = k[i][0], dia = Math.floor(t / 86400000);
     if (porLado) {
       for (const L of ['Long', 'Short']) { const v = vivas[L]; if (v && v.tFin != null && t >= v.tFin) vivas[L] = null; }
-      const libres = ['Long', 'Short'].filter((L) => !vivas[L] && (porDia[dia + L] || 0) < Math.max(1, Math.floor(P.maxDia / 2)) && !(ultima && ultima.lado === L && t - ultima.t < P.espacio));
+      // Un lado esta libre si no tiene señal viva, o si la viva sigue PENDIENTE y P.relevo permite sustituirla por un hueco
+      // nuevo (la entrada en espera "sigue al precio": el hueco mas fresco manda; la vieja se retira sin puntuar).
+      const libres = ['Long', 'Short'].filter((L) => (P.relevo && vivas[L] && vivas[L].estado === 'pending') || (!vivas[L] && (porDia[dia + L] || 0) < Math.max(1, Math.floor(P.maxDia / 2)) && !(ultima && ultima.lado === L && t - ultima.t < P.espacio)));
       if (!libres.length) continue;
       C._lados = libres;
     } else {
@@ -76,13 +78,21 @@ export function simular(k, setupId, opts = {}) {
     }
     const x = S.senal(k, i, p, C); if (!x) continue;
     if (porLado && C._lados.indexOf(x.lado) < 0) continue;
+    let relevada = null; if (porLado && vivas[x.lado] && vivas[x.lado].estado === 'pending') { relevada = vivas[x.lado]; }
     const modo = x.modo || (x.entrada != null ? 'limit' : x.zona ? 'confirm' : 'market');
     const e = modo === 'market' ? k[i][4] : modo === 'limit' ? x.entrada : (x.lado === 'Long' ? x.zona.hi : x.zona.lo);   // en confirm: entrada PREVISTA (borde de la zona)
     const riesgo = Math.abs(e - x.stop); if (!(riesgo > 0) || riesgo / e < 0.0006) continue;   // riesgo minimo 0,06 %
     const tp = x.lado === 'Long' ? e + RRB * riesgo : e - RRB * riesgo;
     const s = { t, i, lado: x.lado, modo, e, sl: x.stop, tp, zona: x.zona || null, atr: p.a ? p.a[i] : 0, estado: modo === 'market' ? 'active' : 'pending', tFill: modo === 'market' ? t : null, tFin: null, ref: x.ref || null, iv: S.iv, pub: k[i][4] };
+    if (relevada) {   // la pendiente anterior se retira en esta vela (relevo): se recalcula su historia solo hasta aqui
+      relevada.estado = 'pending'; relevada.tFill = null; relevada.tFin = null; relevada.e = relevada.e0 != null ? relevada.e0 : relevada.e; relevada.tp = relevada.tp0 != null ? relevada.tp0 : relevada.tp;
+      for (let j = relevada.i + 1; j < i; j++) { if (avanzar(relevada, k, j, P)) break; }
+      if (relevada.estado === 'pending') { relevada.estado = 'cancelled'; relevada.tFin = t; relevada.relevo = true; }
+      vivas[x.lado] = null;
+    }
+    s.e0 = s.e; s.tp0 = s.tp;
     for (let j = i + 1; j < k.length - 1; j++) { if (avanzar(s, k, j, P)) break; }
-    out.push(s); ultima = s; porDia[dia] = (porDia[dia] || 0) + 1; porDia[dia + s.lado] = (porDia[dia + s.lado] || 0) + 1;
+    out.push(s); ultima = s; porDia[dia] = (porDia[dia] || 0) + 1; if (!relevada) porDia[dia + s.lado] = (porDia[dia + s.lado] || 0) + 1;
     if (s.estado === 'pending' || s.estado === 'active') { if (porLado) vivas[s.lado] = s; else viva = s; }
   }
   const won = out.filter((s) => s.estado === 'won').length, lost = out.filter((s) => s.estado === 'lost').length;

@@ -144,8 +144,8 @@ export function huecosVivos(k, i, p, C = SETUPS.fvg.cfg, look = 300) {
   const out = []; const desde = Math.max(1, i - look);
   for (let j = desde; j <= i - 1; j++) {
     const aj = p.a[j]; if (!aj || isNaN(aj)) continue; const rj = k[j][2] - k[j][3], bj = Math.abs(k[j][4] - k[j][1]); if (!(rj >= C.imp * aj && bj >= C.cuerpo * rj)) continue;
-    if (k[j][4] > k[j][1]) { const lo = k[j - 1][2], hi = k[j + 1][3]; if (!(hi - lo >= C.gap * aj)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] < hi) { roto = true; break; } if (k[q][3] <= hi) toques++; } if (!roto) out.push({ lado: 'Long', lo, hi, j, toques }); }
-    else { const lo = k[j + 1][2], hi = k[j - 1][3]; if (!(hi - lo >= C.gap * aj)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] > lo) { roto = true; break; } if (k[q][2] >= lo) toques++; } if (!roto) out.push({ lado: 'Short', lo, hi, j, toques }); }
+    if (k[j][4] > k[j][1]) { const lo = k[j - 1][2], hi = k[j + 1][3]; if (!(hi - lo >= C.gap * aj)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] < lo) { roto = true; break; } if (k[q][3] <= hi) toques++; } if (!roto) out.push({ lado: 'Long', lo, hi, j, toques }); }   // mitigado solo si una vela CIERRA mas alla del borde lejano (lo atraviesa entero); mecha o cierre dentro no lo anulan
+    else { const lo = k[j + 1][2], hi = k[j - 1][3]; if (!(hi - lo >= C.gap * aj)) continue; let roto = false, toques = 0; for (let q = j + 2; q <= i; q++) { if (k[q][4] > hi) { roto = true; break; } if (k[q][2] >= lo) toques++; } if (!roto) out.push({ lado: 'Short', lo, hi, j, toques }); }
   }
   return out;
 }

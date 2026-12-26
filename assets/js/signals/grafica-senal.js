@@ -78,6 +78,8 @@ export async function montarGraficaSenal(host, s, opts = {}) {
       if (m.tipo === 'zona') {
         const d0 = Math.max(t0, Math.floor(m.desde / 1000)); const pts = velas.filter((v) => v.time >= d0).map((v) => ({ time: v.time, value: m.hi }));
         if (!pts.length) return;
+        // El hueco nace a la izquierda y se proyecta hacia la derecha sin cortarse (hasta el margen derecho visible y mas).
+        { const paso = VELA / 1000; let tt = velas[velas.length - 1].time; for (let n = 1; n <= 80; n++) { tt += paso; pts.push({ time: tt, value: m.hi }); } }
         const z = chart.addSeries(LC.BaselineSeries, { baseValue: { type: 'price', price: m.lo }, topLineColor: `rgba(${m.color},.9)`, topFillColor1: `rgba(${m.color},${m.alfa != null ? m.alfa : .22})`, topFillColor2: `rgba(${m.color},${m.alfa != null ? m.alfa : .22})`, bottomLineColor: 'transparent', bottomFillColor1: 'transparent', bottomFillColor2: 'transparent', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
         z.setData(pts);
         const z2 = chart.addSeries(LC.LineSeries, { color: `rgba(${m.color},.9)`, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });
