@@ -49,7 +49,8 @@ export async function montarGraficaSenal(host, s, opts = {}) {
 
 
   /* Velas: desde 60 antes de la señal hasta ahora (15 m), por Binance (el shim lo enruta al espejo). */
-  const IV = s.iv === '5m' ? '5m' : '15m'; const VELA = (IV === '5m' ? 5 : 15) * 60 * 1000; const desde = s.t - (s.vivo ? 220 : 60) * VELA;
+  const IV = s.iv === '5m' ? '5m' : '15m'; const VELA = (IV === '5m' ? 5 : 15) * 60 * 1000; // Ventana de velas: señal VIVA = las ultimas 260 velas (casi un dia en 5 m), se publicara cuando se publicara; resuelta = 60 velas antes de la señal.
+  const desde = (s.vivo || s.viva || !s.hasta) ? Math.min(s.t - 60 * VELA, Date.now() - 260 * VELA) : s.t - 60 * VELA;
   // Señal ya resuelta (s.hasta = cuando toco objetivo o stop): se enseña hasta un rato despues de resolverse, sin vela en vivo.
   const hasta = s.hasta ? s.hasta + 30 * VELA : Date.now();
   let velas = [];
@@ -68,7 +69,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   if (!velas.length) { host.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;color:#8a93a0">No market data.</div>`; return { destruir() {} }; }
   serie.setData(velas);
   // La propia señal (entrada, stop, objetivo) si entra en la escala: una linea invisible con esos tres precios sobre las ultimas velas.
-  try { if (!s.sinPosicion && s.e && s.sl && s.tp && velas.length > 3) { const inv = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); const n = velas.length; inv.setData([{ time: velas[n - 3].time, value: s.sl }, { time: velas[n - 2].time, value: s.e }, { time: velas[n - 1].time, value: s.tp }]); } } catch (_) {}
+  try { if (!s.sinPosicion && s.e && s.sl && s.tp && velas.length > 3) { const inv = chart.addSeries(LC.LineSeries, { color: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); const n = velas.length; const vals = [s.sl, s.e, s.tp].concat((s.otras || []).flatMap((o) => [o.sl, o.tp])); const lo = Math.min(...vals), hi = Math.max(...vals); inv.setData([{ time: velas[n - 3].time, value: lo }, { time: velas[n - 2].time, value: s.e }, { time: velas[n - 1].time, value: hi }]); } } catch (_) {}
   /* Marcas del analisis (ventana Ver analisis): zonas, lineas y etiquetas de la estructura en la que se apoya la entrada.
      Se pintan con series de la propia libreria, debajo de las velas, sin tocar la herramienta de posicion. */
   const ES = s.lang === 'es'; const tx = (t) => (t && typeof t === 'object') ? (ES ? t.es : t.en) : (t || '');
@@ -100,7 +101,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   // Vista: en la ventana viva se deja aire a la derecha para que la caja de la posicion no se pegue al eje de precios.
   const delanteV = s.vivo || s.viva || !s.hasta;
   const margenDer = s.sinPosicion ? 14 : delanteV ? 40 : 12;
-  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (delanteV ? 90 : 110)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
+  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (delanteV ? 130 : 110)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
 
   /* Barra de la casa, sin herramientas visibles: solo pinta la posicion. */
   const prevSec = N.seccion; N.seccion = 'signals';
@@ -121,6 +122,8 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const tIni = (s.estado === 'active' && s.tFill) ? s.tFill : delante ? Math.max(s.t, ultimaT - VELA * 4) : s.t;
   const tFinCaja = delante ? ultimaT + VELA * 18 : s.hasta;
   const activa = s.estado === 'active';
+  // Otras señales vivas del mismo analista en la misma moneda: se dibujan tambien, minimizadas, para ver el mapa completo.
+  const otras = (s.otras || []).map((o) => ({ tipo: o.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: Math.max(o.t || 0, ultimaT - VELA * 4), p: o.e }, { t: ultimaT + VELA * 12, p: o.tp }], pTarget: o.tp, pStop: o.sl, grosor: 1, intensidad: 0.5, oculto: true, _replay: true, _sig: true }));
   const dib = (s.sinPosicion || activa) ? null : { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: tIni, p: s.e }, { t: tFinCaja, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: s.minimizada !== false, _replay: true, _sig: true };
   /* Posicion ACTIVA, dibujada como en Trading Demo: banda entre la entrada y el precio (verde en ganancia, roja en perdida),
      linea de entrada con brillo, TP y SL punteados con su etiqueta y la tachuela LONG/SHORT con apalancamiento y resultado. */
@@ -150,7 +153,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     const g = geoDe(chart, serie, host, velas.length); if (!g || !barra) return;
     try { barra.redibujar(g, velasB(), s.sym); } catch (_) {}
     if ((raf & 63) === 0) ocultarExtras();
-    if (!puesto) { puesto = true; N.dibujos = (N.dibujos || []).filter((d) => d && !d._sig); if (dib) N.dibujos.push(dib); }
+    if (!puesto) { puesto = true; N.dibujos = (N.dibujos || []).filter((d) => d && !d._sig); for (const o of otras) N.dibujos.push(o); if (dib) N.dibujos.push(dib); }
   };
   loop();
 

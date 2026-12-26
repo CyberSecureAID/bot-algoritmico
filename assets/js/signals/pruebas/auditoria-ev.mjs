@@ -1,6 +1,6 @@
 import fs from 'fs';
-import { SETUPS } from '../setups.js?v=12';
-import { simular, RRB } from '../motor-analistas.js?v=14';
+import { SETUPS } from '../setups.js?v=13';
+import { simular, RRB } from '../motor-analistas.js?v=16';
 export const COINS=['BTC','ETH','SOL','XRP','BNB','DOGE','ADA','LINK','AVAX','SUI'];
 export function evalua(id, iv='5m', opts={}, quiet=false){
   let w=0,l=0,n=0,canc=0,exp=0,porMoneda=[];

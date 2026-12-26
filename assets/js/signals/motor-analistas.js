@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=12';
+import { SETUPS } from './setups.js?v=13';
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
 export const MIN_MUESTRA = 1;      // el % de acierto se muestra desde la primera señal puntuada (antes 10; el usuario quiere verlo desde el principio)
@@ -56,6 +56,18 @@ export function avanzar(s, k, j, P) {
   return true;
 }
 
+// Convierte la propuesta del setup en una señal completa y la recorre hasta su fin (o hasta la ultima vela cerrada).
+function armar(x, k, i, p, P, S) {
+  const t = k[i][0];
+  const modo = x.modo || (x.entrada != null ? 'limit' : x.zona ? 'confirm' : 'market');
+  const e = modo === 'market' ? k[i][4] : modo === 'limit' ? x.entrada : (x.lado === 'Long' ? x.zona.hi : x.zona.lo);   // en confirm: entrada PREVISTA (borde de la zona)
+  const riesgo = Math.abs(e - x.stop); if (!(riesgo > 0) || riesgo / e < 0.0003) return null;   // riesgo minimo 0,03 %
+  const tp = x.lado === 'Long' ? e + RRB * riesgo : e - RRB * riesgo;
+  const s = { t, i, lado: x.lado, modo, e, sl: x.stop, tp, zona: x.zona || null, atr: p.a ? p.a[i] : 0, estado: modo === 'market' ? 'active' : 'pending', tFill: modo === 'market' ? t : null, tFin: null, ref: x.ref || null, iv: S.iv, pub: k[i][4] };
+  for (let j = i + 1; j < k.length - 1; j++) { if (avanzar(s, k, j, P)) break; }
+  return s;
+}
+
 export function simular(k, setupId, opts = {}) {
   const S = SETUPS[setupId]; const P = Object.assign({}, PARAMS[S.iv], opts.params || {}); const C = Object.assign({}, S.cfg || {}, opts.cfg || {}); const p = S.prep(k);
   const out = []; let ultima = null, porDia = {}, viva = null; const vivas = { Long: [], Short: [] }, ultimaLado = {};
@@ -64,29 +76,33 @@ export function simular(k, setupId, opts = {}) {
   const porLado = !!S.porLado;
   for (let i = P.calienta; i < k.length - 1; i++) {   // la ultima vela puede estar sin cerrar: no se usa
     const t = k[i][0], dia = Math.floor(t / 86400000);
+    if (P.inicio && t < P.inicio) continue;   // reset: nada se publica antes del lanzamiento; en la primera vela posterior el pool de huecos vivos entra entero
     if (porLado) {
-      // Hasta P.vivasPorLado señales vivas (pendientes o activas) por lado a la vez, tope diario por lado y un minimo de
-      // P.espacio entre dos señales del MISMO lado. El setup recibe en C._lados los lados que ahora admiten señal.
+      // Hasta P.vivasPorLado señales vivas (pendientes o activas) por lado a la vez. Sin tope diario ni espacio minimo:
+      // el analista publica cuando hay cupo y un hueco vivo sin publicar (varios en la misma vela si hace falta), y calla
+      // mientras sus señales sigan vivas y no aparezca un hueco nuevo. El setup recibe en C._lados los lados con cupo.
       for (const L of ['Long', 'Short']) { vivas[L] = (vivas[L] || []).filter((v) => !(v.tFin != null && t >= v.tFin)); }
       const tope = P.vivasPorLado || 1;
-      const libres = ['Long', 'Short'].filter((L) => vivas[L].length < tope && (porDia[dia + L] || 0) < Math.max(1, Math.floor(P.maxDia / 2)) && !(ultimaLado[L] && t - ultimaLado[L].t < P.espacio));
-      if (!libres.length) continue;
-      C._lados = libres;
+      let guard = 0;
+      while (guard++ < 2 * tope) {
+        const libres = ['Long', 'Short'].filter((L) => vivas[L].length < tope);
+        if (!libres.length) break;
+        C._lados = libres;
+        const x = S.senal(k, i, p, C); if (!x || libres.indexOf(x.lado) < 0) break;
+        const s = armar(x, k, i, p, P, S); if (!s) continue;
+        out.push(s); ultima = s; ultimaLado[s.lado] = s; porDia[dia] = (porDia[dia] || 0) + 1;
+        if (s.estado === 'pending' || s.estado === 'active') vivas[s.lado].push(s);
+      }
+      continue;
     } else {
       if (viva) { if (viva.tFin != null && t >= viva.tFin) viva = null; else continue; }   // una señal a la vez (pendiente o activa) hasta que termine
       if ((porDia[dia] || 0) >= P.maxDia) continue;
       if (ultima && t - ultima.t < P.espacio) continue;
     }
     const x = S.senal(k, i, p, C); if (!x) continue;
-    if (porLado && C._lados.indexOf(x.lado) < 0) continue;
-    const modo = x.modo || (x.entrada != null ? 'limit' : x.zona ? 'confirm' : 'market');
-    const e = modo === 'market' ? k[i][4] : modo === 'limit' ? x.entrada : (x.lado === 'Long' ? x.zona.hi : x.zona.lo);   // en confirm: entrada PREVISTA (borde de la zona)
-    const riesgo = Math.abs(e - x.stop); if (!(riesgo > 0) || riesgo / e < 0.0003) continue;   // riesgo minimo 0,03 %
-    const tp = x.lado === 'Long' ? e + RRB * riesgo : e - RRB * riesgo;
-    const s = { t, i, lado: x.lado, modo, e, sl: x.stop, tp, zona: x.zona || null, atr: p.a ? p.a[i] : 0, estado: modo === 'market' ? 'active' : 'pending', tFill: modo === 'market' ? t : null, tFin: null, ref: x.ref || null, iv: S.iv, pub: k[i][4] };
-    for (let j = i + 1; j < k.length - 1; j++) { if (avanzar(s, k, j, P)) break; }
-    out.push(s); ultima = s; ultimaLado[s.lado] = s; porDia[dia] = (porDia[dia] || 0) + 1; porDia[dia + s.lado] = (porDia[dia + s.lado] || 0) + 1;
-    if (s.estado === 'pending' || s.estado === 'active') { if (porLado) vivas[s.lado].push(s); else viva = s; }
+    const s = armar(x, k, i, p, P, S); if (!s) continue;
+    out.push(s); ultima = s; porDia[dia] = (porDia[dia] || 0) + 1;
+    if (s.estado === 'pending' || s.estado === 'active') viva = s;
   }
   const won = out.filter((s) => s.estado === 'won').length, lost = out.filter((s) => s.estado === 'lost').length;
   const dias = Math.max(1, (k[k.length - 1][0] - k[0][0]) / 86400000);

@@ -1,4 +1,4 @@
-import { SETUPS, atr, ema, vwapBandas } from '../setups.js?v=12';
+import { SETUPS, atr, ema, vwapBandas } from '../setups.js?v=13';
 import { evalua } from './auditoria-ev.mjs';
 // pivots: fractal 2/2
 function pivots(k, L=2){ const ph=[],pl=[]; for(let i=L;i<k.length-L;i++){ let h=true,l=true; for(let j=1;j<=L;j++){ if(!(k[i][2]>k[i-j][2]&&k[i][2]>=k[i+j][2]))h=false; if(!(k[i][3]<k[i-j][3]&&k[i][3]<=k[i+j][3]))l=false; } if(h)ph.push(i); if(l)pl.push(i);} return {ph,pl}; }

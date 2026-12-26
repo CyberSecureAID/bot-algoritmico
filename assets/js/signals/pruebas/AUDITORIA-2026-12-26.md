@@ -119,3 +119,10 @@ El usuario conoce los números y asume que "respetar la estrategia" prima; la p�
 Los analistas publican desde el POOL de huecos vivos (los mismos que pinta Sweep Reversal): cualquier hueco sin mitigar
 y sin tocar a menos del 1,5 % del precio, el más cercano primero, también los antiguos. La pendiente vive mientras viva
 el hueco (hasta 72 h). 7 meses, 12 monedas: 37,7 % (28.957 puntuadas), −0,06R; con hueco ≥ 1,0 rango medio 40,2 %.
+
+## Reset 26 dic 2026 17:30 UTC
+
+- Historial de los analistas reiniciado: `INICIO = 2026-12-26 17:30 UTC`, sin relleno previo (`DIAS_PREVIOS = 0`). Todo lo anterior se publicó con otra regla y no cuenta.
+- Motor (`porLado`): sin tope diario ni espacio mínimo. Se publican todos los huecos vivos sin publicar a menos del 1,5 % hasta llenar 3 cupos por lado, varios en la misma vela si hace falta. Nuevas señales solo cuando queda cupo y aparece un hueco nuevo.
+- Validación 7 meses × 12 monedas con esta publicación: 113 288 publicadas, 110 405 puntuadas, **37,3 %** a 1:1,5 (−0,067R). Igual de honesto que antes: no es ventaja probada.
+- Señal completa: ventana de 260 velas, huecos vivos en el color del analista, y las demás señales vivas del analista dibujadas en la misma gráfica. Ids de señal únicos por lado y entrada (antes chocaban al nacer en la misma vela).

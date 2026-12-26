@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=12';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=14';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=13';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=16';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -35,8 +35,8 @@ export const LEV = LEV_POR_TF['5m'];
 export function levDe(s, iv) { const base = LEV_POR_TF[iv] || LEV; const pct = s.e ? Math.abs(s.e - s.sl) / s.e * 100 : 0; if (iv === '15m') return base; if (pct > 0 && pct < 0.08) return 25; if (pct > 0 && pct < 0.12) return 20; if (pct > 0 && pct < 0.2) return 15; return base; }   // regla: la perdida al stop sobre el margen nunca pasa del 25 %
 export { RRB, MIN_MUESTRA, SETUPS };
 
-export const DIAS_PREVIOS = 7;   // dias anteriores al lanzamiento cuyas señales resueltas rellenan el feed vacio (no puntuan)
-export const INICIO = Date.UTC(2026, 11, 25, 18, 0);   // lanzamiento: el historial empieza aqui, desde cero (nada anterior cuenta)
+export const DIAS_PREVIOS = 0;   // (26 dic) sin relleno anterior al lanzamiento: el historial empieza en cero con la regla nueva
+export const INICIO = Date.UTC(2026, 11, 26, 17, 30);   // RESET 26 dic 2026 17:30 UTC: historial desde cero con la regla de huecos de Sweep Reversal (lo anterior, con otra regla, no cuenta)
 export const DIAS_HISTORIAL = 30;                      // tope de la ventana rodante (5 m: 14 dias, 15 m: 30; PARAMS)
 
 /* Los cinco operan la MISMA regla (hueco de desplazamiento, 5 m), cada uno en su moneda. Lo que cambia es el contexto que
@@ -67,9 +67,9 @@ export function textos(s, k, p, coin, setup) {
   if (setup === 'fvg') {
     const zona = `${fmtP(Math.min(ref.lo, ref.hi))} to ${fmtP(Math.max(ref.lo, ref.hi))}`, zonaEs = `${fmtP(Math.min(ref.lo, ref.hi))} a ${fmtP(Math.max(ref.lo, ref.hi))}`;
     title = `${coin} ${long ? 'bullish' : 'bearish'} fair value gap at ${fmtP(s.e)}`;
-    detalle = `A three candle ${long ? 'bullish' : 'bearish'} fair value gap just formed on the ${tfEn} chart (${zona}), the same gap Sweep Reversal draws. Plan: ${lado} with the entry resting on the near edge of the gap at ${fmtP(s.e)}; it fills when price comes back to it. Stop just ${long ? 'under' : 'over'} the far edge. If price closes through the gap before filling, the gap is gone and the idea is withdrawn without a score; the entry stays live as long as the gap does.`;
+    detalle = `A three candle ${long ? 'bullish' : 'bearish'} fair value gap is open on the ${tfEn} chart (${zona}), untouched and the same gap Sweep Reversal draws. Plan: ${lado} with the entry resting on the near edge of the gap at ${fmtP(s.e)}; it fills when price comes back to it. Stop just ${long ? 'under' : 'over'} the far edge. If price closes through the gap before filling, the gap is gone and the idea is withdrawn without a score; the entry stays live as long as the gap does.`;
     title_es = `${coin}: fair value gap ${long ? 'alcista' : 'bajista'} en ${fmtP(s.e)}`;
-    detalle_es = `Acaba de formarse un fair value gap ${long ? 'alcista' : 'bajista'} de tres velas en ${tfEs} (${zonaEs}), el mismo hueco que dibuja Sweep Reversal. Plan: ${lado} con la entrada esperando en el borde cercano del hueco, en ${fmtP(s.e)}; se llena cuando el precio vuelve a él. Stop justo ${long ? 'bajo' : 'sobre'} el borde lejano. Si el precio cierra a través del hueco antes de llenarse, el hueco deja de valer y la idea se retira sin puntuar; la entrada sigue viva mientras lo esté el hueco.`;
+    detalle_es = `Hay un fair value gap ${long ? 'alcista' : 'bajista'} de tres velas abierto en ${tfEs} (${zonaEs}), sin tocar y el mismo hueco que dibuja Sweep Reversal. Plan: ${lado} con la entrada esperando en el borde cercano del hueco, en ${fmtP(s.e)}; se llena cuando el precio vuelve a él. Stop justo ${long ? 'bajo' : 'sobre'} el borde lejano. Si el precio cierra a través del hueco antes de llenarse, el hueco deja de valer y la idea se retira sin puntuar; la entrada sigue viva mientras lo esté el hueco.`;
     short = `${long ? 'Bullish' : 'Bearish'} gap (${zona}). ${lado} resting on its edge at ${fmtP(s.e)}; stop beyond the far edge.`;
     short_es = `Hueco ${long ? 'alcista' : 'bajista'} (${zonaEs}). ${lado} esperando en su borde, en ${fmtP(s.e)}; stop tras el borde lejano.`;
   } else if (setup === 'sweep') {
@@ -101,8 +101,8 @@ export function textos(s, k, p, coin, setup) {
     short = `Impulse completed; the last ${long ? 'bearish' : 'bullish'} candle before it is the order block (${fmtP(ref.lo)} to ${fmtP(ref.hi)}). ${lado} on the return to the block.`;
     short_es = `Impulso completado; la última vela ${long ? 'bajista' : 'alcista'} antes de él es el order block (${fmtP(ref.lo)} a ${fmtP(ref.hi)}). ${lado} en la vuelta al bloque.`;
   }
-  const full = `${detalle} Invalidation: a touch of ${fmtP(s.sl)} closes the idea as a loss. Target ${fmtP(s.tp)} is 1.5 times the risk${s.modo === 'confirm' && s.estado === 'pending' ? ' (both provisional until the entry is confirmed)' : ''}. Valid for ${horas(iv)} hours from the signal candle; if neither level is touched it expires with no score. One position at a time and at most two ideas a day on ${coin}.`;
-  const full_es = `${detalle_es} Invalidación: tocar ${fmtP(s.sl)} cierra la idea como pérdida. El objetivo ${fmtP(s.tp)} está a 1,5 veces el riesgo${s.modo === 'confirm' && s.estado === 'pending' ? ' (ambos provisionales hasta confirmar la entrada)' : ''}. Válida ${horas(iv)} horas desde la vela de la señal; si no toca ninguno de los dos niveles, caduca sin puntuar. Una posición a la vez y como mucho dos ideas al día en ${coin}.`;
+  const full = `${detalle} Invalidation: a touch of ${fmtP(s.sl)} closes the idea as a loss. Target ${fmtP(s.tp)} is 1.5 times the risk${s.modo === 'confirm' && s.estado === 'pending' ? ' (both provisional until the entry is confirmed)' : ''}. Valid for ${horas(iv)} hours from the signal candle; if neither level is touched it expires with no score. Up to three live ideas per side on ${coin}, one per open gap near price.`;
+  const full_es = `${detalle_es} Invalidación: tocar ${fmtP(s.sl)} cierra la idea como pérdida. El objetivo ${fmtP(s.tp)} está a 1,5 veces el riesgo${s.modo === 'confirm' && s.estado === 'pending' ? ' (ambos provisionales hasta confirmar la entrada)' : ''}. Válida ${horas(iv)} horas desde la vela de la señal; si no toca ninguno de los dos niveles, caduca sin puntuar. Hasta tres ideas vivas por lado en ${coin}, una por cada hueco abierto cerca del precio.`;
   return { title, short, full, title_es, short_es, full_es };
 }
 
@@ -125,8 +125,9 @@ function marcasFVG(k, p, i, v, lado, a) {
   let vivos = []; try { vivos = huecosVivos(k, i, p); } catch (_) {}
   const esEl = (h) => v && v.j != null && h.j === v.j;
   const cerca = vivos.filter((h) => { const cc = k[i][4]; return Math.min(Math.abs(cc - h.lo), Math.abs(cc - h.hi)) / cc <= 0.03; }).slice(-8);
-  for (const h of cerca) { M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: h.lado === 'Long' ? '46,232,106' : '255,91,110', alfa: esEl(h) ? 0.3 : 0.13, texto: null }); M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 30 * VEL, (h.lo + h.hi) / 2]], color: h.lado === 'Long' ? 'rgba(46,232,106,.45)' : 'rgba(255,91,110,.45)', texto: null, ancho: 1, punteada: true }); }
-  if (cerca.length) { M.push({ tipo: 'leyenda', color: '46,232,106', alfa: 0.5, texto: { en: `Bullish gaps (${cerca.filter((h) => h.lado === 'Long').length})`, es: `Huecos alcistas (${cerca.filter((h) => h.lado === 'Long').length})` } }); M.push({ tipo: 'leyenda', color: '255,91,110', alfa: 0.5, texto: { en: `Bearish gaps (${cerca.filter((h) => h.lado === 'Short').length})`, es: `Huecos bajistas (${cerca.filter((h) => h.lado === 'Short').length})` } }); M.push({ tipo: 'leyenda', color: '255,255,255', alfa: 0.4, texto: { en: 'Dotted: 50 % of each gap', es: 'Punteada: 50 % de cada hueco' } }); }
+  // Los huecos van en el color del analista (el de su moneda): es SU mapa. El de la señal, mas opaco.
+  for (const h of cerca) { M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.34 : 0.14, texto: null }); M.push({ tipo: 'serie', pts: [[T(h.j - 1), (h.lo + h.hi) / 2], [k[i][0] + 30 * VEL, (h.lo + h.hi) / 2]], color: `rgba(${col},.45)`, texto: null, ancho: 1, punteada: true }); }
+  if (cerca.length) { M.push({ tipo: 'leyenda', color: col, alfa: 0.6, texto: { en: `${a.coin} fair value gaps (${cerca.length} live · dotted: 50 %)`, es: `Fair value gaps de ${a.coin} (${cerca.length} vivos · punteada: 50 %)` } }); }
   const L = a.lente;
   const piv = (q) => { const H = [], Lw = []; for (let x = Math.max(3, i - 220); x <= i - 3; x++) { let h = true, l = true; for (let d = 1; d <= 3; d++) { if (!(k[x][2] > k[x - d][2] && k[x][2] >= k[x + d][2])) h = false; if (!(k[x][3] < k[x - d][3] && k[x][3] <= k[x + d][3])) l = false; } if (h) H.push(x); if (l) Lw.push(x); } return q === 'h' ? H : Lw; };
   const sesion = (h0, h1, color, texto) => { const dia = Math.floor(k[i][0] / 86400000) * 86400000; const t0 = dia + h0 * 3600000, t1 = dia + h1 * 3600000; let lo = Infinity, hi = -Infinity, j0 = -1, j1 = -1; for (let x = Math.max(0, i - 400); x <= i; x++) { if (k[x][0] >= t0 && k[x][0] < t1) { lo = Math.min(lo, k[x][3]); hi = Math.max(hi, k[x][2]); if (j0 < 0) j0 = x; j1 = x; } } if (j0 >= 0 && j1 > j0) { M.push({ tipo: 'zona', lo, hi, desde: k[j0][0], hasta: k[j1][0], color, alfa: 0.09, texto: null }); M.push({ tipo: 'leyenda', color, alfa: 0.35, texto }); } };
@@ -253,10 +254,10 @@ export async function cargarAnalistas() {
     const desdePrevias = Math.max(INICIO - DIAS_PREVIOS * 86400000, Date.now() - P.dias * 86400000);
     try {
       const k = await klinesDesde(a.sym, S.iv, desdePrevias - P.calienta * ms);   // velas extra para calentar los indicadores
-      const sim = simular(k, a.setup); const p = sim.prep;
+      const sim = simular(k, a.setup, { params: { inicio: INICIO } }); const p = sim.prep;
       const conTexto = (s) => ({ ...s, ...textos(s, k, p, a.coin, a.setup), rrb: '1:' + RRB, coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv) });
       const señales = sim.señales.filter((s) => s.t >= desde).map(conTexto);
-      const previas = sim.señales.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).slice(-12).map((s) => ({ ...conTexto(s), previa: true }));
+      const previas = DIAS_PREVIOS > 0 ? sim.señales.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).slice(-12).map((s) => ({ ...conTexto(s), previa: true })) : [];
       const won = señales.filter((s) => s.estado === 'won').length, lost = señales.filter((s) => s.estado === 'lost').length;
       const sem = Date.now() - 7 * 86400000;
       const rSemana = señales.filter((s) => s.t >= sem).reduce((acc, s) => acc + (s.estado === 'won' ? RRB : s.estado === 'lost' ? -1 : 0), 0);
