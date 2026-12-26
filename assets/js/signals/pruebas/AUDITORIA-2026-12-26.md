@@ -1,0 +1,51 @@
+# Auditoría de las estrategias de los analistas · 26 dic 2026
+
+Datos: velas reales de Hyperliquid (mismo precio que spot a efectos de setup), 10 monedas
+(BTC, ETH, SOL, XRP, BNB, DOGE, ADA, LINK, AVAX, SUI). 5 m: 17 días (límite de retención del
+proveedor). 15 m: 52 días. Objetivo 1:1,5 sobre el riesgo, reglas y parámetros tal como están en
+`setups.js` (v5). Equilibrio a 1:1,5 = 40 % de acierto. Script: `/tmp/ev.mjs` + `/tmp/cand2.mjs`
+(copias en esta carpeta: `auditoria-ev.mjs`, `auditoria-candidatos.mjs`).
+
+## Resultado (acierto sobre señales puntuadas · expectativa por señal)
+
+| Regla | Analista | 5 m · 10 monedas · 17 d | 15 m · 10 monedas · 52 d |
+|---|---|---|---|
+| fvg (hueco de valor) | Atlas | 51 % · +0,28R (174) | **37 % · −0,08R** (420) |
+| sweep (barrido + cierre, limit) | Nova | 38 % · −0,06R (61) | 30 % · −0,26R (84) |
+| squeeze (Bollinger + EMA 200) | Helios | 42 % · +0,04R (84) | 48 % · +0,20R (125) |
+| vwapr (recupera VWAP) | Tide | 46 % · +0,16R (238) | 43 % · +0,07R (499) |
+| ob (order block) | Forge | 46 % · +0,15R (91) | 45 % · +0,13R (188) |
+
+Candidatos nuevos probados hoy (lógica de acción del precio, entrada "como la haría un trader"):
+
+| Candidato | 5 m | 15 m |
+|---|---|---|
+| Ruptura y retest de nivel con 2+ toques (limit en el nivel) | 41 % · +0,03R (273) | 38 % · −0,04R (663) |
+| Rebote en nivel probado con vela de rechazo (market) | 43 % · +0,08R (260) | 40 % · −0,01R (432) |
+| Pullback a EMA 20 en tendencia (EMA 20>50, sobre VWAP) | 40 % · −0,01R (182) | 41 % · +0,03R (344) |
+| Barrido + recuperación con desplazamiento (market) | 40 % · −0,01R (96) | 27 % · −0,32R (110) |
+
+Variantes ya descartadas antes (en `estrategias.js`/historial): versiones anticipadas de squeeze y
+VWAP (37–41 %), PDL, pullback EMA simple (≤42 %), filtro de rango en squeeze (empeora), bandas en
+expansión / volumen 2x / cierre extremo en squeeze (no mejoran).
+
+## Conclusión honesta
+
+1. **Ninguna regla demuestra ventaja estable** fuera de la muestra en la que se ajustó. El 49–51 %
+   de Atlas salía de 5 monedas; con 10 monedas y 52 días en 15 m cae al 37 %. Con ±7 puntos de
+   error típico en muestras de ~180 señales, las diferencias entre reglas son ruido.
+2. Las reglas que "se leen bien" en la gráfica (ruptura y retest, rebote en soporte probado,
+   pullback en tendencia) tampoco pasan del 40–43 % codificadas de forma literal a 1:1,5 en 5 m.
+3. El cuello de botella es **la cantidad de datos de 5 m**: 17 días no permiten seleccionar nada
+   con rigor. Hace falta un proveedor con meses de historia de 5 m (Binance `data.binance.vision`
+   o Bybit `api.bybit.com`) accesible desde el entorno de pruebas.
+
+## Plan (no se toca producción hasta tenerlo)
+
+1. Conseguir 6–12 meses de 5 m para 10–15 monedas.
+2. Separar muestra de ajuste y muestra de validación (meses distintos).
+3. Probar una familia de reglas por analista con 2–3 parámetros como máximo y quedarse solo con lo
+   que aguante en validación con ≥ 300 señales y expectativa > +0,15R.
+4. Añadir filtro de sesión (Londres / Nueva York) y de volatilidad mínima (ATR relativo), que en
+   5 m suelen pesar más que el patrón en sí.
+5. Publicar en la página de cada analista los números de validación, no los de ajuste.
