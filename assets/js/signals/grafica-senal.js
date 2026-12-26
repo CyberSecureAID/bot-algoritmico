@@ -96,8 +96,9 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   }
   if (marcadores.length) { try { if (LC.createSeriesMarkers) LC.createSeriesMarkers(serie, marcadores.sort((a, b) => a.time - b.time)); else if (serie.setMarkers) serie.setMarkers(marcadores.sort((a, b) => a.time - b.time)); } catch (_) {} }
   // Vista: en la ventana viva se deja aire a la derecha para que la caja de la posicion no se pegue al eje de precios.
-  const margenDer = s.sinPosicion ? 14 : s.vivo ? 56 : 12;
-  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (s.vivo ? 90 : 110)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
+  const delanteV = s.vivo || s.viva || !s.hasta;
+  const margenDer = s.sinPosicion ? 14 : delanteV ? 56 : 12;
+  try { chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, velas.length - (delanteV ? 90 : 110)), to: velas.length + margenDer }); } catch (_) { chart.timeScale().fitContent(); }
 
   /* Barra de la casa, sin herramientas visibles: solo pinta la posicion. */
   const prevSec = N.seccion; N.seccion = 'signals';
@@ -111,8 +112,11 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const ultimaT = velas[velas.length - 1].time * 1000;
   // Caja compacta: arranca en la señal (como mucho 30 velas atras) y se proyecta 18 velas por delante del precio; con el
   // margen derecho de arriba queda aire entre la caja y el eje de precios, no pegada ni estirada.
-  const tIni = s.vivo ? Math.max(s.t, ultimaT - VELA * 4) : s.t;
-  const tFinCaja = s.vivo ? ultimaT + VELA * 18 : (s.hasta || (s.t + VELA * 24));
+  // Señal viva (pendiente o activa): la caja va DELANTE del precio, desde las ultimas velas hacia la derecha, porque la
+  // operacion esta por delante. Señal resuelta: la caja ocupa el tramo real, de la publicacion a la resolucion.
+  const delante = s.vivo || s.viva || !s.hasta;
+  const tIni = delante ? Math.max(s.t, ultimaT - VELA * 4) : s.t;
+  const tFinCaja = delante ? ultimaT + VELA * 18 : s.hasta;
   const dib = s.sinPosicion ? null : { tipo: s.lado === 'Long' ? 'poslarga' : 'poscorta', pts: [{ t: tIni, p: s.e }, { t: tFinCaja, p: s.tp }], pTarget: s.tp, pStop: s.sl, grosor: 2, intensidad: 1, oculto: s.minimizada !== false, _replay: true, _sig: true };
   let raf = 0, puesto = false;
   const loop = () => {

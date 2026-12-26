@@ -813,8 +813,8 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=13';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=5';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=14';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=6';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -998,7 +998,7 @@
       const filas = P ? [[prov ? (es ? 'Entrada prevista' : 'Planned entry') : (es ? 'Entrada' : 'Entry'), fmtP(P.e), ''], [es ? 'Objetivo' : 'Target', fmtP(P.tp), 'up'], ['Stop', fmtP(P.sl), 'dn'], [es ? 'Precio ahora' : 'Price now', px, ''], [es ? 'Distancia' : 'Distance', dist, 'gold']]
         : (M.nivel != null ? [[es ? 'Nivel disparador' : 'Trigger level', fmtP(M.nivel), 'gold'], [es ? 'Precio ahora' : 'Price now', px, ''], [es ? 'Distancia' : 'Distance', dist, '']] : []);
       const marcas = (P && P.marcas) || M.marcas || [];
-      const vistos = new Set(); const leyenda = marcas.filter((m) => m.texto && !vistos.has(m.texto.en) && vistos.add(m.texto.en)).map((m) => `<span><i style="background:${(m.tipo === 'zona' || m.tipo === 'leyenda') ? `rgba(${m.color},.7)` : m.color}"></i>${esc(es ? m.texto.es : m.texto.en)}</span>`)
+      const vistos = new Set(); const leyenda = marcas.filter((m) => m.texto && !vistos.has(m.texto.en) && vistos.add(m.texto.en)).map((m) => `<span><i style="background:${(m.tipo === 'zona' || m.tipo === 'leyenda') ? `rgba(${m.color},${m.alfa != null ? m.alfa : .7})` : m.color}"></i>${esc(es ? m.texto.es : m.texto.en)}</span>`)
         .concat(P ? [`<span><i style="background:${P.lado === 'Long' ? 'var(--up)' : 'var(--down)'}"></i>${es ? 'Posición' : 'Position'} ${P.lado}${prov ? (es ? ' prevista' : ' planned') : ''}: ${es ? 'entrada, objetivo y stop' : 'entry, target and stop'}</span>`] : [], (!P && prov && M.nivel != null) ? [`<span><i style="background:var(--gold)"></i>${es ? 'Nivel disparador (punteado)' : 'Trigger level (dotted)'}</span>`] : []);
       const puedeGraf = !!(P || M.nivel != null || marcas.length);
       modal(`<div class="sg-vivo"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3><small>${esc(t.coin)}/USDT · ${tfTxt({ iv: t.iv })} · ${esc(t.estrategia || '')}</small><span class="st ${M.estado}">${titulo}</span></div></div>`
@@ -1011,7 +1011,7 @@
       if (puedeGraf) {
         const base = { sym: t.sym || (t.coin + 'USDT'), iv: t.iv, vivo: true, lang: LANG, marcas, hasta: 0, velas: M.velas || null };
         const cfg = P ? Object.assign(base, { lado: P.lado, t: P.t, e: P.e, tp: P.tp, sl: P.sl }) : Object.assign(base, { sinPosicion: true, disparo: M.nivel != null ? M.nivel : null, lado: M.lado || 'Long', t: Date.now(), e: M.nivel || t.ultimo || 1, tp: M.nivel || t.ultimo || 1, sl: M.nivel || t.ultimo || 1 });
-        import('./assets/js/signals/grafica-senal.js?v=9').then((m) => m.montarGraficaSenal($('sg-gph'), cfg)).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
+        import('./assets/js/signals/grafica-senal.js?v=10').then((m) => m.montarGraficaSenal($('sg-gph'), cfg)).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
       }
     }
     /* Ranking completo: todos los traders, dentro de Signals (no se sale al lobby). */
@@ -1037,7 +1037,7 @@
       pintarTodo();
       try {
         const an = await cargarAnalistas();
-        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, mira: a.mira || null, ultimo: a.ultimo != null ? a.ultimo : null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
+        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, mira: a.mira || null, color: a.color || '', ultimo: a.ultimo != null ? a.ultimo : null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
         SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, tFill: s.tFill, modo: s.modo, zona: s.zona, pub: s.pub, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
@@ -1093,7 +1093,7 @@
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. ${s.previa ? 'It was scored on real candles before the launch and does not count in the record.' : 'It stays on the record.'}</p>`)
         + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · ${tfTxt(s)} candles</small></div></div></div>`, true, true);
       enlazar($('sg-mcard'));
-      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=9').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
+      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=10').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin, lang: LANG, viva: on, color: (t.color || '232,184,75'), marcas: s.zona ? [{ tipo: 'zona', lo: s.zona.lo, hi: s.zona.hi, desde: s.t - 2 * 60000, color: t.color || '232,184,75', alfa: 0.3, texto: { en: 'Fair value gap of the signal', es: 'Hueco de valor de la señal' } }] : [] })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */

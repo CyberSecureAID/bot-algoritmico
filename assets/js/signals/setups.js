@@ -32,7 +32,7 @@ export const SETUPS = {
      entre el maximo de la vela anterior y el minimo de la siguiente. En cuanto el hueco queda formado (cierra la vela
      siguiente), se publica: entrada en el borde cercano del hueco, stop al otro lado. El precio suele volver a rellenarlo. */
   fvg: {
-    nombre: 'Displacement FVG', iv: '5m', porLado: true, cfg: { imp: 1.5, cuerpo: 0.7, gap: 0.4, aire: 0.8 },
+    nombre: 'Displacement FVG', iv: '5m', porLado: true, cfg: { imp: 1.5, cuerpo: 0.7, gap: 0.4, aire: 0.3 },   // aire 0,3: stop justo tras el borde lejano (decision de producto 26 dic; 0,8 daba 52 % y 0,3 da 50 %, con mas canceladas)
     /* 26 dic 2026, 10 monedas, 5 m, 17 dias: publicar al formarse el hueco y activar con la primera vela que lo toca y
        cierra fuera = 53 % (211 puntuadas, esperando las 12 h; con retirada a las 3 h 54 % / 193) con un largo y un corto vivos a la vez (porLado). Alternativas probadas y
        peores: limit ciego en el borde 45 %, publicar huecos viejos del pool 43-47 %, aire 0,4 = 51 %, imp 1,2 = 52 %. */

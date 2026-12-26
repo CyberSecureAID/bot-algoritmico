@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=6';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=7';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=7';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=8';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -53,9 +53,9 @@ export function textos(s, k, p, coin, setup) {
   if (setup === 'fvg') {
     const zona = `${fmtP(Math.min(ref.lo, ref.hi))} to ${fmtP(Math.max(ref.lo, ref.hi))}`, zonaEs = `${fmtP(Math.min(ref.lo, ref.hi))} a ${fmtP(Math.max(ref.lo, ref.hi))}`;
     title = `${coin} ${long ? 'bullish' : 'bearish'} fair value gap at ${fmtP(long ? ref.hi : ref.lo)}`;
-    detalle = `A displacement candle just left a ${long ? 'bullish' : 'bearish'} gap (${zona}) on the ${tfEn} chart. Plan: ${lado} on the first return to the gap, entry zone from ${fmtP(long ? ref.hi : ref.lo)}, confirmed by the first candle that dips in and closes back ${long ? 'above' : 'below'}. Stop 0.4 ATR ${long ? 'under' : 'over'} the gap. If price runs through the gap to the stop before confirming, the idea is withdrawn without a score.`;
+    detalle = `A displacement candle just left a ${long ? 'bullish' : 'bearish'} gap (${zona}) on the ${tfEn} chart. Plan: ${lado} on the first return to the gap, entry zone from ${fmtP(long ? ref.hi : ref.lo)}, confirmed by the first candle that dips in and closes back ${long ? 'above' : 'below'}. Stop just ${long ? 'under' : 'over'} the gap (0.3 ATR). If price runs through the gap to the stop before confirming, the idea is withdrawn without a score.`;
     title_es = `${coin}: fair value gap ${long ? 'alcista' : 'bajista'} en ${fmtP(long ? ref.hi : ref.lo)}`;
-    detalle_es = `Una vela de desplazamiento acaba de dejar un hueco ${long ? 'alcista' : 'bajista'} (${zonaEs}) en ${tfEs}. Plan: ${lado} en la primera vuelta al hueco, zona de entrada desde ${fmtP(long ? ref.hi : ref.lo)}, confirmada por la primera vela que entra y cierra de nuevo por ${long ? 'encima' : 'debajo'}. Stop a 0,4 ATR ${long ? 'bajo' : 'sobre'} el hueco. Si el precio atraviesa el hueco hasta el stop antes de confirmar, la idea se retira sin puntuar.`;
+    detalle_es = `Una vela de desplazamiento acaba de dejar un hueco ${long ? 'alcista' : 'bajista'} (${zonaEs}) en ${tfEs}. Plan: ${lado} en la primera vuelta al hueco, zona de entrada desde ${fmtP(long ? ref.hi : ref.lo)}, confirmada por la primera vela que entra y cierra de nuevo por ${long ? 'encima' : 'debajo'}. Stop justo ${long ? 'bajo' : 'sobre'} el hueco (0,3 ATR). Si el precio atraviesa el hueco hasta el stop antes de confirmar, la idea se retira sin puntuar.`;
     short = `${long ? 'Bullish' : 'Bearish'} gap left by a displacement candle. ${lado} on the first return to the gap; stop beyond it.`;
     short_es = `Hueco ${long ? 'alcista' : 'bajista'} dejado por una vela de desplazamiento. ${lado} en la primera vuelta al hueco; stop más allá.`;
   } else if (setup === 'sweep') {
@@ -107,9 +107,14 @@ function marcasFVG(k, p, i, v, lado, a) {
   const col = a.color || '232,184,75';
   // Huecos vivos (misma regla que la señal), el vigilado/operado mas opaco
   let vivos = []; try { vivos = huecosVivos(k, i, p); } catch (_) {}
+  // Huecos menores (regla suelta, como los pinta Sweep Reversal): se enseñan mas tenues; no se publican porque en la prueba
+  // bajan el acierto (46-51 % frente a 53 %), pero el seguidor los ve y sabe que el analista los tiene en cuenta.
+  let menores = []; try { menores = huecosVivos(k, i, p, { imp: 0.8, cuerpo: 0.5, gap: 0.25 }).filter((h) => !vivos.some((x) => x.j === h.j)); } catch (_) {}
   const esEl = (h) => v && v.j != null && h.j === v.j;
-  for (const h of vivos.slice(-8)) M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.34 : 0.14, texto: null });
-  if (vivos.length) M.push({ tipo: 'leyenda', color: col, texto: { en: `${a.coin} displacement gaps (${vivos.length} live)`, es: `Huecos de desplazamiento de ${a.coin} (${vivos.length} vivos)` } });
+  for (const h of menores.slice(-8)) M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: 0.07, texto: null });
+  for (const h of vivos.slice(-8)) M.push({ tipo: 'zona', lo: h.lo, hi: h.hi, desde: T(h.j - 1), color: col, alfa: esEl(h) ? 0.36 : 0.18, texto: null });
+  if (vivos.length) M.push({ tipo: 'leyenda', color: col, texto: { en: `${a.coin} displacement gaps · publishable (${vivos.length})`, es: `Huecos de desplazamiento de ${a.coin} · publicables (${vivos.length})` } });
+  if (menores.length) M.push({ tipo: 'leyenda', color: col, alfa: 0.25, texto: { en: `Minor gaps · context only (${menores.length})`, es: `Huecos menores · solo contexto (${menores.length})` } });
   if (v && v.j != null) { M.push({ tipo: 'marca', t: T(v.j), pos: lado === 'Long' ? 'below' : 'above', color: `rgb(${col})`, texto: { en: 'Impulse', es: 'Impulso' } }); }
   const L = a.lente;
   // pivotes (fractal 3/3) para swings, lineas de tendencia y rupturas de estructura
