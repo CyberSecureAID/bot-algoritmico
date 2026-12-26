@@ -154,7 +154,7 @@ export async function abrirInstitutional() {
   mostrarDisclaimer(false);
   // "How it works" guiado (26 dic): boton ? en la barra; 1ª vez recorrido completo (al entrar por primera vez, cuando el
   // disclaimer de la seccion ya esta aceptado); despues, la leyenda rapida.
-  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/inst.js?v=1', import.meta.url).href);
     const top = ov.querySelector('.it-top-r'); if (!top) return;
     const vivo = () => !!document.getElementById('it-cv') && !document.getElementById('it-disc');

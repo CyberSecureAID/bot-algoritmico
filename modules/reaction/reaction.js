@@ -185,7 +185,7 @@ export async function abrirReaction() {
   $('rz-sel').onclick = (e) => { e.stopPropagation(); menuPares(); };
   $('rz-ayuda').onclick = ayuda;
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia clasica.
-  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/react.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('rz-graf'); const b = $('rz-ayuda'); if (!b) return;
     b.onclick = async () => { if (TU.primeraVez('react')) await TU.guiar({ id: 'react', pasos: G.pasos(), vivo }); else ayuda(); };

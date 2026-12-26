@@ -347,7 +347,7 @@ export async function abrirSweep() {
   { const sb = $('sw-share'); if (sb) sb.onclick = (e) => { e.stopPropagation(); compartirSenal(); }; }
   { const hb = $('sw-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la estrategia escrita.
-  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/sweep.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('sw-cvwrap'); const hb = $('sw-help'); if (!hb) return;
     hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('sweep')) await TU.guiar({ id: 'sweep', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };

@@ -88,7 +88,7 @@ export function guiar({ id, pasos, idioma, alTerminar, vivo }) {
       try { if (p.antes) await p.antes(ctx); } catch (_) {}
       await esperar(p.espera || 120);
       let e = el(p.sel); let r = null;
-      if (e && !e.getBoundingClientRect && e.width != null) { r = e; e = null; if (!(r.width > 0 && r.height > 0)) r = null; }   // rectangulo directo (cosas pintadas en canvas)
+      if (e && !e.getBoundingClientRect && e.width != null) { r = { left: e.left, top: e.top, width: e.width, height: e.height, right: e.left + e.width, bottom: e.top + e.height }; e = null; if (!(r.width > 0 && r.height > 0)) r = null; }   // rectangulo directo (cosas pintadas en canvas)
       else if (e) { try { e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {} await esperar(60); r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) { e = null; r = null; } }
       const tx = (v) => (v && (v[lang] || v.en)) || '';
       const lista = p.lista && (p.lista[lang] || p.lista.en);

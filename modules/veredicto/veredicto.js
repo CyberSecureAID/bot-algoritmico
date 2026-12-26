@@ -219,6 +219,13 @@ export async function abrirVeredicto() {
   { const sm = $('vd-showme'); if (sm) sm.onclick = (e) => { e.stopPropagation(); toggleEntrada(); }; }
   { const sh = $('vd-shared'); if (sh) sh.onclick = (e) => { e.stopPropagation(); toggleCompartidas(); }; }
   { const hb = $('vd-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia escrita.
+  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/veredicto.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('vd-cvwrap') && !document.querySelector('.vd-discov'); const hb = $('vd-help'); if (!hb) return;
+    hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('veredicto')) await TU.guiar({ id: 'veredicto', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };
+    let n = 0; const esp = setInterval(() => { n++; if (!document.getElementById('vd-cvwrap') || n > 600) { clearInterval(esp); return; } if (document.querySelector('.vd-discov')) return; clearInterval(esp); TU.autoArrancar({ id: 'veredicto', pasos: G.pasos, espera: 3000, vivo }); }, 500);
+  }).catch(() => {});
   $('vd-exp').onclick = exportar;
   window.addEventListener('resize', onResize);
   pintarCoin(); pintarTfs(); renderShowme();

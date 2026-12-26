@@ -266,6 +266,13 @@ export async function abrirConfluence(opts) {
   montarTarjetas();
   $('cf-back').onclick = cerrar;
   $('cf-help').onclick = (e) => { e.stopPropagation(); comoFunciona(); };
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia escrita.
+  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/confluence.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('cf-cvwrap') && !document.querySelector('.cf-discov'); const hb = $('cf-help'); if (!hb) return;
+    hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('confluence')) await TU.guiar({ id: 'confluence', pasos: G.pasos(), vivo }); else comoFunciona(); };
+    let n = 0; const esp = setInterval(() => { n++; if (!document.getElementById('cf-cvwrap') || n > 600) { clearInterval(esp); return; } if (document.querySelector('.cf-discov')) return; clearInterval(esp); TU.autoArrancar({ id: 'confluence', pasos: G.pasos, espera: 3000, vivo }); }, 500);
+  }).catch(() => {});
   $('cf-parsel').onclick = (e) => { e.stopPropagation(); if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } abrirSelectorPares($('cf-parsel'), { actual: S.activo.id, soloCripto: true, alSeleccionar: (id, p) => { S.activo = { id: p.id, s: p.s, n: p.n, grupo: 'cripto', ico: p.ico || '', cg: p.cg || '' }; S._hayMas = true; S._vistaSet = false; pintarPar(); cargar(); } }); };
   $('cf-tfsel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuTf($('cf-tfsel')); };
   botonTipo($('cf-ha'), { clave: 'confluence', serie: null, es: () => S.lang === 'es', onCambio: (t) => { try { S.serie && S.serie.cambiarTipo(t); } catch (_) {} } });   // botón de las velitas (los 12 tipos, como en Chart); antes solo alternaba Heikin Ashi

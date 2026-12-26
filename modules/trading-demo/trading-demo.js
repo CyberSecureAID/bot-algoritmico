@@ -181,7 +181,7 @@ function cablear(ov) {
   $('td-exit').onclick = toggleExpand;
   $('td-help-btn').onclick = (e) => { e.stopPropagation(); ayuda(); };
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia clasica.
-  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/demo.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('td-chart'); const b = $('td-help-btn'); if (!b) return;
     b.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('demo')) await TU.guiar({ id: 'demo', pasos: G.pasos(), vivo }); else ayuda(); };

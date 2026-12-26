@@ -1245,6 +1245,13 @@ export async function abrirOrderBlock(){
   document.getElementById('ob-back').onclick=cerrar;
   document.getElementById('ob-cam').onclick=exportar;
   document.getElementById('ob-info').onclick=abrirInfo;
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (auto al entrar por primera vez); despues, el walkthrough clasico.
+  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU)=>{
+    const G=await import(new URL('../../assets/js/tutor/guias/obliq.js?v=1', import.meta.url).href);
+    const vivo=()=>!!document.getElementById('ob-cv'); const hb=document.getElementById('ob-info'); if(!hb)return;
+    hb.onclick=async(e)=>{ if(e)e.stopPropagation(); if(TU.primeraVez('obliq')) await TU.guiar({ id:'obliq', pasos:G.pasos({ geo:tutorOB }), vivo }); else abrirInfo(); };
+    let n=0; const esp=setInterval(()=>{ n++; if(!document.getElementById('ob-cv')||n>600){ clearInterval(esp); return; } if(!COINS.length||!Z.ropeY||document.getElementById('ob-retry')) return; clearInterval(esp); TU.autoArrancar({ id:'obliq', pasos:()=>G.pasos({ geo:tutorOB }), espera:2500, vivo }); },500);
+  }).catch(()=>{});
   wireBuscador(); wireFlow();
   const sndBtn=document.getElementById('ob-snd');
   if(sndBtn) sndBtn.onclick=()=>{ _soundOn=!_soundOn; sndBtn.classList.toggle('on',_soundOn); sndBtn.innerHTML=_soundOn?IC.sndOn:IC.sndOff; sndBtn.title='Alert sound: '+(_soundOn?'on':'off');
@@ -1790,4 +1797,21 @@ function cerrar(){
   const o=document.getElementById('ob-overlay'); if(o)o.remove();
   ov=cv=ctx=GL=glx=null; COINS=[]; green=[]; red=[]; strands=[]; strandsFaint=[]; booted=false;
   if(window.__ANALISIS_PAGINA__ && !document.getElementById('an-root')){ try{ location.href=new URL('/',import.meta.url).href; }catch(_){} }
+}
+
+/* Geometria del lienzo para el recorrido guiado (assets/js/tutor/guias/obliq.js). Rectangulos en coordenadas de pantalla. */
+export function tutorOB(){
+  const st=document.getElementById('ob-stage'); if(!st||!Z.ropeY) return null; const b=st.getBoundingClientRect(), R=(x,y,w,h)=>({ left:b.left+x, top:b.top+y, width:w, height:h });
+  const hy=Z.y1-Z.y0;
+  return {
+    rail: R(Z.railX-14, Z.y0-6, 28, hy+12),
+    fuentes: R(Z.secX-6, Z.y0-22, Z.secW+12, hy+30),
+    flujo: R(Z.flowX0-14, Z.y0-24, Z.flowW+28, hy+32),
+    libro: R(Z.barX0-12, Z.y0-10, Z.barW+24, hy+44),
+    cuerda: R(Z.funX0, Z.ropeY-22, W-Z.funX0-8, 44),
+    verdes: R(Z.clX0-6, Z.y0-4, W-Z.clX0, Z.ropeY-16-Z.y0+4),
+    rojas: R(Z.clX0-6, Z.ropeY+14, W-Z.clX0, Z.y1-Z.ropeY-10),
+    abrir:()=>{ const c=COINS.find(x=>x.sym==='BTC')||COINS[0]; if(c&&!document.getElementById('ob-mchart')) abrirDetalle(c); },
+    cerrar:()=>{ if(document.getElementById('ob-mchart')) cerrarDetalle(); }
+  };
 }

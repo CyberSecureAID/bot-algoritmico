@@ -285,6 +285,13 @@ export async function abrirCycles() {
   $('cy-sel').onclick = (e) => { e.stopPropagation(); menuPares(); };
   $('cy-tfchip').onclick = (e) => { e.stopPropagation(); menuTf(); };
   $('cy-how').onclick = ayuda;
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (auto al entrar por primera vez); despues, la guia escrita.
+  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/cycles.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('cy-graf'); const hb = $('cy-how'); if (!hb) return;
+    hb.onclick = async (e) => { if (e) e.stopPropagation(); if (TU.primeraVez('cycles')) await TU.guiar({ id: 'cycles', pasos: G.pasos(), vivo }); else ayuda(); };
+    let n = 0; const esp = setInterval(() => { n++; if (!document.getElementById('cy-graf') || n > 600) { clearInterval(esp); return; } const w = $('cy-esperando'); if (w && w.style.display !== 'none' && getComputedStyle(w).display !== 'none') return; clearInterval(esp); TU.autoArrancar({ id: 'cycles', pasos: G.pasos, espera: 2500, vivo }); }, 500);
+  }).catch(() => {});
   $('cy-lang').onclick = cambiarIdioma;
   $('cy-dl').onclick = guardarImagen;
   $('cy-switch').querySelectorAll('.cy-tab').forEach((b) => b.onclick = () => setInd(b.dataset.ind));
