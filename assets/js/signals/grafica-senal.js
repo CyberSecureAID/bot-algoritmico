@@ -50,8 +50,10 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   // Señal ya resuelta (s.hasta = cuando toco objetivo o stop): se enseña hasta un rato despues de resolverse, sin vela en vivo.
   const hasta = s.hasta ? s.hasta + 30 * VELA : Date.now();
   let velas = [];
+  // Velas ya en memoria (el analista las acaba de leer): la ventana abre al instante, sin volver a pedirlas.
+  if (Array.isArray(s.velas) && s.velas.length) { for (const x of s.velas) { if (+x[0] < desde || +x[0] > hasta) continue; velas.push({ time: Math.floor(+x[0] / 1000), open: +x[1], high: +x[2], low: +x[3], close: +x[4], volume: +x[5] }); } }
   try {
-    let start = desde;
+    let start = velas.length ? velas[velas.length - 1].time * 1000 + VELA : desde;
     for (let n = 0; n < 6 && start < hasta; n++) {
       const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(s.sym)}&interval=${IV}&startTime=${start}&limit=1000`);
       if (!r.ok) throw new Error('klines ' + r.status);

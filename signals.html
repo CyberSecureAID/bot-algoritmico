@@ -427,7 +427,8 @@
     /* Señal completa, 16:9: la imagen va en 16:9, nunca cuadrada */
     .sg-full{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
     .sg-full .lf{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:rgba(0,0,0,.2)}
-    .sg-full .ph{position:relative;aspect-ratio:16/9;width:100%;background:#07090d;overflow:hidden;min-height:0}
+    .sg-full .ph{position:relative;flex:1 1 auto;min-height:240px;width:100%;background:#07090d;overflow:hidden}
+    @media(max-width:900px){.sg-full .ph{flex:0 0 auto;aspect-ratio:16/9;min-height:0}}
     .sg-full .ph .nv-host{position:absolute;inset:0}
     .sg-full .ph .live{position:absolute;left:10px;top:10px;z-index:6;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:7px;background:rgba(5,7,10,.7);border:1px solid var(--line2);font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);pointer-events:none}
     .sg-full .ph .live i{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up)}
@@ -443,7 +444,8 @@
     .sg-full .who .avb{background:none;border:0;padding:0}
     .sg-full .who b{display:flex;align-items:center;gap:6px;font-size:14px}
     .sg-full .who small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-top:2px}
-    .sg-full .kv{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line);margin-top:auto}
+    .sg-full .kv{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line)}
+    .sg-full .kv .sg-st{white-space:nowrap}
     .sg-full .kv div{background:rgba(13,17,22,.9);padding:11px 16px}
     .sg-full .kv small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin-bottom:3px}
     .sg-full .kv b{font-family:var(--mono);font-size:13px;font-weight:600}
@@ -571,6 +573,9 @@
     .sg-adm .blk1 h5 i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:rgba(232,184,75,.14);color:var(--gold);font:700 11px var(--mono);font-style:normal}
     .sg-adm .blk1 h5 em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink4);text-transform:uppercase;letter-spacing:.12em}
     .sg-adm .hint{margin:10px 0 0;font-family:var(--mono);font-size:10px;color:var(--ink4)}
+    /* Lista de seleccion del panel: solo logo, simbolo y nombre, del ancho del boton que la abre. */
+    .psel-menu.psel-compacto .psel-op{grid-template-columns:22px minmax(0,1fr)}
+    .psel-menu.psel-compacto .psel-px,.psel-menu.psel-compacto .psel-chg,.psel-menu.psel-compacto .psel-liq{display:none}
     .sg-cat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
     .sg-cat button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--ink2);font-family:var(--disp);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
     .sg-cat button svg{width:15px;height:15px}.sg-cat button .ch{width:7px;height:7px;opacity:.6;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
@@ -808,7 +813,7 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=10';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=11';
     import { ESTRATEGIAS } from './assets/js/signals/estrategias.js?v=4';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -891,11 +896,11 @@
     const hace = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); if (h < 24) return h + ' h ago'; const d = Math.floor(h / 24); return d + ' d ago'; };
     const fmtP = (v) => v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 1 }) : v >= 10 ? v.toFixed(2) : v.toFixed(4);
     const rrbTxt = (r) => String(r || '').replace(':', 'x');   // "1x1.5", nunca "1:1.5"
-    const ESTADO = { pending: ['pend', 'Pending · waiting for entry'], active: ['on', 'Active'], won: ['won', 'Inactive · Target hit'], lost: ['lost', 'Inactive · Stopped'], expired: ['', 'Inactive · Expired'], cancelled: ['', 'Withdrawn · entry never reached'] };
-    const estadoHtml = (s) => { const e = ESTADO[s.estado] || ESTADO.active; return `<span class="sg-st ${e[0]}"><i></i>${e[1]}</span>`; };
+    const ESTADO = { pending: ['pend', 'Pending · waiting for entry', 'Pending'], active: ['on', 'Active', 'Active'], won: ['won', 'Inactive · Target hit', 'Target hit'], lost: ['lost', 'Inactive · Stopped', 'Stopped'], expired: ['', 'Inactive · Expired', 'Expired'], cancelled: ['', 'Withdrawn · entry never reached', 'Withdrawn'] };
+    const estadoHtml = (s, corto) => { const e = ESTADO[s.estado] || ESTADO.active; return `<span class="sg-st ${e[0]}"><i></i>${corto ? e[2] : e[1]}</span>`; };
     const activa = (s) => s.estado === 'active' || s.estado === 'pending';   // viva: en marcha o esperando la entrada
     const tfTxt = (s) => (s && s.iv === '5m') ? '5 m' : '15 m';   // temporalidad del analista de esa señal
-    const levTxt = (s) => s.lev ? (String(s.lev).match(/x$/) ? s.lev : s.lev + 'x') : '1x · spot';   // apalancamiento que indica la señal; los analistas de la casa operan spot sin apalancamiento
+    const levTxt = (s) => s.lev ? (String(s.lev).match(/x$/) ? s.lev : s.lev + 'x') : '1x · spot';   // apalancamiento que indica la señal (los de la casa: 3x, ver LEV en analistas.js)
     const hitTxt = (t) => t.hr == null ? '—' : t.hr + '%';
     const hitNota = (t) => t.hr == null ? `${t.puntuadas || 0}/${MIN_MUESTRA} scored` : 'Hit rate';
 
@@ -1004,9 +1009,9 @@
         + `<p class="nota">${prov ? (es ? 'Posición prevista: dónde entraría, con qué stop y objetivo, SI el setup se completa (el nivel disparador cede con cierre). No es una señal todavía: se publica en ese momento y hasta entonces los niveles se mueven con cada vela.' : 'Planned position: where he would enter, with which stop and target, IF the setup completes (the trigger level gives way on a close). Not a signal yet: it is published at that moment and until then the levels move with every candle.') : abierta ? (es ? 'Operación activa: se resuelve en el objetivo o en el stop.' : 'Active trade: it resolves at the target or the stop.') : (es ? 'La entrada está publicada y esperando. Se activa cuando el precio llega; hasta entonces no puntúa.' : 'The entry is published and waiting. It activates when price gets there; until then it does not score.')}${pendiente && P ? ` <button type="button" class="lnk" data-full="${t.id + ':' + P.id}">${es ? 'Abrir la señal' : 'Open the signal'}</button>` : ''}</p></div>`, true, true);
       enlazar($('sg-mcard'));
       if (puedeGraf) {
-        const base = { sym: t.sym || (t.coin + 'USDT'), iv: t.iv, vivo: true, lang: LANG, marcas, hasta: 0 };
+        const base = { sym: t.sym || (t.coin + 'USDT'), iv: t.iv, vivo: true, lang: LANG, marcas, hasta: 0, velas: M.velas || null };
         const cfg = P ? Object.assign(base, { lado: P.lado, t: P.t, e: P.e, tp: P.tp, sl: P.sl }) : Object.assign(base, { sinPosicion: true, disparo: M.nivel, lado: M.lado || 'Long', t: Date.now(), e: M.nivel, tp: M.nivel, sl: M.nivel });
-        import('./assets/js/signals/grafica-senal.js?v=6').then((m) => m.montarGraficaSenal($('sg-gph'), cfg)).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
+        import('./assets/js/signals/grafica-senal.js?v=7').then((m) => m.montarGraficaSenal($('sg-gph'), cfg)).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => console.warn('[signals] grafica viva:', e));
       }
     }
     /* Ranking completo: todos los traders, dentro de Signals (no se sale al lobby). */
@@ -1033,8 +1038,8 @@
       try {
         const an = await cargarAnalistas();
         TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, mira: a.mira || null, ultimo: a.ultimo != null ? a.ultimo : null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
-        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, tFill: s.tFill, modo: s.modo, zona: s.zona, pub: s.pub, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
-        PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, tFill: s.tFill, modo: s.modo, zona: s.zona, pub: s.pub, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
       } catch (e) { errorCarga = String(e && e.message || e); TR = []; SG = []; }
       byId = Object.fromEntries(TR.map((t) => [t.id, t])); bySig = Object.fromEntries(SG.concat(PREV).map((s) => [s.id, s]));
@@ -1067,7 +1072,7 @@
     const copiarSeñal = (id) => copiar(textoSeñal(bySig[id]), 'Signal copied: entry, target, stop and RRB.');
 
     function modal(html, wide, fit, ayuda) { const c = $('sg-mcard'); c.className = 'sg-mcard' + (wide ? ' wide anim' : '') + (fit ? ' fit' : ''); c.style.position = wide ? 'relative' : ''; c.innerHTML = `<button class="x" type="button" aria-label="Close">${I.x}</button><button class="lg" type="button" title="${LANG === 'es' ? 'Read in English' : 'Leer en español'}">${LANG === 'es' ? 'EN' : 'ES'}</button>${ayuda ? `<button class="hb" type="button" title="${LANG === 'es' ? 'Cómo funciona' : 'How it works'}">${I.help}</button>` : ''}` + html; $('sg-modal').classList.add('on'); c.querySelector('.x').onclick = cerrar; c.querySelector('.lg').onclick = () => cambiarIdioma(LANG === 'es' ? 'en' : 'es'); if (ayuda) c.querySelector('.hb').onclick = ayuda; c.scrollTop = 0; aplicarIdioma(); }
-    function cerrar() { $('sg-modal').classList.remove('on'); destruirGraf(); try { $('sg-tut').classList.remove('on'); $('sg-tip').classList.remove('on'); } catch (_) {} }
+    function cerrar() { $('sg-modal').classList.remove('on'); destruirGraf(); try { cerrarSelector(); } catch (_) {} try { $('sg-tut').classList.remove('on'); $('sg-tip').classList.remove('on'); } catch (_) {} }
     $('sg-modal').onclick = (e) => { if (e.target === $('sg-modal')) cerrar(); };
 
 
@@ -1081,14 +1086,14 @@
       modal(`<div class="sg-full">`
         + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live${s.estado === 'pending' ? ' pend' : ''}"><i></i>${s.estado === 'pending' ? 'Waiting for entry' : 'Live'} · ${tfTxt(s)}</span>` : s.tFin ? `<span class="live done"><i></i>Resolved · ${tfTxt(s)}</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · ${tfTxt(s)} · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
         + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.hr == null ? (t.puntuadas || 0) + ' of ' + MIN_MUESTRA + ' scored signals needed for a hit rate' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div><button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
-        + `<div class="kv"><div><small>Status</small>${estadoHtml(s)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div><div><small>Leverage</small><b>${esc(levTxt(s))}</b></div></div></div>`
+        + `<div class="kv"><div><small>Status</small>${estadoHtml(s, true)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div><div><small>Leverage</small><b>${esc(levTxt(s))}</b></div></div></div>`
         + `<div class="dt"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="tg"><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s)}</span></div>`
         + `<div><h3>${esc(L(s, 'title'))}</h3><p class="desc">${esc(L(s, 'full'))}</p>`
         + `<div class="pr">${[[s.estado === 'pending' ? (s.modo === 'confirm' ? 'Entry zone from' : 'Entry (waiting)') : 'Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), ''], ['Leverage', levTxt(s), 'lev']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}"` : 'disabled'}><small>${k}</small><b class="${c}">${esc(v)}</b><em>tap to copy</em></button>`).join('')}</div></div>`
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. ${s.previa ? 'It was scored on real candles before the launch and does not count in the record.' : 'It stays on the record.'}</p>`)
         + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button><small>Scored against the Binance spot price · ${tfTxt(s)} candles</small></div></div></div>`, true, true);
       enlazar($('sg-mcard'));
-      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=6').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
+      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=7').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */
@@ -1269,7 +1274,7 @@
       const pintarLogo = (el) => { if (!el) return; if (logoIco(el)) return; try { pintarLogoPar(el); } catch (_) {} };
       const arreglarMenu = () => { [60, 300, 900].forEach((ms) => setTimeout(() => document.querySelectorAll('.psel-menu .psel-logo[data-ico]').forEach(logoIco), ms)); };
       const elegido = (x, c) => { asset = x.id; selPar = (x.cg || x.ico) ? x : null; logoSel = ''; g('a-pick-s').textContent = x.id + (x.n && x.n !== x.id ? ' · ' + x.n : ''); g('a-pick-n').textContent = c === 'otro' ? (LANG === 'es' ? 'Escrito a mano' : 'Typed by you') : (LANG === 'es' ? 'Lista de la casa' : 'House list'); g('a-pick-mk').textContent = MK_NOMBRE[c === 'otro' ? mkOtro : c === 'divisa' ? 'forex' : 'crypto'] || ''; const lg = g('a-pick-lg'); lg.className = 'psel-logo'; lg.style.backgroundImage = ''; lg.textContent = ''; lg.dataset.cg = x.cg || ''; lg.dataset.ico = x.ico || ''; if (x.cg || x.ico) pintarLogo(lg); else lg.textContent = x.id.slice(0, 3); g('a-selbox').classList.add('on'); prev(); };
-      const abrirLista = (b, c) => { if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } const opts = { actual: asset || null, analisis: true, alSeleccionar: (id, par) => elegido(par || { id, n: id }, c) }; if (c === 'divisa') opts.lista = FOREX; else opts.soloCripto = true; abrirSelectorPares(b, opts); arreglarMenu(); };
+      const abrirLista = (b, c) => { if (document.querySelector('.psel-menu')) { cerrarSelector(); return; } const opts = { actual: asset || null, analisis: true, alSeleccionar: (id, par) => elegido(par || { id, n: id }, c) }; if (c === 'divisa') opts.lista = FOREX; else opts.soloCripto = true; abrirSelectorPares(b, opts); const m = document.querySelector('.psel-menu'); if (m) { const r = b.getBoundingClientRect(); m.classList.add('psel-compacto'); m.style.width = Math.max(220, r.width) + 'px'; m.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, r.left)) + 'px'; } arreglarMenu(); };
       g('a-cat').querySelectorAll('[data-c]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); cat = b.dataset.c; g('a-cat').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); g('a-otro').hidden = cat !== 'otro'; if (cat === 'otro') { cerrarSelector(); g('a-asset').focus(); } else abrirLista(b, cat); });
       g('a-asset').addEventListener('input', () => { const v = g('a-asset').value.trim().toUpperCase(); if (!v) { asset = ''; g('a-selbox').classList.remove('on'); prev(); return; } elegido({ id: v, n: '' }, 'otro'); });
       { const dd = g('dd-mk'); const b = dd.querySelector(':scope > button'), pop = dd.querySelector('.sg-pop'); b.onclick = (e) => { e.stopPropagation(); document.querySelectorAll('.hdd .sg-pop.on').forEach((x) => { if (x !== pop) x.classList.remove('on'); }); pop.classList.toggle('on'); }; pop.querySelectorAll('[data-m]').forEach((o) => o.onclick = (e) => { e.stopPropagation(); mkOtro = o.dataset.m; b.querySelector('.v').textContent = o.textContent; pop.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === o)); pop.classList.remove('on'); if (asset && cat === 'otro') g('a-pick-mk').textContent = MK_NOMBRE[mkOtro] || ''; }); }
