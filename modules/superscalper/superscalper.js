@@ -444,6 +444,13 @@ export async function abrirSuperScalper() {
   $('ss-back').onclick = cerrar;
   $('ss-sel').onclick = (e) => { e.stopPropagation(); menuPares(); };
   $('ss-ayuda').onclick = ayuda;
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la explicacion escrita.
+  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/scalp.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('ss-cv') && !document.getElementById('ss-disc'); const hb = $('ss-ayuda'); if (!hb) return;
+    hb.onclick = async (e) => { if (e) e.stopPropagation(); if (TU.primeraVez('scalp')) await TU.guiar({ id: 'scalp', pasos: G.pasos(), vivo }); else ayuda(); };
+    let n = 0; const esp = setInterval(() => { n++; if (!document.getElementById('ss-cv') || n > 600) { clearInterval(esp); return; } const w = document.getElementById('ss-esperando'); if (document.getElementById('ss-disc') || (w && w.style.display !== 'none')) return; clearInterval(esp); TU.autoArrancar({ id: 'scalp', pasos: G.pasos, espera: 2500, vivo }); }, 500);
+  }).catch(() => {});
   $('ss-foto').onclick = guardarImagen;
   $('ss-tfchip').onclick = (e) => { e.stopPropagation(); menuTf(); };
   $('ss-esc').querySelectorAll('[data-e]').forEach((b) => b.onclick = () => { M.escena = b.dataset.e; M.predAlpha = 0; actualizarBotones(); dibujar(); });

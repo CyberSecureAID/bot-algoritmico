@@ -345,7 +345,14 @@ export async function abrirSweep() {
   { const sd = $('sw-sd-d'); if (sd) sd.onclick = (e) => { e.stopPropagation(); if (!S.showFvg) { flashBtn(sd, S.lang === 'es' ? 'Activa FVG' : 'Enable FVG'); return; } toggleSD('double', 2, sd); }; }
   // Share signal: exporta la gráfica con la señal (entrada/SL/TP + 1:2), igual que Reaction Zones.
   { const sb = $('sw-share'); if (sb) sb.onclick = (e) => { e.stopPropagation(); compartirSenal(); }; }
-  { const hb = $('sw-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }   // Cómo funciona la estrategia
+  { const hb = $('sw-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la estrategia escrita.
+  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/sweep.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('sw-cvwrap'); const hb = $('sw-help'); if (!hb) return;
+    hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('sweep')) await TU.guiar({ id: 'sweep', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };
+    TU.autoArrancar({ id: 'sweep', pasos: G.pasos, espera: 3000, vivo });
+  }).catch(() => {});   // Cómo funciona la estrategia
   { const mb = $('sw-showme'); if (mb) mb.onclick = (e) => { e.stopPropagation(); mostrarEntrada(); }; }     // el analista marca la mejor entrada
   $('sw-exp').onclick = exportar;
   window.addEventListener('resize', onResize);

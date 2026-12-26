@@ -311,6 +311,13 @@ export async function abrirSTrendBot(opts) {
   { const rb = $('stb-radar'); if (rb) rb.onclick = (e) => { e.stopPropagation(); irARadar(); }; }
   { const lb = $('stb-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); renderPanel(true); }; }
   { const hb = $('stb-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, el sistema escrito.
+  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/strendbot.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('stb-cvwrap') && !document.querySelector('.stb-discov'); const hb = $('stb-help'); if (!hb) return;
+    hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('strendbot')) await TU.guiar({ id: 'strendbot', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };
+    let n = 0; const esp = setInterval(() => { n++; if (!document.getElementById('stb-cvwrap') || n > 600) { clearInterval(esp); return; } if (document.querySelector('.stb-discov')) return; clearInterval(esp); TU.autoArrancar({ id: 'strendbot', pasos: G.pasos, espera: 3000, vivo }); }, 500);
+  }).catch(() => {});
   { const mb = $('stb-showme'); if (mb) mb.onclick = (e) => { e.stopPropagation(); if (S._modoPos === 'una') { apagarPos(); return; } mostrarEntrada(); }; }
   { const sb = $('stb-split'); if (sb) sb.onclick = (e) => { e.stopPropagation(); if (S._modoPos === 'split') { apagarPos(); return; } mostrarEscalonadas(); }; }
   $('stb-exp').onclick = exportar;
@@ -368,7 +375,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=49', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=50', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');

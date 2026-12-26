@@ -229,6 +229,13 @@ export async function abrirRadar() {
   document.body.appendChild(ov);
   $('rd-back').onclick = cerrar;
   $('rd-help').onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); };
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia escrita.
+  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/radar.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('rd-wrap') && !document.querySelector('.rd-disc-card'); const hb = $('rd-help'); if (!hb) return;
+    hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('radar')) await TU.guiar({ id: 'radar', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };
+    let n = 0; const esp = setInterval(() => { n++; if (!document.getElementById('rd-wrap') || n > 600) { clearInterval(esp); return; } if (document.querySelector('.rd-disc-card')) return; clearInterval(esp); TU.autoArrancar({ id: 'radar', pasos: G.pasos, espera: 3000, vivo }); }, 500);
+  }).catch(() => {});
   $('rd-tfsel').onclick = (e) => { e.stopPropagation(); if (_menu) { cerrarMenu(); return; } menuTfs($('rd-tfsel')); };
   $('rd-q').oninput = () => { S.q = $('rd-q').value.trim().toUpperCase(); renderTabla(); };
   $('rd-cd').onclick = () => { if (!S.escaneando) escanear(); };
@@ -390,7 +397,7 @@ function sparkline(cv, f) {
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=87', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=88', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');

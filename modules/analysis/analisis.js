@@ -235,12 +235,12 @@ const PREFETCH = {
   multi:    new URL('../multichart/multichart.js?v=127', import.meta.url).href,
   cycles:   new URL('../cycles/cycles.js?v=41', import.meta.url).href,
   foot:     new URL('../footprint/footprint.js?v=61', import.meta.url).href,
-  scalp:    new URL('../superscalper/superscalper.js?v=123', import.meta.url).href,
+  scalp:    new URL('../superscalper/superscalper.js?v=124', import.meta.url).href,
   obliq:    new URL('../orderblock/orderblock.js?v=96', import.meta.url).href,
   catalyst: new URL('../catalyst/catalyst.js?v=211', import.meta.url).href,
-  sweep:    new URL('../sweep/sweep.js?v=102', import.meta.url).href,
-  strendbot: new URL('../strendbot/strendbot.js?v=87', import.meta.url).href,
-  radar: new URL('../radar/radar.js?v=49', import.meta.url).href,
+  sweep:    new URL('../sweep/sweep.js?v=103', import.meta.url).href,
+  strendbot: new URL('../strendbot/strendbot.js?v=88', import.meta.url).href,
+  radar: new URL('../radar/radar.js?v=50', import.meta.url).href,
   confluence: new URL('../confluence/confluence.js?v=73', import.meta.url).href,
   veredicto: new URL('../veredicto/veredicto.js?v=54', import.meta.url).href
 };
@@ -273,12 +273,12 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=127', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=41', import.meta.url).href)).abrirCycles();
     else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=61', import.meta.url).href)).abrirFootprint();
-    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=123', import.meta.url).href)).abrirSuperScalper();
+    else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=124', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=96', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=211', import.meta.url).href)).abrirCatalyst();
-    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=102', import.meta.url).href)).abrirSweep();
-    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=87', import.meta.url).href)).abrirSTrendBot();
-    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=49', import.meta.url).href)).abrirRadar();
+    else if (abre === 'sweep')  await (await import(new URL('../sweep/sweep.js?v=103', import.meta.url).href)).abrirSweep();
+    else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=88', import.meta.url).href)).abrirSTrendBot();
+    else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=50', import.meta.url).href)).abrirRadar();
     else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=73', import.meta.url).href)).abrirConfluence();
     else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=54', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
