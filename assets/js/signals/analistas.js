@@ -18,6 +18,16 @@ import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=9'
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
 export const LEV_POR_TF = { '1m': 15, '5m': 10, '15m': 7 };
+/* Capital de cada analista (decision de producto, 26 dic): distinto para cada uno, minimo 3.280 $. Riesgo por operacion:
+   1 % del saldo del momento (el stop vale el 1 %); ganada = +1,5 % (RRB), perdida = -1 %, sin puntuar = 0. El saldo se
+   recalcula desde el lanzamiento con las señales puntuadas en orden, en cada navegador, igual que el acierto. */
+export const CAPITAL = { atlas: 10250, nova: 6400, helios: 3280, tide: 4750, forge: 8120 };
+export const RIESGO = 0.01;
+export function saldos(id, señales) {
+  let eq = CAPITAL[id] || 3280; const ini = eq; const res = [...señales].sort((x, y) => (x.tFin || x.t) - (y.tFin || y.t));
+  for (const s of res) { if (s.estado === 'won' || s.estado === 'lost') { const r = eq * RIESGO; s.pnl = s.estado === 'won' ? +(r * RRB).toFixed(2) : -+r.toFixed(2); eq = +(eq + s.pnl).toFixed(2); s.saldoTras = eq; s.pnlPct = +((s.pnl / (eq - s.pnl)) * 100).toFixed(2); } else { s.pnl = 0; s.riesgo = +(eq * RIESGO).toFixed(2); } }
+  return { saldo0: ini, saldo: eq };
+}
 export const LEV = LEV_POR_TF['5m'];
 /* El apalancamiento tambien depende del tamaño de la operacion: el hueco fija el stop, y un stop muy corto (0,08 %) a 10x
    es un -0,8 % que no compensa seguir; se sube a 15x o 20x. Criterio del usuario (26 dic): que la perdida al stop sobre el
@@ -36,14 +46,14 @@ export const ANALISTAS = [
   { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'ETH', sym: 'ETHUSDT', setup: 'fvg', lente: 'liquidez',   color: '136,150,190', bio: 'Ethereum desk. Displacement fair value gaps on the 5 minute chart, read against liquidity: the highs and lows of the last 60 candles where the stops sit.' },
   { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'fvg', lente: 'volatilidad', color: '122,96,255', bio: 'Solana desk. Displacement fair value gaps on the 5 minute chart, read against volatility: the Bollinger bands and how far price has stretched from its mean.' },
   { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'fvg', lente: 'vwap',       color: '0,170,210',  bio: 'XRP desk. Displacement fair value gaps on the 5 minute chart, read against the daily VWAP: the average price the market paid today and its bands.' },
-  { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'BNB', sym: 'BNBUSDT', setup: 'fvg', lente: 'bloques',    color: '240,185,11', bio: 'BNB desk. Displacement fair value gaps on the 5 minute chart, read against the order blocks: the last opposite candle before each impulse.' }
+  { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'BNB', sym: 'BNBUSDT', setup: 'fvg', lente: 'bloques',    color: '240,185,11', bio: 'BNB desk. Displacement fair value gaps on the 5 minute chart, read as an imbalance map: every gap with its midline, the balanced ranges where gaps overlap, structure breaks and the EMA ribbon.' }
 ];
 export const BIO_ES = {
   atlas: 'Mesa de Bitcoin. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la estructura: las EMA 50 y 200 y el último máximo y mínimo relevantes.',
   nova: 'Mesa de Ethereum. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la liquidez: los máximos y mínimos de las últimas 60 velas, donde están los stops.',
   helios: 'Mesa de Solana. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la volatilidad: las bandas de Bollinger y cuánto se ha estirado el precio de su media.',
   tide: 'Mesa de XRP. Fair value gaps de desplazamiento en 5 minutos, leídos sobre el VWAP diario: el precio medio que pagó el mercado hoy y sus bandas.',
-  forge: 'Mesa de BNB. Fair value gaps de desplazamiento en 5 minutos, leídos sobre los order blocks: la última vela contraria antes de cada impulso.'
+  forge: 'Mesa de BNB. Fair value gaps de desplazamiento en 5 minutos, leídos como mapa de desequilibrios: cada hueco con su línea media, los rangos equilibrados donde se solapan, las rupturas de estructura y la cinta de medias.'
 };
 
 const fmtP = (v) => v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 1 }) : v >= 10 ? v.toFixed(2) : v.toFixed(4);
@@ -294,11 +304,14 @@ export async function cargarAnalistas() {
       const won = señales.filter((s) => s.estado === 'won').length, lost = señales.filter((s) => s.estado === 'lost').length;
       const sem = Date.now() - 7 * 86400000;
       const rSemana = señales.filter((s) => s.t >= sem).reduce((acc, s) => acc + (s.estado === 'won' ? RRB : s.estado === 'lost' ? -1 : 0), 0);
+      const { saldo0, saldo } = saldos(a.id, señales);
+      const pnlSemana = señales.filter((s) => (s.tFin || s.t) >= sem).reduce((acc, s) => acc + (s.pnl || 0), 0);
+      const hoy0 = Math.floor(Date.now() / 86400000) * 86400000; const pnlHoy = señales.filter((s) => (s.tFin || s.t) >= hoy0).reduce((acc, s) => acc + (s.pnl || 0), 0);
       const ultimo = k.length ? k[k.length - 1][4] : null;
       const puntuadas = won + lost;
       const mira = vigilancia(a, S, k, p, señales);
       if (mira) mira.velas = k.slice(-260);   // para la grafica de Ver analisis, sin segunda descarga
-      return { ...a, iv: S.iv, estrategia: S.nombre, señales, previas, won, lost, puntuadas, mira, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, ultimo, velas: k.length };
-    } catch (e) { return { ...a, iv: S.iv, estrategia: S.nombre, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
+      return { ...a, iv: S.iv, estrategia: S.nombre, señales, previas, won, lost, puntuadas, mira, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, saldo0, saldo, pnlSemana: +pnlSemana.toFixed(2), pnlHoy: +pnlHoy.toFixed(2), ultimo, velas: k.length };
+    } catch (e) { return { ...a, iv: S.iv, estrategia: S.nombre, señales: [], previas: [], won: 0, lost: 0, puntuadas: 0, hit: null, rSemana: 0, saldo0: CAPITAL[a.id] || 3280, saldo: CAPITAL[a.id] || 3280, pnlSemana: 0, pnlHoy: 0, ultimo: null, velas: 0, error: String(e && e.message || e) }; }
   }));
 }

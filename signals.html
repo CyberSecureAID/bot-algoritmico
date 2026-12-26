@@ -166,7 +166,7 @@
     .sg-mid .tx .short{display:block;font-size:13px;line-height:1.45;color:var(--ink2)}
     .sg-mid .tx .more{display:inline-flex;align-items:center;gap:5px;margin:0;font-family:var(--disp);font-weight:700;font-size:12px;color:var(--gold);background:none;border:0;padding:0}
     .sg-mid .tx .more svg{width:12px;height:12px}
-    .sg-stats{display:flex;gap:18px;padding-top:10px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink3)}
+    .sg-stats{display:flex;align-items:center;gap:18px;padding-top:10px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink3)}
     .sg-stats b{color:var(--ink);font-weight:600;margin-right:4px}
     .sg-stats b.up{color:var(--up)} .sg-stats b.dn{color:var(--down)}
     .sg-card__sig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 14px;border-left:1px solid var(--line);background:linear-gradient(180deg,rgba(232,184,75,.07),rgba(0,0,0,.2));text-align:center}
@@ -401,7 +401,7 @@
     .sg-st.lost{color:var(--down)} .sg-st.lost i{background:var(--down)}
     .sg-rrb{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--gold);white-space:nowrap}
     .sg-rrb b{font-weight:600;font-size:12px}
-    .sg-mid .tx .meta2{display:flex;gap:14px;align-items:center;margin-top:7px;flex-wrap:wrap;min-height:20px}
+    .sg-mid .tx .meta2{display:flex;gap:10px;align-items:center;margin-top:7px;flex-wrap:wrap;min-height:20px}
     .sg-mid .tx .meta2 > *{display:inline-flex;align-items:center;height:20px;line-height:1}
     @media(max-width:760px){
       .sg-mid{display:block;padding:10px 0 8px}
@@ -446,6 +446,15 @@
     .sg-full .who small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-top:2px}
     .sg-full .kv{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line)}
     .sg-full .kv .sg-st{white-space:nowrap}
+    .sg-bal{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:7px;border:1px solid rgba(46,189,133,.45);background:rgba(46,189,133,.1);color:var(--up);font-family:var(--mono);font-size:11px;white-space:nowrap;margin-left:auto}
+    .sg-bal b{font-weight:700}.sg-bal small{font-size:10px;opacity:.85}
+    .sg-bal.dn{border-color:rgba(255,91,110,.45);background:rgba(255,91,110,.1);color:var(--down)}
+    .sg-bal.big{height:28px;padding:0 11px;font-size:12.5px;margin-left:12px;margin-right:0}
+    .sg-full .who .sg-fol{margin-left:10px!important}
+    .sg-full .bal{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line)}
+    .sg-full .bal div{background:rgba(13,17,22,.9);padding:10px 16px}.sg-full .bal small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin-bottom:3px}
+    .sg-full .bal b{font-family:var(--mono);font-size:14px;font-weight:700;display:block}.sg-full .bal b.up{color:var(--up)}.sg-full .bal b.dn{color:var(--down)}.sg-full .bal i{display:block;font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink3);margin-top:2px}
+    @media(max-width:640px){.sg-bal small{display:none}}
     .sg-full .kv div{background:rgba(13,17,22,.9);padding:11px 16px}
     .sg-full .kv small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin-bottom:3px}
     .sg-full .kv b{font-family:var(--mono);font-size:13px;font-weight:600}
@@ -813,8 +822,8 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=3';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=17';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=6';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=19';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=7';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=1';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -900,6 +909,11 @@
     const estadoHtml = (s, corto) => { const e = ESTADO[s.estado] || ESTADO.active; return `<span class="sg-st ${e[0]}"><i></i>${corto ? e[2] : e[1]}</span>`; };
     const activa = (s) => s.estado === 'active' || s.estado === 'pending';   // viva: en marcha o esperando la entrada
     const tfTxt = (s) => (s && s.iv === '5m') ? '5 m' : '15 m';   // temporalidad del analista de esa señal
+    const usd = (v) => (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const usd2 = (v) => (v < 0 ? '-' : v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pct2 = (v) => (v > 0 ? '+' : '') + v.toFixed(2) + ' %';
+    /* Saldo del analista (solo los de la casa): rectangulo con el saldo y el % de la semana. */
+    const saldoChip = (t, grande) => { if (!t || !t.casa || !t.saldo) return ''; const sem = (t.pnlSemana / Math.max(1, t.saldo - t.pnlSemana)) * 100; const cls = t.pnlSemana > 0 ? 'up' : t.pnlSemana < 0 ? 'dn' : ''; return `<span class="sg-bal ${cls}${grande ? ' big' : ''}" title="${LANG === 'es' ? 'Saldo del analista · variación de los últimos 7 días' : 'Analyst balance · change over the last 7 days'}"><b>${usd(t.saldo)}</b><small>${pct2(sem)}${grande ? ' · 7d' : ''}</small></span>`; };
     const levTxt = (s) => s.lev ? (String(s.lev).match(/x$/) ? s.lev : s.lev + 'x') : '1x · spot';   // apalancamiento que indica la señal (los de la casa: 3x, ver LEV en analistas.js)
     const hitTxt = (t) => t.hr == null ? '—' : t.hr + '%';
     const hitNota = (t) => t.hr == null ? 'No scored signal yet' : 'Hit rate';
@@ -925,7 +939,7 @@
         + `<div class="sg-card__ring">${ring(t)}<small>${hitNota(t)}</small>${prevTag}</div>`
         + `<div class="sg-card__main"><div class="sg-who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div class="wh"><button class="nm" type="button" data-trader="${t.id}">${esc(t.n)} ${VF}</button><div class="meta">${chipTrader(t)}<small>${esc(hace(s.t))} · ${esc(mkName(s.mk))}</small></div></div><button class="sg-fol${open ? ' on' : ''}" type="button" data-trader="${t.id}">${open ? I.ok + 'Following' : I.heart + 'Follow'}</button></div>`
         + mid
-        + `<div class="sg-stats"><span><b>${t.sig}</b>Signals</span><span><b class="up">${t.won}</b>Won</span><span><b class="dn">${t.lost}</b>Lost</span></div></div>`
+        + `<div class="sg-stats"><span><b>${t.sig}</b>Signals</span><span><b class="up">${t.won}</b>Won</span><span><b class="dn">${t.lost}</b>Lost</span>${saldoChip(t)}</div></div>`
         + sig + `</article>`;
     }
 
@@ -1037,9 +1051,9 @@
       pintarTodo();
       try {
         const an = await cargarAnalistas();
-        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, mira: a.mira || null, color: a.color || '', ultimo: a.ultimo != null ? a.ultimo : null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
-        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, tFill: s.tFill, modo: s.modo, zona: s.zona, pub: s.pub, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
-        PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, iv: a.iv, mira: a.mira || null, color: a.color || '', saldo0: a.saldo0 || 0, saldo: a.saldo || 0, pnlSemana: a.pnlSemana || 0, pnlHoy: a.pnlHoy || 0, ultimo: a.ultimo != null ? a.ultimo : null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
+        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, tFill: s.tFill, modo: s.modo, zona: s.zona, pub: s.pub, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, pnl: s.pnl || 0, pnlPct: s.pnlPct || 0, riesgo: s.riesgo || 0, saldoTras: s.saldoTras || null, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, pnl: s.pnl || 0, pnlPct: s.pnlPct || 0, riesgo: s.riesgo || 0, saldoTras: s.saldoTras || null, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
       } catch (e) { errorCarga = String(e && e.message || e); TR = []; SG = []; }
       byId = Object.fromEntries(TR.map((t) => [t.id, t])); bySig = Object.fromEntries(SG.concat(PREV).map((s) => [s.id, s]));
@@ -1085,7 +1099,8 @@
       destruirGraf();
       modal(`<div class="sg-full">`
         + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live${s.estado === 'pending' ? ' pend' : ''}"><i></i>${s.estado === 'pending' ? 'Waiting for entry' : 'Live'} · ${tfTxt(s)}</span>` : s.tFin ? `<span class="live done"><i></i>Resolved · ${tfTxt(s)}</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · ${tfTxt(s)} · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
-        + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.hr == null ? 'No scored signal yet' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div><button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
+        + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div><b>${esc(t.n)} ${VF}</b><small>${t.hr == null ? 'No scored signal yet' : t.hr + '% hit rate'} · ${t.sig} signals · ${esc(hace(s.t))}</small></div>${saldoChip(t, true)}<button class="sg-fol" type="button" data-trader="${t.id}" style="margin-left:auto">${I.heart}Follow</button></div>`
+        + (t.casa && t.saldo ? `<div class="bal"><div><small>${LANG === 'es' ? 'Saldo del analista' : 'Analyst balance'}</small><b>${usd(t.saldo)}</b><i>${LANG === 'es' ? 'desde' : 'from'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Esta operación' : 'This trade'}</small>${(s.estado === 'won' || s.estado === 'lost') && !s.previa ? `<b class="${s.pnl >= 0 ? 'up' : 'dn'}">${usd2(s.pnl)}</b><i>${pct2(s.pnlPct)} ${LANG === 'es' ? 'del saldo' : 'of balance'}</i>` : s.previa ? `<b>—</b><i>${LANG === 'es' ? 'anterior al lanzamiento' : 'before launch'}</i>` : `<b>${usd(s.riesgo || t.saldo * 0.01)}</b><i>${LANG === 'es' ? 'en riesgo (1 %) · gana' : 'at risk (1 %) · wins'} ${usd2((s.riesgo || t.saldo * 0.01) * 1.5)}</i>`}</div><div><small>${LANG === 'es' ? 'Hoy' : 'Today'}</small><b class="${t.pnlHoy > 0 ? 'up' : t.pnlHoy < 0 ? 'dn' : ''}">${usd2(t.pnlHoy)}</b><i>${LANG === 'es' ? '7 días' : '7 days'} ${usd2(t.pnlSemana)}</i></div></div>` : '')
         + `<div class="kv"><div><small>Status</small>${estadoHtml(s, true)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div><div><small>Leverage</small><b>${esc(levTxt(s))}</b></div></div></div>`
         + `<div class="dt"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="tg"><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s)}</span></div>`
         + `<div><h3>${esc(L(s, 'title'))}</h3><p class="desc">${esc(L(s, 'full'))}</p>`
@@ -1110,10 +1125,10 @@
       const rec = sig.slice().reverse().slice(0, 6);
       modal(`<div class="sg-tw">`
         + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p></div></div>`
-        + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x1.5</i></div></div>`
+        + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x1.5</i></div>${t.casa && t.saldo ? `<div><small>${LANG === 'es' ? 'Saldo' : 'Balance'}</small><b style="color:${t.saldo >= t.saldo0 ? 'var(--up)' : 'var(--down)'}">${usd(t.saldo)}</b><i>${pct2(((t.saldo - t.saldo0) / t.saldo0) * 100)} ${LANG === 'es' ? 'desde' : 'since'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Riesgo por operación' : 'Risk per trade'}</small><b>${usd(t.saldo * 0.01)}</b><i>1 % · ${LANG === 'es' ? 'gana' : 'wins'} ${usd(t.saldo * 0.015)}</i></div><div><small>${LANG === 'es' ? '7 días' : '7 days'}</small><b style="color:${t.pnlSemana > 0 ? 'var(--up)' : t.pnlSemana < 0 ? 'var(--down)' : 'inherit'}">${usd2(t.pnlSemana)}</b><i>${LANG === 'es' ? 'hoy' : 'today'} ${usd2(t.pnlHoy)}</i></div>` : ''}</div>`
         + (t.casa && t.mira ? `<div class="mira ${t.mira.estado}"><small>${LANG === 'es' ? 'Ahora mismo' : 'Watching now'}</small><p>${esc(LANG === 'es' ? t.mira.es : t.mira.en)}</p></div>` : '')
         + (t.casa ? `<button class="strat" type="button" id="tw-strat"><span class="ic">${I.chart}</span><div><b>Strategy, step by step</b><small>Public rule with pictures: trend, pullback, entry, stop and target</small></div><span class="go">${I.arrow}</span></button>` : '')
-        + `<div class="hrs"><div class="hrs__h">${I.clock}<b>Posting hours</b><small>${desdeH < 0 ? 'No signals yet' : hh(desdeH) + ' to ' + hh(hastaH + 1)} · your time (${esc(tz)})</small></div><div class="bars">${horas.map((v, i) => `<i style="height:${Math.max(4, Math.round(v / maxH * 100))}%;opacity:${v ? 1 : .18}" title="${hh(i)} · ${v}"></i>`).join('')}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${t.casa ? '<p>It only posts when the setup appears, at most 2 a day, one at a time. The bars show the hours it has posted in so far, in your time zone.</p>' : ''}</div></div>`
+        + `<div class="hrs"><div class="hrs__h">${I.clock}<b>Posting hours</b><small>${desdeH < 0 ? 'No signals yet' : hh(desdeH) + ' to ' + hh(hastaH + 1)} · your time (${esc(tz)})</small></div><div class="bars">${horas.map((v, i) => `<i style="height:${Math.max(4, Math.round(v / maxH * 100))}%;opacity:${v ? 1 : .18}" title="${hh(i)} · ${v}"></i>`).join('')}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${t.casa ? '<p>It only posts when the setup appears, up to two longs and two shorts a day. The bars show the hours it has posted in so far, in your time zone.</p>' : ''}</div></div>`
         + `<div class="rt"><h5>Follow ${esc(t.n)}</h5><p>${t.casa ? 'Basic plan set by the platform.' : 'Prices set by the trader.'} Paid on-chain in BNB or USDT, one transaction. You get every signal unlocked, alerts and the live chart of each signal.</p>`
         + `<div class="plans"><button class="pl" type="button" data-k="s"><b>$${t.px.s}</b><span>Single signal</span><small>one call</small></button><button class="pl best" type="button" data-k="m"><b>$${t.px.m}</b><span>Monthly</span><small>30 days, all signals</small></button><button class="pl" type="button" data-k="y"><b>$${t.px.y}</b><span>Yearly</span><small>12 months, all signals</small></button></div>`
         + `<p id="pl-msg" class="msg">${cta ? 'Wallet …' + esc(String(cta).slice(-4)) + ' connected. Checkout opens when the payment contract is live.' : 'Connect your wallet to follow.'}</p>`

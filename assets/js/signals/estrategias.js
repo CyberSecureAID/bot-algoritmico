@@ -73,7 +73,7 @@ export const LENTES = {
   nova:   { en: 'Nova reads each gap against liquidity: the highs and lows of the last 60 candles, where the stops sit.', es: 'Nova lee cada hueco sobre la liquidez: los máximos y mínimos de las últimas 60 velas, donde están los stops.' },
   helios: { en: 'Helios reads each gap against volatility: the Bollinger bands and how stretched price is from its mean.', es: 'Helios lee cada hueco sobre la volatilidad: las bandas de Bollinger y cuánto se ha estirado el precio de su media.' },
   tide:   { en: 'Tide reads each gap against the daily VWAP and its bands: the average price the market paid today.', es: 'Tide lee cada hueco sobre el VWAP diario y sus bandas: el precio medio que pagó el mercado hoy.' },
-  forge:  { en: 'Forge reads each gap against the order blocks: the last opposite candle before each impulse.', es: 'Forge lee cada hueco sobre los order blocks: la última vela contraria antes de cada impulso.' }
+  forge:  { en: 'Forge reads the gaps as an imbalance map: each gap with its midline, the balanced ranges where gaps overlap, structure breaks and the EMA ribbon.', es: 'Forge lee los huecos como mapa de desequilibrios: cada hueco con su línea media, los rangos equilibrados donde se solapan, las rupturas de estructura y la cinta de medias.' }
 };
 export function textoEstrategia(E, lang, coin, id) { const X = E[lang] || E.en; const L = LENTES[id] || { en: '', es: '' }; return { ...X, intro: X.intro.replace('{COIN}', coin).replace('{LENTE_EN}', L.en).replace('{LENTE_ES}', L.es) }; }
 
