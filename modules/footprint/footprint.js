@@ -362,6 +362,13 @@ function wire(ov) {
   $('fp-reset').onclick = () => { if (S.render) S.render.resetView(); };
   const sb = $('fp-sound'); if (sb) { sb.onclick = toggleSound; sb.innerHTML = S.sound ? IC.sndOn : IC.sndOff; sb.classList.toggle('on', S.sound); sb.title = 'Alert sound (' + (S.sound ? 'on' : 'off') + ')'; }
   $('fp-help').onclick = (e) => { e.stopPropagation(); abrirHelp(); };
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (cuando el disclaimer propio ya esta aceptado); despues, la guia clasica.
+  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/foot.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('fp-cv') && !document.querySelector('.fp-disc'); const b = $('fp-help'); if (!b) return;
+    b.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('foot')) await TU.guiar({ id: 'foot', pasos: G.pasos(), vivo }); else abrirHelp(); };
+    let n = 0; const esp = setInterval(() => { n++; if (!document.getElementById('fp-cv') || n > 600) { clearInterval(esp); return; } if (document.querySelector('.fp-disc')) return; clearInterval(esp); TU.autoArrancar({ id: 'foot', pasos: G.pasos, espera: 2500, vivo }); }, 500);
+  }).catch(() => {});
   const hx = $('fp-help-x'); if (hx) hx.onclick = cerrarHelp;
   const hb = $('fp-help-bg'); if (hb) hb.onclick = cerrarHelp;
   const dl = $('fp-disc-link'); if (dl) dl.onclick = () => discFootprint(true);

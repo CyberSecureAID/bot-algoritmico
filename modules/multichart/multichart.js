@@ -169,6 +169,13 @@ export async function abrirMulti() {
   $('mc-reset').onclick = reorganizar;
   $('mc-save').onclick = guardarImagenTodas;
   $('mc-hw').onclick = ayudaMC;
+  // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la presentacion clasica.
+  import(new URL('../../assets/js/tutor/tutor.js?v=1', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('../../assets/js/tutor/guias/multi.js?v=1', import.meta.url).href);
+    const vivo = () => !!document.getElementById('mc-grid'); const b = $('mc-hw'); if (!b) return;
+    b.onclick = async () => { if (TU.primeraVez('multi')) await TU.guiar({ id: 'multi', pasos: G.pasos(), vivo }); else ayudaMC(); };
+    TU.autoArrancar({ id: 'multi', pasos: G.pasos, espera: 3000, vivo });
+  }).catch(() => {});
   $('mc-sync').onclick = () => toggleSync();
   $('mc-vline').onclick = () => toggleTool('vline');
   $('mc-hline').onclick = () => toggleTool('hline');

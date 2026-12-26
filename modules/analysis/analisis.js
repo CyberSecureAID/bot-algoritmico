@@ -230,11 +230,11 @@ const PREFETCH = {
   heat:     new URL('../../assets/js/muros.js?v=245', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=225', import.meta.url).href,
   inst:     new URL('../institutional/institutional.js?v=126', import.meta.url).href,
-  react:    new URL('../reaction/reaction.js?v=124', import.meta.url).href,
-  demo:     new URL('../trading-demo/trading-demo.js?v=106', import.meta.url).href,
-  multi:    new URL('../multichart/multichart.js?v=126', import.meta.url).href,
+  react:    new URL('../reaction/reaction.js?v=125', import.meta.url).href,
+  demo:     new URL('../trading-demo/trading-demo.js?v=107', import.meta.url).href,
+  multi:    new URL('../multichart/multichart.js?v=127', import.meta.url).href,
   cycles:   new URL('../cycles/cycles.js?v=41', import.meta.url).href,
-  foot:     new URL('../footprint/footprint.js?v=60', import.meta.url).href,
+  foot:     new URL('../footprint/footprint.js?v=61', import.meta.url).href,
   scalp:    new URL('../superscalper/superscalper.js?v=123', import.meta.url).href,
   obliq:    new URL('../orderblock/orderblock.js?v=96', import.meta.url).href,
   catalyst: new URL('../catalyst/catalyst.js?v=211', import.meta.url).href,
@@ -268,11 +268,11 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=245', import.meta.url).href)).abrirMuros();
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=225', import.meta.url).href)).abrirNiveles();
     else if (abre === 'inst')   await (await import(new URL('../institutional/institutional.js?v=126', import.meta.url).href)).abrirInstitutional();
-    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=124', import.meta.url).href)).abrirReaction();
-    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=106', import.meta.url).href)).abrirDemo();
-    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=126', import.meta.url).href)).abrirMulti();
+    else if (abre === 'react')  await (await import(new URL('../reaction/reaction.js?v=125', import.meta.url).href)).abrirReaction();
+    else if (abre === 'demo')   await (await import(new URL('../trading-demo/trading-demo.js?v=107', import.meta.url).href)).abrirDemo();
+    else if (abre === 'multi')  await (await import(new URL('../multichart/multichart.js?v=127', import.meta.url).href)).abrirMulti();
     else if (abre === 'cycles') await (await import(new URL('../cycles/cycles.js?v=41', import.meta.url).href)).abrirCycles();
-    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=60', import.meta.url).href)).abrirFootprint();
+    else if (abre === 'foot')   await (await import(new URL('../footprint/footprint.js?v=61', import.meta.url).href)).abrirFootprint();
     else if (abre === 'scalp')  await (await import(new URL('../superscalper/superscalper.js?v=123', import.meta.url).href)).abrirSuperScalper();
     else if (abre === 'obliq')  await (await import(new URL('../orderblock/orderblock.js?v=96', import.meta.url).href)).abrirOrderBlock();
     else if (abre === 'catalyst') await (await import(new URL('../catalyst/catalyst.js?v=211', import.meta.url).href)).abrirCatalyst();
