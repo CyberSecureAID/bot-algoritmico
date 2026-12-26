@@ -13,7 +13,7 @@
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
 import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=18';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=23';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=24';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -67,6 +67,17 @@ export function textos(s, k, p, coin, setup) {
   const long = s.lado === 'Long', iv = s.iv, ref = s.ref || {}, tfEn = iv === '5m' ? '5 minute' : '15 minute', tfEs = iv === '5m' ? '5 minutos' : '15 minutos';
   const e = fmtP(s.e), lado = long ? 'Long' : 'Short';
   let title, detalle, title_es, detalle_es, short, short_es;
+  if (setup === 'verdict' && ref.retroceso) {
+    const turno = ref.turno === 'am' ? ['morning', 'mañana'] : ['afternoon', 'tarde'];
+    const title = `${coin}: pullback order, ${lado} with the trend`, title_es = `${coin}: orden de retroceso, ${lado} a favor de la tendencia`;
+    const detalle = `The Verdict trend on ${coin} is ${long ? 'LONG' : 'SHORT'} (the last tag). New York ${turno[0]} order: a ${lado} limit resting at ${fmtP(s.e)}, in the reaction zone half a percent from the white 200 average (${fmtP(ref.blanca)}), on the side price is coming from. The idea is simple: trade with the hierarchical trend, from a place where price tends to react, instead of chasing it. Stop just past the white average at ${fmtP(s.sl)}; target ${fmtP(s.tp)}, one times the risk. The order lives 24 hours.`;
+    const detalle_es = `La tendencia de The Verdict en ${coin} es ${long ? 'LONG' : 'SHORT'} (la última etiqueta). Orden de la ${turno[1]} de Nueva York: un ${lado} limit esperando en ${fmtP(s.e)}, en la zona de reacción a medio punto de la media blanca de 200 (${fmtP(ref.blanca)}), del lado por el que viene el precio. La idea es simple: operar a favor de la tendencia jerárquica desde un sitio donde el precio suele reaccionar, en vez de perseguirlo. Stop justo pasada la media blanca, en ${fmtP(s.sl)}; objetivo ${fmtP(s.tp)}, una vez el riesgo. La orden vive 24 horas.`;
+    const short = `New York ${turno[0]}: ${lado} limit at ${fmtP(s.e)}, half a percent from the white average, with the trend. Stop past the average, target 1:1.`;
+    const short_es = `${turno[1] === 'mañana' ? 'Mañana' : 'Tarde'} de Nueva York: ${lado} limit en ${fmtP(s.e)}, a medio punto de la media blanca, a favor de la tendencia. Stop pasada la media, objetivo 1:1.`;
+    const regla = ' **Mandatory rule: if The Verdict prints an opposite tag, this order is cancelled (or closed if it already filled, in profit or in loss) and I open in the new direction.** That is what this analyst does; it is not advice.';
+    const regla_es = ' **Regla obligatoria: si The Verdict imprime una etiqueta contraria, esta orden se cancela (o se cierra si ya se llenó, en ganancia o en pérdida) y abro en la nueva dirección.** Es lo que hace este analista; no es una recomendación.';
+    return { title, short, full: detalle + regla, title_es, short_es, full_es: detalle_es + regla_es };
+  }
   if (setup === 'verdict') {
     const k0 = ref.etiqueta, nK = (ref.k || 0) + 1; const rrV = s.rrbNum || (nK <= 2 ? 2 : 1); const rrTxt = rrV === 2 ? 'two times' : 'one times', rrTxtEs = rrV === 2 ? 'dos veces' : 'una vez';
     title = k0 ? `${coin}: The Verdict flips ${long ? 'LONG' : 'SHORT'}` : `${coin}: The Verdict diamond ${nK} of 5, ${lado}`;
@@ -250,8 +261,8 @@ function vigilancia(a, S, k, p, señales) {
   }
   if (a.setup === 'verdict') {
     const st = p.st; const ult = st && st.senales.length ? st.senales[st.senales.length - 1] : null; const dir = ult ? (ult.side === 'long' ? 'LONG' : 'SHORT') : null; const nK = ult ? ult.k + 1 : 0;
-    const abiertasV = señales.filter((s) => s.estado === 'active');
-    const marcas = marcasDe(a.setup, k, p, i, null, 'Long', MS[S.iv], a, abiertasV);
+    const abiertasV = señales.filter((s) => s.estado === 'active'); const pendV = señales.filter((s) => s.estado === 'pending');
+    const marcas = marcasDe(a.setup, k, p, i, null, 'Long', MS[S.iv], a, abiertasV.concat(pendV));
     const regla = { en: ' **Mandatory rule: if The Verdict prints an opposite tag, I close every open trade at that candle, in profit or in loss, and I open in the new direction.**', es: ' **Regla obligatoria: si The Verdict imprime una etiqueta contraria, cierro todas las operaciones abiertas en esa vela, en ganancia o en pérdida, y abro en la nueva dirección.**' };
     // Sesgo y zona de la proxima entrada: el siguiente rombo salta cuando el precio vuelve a la media rapida (EMA 20 de maximos
     // en LONG, de minimos en SHORT) y la respeta. Esa media es la zona donde dejar la orden si no se quiere esperar al aviso.
@@ -259,10 +270,18 @@ function vigilancia(a, S, k, p, señales) {
     const sesgo = dir ? { en: ` Current bias: ${dir}. I only call ${dir === 'LONG' ? 'longs' : 'shorts'} until an opposite tag.${zonaTxt ? ` Next entry zone: the fast average, now at ${zonaTxt}; the next diamond fires when price pulls back there and holds. A limit order resting on it takes the same trade without waiting for my alert.` : ''} Turn on the bell to be notified the moment I open.`,
       es: ` Sesgo actual: ${dir}. Solo aviso ${dir === 'LONG' ? 'largos' : 'cortos'} hasta que salga una etiqueta contraria.${zonaTxt ? ` Zona de la próxima entrada: la media rápida, ahora en ${zonaTxt}; el siguiente rombo salta cuando el precio vuelve ahí y aguanta. Una orden limit apoyada en ella toma la misma operación sin esperar mi aviso.` : ''} Activa la campana para enterarte en el momento en que abro.` } : { en: '', es: '' };
     if (abiertasV.length) {
-      const ultA = abiertasV[abiertasV.length - 1]; const otrasV = abiertasV.filter((s) => s !== ultA).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: null, estado: 'active', tFill: s.tFill || null }));
+      const ultA = abiertasV[abiertasV.length - 1]; const otrasV = abiertasV.concat(pendV).filter((s) => s !== ultA).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: null, estado: s.estado, tFill: s.tFill || null }));
       return { estado: 'abierta', lado: ultA.lado, nivel: ultA.e, dist: Math.abs(k[i][4] - ultA.e) / k[i][4], plan: { e: ultA.e, sl: ultA.sl, tp: ultA.tp, lado: ultA.lado, t: ultA.t, tFill: ultA.tFill || null, lev: ultA.lev || 10, id: ultA.t, marcas, otras: otrasV },
         en: `The Verdict run on ${a.coin} is ${dir}: ${abiertasV.length} trade${abiertasV.length > 1 ? 's' : ''} open (${Math.min(nK, 5)} of 5 entries used), each with its stop at the tip of its diamond.${sesgo.en}${regla.en}`,
         es: `La racha de The Verdict en ${a.coin} es ${dir}: ${abiertasV.length} operación${abiertasV.length > 1 ? 'es' : ''} abierta${abiertasV.length > 1 ? 's' : ''} (${Math.min(nK, 5)} de 5 entradas usadas), cada una con su stop en la punta de su rombo.${sesgo.es}${regla.es}` };
+    }
+    if (pendV.length) {
+      const cP = k[i][4]; const pr = pendV.slice().sort((x, y) => Math.abs(x.e - cP) - Math.abs(y.e - cP))[0]; const dP = Math.abs(cP - pr.e) / cP;
+      const otrasP = pendV.filter((s) => s !== pr).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: null, estado: 'pending', tFill: null }));
+      const turno = pr.ref && pr.ref.turno === 'am' ? ['morning', 'mañana'] : ['afternoon', 'tarde'];
+      return { estado: 'pendiente', lado: pr.lado, nivel: pr.e, dist: dP, plan: { e: pr.e, sl: pr.sl, tp: pr.tp, lado: pr.lado, t: pr.t, id: pr.t, marcas, otras: otrasP },
+        en: `New York ${turno[0]} order on ${a.coin}: ${pr.lado} limit resting at ${fmtP(pr.e)}, half a percent from the white average and with the ${dir} trend. Price is ${(dP * 100).toFixed(2)} % away. Stop ${fmtP(pr.sl)}, target ${fmtP(pr.tp)} (1:1).${regla.en}`,
+        es: `Orden de la ${turno[1]} de Nueva York en ${a.coin}: ${pr.lado} limit esperando en ${fmtP(pr.e)}, a medio punto de la media blanca y a favor de la tendencia ${dir}. El precio está a ${(dP * 100).toFixed(2)} %. Stop ${fmtP(pr.sl)}, objetivo ${fmtP(pr.tp)} (1:1).${regla.es}` };
     }
     // Ultima operacion cerrada de la racha: que el lector vea que SI hubo señal y como acabo.
     const ultCerr = señales.filter((s) => s.estado === 'won' || s.estado === 'lost').slice(-1)[0];

@@ -87,17 +87,35 @@ export function simularVerdict(k0, S, P, C) {
   // Punta del rombo en precio: el rombo cuelga del extremo de la vela a una distancia visible; aqui es un ATR(14) (minimo 0,08 %).
   const atrV = (() => { const a = new Array(n).fill(0); let s0 = 0; for (let j = 1; j < n; j++) { const tr = Math.max(k[j][2] - k[j][3], Math.abs(k[j][2] - k[j - 1][4]), Math.abs(k[j][3] - k[j - 1][4])); s0 = j <= 14 ? s0 + tr : s0; a[j] = j < 14 ? tr : j === 14 ? s0 / 14 : (a[j - 1] * 13 + tr) / 14; } return a; })();   // la etiqueta/rombo exige vela CERRADA
   const porI = {}; for (const x of sen) (porI[x.i] = porI[x.i] || []).push(x);
+  /* ORDENES DE RETROCESO (26 dic): dos veces al dia, a la hora de Nueva York (ventana de la mañana desde las 09:30 y de la
+     tarde desde las 14:30), Argos deja una orden LIMIT a favor de la tendencia que mandan las etiquetas, en la zona de
+     posible reaccion: a C.retDist (0,5 %) de la media blanca de 200, del lado del precio. Si el precio ya esta mas cerca
+     que eso de la blanca, la orden va al precio de esa vela. Stop un poco mas alla de la blanca (C.retStop, 0,1 %),
+     objetivo 1:1. Una etiqueta contraria cancela la orden (o cierra la operacion si ya se lleno) y se abre al otro lado.
+     Caduca a las 24 h sin tocarse. Es independiente del conteo de 5 por racha. */
+  const NY = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const nyDe = (ms) => { const q = {}; for (const x of NY.formatToParts(new Date(ms))) q[x.type] = x.value; return { dia: `${q.year}-${q.month}-${q.day}`, min: (+q.hour % 24) * 60 + (+q.minute) }; };
+  const slots = C.retSlots || [[9 * 60 + 30, 'am'], [14 * 60 + 30, 'pm']]; const hechos = {}; let pendientes = []; let dirActual = 0;
   const cierra = (s, j, precio, motivo) => { const long = s.lado === 'Long'; const r = long ? (precio - s.e) / s.riesgoAbs : (s.e - precio) / s.riesgoAbs; s.rMult = +Math.max(-1, Math.min(s.rrbNum || 1, r)).toFixed(3); s.estado = r >= 0 ? 'won' : 'lost'; s.tFin = k[j][0]; s.motivo = motivo; };
   for (let j = 1; j < n; j++) {
     const t = k[j][0], h = k[j][2], l = k[j][3], c = k[j][4];
     // 1) lo abierto: stop u objetivo tocados (la vela en curso tambien cuenta)
     for (const s of abiertas) { const long = s.lado === 'Long'; const sl = long ? l <= s.sl : h >= s.sl, tp = long ? h >= s.tp : l <= s.tp; if (sl) cierra(s, j, s.sl, 'stop'); else if (tp) cierra(s, j, s.tp, 'objetivo'); else if (t - s.tFill > (P.caducaActiva || 48 * 3600000)) cierra(s, j, c, 'tiempo'); }
     abiertas = abiertas.filter((s) => s.estado === 'active');
+    // 1b) ordenes de retroceso pendientes: se llenan al tocar la entrada (misma vela hasta el stop: perdida), caducan a las 24 h
+    for (const s of pendientes) {
+      const long = s.lado === 'Long';
+      if (t - s.t > (C.retCaduca || 24 * 3600000)) { s.estado = 'cancelled'; s.tFin = t; s.motivo = 'tiempo'; continue; }
+      const toca = long ? l <= s.e : h >= s.e; if (!toca) continue;
+      s.estado = 'active'; s.tFill = t; abiertas.push(s);
+      if (long ? l <= s.sl : h >= s.sl) cierra(s, j, s.sl, 'stop');
+    }
+    pendientes = pendientes.filter((s) => s.estado === 'pending'); abiertas = abiertas.filter((s) => s.estado === 'active');
     // 2) señales de esta vela (ya cerrada)
     for (const x of (porI[j] || [])) {
+      const lado = x.side === 'long' ? 'Long' : 'Short'; dirActual = lado === 'Long' ? 1 : -1;
       if (P.inicio && t < P.inicio) continue;
-      const lado = x.side === 'long' ? 'Long' : 'Short';
-      if (x.k === 0) { for (const s of abiertas) if (s.lado !== lado) cierra(s, j, c, 'contraria'); abiertas = abiertas.filter((s) => s.estado === 'active'); }
+      if (x.k === 0) { for (const s of abiertas) if (s.lado !== lado) cierra(s, j, c, 'contraria'); abiertas = abiertas.filter((s) => s.estado === 'active'); for (const s of pendientes) if (s.lado !== lado) { s.estado = 'cancelled'; s.tFin = t; s.motivo = 'contraria'; } pendientes = pendientes.filter((s) => s.estado === 'pending'); }
       if (x.k > (C.maxRacha || 5) - 1) continue;   // cinco entradas por racha: etiqueta + cuatro rombos
       const long = lado === 'Long'; const e = c; const pad = Math.max((C.padAtr || 1.0) * (atrV[j] || 0), (C.padStop || 0.0008) * e); const sl = long ? l - pad : h + pad; const riesgo = Math.abs(e - sl);   // punta del rombo: un ATR(14) mas alla del extremo de la vela (minimo 0,08 %)
       if (!(riesgo > 0) || riesgo / e < 0.0006) continue;
@@ -106,6 +124,25 @@ export function simularVerdict(k0, S, P, C) {
       const tp = long ? e + rr * riesgo : e - rr * riesgo;
       const s = { t, i: j, lado, modo: 'market', e, sl, tp, zona: null, atr: 0, estado: 'active', tFill: t, tFin: null, ref: { k: x.k, run: x.run, etiqueta: x.k === 0 }, iv: S.iv, pub: c, riesgoAbs: riesgo, rrbNum: rr };
       out.push(s); abiertas.push(s);
+    }
+    // 3) orden de retroceso del turno (mañana / tarde de Nueva York), una por turno, a favor de la tendencia de las etiquetas
+    if (!(P.inicio && t < P.inicio) && dirActual && j < n - 1 && res.blanca[j] != null) {
+      const ny = nyDe(t);
+      for (const [minSlot, nombre] of slots) {
+        const clave = ny.dia + nombre; if (hechos[clave] || ny.min < minSlot || ny.min > minSlot + 120) continue;   // el turno abre 2 h; se publica en la primera vela que cumpla
+        const long = dirActual === 1; const w = res.blanca[j]; const dist = C.retDist || 0.005;
+        const sl = long ? w * (1 - (C.retStop || 0.001)) : w * (1 + (C.retStop || 0.001));   // stop un poco mas alla de la blanca
+        const nivel = long ? w * (1 + dist) : w * (1 - dist);   // zona de reaccion: a 0,5 % de la blanca, del lado del precio
+        const yaCerca = long ? c <= nivel : c >= nivel;   // el precio ya esta mas cerca de la blanca que la zona: la orden va al precio
+        const e = yaCerca ? c : nivel;
+        const riesgo = Math.abs(e - sl);
+        if (long ? c < sl : c > sl) continue;   // el precio ya esta al otro lado de la blanca: no hay retroceso que esperar; se reintenta en la siguiente vela del turno
+        if (!(riesgo > 0) || riesgo / e < (C.retMinRiesgo || 0.003)) continue;   // pegado a la blanca el stop seria ridiculo: se espera a que el precio se separe
+        hechos[clave] = true;
+        const tp = long ? e + riesgo : e - riesgo;
+        const s = { t, i: j, lado: long ? 'Long' : 'Short', modo: 'limit', e, sl, tp, zona: null, atr: 0, estado: 'pending', tFill: null, tFin: null, ref: { retroceso: true, turno: nombre, blanca: w }, iv: S.iv, pub: c, riesgoAbs: riesgo, rrbNum: 1 };
+        out.push(s); pendientes.push(s);
+      }
     }
   }
   const won = out.filter((s) => s.estado === 'won').length, lost = out.filter((s) => s.estado === 'lost').length;
