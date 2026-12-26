@@ -67,6 +67,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
         l.setData(m.pts.map(([t, v]) => ({ time: Math.floor(t / 1000), value: v })).filter((x, i2, arr) => x.time >= t0 && (i2 === 0 || x.time > arr[i2 - 1].time)));
       } else if (m.tipo === 'leyenda') { /* solo leyenda */
       } else if (m.tipo === 'marca') {
+        if (m.forma === 'rombo') return;   // los rombos (The Verdict) se pintan en el lienzo propio
         if (Math.floor(m.t / 1000) < t0) return; marcadores.push({ time: Math.floor(m.t / 1000), position: m.pos === 'above' ? 'aboveBar' : 'belowBar', color: m.color, shape: m.pos === 'above' ? 'arrowDown' : 'arrowUp', text: tx(m.texto) });
       }
     } catch (e) { console.warn('[grafica-senal] marca', e); }
@@ -111,6 +112,21 @@ export async function montarGraficaSenal(host, s, opts = {}) {
   const X = (tMs) => { try { const ts = chart.timeScale(); const n = velas.length - 1; return ts.logicalToCoordinate(n + (tMs - ultimaT) / VELA); } catch (_) { return null; } };
   const Y = (p) => { try { return serie.priceToCoordinate(p); } catch (_) { return null; } };
   const nubes = (s.marcas || []).filter((m) => m.tipo === 'nube');
+  const rombos = (s.marcas || []).filter((m) => m.tipo === 'marca' && m.forma === 'rombo');
+  const velaEn = (tMs) => { const t = Math.floor(tMs / 1000); let lo = 0, hi = velas.length - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (velas[md].time < t) lo = md + 1; else hi = md; } return velas[lo] && velas[lo].time === t ? velas[lo] : null; };
+  /* Rombos de The Verdict: cuelgan del extremo de la vela que los dispara (abajo en long, arriba en short), con la punta
+     estirada hacia fuera; la etiqueta LONG/SHORT solo en el primero de cada racha. */
+  const pintarRombos = (g) => {
+    for (const m of rombos) {
+      const v = velaEn(m.t); if (!v) continue; const x = X(m.t); if (x == null) continue; const abajo = m.pos === 'below'; const yv = Y(abajo ? v.low : v.high); if (yv == null) continue;
+      const b = 5, corto = 6, largo = 11; const yc = abajo ? yv + 12 : yv - 12;
+      g.save(); g.fillStyle = m.color; g.globalAlpha = 0.95;
+      g.beginPath(); g.moveTo(x, yc - (abajo ? corto : largo)); g.lineTo(x + b, yc); g.lineTo(x, yc + (abajo ? largo : corto)); g.lineTo(x - b, yc); g.closePath(); g.fill();
+      g.strokeStyle = m.color; g.globalAlpha = 0.5; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(x, yv); g.lineTo(x, abajo ? yc - corto : yc + corto); g.stroke(); g.setLineDash([]);
+      if (m.texto) { const txt = tx(m.texto); g.globalAlpha = 1; g.font = '800 9px "IBM Plex Mono", monospace'; const w = g.measureText(txt).width + 10; const yl = abajo ? yc + largo + 3 : yc - largo - 17; redondea(g, x - w / 2, yl, w, 14, 3); g.fillStyle = m.color; g.fill(); g.fillStyle = abajo ? '#04210f' : '#ffe11a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, yl + 7.5); }
+      g.restore();
+    }
+  };
   const pintarNube = (g, plotR) => {
     for (const m of nubes) {
       const A = m.a.map(([t, v]) => [X(t), Y(v)]).filter((q) => q[0] != null && q[1] != null), B = m.b.map(([t, v]) => [X(t), Y(v)]).filter((q) => q[0] != null && q[1] != null);
@@ -143,7 +159,7 @@ export async function montarGraficaSenal(host, s, opts = {}) {
     if (!velas.length) return;
     let plotR = W, plotB = H; try { plotR = chart.timeScale().width() || W; const pn = chart.panes(); plotB = (pn && pn[0]) ? pn[0].getHeight() : H; } catch (_) {}
     g.save(); g.beginPath(); g.rect(0, 0, plotR, plotB); g.clip();
-    pintarNube(g, plotR);
+    pintarNube(g, plotR); pintarRombos(g);
     if (!s.sinPosicion) {
       const uT = velas[velas.length - 1].time * 1000; const pz = Object.fromEntries(ranking());
       todas.forEach((o, n) => {

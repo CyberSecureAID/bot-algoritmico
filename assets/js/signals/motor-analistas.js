@@ -8,7 +8,8 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=16';
+import { SETUPS } from './setups.js?v=17';
+import { computar as computarVerdict } from '../../../modules/veredicto/smart-trend.js?v=2';   // MISMO nucleo (y misma version) que la seccion The Verdict
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
 export const MIN_MUESTRA = 1;      // el % de acierto se muestra desde la primera señal puntuada (antes 10; el usuario quiere verlo desde el principio)
@@ -71,8 +72,45 @@ function armar(x, k, i, p, P, S) {
   return s;
 }
 
+/* ── The Verdict (analista Argos): señales del indicador Smart Trend de la seccion The Verdict (mismo nucleo, mismos ajustes
+   por defecto). Cada racha empieza con una ETIQUETA (k = 0) y sigue con ROMBOS (k >= 1): se entra a mercado en la etiqueta
+   y en los cuatro rombos siguientes (cinco entradas por racha). Stop en la punta del rombo (extremo de la vela que dispara,
+   mas un pelo); objetivo 1:2 en la etiqueta y el primer rombo, 1:1 en los demas. Una etiqueta CONTRARIA cierra todo lo abierto al cierre de esa vela (en ganancia o en perdida,
+   lo que haya) y abre en el nuevo sentido. */
+export function simularVerdict(k, S, P, C) {
+  const velas = k.map((x) => ({ time: x[0], open: x[1], high: x[2], low: x[3], close: x[4] }));
+  const res = computarVerdict(velas, C);   // señales con i, side, k (indice en la racha)
+  const out = []; let abiertas = [];
+  const n = k.length; const sen = res.senales.filter((x) => x.i < n - 1);   // la etiqueta/rombo exige vela CERRADA
+  const porI = {}; for (const x of sen) (porI[x.i] = porI[x.i] || []).push(x);
+  const cierra = (s, j, precio, motivo) => { const long = s.lado === 'Long'; const r = long ? (precio - s.e) / s.riesgoAbs : (s.e - precio) / s.riesgoAbs; s.rMult = +Math.max(-1, Math.min(s.rrbNum || 1, r)).toFixed(3); s.estado = r >= 0 ? 'won' : 'lost'; s.tFin = k[j][0]; s.motivo = motivo; };
+  for (let j = 1; j < n; j++) {
+    const t = k[j][0], h = k[j][2], l = k[j][3], c = k[j][4];
+    // 1) lo abierto: stop u objetivo tocados (la vela en curso tambien cuenta)
+    for (const s of abiertas) { const long = s.lado === 'Long'; const sl = long ? l <= s.sl : h >= s.sl, tp = long ? h >= s.tp : l <= s.tp; if (sl) cierra(s, j, s.sl, 'stop'); else if (tp) cierra(s, j, s.tp, 'objetivo'); else if (t - s.tFill > (P.caducaActiva || 48 * 3600000)) cierra(s, j, c, 'tiempo'); }
+    abiertas = abiertas.filter((s) => s.estado === 'active');
+    // 2) señales de esta vela (ya cerrada)
+    for (const x of (porI[j] || [])) {
+      if (P.inicio && t < P.inicio) continue;
+      const lado = x.side === 'long' ? 'Long' : 'Short';
+      if (x.k === 0) { for (const s of abiertas) if (s.lado !== lado) cierra(s, j, c, 'contraria'); abiertas = abiertas.filter((s) => s.estado === 'active'); }
+      if (x.k > (C.maxRacha || 5) - 1) continue;   // cinco entradas por racha: etiqueta + cuatro rombos
+      const long = lado === 'Long'; const e = c; const pad = (C.padStop || 0.0003) * e; const sl = long ? l - pad : h + pad; const riesgo = Math.abs(e - sl);
+      if (!(riesgo > 0) || riesgo / e < 0.0006) continue;
+      // REGLA: la etiqueta (k 0) y el primer rombo (k 1) van a 1:2; los rombos 2, 3 y 4 a 1:1.
+      const rr = x.k <= 1 ? (C.rrPrimeras || 2) : (C.rr || 1);
+      const tp = long ? e + rr * riesgo : e - rr * riesgo;
+      const s = { t, i: j, lado, modo: 'market', e, sl, tp, zona: null, atr: 0, estado: 'active', tFill: t, tFin: null, ref: { k: x.k, run: x.run, etiqueta: x.k === 0 }, iv: S.iv, pub: c, riesgoAbs: riesgo, rrbNum: rr };
+      out.push(s); abiertas.push(s);
+    }
+  }
+  const won = out.filter((s) => s.estado === 'won').length, lost = out.filter((s) => s.estado === 'lost').length;
+  return { señales: out, won, lost, expired: 0, cancelled: 0, hit: won + lost ? won / (won + lost) : 0, prep: { a: new Array(n).fill(0), st: res } };
+}
+
 export function simular(k, setupId, opts = {}) {
-  const S = SETUPS[setupId]; const P = Object.assign({}, PARAMS[S.iv], opts.params || {}); const C = Object.assign({}, S.cfg || {}, opts.cfg || {}); const p = S.prep(k);
+  const S = SETUPS[setupId];
+  if (S.motor === 'verdict') return simularVerdict(k, S, Object.assign({}, PARAMS[S.iv], opts.params || {}), Object.assign({}, S.cfg || {}, opts.cfg || {})); const P = Object.assign({}, PARAMS[S.iv], opts.params || {}); const C = Object.assign({}, S.cfg || {}, opts.cfg || {}); const p = S.prep(k);
   const out = []; let ultima = null, porDia = {}, viva = null; const vivas = { Long: [], Short: [] }, ultimaLado = {};
   // porLado (setups de zonas, como el FVG): una señal viva POR LADO (un largo y un corto a la vez), tope diario por lado y
   // sin espacio minimo entre lados distintos. El setup recibe en C._lados los lados que ahora mismo admiten señal.

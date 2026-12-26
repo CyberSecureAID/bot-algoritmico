@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=16';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=19';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=17';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=20';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -21,11 +21,11 @@ export const LEV_POR_TF = { '1m': 15, '5m': 10, '15m': 7 };
 /* Capital de cada analista (decision de producto, 26 dic): distinto para cada uno, minimo 3.280 $. Riesgo por operacion:
    1 % del saldo del momento (el stop vale el 1 %); ganada = +1,5 % (RRB), perdida = -1 %, sin puntuar = 0. El saldo se
    recalcula desde el lanzamiento con las señales puntuadas en orden, en cada navegador, igual que el acierto. */
-export const CAPITAL = { atlas: 10250, nova: 6400, helios: 3280, tide: 4750, forge: 8120 };
+export const CAPITAL = { atlas: 10250, nova: 6400, helios: 3280, tide: 4750, forge: 8120, argos: 5600 };
 export const RIESGO = 0.01;
 export function saldos(id, señales) {
   let eq = CAPITAL[id] || 3280; const ini = eq; const res = [...señales].sort((x, y) => (x.tFin || x.t) - (y.tFin || y.t));
-  for (const s of res) { if (s.estado === 'won' || s.estado === 'lost') { const r = eq * RIESGO; s.pnl = s.estado === 'won' ? +(r * RRB).toFixed(2) : -+r.toFixed(2); eq = +(eq + s.pnl).toFixed(2); s.saldoTras = eq; s.pnlPct = +((s.pnl / (eq - s.pnl)) * 100).toFixed(2); } else { s.pnl = 0; s.riesgo = +(eq * RIESGO).toFixed(2); } }
+  for (const s of res) { if (s.estado === 'won' || s.estado === 'lost') { const r = eq * RIESGO; s.pnl = s.rMult != null ? +(r * s.rMult).toFixed(2) : s.estado === 'won' ? +(r * RRB).toFixed(2) : -+r.toFixed(2); eq = +(eq + s.pnl).toFixed(2); s.saldoTras = eq; s.pnlPct = +((s.pnl / (eq - s.pnl)) * 100).toFixed(2); } else { s.pnl = 0; s.riesgo = +(eq * RIESGO).toFixed(2); } }
   return { saldo0: ini, saldo: eq };
 }
 export const LEV = LEV_POR_TF['5m'];
@@ -47,9 +47,11 @@ export const ANALISTAS = [
   { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'ETH', sym: 'ETHUSDT', setup: 'fvg', estrategia: 'Liquidity gaps', lente: 'liquidez',   color: '136,150,190', bio: 'Ethereum desk. Displacement fair value gaps on the 5 minute chart, read against liquidity: the highs and lows of the last 60 candles where the stops sit.' },
   { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'fvg', estrategia: 'Volatility gaps', lente: 'volatilidad', color: '122,96,255', bio: 'Solana desk. Displacement fair value gaps on the 5 minute chart, read against volatility: the Bollinger bands and how far price has stretched from its mean.' },
   { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'fvg', estrategia: 'Session gaps', lente: 'vwap',       color: '0,170,210',  bio: 'XRP desk. Displacement fair value gaps on the 5 minute chart, read against the daily VWAP: the average price the market paid today and its bands.' },
+  { id: 'argos',  n: 'Argos',  ini: 'AR', coin: 'ADA', sym: 'ADAUSDT', setup: 'verdict', estrategia: 'The Verdict', lente: 'verdict', color: '51,120,255', bio: 'Cardano desk. Trades The Verdict on the 5 minute chart: the LONG or SHORT tag opens the first trade and each of the next four diamonds adds one, stop at the tip of the diamond, target 1:1; an opposite tag closes everything and flips.' },
   { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'BNB', sym: 'BNBUSDT', setup: 'fvg', estrategia: 'Imbalance map', lente: 'bloques',    color: '240,185,11', bio: 'BNB desk. Displacement fair value gaps on the 5 minute chart, read as an imbalance map: every gap with its midline, the balanced ranges where gaps overlap, structure breaks and the EMA ribbon.' }
 ];
 export const BIO_ES = {
+  argos: 'Mesa de Cardano. Opera The Verdict en 5 minutos: la etiqueta LONG o SHORT abre la primera operación y cada uno de los cuatro rombos siguientes añade una, stop en la punta del rombo, objetivo 1:1; una etiqueta contraria lo cierra todo y gira.',
   atlas: 'Mesa de Bitcoin. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la estructura: las EMA 50 y 200 y el último máximo y mínimo relevantes.',
   nova: 'Mesa de Ethereum. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la liquidez: los máximos y mínimos de las últimas 60 velas, donde están los stops.',
   helios: 'Mesa de Solana. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la volatilidad: las bandas de Bollinger y cuánto se ha estirado el precio de su media.',
@@ -65,6 +67,20 @@ export function textos(s, k, p, coin, setup) {
   const long = s.lado === 'Long', iv = s.iv, ref = s.ref || {}, tfEn = iv === '5m' ? '5 minute' : '15 minute', tfEs = iv === '5m' ? '5 minutos' : '15 minutos';
   const e = fmtP(s.e), lado = long ? 'Long' : 'Short';
   let title, detalle, title_es, detalle_es, short, short_es;
+  if (setup === 'verdict') {
+    const k0 = ref.etiqueta, nK = (ref.k || 0) + 1; const rrV = s.rrbNum || (nK <= 2 ? 2 : 1); const rrTxt = rrV === 2 ? 'two times' : 'one times', rrTxtEs = rrV === 2 ? 'dos veces' : 'una vez';
+    title = k0 ? `${coin}: The Verdict flips ${long ? 'LONG' : 'SHORT'}` : `${coin}: The Verdict diamond ${nK} of 5, ${lado}`;
+    detalle = k0 ? `The Verdict just printed a ${long ? 'LONG' : 'SHORT'} tag on the ${tfEn} chart: price ${long ? 'reclaimed' : 'lost'} the fast average with the white 200 average ${long ? 'below' : 'above'}, so the trend flips ${long ? 'up' : 'down'}. First trade of the new run at market (${e}); every open trade against it was closed at this candle.`
+      : `The Verdict printed diamond ${nK - 1} of the current ${long ? 'LONG' : 'SHORT'} run on the ${tfEn} chart: price touched the fast average and ${long ? 'held above' : 'stayed below'} it. Trade ${nK} of 5 at market (${e}).`;
+    title_es = k0 ? `${coin}: The Verdict gira a ${long ? 'LONG' : 'SHORT'}` : `${coin}: The Verdict, rombo ${nK} de 5, ${lado}`;
+    detalle_es = k0 ? `The Verdict acaba de imprimir una etiqueta ${long ? 'LONG' : 'SHORT'} en ${tfEs}: el precio ${long ? 'recuperó' : 'perdió'} la media rápida con la media blanca de 200 ${long ? 'por debajo' : 'por encima'}, así que la tendencia gira ${long ? 'al alza' : 'a la baja'}. Primera operación de la racha a mercado (${e}); todo lo abierto en contra se cerró en esta vela.`
+      : `The Verdict imprimió el rombo ${nK - 1} de la racha ${long ? 'LONG' : 'SHORT'} en ${tfEs}: el precio tocó la media rápida y ${long ? 'aguantó por encima' : 'se quedó por debajo'}. Operación ${nK} de 5 a mercado (${e}).`;
+    short = k0 ? `The Verdict ${long ? 'LONG' : 'SHORT'} tag: trend flip. Trade 1 of 5 at market, stop at the tip of the diamond, target 1:2.` : `The Verdict diamond: trade ${nK} of 5 ${lado} at market, stop at the tip of the diamond, target 1:${rrV}.`;
+    short_es = k0 ? `Etiqueta ${long ? 'LONG' : 'SHORT'} de The Verdict: giro de tendencia. Operación 1 de 5 a mercado, stop en la punta del rombo, objetivo 1:2.` : `Rombo de The Verdict: operación ${nK} de 5 ${lado} a mercado, stop en la punta del rombo, objetivo 1:${rrV}.`;
+    const fullV = `${detalle} Stop ${fmtP(s.sl)} at the tip of the diamond (the extreme of the candle that fired it). Target ${fmtP(s.tp)}, ${rrTxt} the risk (the tag and the first diamond go 1:2; diamonds 2, 3 and 4 go 1:1). **Mandatory rule: if The Verdict prints an opposite tag, I close every open trade at that candle, in profit or in loss, whatever it holds, and I open in the new direction.** That is what this analyst does; it is not advice.`;
+    const fullV_es = `${detalle_es} Stop ${fmtP(s.sl)} en la punta del rombo (el extremo de la vela que lo disparó). Objetivo ${fmtP(s.tp)}, ${rrTxtEs} el riesgo (la etiqueta y el primer rombo van a 1:2; los rombos 2, 3 y 4 a 1:1). **Regla obligatoria: si The Verdict imprime una etiqueta contraria, cierro todas las operaciones abiertas en esa vela, en ganancia o en pérdida, con lo que lleven, y abro en la nueva dirección.** Es lo que hace este analista; no es una recomendación.`;
+    return { title, short, full: fullV, title_es, short_es, full_es: fullV_es };
+  }
   if (setup === 'fvg') {
     const zona = `${fmtP(Math.min(ref.lo, ref.hi))} to ${fmtP(Math.max(ref.lo, ref.hi))}`, zonaEs = `${fmtP(Math.min(ref.lo, ref.hi))} a ${fmtP(Math.max(ref.lo, ref.hi))}`;
     title = `${coin} ${long ? 'bullish' : 'bearish'} fair value gap at ${fmtP(s.e)}`;
@@ -182,6 +198,15 @@ function marcasFVG(k, p, i, v, lado, a, vivas = []) {
 function marcasDe(setup, k, p, i, v, lado, ms, a, vivas = []) {
   const M = [], T = (j) => k[Math.max(0, Math.min(k.length - 1, j))][0];
   if (setup === 'fvg' && a) return marcasFVG(k, p, i, v, lado, a, vivas);
+  if (setup === 'verdict' && p.st) {
+    /* ARGOS: las dos medias de The Verdict (rapida dorada y blanca de 200) y cada señal como rombo: etiqueta con texto, rombos sin el. */
+    const st = p.st; const VEL = k[i][0] - k[i - 1][0];
+    const linea = (arr, color, texto, ancho) => { const pts = []; for (let j = Math.max(0, i - 320); j <= i; j++) if (arr[j] != null) pts.push([k[j][0], arr[j]]); if (pts.length > 1) M.push({ tipo: 'serie', pts, color, texto, ancho }); };
+    linea(st.e, '#E8B84B', { en: 'Fast average (20)', es: 'Media rápida (20)' }, 1.6); linea(st.blanca, '#eef2f8', { en: 'White average (200)', es: 'Media blanca (200)' }, 2.2);
+    for (const x of st.senales) { if (x.i < i - 320) continue; const L = x.side === 'long'; M.push({ tipo: 'marca', t: T(x.i), pos: L ? 'below' : 'above', color: L ? '#1ef257' : '#ff3b3b', texto: x.k === 0 ? { en: L ? 'LONG' : 'SHORT', es: L ? 'LONG' : 'SHORT' } : null, forma: 'rombo' }); }
+    M.push({ tipo: 'leyenda', color: '30,242,87', alfa: 0.9, texto: { en: 'Diamonds: The Verdict signals (tag = trend flip)', es: 'Rombos: señales de The Verdict (etiqueta = giro)' } });
+    return M;
+  }
   const serie = (arr, desde, color, texto, ancho = 1) => { const pts = []; for (let j = Math.max(0, desde); j <= i; j++) if (!isNaN(arr[j])) pts.push([k[j][0], arr[j]]); if (pts.length > 1) M.push({ tipo: 'serie', pts, color, texto, ancho }); };
   const up = lado === 'Long';
   if (setup === 'fvg' && v.j != null) {
@@ -207,7 +232,7 @@ function marcasDe(setup, k, p, i, v, lado, ms, a, vivas = []) {
 }
 
 function vigilancia(a, S, k, p, señales) {
-  const i = k.length - 2; if (i < 10 || !VIGILA[a.setup]) return null;   // la ultima vela puede estar sin cerrar
+  const i = k.length - 2; if (i < 10 || (!VIGILA[a.setup] && a.setup !== 'verdict')) return null;   // la ultima vela puede estar sin cerrar
   const vivasA = señales.filter((s) => s.estado === 'pending' || s.estado === 'active'); const abierta = señales.find((s) => s.estado === 'active');
   if (abierta) return { estado: 'abierta', lado: abierta.lado, nivel: abierta.e, dist: Math.abs(k[i][4] - abierta.e) / k[i][4], plan: { e: abierta.e, sl: abierta.sl, tp: abierta.tp, lado: abierta.lado, t: abierta.t, tFill: abierta.tFill || null, lev: abierta.lev || 10, id: abierta.t, marcas: marcasDe(a.setup, k, p, i, { nivel: abierta.e, hasta: abierta.zona ? (abierta.lado === 'Long' ? abierta.zona.lo : abierta.zona.hi) : undefined, j: abierta.zona ? Math.max(1, k.findIndex((x) => x[0] >= abierta.t) - 1) : undefined }, abierta.lado, MS[S.iv], a, vivasA), otras: vivasA.filter((s) => s !== abierta).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: s.zona || null, estado: s.estado, tFill: s.tFill || null })) }, en: `Managing an open ${abierta.lado} on ${a.coin}: target ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. It runs until one of them is hit. A fresh gap on the other side can still be published.`, es: `Gestionando un ${abierta.lado} abierto en ${a.coin}: objetivo ${fmtP(abierta.tp)}, stop ${fmtP(abierta.sl)}. Corre hasta que toque uno de los dos. Un hueco nuevo del otro lado sigue pudiendo publicarse.` };
   const vivasL = señales.filter((s) => s.estado === 'pending' || s.estado === 'active');
@@ -220,6 +245,19 @@ function vigilancia(a, S, k, p, señales) {
     const marcasP = marcasDe(a.setup, k, p, i, vP, pend.lado, MS[S.iv], a, vivasL);
     const otrasP = vivasL.filter((s) => s !== pend).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: s.zona || null, estado: s.estado, tFill: s.tFill || null }));
     return { estado: 'pendiente', lado: pend.lado, nivel: pend.e, dist: d, min: min0, plan: { e: pend.e, sl: pend.sl, tp: pend.tp, lado: pend.lado, t: pend.t, zona: pend.zona || null, id: pend.t, marcas: marcasP, otras: otrasP }, en: `Signal published: ${pend.lado} on ${a.coin} with the entry waiting at ${fmtP(pend.e)}. Price is ${pct0} away, ${lleg[0]}.${pend.modo === 'confirm' ? ' It fills when price comes back to the edge of the gap.' : ' It activates when price touches the level.'}`, es: `Señal publicada: ${pend.lado} en ${a.coin} con la entrada esperando en ${fmtP(pend.e)}. El precio está a ${pct0}, ${lleg[1]}.${pend.modo === 'confirm' ? ' Se activa con la primera vela que toca la zona y cierra de vuelta fuera.' : ' Se activa cuando el precio toca el nivel.'}` };
+  }
+  if (a.setup === 'verdict') {
+    const st = p.st; const ult = st && st.senales.length ? st.senales[st.senales.length - 1] : null; const dir = ult ? (ult.side === 'long' ? 'LONG' : 'SHORT') : null; const nK = ult ? ult.k + 1 : 0;
+    const abiertasV = señales.filter((s) => s.estado === 'active');
+    const marcas = marcasDe(a.setup, k, p, i, null, 'Long', MS[S.iv], a, abiertasV);
+    const regla = { en: ' **Mandatory rule: if The Verdict prints an opposite tag, I close every open trade at that candle, in profit or in loss, and I open in the new direction.**', es: ' **Regla obligatoria: si The Verdict imprime una etiqueta contraria, cierro todas las operaciones abiertas en esa vela, en ganancia o en pérdida, y abro en la nueva dirección.**' };
+    if (abiertasV.length) {
+      const ultA = abiertasV[abiertasV.length - 1]; const otrasV = abiertasV.filter((s) => s !== ultA).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: null, estado: 'active', tFill: s.tFill || null }));
+      return { estado: 'abierta', lado: ultA.lado, nivel: ultA.e, dist: Math.abs(k[i][4] - ultA.e) / k[i][4], plan: { e: ultA.e, sl: ultA.sl, tp: ultA.tp, lado: ultA.lado, t: ultA.t, tFill: ultA.tFill || null, lev: ultA.lev || 10, id: ultA.t, marcas, otras: otrasV },
+        en: `The Verdict run on ${a.coin} is ${dir}: ${abiertasV.length} trade${abiertasV.length > 1 ? 's' : ''} open (${Math.min(nK, 5)} of 5 entries used), each with its stop at the tip of its diamond. Waiting for the next diamond.${regla.en}`,
+        es: `La racha de The Verdict en ${a.coin} es ${dir}: ${abiertasV.length} operación${abiertasV.length > 1 ? 'es' : ''} abierta${abiertasV.length > 1 ? 's' : ''} (${Math.min(nK, 5)} de 5 entradas usadas), cada una con su stop en la punta de su rombo. Esperando el siguiente rombo.${regla.es}` };
+    }
+    return { estado: 'sin', marcas, en: dir ? `The Verdict run on ${a.coin} is ${dir} (${Math.min(nK, 5)} of 5 entries used). Waiting for the next diamond, or for an opposite tag to flip.${regla.en}` : `No Verdict signal on ${a.coin} yet in this window.`, es: dir ? `La racha de The Verdict en ${a.coin} es ${dir} (${Math.min(nK, 5)} de 5 entradas usadas). Esperando el siguiente rombo, o una etiqueta contraria que gire.${regla.es}` : `Todavía no hay señal de The Verdict en ${a.coin} en esta ventana.` };
   }
   let v = null; try { v = VIGILA[a.setup](k, i, p); } catch (_) {}
   const c = k[i][4], atr = p.a[i], ms = MS[S.iv];
@@ -278,7 +316,7 @@ export async function cargarAnalistas() {
     try {
       const k = await klinesDesde(a.sym, S.iv, desdePrevias - P.calienta * ms);   // velas extra para calentar los indicadores
       const sim = simular(k, a.setup, { params: { inicio: INICIO } }); const p = sim.prep;
-      const conTexto = (s) => ({ ...s, ...textos(s, k, p, a.coin, a.setup), rrb: '1:' + RRB, coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv) });
+      const conTexto = (s) => ({ ...s, ...textos(s, k, p, a.coin, a.setup), rrb: '1:' + (s.rrbNum || RRB), coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv) });
       const señales = sim.señales.filter((s) => s.t >= desde).map(conTexto);
       const previas = DIAS_PREVIOS > 0 ? sim.señales.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).slice(-12).map((s) => ({ ...conTexto(s), previa: true })) : [];
       const won = señales.filter((s) => s.estado === 'won').length, lost = señales.filter((s) => s.estado === 'lost').length;
