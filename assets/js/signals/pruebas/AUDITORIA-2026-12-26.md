@@ -49,3 +49,33 @@ expansión / volumen 2x / cierre extremo en squeeze (no mejoran).
 4. Añadir filtro de sesión (Londres / Nueva York) y de volatilidad mínima (ATR relativo), que en
    5 m suelen pesar más que el patrón en sí.
 5. Publicar en la página de cada analista los números de validación, no los de ajuste.
+
+## Fase 4 · validación en anchura (26 dic, tarde)
+
+`data.binance.vision` y `api.bybit.com` siguen bloqueados en el entorno (HTTP 403 del proxy), así que no hay
+historia larga de 5 m. Se amplió en anchura: **27 monedas**, 5 m, 17 días (Hyperliquid), regla final (impulso
+1,5 ATR, cuerpo 70 %, hueco 0,4 ATR, stop 0,3 ATR, confirmación, 2 largos + 2 cortos al día). Script: `/tmp/val.mjs`
+(copia: `auditoria-validacion.mjs`).
+
+| Corte | Publicadas | Puntuadas | Acierto | Expectativa |
+|---|---|---|---|---|
+| 27 monedas, todo | 1.784 | 964 | **44,4 %** | +0,11R |
+| primera mitad (ajuste) | 844 | 450 | 46,7 % | +0,17R |
+| segunda mitad (validación) | 940 | 514 | **42,4 %** | +0,06R |
+| las 5 de la casa | | 174 | 45,4 % | +0,14R |
+| solo publicadas 07 a 16 UTC (Londres + Nueva York) | 731 | 403 | 46,4 % | +0,16R |
+| resto de horas | 1.053 | 561 | 43,0 % | +0,07R |
+| 1 por lado y día | 915 | 500 | 45,2 % | +0,13R |
+| 1 por lado + 07 a 16 UTC | 215 | 113 | 52,2 % | +0,31R |
+
+Sensibilidad (27 monedas): impulso 1,2 → 45,8 %; cuerpo 0,6 → 45,5 %; hueco 0,3 → 44,5 %; aire 0,8 → 45,5 %;
+impulso 1,8 → 43,0 %. Largos 45,5 %, cortos 43,3 %.
+
+**Lectura honesta:** la regla queda ligeramente por encima del equilibrio (40 %) y pierde fuerza en la segunda
+mitad del periodo. El 50-54 % anterior salía de 10 monedas y ~190 señales: era en parte suerte de muestra. Lo
+único que mejora de forma consistente es **operar en sesión (07 a 16 UTC)**, a costa de publicar un 60 % menos.
+La decisión es de producto: más señales al 44 % o menos señales al 46-52 %. Las páginas de estrategia ya dicen
+los números de 27 monedas, no los de 10.
+
+Para una validación de verdad (meses, no 17 días) sigue haciendo falta abrir `data.binance.vision` o
+`api.bybit.com` en Settings > Capabilities del entorno.
