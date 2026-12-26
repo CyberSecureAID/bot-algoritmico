@@ -33,9 +33,14 @@ export const SETUPS = {
      siguiente), se publica: entrada en el borde cercano del hueco, stop al otro lado. El precio suele volver a rellenarlo. */
   fvg: {
     nombre: 'Displacement FVG', iv: '5m', porLado: true, cfg: { imp: 1.5, cuerpo: 0.7, gap: 0.4, aire: 0.3 },   // aire 0,3: stop justo tras el borde lejano (decision de producto 26 dic; 0,8 daba 52 % y 0,3 da 50 %, con mas canceladas)
-    /* 26 dic 2026, 10 monedas, 5 m, 17 dias: publicar al formarse el hueco y activar con la primera vela que lo toca y
-       cierra fuera = 53 % (211 puntuadas, esperando las 12 h; con retirada a las 3 h 54 % / 193) con un largo y un corto vivos a la vez (porLado). Alternativas probadas y
-       peores: limit ciego en el borde 45 %, publicar huecos viejos del pool 43-47 %, aire 0,4 = 51 %, imp 1,2 = 52 %. */
+    /* VALIDACION LARGA (26 dic 2026, Binance data.binance.vision): 12 monedas, 5 m, mayo a noviembre 2026, 9.723 huecos.
+       Resultado honesto: NINGUNA variante del hueco de desplazamiento tiene ventaja a 1:1,5 en 7 meses.
+       - Confirmacion (vela que toca el hueco y cierra fuera, lo que esta en produccion): 39,3 % = equilibrio (-0,02R).
+       - Entrada en espera en el borde: 38,5 a 39,0 %. En el 50 % del hueco: 36,4 a 38,8 %. RR de 1 a 3: siempre en el
+         equilibrio. Filtro EMA 200, tendencia 1h, barrido previo, sesion, hueco >= 0,8 ATR, impulso 2,5 ATR: sin cambio.
+       - Los 50-54 % de las pruebas de 17 dias eran suerte de muestra (10 monedas, ~190 señales).
+       Se deja la confirmacion porque es la variante que no pierde; la pagina de estrategia dice estos numeros.
+       Script: pruebas/laboratorio-fvg.mjs (con los datos en /tmp/sigL). */
     prep: (k) => ({ a: atr(k, 14) }),
     senal: (k, i, p, C = SETUPS.fvg.cfg) => {
       const j = i - 1; if (j < 20 || isNaN(p.a[j])) return null;                       // la vela j es el impulso; i cierra el hueco

@@ -79,3 +79,29 @@ los números de 27 monedas, no los de 10.
 
 Para una validación de verdad (meses, no 17 días) sigue haciendo falta abrir `data.binance.vision` o
 `api.bybit.com` en Settings > Capabilities del entorno.
+
+## Fase 4 · validación LARGA (26 dic, 10:30) · `data.binance.vision` ya abierto
+
+Datos: Binance spot, 5 m, **mayo a noviembre 2026**, 12 monedas (BTC, ETH, SOL, XRP, BNB, DOGE, ADA, LINK, AVAX,
+SUI, LTC, DOT), 739.584 velas, 9.723 huecos de desplazamiento. Scripts: `laboratorio-fvg.mjs` (laboratorio
+con entradas, stops, RR y filtros alternativos; datos en `/tmp/sigL`) y el motor de producción (`auditoria-ev.mjs`).
+
+| Variante (hueco 1,5 ATR / 70 % / 0,4 ATR, stop 0,3 ATR, 1:1,5) | Puntuadas | Acierto | Expectativa |
+|---|---|---|---|
+| **Confirmación (producción)** | 5.476 | **39,3 %** | −0,02R (equilibrio 40 %) |
+| por mes | | 34 % (jul) a 44 % (sep) | |
+| Entrada en espera en el borde del hueco | 9.160 | 38,5 % | −0,04R |
+| Entrada en espera en el 50 % del hueco | 8.662 | 36,4 % | −0,09R |
+| RR 1 / 1,25 / 2 / 2,5 / 3 (confirmación) | | siempre en el equilibrio | −0,02 a −0,01R |
+| A favor de la EMA 200 (5 m) / tendencia 1 h | 4.586 / 2.218 | 39,7 % / 39,5 % | −0,01R |
+| Con barrido previo del extremo de 40 velas | 774 | 38,8 % | −0,03R |
+| Sesión 07 a 16 UTC / Nueva York 13 a 16 | 4.077 / 1.861 | 39,5 % / 41,0 % | −0,01R / +0,03R |
+| Hueco >= 0,8 ATR / impulso >= 2,5 ATR | 5.286 / 2.713 | 40,4 % / 40,0 % | +0,01R / 0,00R |
+| Tendencia 1 h + NY 13-16 | 678 | 44,8 % | +0,12R, pero negativa sep-oct y nula en la ventana vecina 12-17: ajuste a la muestra |
+
+**Conclusión definitiva:** el hueco de desplazamiento en 5 m, tal como se puede codificar con reglas fijas, **no
+tiene ventaja estadística** a 1:1,5 en siete meses. Es un marco disciplinado y verificable, no una ventaja. Los
+50-54 % de las pruebas de 17 días eran suerte de muestra. La página de estrategia de los analistas ya lo dice
+con esas palabras y esos números. Nota: en una primera pasada el laboratorio dio +0,12R para la entrada en el
+50 %; era un sesgo del simulador (contaba como "cancelada" la vela que llenaba la orden y tocaba el stop a la
+vez). Corregido, desaparece. El motor de producción no tenía ese sesgo.
