@@ -1,0 +1,162 @@
+/* assets/js/signals/track-record.js — Ventana de TRACK RECORD compartida (lobby y Signals).
+   Lista a la izquierda: todos los analistas (los de la casa con backtest de 6 meses; los traders
+   registrados con su historial real de operaciones). Derecha: resumen, curva de capital, resultado
+   mensual e HISTORIAL COMPLETO de operaciones. Autocontenida: inyecta su CSS, se monta en <body>,
+   centrada y con scroll propio. Idioma por parametro (por defecto ingles).
+
+   abrirTrackRecord({ analistas, seleccionado, lang, modo, alAbrir, alDescargar })
+     analistas: [{ id, nombre, foto, coin, estrategia, iv, capital, pro, hit, won, lost, sig, historial }]
+     modo: 'lobby' (boton "Open in Signals" como enlace) | 'signals' (boton que llama alAbrir(id))
+     alDescargar(id, datosBacktest): opcional; si existe se muestra "Download report". */
+
+const BT = {};
+const fetchBT = async (id) => {
+  if (BT[id] !== undefined) return BT[id];
+  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=3'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
+  return BT[id];
+};
+export const backtestDe = fetchBT;
+
+const T = {
+  en: { title: 'Track record', house: 'House analyst · 6-month backtest', live: 'Verified trader · live record', ret: 'Return', dd: 'Max drawdown', trades: 'Trades', hit: 'Hit rate', green: 'Green months', cap: 'Capital', acap: 'Analyst capital', eq: 'Equity curve', mon: 'Monthly P&L', hist: 'Trade history', open: 'Open in Signals', openA: 'Open analyst', dl: 'Download report', none: 'Track record in preparation for this analyst: the 6-month backtest is being built. Follow the live calls meanwhile.', note: '6 months of real Binance candles, futures fees (maker 0.02 % entry/target, taker 0.05 % stop). Same engine that posts live; every browser can recompute it. Signals are analysis, not financial advice.', noteLive: 'Built from this trader\'s real published signals, scored against public candles. Not financial advice.', date: 'Date', side: 'Side', entry: 'Entry', res: 'Result', pnl: 'P&L', won: 'Won', lost: 'Lost', nofill: 'No fill', exp: 'Expired', perDay: '/day', close: 'Close', wl: 'Won / lost', week: 'This week' },
+  es: { title: 'Track record', house: 'Analista de la casa · backtest 6 meses', live: 'Trader verificado · historial real', ret: 'Retorno', dd: 'Bajón máximo', trades: 'Operaciones', hit: 'Acierto', green: 'Meses verdes', cap: 'Capital', acap: 'Capital del analista', eq: 'Curva de capital', mon: 'Resultado mensual', hist: 'Historial de operaciones', open: 'Abrir en Signals', openA: 'Abrir analista', dl: 'Descargar informe', none: 'Track record en preparación para este analista: su backtest de 6 meses está en construcción. Mientras, sigue sus señales en vivo.', note: '6 meses de velas reales de Binance, comisiones de futuros (maker 0,02 % entrada/objetivo, taker 0,05 % stop). Mismo motor que publica en vivo; cualquier navegador puede recomputarlo. Las señales son análisis, no asesoría financiera.', noteLive: 'Construido con las señales reales publicadas por este trader, puntuadas contra velas públicas. No es asesoría financiera.', date: 'Fecha', side: 'Lado', entry: 'Entrada', res: 'Resultado', pnl: 'Ganancia', won: 'Ganada', lost: 'Perdida', nofill: 'No llenó', exp: 'Caducó', perDay: '/día', close: 'Cerrar', wl: 'Ganadas / perdidas', week: 'Esta semana' }
+};
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const usd = (v) => '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const money = (v) => (v > 0 ? '+$' : v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
+const UP = '#2ee86a', DN = '#ff5b6e';
+
+function equitySVG(ops, cap0) {
+  const W = 640, H = 200, pad = 30;
+  const pts = [cap0].concat(ops.map((o) => o.capital)); if (pts.length < 2) return '';
+  const mn = Math.min(...pts), mx = Math.max(...pts), rng = (mx - mn) || 1;
+  const X = (i) => pad + (i / (pts.length - 1)) * (W - 2 * pad), Y = (v) => H - pad - ((v - mn) / rng) * (H - 2 * pad);
+  const line = pts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
+  const fin = pts[pts.length - 1], col = fin >= cap0 ? UP : DN;
+  return `<svg viewBox="0 0 ${W} ${H}"><line x1="${pad}" y1="${Y(cap0).toFixed(1)}" x2="${W - pad}" y2="${Y(cap0).toFixed(1)}" stroke="rgba(255,255,255,.2)" stroke-dasharray="3 4"/><path d="${line} L${X(pts.length - 1).toFixed(1)},${Y(mn).toFixed(1)} L${X(0).toFixed(1)},${Y(mn).toFixed(1)} Z" fill="${col}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/><text x="${pad}" y="15" fill="#8a93a0" font-family="IBM Plex Mono,monospace" font-size="10">${usd(cap0)}</text><text x="${W - pad}" y="16" text-anchor="end" fill="${col}" font-family="IBM Plex Mono,monospace" font-size="15" font-weight="700">${usd(fin)}</text></svg>`;
+}
+function monthlySVG(ops) {
+  const W = 640, H = 200, pad = 30; const by = {};
+  ops.forEach((o) => { if (!o.pnl) return; const m = new Date(o.t).toISOString().slice(0, 7); by[m] = (by[m] || 0) + o.pnl; });
+  const ms = Object.keys(by).sort(); if (!ms.length) return '';
+  const mx = Math.max(1, ...ms.map((m) => Math.abs(by[m]))), bw = (W - 2 * pad) / ms.length, zY = H / 2;
+  const bars = ms.map((m, i) => { const v = by[m], h = (Math.abs(v) / mx) * (H / 2 - pad), x = pad + i * bw + bw * .15, w = bw * .7, y = v >= 0 ? zY - h : zY, col = v >= 0 ? UP : DN; return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="2" fill="${col}" fill-opacity=".85"/><text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#8a93a0" font-family="IBM Plex Mono,monospace" font-size="9">${m.slice(5)}</text><text x="${(x + w / 2).toFixed(1)}" y="${(v >= 0 ? y - 4 : y + h + 10).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="IBM Plex Mono,monospace" font-size="9">${v >= 0 ? '+' : '-'}$${Math.abs(Math.round(v))}</text>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}"><line x1="${pad}" y1="${zY}" x2="${W - pad}" y2="${zY}" stroke="rgba(255,255,255,.2)"/>${bars}</svg>`;
+}
+
+const CSS = `
+.trr-ov{position:fixed;inset:0;z-index:9000;background:rgba(3,5,9,.88);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(6px)}
+.trr{width:min(1180px,97vw);height:min(860px,94vh);background:#0b0e13;border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7);display:grid;grid-template-rows:auto 1fr;overflow:hidden;color:#e8edf2;font-family:Inter,system-ui,sans-serif}
+.trr-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.trr-top b{font:800 16px 'Chakra Petch',system-ui,sans-serif;color:#fff}
+.trr-top .n{font:600 11px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;margin-left:4px}
+.trr-x{margin-left:auto;width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;cursor:pointer;font-size:16px;line-height:1}
+.trr-body{display:grid;grid-template-columns:272px 1fr;min-height:0}
+.trr-side{border-right:1px solid rgba(255,255,255,.08);overflow:auto;padding:8px}
+.trr-li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.trr-li:hover{background:rgba(255,255,255,.04)}
+.trr-li.on{background:rgba(232,184,75,.08);border-color:rgba(232,184,75,.35)}
+.trr-li img,.trr-li .av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:#1a2230;display:grid;place-items:center;font:700 12px system-ui;color:#cbd5e1}
+.trr-li .nm{font-weight:700;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trr-li .co{font:700 11px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;margin-left:6px}
+.trr-li .rt{margin-left:auto;font:700 12.5px 'IBM Plex Mono',ui-monospace,monospace}
+.trr-main{overflow:auto;padding:18px 20px 20px;min-width:0}
+.trr-hd{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.trr-hd img,.trr-hd .av{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#1a2230;display:grid;place-items:center;font:700 18px system-ui;color:#cbd5e1}
+.trr-hd h3{margin:0;font:800 21px 'Chakra Petch',system-ui,sans-serif;color:#fff}
+.trr-hd small{display:block;color:#8a93a0;font:600 11.5px 'IBM Plex Mono',ui-monospace,monospace;margin-top:3px}
+.trr-badge{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 9px;border-radius:999px;border:1px solid rgba(46,232,106,.4);color:#2ee86a;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em}
+.trr-badge.live{border-color:rgba(232,184,75,.45);color:#E8B84B}
+.trr-acap{margin-left:auto;text-align:right}.trr-acap span{display:block;font:600 10px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;text-transform:uppercase;letter-spacing:.06em}.trr-acap b{font:800 22px 'IBM Plex Mono',ui-monospace,monospace;color:#fff}
+.trr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.trr-st{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:9px 12px}
+.trr-st span{display:block;font:600 9.5px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;text-transform:uppercase;letter-spacing:.06em}
+.trr-st b{font:700 15px 'IBM Plex Mono',ui-monospace,monospace;color:#E8B84B}.trr-st b.up{color:#2ee86a}.trr-st b.dn{color:#ff5b6e}
+.trr-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.trr-ch{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;cursor:zoom-in}
+.trr-ch:hover{border-color:rgba(232,184,75,.4)}
+.trr-ch h5{margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0}
+.trr-ch h5::after{content:' ⤢';color:#E8B84B}
+.trr-ch svg{width:100%;height:auto;display:block}
+.trr-tbl{border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:auto;max-height:340px;margin-bottom:14px}
+.trr-tbl table{width:100%;border-collapse:collapse;font:500 11.5px 'IBM Plex Mono',ui-monospace,monospace}
+.trr-tbl th{position:sticky;top:0;background:#0d1117;color:#8a93a0;text-align:left;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.12)}
+.trr-tbl td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#c4cad3;white-space:nowrap}
+.trr-acts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.trr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:800 14px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;text-decoration:none;flex:1 1 200px}
+.trr-btn.ghost{background:none;border:1px solid rgba(232,184,75,.5);color:#E8B84B}
+.trr-note{font-size:11px;color:#6b7280;line-height:1.55;margin:0}
+.trr-empty{padding:40px 16px;text-align:center;color:#aab2bd;line-height:1.6}
+.trr-zoom{position:fixed;inset:0;z-index:9100;background:rgba(3,5,9,.94);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.trr-zoom .zc{width:min(1150px,96vw);background:#0b1017;border:1px solid #1c2530;border-radius:14px;padding:22px}
+.trr-zoom h5{margin:0 0 12px;font:700 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#E8B84B}
+.trr-zoom svg{width:100%;height:auto;display:block}
+@media(max-width:820px){.trr{height:min(900px,96vh)}.trr-body{grid-template-columns:1fr;grid-template-rows:auto 1fr}.trr-side{border-right:0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:6px;overflow-x:auto;padding:8px}.trr-li{flex:0 0 auto;padding:7px 10px}.trr-li .rt{display:none}.trr-main{padding:14px}.trr-charts{grid-template-columns:1fr}.trr-tbl{max-height:260px}.trr-acap b{font-size:18px}}
+`;
+
+let OV = null, SEL = null, CFG = null;
+const $ = (s) => OV && OV.querySelector(s);
+const av = (a, cls) => a.foto ? `<img class="${cls || ''}" src="${esc(a.foto)}" alt="">` : `<span class="av ${cls || ''}">${esc((a.nombre || '?').slice(0, 2).toUpperCase())}</span>`;
+const resTxt = (o, L) => o.estado === 'won' ? L.won : o.estado === 'lost' ? L.lost : o.estado === 'cancelled' ? L.nofill : o.estado === 'expired' ? L.exp : o.estado;
+
+function retornoDe(a) { const b = BT[a.id]; if (b && b.resumen) return b.resumen.retornoPct; if (a.saldo0 && a.saldo && a.saldo !== a.saldo0) return +(((a.saldo / a.saldo0) - 1) * 100).toFixed(2); return null; }
+function filaLista(a, L) {
+  const r = retornoDe(a); const txt = r == null ? (a.hit != null ? a.hit + '%' : '—') : (r >= 0 ? '+' : '') + r.toFixed(1) + '%';
+  return `<div class="trr-li${a.id === SEL ? ' on' : ''}" data-id="${esc(a.id)}">${av(a)}<span class="nm">${esc(a.nombre)}</span><span class="co">${esc(a.coin || '')}</span><span class="rt ${r == null ? '' : r >= 0 ? 'up' : 'dn'}" style="color:${r == null ? '#8a93a0' : r >= 0 ? UP : DN}">${txt}</span></div>`;
+}
+function tabla(ops, L) {
+  const rows = ops.map((o) => { const dt = new Date(o.t).toISOString().slice(0, 16).replace('T', ' '); const rc = o.estado === 'won' ? UP : o.estado === 'lost' ? DN : '#8a93a0'; const pc = o.pnl > 0 ? UP : o.pnl < 0 ? DN : '#8a93a0'; return `<tr><td>${dt}</td><td>${esc(o.par || '')}${o.par ? ' ' : ''}${esc(o.lado)}</td><td>${o.e ?? ''}</td><td>${o.sl ?? ''}</td><td>${o.tp ?? ''}</td><td style="color:${rc}">${resTxt(o, L)}</td><td style="color:${pc};font-weight:700">${o.pnl ? money(o.pnl) : '—'}</td><td>${o.capital != null ? usd(o.capital) : ''}</td></tr>`; }).join('');
+  return `<div class="trr-tbl"><table><thead><tr><th>${L.date}</th><th>${L.side}</th><th>${L.entry}</th><th>SL</th><th>TP</th><th>${L.res}</th><th>${L.pnl}</th><th>${L.cap}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function panel(a, bt, L) {
+  const acap = a.capital != null ? `<div class="trr-acap"><span>${L.acap}</span><b>${usd(a.capital)}</b></div>` : '';
+  const head = `<div class="trr-hd">${av(a)}<div><h3>${esc(a.nombre)}</h3><small>${esc(a.coin || '')}${a.estrategia ? ' · ' + esc(a.estrategia) : ''}${a.iv ? ' · ' + esc(a.iv) : ''}</small><span class="trr-badge${a.pro ? ' live' : ''}">${a.pro ? L.live : L.house}</span></div>${acap}</div>`;
+  const acts = `<div class="trr-acts">${CFG.modo === 'lobby' ? `<a class="trr-btn" href="/signals?trader=${encodeURIComponent(a.id)}">→ ${L.open}</a>` : `<button class="trr-btn" type="button" data-act="abrir">→ ${L.openA}</button>`}${bt && CFG.alDescargar ? `<button class="trr-btn ghost" type="button" data-act="dl">⬇ ${L.dl}</button>` : ''}</div>`;
+  if (bt && bt.resumen) {
+    const R = bt.resumen, M = bt.meta, up = R.retornoPct >= 0, ops = bt.operaciones;
+    const st = (l, v, c) => `<div class="trr-st"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
+    return head + `<div class="trr-stats">`
+      + st(L.ret, (up ? '+' : '') + R.retornoPct + '%', up ? 'up' : 'dn') + st(L.dd, R.ddMax + '%', 'dn')
+      + st(L.trades, R.señales + ' · ' + R.porDia + L.perDay) + st(L.hit, R.aciertoPct + '%')
+      + st(L.green, ((R.meses || 0) - (R.mesesNeg || 0)) + '/' + (R.meses || 0), 'up') + st(L.cap, usd(M.capitalInicial) + ' → ' + usd(R.capitalFinal), up ? 'up' : 'dn')
+      + `</div><div class="trr-charts"><div class="trr-ch"><h5>${L.eq}</h5>${equitySVG(ops, M.capitalInicial)}</div><div class="trr-ch"><h5>${L.mon}</h5>${monthlySVG(ops)}</div></div>`
+      + `<h5 style="margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0">${L.hist} (${ops.length})</h5>` + tabla(ops, L) + acts + `<p class="trr-note">${L.note}</p>`;
+  }
+  // Trader sin backtest: historial real
+  const h = a.historial || [];
+  const won = a.won || 0, lost = a.lost || 0, n = won + lost;
+  if (!h.length && !n) return head + `<div class="trr-empty">${L.none}</div>` + acts;
+  const st = (l, v, c) => `<div class="trr-st"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
+  return head + `<div class="trr-stats">` + st(L.trades, a.sig != null ? a.sig : h.length) + st(L.wl, `<i style="color:${UP};font-style:normal">${won}</i> / <i style="color:${DN};font-style:normal">${lost}</i>`) + st(L.hit, n ? Math.round(100 * won / n) + '%' : '—') + (a.wk != null ? st(L.week, (a.wk >= 0 ? '+' : '') + a.wk.toFixed(1) + 'R', a.wk >= 0 ? 'up' : 'dn') : '') + `</div>`
+    + (h.length ? `<h5 style="margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0">${L.hist} (${h.length})</h5>` + tabla(h, L) : '') + acts + `<p class="trr-note">${L.noteLive}</p>`;
+}
+async function pintar(id) {
+  SEL = id; const L = T[CFG.lang] || T.en; const a = CFG.analistas.find((x) => x.id === id) || CFG.analistas[0]; if (!a) return;
+  $('.trr-side').innerHTML = CFG.analistas.map((x) => filaLista(x, L)).join('');
+  $('.trr-main').innerHTML = `<div class="trr-empty">…</div>`;
+  const bt = a.pro ? null : await fetchBT(a.id);
+  if (SEL !== id || !OV) return;
+  $('.trr-side').innerHTML = CFG.analistas.map((x) => filaLista(x, L)).join('');   // con el retorno ya cargado
+  $('.trr-main').innerHTML = panel(a, bt, L); $('.trr-main').scrollTop = 0;
+  OV.querySelectorAll('.trr-li').forEach((el) => { el.onclick = () => pintar(el.dataset.id); });
+  const ab = $('[data-act="abrir"]'); if (ab) ab.onclick = () => { cerrar(); CFG.alAbrir && CFG.alAbrir(a.id); };
+  const dl = $('[data-act="dl"]'); if (dl) dl.onclick = () => CFG.alDescargar && CFG.alDescargar(a.id, bt);
+  OV.querySelectorAll('.trr-ch').forEach((ch) => { ch.onclick = () => { const z = document.createElement('div'); z.className = 'trr-zoom'; z.innerHTML = `<div class="zc">${ch.innerHTML}</div>`; z.onclick = () => z.remove(); document.body.appendChild(z); }; });
+}
+export function cerrar() { if (OV) { OV.remove(); OV = null; } document.documentElement.style.overflow = ''; }
+export async function abrirTrackRecord(cfg) {
+  CFG = Object.assign({ lang: 'en', modo: 'lobby', analistas: [] }, cfg || {});
+  if (!document.getElementById('trr-css')) { const s = document.createElement('style'); s.id = 'trr-css'; s.textContent = CSS; document.head.appendChild(s); }
+  cerrar();
+  const L = T[CFG.lang] || T.en;
+  OV = document.createElement('div'); OV.className = 'trr-ov';
+  OV.innerHTML = `<div class="trr" role="dialog" aria-modal="true"><div class="trr-top"><b>${L.title}</b><span class="n">${CFG.analistas.length}</span><button class="trr-x" type="button" aria-label="${L.close}">✕</button></div><div class="trr-body"><div class="trr-side"></div><div class="trr-main"></div></div></div>`;
+  document.body.appendChild(OV); document.documentElement.style.overflow = 'hidden';
+  OV.addEventListener('click', (e) => { if (e.target === OV) cerrar(); });
+  $('.trr-x').onclick = cerrar;
+  const onKey = (e) => { if (e.key === 'Escape') { cerrar(); document.removeEventListener('keydown', onKey); } }; document.addEventListener('keydown', onKey);
+  // precargar backtests de la casa para que la lista muestre su retorno
+  await Promise.all(CFG.analistas.filter((a) => !a.pro).map((a) => fetchBT(a.id)));
+  const conBT = CFG.analistas.find((a) => BT[a.id] && BT[a.id].resumen);
+  pintar(CFG.seleccionado || (conBT && conBT.id) || (CFG.analistas[0] && CFG.analistas[0].id));
+}

@@ -802,10 +802,11 @@
       <section>
         <div class="sg-tabs">
           <div class="sg-tabs__scroll">
-          <button class="sg-tab sg-tab--mesa" data-tab="mesa" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Live desk</button>
-          <button class="sg-tab on" data-tab="all" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Global feed</button>
+          <button class="sg-tab sg-tab--mesa" data-tab="mesa" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>DEX</button>
+          <button class="sg-tab on" data-tab="all" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Global</button>
           <button class="sg-tab" data-tab="fol" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.4-7 10-7 10z"/></svg>Following</button>
           <button class="sg-pro" id="b-pro" type="button"></button>
+          <button class="sg-tab sg-tab--tr" id="b-track" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>Track Record</button>
           </div>
           <div class="sg-dd" id="dd-sort">
             <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h7M4 17h4M17 5v14M14 16l3 3 3-3"/></svg><span id="sort-lb">Most recent</span><i class="ch"></i></button>
@@ -845,7 +846,7 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=47';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=47';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=21';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -1081,9 +1082,20 @@
     }
     function pintarPro() {
       const b = $('b-pro');
-      if (esTrader()) { b.className = 'sg-pro admin'; b.innerHTML = I.panel + 'Trader panel'; b.onclick = panelTrader; }
+      if (esTrader()) { b.className = 'sg-pro admin'; b.innerHTML = I.panel + 'Panel'; b.onclick = panelTrader; }
       else { b.className = 'sg-pro'; b.innerHTML = I.star + 'Pro Traders Program'; b.onclick = programa; }
     }
+    /* Track Record: ventana compartida con el lobby. Todos los analistas (casa con backtest; traders registrados con su historial real). */
+    let TRR = null;
+    async function abrirTrackRecord(id) {
+      try {
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=1');
+        const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
+          historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
+        TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
+      } catch (e) { console.warn('[signals] track record:', e); }
+    }
+    { const bt = $('b-track'); if (bt) bt.onclick = () => abrirTrackRecord(); }
     function pintarTodo() { pintarMk(); pintarFeed(); pintarRight(); pintarPro(); }
 
     async function cargar(silencioso) {
@@ -1118,7 +1130,7 @@
     dropdown('dd-sort', SORT, () => sort, (k) => { sort = k; $('sort-lb').textContent = SORT.find((f) => f[0] === k)[1]; pintarFeed(); });
     document.addEventListener('click', () => document.querySelectorAll('.sg-pop.on').forEach((p) => p.classList.remove('on')));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { document.querySelectorAll('.sg-pop.on').forEach((p) => p.classList.remove('on')); cerrar(); } });
-    document.querySelectorAll('.sg-tab').forEach((b) => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('.sg-tab').forEach((x) => x.classList.toggle('on', x === b)); pintarFeed(); });
+    document.querySelectorAll('.sg-tab[data-tab]').forEach((b) => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('.sg-tab[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); pintarFeed(); });
     $('sg-q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); pintarFeed(); });
     if (localStorage.getItem('sg-risk') === '1') $('sg-risk').classList.add('off');
     $('b-risk').onclick = () => { localStorage.setItem('sg-risk', '1'); $('sg-risk').classList.add('off'); };
@@ -1180,7 +1192,7 @@
     }
     function ventanaTrader(id) {
       REOPEN = () => ventanaTrader(id);
-      const t = byId[id]; if (!t) return; const cta = wallet.cuentaActual(); const sig = t.señales || [];
+      const t = byId[id]; if (!t) return; const cta = wallet.cuentaActual(); const sig = t.señales || []; const rrA = (t.setup && SETUPS[t.setup] && SETUPS[t.setup].rrb) || 1.5;
       const dias = Math.max(1, Math.ceil((Date.now() - (t.desde || INICIO)) / 86400000));
       const porDia = (sig.length / dias).toFixed(1), porSem = (sig.length / dias * 7).toFixed(1);
       const horas = new Array(24).fill(0); sig.forEach((s) => horas[new Date(s.t).getHours()]++); const maxH = Math.max(1, ...horas);
@@ -1191,7 +1203,7 @@
       const rec = sig.slice().reverse().slice(0, 6);
       modal(`<div class="sg-tw">`
         + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p></div></div>`
-        + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x1.5</i></div>${t.casa && t.saldo ? `<div><small>${LANG === 'es' ? 'Saldo' : 'Balance'}</small><b style="color:${t.saldo >= t.saldo0 ? 'var(--up)' : 'var(--down)'}">${usd(t.saldo)}</b><i>${pct2(((t.saldo - t.saldo0) / t.saldo0) * 100)} ${LANG === 'es' ? 'desde' : 'since'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Riesgo por operación' : 'Risk per trade'}</small><b>${usd(t.saldo * 0.01)}</b><i>1 % · ${LANG === 'es' ? 'gana' : 'wins'} ${usd(t.saldo * 0.015)}</i></div><div><small>${LANG === 'es' ? '7 días' : '7 days'}</small><b style="color:${t.pnlSemana > 0 ? 'var(--up)' : t.pnlSemana < 0 ? 'var(--down)' : 'inherit'}">${usd2(t.pnlSemana)}</b><i>${LANG === 'es' ? 'hoy' : 'today'} ${usd2(t.pnlHoy)}</i></div>` : ''}</div>`
+        + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x${rrA}</i></div>${t.casa && t.saldo ? `<div><small>${LANG === 'es' ? 'Saldo' : 'Balance'}</small><b style="color:${t.saldo >= t.saldo0 ? 'var(--up)' : 'var(--down)'}">${usd(t.saldo)}</b><i>${pct2(((t.saldo - t.saldo0) / t.saldo0) * 100)} ${LANG === 'es' ? 'desde' : 'since'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Riesgo por operación' : 'Risk per trade'}</small><b>${usd(t.saldo * 0.01)}</b><i>1 % · ${LANG === 'es' ? 'gana' : 'wins'} ${usd(t.saldo * 0.01 * rrA)}</i></div><div><small>${LANG === 'es' ? '7 días' : '7 days'}</small><b style="color:${t.pnlSemana > 0 ? 'var(--up)' : t.pnlSemana < 0 ? 'var(--down)' : 'inherit'}">${usd2(t.pnlSemana)}</b><i>${LANG === 'es' ? 'hoy' : 'today'} ${usd2(t.pnlHoy)}</i></div>` : ''}</div>`
         + (t.casa && t.mira ? `<div class="mira ${t.mira.estado}"><small>${LANG === 'es' ? 'Ahora mismo' : 'Watching now'}</small><p>${negritas(esc(LANG === 'es' ? t.mira.es : t.mira.en))}</p></div>` : '')
         + (CON_BT.has(t.id) ? `<button class="strat bt" type="button" id="tw-bt"><span class="ic">${I.chart}</span><div><b>Backtest</b><small>6 real months: capital, trades and performance charts. Downloadable.</small></div><span class="go">${I.arrow}</span></button>` : '')
         + (t.casa ? `<button class="strat" type="button" id="tw-strat"><span class="ic">${I.chart}</span><div><b>Strategy, step by step</b><small>Public rule with pictures: trend, pullback, entry, stop and target</small></div><span class="go">${I.arrow}</span></button>` : '')
@@ -1564,6 +1576,7 @@
       $('c-perfil').onclick = abrirPerfil;
       $('c-dir').onclick = async () => { try { if (wallet.desconectar) await wallet.desconectar(); } catch (_) {} capsula(); };
       pintarPro(); pintarFeed();
+      try { if ($('sg-modal').classList.contains('on') && typeof REOPEN === 'function') REOPEN(); } catch (_) {}   // la ventana abierta (p.ej. Follow) se actualiza al conectar la wallet
       let foto = ''; try { foto = localStorage.getItem('aurex-foto:' + a.toLowerCase()) || ''; } catch (_) {}
       if (!foto) { try { const p = await leerPerfil(a); foto = p.foto || ''; } catch (_) {} }
       if (foto && $('c-perfil')) $('c-perfil').innerHTML = `<img src="${esc(foto)}" alt="">`;
