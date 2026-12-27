@@ -153,6 +153,60 @@ export const SETUPS = {
       }
       return null;
     }
+  },
+  /* BREAKOUT · Ruptura de linea de tendencia (GLOBAL, 5 m). Se traza la linea de tendencia reciente uniendo
+     dos pivotes: resistencia bajista (dos maximos descendentes) o soporte alcista (dos minimos ascendentes).
+     Cuando una vela CIERRA al otro lado de la linea y la SIGUIENTE confirma (su cuerpo tambien cierra al otro
+     lado), se entra a mercado en el cierre de la confirmacion. Stop en el nacimiento de la vela que rompio o
+     al otro lado de la linea (el que deje mas aire); objetivo 1:1,5. Determinista sobre velas cerradas. */
+  breakout: {
+    nombre: 'Breakout', iv: '5m', porLado: true,
+    cfg: { piv: 4, look: 150, sep: 12, toques: 3, tol: 0.0010, brk: 0.0006, pad: 0.0004, minRisk: 0.0015, maxRisk: 0.012 },
+    prep: (k) => ({ a: atr(k, 14), _pub: new Set() }),
+    senal: (k, i, p, C = SETUPS.breakout.cfg) => {
+      const piv = C.piv; if (i < C.look + piv + 3) return null;
+      const c = k[i][4];
+      // Pivotes de maximo (hi) y de minimo (lo) dentro de la ventana, del mas reciente al mas antiguo.
+      const hi = [], lo = [];
+      for (let j = i - piv - 1; j >= i - C.look; j--) {
+        let mh = true, ml = true;
+        for (let q = j - piv; q <= j + piv; q++) { if (q === j) continue; if (k[q][2] >= k[j][2]) mh = false; if (k[q][3] <= k[j][3]) ml = false; }
+        if (mh) hi.push(j); if (ml) lo.push(j);
+      }
+      // Busca una linea (resistencia descendente con hi, soporte ascendente con lo) anclada en dos pivotes,
+      // tocada al menos C.toques veces, respetada hasta i-2, rota DECISIVAMENTE en i-1 y confirmada en i.
+      const buscar = (piv0, alto) => {
+        const b = piv0[0]; if (b == null) return null;            // pivote mas reciente = ancla derecha
+        const vb = alto ? k[b][2] : k[b][3];
+        for (let t = 1; t < piv0.length; t++) {
+          const a = piv0[t]; if (b - a < C.sep) continue;
+          const va = alto ? k[a][2] : k[a][3];
+          if (alto ? !(va > vb) : !(va < vb)) continue;           // descendente (alto) / ascendente (bajo)
+          const m = (vb - va) / (b - a), L = (x) => va + m * (x - a);
+          // toques: pivotes (del lado) cerca de la linea; respetada: nada cerro al otro lado entre a e i-2
+          let toques = 0; for (const q of piv0) { if (q < a || q > b) continue; const vq = alto ? k[q][2] : k[q][3]; if (Math.abs(vq - L(q)) <= C.tol * c) toques++; }
+          if (toques < C.toques) continue;
+          let ok = true; for (let q = a + 1; q <= i - 2; q++) { if (alto ? k[q][4] > L(q) + C.pad * c : k[q][4] < L(q) - C.pad * c) { ok = false; break; } }
+          if (!ok) continue;
+          const rompeI1 = alto ? k[i - 1][4] > L(i - 1) + C.brk * c : k[i - 1][4] < L(i - 1) - C.brk * c;
+          const frescaI2 = alto ? k[i - 2][4] <= L(i - 2) : k[i - 2][4] >= L(i - 2);
+          const confirma = alto ? (c > L(i) && c > k[i][1]) : (c < L(i) && c < k[i][1]);
+          if (!(rompeI1 && frescaI2 && confirma)) continue;
+          const key = (alto ? 'H' : 'L') + a + '_' + b; if (p._pub.has(key)) return null;
+          // Entrada en el RETESTEO de la linea rota (orden limite en la propia linea); stop al otro lado,
+          // en el nacimiento de la vela que rompio. Si el retesteo no llega, la señal se cancela sin perder.
+          const ent = L(i);
+          const sl = alto ? Math.min(k[i - 1][3], L(i)) - C.pad * c : Math.max(k[i - 1][2], L(i)) + C.pad * c;
+          const r = Math.abs(ent - sl) / ent; if (r < C.minRisk || r > C.maxRisk) continue;
+          p._pub.add(key);
+          return alto
+            ? { lado: 'Long', modo: 'limit', entrada: ent, stop: sl, ref: { a, b, ha: va, hb: vb, toques } }
+            : { lado: 'Short', modo: 'limit', entrada: ent, stop: sl, ref: { a, b, la: va, lb: vb, toques } };
+        }
+        return null;
+      };
+      return buscar(hi, true) || buscar(lo, false);
+    }
   }
 };
 
