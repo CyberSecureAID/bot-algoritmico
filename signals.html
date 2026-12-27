@@ -624,7 +624,7 @@
     .sg-btn.green.big{background:linear-gradient(180deg,#3fd39a,#22a06d);color:#06130d;border-color:transparent;box-shadow:0 8px 22px rgba(46,189,133,.25)}
     .sg-btn.green.big:hover{filter:brightness(1.06)}
     @media(max-width:900px){.sg-tw{grid-template-columns:1fr;overflow:auto}.sg-tw .lf{border-right:0;border-bottom:1px solid var(--line);overflow:visible}.sg-tw .rt{overflow:visible}.sg-tw .st{grid-template-columns:1fr 1fr}.sg-g3{grid-template-columns:1fr}.sg-g5{grid-template-columns:1fr 1fr}.sg-mcard.wide.anim > div > *{animation-name:sgInU}}
-    @media(max-width:800px){.sg-who{flex-wrap:wrap}.sg-fol{margin-left:auto}}
+    @media(max-width:800px){.sg-who{flex-wrap:nowrap;gap:9px}.sg-who .meta{display:none}.sg-who .wh{display:flex;align-items:center;min-width:0}.sg-who .nm{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sg-fol{margin-left:0;height:32px;padding:0 11px;font-size:12px}.sg-bt-chip{margin-left:auto;height:32px;padding:0 11px;font-size:12px}}
 
     /* Panel: titulo centrado en movil, TF en 6+6, info (i), tutorial */
     .sg-adm .side h4{padding:2px 0 4px}
@@ -965,7 +965,7 @@
         ? `<div class="sg-card__sig open"><div class="h">${I.open}Unlocked<span class="st">${esc(s.lado)}</span></div>`
           + `<div class="g">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), ''], ['Leverage', levTxt(s), 'lev'], ['Side', s.lado, s.lado === 'Long' ? 'up' : 'dn']].map(([k, v, c]) => `<button type="button" ${activa(s) ? `data-copy="${esc(v)}" title="Copy ${k}"` : 'disabled title="This signal is over"'}><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div>`
           + `<div class="acts">${activa(s) ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy</button>`}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}Full signal</button></div></div>`
-        : `<div class="sg-card__sig"><span class="lk">${I.lock}</span><b>Protected signal</b><p>Follow ${esc(t.n)} to see the full signal</p><button class="sg-btn sm solid" data-trader="${t.id}">${I.heart}Follow</button></div>`;
+        : `<div class="sg-card__sig"><b>Protected signal</b><p>Follow ${esc(t.n)} to see the full signal</p><button class="sg-btn sm solid" data-trader="${t.id}">${I.heart}Follow</button></div>`;
       const prevTag = s.previa ? `<span class="sg-prevtag" title="Scored on real candles before the launch. It does not count in the record.">Before launch · not scored</span>` : '';
       return `<article class="sg-card${activa(s) ? '' : ' done'}${s.previa ? ' prev' : ''}">`
         + `<div class="sg-card__ring">${ring(t)}<small>${hitNota(t)}</small>${prevTag}</div>`
@@ -1085,7 +1085,7 @@
     let TRR = null;
     async function abrirTrackRecord(id) {
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=3');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=4');
         const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });

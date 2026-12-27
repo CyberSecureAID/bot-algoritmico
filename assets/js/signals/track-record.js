@@ -18,8 +18,8 @@ const fetchBT = async (id) => {
 export const backtestDe = fetchBT;
 
 const T = {
-  en: { title: 'Track record', house: 'House analyst · 6-month backtest', live: 'Verified trader · live record', ret: 'Return', dd: 'Max drawdown', trades: 'Trades', hit: 'Hit rate', green: 'Green months', cap: 'Capital', acap: 'Analyst capital', eq: 'Equity curve', mon: 'Monthly P&L', hist: 'Trade history', open: 'Open in Signals', openA: 'Open analyst', dl: 'Download report', none: 'Track record in preparation for this analyst: the 6-month backtest is being built. Follow the live calls meanwhile.', note: '6 months of real Binance candles, futures fees (maker 0.02 % entry/target, taker 0.05 % stop). Same engine that posts live; every browser can recompute it. Signals are analysis, not financial advice.', noteLive: 'Built from this trader\'s real published signals, scored against public candles. Not financial advice.', date: 'Date', side: 'Side', entry: 'Entry', res: 'Result', pnl: 'P&L', won: 'Won', lost: 'Lost', nofill: 'No fill', exp: 'Expired', perDay: '/day', close: 'Close', wl: 'Won / lost', week: 'This week' },
-  es: { title: 'Track record', house: 'Analista de la casa · backtest 6 meses', live: 'Trader verificado · historial real', ret: 'Retorno', dd: 'Bajón máximo', trades: 'Operaciones', hit: 'Acierto', green: 'Meses verdes', cap: 'Capital', acap: 'Capital del analista', eq: 'Curva de capital', mon: 'Resultado mensual', hist: 'Historial de operaciones', open: 'Abrir en Signals', openA: 'Abrir analista', dl: 'Descargar informe', none: 'Track record en preparación para este analista: su backtest de 6 meses está en construcción. Mientras, sigue sus señales en vivo.', note: '6 meses de velas reales de Binance, comisiones de futuros (maker 0,02 % entrada/objetivo, taker 0,05 % stop). Mismo motor que publica en vivo; cualquier navegador puede recomputarlo. Las señales son análisis, no asesoría financiera.', noteLive: 'Construido con las señales reales publicadas por este trader, puntuadas contra velas públicas. No es asesoría financiera.', date: 'Fecha', side: 'Lado', entry: 'Entrada', res: 'Resultado', pnl: 'Ganancia', won: 'Ganada', lost: 'Perdida', nofill: 'No llenó', exp: 'Caducó', perDay: '/día', close: 'Cerrar', wl: 'Ganadas / perdidas', week: 'Esta semana' }
+  en: { title: 'Track record', house: 'House analyst · 6-month backtest', live: 'Verified trader · live record', ret: 'Return', dd: 'Max drawdown', trades: 'Trades', hit: 'Hit rate', green: 'Green months', cap: 'Capital', acap: 'Analyst capital', eq: 'Equity curve', mon: 'Monthly P&L', hist: 'Trade history', open: 'Open in Signals', openA: 'Open analyst', dl: 'Download report', none: 'Track record in preparation for this analyst: the 6-month backtest is being built. Follow the live calls meanwhile.', note: '6 months of real Binance candles, futures fees (maker 0.02 % entry/target, taker 0.05 % stop). Same engine that posts live; every browser can recompute it. Signals are analysis, not financial advice.', noteLive: 'Built from this trader\'s real published signals, scored against public candles. Not financial advice.', date: 'Date', side: 'Side', entry: 'Entry', res: 'Result', pnl: 'P&L', won: 'Won', lost: 'Lost', nofill: 'No fill', exp: 'Expired', perDay: '/day', close: 'Close', wl: 'Won / lost', week: 'This week', back: 'Analysts', pick: 'Tap an analyst' },
+  es: { title: 'Track record', house: 'Analista de la casa · backtest 6 meses', live: 'Trader verificado · historial real', ret: 'Retorno', dd: 'Bajón máximo', trades: 'Operaciones', hit: 'Acierto', green: 'Meses verdes', cap: 'Capital', acap: 'Capital del analista', eq: 'Curva de capital', mon: 'Resultado mensual', hist: 'Historial de operaciones', open: 'Abrir en Signals', openA: 'Abrir analista', dl: 'Descargar informe', none: 'Track record en preparación para este analista: su backtest de 6 meses está en construcción. Mientras, sigue sus señales en vivo.', note: '6 meses de velas reales de Binance, comisiones de futuros (maker 0,02 % entrada/objetivo, taker 0,05 % stop). Mismo motor que publica en vivo; cualquier navegador puede recomputarlo. Las señales son análisis, no asesoría financiera.', noteLive: 'Construido con las señales reales publicadas por este trader, puntuadas contra velas públicas. No es asesoría financiera.', date: 'Fecha', side: 'Lado', entry: 'Entrada', res: 'Resultado', pnl: 'Ganancia', won: 'Ganada', lost: 'Perdida', nofill: 'No llenó', exp: 'Caducó', perDay: '/día', close: 'Cerrar', wl: 'Ganadas / perdidas', week: 'Esta semana', back: 'Analistas', pick: 'Toca un analista' }
 };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const usd = (v) => '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -89,12 +89,14 @@ const CSS = `
 .trr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:800 14px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;text-decoration:none;flex:1 1 200px}
 .trr-btn.ghost{background:none;border:1px solid rgba(232,184,75,.5);color:#E8B84B}
 .trr-note{font-size:11px;color:#6b7280;line-height:1.55;margin:0}
+.trr-back{display:none}
+.trr-st--cap{display:none}
 .trr-empty{padding:40px 16px;text-align:center;color:#aab2bd;line-height:1.6}
 .trr-zoom{position:fixed;inset:0;z-index:9100;background:rgba(3,5,9,.94);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
 .trr-zoom .zc{width:min(1150px,96vw);background:#0b1017;border:1px solid #1c2530;border-radius:14px;padding:22px}
 .trr-zoom h5{margin:0 0 12px;font:700 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#E8B84B}
 .trr-zoom svg{width:100%;height:auto;display:block}
-@media(max-width:820px){.trr{height:min(900px,96vh)}.trr-body{grid-template-columns:1fr;grid-template-rows:auto 1fr}.trr-side{border-right:0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:6px;overflow-x:auto;padding:8px}.trr-li{flex:0 0 auto;padding:7px 10px}.trr-li .rt{display:none}.trr-main{padding:14px}.trr-charts{grid-template-columns:1fr}.trr-tbl{max-height:260px}.trr-acap b{font-size:18px}}
+@media(max-width:820px){.trr{height:min(900px,96vh)}.trr-body{grid-template-columns:1fr;grid-template-rows:1fr}.trr-side{border-right:0;padding:8px}.trr-li{padding:11px 10px}.trr-li img,.trr-li .av{width:40px;height:40px}.trr-li .nm{font-size:15px}.trr.v-detalle .trr-side{display:none}.trr.v-lista .trr-main{display:none}.trr-back{display:inline-flex;align-items:center;height:32px;padding:0 10px;margin:0 0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;font:700 12px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}.trr-hd{gap:12px;margin-bottom:12px}.trr-hd img,.trr-hd .av{width:48px;height:48px}.trr-hd h3{font-size:19px}.trr-hd small{font-size:11px;white-space:normal}.trr-badge{display:none}.trr-acap{display:none}.trr-st--cap{display:block}.trr-stats{grid-template-columns:1fr 1fr}.trr-main{padding:14px}.trr-charts{grid-template-columns:1fr}.trr-tbl{max-height:260px}.trr-acts .trr-btn{flex:1 1 100%}}
 `;
 
 let OV = null, SEL = null, CFG = null;
@@ -113,12 +115,14 @@ function tabla(ops, L) {
 }
 function panel(a, bt, L) {
   const acap = a.capital != null ? `<div class="trr-acap"><span>${L.acap}</span><b>${usd(a.capital)}</b></div>` : '';
-  const head = `<div class="trr-hd">${av(a)}<div><h3>${esc(a.nombre)}</h3><small>${esc(a.coin || '')}${a.estrategia ? ' · ' + esc(a.estrategia) : ''}${a.iv ? ' · ' + esc(a.iv) : ''}</small><span class="trr-badge${a.pro ? ' live' : ''}">${a.pro ? L.live : L.house}</span></div>${acap}</div>`;
+  const back = `<button class="trr-back" type="button" data-act="back">‹ ${L.back}</button>`;
+  const stCap = a.capital != null ? `<div class="trr-st trr-st--cap"><span>${L.acap}</span><b>${usd(a.capital)}</b></div>` : '';
+  const head = back + `<div class="trr-hd">${av(a)}<div><h3>${esc(a.nombre)}</h3><small>${esc(a.coin || '')}${a.estrategia ? ' · ' + esc(a.estrategia) : ''}${a.iv ? ' · ' + esc(a.iv) : ''}</small><span class="trr-badge${a.pro ? ' live' : ''}">${a.pro ? L.live : L.house}</span></div>${acap}</div>`;
   const acts = `<div class="trr-acts">${CFG.modo === 'lobby' ? `<a class="trr-btn" href="/signals?trader=${encodeURIComponent(a.id)}">→ ${L.open}</a>` : `<button class="trr-btn" type="button" data-act="abrir">→ ${L.openA}</button>`}${bt && CFG.alDescargar ? `<button class="trr-btn ghost" type="button" data-act="dl">⬇ ${L.dl}</button>` : ''}</div>`;
   if (bt && bt.resumen) {
     const R = bt.resumen, M = bt.meta, up = R.retornoPct >= 0, ops = bt.operaciones;
     const st = (l, v, c) => `<div class="trr-st"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
-    return head + acts + `<div class="trr-stats">`
+    return head + acts + `<div class="trr-stats">` + stCap
       + st(L.ret, (up ? '+' : '') + R.retornoPct + '%', up ? 'up' : 'dn') + st(L.dd, R.ddMax + '%', 'dn')
       + st(L.trades, R.señales + ' · ' + R.porDia + L.perDay) + st(L.hit, R.aciertoPct + '%')
       + st(L.green, ((R.meses || 0) - (R.mesesNeg || 0)) + '/' + (R.meses || 0), 'up') + st(L.cap, usd(M.capitalInicial) + ' → ' + usd(R.capitalFinal), up ? 'up' : 'dn')
@@ -130,11 +134,12 @@ function panel(a, bt, L) {
   const won = a.won || 0, lost = a.lost || 0, n = won + lost;
   if (!h.length && !n) return head + acts + `<div class="trr-empty">${L.none}</div>`;
   const st = (l, v, c) => `<div class="trr-st"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
-  return head + acts + `<div class="trr-stats">` + st(L.trades, a.sig != null ? a.sig : h.length) + st(L.wl, `<i style="color:${UP};font-style:normal">${won}</i> / <i style="color:${DN};font-style:normal">${lost}</i>`) + st(L.hit, n ? Math.round(100 * won / n) + '%' : '—') + (a.wk != null ? st(L.week, (a.wk >= 0 ? '+' : '') + a.wk.toFixed(1) + 'R', a.wk >= 0 ? 'up' : 'dn') : '') + `</div>`
+  return head + acts + `<div class="trr-stats">` + stCap + st(L.trades, a.sig != null ? a.sig : h.length) + st(L.wl, `<i style="color:${UP};font-style:normal">${won}</i> / <i style="color:${DN};font-style:normal">${lost}</i>`) + st(L.hit, n ? Math.round(100 * won / n) + '%' : '—') + (a.wk != null ? st(L.week, (a.wk >= 0 ? '+' : '') + a.wk.toFixed(1) + 'R', a.wk >= 0 ? 'up' : 'dn') : '') + `</div>`
     + (h.length ? `<h5 style="margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0">${L.hist} (${h.length})</h5>` + tabla(h, L) : '') + `<p class="trr-note">${L.noteLive}</p>`;
 }
+function vista(v) { if (OV) { OV.querySelector('.trr').classList.toggle('v-lista', v === 'lista'); OV.querySelector('.trr').classList.toggle('v-detalle', v === 'detalle'); } }
 async function pintar(id) {
-  SEL = id; const L = T[CFG.lang] || T.en; const a = CFG.analistas.find((x) => x.id === id) || CFG.analistas[0]; if (!a) return;
+  SEL = id; vista('detalle'); const L = T[CFG.lang] || T.en; const a = CFG.analistas.find((x) => x.id === id) || CFG.analistas[0]; if (!a) return;
   $('.trr-side').innerHTML = CFG.analistas.map((x) => filaLista(x, L)).join('');
   $('.trr-main').innerHTML = `<div class="trr-empty">…</div>`;
   const bt = a.pro ? null : await fetchBT(a.id);
@@ -144,6 +149,7 @@ async function pintar(id) {
   OV.querySelectorAll('.trr-li').forEach((el) => { el.onclick = () => pintar(el.dataset.id); });
   const ab = $('[data-act="abrir"]'); if (ab) ab.onclick = () => { cerrar(); CFG.alAbrir && CFG.alAbrir(a.id); };
   const dl = $('[data-act="dl"]'); if (dl) dl.onclick = () => CFG.alDescargar && CFG.alDescargar(a.id, bt);
+  const bk = $('[data-act="back"]'); if (bk) bk.onclick = () => { vista('lista'); $('.trr-main').innerHTML = `<div class="trr-empty">${L.pick}</div>`; SEL = null; $('.trr-side').innerHTML = CFG.analistas.map((x) => filaLista(x, L)).join(''); OV.querySelectorAll('.trr-li').forEach((el) => { el.onclick = () => pintar(el.dataset.id); }); };
   OV.querySelectorAll('.trr-ch').forEach((ch) => { ch.onclick = () => { const z = document.createElement('div'); z.className = 'trr-zoom'; z.innerHTML = `<div class="zc">${ch.innerHTML}</div>`; z.onclick = () => z.remove(); document.body.appendChild(z); }; });
 }
 export function cerrar() { if (OV) { OV.remove(); OV = null; } document.documentElement.style.overflow = ''; }
@@ -162,5 +168,7 @@ export async function abrirTrackRecord(cfg) {
   // precargar backtests de la casa para que la lista muestre su retorno
   await Promise.all(CFG.analistas.filter((a) => !a.pro).map((a) => fetchBT(a.id)));
   const conBT = CFG.analistas.find((a) => BT[a.id] && BT[a.id].resumen);
+  const movil = window.matchMedia && window.matchMedia('(max-width:820px)').matches;
+  if (movil && !CFG.seleccionado) { vista('lista'); $('.trr-side').innerHTML = CFG.analistas.map((x) => filaLista(x, L)).join(''); $('.trr-main').innerHTML = `<div class="trr-empty">${L.pick}</div>`; OV.querySelectorAll('.trr-li').forEach((el) => { el.onclick = () => pintar(el.dataset.id); }); return; }
   pintar(CFG.seleccionado || (conBT && conBT.id) || (CFG.analistas[0] && CFG.analistas[0].id));
 }
