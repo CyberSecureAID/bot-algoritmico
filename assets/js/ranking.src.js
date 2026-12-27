@@ -33,7 +33,7 @@ let orden = 'desc';
 let filtro = '';
 let selActual = null;
 let HOST = null;
-let pestana = 'df'; // 'df' = traders de DecFreedom | 'chain' = wallets externas verificadas | 'sig' = analistas de Signals | 'pro' = traders certificados de Signals
+let pestana = 'sig'; // por defecto los analistas de Signals. 'df' = traders DecFreedom | 'chain' = wallets externas | 'sig' = analistas | 'pro' = traders certificados
 /* Signals: los cinco analistas de la casa (reglas deterministas sobre velas publicas) y los traders certificados.
    El resumen lo deja guardado la pagina de Signals (sg-resumen); si no esta o es viejo, se calcula aqui bajo
    demanda con el mismo motor (descarga velas: solo cuando se abre la pestaña). */
@@ -46,15 +46,15 @@ async function cargarSignals(host) {
   try {
     const m = await import('/assets/js/signals/analistas.js?v=47');
     const an = await m.cargarAnalistas();
-    SIG.lista = an.map((a) => ({ id: a.id, nombre: a.n, foto: FOTO_SIG(a.id), hit: a.hit, pruebas: !!a.pruebas, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, coin: a.coin, iv: a.iv, estrategia: a.estrategia }));
+    SIG.lista = an.map((a) => ({ id: a.id, nombre: a.n, foto: FOTO_SIG(a.id), hit: a.hit, pruebas: !!a.pruebas, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, coin: a.coin, iv: a.iv, estrategia: a.estrategia, capital: (m.CAPITAL && m.CAPITAL[a.id]) || null }));
     SIG.estado = 'ok';
     try { localStorage.setItem('sg-resumen', JSON.stringify({ t: Date.now(), lista: SIG.lista, pro: [] })); } catch (_) {}
   } catch (e) { console.warn('[ranking] signals:', e); SIG.estado = 'error'; }
   pintarVentana(host);
 }
-const filaSig = (t, i) => `<a class="rk-row rk-row--sig" href="/signals?trader=${encodeURIComponent(t.id)}">${rango(i + 1)}
-      <div class="rk-who">${avatar(t)}<div class="rk-two"><span class="rk-name">${esc(t.nombre)}</span><span class="rk-sub">${t.sig} signals · ${t.pruebas ? 'calibration' : t.hit == null ? (t.puntuadas || 0) + '/10 scored' : t.hit + '% hit'}${t.coin ? ' · ' + esc(t.coin) : ''}</span></div></div>
-      <span class="rk-pnl ${ud(t.wk)}">${t.wk >= 0 ? '+' : ''}${(t.wk || 0).toFixed(1)}R</span></a>`;
+const filaSig = (t, i) => `<div class="rk-row rk-row--sig" data-sig="${esc(t.id)}" role="button" tabindex="0">${rango(i + 1)}
+      <div class="rk-who">${avatar(t)}<div class="rk-two"><span class="rk-name">${esc(t.nombre)}</span><span class="rk-sub">${esc(t.coin || '')}${t.estrategia ? ' · ' + esc(t.estrategia) : ''}</span></div></div>
+      <span class="rk-pnl">${t.capital != null ? '$' + t.capital.toLocaleString('en-US') : ''}</span></div>`;
 let HL = null;           // modulo ranking-hl.js (carga perezosa)
 let EXT = { estado: 'idle', personas: [] };   // idle | cargando | ok | error
 const fmtUsd = (n) => { const s = n < 0 ? '-' : ''; n = Math.abs(n); return s + (n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? '$' + Math.round(n / 1e3) + 'k' : '$' + Math.round(n).toLocaleString('en-US')); };
@@ -159,6 +159,7 @@ function pintarVentana(host) {
   host.querySelectorAll('.rk-tab').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pestana = b.dataset.tab; pintarVentana(host); if (pestana === 'chain') cargarExternos(host); if (pestana === 'sig' || pestana === 'pro') cargarSignals(host); }; });
   const ab = $('rk-open'); const abre = () => { if (pestana === 'sig' || pestana === 'pro') { location.href = '/signals'; return; } if (pestana === 'df') { if (TRADERS.length) abrirModal(TRADERS[0]); } else if (EXT.estado === 'ok' && EXT.personas.length) abrirModal(EXT.personas[0]); };
   if (ab) { ab.onclick = abre; ab.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(); } }; }
+  host.querySelectorAll('.rk-row--sig').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); abrirModalAnalista(el.dataset.sig); }; el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); abrirModalAnalista(el.dataset.sig); } }; });
 }
 
 /* ───────── Modal Track Record ───────── */
@@ -308,6 +309,69 @@ function actualizarCabecera() {
 }
 function cerrarModal() { const ov = $('trk-ov'); if (ov) ov.style.display = 'none'; document.documentElement.style.overflow = ''; }
 
+/* ───────── Popup de analista (desempeño de su estrategia · desde su backtest) ───────── */
+const BT_CACHE = {};
+async function fetchBacktest(id) {
+  if (BT_CACHE[id] !== undefined) return BT_CACHE[id];
+  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=3'); BT_CACHE[id] = r.ok ? await r.json() : null; } catch (_) { BT_CACHE[id] = null; }
+  return BT_CACHE[id];
+}
+let anaSel = null;
+const filaAna = (t, sel) => `<div class="trk-li${sel ? ' trk-li--sel' : ''}" data-ana="${esc(t.id)}">${avatar(t)}<span class="trk-li-nm">${esc(t.nombre)}</span><span class="trk-li-pnl">${esc(t.coin || '')}</span></div>`;
+function panelAnalista(t, bt) {
+  const cap = t.capital != null ? '$' + t.capital.toLocaleString('en-US') : '—';
+  const head = `<div class="trk-hd">${avatar(t, 'rk-ava--lg')}<div class="trk-id"><div class="trk-nm">${esc(t.nombre)}</div><div class="trk-sub">${esc(t.coin || '')}${t.estrategia ? ' · ' + esc(t.estrategia) : ''}${t.iv ? ' · ' + esc(t.iv) : ''}</div></div><div class="trk-tot"><span>Capital del analista</span><b>${cap}</b></div></div>`;
+  const irSignals = `<a class="trk-dl trk-dl--go" href="/signals?trader=${encodeURIComponent(t.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Abrir en Signals</a>`;
+  if (!bt || !bt.resumen) {
+    return head + `<div class="trk-card"><div class="trk-empty" style="padding:26px 16px;text-align:center;line-height:1.6">Backtest en preparación para este analista.<br>Ábrelo en Signals para ver sus señales en vivo.</div></div>` + irSignals;
+  }
+  const R = bt.resumen, M = bt.meta, up = R.retornoPct >= 0;
+  const eq = [M.capitalInicial].concat(bt.operaciones.map((o) => o.capital));
+  const st = (l, v, c) => `<div class="trk-st"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
+  return head
+    + `<div class="trk-stats">`
+    + st('Retorno 6m', (R.retornoPct >= 0 ? '+' : '') + R.retornoPct + '%', up ? 'up' : 'down')
+    + st('Bajón máximo', R.ddMax + '%', 'down')
+    + st('Operaciones', R.señales + ' · ' + R.porDia + '/día')
+    + st('Acierto', R.aciertoPct + '%')
+    + st('Meses verdes', ((R.meses || 0) - (R.mesesNeg || 0)) + '/' + (R.meses || 0), 'up')
+    + st('Capital', '$' + M.capitalInicial.toLocaleString('en-US') + ' → $' + R.capitalFinal.toLocaleString('en-US'), up ? 'up' : 'down')
+    + `</div>`
+    + `<div class="trk-card"><div class="trk-ch"><h4>Curva de capital</h4></div>${curvaSvg(eq, up)}</div>`
+    + irSignals
+    + `<p class="trk-note">Backtest de 6 meses sobre velas reales de Binance, comisiones de futuros. Mismo motor que publica en vivo; recomputable por cada navegador. Las señales son análisis, no asesoría financiera.</p>`;
+}
+async function pintarModalAna(id) {
+  anaSel = id;
+  const t = SIG.lista.find((x) => x.id === id) || { id, nombre: id };
+  if ($('ana-list')) $('ana-list').innerHTML = SIG.lista.map((x) => filaAna(x, x.id === id)).join('');
+  if ($('ana-main')) $('ana-main').innerHTML = `<div class="trk-empty" style="padding:34px"><span class="rk-spin"></span>Cargando…</div>`;
+  const bt = await fetchBacktest(id);
+  if (anaSel !== id || !$('ana-main')) return;
+  $('ana-main').innerHTML = panelAnalista(t, bt);
+  $('ana-list').querySelectorAll('.trk-li').forEach((el) => { el.onclick = () => pintarModalAna(el.dataset.ana); });
+}
+function abrirModalAnalista(id) {
+  let ov = $('ana-ov');
+  if (!ov) {
+    ov = document.createElement('div'); ov.className = 'trk-ov'; ov.id = 'ana-ov';
+    ov.innerHTML = `<div class="trk" role="dialog" aria-modal="true" aria-label="Analistas de Signals">
+      <div class="trk-top">
+        <span class="trk-pill">Signals</span>
+        <span class="trk-pill trk-pill--ok"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M8 12.4l2.6 2.6 5.4-6" fill="none" stroke="#06100b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Backtest verificable</span>
+        <button class="trk-x" id="ana-x" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="trk-body"><div class="trk-side"><div class="trk-list" id="ana-list"></div></div><div class="trk-main" id="ana-main"></div></div></div>`;
+    ($('pt') || document.body).appendChild(ov);
+    ov.addEventListener('click', (e) => { if (e.target === ov) cerrarAna(); });
+    $('ana-x').onclick = cerrarAna;
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ana-ov') && $('ana-ov').style.display !== 'none') cerrarAna(); });
+  }
+  ov.style.display = 'flex'; document.documentElement.style.overflow = 'hidden';
+  pintarModalAna(id);
+}
+function cerrarAna() { const ov = $('ana-ov'); if (ov) ov.style.display = 'none'; document.documentElement.style.overflow = ''; }
+
 /* ───────── Certificado descargable (canvas PNG, lenguaje plano de la marca) ───────── */
 function descargarCert(t) {
   try {
@@ -441,7 +505,8 @@ export async function montarRanking(host) {
   inyectarCSS();
   TRADERS = DEMO.slice();   // vacio: se llena con cargarReales()
   try { pintarVentana(host); } catch (_) {}
-  try { const reales = await cargarReales(); if (reales && reales.length) { TRADERS = reales; pintarVentana(host); } } catch (_) {}
+  if (pestana === 'sig' || pestana === 'pro') { try { cargarSignals(host); } catch (_) {} }
+  try { const reales = await cargarReales(); if (reales && reales.length) { TRADERS = reales; if (pestana === 'df') pintarVentana(host); } } catch (_) {}
 }
 
 function inyectarCSS() {
@@ -580,6 +645,8 @@ const CSS = `
 #pt .trk-dlrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 0 2px}
 #pt .trk-dl{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:9px;border:1px solid var(--gold);background:none;color:var(--gold);font-family:var(--display);font-weight:700;font-size:13px;cursor:pointer}
 #pt .trk-dl:hover{background:rgba(232,184,75,.12)}#pt .trk-dl svg{width:15px;height:15px}
+#pt .trk-dl--go{display:flex;justify-content:center;width:100%;margin-top:14px;height:44px;text-decoration:none;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;border:0}
+#pt .trk-dl--go:hover{filter:brightness(1.05);background:linear-gradient(180deg,#f3cd6a,#d9a63a)}
 #pt .trk-dlnote{font-family:var(--mono);font-size:10.5px;color:var(--ink4)}
 #pt .trk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 14px}
 #pt .trk-st{border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:5px}
