@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=20';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=26';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=21';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=27';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -67,6 +67,19 @@ export function textos(s, k, p, coin, setup) {
   const long = s.lado === 'Long', iv = s.iv, ref = s.ref || {}, tfEn = iv === '5m' ? '5 minute' : '15 minute', tfEs = iv === '5m' ? '5 minutos' : '15 minutos';
   const e = fmtP(s.e), lado = long ? 'Long' : 'Short';
   let title, detalle, title_es, detalle_es, short, short_es;
+  if (setup === 'breakout') {
+    const toques = ref.toques || 3;
+    const linEn = long ? 'descending resistance' : 'rising support', linEs = long ? 'resistencia descendente' : 'soporte ascendente';
+    title = `${coin} trendline breakout, ${lado}`;
+    detalle = `A ${linEn} trendline on the ${tfEn} chart, touched ${toques} times, just broke ${long ? 'up' : 'down'}: one candle closed ${long ? 'above' : 'below'} it and the next confirmed. Plan: ${lado} with the entry waiting at the retest of the broken line (${e}); it fills if price comes back to it. Stop ${fmtP(s.sl)} just past the candle that broke the line.`;
+    title_es = `${coin}: ruptura de línea de tendencia, ${lado}`;
+    detalle_es = `Una línea de tendencia ${linEs} en ${tfEs}, tocada ${toques} veces, acaba de romperse ${long ? 'al alza' : 'a la baja'}: una vela cerró ${long ? 'por encima' : 'por debajo'} y la siguiente confirmó. Plan: ${lado} con la entrada esperando en el retesteo de la línea rota (${e}); se llena si el precio vuelve a ella. Stop ${fmtP(s.sl)} justo pasado el nacimiento de la vela que rompió.`;
+    short = `${linEn} trendline (${toques} touches) broke ${long ? 'up' : 'down'}. ${lado} waiting at the retest (${e}); stop past the breakout candle.`;
+    short_es = `Línea ${linEs} (${toques} toques) rota ${long ? 'al alza' : 'a la baja'}. ${lado} esperando en el retesteo (${e}); stop pasada la vela de ruptura.`;
+    const full = `${detalle} Invalidation: a touch of ${fmtP(s.sl)} closes the idea as a loss. Target ${fmtP(s.tp)} is 1.5 times the risk. Valid for ${horas(iv)} hours from the signal candle; if the retest never comes it expires with no score. A trendline break tends to be followed by a move in the breakout direction; it is a disciplined, verifiable framework, not a guarantee.`;
+    const full_es = `${detalle_es} Invalidación: tocar ${fmtP(s.sl)} cierra la idea como pérdida. El objetivo ${fmtP(s.tp)} está a 1,5 veces el riesgo. Válida ${horas(iv)} horas desde la vela de la señal; si el retesteo no llega, caduca sin puntuar. Una ruptura de línea de tendencia suele ir seguida de un movimiento en la dirección de la ruptura; es un marco disciplinado y verificable, no una garantía.`;
+    return { title, short, full, title_es, short_es, full_es };
+  }
   if (setup === 'verdict' && ref.retroceso) {
     const turno = ref.turno === 'am' ? ['morning', 'mañana'] : ['afternoon', 'tarde'];
     const title = `${coin}: pullback order, ${lado} with the trend`, title_es = `${coin}: orden de retroceso, ${lado} a favor de la tendencia`;
@@ -337,6 +350,21 @@ async function klinesDesde(sym, iv, desde) {
 
 /* Carga velas, simula cada analista y devuelve sus señales con texto y resultado. Si falla la descarga de
    una moneda, ese analista llega con `error`. */
+/* Marca de la linea de tendencia de una señal Breakout: una serie (polilinea) del ancla al punto de ruptura. */
+function marcasBreakout(s, k) {
+  const r = s.ref; if (!r || r.a == null || !k[r.a]) return undefined;
+  const long = s.lado === 'Long';
+  const va = long ? r.ha : r.la, vb = long ? r.hb : r.lb;
+  if (va == null || vb == null || r.b === r.a) return undefined;
+  const m = (vb - va) / (r.b - r.a);
+  const x2 = (s.i != null && k[s.i]) ? s.i : r.b;
+  const pts = [[k[r.a][0], va], [k[x2][0], va + m * (x2 - r.a)]];
+  return [
+    { tipo: 'serie', color: 'rgba(0,170,210,.95)', ancho: 1.6, pts },
+    { tipo: 'leyenda', color: '0,170,210', alfa: 0.9, texto: { en: 'Trendline', es: 'Línea de tendencia' } },
+  ];
+}
+
 export async function cargarAnalistas() {
   return Promise.all(ANALISTAS.map(async (a) => {
     const S = SETUPS[a.setup], P = PARAMS[S.iv], ms = MS[S.iv];
@@ -347,9 +375,12 @@ export async function cargarAnalistas() {
       const calienta = S.motor === 'verdict' ? 3000 : P.calienta;
       const k = await klinesDesde(a.sym, S.iv, Math.min(desdePrevias, Date.now()) - calienta * ms);
       const sim = simular(k, a.setup, { params: { inicio: INICIO } }); const p = sim.prep;
-      const conTexto = (s) => ({ ...s, ...textos(s, k, p, a.coin, a.setup), rrb: '1:' + (s.rrbNum || RRB), coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv) });
-      const señales = sim.señales.filter((s) => s.t >= desde).map(conTexto);
-      const previas = DIAS_PREVIOS > 0 ? sim.señales.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).slice(-12).map((s) => ({ ...conTexto(s), previa: true })) : [];
+      const simB = simular(k, 'breakout', { params: { inicio: INICIO } }); const pB = simB.prep;   // Breakout: estrategia GLOBAL, ademas de la del analista
+      const tag = (arr, su) => arr.map((s) => (s.setup ? s : Object.assign(s, { setup: su })));
+      const conTexto = (s) => ({ ...s, ...textos(s, k, s.setup === 'breakout' ? pB : p, a.coin, s.setup), rrb: '1:' + (s.rrbNum || RRB), coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv), marcas: s.setup === 'breakout' ? marcasBreakout(s, k) : undefined });
+      const crudas = [...tag(sim.señales, a.setup), ...tag(simB.señales, 'breakout')];
+      const señales = crudas.filter((s) => s.t >= desde).sort((x, y) => x.t - y.t).map(conTexto);
+      const previas = DIAS_PREVIOS > 0 ? crudas.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).sort((x, y) => x.t - y.t).slice(-12).map((s) => ({ ...conTexto(s), previa: true })) : [];
       const won = señales.filter((s) => s.estado === 'won').length, lost = señales.filter((s) => s.estado === 'lost').length;
       const sem = Date.now() - 7 * 86400000;
       const rSemana = señales.filter((s) => s.t >= sem).reduce((acc, s) => acc + (s.estado === 'won' ? RRB : s.estado === 'lost' ? -1 : 0), 0);
@@ -358,7 +389,7 @@ export async function cargarAnalistas() {
       const hoy0 = Math.floor(Date.now() / 86400000) * 86400000; const pnlHoy = señales.filter((s) => (s.tFin || s.t) >= hoy0).reduce((acc, s) => acc + (s.pnl || 0), 0);
       const ultimo = k.length ? k[k.length - 1][4] : null;
       const puntuadas = won + lost;
-      const mira = vigilancia(a, S, k, p, señales);
+      const mira = vigilancia(a, S, k, p, señales.filter((s) => s.setup === a.setup));
       if (mira) mira.velas = k.slice(a.setup === 'verdict' ? -3000 : -260);   // para la grafica de Ver analisis, sin segunda descarga (The Verdict: con calentamiento de la media 200)
       if (PRUEBAS) return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales: señales.map((x) => ({ ...x, pnl: 0 })), previas, won: 0, lost: 0, puntuadas: 0, mira, hit: null, rSemana: 0, saldo0, saldo: saldo0, pnlSemana: 0, pnlHoy: 0, ultimo, velas: k.length, pruebas: true };
       return { ...a, iv: S.iv, estrategia: a.estrategia || S.nombre, señales, previas, won, lost, puntuadas, mira, hit: puntuadas >= MIN_MUESTRA ? Math.round(100 * won / puntuadas) : null, rSemana, saldo0, saldo, pnlSemana: +pnlSemana.toFixed(2), pnlHoy: +pnlHoy.toFixed(2), ultimo, velas: k.length };
