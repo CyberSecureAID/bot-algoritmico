@@ -3,5 +3,13 @@
   "private": true,
   "type": "module",
   "description": "Worker de Cloudflare que verifica firmas EIP-191 y escribe perfiles en Firestore. Sin wallet, sin keeper.",
-  "dependencies": { "ethers": "6.13.4" }
+  "dependencies": {
+    "ethers": "6.13.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --format=esm --target=es2022 --minify --outfile=dist/worker.js"
+  }
 }

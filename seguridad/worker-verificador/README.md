@@ -70,11 +70,29 @@ ts: <Date.now() en ms>
 La foto no se firma entera (pesa): se firma su `keccak256`. Si cambias este formato, cámbialo en los
 dos lados o la firma dejará de validar.
 
-## Siguiente paso (entrega aparte, cuando des el OK)
+## El front YA está cableado (inerte hasta que despliegues)
 
-Cablear el front: en `assets/js/firebase-perfil.js`, `guardarPerfil()` deja de hacer PATCH directo y
-pasa a: pedir la firma al wallet y hacer `POST <worker>/perfil`. Afecta a toda la plataforma (es la
-misma función de perfiles en escritorio y móvil), por eso va como cambio propio y verificado.
+`assets/js/firebase-perfil.js` ya trae el modo seguro: cuando guardas perfil, si la constante
+`WORKER` tiene URL, pide la firma a la wallet y hace `POST <worker>/perfil`; si está vacía, sigue
+el PATCH directo de siempre (no rompe nada). El cambio es invisible hasta el cutover.
+
+### Cutover (activar el modo seguro), en este orden:
+
+1. Desplegar este worker (abajo) y copiar su URL.
+2. En `assets/js/firebase-perfil.js`, poner esa URL en `const WORKER = '...'`.
+3. Subir el `?v` de `firebase-perfil.js` en sus importadores (hoy `?v=2` en `perfil.js`; `?v=3` en
+   `portada.js`, `cabecera-comun.js`, `ranking.src.js`) y reofuscar `ranking.js`. (Te lo hago yo
+   como entrega aparte cuando tengas la URL.)
+4. Cerrar las reglas de Firestore (arriba). A partir de ahí, guardar perfil exige firma.
+
+## Rehacer el bundle (dist/worker.js / cloudflare-worker.js)
+
+```bash
+npm install
+npm run build        # esbuild empaqueta src/ + ethers en un solo archivo de ~48 KB
+```
+
+`cloudflare-worker.js` (en esta carpeta) es ese bundle listo para pegar en el panel de Cloudflare.
 
 ## Futuro: señales de pago (ruta `/senal`)
 
