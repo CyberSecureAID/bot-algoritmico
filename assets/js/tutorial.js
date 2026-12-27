@@ -43,8 +43,12 @@ const CSS = `
   #tut .card .dots{display:flex;gap:4px;flex:1}
   #tut .card .dots i{width:6px;height:6px;border-radius:2px;background:rgba(255,255,255,.14)}
   #tut .card .dots i.on{background:#E8B84B}
-  #tut .card button.next{height:34px;padding:0 16px;border-radius:9px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 12.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
+  #tut .card button.next{height:34px;padding:0 16px;border-radius:9px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 12.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;transition:transform .09s ease,filter .09s ease,box-shadow .09s ease}
   #tut .card button.next::after{content:attr(data-t)}
+  #tut .card button.next:hover{filter:brightness(1.05)}
+  #tut .card button.next:active{transform:scale(.94);filter:brightness(.9);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+  #tut .card button.lg,#tut .card button.x{transition:transform .09s ease,border-color .12s ease}
+  #tut .card button.lg:active,#tut .card button.x:active{transform:scale(.9);border-color:rgba(232,184,75,.6)}
   @media(max-width:520px){#tut .card{width:calc(100vw - 24px)}}`;
 
 export function iniciarTutorial(opts) {

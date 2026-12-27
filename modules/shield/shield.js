@@ -14,7 +14,7 @@ import * as hashmod from './shield-hash.js';
 import * as poison from './shield-poison.js';
 import * as pago from './shield-pago.js';
 import * as lista from './shield-lista.js';
-import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=7';
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 let _css = false;

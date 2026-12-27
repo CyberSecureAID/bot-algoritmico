@@ -14,7 +14,7 @@
      raiz: '/'                     // base de la plataforma (para perfil y wallet compartida)
    }) -> { actualizar() } */
 
-import { iniciarTutorial, tutorialVisto } from './tutorial.js?v=1';
+import { iniciarTutorial, tutorialVisto } from './tutorial.js?v=2';
 import { TUTORIALES, PASOS_CINTA } from './tutoriales.js?v=1';
 
 const KEY_IDIOMA = 'cco-idioma';
