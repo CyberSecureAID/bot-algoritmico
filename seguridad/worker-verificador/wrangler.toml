@@ -1,0 +1,15 @@
+# Worker de verificación de Señales. Reutiliza el proyecto de Cloudflare que ya tienes:
+# si pones aquí name = "decfreedom-keeper", al desplegar REEMPLAZA el código del keeper viejo
+# (y puedes borrar su KV "ORDENES" y su Cron Trigger: este worker no los usa).
+name = "decfreedom-senales-verificador"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+PROJECT = "criptocuba-logos"
+ALLOW_ORIGIN = "https://decfreedom.com"
+
+# Secreto (NO va aquí ni en el repo): el JSON del service account de Firebase.
+#   wrangler secret put SA_JSON   (y pegas el contenido del .json)
+# Sin KV, sin Durable Objects, sin Cron: este worker no mantiene estado ni se dispara solo.
