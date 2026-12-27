@@ -3,7 +3,7 @@
 // Fuera: todo lo viejo de bots (KPIs, estrategias, gas, historial, renovación auto).
 import * as gb from './gridbot.js?v=209';
 import * as wallet from './wallet.js?v=130';
-import * as fperfil from './firebase-perfil.js?v=4';
+import * as fperfil from './firebase-perfil.js?v=5';
 import { reducirImagen } from './gridbot/listing.js?v=13';
 import { LISTA_MONEDAS } from './tokens.js?v=125';
 import { EXTRA } from './niveles/tokens-bsc-extra.js?v=2';

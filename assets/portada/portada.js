@@ -125,11 +125,11 @@ const PUERTAS = {
   tools:   async (tid) => (await import(J + 'tools.js?v=131')).abrirTools(tid),
   academy: async () => { location.href = '/modules/academy/academy'; },
   aportar: async () => (await import(J + 'aportar.js?v=15')).abrirAportar(),
-  perfil:  async () => (await import(J + 'perfil.js?v=148')).abrirPerfil(),
+  perfil:  async () => (await import(J + 'perfil.js?v=149')).abrirPerfil(),
   analisis: async () => {
     const w = await wallet();
     const ethers = await import(J + 'vendor/ethers-6.13.4.min.js?v=129');
-    const m = await import(new URL('modules/analysis/analisis.js?v=584', document.baseURI).href);
+    const m = await import(new URL('modules/analysis/analisis.js?v=585', document.baseURI).href);
     await m.abrirAnalisis('hero', w, ethers);
   }
 };
@@ -331,7 +331,7 @@ async function pintarWallet() {
   (async () => {
     let foto = '';
     try { foto = localStorage.getItem('aurex-foto:' + String(cta).toLowerCase()) || ''; } catch (_) {}
-    if (!foto) { try { const fp = await import(J + 'firebase-perfil.js?v=3'); foto = (await fp.leerPerfil(cta)).foto || ''; } catch (_) {} }
+    if (!foto) { try { const fp = await import(J + 'firebase-perfil.js?v=5'); foto = (await fp.leerPerfil(cta)).foto || ''; } catch (_) {} }
     const b = $('c-perfil'); if (!foto || !b) return;
     b.style.cssText += ';padding:0;overflow:hidden';
     b.innerHTML = '<img src="' + foto.replace(/"/g, '&quot;') + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block">';

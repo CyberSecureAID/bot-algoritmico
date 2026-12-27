@@ -117,14 +117,14 @@ async function abrirPerfil(raiz) {
   try {
     const w = await import(new URL('assets/js/wallet.js?v=130', new URL(raiz, location.href)).href);
     try { await w.reconectarSiProcede(); } catch (_) {}
-    const m = await import(new URL('assets/js/perfil.js?v=148', new URL(raiz, location.href)).href);
+    const m = await import(new URL('assets/js/perfil.js?v=149', new URL(raiz, location.href)).href);
     await m.abrirPerfil();
   } catch (e) { console.warn('[cabecera] perfil:', e); }
 }
 async function fotoDe(cuenta, raiz) {
   let f = ''; try { f = localStorage.getItem('aurex-foto:' + String(cuenta).toLowerCase()) || ''; } catch (_) {}
   if (f) return f;
-  try { const fp = await import(new URL('assets/js/firebase-perfil.js?v=3', new URL(raiz, location.href)).href); const p = await fp.leerPerfil(cuenta); return p.foto || ''; } catch (_) { return ''; }
+  try { const fp = await import(new URL('assets/js/firebase-perfil.js?v=5', new URL(raiz, location.href)).href); const p = await fp.leerPerfil(cuenta); return p.foto || ''; } catch (_) { return ''; }
 }
 
 function modalComo(nombre, como, tut, lanzarTut) {

@@ -4,6 +4,8 @@
   "type": "module",
   "description": "Worker de Cloudflare que verifica firmas EIP-191 y escribe perfiles en Firestore. Sin wallet, sin keeper.",
   "dependencies": {
+    "@noble/curves": "^1.8.1",
+    "@noble/hashes": "^1.7.1",
     "ethers": "6.13.4"
   },
   "devDependencies": {

@@ -22,7 +22,7 @@ import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=8';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
 import * as SUB from './suscripcion.js?v=3';
-import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=5';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=6';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la
@@ -225,7 +225,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=82', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=83', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=266', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=246', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=226', import.meta.url).href,
@@ -263,7 +263,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=82', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=83', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=266', import.meta.url).href)).abrirPools();
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=246', import.meta.url).href)).abrirMuros();
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=226', import.meta.url).href)).abrirNiveles();

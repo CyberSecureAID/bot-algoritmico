@@ -7,7 +7,7 @@
      para heredar los tokens del lobby y no chocar con styles.css (.amt, .sel...).
    - USUARIOS DE EJEMPLO (DEMO) abajo: quitar poniendo DEMO = [] cuando haya traders reales. */
 
-import { listarPerfiles } from './firebase-perfil.js?v=3';
+import { listarPerfiles } from './firebase-perfil.js?v=5';
 import { LOGOS } from './movil/fmt.js?v=3';
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import { LISTA_MONEDAS } from './tokens.js?v=125';
