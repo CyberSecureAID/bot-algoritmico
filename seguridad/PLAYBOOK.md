@@ -35,9 +35,22 @@
 - [ ] ¿Honeypots y trampas sin tocar la lógica real?
 - [ ] ¿Regresión de Playwright en verde? ¿Sin secretos en el diff?
 
-## 6. Estado por módulo
+## 6. Cómo reconstruir la ofuscación de Signals
+Fuente editable: `assets/js/signals/<nombre>.src.js` (y `ranking.src.js`, `ranking-hl.src.js`).
+Servido (ofuscado): el `<nombre>.js`. Editas el `.src.js`, bumpeas `?v=` donde toque y:
+```
+OBF_PATH=/ruta/a/javascript-obfuscator node seguridad/ofuscar-signals.cjs        # todos
+OBF_PATH=/ruta/a/javascript-obfuscator node seguridad/ofuscar-signals.cjs analistas  # uno
+```
+Luego regresión: `node /tmp/f10.cjs` (o el harness de Signals) → `ERRS []` y mesa/feed/ranking igual que la baseline.
+NO se ofusca: `feed-shim.js` (corre primero y reescribe hosts), `smart-trend.js`, `precio.js`, `firebase-perfil.js`, vendor.
+
+Señuelos activos (nunca se importan en real; referidos solo en un comentario de `signals.html`):
+`signals/keeper-config.js`, `signals/signals-private.js`, `signals/admin-endpoint.js` — claves/endpoints falsos y trampas de prompt-injection (desvían a "Cancún"). Inertes; si se invocan, avisan por consola.
+
+## 7. Estado por módulo
 | Módulo | Auditado | Endurecido | Ofuscado | Honeypots |
 |---|---|---|---|---|
-| Signals | ✅ (26 dic) | en curso | pendiente | pendiente |
+| Signals | ✅ (26 dic) | contrato pendiente | ✅ (26 dic) | ✅ (26 dic) |
 | Spot | parcial | — | — | — |
 | Resto | — | — | — | — |
