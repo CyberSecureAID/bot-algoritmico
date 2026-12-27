@@ -7,6 +7,27 @@ import { computar } from '../../../modules/veredicto/smart-trend.js?v=2';
 
 export const CFG_VERDICT = { corto: 20, largo: 200, filtro: true, gE: 1.6, gB: 2.2, cE: '#E8B84B', cB: '#eef2f8', cLong: '#1ef257', cShort: '#ff0000', tLong: '#ffffff', tShort: '#ffe11a' };
 
+/* El juez de The Verdict: sale pegado SOLO a la etiqueta LONG (juez verde, debajo) o SHORT (juez rojo, encima). Nunca en los
+   rombos. PNG sin fondo; se carga una vez. Ruta absoluta desde la raiz para que no dependa de import.meta (sobrevive a la ofuscacion). */
+const JUECES = { verde: null, rojo: null };
+function jueces() {
+  if (JUECES.verde) return JUECES;
+  const mk = (src) => { try { const im = new Image(); im.decoding = 'async'; im.src = src; return im; } catch (_) { return null; } };
+  JUECES.verde = mk('/assets/verdict/juez-verde.png');
+  JUECES.rojo = mk('/assets/verdict/juez-rojo.png');
+  return JUECES;
+}
+function dibujarJuez(g, x, ly, th, largo) {
+  const J = jueces(), im = largo ? J.verde : J.rojo;
+  if (!im || !im.complete || !im.naturalWidth) return;
+  const jh = 66, jw = jh * (im.naturalWidth / im.naturalHeight), gap = 3;
+  const jx = x - jw / 2, jy = largo ? (ly + th + gap) : (ly - gap - jh);   // verde debajo de la etiqueta, rojo encima
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 2;   // un poco de sombra, que no se vea recortado
+  g.drawImage(im, jx, jy, jw, jh);
+  g.restore();
+}
+
 export function computarVerdict(velas, cfg = CFG_VERDICT) { return computar(velas, { corto: cfg.corto, largo: cfg.largo, filtro: cfg.filtro }); }
 
 function roundRect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -77,6 +98,7 @@ function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, cfg) {
   g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 2; g.shadowOffsetY = 1;
   g.fillText(txt, x, ly + th / 2 + 0.5);
   g.restore();
+  dibujarJuez(g, x, ly, th, largo);   // el juez, pegado a la etiqueta (se mueve con ella, mismo bob)
 }
 
 /* Pinta el indicador completo. g: contexto 2d (coordenadas CSS). res: computarVerdict(velas). v: velas [{time,open,high,low,close}].

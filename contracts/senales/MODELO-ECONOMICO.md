@@ -1,48 +1,43 @@
-# Modelo económico — Signals (para revisar)
+# Modelo económico — Signals (decidido 26 dic 2026)
 
-> Esto es lo que había puesto yo (marcado "inventado") + tu corrección del 26 dic.
-> Nada de esto está cobrando todavía: el contrato de pago aún no se despliega.
-> Las decisiones pendientes están marcadas con ❓ y las decides tú.
+> Decisiones del dueño. Esto guía el contrato (aún no desplegado).
+> Pagos en BNB o su equivalente en USDT, red BSC.
 
-## 1. Licencia del analista (abrir su sala)
-Lo que paga un trader para poder publicar señales y tener su sala.
+## 1. Licencia del analista (abrir su sala) — **$22, SEMESTRAL (6 meses)**
+Un trader paga **$22** para poder publicar señales durante **6 meses**.
 
-| | Antes (inventado) | **Ahora (tu decisión)** |
-|---|---|---|
-| Precio | $29 / año | **$22 / año** |
-| Reparto | (no definido) | **$2 → staking · $10 → owner 1 · $10 → owner 2** |
+Reparto del pago, según cómo llegó el que paga:
+- **Si llegó por un enlace de referido:** $2 → **quien lo refirió**; $20 → **$10 owner 1 + $10 owner 2**.
+- **Si llegó por su cuenta (sin referido):** $2 → **contrato de staking** (se reparte entre quienes consumen servicios de pago en la plataforma); $20 → **$10 owner 1 + $10 owner 2**.
 
-- ❓ ¿La licencia es **anual** (se renueva cada 365 días) o de pago único? (El front decía "/year".)
-- ❓ Dirección del **contrato de staking** que recibe los $2 (hoy el contrato de Signals no la tiene; hay que conectarla).
-- Nota: hoy `registrarAnalista()` en `Senales.sol` es **gratis**. Hay que **añadir** el cobro de la licencia con ese reparto.
+En ambos casos los owners se llevan $10 + $10. Solo cambia el destino de los $2.
 
-## 2. Suscripción (un usuario paga a un analista)
-Lo que paga un seguidor para ver las señales de un analista.
+- Ajustar en el front los textos/reglas: la licencia es **semestral**, no anual (hoy decía "/year").
+- Hoy `registrarAnalista()` en `Senales.sol` es gratis: hay que **añadir** el cobro de la licencia con este reparto y la lógica de referido.
+- ❓ Dirección del **contrato de staking** (pendiente; el upgrade del staking se hace mañana domingo, ya pasadas las 48 h). Hasta tenerla, dejo la conexión del staking como parámetro que el owner fija luego (`setStaking`).
 
-| Plan | Precio (inventado) | Qué da |
+## 2. Suscripción (un usuario paga a un analista) — **75 / 25**
+Lo que paga un seguidor por ver las señales:
+
+| Plan | Precio | Qué da |
 |---|---|---|
 | Una señal | $3 | esa señal completa hasta que se resuelva |
 | Mensual | $15 | 30 días de todas sus señales |
 | Anual | $99 | 365 días de todas sus señales |
 
-**Reparto de cada suscripción:**
-- En el **contrato** (`Senales.sol`) está hoy: **80 % analista / 20 % plataforma** (y ese 20 % se parte 50/50 entre owner 1 y owner 2).
-- En el **front** (texto de marketing) puse: **75 % analista / 25 % plataforma + referido**.
-- ❓ **No coinciden.** ¿Cuál es el bueno? Opciones:
-  - A) 80 / 20 (como el contrato ahora), sin referido.
-  - B) 75 / 25, con parte para un **referido** (habría que programar el referido en el contrato: hoy NO existe).
-  - C) otro reparto que me digas.
-- ❓ ¿Los $3 / $15 / $99 están bien o los cambias? (También puedes dejar que **cada analista** ponga su precio, que es lo que el contrato ya permite con `precioUSD`.)
+Reparto de cada suscripción: **75 % al analista**, **25 % a la plataforma**. El 25 % de la plataforma se parte **owner 1 / owner 2** (dos mitades).
+- Hay que cambiar el contrato borrador (hoy reparte 80/20) a **75/25**.
+- Precios confirmados ($3 / $15 / $99).
 
-## 3. Sello de señal (opcional, on-chain)
-`sellarSenal(hash)` solo emite un evento (gas mínimo). Sirve para que el ranking de aciertos sea verificable: cualquiera comprueba que la señal existió a esa hora y no se tocó. No cuesta suscripción.
+## 3. Owners (cambiables en el futuro)
+El contrato debe permitir **cambiar los owners**, y **solo un owner puede cambiar a un owner**. El borrador ya trae `proponerOwner` + `aceptarOwner` con `soloOwner`: sirve. Lo mantenemos.
 
-## 4. Lo que NO hay (y está bien)
-- **Sin wallet keeper.** El pago es on-chain directo del usuario al contrato, que reparte en la misma transacción. No hay firmante que ejecute órdenes ni que custodie dinero (por eso no se satura ningún límite como pasaba con el bot de trading).
-- **Sin custodia.** El contrato no retiene BNB salvo lo que un destinatario no pudo recibir (saldo retirable).
+## 4. Staking
+Los $2 de las licencias sin referido van al contrato de staking, que reparte entre quienes pagan servicios en la plataforma. La dinámica de reparto (corte mensual o continuo) la define ese contrato (lo revisamos al hacer su upgrade mañana).
 
-## Resumen de decisiones que necesito de ti
-1. Licencia $22: ¿anual o única?
-2. Dirección del contrato de staking (para los $2).
-3. Reparto de la suscripción: 80/20, 75/25 + referido, u otro.
-4. Precios de suscripción: $3 / $15 / $99, otros, o precio libre por analista.
+## 5. Sin wallet keeper
+El pago es on-chain directo del usuario al contrato, que reparte en la misma transacción. No hay firmante que ejecute ni custodie. (El worker que se reutilizará es **solo de verificación de firma**, no mueve dinero.)
+
+## Pendiente antes de desplegar el contrato de Signals
+- Dirección del contrato de staking (mañana).
+- Implementar: licencia $22 semestral + lógica de referido (2 → referido o staking; 20 → 10/10), suscripción 75/25, `setStaking`, tope de alias, y mantener `proponerOwner/aceptarOwner`.

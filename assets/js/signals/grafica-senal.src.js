@@ -3,7 +3,7 @@
    en un lienzo propio (sin la herramienta de posicion de Analysis: nada se escribe en N ni en localStorage).
    Librería: la lightweight-charts local de la plataforma. Ejes: precio.js (uniformes). */
 import { EJE_LC, formatoLC } from '../precio.js?v=3';
-import { computarVerdict, pintarVerdict } from './verdict-capa.js?v=2';   // clon del pintado de The Verdict (Argos)
+import { computarVerdict, pintarVerdict } from './verdict-capa.js?v=3';   // clon del pintado de The Verdict (Argos)
 
 const LIB = new URL('../../../modules/trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = () => rej(new Error('chart lib')); document.head.appendChild(s); }); }

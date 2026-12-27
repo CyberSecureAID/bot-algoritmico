@@ -564,6 +564,25 @@ function dibujarRombo(g, x, y, largo, alpha, now, tip) {
 /* Etiqueta del PRIMER rombo de la tendencia: SHORT (roja YouTube, texto amarillo) pegada ARRIBA del pico;
    LONG (verde radioactivo, texto blanco) pegada ABAJO. Se dibuja con el mismo (x,y) del rombo, así bobea y
    se mueve como una sola pieza. Solo la invoca el primer rombo de cada racha (sg.k === 0). */
+/* El juez de The Verdict: pegado SOLO a la etiqueta LONG (juez verde, debajo) o SHORT (juez rojo, encima). Nunca en los rombos. */
+const JUECES = { verde: null, rojo: null };
+function jueces() {
+  if (JUECES.verde) return JUECES;
+  const mk = (src) => { try { const im = new Image(); im.decoding = 'async'; im.src = src; return im; } catch (_) { return null; } };
+  JUECES.verde = mk('/assets/verdict/juez-verde.png');
+  JUECES.rojo = mk('/assets/verdict/juez-rojo.png');
+  return JUECES;
+}
+function dibujarJuez(g, x, ly, th, largo) {
+  const J = jueces(), im = largo ? J.verde : J.rojo;
+  if (!im || !im.complete || !im.naturalWidth) return;
+  const jh = 66, jw = jh * (im.naturalWidth / im.naturalHeight), gap = 3;
+  const jx = x - jw / 2, jy = largo ? (ly + th + gap) : (ly - gap - jh);   // verde debajo de la etiqueta, rojo encima
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
+  g.drawImage(im, jx, jy, jw, jh);
+  g.restore();
+}
 function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now) {
   const col = largo ? S.cfg.cLong : S.cfg.cShort, txt = largo ? 'LONG' : 'SHORT', fg = largo ? S.cfg.tLong : S.cfg.tShort;
   const tipY = largo ? (yCentro + tip) : (yCentro - tip);   // punta del rombo
@@ -579,6 +598,7 @@ function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now) {
   g.fillText(txt, x, ly + th / 2 + 0.5);
   g.shadowBlur = 0; g.shadowOffsetY = 0; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.restore();
+  dibujarJuez(g, x, ly, th, largo);   // el juez, pegado a la etiqueta (se mueve con ella, mismo bob)
 }
 /* Línea vertical ANIMADA en la vela de la confluencia (la entrada/stop/objetivo los dibuja la herramienta
    de posición REAL que proyecta "Show me the entry"; aquí solo marcamos la confluencia). */
