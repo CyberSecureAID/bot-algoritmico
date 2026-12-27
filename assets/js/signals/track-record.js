@@ -50,7 +50,9 @@ const CSS = `
 .trr-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
 .trr-top b{font:800 16px 'Chakra Petch',system-ui,sans-serif;color:#fff}
 .trr-top .n{font:600 11px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;margin-left:4px}
-.trr-x{margin-left:auto;width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;cursor:pointer;font-size:16px;line-height:1}
+.trr-lg{margin-left:auto;height:32px;padding:0 10px;border-radius:9px;border:1px solid rgba(232,184,75,.45);background:none;color:#E8B84B;font:700 11px 'IBM Plex Mono',ui-monospace,monospace;cursor:pointer}
+.trr-lg:hover{background:rgba(232,184,75,.1)}
+.trr-x{width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;cursor:pointer;font-size:16px;line-height:1}
 .trr-body{display:grid;grid-template-columns:272px 1fr;min-height:0}
 .trr-side{border-right:1px solid rgba(255,255,255,.08);overflow:auto;padding:8px}
 .trr-li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
@@ -82,7 +84,8 @@ const CSS = `
 .trr-tbl table{width:100%;border-collapse:collapse;font:500 11.5px 'IBM Plex Mono',ui-monospace,monospace}
 .trr-tbl th{position:sticky;top:0;background:#0d1117;color:#8a93a0;text-align:left;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.12)}
 .trr-tbl td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#c4cad3;white-space:nowrap}
-.trr-acts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.trr-acts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.trr-btn:active{transform:scale(.97)}
 .trr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:800 14px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;text-decoration:none;flex:1 1 200px}
 .trr-btn.ghost{background:none;border:1px solid rgba(232,184,75,.5);color:#E8B84B}
 .trr-note{font-size:11px;color:#6b7280;line-height:1.55;margin:0}
@@ -115,20 +118,20 @@ function panel(a, bt, L) {
   if (bt && bt.resumen) {
     const R = bt.resumen, M = bt.meta, up = R.retornoPct >= 0, ops = bt.operaciones;
     const st = (l, v, c) => `<div class="trr-st"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
-    return head + `<div class="trr-stats">`
+    return head + acts + `<div class="trr-stats">`
       + st(L.ret, (up ? '+' : '') + R.retornoPct + '%', up ? 'up' : 'dn') + st(L.dd, R.ddMax + '%', 'dn')
       + st(L.trades, R.señales + ' · ' + R.porDia + L.perDay) + st(L.hit, R.aciertoPct + '%')
       + st(L.green, ((R.meses || 0) - (R.mesesNeg || 0)) + '/' + (R.meses || 0), 'up') + st(L.cap, usd(M.capitalInicial) + ' → ' + usd(R.capitalFinal), up ? 'up' : 'dn')
       + `</div><div class="trr-charts"><div class="trr-ch"><h5>${L.eq}</h5>${equitySVG(ops, M.capitalInicial)}</div><div class="trr-ch"><h5>${L.mon}</h5>${monthlySVG(ops)}</div></div>`
-      + `<h5 style="margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0">${L.hist} (${ops.length})</h5>` + tabla(ops, L) + acts + `<p class="trr-note">${L.note}</p>`;
+      + `<h5 style="margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0">${L.hist} (${ops.length})</h5>` + tabla(ops, L) + `<p class="trr-note">${L.note}</p>`;
   }
   // Trader sin backtest: historial real
   const h = a.historial || [];
   const won = a.won || 0, lost = a.lost || 0, n = won + lost;
-  if (!h.length && !n) return head + `<div class="trr-empty">${L.none}</div>` + acts;
+  if (!h.length && !n) return head + acts + `<div class="trr-empty">${L.none}</div>`;
   const st = (l, v, c) => `<div class="trr-st"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
-  return head + `<div class="trr-stats">` + st(L.trades, a.sig != null ? a.sig : h.length) + st(L.wl, `<i style="color:${UP};font-style:normal">${won}</i> / <i style="color:${DN};font-style:normal">${lost}</i>`) + st(L.hit, n ? Math.round(100 * won / n) + '%' : '—') + (a.wk != null ? st(L.week, (a.wk >= 0 ? '+' : '') + a.wk.toFixed(1) + 'R', a.wk >= 0 ? 'up' : 'dn') : '') + `</div>`
-    + (h.length ? `<h5 style="margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0">${L.hist} (${h.length})</h5>` + tabla(h, L) : '') + acts + `<p class="trr-note">${L.noteLive}</p>`;
+  return head + acts + `<div class="trr-stats">` + st(L.trades, a.sig != null ? a.sig : h.length) + st(L.wl, `<i style="color:${UP};font-style:normal">${won}</i> / <i style="color:${DN};font-style:normal">${lost}</i>`) + st(L.hit, n ? Math.round(100 * won / n) + '%' : '—') + (a.wk != null ? st(L.week, (a.wk >= 0 ? '+' : '') + a.wk.toFixed(1) + 'R', a.wk >= 0 ? 'up' : 'dn') : '') + `</div>`
+    + (h.length ? `<h5 style="margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0">${L.hist} (${h.length})</h5>` + tabla(h, L) : '') + `<p class="trr-note">${L.noteLive}</p>`;
 }
 async function pintar(id) {
   SEL = id; const L = T[CFG.lang] || T.en; const a = CFG.analistas.find((x) => x.id === id) || CFG.analistas[0]; if (!a) return;
@@ -150,10 +153,11 @@ export async function abrirTrackRecord(cfg) {
   cerrar();
   const L = T[CFG.lang] || T.en;
   OV = document.createElement('div'); OV.className = 'trr-ov';
-  OV.innerHTML = `<div class="trr" role="dialog" aria-modal="true"><div class="trr-top"><b>${L.title}</b><span class="n">${CFG.analistas.length}</span><button class="trr-x" type="button" aria-label="${L.close}">✕</button></div><div class="trr-body"><div class="trr-side"></div><div class="trr-main"></div></div></div>`;
+  OV.innerHTML = `<div class="trr" role="dialog" aria-modal="true"><div class="trr-top"><b>${L.title}</b><span class="n">${CFG.analistas.length}</span><button class="trr-lg" type="button" title="${CFG.lang === 'es' ? 'Read in English' : 'Leer en español'}">${CFG.lang === 'es' ? 'EN' : 'ES'}</button><button class="trr-x" type="button" aria-label="${L.close}">✕</button></div><div class="trr-body"><div class="trr-side"></div><div class="trr-main"></div></div></div>`;
   document.body.appendChild(OV); document.documentElement.style.overflow = 'hidden';
   OV.addEventListener('click', (e) => { if (e.target === OV) cerrar(); });
   $('.trr-x').onclick = cerrar;
+  $('.trr-lg').onclick = () => { const sel = SEL; abrirTrackRecord(Object.assign({}, CFG, { lang: CFG.lang === 'es' ? 'en' : 'es', seleccionado: sel })); };
   const onKey = (e) => { if (e.key === 'Escape') { cerrar(); document.removeEventListener('keydown', onKey); } }; document.addEventListener('keydown', onKey);
   // precargar backtests de la casa para que la lista muestre su retorno
   await Promise.all(CFG.analistas.filter((a) => !a.pro).map((a) => fetchBT(a.id)));

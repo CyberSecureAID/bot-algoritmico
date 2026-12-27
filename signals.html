@@ -136,6 +136,7 @@
     .sg-pro:hover{background:rgba(46,189,133,.16)}
     .sg-pro.admin{border-color:var(--gold-lo);background:rgba(232,184,75,.1);color:var(--gold)}
     .sg-pro svg{width:15px;height:15px}
+    .sg-tab,.sg-pro{transition:transform .08s ease,background .12s ease}.sg-tab:active,.sg-pro:active{transform:scale(.95)}.sg-tab--tr{border-color:rgba(232,184,75,.45);color:var(--gold)}.sg-tab--tr:hover{background:rgba(232,184,75,.1)}
     .sg-tabs .sg-dd{margin-left:auto}
     .sg-tabs .sg-dd > button{height:40px;border-radius:11px}
     .sg-feed{display:flex;flex-direction:column;gap:12px}
@@ -156,14 +157,16 @@
     .sg-cert{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;border:1px solid rgba(46,189,133,.5);background:rgba(46,189,133,.12);color:var(--up);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
     .sg-who .meta small{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
     /* Zona central de la tarjeta: centrada en su espacio, con el logo grande */
-    .sg-mid{flex:1;display:flex;align-items:center;gap:12px;padding:12px 0;min-height:56px}
-    .sg-mid img,.sg-mid .f{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#0b0d10;flex:0 0 auto;box-shadow:0 0 0 1px var(--line2)}
+    /* Zona media de la tarjeta: la moneda arriba a la izquierda con el par y el titulo a su lado; debajo, a todo el
+       ancho, la descripcion y la fila de datos (RRB, estado, distancia). La moneda ya no empuja el texto. */
+    .sg-mid{flex:1;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:10px;row-gap:3px;align-items:center;padding:10px 0 8px}
+    .sg-mid > img,.sg-mid > .f{grid-column:1;grid-row:1/3;align-self:center;width:34px;height:34px;border-radius:50%;object-fit:cover;background:#0b0d10;box-shadow:0 0 0 1px var(--line2)}
     .sg-mid .f{display:grid;place-items:center;font-family:var(--mono);font-size:9px;color:var(--ink2)}
-    .sg-mid .tx{min-width:0}
-    .sg-mid .tx > span{display:block;font-size:15px;color:var(--ink)}
-    .sg-mid .tx b{font-family:var(--disp);font-size:16px}
-    .sg-mid .tx .ttl{display:block;font-family:var(--disp);font-size:14px;color:var(--ink);margin-bottom:2px}
-    .sg-mid .tx .short{display:block;font-size:13px;line-height:1.45;color:var(--ink2)}
+    .sg-mid .tx{display:contents}
+    .sg-mid .tx::before{content:attr(data-par);grid-column:2;grid-row:1;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink3)}
+    .sg-mid .tx > span:not(.short),.sg-mid .tx .ttl{grid-column:2;grid-row:2;display:block;font-family:var(--disp);font-size:14.5px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sg-mid .tx b{font-family:var(--disp);font-size:15px}
+    .sg-mid .tx .short{grid-column:1/-1;grid-row:3;display:block;font-size:13px;line-height:1.45;color:var(--ink2);margin-top:6px;white-space:normal;overflow:visible}
     .sg-mid .tx .more{display:inline-flex;align-items:center;gap:5px;margin:0;font-family:var(--disp);font-weight:700;font-size:12px;color:var(--gold);background:none;border:0;padding:0}
     .sg-mid .tx .more svg{width:12px;height:12px}
     .sg-stats{display:flex;align-items:center;gap:18px;padding-top:10px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink3)}
@@ -401,16 +404,9 @@
     .sg-st.lost{color:var(--down)} .sg-st.lost i{background:var(--down)}
     .sg-rrb{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--gold);white-space:nowrap}
     .sg-rrb b{font-weight:600;font-size:12px}
-    .sg-mid .tx .meta2{display:flex;gap:10px;align-items:center;margin-top:7px;flex-wrap:wrap;min-height:20px}
+    .sg-mid .tx .meta2{grid-column:1/-1;grid-row:4;display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;min-height:20px}
     .sg-mid .tx .meta2 > *{display:inline-flex;align-items:center;height:20px;line-height:1}
-    @media(max-width:760px){
-      .sg-mid{display:block;padding:10px 0 8px}
-      .sg-mid > img,.sg-mid > .f{width:30px;height:30px;float:left;margin:0 10px 6px 0}
-      .sg-mid .tx::before{content:attr(data-par);display:block;font-family:var(--disp);font-weight:700;font-size:14px;line-height:30px;color:var(--ink);margin-bottom:4px}
-      .sg-mid .tx{min-width:0}
-      .sg-mid .tx .ttl,.sg-mid .tx .short,.sg-mid .tx > span{clear:none}
-      .sg-mid .tx .meta2{clear:both}
-    }
+    @media(max-width:760px){.sg-mid{grid-template-columns:30px minmax(0,1fr)}.sg-mid > img,.sg-mid > .f{width:30px;height:30px}.sg-mid .tx > span:not(.short),.sg-mid .tx .ttl{white-space:normal}}
     .sg-blur{filter:blur(5px);user-select:none;pointer-events:none;opacity:.6}
     .sg-casa{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;border:1px solid rgba(46,189,133,.5);background:rgba(46,189,133,.12);color:var(--up);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
     .sg-cert{cursor:pointer}
@@ -847,7 +843,7 @@
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
     import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=48';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=22';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=23';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -1089,7 +1085,7 @@
     let TRR = null;
     async function abrirTrackRecord(id) {
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=2');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=3');
         const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
