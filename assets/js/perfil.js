@@ -17,8 +17,9 @@ const claveFoto = (c) => 'aurex-foto:' + (c || '').toLowerCase();
 const leerNombre = (c) => { try { return localStorage.getItem(claveNombre(c)) || ''; } catch (_) { return ''; } };
 const leerFotoCache = (c) => { try { return localStorage.getItem(claveFoto(c)) || ''; } catch (_) { return ''; } };
 const guardarNombre = (c, v) => {
+  v = (v || '').slice(0, 10);                     // tope de 10 letras (regla del front)
   try { v ? localStorage.setItem(claveNombre(c), v) : localStorage.removeItem(claveNombre(c)); } catch (_) {}
-  try { fperfil.guardarPerfil(c, { nombre: v || '' }); } catch (_) {}
+  try { fperfil.guardarPerfil(c, { nombre: v }); } catch (_) {}
 };
 const guardarFoto = (c, dataUrl) => {
   try { dataUrl ? localStorage.setItem(claveFoto(c), dataUrl) : localStorage.removeItem(claveFoto(c)); } catch (_) {}
@@ -81,7 +82,8 @@ function estilos() {
   #perfil-overlay .pf-ava>svg{width:50px;height:50px}
   #perfil-overlay .pf-ava-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
   #perfil-overlay .pf-cam{position:absolute;right:2px;bottom:2px;width:25px;height:25px;border-radius:50%;background:linear-gradient(180deg,#f7db8d,var(--pf-gold) 60%,#c79426);color:#241900;display:grid;place-items:center;border:2px solid #0d1117;z-index:3}
-  #perfil-overlay .pf-nm{font-family:var(--pf-disp);font-weight:800;font-size:17px;color:var(--pf-ink);display:flex;align-items:center;gap:7px;justify-content:center;min-height:24px}
+  #perfil-overlay .pf-nm{font-family:var(--pf-disp);font-weight:800;font-size:17px;color:var(--pf-ink);display:flex;align-items:center;gap:7px;justify-content:center;min-height:24px;width:100%}
+  #perfil-overlay .pf-nmedit{max-width:100%}
   #perfil-overlay .pf-nm .pf-pen{width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid var(--pf-line);color:var(--pf-mut);display:grid;place-items:center;cursor:pointer}
   #perfil-overlay .pf-nm .pf-pen:hover{color:var(--pf-gold)}
   #perfil-overlay .pf-set{font-family:var(--pf-disp);font-weight:700;font-size:14px;color:var(--pf-gold);background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -243,7 +245,7 @@ function mostrarCartelPerfil(cuenta, p) {
     <div class="pf-gate-s">Add a name and a photo to your account to continue.</div>
     <div class="pf-gate-ava" id="pf-gate-ava">${fotoActual ? `<img src="${fotoActual}" alt="">` : iconoUser()}<span class="pf-cam">${iconoCam()}</span><input type="file" id="pf-gate-foto" accept="image/*" style="display:none"></div>
     <div class="pf-gate-lbl">Profile photo</div>
-    <input class="pf-gate-inp" id="pf-gate-name" maxlength="24" placeholder="Your name or alias" value="${esc(p.nombre || '')}">
+    <input class="pf-gate-inp" id="pf-gate-name" maxlength="10" placeholder="Your name or alias" value="${esc(p.nombre || '')}">
     <button class="pf-gate-btn" id="pf-gate-save" disabled>Save and continue</button>
     <div class="pf-gate-msg" id="pf-gate-msg"></div>
   </div>`;
@@ -260,9 +262,10 @@ function mostrarCartelPerfil(cuenta, p) {
   inpName.oninput = validar;
   btn.onclick = async () => {
     btn.disabled = true; btn.textContent = 'Saving…';
+    const nom = inpName.value.trim().slice(0, 10);           // tope de 10 letras
     try {
-      await fperfil.guardarPerfil(cuenta, { nombre: inpName.value.trim(), foto: fotoNueva });
-      try { localStorage.setItem(claveNombre(cuenta), inpName.value.trim()); localStorage.setItem(claveFoto(cuenta), fotoNueva); } catch (_) {}
+      await fperfil.guardarPerfil(cuenta, { nombre: nom, foto: fotoNueva });
+      try { localStorage.setItem(claveNombre(cuenta), nom); localStorage.setItem(claveFoto(cuenta), fotoNueva); } catch (_) {}
       abrirPerfil();
     } catch (_) { btn.disabled = false; btn.textContent = 'Save and continue'; msg.textContent = 'Something went wrong, try again.'; }
   };
@@ -294,7 +297,7 @@ function pintarNombre(cuenta) {
     ? `<span>${esc(nom)}</span><button class="pf-pen" id="pf-pen" title="Edit name">${iconoPen()}</button>`
     : `<button class="pf-set" id="pf-set">Add a name ${iconoPen()}</button>`;
   const editar = () => {
-    cont.innerHTML = `<div class="pf-nmedit"><input id="pf-inp" maxlength="24" value="${esc(nom)}" placeholder="Your name"><button id="pf-save">Save</button></div>`;
+    cont.innerHTML = `<div class="pf-nmedit"><input id="pf-inp" maxlength="10" value="${esc(nom)}" placeholder="Name"><button id="pf-save">Save</button></div>`;
     const inp = $('pf-inp'); inp.focus(); inp.select();
     const ok = () => { guardarNombre(cuenta, inp.value.trim()); pintarNombre(cuenta); };
     $('pf-save').onclick = ok;
