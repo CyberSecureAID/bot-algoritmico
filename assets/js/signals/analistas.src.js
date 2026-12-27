@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=23';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=29';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=24';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=30';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -45,7 +45,7 @@ export const DIAS_HISTORIAL = 30;                      // tope de la ventana rod
 export const ANALISTAS = [
   { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'fvg', estrategia: 'Structure gaps', lente: 'estructura', color: '232,184,75',  bio: 'Bitcoin desk. Displacement fair value gaps on the 5 minute chart, read against market structure: the 50 and 200 EMAs and the last swing high and low.' },
   { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'ETH', sym: 'ETHUSDT', setup: 'fvg', estrategia: 'Liquidity gaps', lente: 'liquidez',   color: '136,150,190', bio: 'Ethereum desk. Displacement fair value gaps on the 5 minute chart, read against liquidity: the highs and lows of the last 60 candles where the stops sit.' },
-  { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'pullback', estrategia: 'Trend pullback', lente: 'tendencia', color: '122,96,255', bio: 'Solana desk. Trend pullback on the 15 minute chart: with the trend aligned (fast averages stacked over the 200 and rising), a limit buy waits at the 20 EMA on the dip, stop 2x ATR, target 1 to 2. Backed by a 6 month backtest you can open and verify.' },
+  { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'pullback', estrategia: 'Trend pullback', lente: 'tendencia', color: '122,96,255', bio: 'Solana desk. Trend pullback on the 15 minute chart: with the trend aligned (fast averages stacked over the 200 and rising), a limit buy waits at the 20 EMA on the dip, stop 2.5x ATR, target 1 to 2. One to three signals a day, backed by a 6 month backtest you can open and verify.' },
   { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'fvg', estrategia: 'Session gaps', lente: 'vwap',       color: '0,170,210',  bio: 'XRP desk. Displacement fair value gaps on the 5 minute chart, read against the daily VWAP: the average price the market paid today and its bands.' },
   { id: 'argos',  n: 'Argos',  ini: 'AR', coin: 'ADA', sym: 'ADAUSDT', setup: 'verdict', estrategia: 'The Verdict', lente: 'verdict', color: '51,120,255', bio: 'Cardano desk. Trades The Verdict on the 5 minute chart: the LONG or SHORT tag opens the first trade and each of the next four diamonds adds one, stop just beyond the white 200 average (the trend invalidation), target 1:1.5 near the average or 1:1 when far; an opposite tag closes everything and flips.' },
   { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'BNB', sym: 'BNBUSDT', setup: 'fvg', estrategia: 'Imbalance map', lente: 'bloques',    color: '240,185,11', bio: 'BNB desk. Displacement fair value gaps on the 5 minute chart, read as an imbalance map: every gap with its midline, the balanced ranges where gaps overlap, structure breaks and the EMA ribbon.' }
@@ -54,7 +54,7 @@ export const BIO_ES = {
   argos: 'Mesa de Cardano. Opera The Verdict en 5 minutos: la etiqueta LONG o SHORT abre la primera operación y cada uno de los cuatro rombos siguientes añade una, stop justo pasada la media blanca de 200 (la invalidación de la tendencia), objetivo 1:1.5 cerca de la media o 1:1 cuando está lejos; una etiqueta contraria lo cierra todo y gira.',
   atlas: 'Mesa de Bitcoin. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la estructura: las EMA 50 y 200 y el último máximo y mínimo relevantes.',
   nova: 'Mesa de Ethereum. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la liquidez: los máximos y mínimos de las últimas 60 velas, donde están los stops.',
-  helios: 'Mesa de Solana. Pullback a favor de tendencia en 15 minutos: con la tendencia alineada (medias rápidas sobre la de 200 y subiendo), una compra límite espera en la EMA 20 en el retroceso, stop 2x ATR, objetivo 1 a 2. Respaldado por un backtest de 6 meses que puedes abrir y verificar.',
+  helios: 'Mesa de Solana. Pullback a favor de tendencia en 15 minutos: con la tendencia alineada (medias rápidas sobre la de 200 y subiendo), una compra límite espera en la EMA 20 en el retroceso, stop 2,5x ATR, objetivo 1 a 2. De una a tres señales al día, respaldado por un backtest de 6 meses que puedes abrir y verificar.',
   tide: 'Mesa de XRP. Fair value gaps de desplazamiento en 5 minutos, leídos sobre el VWAP diario: el precio medio que pagó el mercado hoy y sus bandas.',
   forge: 'Mesa de BNB. Fair value gaps de desplazamiento en 5 minutos, leídos como mapa de desequilibrios: cada hueco con su línea media, los rangos equilibrados donde se solapan, las rupturas de estructura y la cinta de medias.'
 };
