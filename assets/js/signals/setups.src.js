@@ -161,7 +161,7 @@ export const SETUPS = {
      al otro lado de la linea (el que deje mas aire); objetivo 1:1,5. Determinista sobre velas cerradas. */
   breakout: {
     nombre: 'Breakout', iv: '5m', porLado: true,
-    cfg: { piv: 4, look: 150, sep: 12, toques: 3, tol: 0.0010, brk: 0.0006, pad: 0.0004, minRisk: 0.0015, maxRisk: 0.012 },
+    cfg: { piv: 4, look: 150, sep: 12, toques: 5, tol: 0.0010, brk: 0.0006, pad: 0.0004, minRisk: 0.0015, maxRisk: 0.012, proj: 12, slMode: 'linewick' },
     prep: (k) => ({ a: atr(k, 14), _pub: new Set() }),
     senal: (k, i, p, C = SETUPS.breakout.cfg) => {
       const piv = C.piv; if (i < C.look + piv + 3) return null;
@@ -196,12 +196,17 @@ export const SETUPS = {
           // Entrada en el RETESTEO de la linea rota (orden limite en la propia linea); stop al otro lado,
           // en el nacimiento de la vela que rompio. Si el retesteo no llega, la señal se cancela sin perder.
           const ent = L(i);
-          const sl = alto ? Math.min(k[i - 1][3], L(i)) - C.pad * c : Math.max(k[i - 1][2], L(i)) + C.pad * c;
+          // Stop apoyado en la LINEA de tendencia proyectada a la derecha (el "angulo de 45"), nunca mas apretado
+          // que la vela que rompio (slMode 'linewick'). minRisk/maxRisk mantienen el stop sano y el TP alcanzable.
+          const slLin = L(i + C.proj);
+          const base = C.slMode === 'line' ? slLin : (alto ? Math.min(slLin, k[i - 1][3]) : Math.max(slLin, k[i - 1][2]));
+          const sl = alto ? base - C.pad * c : base + C.pad * c;
           const r = Math.abs(ent - sl) / ent; if (r < C.minRisk || r > C.maxRisk) continue;
           p._pub.add(key);
+          const xr = i + C.proj;   // hasta donde se dibuja la linea (para que el stop se apoye en ella)
           return alto
-            ? { lado: 'Long', modo: 'limit', entrada: ent, stop: sl, ref: { a, b, ha: va, hb: vb, toques } }
-            : { lado: 'Short', modo: 'limit', entrada: ent, stop: sl, ref: { a, b, la: va, lb: vb, toques } };
+            ? { lado: 'Long', modo: 'limit', entrada: ent, stop: sl, ref: { a, b, ha: va, hb: vb, toques, xr } }
+            : { lado: 'Short', modo: 'limit', entrada: ent, stop: sl, ref: { a, b, la: va, lb: vb, toques, xr } };
         }
         return null;
       };
