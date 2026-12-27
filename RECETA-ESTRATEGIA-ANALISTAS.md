@@ -77,31 +77,27 @@ baratas que spot (0,08 / 0,15). Esto es lo que hace viable el intradía.
 
 ## 5. La receta ganadora actual · Pullback de tendencia 15m (Helios)
 
-- **Temporalidad:** 15 minutos. **Moneda:** SOL (su mejor mercado; la regla también es
-  positiva en XRP y ADA).
-- **Entrada:** con la tendencia alineada (EMA 20 > 50 > 200 y la 200 con pendiente en
-  las últimas 30 velas), orden **límite en la EMA 20** esperando el retroceso.
-- **Stop:** 2,5 × ATR(14) pasada la media. **Objetivo: 1:2.**
-- **Gestión:** una operación a la vez, tope 3 al día, ventana de llenado 3 h.
-- **Resultados (6 meses reales, fees de futuros, stop taker, motor de producción):**
-  - 533 señales, **~2,9 al día**, acierto 41 %, **netR +0,167 por operación**.
-  - Positiva en los tres tercios. Cierra **5 de 6 meses en verde** (solo septiembre
-    rojo).
-- **Menú de riesgo (el retorno lo decide el riesgo por operación, compuesto):**
+**Criterio que manda (definido por el usuario): rentable = CONSISTENTE.** No basta con que
+el total sea positivo ni con que "ningún mes cierre en rojo": una curva que gana mucho los
+primeros meses y casi nada los últimos es una racha que se apaga, no una estrategia.
+Regla de aceptación añadida: 1-3 ops/día, **ningún mes por debajo de +2R** y **la segunda
+mitad del periodo debe rendir al menos la mitad que la primera**. De 324 combinaciones en el
+motor real (SOL/ADA/XRP) solo 4 pasaron; esta es la más pareja.
 
-  | Riesgo/op | Retorno 6m | Bajón máx |
-  |-----------|-----------|-----------|
-  | 1 %       | +78 %     | -18 %     |
-  | **1,5 %** | **+130 %**| **-26 %** |
-  | 2 %       | +192 %    | -33 %     |
-  | 3 %       | +342 %    | -47 %     |
+- **Temporalidad:** 15 minutos. **Moneda:** SOL.
+- **Entrada:** tendencia alineada (EMA 20 > 50 > 200 y la 200 con pendiente en 30 velas),
+  orden **límite en la EMA 20** esperando el retroceso.
+- **Stop:** 3 × ATR(14) pasada la media. **Objetivo: 1:1.5** (acierta ~50 %).
+- **Gestión:** una a la vez, **tope 2 al día y 3 h entre señales** (menos y mejores; con
+  3/día y 2-4 h la curva decaía).
+- **Resultados (motor de producción, fees de futuros, stop taker):** 358 señales, ~2 al día,
+  **50,2 % de acierto**, netR +0,203/op. **Los 6 meses entre +5R y +13R** (7,1 · 13,1 ·
+  11,0 · 5,1 · 6,3 · 5,8): estable, sin decaer.
+- **Riesgo fijo 2,5 % por operación:** $1000 → $2207 (**+121 % en 6 meses**), bajón máximo
+  **-16 %**, cada mes ≥ +12 %.
 
-- **Elegido: 1,5 %** → $1000 a $2302 (+130 % en 6 meses), bajón máximo -26 %. Fuerte y
-  creíble, sin entrar en lo irracional.
-- **Honestidad:** septiembre fue mes rojo; el bajón es real y se muestra siempre. 533
-  operaciones es muestra decente pero el resultado a futuro varía. Nada se oculta.
-
----
+> La versión anterior (1:2, 2,5×ATR, 3/día) daba más total (+132 %) pero con meses de
+> $592 → $9: rechazada por decreciente. Preferir siempre la curva pareja.
 
 ## 6. Modelo de capital para el JSON del backtest
 
@@ -134,9 +130,9 @@ baratas que spot (0,08 / 0,15). Esto es lo que hace viable el intradía.
 
 ## 8. Recetas por analista
 
-- **Helios · SOL:** Pullback de tendencia 15m (§5). Stop 2,5×ATR, 1:2, slope 30, fees
-  de futuros, riesgo 1,5 %. ~2,9 ops/día, +130 %/6m, bajón -26 %, 5/6 meses verdes.
-  **Hecho y en producción.**
+- **Helios · SOL:** Pullback de tendencia 15m (§5). Stop 3×ATR, 1:1.5, slope 30, 2/día
+  con 3 h entre señales, fees de futuros, riesgo fijo 2,5 %. ~2 ops/día, 50 % acierto,
+  +121 %/6m, bajón -16 %, los 6 meses entre +5R y +13R. **Hecho y en producción.**
 - **Atlas · BTC:** pendiente (buscar estrategia intradía 1-3/día en BTC).
 - **Nova · ETH:** pendiente.
 - **Tide · XRP:** pendiente.

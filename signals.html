@@ -846,8 +846,8 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=47';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=21';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=48';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=22';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -1089,7 +1089,7 @@
     let TRR = null;
     async function abrirTrackRecord(id) {
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=1');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=2');
         const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
@@ -1226,7 +1226,7 @@
       const t = byId[id]; if (!t) return;
       const E = ESTRATEGIAS[t.setup] || ESTRATEGIAS.fvg; const X = textoEstrategia(E, LANG, t.coin || 'BTC', t.id);
       const tieneBT = t.setup === 'pullback';
-      const btBtn = tieneBT ? `<style>.sg-btbig{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:2px 0 10px;min-height:56px;padding:0 18px;border:0;border-radius:14px;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:800 15px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 0 #9a7817,0 10px 24px rgba(217,166,58,.25);transition:transform .1s ease,box-shadow .1s ease}.sg-btbig:hover{filter:brightness(1.05)}.sg-btbig:active{transform:translateY(4px);box-shadow:0 1px 0 #9a7817,0 4px 12px rgba(217,166,58,.2)}</style><button class="sg-btbig" type="button" id="sg-btopen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="7"/><rect x="12" y="7" width="3" height="11"/><rect x="17" y="4" width="3" height="14"/></svg>${LANG === 'es' ? 'Ver backtest' : 'View backtest'} · ${esc(t.coin)} · ${tfTxt({ iv: t.iv })} · 1:2</button>` : '';
+      const btBtn = tieneBT ? `<style>.sg-btbig{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:2px 0 10px;min-height:56px;padding:0 18px;border:0;border-radius:14px;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:800 15px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 0 #9a7817,0 10px 24px rgba(217,166,58,.25);transition:transform .1s ease,box-shadow .1s ease}.sg-btbig:hover{filter:brightness(1.05)}.sg-btbig:active{transform:translateY(4px);box-shadow:0 1px 0 #9a7817,0 4px 12px rgba(217,166,58,.2)}</style><button class="sg-btbig" type="button" id="sg-btopen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="7"/><rect x="12" y="7" width="3" height="11"/><rect x="17" y="4" width="3" height="14"/></svg>${LANG === 'es' ? 'Ver backtest' : 'View backtest'} · ${esc(t.coin)} · ${tfTxt({ iv: t.iv })} · 1:${(SETUPS[t.setup] && SETUPS[t.setup].rrb) || 1.5}</button>` : '';
       modal(`<div class="sg-estw"><div class="lf">${ava(t, 'big')}<h3>${esc(t.n)} ${VF}</h3><i>${LANG === 'es' ? 'Estrategia' : 'Strategy'} · ${esc(t.estrategia || '')} · ${esc(t.coin)} · ${tfTxt({ iv: t.iv })}</i><p>${esc(X.intro)}</p><div class="fin">${esc(X.fin)}</div>${btBtn}<button class="sg-btn sm" type="button" data-trader="${t.id}">${LANG === 'es' ? 'Volver al trader' : 'Back to the trader'}</button></div>`
         + `<div class="rt"><div class="pasos">` + X.pasos.map((pz, k) => `<div class="paso">${(X.svgs || E.svgs)[k] || ''}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${negritas(esc(pz[2]))}</span></div></div>`).join('') + `</div></div></div>`, true, true);
       enlazar($('sg-mcard'));
@@ -1276,7 +1276,7 @@
       REOPEN = () => backtestPanel(id);
       const t = byId[id]; if (!t) return; const es = LANG === 'es';
       modal(`<div class="sg-btp"><div class="ld" style="padding:30px;color:#8a93a0">${es ? 'Cargando backtest…' : 'Loading backtest…'}</div></div>`, true, true);
-      let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=3`).then((r) => r.ok ? r.json() : null); } catch (_) {}
+      let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=4`).then((r) => r.ok ? r.json() : null); } catch (_) {}
       const card = $('sg-mcard'); const box = card && card.querySelector('.sg-btp'); if (!box) return;
       if (!d || !d.resumen) { box.innerHTML = `<p style="padding:24px;color:#aab2bd">${es ? 'No hay backtest disponible.' : 'No backtest available.'}</p>`; return; }
       const R = Object.assign({ _periodo: d.meta.periodo }, d.resumen), M = d.meta, ops = d.operaciones;

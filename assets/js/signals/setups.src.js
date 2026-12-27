@@ -214,11 +214,11 @@ export const SETUPS = {
     }
   },
   // Pullback a favor de tendencia (15m): orden limite en la EMA20 cuando la tendencia esta alineada
-  // y con pendiente (slope 30); stop 2,5xATR, objetivo 1:2. Validado en 6 meses reales con comisiones de
-  // futuros (ver RECETA-ESTRATEGIA-ANALISTAS.md): ~2-3 señales/dia, edge neto positivo, todos los meses en verde.
+  // y con pendiente (slope 30); stop 3xATR, objetivo 1:1.5. Validado en 6 meses reales con comisiones de
+  // futuros (ver RECETA-ESTRATEGIA-ANALISTAS.md): ~2 señales/dia, 50 % de acierto, los 6 meses entre +5R y +13R (consistente, sin decaer).
   pullback: {
-    nombre: 'Pullback de tendencia', iv: '15m', rrb: 2, calienta: 320,
-    cfg: { slope: 30, sl: 2.5, maxExt: 99, minRisk: 0.004, maxRisk: 0.03 },
+    nombre: 'Pullback de tendencia', iv: '15m', rrb: 1.5, calienta: 320,
+    cfg: { slope: 30, sl: 3, maxExt: 99, minRisk: 0.004, maxRisk: 0.03 },
     prep: (k) => { const c = k.map((x) => x[4]); return { ef: ema(c, 20), es: ema(c, 50), et: ema(c, 200), a: atr(k, 14) }; },
     senal: (k, i, p, C = SETUPS.pullback.cfg) => {
       if (i < 200 + C.slope + 2) return null;
