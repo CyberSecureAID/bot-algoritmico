@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=22';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=28';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=23';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=29';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -45,7 +45,7 @@ export const DIAS_HISTORIAL = 30;                      // tope de la ventana rod
 export const ANALISTAS = [
   { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'BTC', sym: 'BTCUSDT', setup: 'fvg', estrategia: 'Structure gaps', lente: 'estructura', color: '232,184,75',  bio: 'Bitcoin desk. Displacement fair value gaps on the 5 minute chart, read against market structure: the 50 and 200 EMAs and the last swing high and low.' },
   { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'ETH', sym: 'ETHUSDT', setup: 'fvg', estrategia: 'Liquidity gaps', lente: 'liquidez',   color: '136,150,190', bio: 'Ethereum desk. Displacement fair value gaps on the 5 minute chart, read against liquidity: the highs and lows of the last 60 candles where the stops sit.' },
-  { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'fvg', estrategia: 'Volatility gaps', lente: 'volatilidad', color: '122,96,255', bio: 'Solana desk. Displacement fair value gaps on the 5 minute chart, read against volatility: the Bollinger bands and how far price has stretched from its mean.' },
+  { id: 'helios', n: 'Helios', ini: 'HL', coin: 'SOL', sym: 'SOLUSDT', setup: 'pullback', estrategia: 'Trend pullback', lente: 'tendencia', color: '122,96,255', bio: 'Solana desk. Trend pullback on the 15 minute chart: with the trend aligned (fast averages stacked over the 200 and rising), a limit buy waits at the 20 EMA on the dip, stop 2x ATR, target 1 to 2. Backed by a 6 month backtest you can open and verify.' },
   { id: 'tide',   n: 'Tide',   ini: 'TD', coin: 'XRP', sym: 'XRPUSDT', setup: 'fvg', estrategia: 'Session gaps', lente: 'vwap',       color: '0,170,210',  bio: 'XRP desk. Displacement fair value gaps on the 5 minute chart, read against the daily VWAP: the average price the market paid today and its bands.' },
   { id: 'argos',  n: 'Argos',  ini: 'AR', coin: 'ADA', sym: 'ADAUSDT', setup: 'verdict', estrategia: 'The Verdict', lente: 'verdict', color: '51,120,255', bio: 'Cardano desk. Trades The Verdict on the 5 minute chart: the LONG or SHORT tag opens the first trade and each of the next four diamonds adds one, stop just beyond the white 200 average (the trend invalidation), target 1:1.5 near the average or 1:1 when far; an opposite tag closes everything and flips.' },
   { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'BNB', sym: 'BNBUSDT', setup: 'fvg', estrategia: 'Imbalance map', lente: 'bloques',    color: '240,185,11', bio: 'BNB desk. Displacement fair value gaps on the 5 minute chart, read as an imbalance map: every gap with its midline, the balanced ranges where gaps overlap, structure breaks and the EMA ribbon.' }
@@ -54,7 +54,7 @@ export const BIO_ES = {
   argos: 'Mesa de Cardano. Opera The Verdict en 5 minutos: la etiqueta LONG o SHORT abre la primera operación y cada uno de los cuatro rombos siguientes añade una, stop justo pasada la media blanca de 200 (la invalidación de la tendencia), objetivo 1:1.5 cerca de la media o 1:1 cuando está lejos; una etiqueta contraria lo cierra todo y gira.',
   atlas: 'Mesa de Bitcoin. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la estructura: las EMA 50 y 200 y el último máximo y mínimo relevantes.',
   nova: 'Mesa de Ethereum. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la liquidez: los máximos y mínimos de las últimas 60 velas, donde están los stops.',
-  helios: 'Mesa de Solana. Fair value gaps de desplazamiento en 5 minutos, leídos sobre la volatilidad: las bandas de Bollinger y cuánto se ha estirado el precio de su media.',
+  helios: 'Mesa de Solana. Pullback a favor de tendencia en 15 minutos: con la tendencia alineada (medias rápidas sobre la de 200 y subiendo), una compra límite espera en la EMA 20 en el retroceso, stop 2x ATR, objetivo 1 a 2. Respaldado por un backtest de 6 meses que puedes abrir y verificar.',
   tide: 'Mesa de XRP. Fair value gaps de desplazamiento en 5 minutos, leídos sobre el VWAP diario: el precio medio que pagó el mercado hoy y sus bandas.',
   forge: 'Mesa de BNB. Fair value gaps de desplazamiento en 5 minutos, leídos como mapa de desequilibrios: cada hueco con su línea media, los rangos equilibrados donde se solapan, las rupturas de estructura y la cinta de medias.'
 };
@@ -67,6 +67,17 @@ export function textos(s, k, p, coin, setup) {
   const long = s.lado === 'Long', iv = s.iv, ref = s.ref || {}, tfEn = iv === '5m' ? '5 minute' : '15 minute', tfEs = iv === '5m' ? '5 minutos' : '15 minutos';
   const e = fmtP(s.e), lado = long ? 'Long' : 'Short';
   let title, detalle, title_es, detalle_es, short, short_es;
+  if (setup === 'pullback') {
+    title = `${coin} trend pullback, ${lado}`;
+    detalle = `The trend on the ${tfEn} chart is aligned ${long ? 'up' : 'down'}: the 20, 50 and 200 averages are stacked in order and ${long ? 'rising' : 'falling'}. A ${lado} limit waits at the 20 EMA (${e}) to buy the pullback into the trend instead of chasing price. Stop ${fmtP(s.sl)} at 2x ATR beyond the average; target ${fmtP(s.tp)}, two times the risk. If price never pulls back to the average, the order does not fill and nothing is lost.`;
+    title_es = `${coin}: pullback de tendencia, ${lado}`;
+    detalle_es = `La tendencia en ${tfEs} está alineada ${long ? 'al alza' : 'a la baja'}: las medias de 20, 50 y 200 están apiladas en orden y ${long ? 'subiendo' : 'bajando'}. Un ${lado} límite espera en la EMA 20 (${e}) para comprar el retroceso a favor de la tendencia en vez de perseguir el precio. Stop ${fmtP(s.sl)} a 2x ATR pasada la media; objetivo ${fmtP(s.tp)}, dos veces el riesgo. Si el precio no retrocede a la media, la orden no se llena y no se pierde nada.`;
+    short = `Aligned ${long ? 'up' : 'down'}trend. ${lado} limit at the 20 EMA (${e}), stop 2x ATR, target 1:2. Fills only on the pullback.`;
+    short_es = `Tendencia ${long ? 'alcista' : 'bajista'} alineada. ${lado} límite en la EMA 20 (${e}), stop 2x ATR, objetivo 1:2. Solo se llena en el retroceso.`;
+    const full = `${detalle} A disciplined, verifiable framework validated on 6 months of real candles (open the strategy to see every operation). Valid for ${horas(iv)} hours from the signal.`;
+    const full_es = `${detalle_es} Un marco disciplinado y verificable, validado en 6 meses de velas reales (abre la estrategia para ver cada operación). Válida ${horas(iv)} horas desde la señal.`;
+    return { title, short, full, title_es, short_es, full_es };
+  }
   if (setup === 'breakout') {
     const toques = ref.toques || 3;
     const linEn = long ? 'descending resistance' : 'rising support', linEs = long ? 'resistencia descendente' : 'soporte ascendente';
@@ -373,10 +384,10 @@ export async function cargarAnalistas() {
     const desdePrevias = Math.max(INICIO - DIAS_PREVIOS * 86400000, Date.now() - P.dias * 86400000);
     try {
       // Velas extra para calentar los indicadores. The Verdict: las mismas 3000 velas que carga su seccion (EMA 200 convergida).
-      const calienta = S.motor === 'verdict' ? 3000 : P.calienta;
+      const calienta = S.motor === 'verdict' ? 3000 : (S.calienta || P.calienta);
       const k = await klinesDesde(a.sym, S.iv, Math.min(desdePrevias, Date.now()) - calienta * ms);
       const sim = simular(k, a.setup, { params: { inicio: INICIO } }); const p = sim.prep;
-      const simB = simular(k, 'breakout', { params: { inicio: INICIO } }); const pB = simB.prep;   // Breakout: estrategia GLOBAL, ademas de la del analista
+      const simB = (S.iv === '5m') ? simular(k, 'breakout', { params: { inicio: INICIO } }) : { señales: [], prep: null }; const pB = simB.prep;   // Breakout GLOBAL solo en 5m (su calibracion es de 5m); los de 15m no lo corren sobre sus velas
       const tag = (arr, su) => arr.map((s) => (s.setup ? s : Object.assign(s, { setup: su })));
       const conTexto = (s) => ({ ...s, ...textos(s, k, s.setup === 'breakout' ? pB : p, a.coin, s.setup), rrb: '1:' + (s.rrbNum || RRB), coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv), marcas: s.setup === 'breakout' ? marcasBreakout(s, k) : undefined });
       const crudas = [...tag(sim.señales, a.setup), ...tag(simB.señales, 'breakout')];

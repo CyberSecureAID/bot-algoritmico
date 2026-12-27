@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=22';
+import { SETUPS } from './setups.js?v=23';
 import { computar as computarVerdict } from '../../../modules/veredicto/smart-trend.js?v=2';   // MISMO nucleo (y misma version) que la seccion The Verdict
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
@@ -18,7 +18,7 @@ export const MS = { '5m': 5 * 60000, '15m': 15 * 60000 };
    separacion minima entre dos señales del mismo analista y maximo al dia. */
 export const PARAMS = {
   '5m':  { espera: 864, caduca: 72 * 3600000, caducaActiva: 48 * 3600000, espacio: 60 * 60000, maxDia: 12, vivasPorLado: 3, dias: 14, calienta: 260 },   // 3 vivas por lado a la vez, 1 h entre señales del mismo lado, tope 6 por lado y dia (el dia UTC se agotaba antes de la mañana de Mexico);   // 2 largos y 2 cortos al dia (26 dic: 1+1 daba 50 % / 2/dia; 2+2 da 49 % / 3,9/dia); activa hasta objetivo o stop (tope 48 h); relevo apagado: sustituir una pendiente valida por un hueco mas nuevo la retiraba sin motivo (probado, sin ganancia)   // 14 dias de 5 m
-  '15m': { espera: 24, caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 30, calienta: 120 }    // 30 dias de 15 m
+  '15m': { espera: 12, caduca: 24 * 3600000, espacio: 4 * 3600000, maxDia: 2, dias: 30, calienta: 120 }    // 30 dias de 15 m; espera 12 velas (3 h) para el limite del pullback
 };
 
 /* Avanza una señal con la vela j. Devuelve true si la señal termino (won/lost/expired/cancelled).
@@ -64,8 +64,9 @@ function armar(x, k, i, p, P, S) {
   const modo = x.modo || (x.entrada != null ? 'limit' : x.zona ? 'confirm' : 'market');
   const e = modo === 'market' ? k[i][4] : modo === 'limit' ? x.entrada : (x.lado === 'Long' ? x.zona.hi : x.zona.lo);   // en confirm: entrada PREVISTA (borde de la zona)
   const riesgo = Math.abs(e - x.stop); if (!(riesgo > 0) || riesgo / e < 0.0006) return null;   // riesgo minimo 0,06 %: huecos microscopicos fuera
-  const tp = x.lado === 'Long' ? e + RRB * riesgo : e - RRB * riesgo;
-  const s = { t, i, lado: x.lado, modo, e, sl: x.stop, tp, zona: x.zona || null, atr: p.a ? p.a[i] : 0, estado: modo === 'market' ? 'active' : 'pending', tFill: modo === 'market' ? t : null, tFin: null, ref: x.ref || null, iv: S.iv, pub: k[i][4] };
+  const rr = (S && S.rrb) || RRB;   // objetivo por setup; por defecto 1.5. Pullback usa 1:2.
+  const tp = x.lado === 'Long' ? e + rr * riesgo : e - rr * riesgo;
+  const s = { t, i, lado: x.lado, modo, e, sl: x.stop, tp, zona: x.zona || null, atr: p.a ? p.a[i] : 0, estado: modo === 'market' ? 'active' : 'pending', tFill: modo === 'market' ? t : null, tFin: null, ref: x.ref || null, iv: S.iv, pub: k[i][4], rrbNum: rr };
   // Se recorre TAMBIEN la vela en curso: un toque de la entrada, del stop o del objetivo ya ocurrio aunque la vela no haya cerrado
   // (maximos y minimos solo crecen). Lo que depende del cierre (modo confirm) espera a que cierre.
   for (let j = i + 1; j < k.length; j++) { if (avanzar(s, k, j, P, j === k.length - 1)) break; }
@@ -207,5 +208,5 @@ export function simular(k, setupId, opts = {}) {
   }
   const won = out.filter((s) => s.estado === 'won').length, lost = out.filter((s) => s.estado === 'lost').length;
   const dias = Math.max(1, (k[k.length - 1][0] - k[0][0]) / 86400000);
-  return { señales: out, won, lost, expired: out.filter((s) => s.estado === 'expired').length, cancelled: out.filter((s) => s.estado === 'cancelled').length, hit: won + lost ? won / (won + lost) : 0, porDia: out.length / dias, expectR: won + lost ? (won * RRB - lost) / (won + lost) : 0, prep: p };
+  return { señales: out, won, lost, expired: out.filter((s) => s.estado === 'expired').length, cancelled: out.filter((s) => s.estado === 'cancelled').length, hit: won + lost ? won / (won + lost) : 0, porDia: out.length / dias, expectR: won + lost ? (won * ((S && S.rrb) || RRB) - lost) / (won + lost) : 0, prep: p };
 }

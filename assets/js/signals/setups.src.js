@@ -212,6 +212,26 @@ export const SETUPS = {
       };
       return buscar(hi, true) || buscar(lo, false);
     }
+  },
+  // Pullback a favor de tendencia (15m): orden limite en la EMA20 cuando la tendencia esta alineada
+  // y con pendiente; stop a 2xATR, objetivo 1:2. Validado en 6 meses reales (ver modules/INVESTIGACION-estrategias-analistas.md).
+  pullback: {
+    nombre: 'Pullback de tendencia', iv: '15m', rrb: 2, calienta: 320,
+    cfg: { slope: 50, sl: 2.0, maxExt: 2.2, minRisk: 0.001, maxRisk: 0.03 },
+    prep: (k) => { const c = k.map((x) => x[4]); return { ef: ema(c, 20), es: ema(c, 50), et: ema(c, 200), a: atr(k, 14) }; },
+    senal: (k, i, p, C = SETUPS.pullback.cfg) => {
+      if (i < 200 + C.slope + 2) return null;
+      const c = k[i][4], ef = p.ef[i], es = p.es[i], et = p.et[i], a = p.a[i], etp = p.et[i - C.slope];
+      if (!(a > 0)) return null;
+      const up = es > et && ef > es && et > etp && c > ef && c < ef + C.maxExt * a;
+      const dn = es < et && ef < es && et < etp && c < ef && c > ef - C.maxExt * a;
+      if (!up && !dn) return null;
+      const ent = ef, sl = up ? ef - C.sl * a : ef + C.sl * a;
+      const r = Math.abs(ent - sl) / ent; if (r < C.minRisk || r > C.maxRisk) return null;
+      return up
+        ? { lado: 'Long', modo: 'limit', entrada: ent, stop: sl, ref: { ema: ef, es, et } }
+        : { lado: 'Short', modo: 'limit', entrada: ent, stop: sl, ref: { ema: ef, es, et } };
+    }
   }
 };
 
@@ -258,5 +278,12 @@ export const VIGILA = {
       if (k[j][4] > k[j][1] && k[j][4] - k[j + 3][4] >= C.imp * aj) { const zLo = k[j][1], zHi = k[j][2]; let t = false; for (let m = j + 4; m <= i; m++) if (k[m][2] >= zLo) { t = true; break; } if (!t && c < zLo && p.e21[i] < p.e55[i]) { const d = (zLo - c) / c; if (!mejor || d < mejor.dist) mejor = { lado: 'Short', nivel: zLo, hasta: zHi, dist: d, j }; } }
     }
     return mejor;
+  },
+  pullback: (k, i, p, C = SETUPS.pullback.cfg) => {
+    const c = k[i][4], ef = p.ef[i], es = p.es[i], et = p.et[i], etp = p.et[i - C.slope];
+    const up = es > et && ef > es && et > etp, dn = es < et && ef < es && et < etp;
+    if (!up && !dn) return null;
+    return up ? { lado: 'Long', nivel: ef, dist: Math.max(0, (c - ef) / c) }
+             : { lado: 'Short', nivel: ef, dist: Math.max(0, (ef - c) / c) };
   }
 };

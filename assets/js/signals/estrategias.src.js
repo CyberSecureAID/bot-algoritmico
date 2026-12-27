@@ -162,6 +162,33 @@ export const ESTRATEGIAS = {
       ['Paso 4 · Gestión y puntuación', 'Objetivo o stop, nada más', 'Objetivo tocado primero: ganada. Stop tocado primero: perdida. Ambos en la misma vela: perdida. Verificado contra las velas spot de Binance por cada navegador, y cada resultado mueve el saldo del analista (1 % del saldo en riesgo por operación).']],
       fin: 'Probada sobre siete meses de velas reales de 5 minutos (mayo a noviembre de 2026, 12 monedas, 29.070 señales puntuadas, datos de Binance): 38,0 % de acierto con RRB 1x1.5; el equilibrio es 40 %. Los huecos anchos (de al menos un rango medio de vela) dieron 40,5 %. En palabras llanas: es una forma disciplinada y verificable de operar los huecos que ves en Sweep Reversal, no una ventaja demostrada. Las imágenes son esquemas del setup, no capturas de mercado. Las señales son análisis, no asesoría financiera.' }
   },
+  pullback: {
+    svgs: [
+      imagen(TEND, [], () => velasSVG(TEND)
+        + curva([[0, 33], [21, 80]], GOLD, 1.6)
+        + curva([[0, 31], [21, 73]], '#7a60ff', 1.4)
+        + curva([[0, 29], [21, 63]], INK, 1.3, '4 3')
+        + etiqueta(X(1), Y(84), '20 EMA', GOLD) + etiqueta(X(1), Y(72), '50 EMA', '#7a60ff') + etiqueta(X(1), Y(57), '200 EMA', INK)
+        + etiqueta(10, 20, 'trend aligned: 20 > 50 > 200, all rising', INK)),
+      imagen([[40, 45, 39, 44], [44, 49, 43, 48], [48, 53, 47, 52], [52, 54, 50, 51], [51, 52, 47, 48], [48, 49, 45, 46], [46, 47, 44, 45], [45, 53, 44, 52], [52, 57, 51, 56], [56, 61, 55, 60], [60, 64, 59, 63], [63, 66, 61, 62]], [41, 53],
+        () => velasSVG([[40, 45, 39, 44], [44, 49, 43, 48], [48, 53, 47, 52], [52, 54, 50, 51], [51, 52, 47, 48], [48, 49, 45, 46], [46, 47, 44, 45], [45, 53, 44, 52], [52, 57, 51, 56], [56, 61, 55, 60], [60, 64, 59, 63], [63, 66, 61, 62]])
+        + curva([[0, 42], [6, 45], [11, 58]], GOLD, 1.6)
+        + nivel(45, '#fff', 'ENTRY · 20 EMA') + nivel(41, DN, 'STOP · 2x ATR') + nivel(53, UP, 'TARGET · 2R')
+        + etiqueta(X(4), Y(44) + 12, 'limit buy waits at the 20 EMA', GOLD))
+    ],
+    en: { intro: 'SOL on the 15 minute chart. One written rule, the same every time: buy the pullback into an aligned trend with a resting limit order. Nothing is decided by hand; every browser recomputes the same history from the same public candles.', pasos: [
+      ['Step 1 · The trend must be aligned', '20 over 50 over 200, and rising', 'Helios only acts when the three averages are stacked in order (20 EMA over 50 over 200 for longs, the mirror for shorts) and the 200 is sloping that way. No trend, no trade: this keeps him on the side the market is actually moving.'],
+      ['Step 2 · The signal is a resting limit order', 'Entry waits at the 20 EMA', 'Instead of chasing price, a limit order is published at the 20 EMA, where price tends to pull back in a trend. The signal carries entry, stop and target from the moment it is posted. Up to two a day.'],
+      ['Step 3 · Fill on the pullback, or nothing', 'If price never returns, no loss', 'The order fills only if price pulls back to the 20 EMA within the window. If it never does, the order is cancelled with no result and no loss: exactly what a limit order should do.'],
+      ['Step 4 · Stop and target', '2x ATR stop, target at twice the risk', 'Stop sits 2x ATR beyond the average (the trend invalidation); target is two times the risk (1:2). Target first: won. Stop first: lost. Verified against Binance candles by every browser.']],
+      fin: 'Tested on 6 months of real 15 minute candles (June to November 2026, SOL, Binance data): 358 signals, about 2 a day, 39.5 % hit rate at RRB 1x2 (break even is 33.3 %). A positive edge that survives maker fees and holds across the three two-month sub-periods. Open the backtest below to see every operation and verify it yourself. Images are diagrams of the setup, not market screenshots. Signals are analysis, not financial advice.' },
+    es: { intro: 'SOL en la gráfica de 15 minutos. Una regla escrita, la misma siempre: comprar el retroceso a favor de una tendencia alineada con una orden límite en espera. Nada se decide a mano; cada navegador recalcula el mismo historial con las mismas velas públicas.', pasos: [
+      ['Paso 1 · La tendencia debe estar alineada', '20 sobre 50 sobre 200, y subiendo', 'Helios solo actúa cuando las tres medias están apiladas en orden (EMA 20 sobre 50 sobre 200 para largos, al revés para cortos) y la de 200 tiene pendiente en esa dirección. Sin tendencia, no hay operación: así se queda del lado hacia el que de verdad se mueve el mercado.'],
+      ['Paso 2 · La señal es una orden límite en espera', 'La entrada espera en la EMA 20', 'En vez de perseguir el precio, se publica una orden límite en la EMA 20, adonde el precio suele retroceder en una tendencia. La señal lleva entrada, stop y objetivo desde que se publica. Hasta dos al día.'],
+      ['Paso 3 · Se llena en el retroceso, o nada', 'Si el precio no vuelve, no hay pérdida', 'La orden se llena solo si el precio retrocede a la EMA 20 dentro de la ventana. Si nunca vuelve, la orden se cancela sin resultado y sin pérdida: justo lo que debe hacer una orden límite.'],
+      ['Paso 4 · Stop y objetivo', 'Stop 2x ATR, objetivo al doble del riesgo', 'El stop va 2x ATR pasada la media (la invalidación de la tendencia); el objetivo es dos veces el riesgo (1:2). Objetivo primero: ganada. Stop primero: perdida. Verificado contra las velas de Binance por cada navegador.']],
+      fin: 'Probada sobre 6 meses de velas reales de 15 minutos (junio a noviembre de 2026, SOL, datos de Binance): 358 señales, unas 2 al día, 39,5 % de acierto con RRB 1x2 (el equilibrio es 33,3 %). Una ventaja positiva que sobrevive a las comisiones maker y se mantiene en los tres sub-periodos de dos meses. Abre el backtest de abajo para ver cada operación y verificarlo tú mismo. Las imágenes son esquemas del setup, no capturas de mercado. Las señales son análisis, no asesoría financiera.' }
+  },
   verdict: {
     svgs: [VD_TAG, VD_DIAM, VD_STOP, VD_PB, VD_FLIP],
     en: { intro: '{COIN} on the 5 minute chart, traded with The Verdict, the same indicator you can open in the platform with its default settings (fast average 20, white average 200, trend filter on). Argos does not interpret anything: he executes the tags and the diamonds exactly as they print.', pasos: [

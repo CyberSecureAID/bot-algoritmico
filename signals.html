@@ -841,8 +841,8 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=43';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=19';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS } from './assets/js/signals/analistas.js?v=44';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=20';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -1204,9 +1204,50 @@
       REOPEN = () => estrategia(id);
       const t = byId[id]; if (!t) return;
       const E = ESTRATEGIAS[t.setup] || ESTRATEGIAS.fvg; const X = textoEstrategia(E, LANG, t.coin || 'BTC', t.id);
+      const tieneBT = t.setup === 'pullback';
       modal(`<div class="sg-estw"><div class="lf">${ava(t, 'big')}<h3>${esc(t.n)} ${VF}</h3><i>${LANG === 'es' ? 'Estrategia' : 'Strategy'} · ${esc(t.estrategia || '')} · ${esc(t.coin)} · ${tfTxt({ iv: t.iv })}</i><p>${esc(X.intro)}</p><div class="fin">${esc(X.fin)}</div><button class="sg-btn sm" type="button" data-trader="${t.id}">${LANG === 'es' ? 'Volver al trader' : 'Back to the trader'}</button></div>`
-        + `<div class="rt"><div class="pasos">` + X.pasos.map((pz, k) => `<div class="paso">${(X.svgs || E.svgs)[k] || ''}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${negritas(esc(pz[2]))}</span></div></div>`).join('') + `</div></div></div>`, true, true);
+        + `<div class="rt"><div class="pasos">` + X.pasos.map((pz, k) => `<div class="paso">${(X.svgs || E.svgs)[k] || ''}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${negritas(esc(pz[2]))}</span></div></div>`).join('') + `</div></div></div>${tieneBT ? '<div class="sg-bt" id="sg-btbox"></div>' : ''}`, true, true);
       enlazar($('sg-mcard'));
+      if (tieneBT) cargarBacktest(t);
+    }
+
+    /* Backtest de la estrategia del analista: resumen + tabla de operaciones (testeable) + descarga JSON (no CSV). */
+    async function cargarBacktest(t) {
+      const box = $('sg-btbox'); if (!box) return;
+      const es = LANG === 'es';
+      box.innerHTML = `<div class="ld">${es ? 'Cargando backtest…' : 'Loading backtest…'}</div>`;
+      let d = null;
+      try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=1`).then((r) => r.ok ? r.json() : null); } catch (_) {}
+      if (!d || !d.resumen) { box.innerHTML = ''; return; }
+      const R = d.resumen, M = d.meta;
+      const chips = [
+        [es ? 'Periodo' : 'Period', M.periodo],
+        [es ? 'Señales' : 'Signals', R.señales + ' · ' + R.porDia + (es ? '/día' : '/day')],
+        [es ? 'Llenadas' : 'Filled', R.llenadas],
+        [es ? 'Acierto' : 'Hit rate', R.aciertoPct + '%'],
+        ['expR (1:2)', (R.expR_bruto >= 0 ? '+' : '') + R.expR_bruto + 'R'],
+        [es ? 'Neto maker' : 'Net maker', (R.netR_maker_0_08 >= 0 ? '+' : '') + R.netR_maker_0_08 + 'R'],
+        [es ? 'Neto taker' : 'Net taker', (R.netR_taker_0_15 >= 0 ? '+' : '') + R.netR_taker_0_15 + 'R'],
+        [es ? 'Equilibrio' : 'Break even', R.equilibrioPct + '%'],
+      ];
+      const rows = d.operaciones.map((o) => {
+        const dt = new Date(o.t).toISOString().slice(0, 16).replace('T', ' ');
+        const res = o.estado === 'won' ? (es ? 'Ganada' : 'Won') : o.estado === 'lost' ? (es ? 'Perdida' : 'Lost') : o.estado === 'cancelled' ? (es ? 'No llenó' : 'No fill') : o.estado === 'expired' ? (es ? 'Caducó' : 'Expired') : o.estado;
+        const col = o.estado === 'won' ? '#2ee86a' : o.estado === 'lost' ? '#ff5b6e' : '#8a93a0';
+        const rr = (o.estado === 'won' || o.estado === 'lost') ? (o.R > 0 ? '+' : '') + o.R + 'R' : '—';
+        return `<tr><td>${dt}</td><td>${o.lado}</td><td>${o.e}</td><td>${o.sl}</td><td>${o.tp}</td><td style="color:${col}">${res}</td><td style="color:${col}">${rr}</td></tr>`;
+      }).join('');
+      box.innerHTML = `<style>.sg-bt{margin-top:16px;border-top:1px solid rgba(255,255,255,.1);padding-top:14px}.sg-bt h4{margin:0 0 6px;font:700 15px 'Chakra Petch',system-ui,sans-serif;color:#fff}.sg-bt .met{font-size:11.5px;color:#aab2bd;line-height:1.55;margin:0 0 10px}.sg-bt .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.sg-bt .chips div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:6px 10px}.sg-bt .chips i{display:block;font:600 9px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;text-transform:uppercase;letter-spacing:.5px}.sg-bt .chips b{font:700 13px 'IBM Plex Mono',ui-monospace,monospace;color:#E8B84B}.sg-bt .tbl{max-height:300px;overflow:auto;border:1px solid rgba(255,255,255,.08);border-radius:10px}.sg-bt table{width:100%;border-collapse:collapse;font:500 11.5px 'IBM Plex Mono',ui-monospace,monospace}.sg-bt th{position:sticky;top:0;background:#0d1117;color:#8a93a0;text-align:left;padding:7px 10px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.12)}.sg-bt td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#c4cad3;white-space:nowrap}.sg-bt .dl{margin-top:10px;height:36px;padding:0 16px;border-radius:9px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 12.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;transition:transform .09s ease}.sg-bt .dl:active{transform:scale(.95)}.sg-bt .disc{display:block;margin-top:8px;font-size:10.5px;color:#6b7280;line-height:1.5}</style>`
+        + `<h4>Backtest · ${esc(M.moneda)} · ${esc(M.iv)} · ${esc(M.rr)}</h4>`
+        + `<p class="met">${esc(M.metodo)}</p>`
+        + `<div class="chips">` + chips.map((c) => `<div><i>${esc(c[0])}</i><b>${esc(String(c[1]))}</b></div>`).join('') + `</div>`
+        + `<div class="tbl"><table><thead><tr><th>${es ? 'Fecha' : 'Date'}</th><th>${es ? 'Lado' : 'Side'}</th><th>${es ? 'Entrada' : 'Entry'}</th><th>SL</th><th>TP</th><th>${es ? 'Resultado' : 'Result'}</th><th>R</th></tr></thead><tbody>${rows}</tbody></table></div>`
+        + `<button type="button" class="dl" id="sg-btdl">${es ? 'Descargar JSON' : 'Download JSON'}</button>`
+        + `<small class="disc">${es ? 'Datos reales de Binance (' + esc(M.fuente) + '). Mismo motor que publica en vivo: puedes recomputarlo tú mismo.' : 'Real Binance data (' + esc(M.fuente) + '). Same engine that posts live: you can recompute it yourself.'}</small>`;
+      const dl = $('sg-btdl'); if (dl) dl.onclick = () => {
+        const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backtest-${M.analista}-${M.moneda}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
     }
 
     /* Programa de traders profesionales, 16:9 */
