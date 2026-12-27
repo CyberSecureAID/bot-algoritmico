@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=19';
+import { SETUPS } from './setups.js?v=20';
 import { computar as computarVerdict } from '../../../modules/veredicto/smart-trend.js?v=2';   // MISMO nucleo (y misma version) que la seccion The Verdict
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
@@ -74,8 +74,9 @@ function armar(x, k, i, p, P, S) {
 
 /* ── The Verdict (analista Argos): señales del indicador Smart Trend de la seccion The Verdict (mismo nucleo, mismos ajustes
    por defecto). Cada racha empieza con una ETIQUETA (k = 0) y sigue con ROMBOS (k >= 1): se entra a mercado en la etiqueta
-   y en los cuatro rombos siguientes (cinco entradas por racha). Stop en la punta del rombo (extremo de la vela que dispara,
-   mas un pelo); objetivo 1:2 en la etiqueta y el primer rombo, 1:1 en los demas. Una etiqueta CONTRARIA cierra todo lo abierto al cierre de esa vela (en ganancia o en perdida,
+   y en los cuatro rombos siguientes (cinco entradas por racha). Stop en la media blanca de 200 (la invalidacion de la tendencia:
+   extremo de la vela o la blanca, el que quede MAS alla; nunca por dentro de la blanca); objetivo 1:1.5 si el stop es estrecho
+   (entrada pegada a la blanca) o 1:1 si es ancho. Una etiqueta CONTRARIA cierra todo lo abierto al cierre de esa vela (en ganancia o en perdida,
    lo que haya) y abre en el nuevo sentido. */
 export const VELAS_VERDICT = 3000;   // las mismas que carga la seccion The Verdict: asi la EMA 200 y las señales coinciden con lo que ve el usuario alli
 export function simularVerdict(k0, S, P, C) {
@@ -117,10 +118,17 @@ export function simularVerdict(k0, S, P, C) {
       if (P.inicio && t < P.inicio) continue;
       if (x.k === 0) { for (const s of abiertas) if (s.lado !== lado) cierra(s, j, c, 'contraria'); abiertas = abiertas.filter((s) => s.estado === 'active'); for (const s of pendientes) if (s.lado !== lado) { s.estado = 'cancelled'; s.tFin = t; s.motivo = 'contraria'; } pendientes = pendientes.filter((s) => s.estado === 'pending'); }
       if (x.k > (C.maxRacha || 5) - 1) continue;   // cinco entradas por racha: etiqueta + cuatro rombos
-      const long = lado === 'Long'; const e = c; const pad = Math.max((C.padAtr || 1.0) * (atrV[j] || 0), (C.padStop || 0.0008) * e); const sl = long ? l - pad : h + pad; const riesgo = Math.abs(e - sl);   // punta del rombo: un ATR(14) mas alla del extremo de la vela (minimo 0,08 %)
+      const long = lado === 'Long'; const e = c; const pad = Math.max((C.padAtr || 1.0) * (atrV[j] || 0), (C.padStop || 0.0008) * e);
+      // STOP = invalidacion de la tendencia: la media blanca de 200. NUNCA por dentro de ella (un retroceso a la blanca no
+      // debe sacarte). Se toma el extremo de la vela o la blanca, el que quede MAS alla (26 dic, correccion de Argos).
+      const w = res.blanca[j];
+      let sl = long ? l - pad : h + pad;
+      if (w != null) sl = long ? Math.min(sl, w * (1 - (C.retStop || 0.001))) : Math.max(sl, w * (1 + (C.retStop || 0.001)));
+      const riesgo = Math.abs(e - sl);
       if (!(riesgo > 0) || riesgo / e < 0.0006) continue;
-      // REGLA: la etiqueta (k 0) y el primer rombo (k 1) van a 1:2; los rombos 2, 3 y 4 a 1:1.
-      const rr = x.k <= 1 ? (C.rrPrimeras || 2) : (C.rr || 1);
+      // REGLA (26 dic): objetivo SEGUN la distancia del stop a la blanca. Stop estrecho (entrada pegada a la blanca) -> 1:1.5;
+      // stop ancho (rombo lejos de la blanca) -> 1:1. Umbral C.rrUmbral (1 % del precio por defecto).
+      const rr = (riesgo / e) <= (C.rrUmbral || 0.01) ? (C.rrCerca || 1.5) : (C.rrLejos || 1);
       const tp = long ? e + rr * riesgo : e - rr * riesgo;
       const s = { t, i: j, lado, modo: 'market', e, sl, tp, zona: null, atr: 0, estado: 'active', tFill: t, tFin: null, ref: { k: x.k, run: x.run, etiqueta: x.k === 0 }, iv: S.iv, pub: c, riesgoAbs: riesgo, rrbNum: rr };
       out.push(s); abiertas.push(s);

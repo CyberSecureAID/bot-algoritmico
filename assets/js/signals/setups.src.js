@@ -32,7 +32,7 @@ const maxN = (arr, a, b) => { let m = -Infinity; for (let j = a; j <= b; j++) m 
 export const SETUPS = {
   /* The Verdict (Argos, ADA): las señales las da el nucleo Smart Trend de la seccion The Verdict; la simulacion vive en
      motor-analistas.js (simularVerdict). Ajustes = los por defecto de la seccion. rr 1:1, cinco entradas por racha. */
-  verdict: { nombre: 'The Verdict', iv: '5m', motor: 'verdict', cfg: { corto: 20, largo: 200, filtro: true, rr: 1, rrPrimeras: 2, maxRacha: 5, padStop: 0.0003 }, prep: (k) => ({ a: atr(k, 14) }), senal: () => null },
+  verdict: { nombre: 'The Verdict', iv: '5m', motor: 'verdict', cfg: { corto: 20, largo: 200, filtro: true, rrCerca: 1.5, rrLejos: 1, rrUmbral: 0.01, retStop: 0.001, maxRacha: 5, padStop: 0.0003 }, prep: (k) => ({ a: atr(k, 14) }), senal: () => null },
   /* ATLAS · Fair Value Gap de desplazamiento (5 m). Una vela de impulso (rango >= 1,5 ATR, cuerpo >= 70 %) deja un hueco
      entre el maximo de la vela anterior y el minimo de la siguiente. En cuanto el hueco queda formado (cierra la vela
      siguiente), se publica: entrada en el borde cercano del hueco, stop al otro lado. El precio suele volver a rellenarlo. */
