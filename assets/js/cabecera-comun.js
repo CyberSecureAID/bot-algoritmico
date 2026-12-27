@@ -117,7 +117,7 @@ async function abrirPerfil(raiz) {
   try {
     const w = await import(new URL('assets/js/wallet.js?v=130', new URL(raiz, location.href)).href);
     try { await w.reconectarSiProcede(); } catch (_) {}
-    const m = await import(new URL('assets/js/perfil.js?v=147', new URL(raiz, location.href)).href);
+    const m = await import(new URL('assets/js/perfil.js?v=148', new URL(raiz, location.href)).href);
     await m.abrirPerfil();
   } catch (e) { console.warn('[cabecera] perfil:', e); }
 }

@@ -15,7 +15,7 @@ const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/
    Activar en el cutover: (1) poner WORKER, (2) subir el ?v de este archivo en sus
    importadores, (3) cerrar las reglas de Firestore (ver README del worker).
    ─────────────────────────────────────────────────────────────────────────── */
-const WORKER = '';   // p.ej. 'https://decfreedom-senales-verificador.TU-SUBDOMINIO.workers.dev'
+const WORKER = 'https://decfreedom-keeper.yamicelanvivesqui.workers.dev';   // worker de verificación desplegado
 
 /* Mensaje canónico: DEBE coincidir BYTE POR BYTE con src/verify.js del worker. */
 async function _mensajePerfil(id, nombre, foto, ts, ethers) {
