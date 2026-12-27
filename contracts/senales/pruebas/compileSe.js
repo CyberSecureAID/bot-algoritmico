@@ -5,7 +5,7 @@ function build(files){const sources={};files.forEach(f=>{sources[path.basename(f
  const errs=(out.errors||[]).filter(e=>e.severity==='error');if(errs.length){errs.forEach(e=>console.error(e.formattedMessage));process.exit(1)}
  (out.errors||[]).filter(e=>e.severity==='warning').forEach(e=>console.warn('WARN',e.formattedMessage.split('\n')[0]));
  const res={};for(const f in out.contracts)for(const n in out.contracts[f])res[n]={abi:out.contracts[f][n].abi,bytecode:'0x'+out.contracts[f][n].evm.bytecode.object,deployed:'0x'+out.contracts[f][n].evm.deployedBytecode.object,layout:out.contracts[f][n].storageLayout};return res;}
-const S=build(['SenalesV1.sol']).Senales;
+const S=build(['../Senales.sol']).Senales;
 const M=build(['MocksSe.sol']);
 console.log('bytes Senales',(S.deployed.length-2)/2);
 const {ethers}=require('ethers'); console.log('keccak(senales)=',ethers.id('senales'));
