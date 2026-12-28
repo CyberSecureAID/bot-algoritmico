@@ -225,7 +225,7 @@ export async function abrirAnalisis(origen, wallet, ethers) {
    librería de gráficas pesa ~196K). Las URLs/versiones son LAS MISMAS que abrirTool
    y el cache-busting ?v= las encadena a la vez; si se cambia una, cambiar la otra. */
 const PREFETCH = {
-  chart:    new URL('../chart/chart.js?v=88', import.meta.url).href,
+  chart:    new URL('../chart/chart.js?v=89', import.meta.url).href,
   pools:    new URL('../../assets/js/liquidity.js?v=269', import.meta.url).href,
   heat:     new URL('../../assets/js/muros.js?v=249', import.meta.url).href,
   levels:   new URL('../../assets/js/niveles.js?v=228', import.meta.url).href,
@@ -242,7 +242,7 @@ const PREFETCH = {
   strendbot: new URL('../strendbot/strendbot.js?v=91', import.meta.url).href,
   radar: new URL('../radar/radar.js?v=53', import.meta.url).href,
   confluence: new URL('../confluence/confluence.js?v=76', import.meta.url).href,
-  veredicto: new URL('../veredicto/veredicto.js?v=58', import.meta.url).href
+  veredicto: new URL('../veredicto/veredicto.js?v=59', import.meta.url).href
 };
 const _prefetched = {};
 function prefetchTool(abre) {
@@ -263,7 +263,7 @@ export async function abrirTool(abre, cardEl) {
   if (btn) { btn.classList.add('load'); btn.textContent = 'Loading…'; }
 
   try {
-    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=88', import.meta.url).href)).abrirChart();
+    if (abre === 'chart')       await (await import(new URL('../chart/chart.js?v=89', import.meta.url).href)).abrirChart();
     else if (abre === 'pools')  await (await import(new URL('../../assets/js/liquidity.js?v=269', import.meta.url).href)).abrirPools();
     else if (abre === 'heat')   await (await import(new URL('../../assets/js/muros.js?v=249', import.meta.url).href)).abrirMuros();
     else if (abre === 'levels') await (await import(new URL('../../assets/js/niveles.js?v=228', import.meta.url).href)).abrirNiveles();
@@ -280,7 +280,7 @@ export async function abrirTool(abre, cardEl) {
     else if (abre === 'strendbot') await (await import(new URL('../strendbot/strendbot.js?v=91', import.meta.url).href)).abrirSTrendBot();
     else if (abre === 'radar') await (await import(new URL('../radar/radar.js?v=53', import.meta.url).href)).abrirRadar();
     else if (abre === 'confluence') await (await import(new URL('../confluence/confluence.js?v=76', import.meta.url).href)).abrirConfluence();
-    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=58', import.meta.url).href)).abrirVeredicto();
+    else if (abre === 'veredicto') await (await import(new URL('../veredicto/veredicto.js?v=59', import.meta.url).href)).abrirVeredicto();
   } catch (e) {
     if (btn) { btn.classList.remove('load'); btn.innerHTML = txtPrev; }
     try { toast('Could not load this tool. Try again.'); } catch (_) {}

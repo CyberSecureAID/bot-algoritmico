@@ -107,7 +107,10 @@
     .sg-pane__h .n{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
 
     /* Izquierda */
-    .sg-left{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px}
+    /* Laterales pegajosos pero con su propio scroll: si son más altos que la pantalla, se desplazan con la rueda encima
+       de ellos y su parte de abajo (Compartir, Estadísticas, Publica tus señales) siempre se puede alcanzar. */
+    .sg-left{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:2px}
+    .sg-left::-webkit-scrollbar{display:none}
     .sg-mk{padding:8px}
     .sg-mk button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 10px;border:0;border-radius:11px;background:none;color:var(--ink2);text-align:left;font-size:13.5px;font-weight:600}
     .sg-mk button svg{width:17px;height:17px;flex:0 0 auto;color:var(--ink3)}
@@ -197,7 +200,8 @@
     .sg-toast.on{display:block}
 
     /* Derecha */
-    .sg-right{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px}
+    .sg-right{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:2px}
+    .sg-right::-webkit-scrollbar{display:none}
     .sg-rk{padding:6px 8px 8px}
     .sg-rk button{width:100%;display:grid;grid-template-columns:24px 34px 1fr auto;gap:9px;align-items:center;padding:8px;border:0;border-radius:11px;background:none;color:inherit;text-align:left}
     .sg-rk button:hover{background:rgba(255,255,255,.04)}
@@ -815,6 +819,35 @@
     .sg-vivo .nota{margin:12px 22px 0;font-size:11.5px;line-height:1.5;color:var(--ink3)}
     .sg-vivo .nota .lnk{border:0;background:none;padding:0;color:var(--gold);font:inherit;text-decoration:underline;cursor:pointer}
     @media(max-width:760px){.sg-vivo .lv{grid-template-columns:1fr 1fr}.sg-vivo .gph{margin:12px 14px 0;height:46vh}.sg-vivo .tx,.sg-vivo .lv,.sg-vivo .nota,.sg-vivo .ley{margin-left:14px;margin-right:14px}}
+    /* Ranking completo (fase 2): una ficha por trader. Izquierda foto grande + contratar; derecha estrategia y desempeño. */
+    .sg-rkp{padding:18px 18px 16px;overflow:auto}
+    .sg-rkp .cab{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding-right:44px}
+    .sg-rkp .cab h4{margin:0;font-size:22px} .sg-rkp .cab h4 em{font-style:normal;background:linear-gradient(180deg,#f6d57a 0%,#e8b84b 45%,#b9842a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .sg-rkp .cab p{margin:4px 0 0;font-size:12.5px;color:var(--ink3);max-width:70ch}
+    .rkp{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0;margin-bottom:12px;border:1.5px solid transparent;border-radius:16px;overflow:hidden;
+      background:linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.62) 0%,rgba(232,184,75,.14) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.34) 100%) border-box;box-shadow:0 16px 34px rgba(0,0,0,.6)}
+    .rkp .lf{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 14px 16px;border-right:1px solid var(--line);background:radial-gradient(120% 80% at 50% 0%,rgba(232,184,75,.12),transparent 60%)}
+    .rkp .lf .pos{position:absolute;left:12px;top:12px}
+    .rkp .lf .sg-ava.xl{width:96px;height:96px;border-radius:24px;font-size:30px;box-shadow:0 0 0 2px rgba(232,184,75,.45),0 14px 30px rgba(0,0,0,.6)}
+    .rkp .lf .sg-ava.xl img{border-radius:24px}
+    .rkp .lf h3{margin:4px 0 0;font-size:17px;display:flex;align-items:center;gap:6px;justify-content:center}
+    .rkp .lf .hit{font-family:var(--disp);font-size:28px;line-height:1} .rkp .lf .hit small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--ink4);margin-top:2px}
+    .rkp .lf .hit.up{color:var(--up)} .rkp .lf .hit.dn{color:var(--down)} .rkp .lf .hit.muted{color:var(--ink3)}
+    .rkp .lf .price{font-family:var(--mono);font-size:11px;color:var(--ink3)} .rkp .lf .price b{color:var(--gold);font-size:14px}
+    .rkp .lf .sg-btn{width:100%;justify-content:center;margin-top:auto}
+    .rkp .rt{padding:16px 18px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+    .rkp .rt .ttl{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .rkp .rt .ttl b{font-family:var(--disp);font-size:15px} .rkp .rt .ttl small{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+    .rkp .rt .bio{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .rkp .rt .bio b{color:var(--ink)}
+    .rkp .perf{position:relative;height:110px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06)}
+    .rkp .perf svg{width:100%;height:100%;display:block}
+    .rkp .perf .demo{position:absolute;right:8px;top:6px;font-family:var(--mono);font-size:9.5px;color:var(--ink4);border:1px dashed var(--line2);border-radius:6px;padding:2px 6px;background:rgba(0,0,0,.4)}
+    .rkp .perf .lbl{position:absolute;left:10px;top:8px;font-family:var(--mono);font-size:10.5px;color:var(--ink3)} .rkp .perf .lbl b{font-size:14px;color:var(--ink)}
+    .rkp .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .rkp .kpi span{display:grid;gap:2px;padding:8px 10px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.025);font-size:10.5px;color:var(--ink3)}
+    .rkp .kpi b{font-family:var(--mono);font-size:14px;color:var(--ink)} .rkp .kpi b.up{color:var(--up)} .rkp .kpi b.dn{color:var(--down)}
+    @media(max-width:760px){.rkp{grid-template-columns:1fr}.rkp .lf{border-right:0;border-bottom:1px solid var(--line);padding:14px}.rkp .kpi{grid-template-columns:1fr 1fr}.sg-rkp{padding:14px 12px}}
     .sg-rank{padding:22px 22px 18px}
     .sg-rank h4{margin:0 0 4px;font-family:var(--disp);font-size:20px}
     .sg-rank > p{margin:0 0 14px;font-size:12.5px;color:var(--ink3)}
@@ -966,7 +999,7 @@
     import * as ethers from './assets/js/vendor/ethers-6.13.4.min.js?v=129';
     import * as SC from './assets/js/signals/contrato.js?v=2';   // puente con el contrato Senales v2 (proxy 0x74a1…1092)
     import * as NB from './assets/js/signals/nube.js?v=1';
-    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=1';   // minigráfica SVG por tarjeta (velas reales + niveles)
+    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=2';   // minigráfica SVG por tarjeta (velas reales + niveles)
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
@@ -1028,7 +1061,9 @@
         futures: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
       }
     };
-    const MK = [['all', 'All markets'], ['crypto', 'Crypto'], ['forex', 'Forex'], ['stocks', 'Stocks'], ['indices', 'Indices'], ['commodities', 'Commodities'], ['futures', 'Futures']];
+    const MK_BASE = [['all', 'All markets', 'Todos los mercados'], ['crypto', 'Crypto', 'Cripto'], ['forex', 'Forex', 'Forex'], ['stocks', 'Stocks', 'Acciones'], ['indices', 'Indices', 'Índices'], ['commodities', 'Commodities', 'Materias primas'], ['futures', 'Futures', 'Futuros']];
+    /* Los nombres de mercado en el idioma de la página: en español 'Stocks' se lee 'Acciones'. */
+    const MK = new Proxy(MK_BASE, { get(o, k) { if (k === 'map' || k === 'find' || k === 'slice' || k === 'filter') { const arr = o.map(([id, en, es]) => [id, LANG === 'es' ? es : en]); return arr[k].bind(arr); } return o[k]; } });
     const mkName = (k) => (MK.find((m) => m[0] === k) || MK[0])[1];
     const MED_X = [{ g: 'rk-m4', ink: '#0b1a2a', rib: '#2b4d75' }, { g: 'rk-m5', ink: '#06211a', rib: '#1f6b55' }, { g: 'rk-m6', ink: '#24102a', rib: '#6a3b78' }, { g: 'rk-m7', ink: '#062426', rib: '#1f6b6e' }, { g: 'rk-m8', ink: '#2a1216', rib: '#8a3f4a' }, { g: 'rk-m9', ink: '#161a22', rib: '#4b5563' }];
     function medalla(pos) {
@@ -1307,13 +1342,42 @@
       }
     }
     /* Ranking completo: todos los traders, dentro de Signals (no se sale al lobby). */
+    /* Desempeño DEMO determinista por analista (curva de capital de 90 días). Marcado como demo hasta tener el real. */
+    function curvaDemo(t) {
+      let h = 0; for (const ch of String(t.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const rnd = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };
+      const hit = t.hr != null && t.won + t.lost >= MIN_MUESTRA ? t.hr / 100 : 0.52 + rnd() * 0.12;
+      const pts = [100]; let pico = 100, dd = 0;
+      for (let i = 1; i <= 90; i++) { const gana = rnd() < hit; const r = gana ? 1.5 * (0.6 + rnd() * 0.8) : -1 * (0.6 + rnd() * 0.8); const v = pts[i - 1] * (1 + r * 0.012); pts.push(v); pico = Math.max(pico, v); dd = Math.max(dd, (pico - v) / pico); }
+      return { pts, ret: pts[pts.length - 1] - 100, dd: dd * 100, hit: Math.round(hit * 100) };
+    }
+    function svgCurva(pts) {
+      const W = 420, H = 110, PL = 4, PR = 4, PT = 26, PB = 8; const lo = Math.min(...pts), hi = Math.max(...pts); const X = (i) => PL + i / (pts.length - 1) * (W - PL - PR), Y = (v) => PT + (hi - v) / ((hi - lo) || 1) * (H - PT - PB);
+      const up = pts[pts.length - 1] >= pts[0]; const col = up ? '#2ebd85' : '#f6465d';
+      const d = pts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+      return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="gc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><line x1="${PL}" x2="${W - PR}" y1="${Y(100).toFixed(1)}" y2="${Y(100).toFixed(1)}" stroke="rgba(255,255,255,.12)" stroke-dasharray="4 4"/><path d="${d} L${X(pts.length - 1).toFixed(1)} ${H} L${PL} ${H} Z" fill="url(#gc)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+    }
     function rankingCompleto() {
-      REOPEN = rankingCompleto;
+      REOPEN = rankingCompleto; const es = LANG === 'es';
       const top = [...TR].sort((a, b) => (b.wk - a.wk) || ((b.hr || 0) - (a.hr || 0)));
-      modal(`<div class="sg-rank"><h4>${LANG === 'es' ? 'Ranking completo' : 'Full ranking'}</h4><p>${LANG === 'es' ? 'Ordenado por R de la semana y acierto. El acierto solo se muestra con ' + MIN_MUESTRA + ' señales puntuadas.' : 'Sorted by this week\'s R and hit rate. Hit rate shows only after ' + MIN_MUESTRA + ' scored signals.'}</p><div class="lst">`
-        + top.map((t, i) => `<button type="button" data-trader="${t.id}">${medalla(i + 1)}${ava(t)}<div><b>${esc(t.n)} ${VF}</b><span>${t.sig} signals · ${t.won} won · ${t.lost} lost · ${hitTxt(t)} hit · ${esc(t.coin || '')} ${tfTxt({ iv: t.iv })}</span></div><span class="pf" style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</span></button>`).join('')
-        + `</div></div>`);
-      enlazar($('sg-mcard'));
+      const ficha = (t, i) => {
+        const sc = t.won + t.lost; const d = curvaDemo(t); const sigo = puedeVer(t);
+        const bio = (es ? (t.bio_es || t.bio) : t.bio) || '';
+        const precio = t.casa ? `<span class="price">${es ? 'Gratis durante el lanzamiento' : 'Free during launch'}</span>` : `<span class="price">${es ? 'desde' : 'from'} <b>$${t.px && t.px.s != null ? t.px.s : '—'}</b> ${es ? 'por señal' : 'per signal'} · <b>$${t.px && t.px.m != null ? t.px.m : '—'}</b>/${es ? 'mes' : 'mo'}</span>`;
+        const boton = sigo ? `<button class="sg-fol on" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Contratar a ' : 'Hire '}${esc(t.n)}</button>`;
+        return `<article class="rkp" data-an="${t.id}">
+          <div class="lf"><span class="pos">${medalla(i + 1)}</span>${ava(t, 'xl')}<h3>${esc(t.n)} ${VF}</h3>${chipTrader(t)}
+            <div class="hit ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}</small></div>${precio}${boton}</div>
+          <div class="rt"><div class="ttl"><b>${esc(t.estrategia || (es ? 'Estrategia' : 'Strategy'))}</b><small>${t.coin ? esc(t.coin) + ' · ' : ''}${t.iv ? esc(tfTxt({ iv: t.iv })) + ' · ' : ''}${t.sig} ${es ? 'señales' : 'signals'}</small></div>
+            ${bio ? `<p class="bio">${negritas(esc(bio))}</p>` : ''}
+            <div class="perf"><span class="lbl">${es ? '90 días' : '90 days'} · <b class="${d.ret >= 0 ? 'up' : 'dn'}" style="color:${d.ret >= 0 ? 'var(--up)' : 'var(--down)'}">${d.ret >= 0 ? '+' : ''}${d.ret.toFixed(1)}%</b></span><span class="demo">${es ? 'desempeño demo' : 'demo performance'}</span>${svgCurva(d.pts)}</div>
+            <div class="kpi"><span><b class="${t.wk >= 0 ? 'up' : 'dn'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b>${es ? 'esta semana' : 'this week'}</span><span><b class="up">${t.won}</b>${es ? 'ganadas' : 'wins'}</span><span><b class="dn">${t.lost}</b>${es ? 'perdidas' : 'losses'}</span><span><b class="dn">-${d.dd.toFixed(1)}%</b>${es ? 'máx. caída (demo)' : 'max drawdown (demo)'}</span></div>
+            <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="sg-btn ghost" type="button" data-report="${t.id}">${I.chart}${es ? 'Historial' : 'Track record'}</button><button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.eye}${es ? 'Ver perfil' : 'View profile'}</button>${btnBt(t)}</div>
+          </div></article>`;
+      };
+      modal(`<div class="sg-rkp"><div class="cab"><div><h4>${es ? 'Ranking <em>completo</em>' : 'Full <em>ranking</em>'}</h4><p>${es ? 'Ordenado por R de la semana y acierto. El acierto solo se muestra con ' + MIN_MUESTRA + ' señales puntuadas. La curva de 90 días es demo hasta que cada analista acumule historial real.' : 'Sorted by this week\'s R and hit rate. Hit rate shows only after ' + MIN_MUESTRA + ' settled signals. The 90-day curve is demo data until each analyst builds a real record.'}</p></div></div>${top.map(ficha).join('')}</div>`, true, true);
+      const root = $('sg-mcard'); enlazar(root);
+      root.querySelectorAll('[data-report]').forEach((b) => b.onclick = () => trackRecordCards(b.dataset.report));
     }
     function pintarPro() {
       const b = $('b-pro');

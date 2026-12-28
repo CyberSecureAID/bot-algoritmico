@@ -36,24 +36,24 @@ export function pintarMini(el, cfg) {
          un poco antes de la señal para que se vea su contexto (entrada, stop y objetivo junto a las velas). */
       const vieja = !cfg.tFin && cfg.t && (Date.now() - cfg.t) > (N - 12) * ms;
       const vs = await velas(cfg.sym, cfg.iv, Math.min(fin, Date.now()), vieja ? cfg.t - 10 * ms : 0);
-      el.innerHTML = svg(vs, cfg, es);
+      el.innerHTML = svg(vs, cfg, es, el.clientWidth || 320, el.clientHeight || 96);   // a tamaño real: nada se estira
     } catch (e) { el.innerHTML = `<div class="mg-wait">${es ? 'Sin gráfica ahora mismo' : 'No chart right now'}</div>`; }
   };
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); dibujar(); } }, { rootMargin: '200px' }); io.observe(el); }
   else dibujar();
 }
 
-function svg(vs, cfg, es) {
-  const W = 320, H = 96, PT = 6, PB = 6, PR = 52, PL = 4;
+function svg(vs, cfg, es, W, H) {
+  const PT = 6, PB = 6, PR = 56, PL = 4;
   const abierta = !cfg.bloqueada && cfg.e > 0;
   let lo = Math.min(...vs.map((v) => v.l)), hi = Math.max(...vs.map((v) => v.h));
   if (abierta) { lo = Math.min(lo, cfg.sl, cfg.tp, cfg.e); hi = Math.max(hi, cfg.sl, cfg.tp, cfg.e); }
   const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
   const Y = (p) => PT + (hi - p) / (hi - lo) * (H - PT - PB);
-  const n = vs.length, paso = (W - PL - PR) / n, bw = Math.max(1.5, paso * 0.62);
+  const n = vs.length, paso = (W - PL - PR) / n, bw = Math.max(1.5, Math.min(7, paso * 0.62));
   const X = (i) => PL + i * paso + paso / 2;
   const idxDe = (t) => { if (!t) return -1; let k = -1; vs.forEach((v, i) => { if (v.t <= t) k = i; }); return k; };
-  let out = `<svg class="mg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+  let out = `<svg class="mg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">`;
   // rejilla ligera
   for (let g = 1; g < 4; g++) { const y = PT + (H - PT - PB) * g / 4; out += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" class="mg-grid"/>`; }
   // zona del momento de la señal

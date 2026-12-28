@@ -299,6 +299,7 @@ async function montarChart() {
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (S._capa && S._capa.lineaEn && S._capa.lineaEn(x, y)) { cvEl.style.cursor = 'pointer'; S._cursor = { x, y }; dibujarCruz(); return; }
     if (maLineaEn(x, y)) { cvEl.style.cursor = 'pointer'; S._cursor = { x, y }; dibujarCruz(); return; }   // sobre una media Smart Trend: manita (clic abre su configuración)
+    { const h = hitST(x, y); S._hoverST = h; if (h != null) { cvEl.style.cursor = 'pointer'; S._cursor = { x, y }; dibujarCruz(); return; } }   // sobre un juez, la etiqueta LONG/SHORT o un rombo: manita y zoom (el bucle rAF repinta solo)
     S._cursor = { x, y };
     let x1 = wrap.clientWidth; try { x1 = S.chart.timeScale().width() || x1; } catch (_) {}
     let tsH = 26; try { tsH = S.chart.timeScale().height() || 26; } catch (_) {}
@@ -306,14 +307,21 @@ async function montarChart() {
     cvEl.style.cursor = (cur === 'crosshair') ? '' : cur;
     dibujarCruz();
   });
-  wrap.addEventListener('mouseleave', () => { S._cursor = null; dibujarCruz(); });
+  wrap.addEventListener('mouseleave', () => { S._cursor = null; S._hoverST = null; dibujarCruz(); });
   wrap.addEventListener('mousedown', (e) => {
     if (e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-pop-menu,.nv-tools-tab,.mc-modal')) return;
     if (NIV.herr && NIV.herr !== 'cursor') return;
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (S._capa && S._capa.lineaEn) { const lid = S._capa.lineaEn(x, y); if (lid) { e.preventDefault(); e.stopPropagation(); try { S._capa.abrirLinea(lid); } catch (_) {} return; } }
-    if (maLineaEn(x, y)) { e.preventDefault(); e.stopPropagation(); abrirConfigST(); }   // clic en una media Smart Trend: abre su configuración
+    if (maLineaEn(x, y)) { e.preventDefault(); e.stopPropagation(); abrirConfigST(); return; }   // clic en una media Smart Trend: abre su configuración
+    if (hitST(x, y) != null) { e.preventDefault(); e.stopPropagation(); abrirConfigST(); }   // clic en un juez / etiqueta / rombo: solo abre los ajustes del indicador
   }, true);
+}
+/* ¿Hay un juez, etiqueta o rombo de The Verdict bajo (x, y)? Devuelve el índice de la señal o null. */
+function hitST(x, y) {
+  const hs = S._hits; if (!hs || !hs.length) return null;
+  for (let k = hs.length - 1; k >= 0; k--) { const h = hs[k]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h.id; }
+  return null;
 }
 
 function dibujarCruz() {
@@ -466,9 +474,11 @@ function dibujarST(g, W, H) {
   // ── Rombos de señal (gradiente de opacidad por racha; flotabilidad; iluminación leve; pico adaptativo) ──
   const pMax = serie.coordinateToPrice(0), pMin = serie.coordinateToPrice(y1);
   const rango = (pMax != null && pMin != null && pMax > pMin) ? (pMax - pMin) : null;   // rango de precio a la vista (para el pico adaptativo)
+  S._hits = []; try { window.__vdHits = S._hits; } catch (_) {}   // zonas de toque de jueces, etiquetas y rombos (manita, zoom al pasar y clic → ajustes); __vdHits solo para pruebas
   res.senales.forEach((sg) => {
     if (sg.i < iA || sg.i > iB) return;
     const largo = sg.side === 'long', x = X(sg.i); if (x == null) return;
+    const esc = (S._hoverST === sg.i) ? 1.28 : 1;   // zoom suave del conjunto (rombo + etiqueta + juez) al pasar el cursor
     const c = v[sg.i], anchorP = largo ? c.low : c.high;   // la vela que DISPARA la señal; el rombo cuelga de su extremo
     const yAnchor = Y(anchorP); if (yAnchor == null) return;
     // opacidad: TODOS bien visibles. El primero de la racha a tope; los siguientes bajan poco (nunca apagados)
@@ -485,8 +495,8 @@ function dibujarST(g, W, H) {
     let yR = largo ? (Math.max(yAnchor, yW, yE) + margin + bob) : (Math.min(yAnchor, yW, yE) - margin - bob);
     yR = Math.max(12, Math.min(y1 - 12, yR));   // nunca fuera de la gráfica
     dibujarConector(g, x, yAnchor, yR, largo, largo ? S.cfg.cLong : S.cfg.cShort, alpha);
-    dibujarRombo(g, x, yR, largo, alpha, now, tip);
-    if (sg.k === 0) dibujarEtiquetaSenal(g, x, yR, tip, largo, now);   // etiqueta SOLO en el primer rombo de cada tendencia
+    dibujarRombo(g, x, yR, largo, alpha, now, tip, esc, sg.i);
+    if (sg.k === 0) dibujarEtiquetaSenal(g, x, yR, tip, largo, now, esc, sg.i);   // etiqueta SOLO en el primer rombo de cada tendencia
   });
 
   // ── Línea vertical animada en la confluencia de la entrada mostrada (la posición real la dibuja el sistema
@@ -546,8 +556,10 @@ function dibujarBarrasVol(g, res, v, iA, iB, X, Y, now) {
 }
 /* Rombo: long = verde con la punta de ABAJO estirada; short = rojo con la de ARRIBA estirada.
    tip = largo del pico estirado (adaptativo a la distancia a la media blanca). Colores desde S.cfg. */
-function dibujarRombo(g, x, y, largo, alpha, now, tip) {
-  const b = 7, corto = 6, largoPunta = tip || 14;   // ancho lateral, punta corta, punta estirada
+function dibujarRombo(g, x, y, largo, alpha, now, tip, esc, id) {
+  esc = esc || 1;
+  const b = 7 * esc, corto = 6 * esc, largoPunta = (tip || 14) * esc;   // ancho lateral, punta corta, punta estirada
+  if (S._hits) S._hits.push({ id, x: x - b - 3, y: y - (largo ? corto : largoPunta) - 3, w: 2 * b + 6, h: corto + largoPunta + 6 });
   const col = largo ? S.cfg.cLong : S.cfg.cShort;
   const top = largo ? corto : largoPunta, bot = largo ? largoPunta : corto;
   const rombo = (bb, tt, bo) => { g.beginPath(); g.moveTo(x, y - tt); g.lineTo(x + bb, y); g.lineTo(x, y + bo); g.lineTo(x - bb, y); g.closePath(); };
@@ -573,22 +585,24 @@ function jueces() {
   JUECES.rojo = mk('/assets/verdict/juez-rojo.png');
   return JUECES;
 }
-function dibujarJuez(g, x, ly, th, largo) {
+function dibujarJuez(g, x, ly, th, largo, esc, id) {
   const J = jueces(), im = largo ? J.verde : J.rojo;
   if (!im || !im.complete || !im.naturalWidth) return;
-  const jh = 66, jw = jh * (im.naturalWidth / im.naturalHeight), gap = 3;
+  const jh = 66 * (esc || 1), jw = jh * (im.naturalWidth / im.naturalHeight), gap = 3;
   const jx = x - jw / 2, jy = largo ? (ly + th + gap) : (ly - gap - jh);   // verde debajo de la etiqueta, rojo encima
+  if (S._hits) S._hits.push({ id, x: jx, y: jy, w: jw, h: jh });
   g.save();
   g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
   g.drawImage(im, jx, jy, jw, jh);
   g.restore();
 }
-function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now) {
+function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now, esc, id) {
+  esc = esc || 1;
   const col = largo ? S.cfg.cLong : S.cfg.cShort, txt = largo ? 'LONG' : 'SHORT', fg = largo ? S.cfg.tLong : S.cfg.tShort;
   const tipY = largo ? (yCentro + tip) : (yCentro - tip);   // punta del rombo
   g.save();
-  g.font = '800 11px "Plus Jakarta Sans",system-ui,sans-serif';
-  const tw = g.measureText(txt).width + 16, th = 18, lx = x - tw / 2;
+  g.font = `800 ${Math.round(11 * esc)}px "Plus Jakarta Sans",system-ui,sans-serif`;
+  const tw = g.measureText(txt).width + 16 * esc, th = 18 * esc, lx = x - tw / 2;
   const ly = largo ? (tipY + 5) : (tipY - 5 - th);   // debajo (long) / encima (short) del pico
   g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, tipY); g.lineTo(x, largo ? ly : ly + th); g.stroke();   // conector al pico
   g.fillStyle = col; roundRect(g, lx, ly, tw, th, 5); g.fill();
@@ -598,7 +612,8 @@ function dibujarEtiquetaSenal(g, x, yCentro, tip, largo, now) {
   g.fillText(txt, x, ly + th / 2 + 0.5);
   g.shadowBlur = 0; g.shadowOffsetY = 0; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.restore();
-  dibujarJuez(g, x, ly, th, largo);   // el juez, pegado a la etiqueta (se mueve con ella, mismo bob)
+  if (S._hits) S._hits.push({ id, x: lx, y: ly, w: tw, h: th });
+  dibujarJuez(g, x, ly, th, largo, esc, id);   // el juez, pegado a la etiqueta (se mueve con ella, mismo bob)
 }
 /* Línea vertical ANIMADA en la vela de la confluencia (la entrada/stop/objetivo los dibuja la herramienta
    de posición REAL que proyecta "Show me the entry"; aquí solo marcamos la confluencia). */
