@@ -15,12 +15,12 @@ Proxy UUPS propio (OpenZeppelin 5), **upgrade inmediato por el owner, SIN espera
 
 Tx: impl `0xc3b5c868f71d32ac04e643975fa2feccae24d7a96f2a43b8de85e2d614fecbcd` · proxy `0x7936d7d42c1c2e3c5e36fbc9dccba0e1a96c63b4f70dc33310f8a489c239ebb7`. Detalle en `pruebas/desplegado.json`.
 
-## PENDIENTE del owner (solo tu wallet puede hacerlo; sin esto el cobro funciona igual, pero el staking no recibe su parte y Contabilidad no registra)
+## Autorizaciones del owner (HECHAS el 28 dic 2026 y verificadas en cadena desde ambos lados)
 
 1. **Staking** `0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4` → *Write as Proxy* → `autorizarContrato(0x74a12c374f9bc02f79db053e4e47de54c42d1092, true)`.
 2. **Contabilidad** `0x7FdE85E0bD53208F380980cfE317A9D4982434Ab` → *Write as Proxy* → `setReportador(0x74a12c374f9bc02f79db053e4e47de54c42d1092, true)`.
 
-Hasta que se haga el paso 1, el 10 % de referido de quien no tenga referidor cae a los owners (nunca se pierde ni se traba).
+Comprobado con `PROXY_REAL=0x74a1…1092 node simSe.mjs`: el staking recibe 2 USD + 10 % + 10 %, Contabilidad registra 4 operaciones y 55 USD brutos, el referidor su 10 %. TODO OK.
 
 ## Qué hace
 
@@ -38,7 +38,8 @@ Hasta que se haga el paso 1, el 10 % de referido de quien no tenga referidor cae
 cd contracts/senales/pruebas && npm i
 node compileSe.js && node testSe.mjs        # EVM local: debe terminar en "TODO OK" (121 comprobaciones)
 node flattenSe.js && node cmpSe.js          # regenera Senales_remix.sol y comprueba bytecode idéntico
-node compileSim.js && node simSe.mjs        # simulación contra oráculo, staking y Contabilidad REALES (eth_call + state override): "TODO OK"
+node compileSim.js && node simSe.mjs        # simulación con un proxy nuevo de prueba (eth_call + state override): "TODO OK"
+PROXY_REAL=0x74a12c374f9bc02f79db053e4e47de54c42d1092 node simSe.mjs   # el flujo completo contra el proxy REAL ya autorizado: "TODO OK"
 ```
 
 ## Upgrade (Remix, 0.8.24, optimizer 1 run, shanghai, bytecodeHash none)

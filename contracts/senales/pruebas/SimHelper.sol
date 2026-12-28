@@ -21,6 +21,14 @@ contract SimHelper {
         Senales impl = new Senales();
         s = Senales(payable(address(new ERC1967Proxy(address(impl), abi.encodeWithSelector(Senales.initialize.selector, _owner, _owner, _ora, _cont, _stk, usdt)))));
         r.impl = address(impl); r.proxy = address(s);
+        return _flujo();
+    }
+    /// Igual, pero contra un proxy YA desplegado (el real), sin desplegar nada.
+    function runReal(address proxy, address _ora, address _cont, address _stk, address _owner) external payable returns (R memory) {
+        ora = _ora; cont = _cont; stk = _stk; owner = _owner; s = Senales(payable(proxy)); r.proxy = proxy;
+        return _flujo();
+    }
+    function _flujo() internal returns (R memory) {
         a1 = new Actor(); a2 = new Actor(); refw = new Actor();
         r.stkDelta = IStk(stk).origenAportado(address(s)); r.fondoDelta = IStk(stk).fondoMes(IStk(stk).mesActual(), address(0));
         r.ownerDelta = owner.balance; r.contOps = ICont(cont).operacionesTotal(); r.contUSD = ICont(cont).generadoTotalUSD(); r.refDelta = address(refw).balance;
