@@ -374,10 +374,9 @@
       .sg-app{padding:12px 10px 30px}
       .sg-tab{padding:0 12px;font-size:12.5px;height:36px}.sg-pro{height:36px;font-size:12px;padding:0 10px}.sg-tabs .sg-dd > button{height:36px;padding:0 10px}.sg-tabs .sg-dd > button span{display:none}
       /* Movil: una sola fila que se desliza (pestañas + Trader panel), el orden a la derecha fijo; los mercados en otra fila deslizable. Nada apilado en tres filas. */
-      .sg-tabs__scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}.sg-tabs__scroll::-webkit-scrollbar{display:none}
-      .sg-tab,.sg-pro{flex:0 0 auto;white-space:nowrap}
-      .sg-tabs .sg-dd{flex:0 0 auto}
-      .sg-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 10px;margin:0 -2px}.sg-chip{flex:0 0 auto;white-space:nowrap}
+      .sg-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sg-tabs__scroll{display:contents}.sg-tabs .sg-dd{margin-left:0;width:100%}.sg-tabs .sg-dd > button{width:100%}
+      .sg-tab,.sg-pro{width:100%;justify-content:center;white-space:nowrap;padding:0 8px}
+      .sg-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:2px 0 10px}.sg-chip{width:100%;justify-content:center;white-space:nowrap;padding:0 6px;font-size:12px}.sg-chip:first-child{grid-column:span 2}
       .sg-stats{gap:12px;font-size:10.5px}
     }
     @media(max-width:760px){.sg-card{grid-template-columns:1fr}.sg-card__ring{flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}}
@@ -553,6 +552,18 @@
     .flow li::before{content:'';position:absolute;left:15px;top:34px;bottom:2px;width:2px;background:linear-gradient(180deg,rgba(232,184,75,.45),rgba(232,184,75,.06))} .flow li:last-child::before{display:none}
     .flow li > i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-family:var(--disp);font-weight:800;font-size:13px;color:#1a1304;background:linear-gradient(180deg,#f6d57a,#c9933a);box-shadow:0 6px 14px rgba(232,184,75,.25)}
     .flow li > div{min-width:0;padding-top:5px} .flow li > div > b{display:block;font-family:var(--disp);font-size:14px;margin-bottom:3px} .flow li p{margin:0;font-size:12.5px;color:var(--ink2);line-height:1.5}
+    /* Decoración del héroe de Follow (diseño del usuario, 28 dic): tres cadenas DecFreedom en movimiento perpetuo lento,
+       el anillo girando en la esquina superior derecha y la moneda del analista flotando bajo su ficha. */
+    .sg-fh{overflow:hidden} .sg-fh .lf,.sg-fh .rt{position:relative;z-index:1}
+    .sg-fh .deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+    .sg-fh .ch{position:absolute;width:110px;height:220%;top:-60%;opacity:.26;background:url('assets/portada/img/sg-cadena.webp') 0 0/110px auto repeat-y;animation:sgChain 70s linear infinite;will-change:background-position}
+    .sg-fh .ch.a{left:-34px;transform:rotate(16deg)} .sg-fh .ch.b{left:150px;top:auto;bottom:-120%;height:170%;transform:rotate(-58deg);animation-duration:90s} .sg-fh .ch.c{right:-26px;transform:rotate(-14deg);animation-direction:reverse;animation-duration:80s}
+    .sg-fh .ring{position:absolute;right:-80px;top:-100px;width:280px;height:280px;background:url('assets/portada/img/sg-anillo.webp') center/contain no-repeat;opacity:.38;animation:sgSpin 120s linear infinite;will-change:transform}
+    .sg-fh .coin{margin-top:auto;padding-top:14px;display:grid;place-items:center} .sg-fh .coin img,.sg-fh .coin .f{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#0b0e13;box-shadow:0 0 0 2px rgba(232,184,75,.35),0 22px 40px rgba(0,0,0,.7),0 0 40px rgba(232,184,75,.25);animation:sgFloat 4.5s ease-in-out infinite}
+    .sg-fh .coin .f{display:grid;place-items:center;font-family:var(--disp);font-size:22px;color:var(--gold)}
+    @keyframes sgChain{to{background-position-y:910px}} @keyframes sgSpin{to{transform:rotate(360deg)}} @keyframes sgFloat{50%{transform:translateY(-9px)}}
+    @media(prefers-reduced-motion:reduce){.sg-fh .ch,.sg-fh .ring,.sg-fh .coin img{animation:none}}
+    @media(max-width:760px){.sg-fh .ring{width:180px;height:180px;right:-60px;top:-70px}.sg-fh .ch.b{display:none}}
     .sg-fh .ult{display:grid;gap:6px;margin-top:auto} .sg-fh .ult .l{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink3)} .sg-fh .ult .l b{color:var(--ink)}
     .sg-verall{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;border-radius:14px;border:1.5px solid transparent;color:var(--gold);font-family:var(--disp);cursor:pointer;
       background:linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.7) 0%,rgba(232,184,75,.16) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.4) 100%) border-box;box-shadow:0 16px 34px rgba(0,0,0,.55);transition:transform .2s,box-shadow .2s}
@@ -670,10 +681,11 @@
     /* Ventana del trader, 16:9 */
     .sg-tw{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:0}
     .sg-tw .lf{padding:24px 24px 18px;border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:16px}
-    .sg-tw .hd{display:flex;gap:16px;align-items:flex-start}
+    .sg-tw .hd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+    .sg-tw .hd .nm{min-width:0} .sg-tw .hd .bio{grid-column:1/-1;margin:0;font-size:13px;line-height:1.55;color:var(--ink2)}
     .sg-tw .sg-ava.big{width:96px;height:96px;font-size:24px;border-radius:24px;box-shadow:0 0 0 2px rgba(232,184,75,.45),0 14px 30px rgba(0,0,0,.6)} .sg-tw .sg-ava.big img{border-radius:24px}
     .sg-tw .lf{background:radial-gradient(90% 40% at 0% 0%,rgba(232,184,75,.09),transparent 60%)}
-    .sg-tw .hd .hitbig{margin-left:auto;text-align:right;font-family:var(--disp);font-size:30px;line-height:1;flex:0 0 auto}
+    .sg-tw .hd .hitbig{text-align:right;font-family:var(--disp);font-size:30px;line-height:1;padding-right:70px}
     .sg-tw .hd .hitbig small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--ink4);margin-top:3px}
     .sg-tw .hd .hitbig.up{color:var(--up)} .sg-tw .hd .hitbig.dn{color:var(--down)} .sg-tw .hd .hitbig.muted{color:var(--ink3)}
     .sg-tw .ultima{display:grid;gap:6px} .sg-tw .ultima .l{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink3)} .sg-tw .ultima .l b{color:var(--ink)}
@@ -897,7 +909,7 @@
     .rkp .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
     .rkp .kpi span{display:grid;gap:2px;padding:8px 10px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.025);font-size:10.5px;color:var(--ink3)}
     .rkp .kpi b{font-family:var(--mono);font-size:14px;color:var(--ink)} .rkp .kpi b.up{color:var(--up)} .rkp .kpi b.dn{color:var(--down)}
-    @media(max-width:760px){.sg-tw .hd{flex-wrap:wrap;gap:12px}.sg-tw .hd > div:not(.hitbig){flex:1;min-width:180px}.sg-tw .hd .hitbig{flex-basis:100%;margin-left:0;text-align:left;font-size:24px;padding-right:90px}.sg-tw .sg-ava.big{width:72px;height:72px;font-size:20px;border-radius:18px}.sg-tw .sg-ava.big img{border-radius:18px}}
+    @media(max-width:760px){.sg-tw .hd{grid-template-columns:auto minmax(0,1fr)}.sg-tw .hd .hitbig{grid-column:1/-1;text-align:left;font-size:24px;padding-right:0}.sg-tw .sg-ava.big{width:72px;height:72px;font-size:20px;border-radius:18px}.sg-tw .sg-ava.big img{border-radius:18px}.sg-tw .st{grid-template-columns:1fr 1fr}}
     @media(max-width:760px){.rkp{grid-template-columns:1fr}.rkp .lf{border-right:0;border-bottom:1px solid var(--line);padding:14px}.rkp .kpi{grid-template-columns:1fr 1fr}.sg-rkp{padding:14px 12px}}
     .sg-rank{padding:22px 22px 18px}
     .sg-rank h4{margin:0 0 4px;font-family:var(--disp);font-size:20px}
@@ -1214,7 +1226,7 @@
     const ava = (t, cls = '') => `<span class="sg-ava ${cls}">${t.foto ? `<img src="${esc(t.foto)}" alt="">` : esc(t.ini)}</span>`;
     const alogo = (a) => { const s = a.split('/')[0]; return LOGO[s] ? `<img src="${esc(LOGO[s])}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'f',textContent:'${esc(s.slice(0, 3))}'}))">` : `<span class="f">${esc(s.slice(0, 3))}</span>`; };
     const ring = (t) => { const p = t.hr; const v = p == null ? 0 : p; const r = 31, c = 2 * Math.PI * r; return `<span class="sg-ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="37" cy="37" r="${r}" fill="none" stroke="${v >= 60 ? '#2ebd85' : v >= 45 ? '#E8B84B' : '#f6465d'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 37 37)"/></svg><b>${hitTxt(t)}</b></span>`; };
-    const chipTrader = (t) => `<button type="button" class="${t.casa ? 'sg-casa' : 'sg-cert'}" data-trader="${t.id}">${t.casa ? 'DecFreedom analyst' : 'Certified trader'}</button>`;
+    const chipTrader = (t) => `<button type="button" class="${t.casa ? 'sg-casa' : 'sg-cert'}" data-trader="${t.id}">${t.casa ? 'Analyst' : 'Certified'}</button>`;
 
     /* Línea de tiempo de una señal: publicada → entrada → resultado → puntuada (como en Confidential Signals). */
     function lineaTiempo(s) {
@@ -1289,10 +1301,10 @@
         const sc = t.won + t.lost; const sigo = puedeVer(t); const ult = SG.find((x) => x.tr === t.id);
         const bio = (es ? (t.bio_es || t.bio) : t.bio) || '';
         const precio = t.casa ? (es ? 'Gratis durante el lanzamiento' : 'Free during launch') : `$${t.px && t.px.m != null ? t.px.m : '—'} / ${es ? '30 días' : '30 days'}`;
-        return `<section class="sg-fh" data-an="${t.id}">
+        return `<section class="sg-fh" data-an="${t.id}"><div class="deco"><i class="ch a"></i><i class="ch b"></i><i class="ch c"></i><i class="ring"></i></div>
           <div class="lf"><span data-trader="${t.id}">${ava(t, 'xl')}</span><div class="nm"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b>${chipTrader(t)}</div>
             <div class="meta"><span><b>${t.sig}</b>${es ? 'publicadas' : 'published'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'settled'}</span><span><b class="${t.hr == null ? '' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}</b>${es ? 'acierto' : 'hit rate'}</span></div>
-            ${sigo ? `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button><span class="st${t.casa ? ' free' : ''}">${t.casa ? (es ? 'Analista de la casa · gratis por ahora' : 'House analyst · free for now') : (es ? 'Suscrito' : 'Subscribed')}</span>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Contratar' : 'Follow'} · ${esc(precio)}</button>`}</div>
+            ${sigo ? `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button><span class="st${t.casa ? ' free' : ''}">${t.casa ? (es ? 'Analista de la casa · gratis por ahora' : 'House analyst · free for now') : (es ? 'Suscrito' : 'Subscribed')}</span>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Contratar' : 'Follow'} · ${esc(precio)}</button>`}${t.coin ? `<div class="coin" title="${esc(t.coin)}">${alogo(t.coin)}</div>` : ''}</div>
           <div class="rt"><button type="button" class="lg" data-lg="1" title="${es ? 'Read in English' : 'Leer en español'}">${es ? 'EN' : 'ES'}</button><div class="eyebrow">${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</div><h2>${esc(t.estrategia || (es ? 'Estrategia' : 'Strategy'))}${t.coin ? ` · ${esc(t.coin)}` : ''}${t.iv ? ` · ${esc(tfTxt({ iv: t.iv }))}` : ''}</h2>
             ${bio ? `<p class="bio">${negritas(esc(bio))}</p>` : ''}
             <ol class="flow">
@@ -1455,7 +1467,7 @@
     function pintarPro() {
       const b = $('b-pro');
       if (esTrader()) { b.className = 'sg-pro admin'; b.innerHTML = I.panel + 'Panel'; b.onclick = panelTrader; }
-      else { b.className = 'sg-pro'; b.innerHTML = I.star + 'Pro Traders Program'; b.onclick = programa; }
+      else { b.className = 'sg-pro'; b.innerHTML = 'Pro Traders'; b.onclick = programa; }
     }
     /* Track Record: ventana compartida con el lobby. Todos los analistas (casa con backtest; traders registrados con su historial real). */
     let TRR = null;
@@ -1672,8 +1684,8 @@
       const abiertas = sig.filter(activa).length;
       const rec = sig.slice().reverse().slice(0, 6);
       modal(`<div class="sg-tw">`
-        + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p></div><div class="hitbig ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${LANG === 'es' ? 'acierto' : 'hit rate'} · ${t.won}/${t.won + t.lost}</small></div></div>`
-        + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x${rrA}</i></div>${t.casa && t.saldo ? `<div><small>${LANG === 'es' ? 'Saldo' : 'Balance'}</small><b style="color:${t.saldo >= t.saldo0 ? 'var(--up)' : 'var(--down)'}">${usd(t.saldo)}</b><i>${pct2(((t.saldo - t.saldo0) / t.saldo0) * 100)} ${LANG === 'es' ? 'desde' : 'since'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Riesgo por operación' : 'Risk per trade'}</small><b>${usd(t.saldo * 0.01)}</b><i>1 % · ${LANG === 'es' ? 'gana' : 'wins'} ${usd(t.saldo * 0.01 * rrA)}</i></div><div><small>${LANG === 'es' ? '7 días' : '7 days'}</small><b style="color:${t.pnlSemana > 0 ? 'var(--up)' : t.pnlSemana < 0 ? 'var(--down)' : 'inherit'}">${usd2(t.pnlSemana)}</b><i>${LANG === 'es' ? 'hoy' : 'today'} ${usd2(t.pnlHoy)}</i></div>` : ''}</div>`
+        + `<div class="lf"><div class="hd">${ava(t, 'big')}<div class="nm"><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">Analyst</span>' : '<span class="sg-cert">Certified trader</span>'}</div><p class="bio">${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p><div class="hitbig ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${LANG === 'es' ? 'acierto' : 'hit rate'} · ${t.won}/${t.won + t.lost}</small></div></div>`
+        + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x${rrA}</i></div>${t.casa && t.saldo ? `<div><small>${LANG === 'es' ? 'Saldo' : 'Balance'}</small><b style="color:${t.saldo >= t.saldo0 ? 'var(--up)' : 'var(--down)'}">${usd(t.saldo)}</b><i>${pct2(((t.saldo - t.saldo0) / t.saldo0) * 100)} ${LANG === 'es' ? 'desde' : 'since'} ${usd(t.saldo0)} · ${LANG === 'es' ? 'riesgo' : 'risk'} 1 % = ${usd(t.saldo * 0.01)}</i></div><div><small>${LANG === 'es' ? '7 días' : '7 days'}</small><b style="color:${t.pnlSemana > 0 ? 'var(--up)' : t.pnlSemana < 0 ? 'var(--down)' : 'inherit'}">${usd2(t.pnlSemana)}</b><i>${LANG === 'es' ? 'hoy' : 'today'} ${usd2(t.pnlHoy)}</i></div>` : ''}</div>`
         + (() => { const u = SG.find((x) => x.tr === t.id); return u ? `<div class="ultima"><div class="l"><span>${LANG === 'es' ? 'Última señal' : 'Latest signal'} · <b>${esc(u.a)}</b> ${u.lado === 'Long' ? '<span style="color:var(--up)">LONG</span>' : '<span style="color:var(--down)">SHORT</span>'} · ${esc(hace(u.t))}</span>${etiquetaEstado(u)}</div><div class="mg-box" data-mini="0" data-ult="${esc(u.id)}"></div></div>` : ''; })()
         + (t.casa && t.mira ? `<div class="mira ${t.mira.estado}"><small>${LANG === 'es' ? 'Ahora mismo' : 'Watching now'}</small><p>${negritas(esc(LANG === 'es' ? t.mira.es : t.mira.en))}</p></div>` : '')
         + (CON_BT.has(t.id) ? `<button class="strat bt" type="button" id="tw-bt"><span class="ic">${I.chart}</span><div><b>Backtest</b><small>6 real months: capital, trades and performance charts. Downloadable.</small></div><span class="go">${I.arrow}</span></button>` : '')
