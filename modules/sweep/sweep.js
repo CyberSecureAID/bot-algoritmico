@@ -44,7 +44,7 @@ const BRAND = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
 const AVATAR = new URL('../../assets/img/file_5-sellada.webp', import.meta.url).href;   // el MISMO analista que Catalyst
 const DISC_IMG = new URL('../../assets/portada/red/disclaimer.webp', import.meta.url).href;   // MISMA imagen de disclaimer de la plataforma
 
-/* Las 12 temporalidades, en orden ASCENDENTE (1m primero → 4h), como pidió el usuario. Default 1h. */
+/* Las 12 temporalidades, en orden ASCENDENTE (1m primero → 4h), como pidió el usuario. Default 1m (28 dic 2026: en 1H el EUR/USD se veía rarísimo al entrar). */
 const TFS = [
   { id: '1m', n: '1m' }, { id: '2m', n: '2m' }, { id: '3m', n: '3m' }, { id: '5m', n: '5m' },
   { id: '10m', n: '10m' }, { id: '15m', n: '15m' }, { id: '30m', n: '30m' }, { id: '45m', n: '45m' },
@@ -58,7 +58,7 @@ const S = {
   slotDiv: { id: 'EUR', s: 'EURUSDT', td: 'EUR/USD', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
   slotCri: { id: 'BTC', s: 'BTCUSDT', n: 'Bitcoin', grupo: 'cripto', ico: '', cg: 'bitcoin' },
   activo: { id: 'EUR', s: 'EURUSDT', td: 'EUR/USD', n: 'EUR/USD', grupo: 'divisa', ico: '€', cg: '' },
-  tf: '1h', velas: [], chart: null, serie: null, LC: null, barra: null,
+  tf: '1m', velas: [], chart: null, serie: null, LC: null, barra: null,
   anOpen: false, _analista: '', _cursor: null, _raf: null, _timer: null, _clk: null, gen: 0, _fetchAt: 0,
   lang: 'en', _anData: null, _vistaSet: false,   // idioma del analista, datos bilingües, vista fijada una vez
   alertOn: 0, _alertFire: {}, _audioCtx: null,   // alerta de ruptura de máx/mín (campana): apagada por default
@@ -258,7 +258,7 @@ export async function abrirSweep() {
       <button class="sw-ico" id="sw-help" title="How it works">${IC_HELP}</button>
       <div class="sw-sep"></div>
       <button class="sw-coin" id="sw-coin"><i id="sw-coin-lg"></i><b id="sw-coin-id">EUR/USD</b>${CHEV}</button>
-      <button class="sw-tfsel" id="sw-tfsel"><b id="sw-tfsel-n">1H</b>${CHEV}</button>
+      <button class="sw-tfsel" id="sw-tfsel"><b id="sw-tfsel-n">1m</b>${CHEV}</button>
       <button class="sw-ico" id="sw-tipo" title="Chart type"></button>
       <button class="sw-ico" id="sw-replay" title="Bar replay"></button>
       <div class="sw-pxbox"><b class="sw-px" id="sw-px"></b><span class="sw-chg" id="sw-chg"></span></div>

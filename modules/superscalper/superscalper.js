@@ -590,7 +590,7 @@ function dibujar() {
 
   const pri = Math.max(0, der - (ancho - 1)), finR = Math.min(Nv - 1, der);
   const vis = finR >= pri ? M.velas.slice(pri, finR + 1) : [];
-  if (pc > 0 && finR === Nv - 1 && vis.length) { const u = vis[vis.length - 1]; const refU = u.o || pc; if (pc < refU * 3 && pc > refU / 3) { u.c = pc; if (pc > u.h) u.h = pc; if (pc < u.l) u.l = pc; } }   // precio en vivo en la última real (con guarda anti dato absurdo)
+  if (pc > 0 && finR === Nv - 1 && vis.length && !(M._rep && M._rep.activo())) { const u = vis[vis.length - 1]; const refU = u.o || pc; if (pc < refU * 3 && pc > refU / 3) { u.c = pc; if (pc > u.h) u.h = pc; if (pc < u.l) u.l = pc; } }   // precio en vivo en la última real (con guarda anti dato absurdo)
   const futDraw = [];                                               // velas de futuro realmente visibles (para rango vertical y dibujo)
   if (Hfut && der >= Nv) { for (const t of tiposV) { const vl = M.pred.rutas[t].velas;
     for (let j = 0; j < vl.length; j++) { const bi = Nv + j; if (bi > der) break; if (Xc(bi) < -paso) continue; futDraw.push(vl[j]); } } }

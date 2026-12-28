@@ -235,7 +235,7 @@ function procesar(foto) {
 
   const mejorC = foto.compras[0]?.p || 0;
   const mejorV = foto.ventas[0]?.p || 0;
-  M.precio = (mejorC + mejorV) / 2;
+  if (!(M._rep && M._rep.activo())) M.precio = (mejorC + mejorV) / 2;   // en replay el precio es el de la vela reproducida
   if (!M.precio) return;
 
   /* [CORREGIDO — este era el fallo de fondo]
@@ -1824,10 +1824,14 @@ function conectarWSLibro(sym) {
            al mercado. */
         const mb = _wsLibro.compras[0], ms = _wsLibro.ventas[0];
         if (mb && ms) {
-          M.precio = (mb.p + ms.p) / 2;
-          const px = $('mu-px-v'); if (px) px.textContent = fmt(M.precio);
+          /* [CORREGIDO 28 dic 2026] Durante el BAR REPLAY el precio lo manda el replay (la vela que se reproduce). Si el
+             libro seguía pisando M.precio 10 veces/s, dibujar() estiraba la última vela visible hasta el precio REAL de
+             hoy y la mutaba: velas gigantes una detrás de otra. Ahora el libro solo mueve la etiqueta de precio. */
+          const mid = (mb.p + ms.p) / 2, enReplay = !!(M._rep && M._rep.activo());
+          if (!enReplay) M.precio = mid;
+          const px = $('mu-px-v'); if (px) px.textContent = fmt(mid);
           const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-          if (now - _ultDibujoWS > 160 && $('mu-cv') && !M.cargando) { _ultDibujoWS = now; dibujar(); }
+          if (!enReplay && now - _ultDibujoWS > 160 && $('mu-cv') && !M.cargando) { _ultDibujoWS = now; dibujar(); }
         }
       } catch (_) {}
     };
@@ -1968,7 +1972,7 @@ function dibujar() {
      Ahora la última vela se estira con el precio real del libro: son
      el mismo dato, así que van juntas siempre.
      ══════════════════════════════════════════════════════════ */
-  if (desp <= 0 && M.precio > 0) {
+  if (desp <= 0 && M.precio > 0 && !(M._rep && M._rep.activo())) {   // nunca en replay: estiraría (y mutaría) velas del histórico
     const u = vis[vis.length - 1];
     u.c = M.precio;
     if (M.precio > u.h) u.h = M.precio;

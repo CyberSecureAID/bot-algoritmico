@@ -321,7 +321,7 @@ function dibujar() {
   const fin = M.velas.length - desp;
   const vis = M.velas.slice(Math.max(0, fin - ancho), Math.min(M.velas.length, fin));
   if (!vis.length) return;
-  if (desp <= 0 && M.precio > 0) { const u = vis[vis.length - 1]; u.c = M.precio; if (M.precio > u.h) u.h = M.precio; if (M.precio < u.l) u.l = M.precio; }
+  if (desp <= 0 && M.precio > 0 && !(M._rep && M._rep.activo())) { const u = vis[vis.length - 1]; u.c = M.precio; if (M.precio > u.h) u.h = M.precio; if (M.precio < u.l) u.l = M.precio; }
 
   let pAlto = Math.max(...vis.map((v) => v.h)), pBajo = Math.min(...vis.map((v) => v.l));
   if (M.precio > 0) { pAlto = Math.max(pAlto, M.precio); pBajo = Math.min(pBajo, M.precio); }

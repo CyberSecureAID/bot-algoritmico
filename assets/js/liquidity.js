@@ -925,7 +925,7 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=248');
+        const mu = await import('./muros.js?v=249');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
@@ -1044,7 +1044,7 @@ export async function abrirPools() {
   document.body.appendChild(d);
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la ayuda clasica de siempre.
   import(new URL('./tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
-    const G = await import(new URL('./tutor/guias/pools.js?v=4', import.meta.url).href);
+    const G = await import(new URL('./tutor/guias/pools.js?v=5', import.meta.url).href);
     const b = d.querySelector('#lq-ayuda'); if (!b) return;
     const vivo = () => !!document.getElementById('lq-cv');
     b.onclick = async () => { if (TU.primeraVez('pools')) await TU.guiar({ id: 'pools', pasos: G.pasos(), vivo }); else ayuda(); };
