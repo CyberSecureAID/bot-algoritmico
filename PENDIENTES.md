@@ -19,7 +19,7 @@
 - [ ] **Owner:** `Staking.autorizarContrato(0x74a12c374f9bc02f79db053e4e47de54c42d1092, true)` y
       `Contabilidad.setReportador(0x74a12c374f9bc02f79db053e4e47de54c42d1092, true)`. Sin esto el cobro funciona, pero el
       10 % sin referido cae a owners en vez del staking y Contabilidad no registra.
-- [ ] Verificar código en BscScan (impl `0xcceb…b6ff` y proxy) vía la acción de GitHub con la clave de Etherscan.
+- [x] Código verificado en BscScan (impl y proxy). Falta solo marcar "Is this a proxy" en BscScan para que muestre *Read/Write as Proxy* (opcional; también se opera desde Remix *At Address*).
 - [ ] Front de Signals: licencia "$22 / semestre" (hoy "$29/año"); conectar planes, licencia y referidos al proxy; añadir
       `senales` a `assets/js/contracts-data.js` (Transparencia) con su `?v=`.
 - [ ] Los analistas de la casa aún no son eficientes (motor de señales): mejorar antes de abrir el cobro al público.

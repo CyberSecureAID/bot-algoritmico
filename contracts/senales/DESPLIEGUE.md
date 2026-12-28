@@ -11,6 +11,8 @@ Proxy UUPS propio (OpenZeppelin 5), **upgrade inmediato por el owner, SIN espera
 | Owner1 = Owner2 | `0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d` (desde el bloque cero; el deployer no es owner) |
 | Oráculo · Contabilidad · Staking · USDT | `0xf51bf11D8C8905bc044B7Fb3B002Bf3F84c977f3` · `0x7FdE85E0bD53208F380980cfE317A9D4982434Ab` · `0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4` · `0x55d398326f99059fF775485246999027B3197955` |
 
+**Código verificado en BscScan** (impl y proxy, 28 dic 2026; acción `verify-external` del repo decfreedom-confidential-signals, fuente `Senales_remix.sol` / `ERC1967Proxy_remix.sol`).
+
 Tx: impl `0xc3b5c868f71d32ac04e643975fa2feccae24d7a96f2a43b8de85e2d614fecbcd` · proxy `0x7936d7d42c1c2e3c5e36fbc9dccba0e1a96c63b4f70dc33310f8a489c239ebb7`. Detalle en `pruebas/desplegado.json`.
 
 ## PENDIENTE del owner (solo tu wallet puede hacerlo; sin esto el cobro funciona igual, pero el staking no recibe su parte y Contabilidad no registra)
