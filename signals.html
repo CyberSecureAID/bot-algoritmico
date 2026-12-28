@@ -495,6 +495,10 @@
     .sg-prog .split .b{background:rgba(232,184,75,.1);border:1px solid rgba(232,184,75,.4);color:var(--gold)}
     .sg-prog .rules{font-size:11.5px;line-height:1.5;color:var(--ink3);margin:0 0 10px}
     .sg-prog .cta{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+  .sg-form h2{margin:4px 0 10px;font-size:22px} .sg-form .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .sg-form .fld{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--ink3);margin-top:8px;min-width:0}
+  .sg-form .fld input{height:36px;border-radius:9px;border:1px solid var(--line, rgba(255,255,255,.14));background:rgba(255,255,255,.04);color:var(--ink);padding:0 10px;font-size:13px;width:100%;box-sizing:border-box}
+  .sg-form .msg{min-height:16px;font-size:12px;color:var(--ink3)}
+  
     .sg-prog .cta small{font-family:var(--mono);font-size:10px;color:var(--ink3)}
     @media(max-width:900px){.sg-full{grid-template-columns:1fr;overflow:auto}.sg-full .lf{border-right:0}.sg-full .dt{overflow:visible}.sg-prog{grid-template-columns:1fr;overflow:auto}.sg-prog .hero{min-height:220px}.sg-prog .body{overflow:visible}.sg-prog .steps{grid-template-columns:1fr}}
 
@@ -841,6 +845,9 @@
 
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
+    import * as ethers from './assets/js/vendor/ethers-6.13.4.min.js?v=129';
+    import * as SC from './assets/js/signals/contrato.js?v=1';   // puente con el contrato Senales v2 (proxy 0x74a1…1092)
+    SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
     import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=48';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=23';
@@ -927,8 +934,29 @@
     const PX_CASA = { s: 3, m: 15, y: 99 };   // plan basico de los analistas de la casa (lo fija la plataforma)
     const cuentaLc = () => { const a = wallet.cuentaActual(); return a ? String(a).toLowerCase() : ''; };
     const esOwner = () => OWNERS.includes(cuentaLc());
-    const esTrader = () => esOwner();                 // + traders certificados cuando el contrato este vivo
-    const puedeVer = (t) => esOwner() || !!t.sub;     // owner ve todo; suscripciones reales con el contrato
+    let LIC = { es: false, valida: false, dias: 0, px: null, alias: '' };   // la wallet conectada como analista, leído del contrato
+    const esTrader = () => esOwner() || LIC.valida;   // owner o licencia vigente on-chain
+    const puedeVer = (t) => esOwner() || !!t.casa || !!t.sub;   // analistas de la casa: GRATIS por ahora (decisión del dueño, 28 dic 2026); traders con licencia: acceso pagado on-chain
+    const TOKEN_NOMBRE = (tok) => tok === SC.USDT ? 'USDT' : 'BNB';
+    /* Relee del contrato la licencia de la wallet y sus accesos a cada trader con licencia. Nunca rompe la página. */
+    async function refrescarOnChain() {
+      const a = wallet.cuentaActual();
+      try { LIC = a ? await SC.estadoAnalista(wallet, ethers, a) : { es: false, valida: false, dias: 0, px: null, alias: '' }; } catch (_) {}
+      for (const t of TR.filter((x) => !x.casa && x.addr)) { try { const r = a ? await SC.accesoA(wallet, ethers, t.addr, a) : { acceso: false, dias: 0 }; t.sub = r.acceso; t.subDias = r.dias; } catch (_) {} }
+      pintarPro(); pintarFeed(); pintarRight();
+    }
+    /* Traders con licencia leídos del contrato: entran en la lista con sus precios reales. */
+    async function traersOnChain() {
+      try {
+        const oc = await SC.analistasOnChain(wallet, ethers);
+        for (const a of oc) {
+          if (!a.activa) continue;
+          const id = 'oc:' + a.addr.toLowerCase(); if (byId[id] || TR.some((t) => t.id === id)) continue;
+          TR.push({ id, addr: a.addr, n: a.alias || ('Trader …' + a.addr.slice(-4)), ini: (a.alias || 'T').slice(0, 2).toUpperCase(), foto: '', casa: false, iv: '', setup: null, estrategia: 'Licensed trader', bio_es: '', hr: null, puntuadas: 0, sig: a.senales, won: 0, lost: 0, wk: 0, mk: ['crypto'], px: a.px, sub: false, señales: [], previas: [], mira: null, coin: '', saldo: 0, saldo0: 0, pnlSemana: 0, pnlHoy: 0, desde: Date.now(), seguidores: a.subs });
+        }
+        byId = Object.fromEntries(TR.map((t) => [t.id, t]));
+      } catch (e) { console.warn('[signals] analistas on-chain:', e); }
+    }
 
     const hace = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); if (h < 24) return h + ' h ago'; const d = Math.floor(h / 24); return d + ' d ago'; };
     const fmtP = (v) => v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : v >= 10 ? v.toFixed(2) : v.toFixed(4);   // BTC sin decimales
@@ -1107,7 +1135,9 @@
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
       } catch (e) { errorCarga = String(e && e.message || e); TR = []; SG = []; }
       byId = Object.fromEntries(TR.map((t) => [t.id, t])); bySig = Object.fromEntries(SG.concat(PREV).map((s) => [s.id, s]));
+      await traersOnChain();
       cargando = false; pintarTodo();
+      refrescarOnChain();
       // Resumen para el ranking del lobby (misma informacion, sin volver a descargar velas alli).
       try { localStorage.setItem('sg-resumen', JSON.stringify({ t: Date.now(), lista: TR.filter((t) => t.casa).map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, hit: t.hr, puntuadas: t.puntuadas, sig: t.sig, won: t.won, lost: t.lost, wk: t.wk, coin: t.coin, iv: t.iv, estrategia: t.estrategia })), pro: TR.filter((t) => !t.casa).map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, hit: t.hr, puntuadas: t.puntuadas, sig: t.sig, won: t.won, lost: t.lost, wk: t.wk })) })); } catch (_) {}
       // Llegada desde el lobby: /signals?trader=atlas abre la ficha de ese trader.
@@ -1178,13 +1208,71 @@
         + `<ul><li>${es ? 'El servicio empieza al confirmarse el pago y dura exactamente ese tiempo. No hay reembolsos, ni parciales ni totales, una vez iniciado.' : 'The service starts when the payment confirms and lasts exactly that long. There are no refunds, partial or full, once it starts.'}</li>`
         + `<li>${es ? 'Lo que recibes son análisis y señales de un analista; no es asesoría financiera y ningún resultado está garantizado. Cada operación la decides y la ejecutas tú, en tu propia cuenta.' : 'What you receive is analysis and signals from an analyst; it is not financial advice and no result is guaranteed. Every trade is your decision and your execution, in your own account.'}</li>`
         + `<li>${es ? 'Antes de seguir, asegúrate de que entiendes cómo se lee una señal (entrada, stop, objetivo, apalancamiento) y de que quieres consumir este servicio. DecFreedom no se hace responsable de una ejecución equivocada por actuar sin estar preparado para lo que estás pagando.' : 'Before you continue, make sure you understand how a signal is read (entry, stop, target, leverage) and that you want this service. DecFreedom is not responsible for a wrong execution caused by acting without being ready for what you are paying for.'}</li></ul>`
+        + (t.casa ? '' : `<div class="row" style="margin:6px 0 2px;gap:8px;align-items:center"><small style="color:var(--ink3)">${es ? 'Pagar en' : 'Pay in'}</small><button class="sg-btn sm solid" type="button" data-tok="${SC.ZERO}" id="pay-bnb">BNB</button><button class="sg-btn sm" type="button" data-tok="${SC.USDT}" id="pay-usdt">USDT</button></div>`)
         + `<label class="ck"><input type="checkbox" id="pay-ok"><span>${es ? 'Lo entiendo y estoy de acuerdo.' : 'I understand and I agree.'}</span></label>`
         + `<div class="row"><button class="sg-btn ghost" type="button" id="pay-no">${es ? 'Cancelar' : 'Cancel'}</button><button class="sg-btn solid" type="button" id="pay-si" disabled>${es ? 'De acuerdo, continuar' : 'OK, I agree, continue'}</button></div></div>`;
       $('sg-mcard').appendChild(d);
       d.querySelector('#pay-ok').onchange = (e) => { d.querySelector('#pay-si').disabled = !e.target.checked; };
       d.querySelector('#pay-lg').onclick = () => confirmarPago(t, k, sigue, es ? 'en' : 'es');
       d.querySelector('#pay-no').onclick = () => d.remove();
-      d.querySelector('#pay-si').onclick = () => { d.remove(); sigue && sigue(); };
+      let tok = SC.ZERO;
+      d.querySelectorAll('[data-tok]').forEach((b) => b.onclick = () => { tok = b.dataset.tok; d.querySelectorAll('[data-tok]').forEach((x) => x.classList.toggle('solid', x === b)); });
+      d.querySelector('#pay-si').onclick = () => { d.remove(); sigue && sigue(tok); };
+    }
+    /* ───── Pagos on-chain (Senales v2). Solo traders con licencia; la casa es gratis por ahora. ───── */
+    async function pagarPlanUI(t, k, tok) {
+      const es = LANG === 'es'; const msg = $('pl-msg');
+      try {
+        if (msg) msg.textContent = es ? 'Confirma en tu wallet…' : 'Confirm in your wallet…';
+        let hash;
+        if (k === 's') {
+          const ult = (t.señales || [])[0];
+          if (!ult) throw Object.assign(new Error('sin señal'), { mensaje: es ? 'Este trader aún no tiene señales: elige mensual o anual.' : 'This trader has no signals yet: pick monthly or yearly.' });
+          hash = await SC.pagarSenal(wallet, ethers, t.addr, ethers.id(String(ult.id || ult.t)), tok);
+        } else hash = await SC.pagarPlan(wallet, ethers, t.addr, k, 1, tok);
+        toast(es ? 'Pago confirmado. Acceso activado.' : 'Payment confirmed. Access unlocked.');
+        await refrescarOnChain(); ventanaTrader(t.id);
+        console.info('[signals] pago', hash);
+      } catch (e) { const m = (e && e.mensaje) || (es ? 'No se pudo completar el pago.' : 'Payment could not be completed.'); if (msg) msg.textContent = m; toast(m); }
+    }
+    /* Formulario de licencia (alta o renovación): alias, precios en USD, semestres y moneda. */
+    async function formLicencia() {
+      REOPEN = formLicencia; const es = LANG === 'es'; const cta = wallet.cuentaActual();
+      if (!cta) { wallet.conectar().then(() => { capsula(); formLicencia(); }).catch(() => {}); return; }
+      let mins = { s: 3, m: 15, y: 99, licencia: 22 }; try { mins = await SC.minimos(wallet, ethers); } catch (_) {}
+      const px = (LIC.px && LIC.px.m) ? LIC.px : { s: mins.s, m: mins.m, y: mins.y };
+      const renov = !!LIC.es;
+      modal(`<div class="sg-form"><p style="margin:0 0 4px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#E8B84B">Pro Traders Program</p><h2 style="margin:4px 0 10px">${renov ? (es ? 'Renovar la licencia' : 'Renew the licence') : (es ? 'Abrir tu sala' : 'Open your room')}</h2>`
+        + `<p style="color:var(--ink2);font-size:13px">${es ? `Licencia de <b>$${mins.licencia} por semestre</b> (6 meses). Pagas desde tu wallet; el contrato activa la sala en la misma transacción. 2 USD van a quien te refirió (o al fondo de recompensas) y 20 USD a la plataforma.` : `Licence: <b>$${mins.licencia} per half year</b> (6 months). Paid from your wallet; the contract opens your room in the same transaction. 2 USD go to whoever referred you (or to the rewards pool) and 20 USD to the platform.`}</p>`
+        + (renov ? '' : `<label class="fld"><span>${es ? 'Nombre visible (alias)' : 'Display name (alias)'}</span><input id="l-alias" maxlength="48" placeholder="${es ? 'Tu nombre de trader' : 'Your trader name'}"></label>`
+        + `<div class="row" style="gap:8px"><label class="fld" style="flex:1"><span>${es ? 'Señal suelta (USD, 0 = no)' : 'Single signal (USD, 0 = off)'}</span><input id="l-ps" type="number" min="0" step="0.5" value="${px.s || 0}"></label><label class="fld" style="flex:1"><span>${es ? 'Mensual (USD, mín.' : 'Monthly (USD, min.'} ${mins.m})</span><input id="l-pm" type="number" min="${mins.m}" step="0.5" value="${px.m}"></label><label class="fld" style="flex:1"><span>${es ? 'Anual (USD, 0 = no)' : 'Yearly (USD, 0 = off)'}</span><input id="l-py" type="number" min="0" step="1" value="${px.y || 0}"></label></div>`)
+        + `<div class="row" style="gap:8px;align-items:center;margin-top:8px"><small style="color:var(--ink3)">${es ? 'Semestres' : 'Half years'}</small>${[1, 2, 3, 4].map((n) => `<button class="sg-btn sm ${n === 1 ? 'solid' : ''}" type="button" data-sem="${n}">${n}</button>`).join('')}<small style="color:var(--ink3);margin-left:10px">${es ? 'Pagar en' : 'Pay in'}</small><button class="sg-btn sm solid" type="button" data-tok="${SC.ZERO}">BNB</button><button class="sg-btn sm" type="button" data-tok="${SC.USDT}">USDT</button></div>`
+        + `<p style="margin-top:10px;font-size:12px;color:var(--ink3);line-height:1.45">${es ? 'Las señales son tu propio análisis, nunca asesoría financiera, y tus textos no pueden prometer rendimientos. Filtrar contenido de pago de otros traders, resultados falsos o abusos termina la licencia sin reembolso.' : 'Signals are your own analysis, never financial advice, and your texts cannot promise returns. Leaking other traders\' paid content, fake results or abuse ends the licence with no refund.'}</p>`
+        + `<p id="l-msg" class="msg"></p><div class="row" style="margin-top:10px"><button class="sg-btn solid" type="button" id="l-pay">${renov ? (es ? 'Renovar' : 'Renew') : (es ? 'Pagar la licencia' : 'Pay the licence')} · $${mins.licencia}</button><button class="sg-btn ghost" type="button" id="l-back">${es ? 'Volver' : 'Back'}</button></div></div>`);
+      let sem = 1, tok = SC.ZERO; const box = $('sg-mcard');
+      box.querySelectorAll('[data-sem]').forEach((b) => b.onclick = () => { sem = +b.dataset.sem; box.querySelectorAll('[data-sem]').forEach((x) => x.classList.toggle('solid', x === b)); $('l-pay').textContent = ($('l-pay').textContent.split('·')[0]).trim() + ' · $' + (mins.licencia * sem); });
+      box.querySelectorAll('[data-tok]').forEach((b) => b.onclick = () => { tok = b.dataset.tok; box.querySelectorAll('[data-tok]').forEach((x) => x.classList.toggle('solid', x === b)); });
+      $('l-back').onclick = () => (renov ? panelTrader() : programa());
+      $('l-pay').onclick = async () => {
+        const g = (i) => $(i) ? $(i).value : ''; const m = $('l-msg');
+        const datos = { alias: g('l-alias').trim(), px: { s: +g('l-ps') || 0, m: +g('l-pm') || 0, y: +g('l-py') || 0 }, semestres: sem, token: tok };
+        if (!renov) { if (!datos.alias) { m.textContent = es ? 'Pon tu nombre visible.' : 'Set your display name.'; return; } if (datos.px.m < mins.m || (datos.px.s && datos.px.s < mins.s) || (datos.px.y && datos.px.y < mins.y)) { m.textContent = es ? `Mínimos: señal $${mins.s}, mensual $${mins.m}, anual $${mins.y}.` : `Minimums: single $${mins.s}, monthly $${mins.m}, yearly $${mins.y}.`; return; } if (datos.alias && malasPalabras && malasPalabras(datos.alias)) { m.textContent = es ? 'Ese nombre no está permitido.' : 'That name is not allowed.'; return; } }
+        $('l-pay').disabled = true; m.textContent = es ? 'Confirma en tu wallet…' : 'Confirm in your wallet…';
+        try { const r = await SC.pagarLicencia(wallet, ethers, datos); toast(r.renovada ? (es ? 'Licencia renovada.' : 'Licence renewed.') : (es ? 'Sala abierta. Bienvenido.' : 'Room open. Welcome.')); await refrescarOnChain(); await traersOnChain(); pintarTodo(); panelTrader(); }
+        catch (e) { m.textContent = (e && e.mensaje) || (es ? 'No se pudo completar.' : 'Could not complete.'); $('l-pay').disabled = false; }
+      };
+    }
+    /* Mis precios (trader con licencia): se escriben en el contrato. */
+    function formPrecios() {
+      REOPEN = formPrecios; const es = LANG === 'es'; const px = LIC.px || { s: 3, m: 15, y: 99 };
+      modal(`<div class="sg-form"><p style="margin:0 0 4px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#E8B84B">${es ? 'Mis precios' : 'My prices'}</p><h2 style="margin:4px 0 10px">${es ? 'Lo que pagan tus seguidores' : 'What your followers pay'}</h2>`
+        + `<p style="color:var(--ink2);font-size:13px">${es ? 'En USD; se cobran en BNB o USDT al cambio del oráculo. 75 % es tuyo en la misma transacción.' : 'In USD; charged in BNB or USDT at the oracle rate. 75% is yours in the same transaction.'}</p>`
+        + `<div class="row" style="gap:8px"><label class="fld" style="flex:1"><span>${es ? 'Señal suelta (0 = no)' : 'Single signal (0 = off)'}</span><input id="q-ps" type="number" min="0" step="0.5" value="${px.s || 0}"></label><label class="fld" style="flex:1"><span>${es ? 'Mensual' : 'Monthly'}</span><input id="q-pm" type="number" min="1" step="0.5" value="${px.m}"></label><label class="fld" style="flex:1"><span>${es ? 'Anual (0 = no)' : 'Yearly (0 = off)'}</span><input id="q-py" type="number" min="0" step="1" value="${px.y || 0}"></label></div>`
+        + `<p id="q-msg" class="msg"></p><div class="row" style="margin-top:10px"><button class="sg-btn solid" type="button" id="q-ok">${es ? 'Guardar en el contrato' : 'Save on-chain'}</button><button class="sg-btn ghost" type="button" id="q-back">${es ? 'Volver' : 'Back'}</button></div></div>`);
+      $('q-back').onclick = panelTrader;
+      $('q-ok').onclick = async () => { const m = $('q-msg'); $('q-ok').disabled = true; m.textContent = es ? 'Confirma en tu wallet…' : 'Confirm in your wallet…';
+        try { await SC.fijarPrecios(wallet, ethers, { s: +$('q-ps').value || 0, m: +$('q-pm').value || 0, y: +$('q-py').value || 0 }); toast(es ? 'Precios guardados.' : 'Prices saved.'); await refrescarOnChain(); panelTrader(); }
+        catch (e) { m.textContent = (e && e.mensaje) || 'Error'; $('q-ok').disabled = false; } };
     }
     function ventanaTrader(id) {
       REOPEN = () => ventanaTrader(id);
@@ -1206,11 +1294,11 @@
         + `<div class="hrs"><div class="hrs__h">${I.clock}<b>Posting hours</b><small>${desdeH < 0 ? 'No signals yet' : hh(desdeH) + ' to ' + hh(hastaH + 1)} · your time (${esc(tz)})</small></div><div class="bars">${horas.map((v, i) => `<i style="height:${Math.max(4, Math.round(v / maxH * 100))}%;opacity:${v ? 1 : .18}" title="${hh(i)} · ${v}"></i>`).join('')}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${t.casa ? '<p>It only posts when the setup appears, up to two longs and two shorts a day. The bars show the hours it has posted in so far, in your time zone.</p>' : ''}</div></div>`
         + `<div class="rt"><h5>Follow ${esc(t.n)}</h5><p>${t.casa ? 'Basic plan set by the platform.' : 'Prices set by the trader.'} Paid on-chain in BNB or USDT, one transaction. You get every signal unlocked, alerts and the live chart of each signal.</p>`
         + `<div class="plans"><button class="pl" type="button" data-k="s"><b>$${t.px.s}</b><span>Single signal</span><small>one call</small></button><button class="pl best" type="button" data-k="m"><b>$${t.px.m}</b><span>Monthly</span><small>30 days, all signals</small></button><button class="pl" type="button" data-k="y"><b>$${t.px.y}</b><span>Yearly</span><small>12 months, all signals</small></button></div>`
-        + `<p id="pl-msg" class="msg">${cta ? 'Wallet …' + esc(String(cta).slice(-4)) + ' connected. Checkout opens when the payment contract is live.' : 'Connect your wallet to follow.'}</p>`
+        + `<p id="pl-msg" class="msg">${!cta ? 'Connect your wallet to follow.' : t.casa ? (LANG === 'es' ? 'Analista de la casa: gratis por ahora, sus señales ya están abiertas.' : 'House analyst: free for now, signals already open.') : t.sub ? (LANG === 'es' ? `Tienes acceso: ${t.subDias || 0} días restantes. Puedes ampliar.` : `You have access: ${t.subDias || 0} days left. You can extend.`) : (LANG === 'es' ? 'Pago on-chain en BNB o USDT; el acceso se activa en la misma transacción.' : 'Paid on-chain in BNB or USDT; access activates in the same transaction.')}</p>`
         + (cta ? '' : `<button class="sg-btn solid" id="m-con" type="button">Connect wallet</button>`)
         + `<h5 style="margin-top:18px">Recent signals</h5><div class="rec">${rec.length ? rec.map((s) => `<button type="button" data-full="${t.id + ':' + s.t}">${alogo(t.coin)}<b>${esc(t.coin)}</b><span>${esc(s.lado)} · ${esc(hace(s.t))}</span><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1].replace('Inactive · ', '')}</span></button>`).join('') : '<div class="sg-empty">No signals yet.</div>'}</div></div></div>`, true, true);
       const b = $('m-con'); if (b) b.onclick = () => wallet.conectar().then(() => { capsula(); ventanaTrader(id); }).catch(() => {});
-      $('sg-mcard').querySelectorAll('.pl').forEach((p) => p.onclick = () => { $('sg-mcard').querySelectorAll('.pl').forEach((x) => x.classList.toggle('on', x === p)); if (!cta) { $('pl-msg').textContent = 'Connect your wallet to follow.'; return; } confirmarPago(t, p.dataset.k, () => { $('pl-msg').textContent = 'Checkout for this plan opens when the payment contract is live.'; }); });
+      $('sg-mcard').querySelectorAll('.pl').forEach((p) => p.onclick = () => { $('sg-mcard').querySelectorAll('.pl').forEach((x) => x.classList.toggle('on', x === p)); if (!cta) { $('pl-msg').textContent = 'Connect your wallet to follow.'; return; } if (t.casa) { $('pl-msg').textContent = LANG === 'es' ? 'Los analistas de la casa son gratis por ahora: sus señales ya están abiertas para ti.' : 'House analysts are free for now: their signals are already open for you.'; return; } confirmarPago(t, p.dataset.k, (tok) => pagarPlanUI(t, p.dataset.k, tok)); });
       const st = $('tw-strat'); if (st) st.onclick = () => estrategia(id);
       const btw = $('tw-bt'); if (btw) btw.onclick = () => backtestPanel(id);
       enlazar($('sg-mcard'));
@@ -1312,17 +1400,17 @@
       REOPEN = programa;
       const cta = wallet.cuentaActual();
       modal(`<div class="sg-prog"><div class="hero"><p class="eye">Pro Traders Program</p><h2>Your signals. <em>Your room.</em> Paid on-chain.</h2><p>Open a room on DecFreedom, post your calls to paying followers and build a public track record that nobody can fake.</p>`
-        + `<div class="price"><b>$29<i>/ year</i></b><span>One license, paid from your wallet in BNB or USDT. No exam, no interview. Renew when it ends.</span></div></div>`
+        + `<div class="price"><b>$22<i>/ 6 months</i></b><span>One half-year licence, paid from your wallet in BNB or USDT. No exam, no interview. Renew when it ends.</span></div></div>`
         + `<div class="body"><h5>How it works</h5><div class="steps">`
         + `<div><i>1</i><b>Pay the license</b><span>One transaction from your wallet. The contract activates your room the same second.</span></div>`
-        + `<div><i>2</i><b>Set your prices and your hours</b><span>Single, monthly and yearly. And the hours you post in: followers choose you by that, so it is required and shown on your profile.</span></div>`
+        + `<div><i>2</i><b>Set your prices and your hours</b><span>Single, monthly and yearly, in USD, with platform minimums of $3 / $15 / $99. And the hours you post in: followers choose you by that, so it is required and shown on your profile.</span></div>`
         + `<div><i>3</i><b>Post from your panel</b><span>Chart photo, title, asset (crypto, stocks, forex…), side, leverage, entry, target, stop and one explanation. RRB is computed for you. Charts and Trading Demo are free from the same panel.</span></div>`
         + `<div><i>4</i><b>Get scored and paid</b><span>Each signal is verified against the real price when its window closes. Every sale is split by the contract in the same transaction.</span></div></div>`
         + `<h5>The split, every sale</h5><div class="split"><div class="a"><b>75%</b>to you, straight to your wallet</div><div class="b"><b>25%</b>platform and referrer</div></div>`
         + `<p class="rules"><b style="color:var(--ink)">Rules.</b> Signals are your own analysis, never financial advice, and your texts cannot promise returns. Every signal carries its RRB. Leaking other traders' paid content, fake results or abuse ends the license with no refund. Your hit rate is public and computed automatically: protect it.</p>`
-        + `<div class="cta"><small>${cta ? 'Wallet …' + esc(String(cta).slice(-4)) + ' connected. Payment opens when the Signals contract is live; your wallet shows the exact amount before signing.' : 'Payment opens when the Signals contract is live.'}</small>${cta ? `<button class="sg-btn solid" type="button" id="p-pay">Pay the license · $29</button>` : `<button class="sg-btn solid" id="m-con" type="button">Connect wallet to apply</button>`}<button class="sg-btn ghost" type="button" id="p-how">How Signals works</button></div></div></div>`, true);
+        + `<div class="cta"><small>${cta ? 'Wallet …' + esc(String(cta).slice(-4)) + ' connected. Your wallet shows the exact amount before signing.' : 'Connect your wallet to apply.'}</small>${cta ? `<button class="sg-btn solid" type="button" id="p-pay">${LIC.es ? 'Renew the licence · $22' : 'Pay the licence · $22'}</button>` : `<button class="sg-btn solid" id="m-con" type="button">Connect wallet to apply</button>`}<button class="sg-btn ghost" type="button" id="p-how">How Signals works</button></div></div></div>`, true);
       const b = $('m-con'); if (b) b.onclick = () => wallet.conectar().then(() => { capsula(); programa(); }).catch(() => {});
-      const p = $('p-pay'); if (p) p.onclick = () => toast('Payment opens when the Signals contract is live.');
+      const p = $('p-pay'); if (p) p.onclick = formLicencia;
       $('p-how').onclick = guia;
     }
 
@@ -1416,7 +1504,7 @@
       if (!esTrader()) { toast('Only certified traders can open the panel.'); return; }
       const cta = wallet.cuentaActual(); const H = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00');
       modal(`<div class="sg-adm">`
-        + `<div class="side"><h4>Trader panel</h4><p style="margin:-2px 0 6px;font-family:var(--mono);font-size:10.5px;color:var(--ink3)">${cta ? 'Signed in as …' + esc(String(cta).slice(-4)) : ''} · ${esOwner() ? 'owner' : 'license active'}</p>`
+        + `<div class="side"><h4>Trader panel</h4><p style="margin:-2px 0 6px;font-family:var(--mono);font-size:10.5px;color:var(--ink3)">${cta ? 'Signed in as …' + esc(String(cta).slice(-4)) : ''} · ${LIC.valida ? (LANG === 'es' ? 'licencia activa · ' + LIC.dias + ' días' : 'licence active · ' + LIC.dias + ' days') : 'owner'}</p>${LIC.es ? `<p style="margin:-2px 0 8px"><button class="sg-btn sm" type="button" id="a-renew">${LANG === 'es' ? 'Renovar licencia' : 'Renew licence'}</button></p>` : ''}`
         + `<a class="tool" href="/app?abrir=analisis"><span class="ic">${I.chart}</span><div><b>Charts</b><small>Technical analysis, live</small></div><span class="fr">Free</span></a>`
         + `<a class="tool" href="/app?abrir=analisis"><span class="ic">${I.demo}</span><div><b>Trading Demo</b><small>Practice without risk</small></div><span class="fr">Free</span></a>`
         + `<div class="blk" id="a-hrs"><label>Posting hours <em>required</em></label><div class="hrsel"><div class="sg-dd hdd" id="dd-h1"><button type="button"><span class="v">${H[9]}</span><span class="ch"></span></button><div class="sg-pop">${H.map((h, i) => `<button type="button" data-h="${i}" class="${i === 9 ? 'on' : ''}">${h}</button>`).join('')}</div><input type="hidden" id="a-h1" value="9"></div><span>to</span><div class="sg-dd hdd" id="dd-h2"><button type="button"><span class="v">${H[17]}</span><span class="ch"></span></button><div class="sg-pop">${H.map((h, i) => `<button type="button" data-h="${i}" class="${i === 17 ? 'on' : ''}">${h}</button>`).join('')}</div><input type="hidden" id="a-h2" value="17"></div></div><small>Shown on your profile. Followers pick traders by this.</small></div>`
@@ -1470,7 +1558,9 @@
       g('a-side').querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { side = b.dataset.s; g('a-side').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); prev(); });
       g('a-tf').querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { tf = b.dataset.tf; g('a-tf').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); prev(); });
       g('a-img').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = await comprimir(f); const old = g('a-drop').querySelector('img.pv'); if (old) old.remove(); g('a-drop').insertAdjacentHTML('beforeend', `<img class="pv" src="${URL.createObjectURL(b)}" alt="">`); toast('Photo attached: ' + kb(f.size) + ' → ' + kb(b.size) + ', same visual quality.'); } catch (_) { toast('That image could not be read.'); } };
-      g('a-plans').onclick = () => toast('Your prices are set in the contract when it is live: single, monthly and yearly.');
+      g('a-plans').onclick = () => { if (!LIC.es) { toast(LANG === 'es' ? 'Primero abre tu sala pagando la licencia.' : 'Open your room first by paying the licence.'); return; } formPrecios(); };
+      { const r = g('a-renew'); if (r) r.onclick = formLicencia; }
+      try { const cta2 = wallet.cuentaActual(); if (cta2) { const side = document.querySelector('#sg-mcard .sg-adm .side'); if (side && !g('a-ref')) { const d = document.createElement('div'); d.className = 'blk'; d.id = 'a-ref'; d.innerHTML = `<label>${LANG === 'es' ? 'Tu enlace de referido' : 'Your referral link'}</label><small style="display:block;color:var(--ink3);margin:2px 0 6px">${LANG === 'es' ? 'Cobras el 10 % de todo lo que paguen quienes lleguen por él, para siempre.' : 'You earn 10% of everything paid by whoever arrives through it, forever.'}</small><div class="row" style="gap:6px"><input readonly value="${esc(SC.enlaceReferido(cta2))}" style="flex:1;min-width:0"><button class="sg-btn sm solid" type="button" id="a-refcp">${LANG === 'es' ? 'Copiar' : 'Copy'}</button></div>`; side.appendChild(d); g('a-refcp').onclick = () => { try { navigator.clipboard.writeText(SC.enlaceReferido(cta2)); toast(LANG === 'es' ? 'Enlace copiado.' : 'Link copied.'); } catch (_) {} }; } } } catch (_) {}
       g('a-howmuch').onclick = guia;
       ['dd-h1', 'dd-h2'].forEach((id, k) => { const dd = g(id); const b = dd.querySelector(':scope > button'), pop = dd.querySelector('.sg-pop'), inp = g(k ? 'a-h2' : 'a-h1');
         b.onclick = (e) => { e.stopPropagation(); document.querySelectorAll('.hdd .sg-pop.on').forEach((x) => { if (x !== pop) x.classList.remove('on'); }); pop.classList.toggle('on'); };
@@ -1497,7 +1587,7 @@
         + `<div><i>5</i><div><b>RRB</b><span>Reward to risk: 1x1.5 means the target is 1.5 times as far as the stop. At 1x1.5 a trader breaks even at a 40% hit rate; anything above that is edge.</span></div></div>`
         + `<div><i>6</i><div><b>The chart of the signal</b><span>View full signal shows the chart of the asset (5 or 15 minutes, the analyst's timeframe) with the position drawn by the platform's long/short tool: entry, target and stop. Live while the signal is active; frozen at the resolution when it is over.</span></div></div>`
         + `<div><i>7</i><div><b>Alerts</b><span>The bell lets you choose which traders alert you. Keep this browser window open in the background: alerts come from your own browser, there is no server.</span></div></div></div>`
-        + `<h5>If you post signals</h5><p style="font-size:12.5px">Join the Pro Traders Program (yearly license), declare your posting hours, and post from your panel with photo, title, asset, side, leverage, entry, target, stop and one explanation. RRB is computed for you. 75% of every sale is yours, on-chain, in the same transaction.</p>`
+        + `<h5>If you post signals</h5><p style="font-size:12.5px">Join the Pro Traders Program (half-year licence, $22), declare your posting hours, and post from your panel with photo, title, asset, side, leverage, entry, target, stop and one explanation. RRB is computed for you. 75% of every sale is yours, on-chain, in the same transaction.</p>`
         + `<h5>Questions</h5><div class="sg-faq">`
         + `<details><summary>Is this financial advice?</summary><p>No. Every signal is an opinion and analysis, from a house analyst's rule or an independent trader. You decide, and you can lose part or all of what you invest.</p></details>`
         + `<details><summary>Can anyone fake a hit rate?</summary><p>No. Scores come from the revealed signal against the real Binance spot price. House analysts' records are recomputed by every browser from the same public candles.</p></details>`
@@ -1571,7 +1661,7 @@
       h.innerHTML = `<button class="c-ico" id="c-perfil" type="button" title="My profile">${I.user}</button><button class="dir" id="c-dir" type="button" title="Disconnect">${iconoWallet()}<span class="dir-tx">${esc(String(a).slice(-4))}</span><span class="dir-ch"></span></button>`;
       $('c-perfil').onclick = abrirPerfil;
       $('c-dir').onclick = async () => { try { if (wallet.desconectar) await wallet.desconectar(); } catch (_) {} capsula(); };
-      pintarPro(); pintarFeed();
+      pintarPro(); pintarFeed(); refrescarOnChain();
       try { if ($('sg-modal').classList.contains('on') && typeof REOPEN === 'function') REOPEN(); } catch (_) {}   // la ventana abierta (p.ej. Follow) se actualiza al conectar la wallet
       let foto = ''; try { foto = localStorage.getItem('aurex-foto:' + a.toLowerCase()) || ''; } catch (_) {}
       if (!foto) { try { const p = await leerPerfil(a); foto = p.foto || ''; } catch (_) {} }

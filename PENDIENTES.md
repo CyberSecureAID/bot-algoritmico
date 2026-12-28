@@ -18,8 +18,13 @@
 ## Senales v2 (desplegado el 28 dic 2026, proxy 0x74a12c374f9bc02f79db053e4e47de54c42d1092, owner 0x97e0…CA7d)
 - [x] Owner autorizó el proxy en Staking y Contabilidad (28 dic); verificado desde ambos lados y con simulación real.
 - [x] Código verificado en BscScan (impl y proxy). Falta solo marcar "Is this a proxy" en BscScan para que muestre *Read/Write as Proxy* (opcional; también se opera desde Remix *At Address*).
-- [ ] Front de Signals: licencia "$22 / semestre" (hoy "$29/año"); conectar planes, licencia y referidos al proxy; añadir
-      `senales` a `assets/js/contracts-data.js` (Transparencia) con su `?v=`.
+- [x] Front de Signals conectado al proxy (28 dic): licencia $22/semestre con formulario y pago real (BNB/USDT), Mis precios
+      on-chain, planes de traders con licencia (suscribir/comprarSenal), tieneAcceso, referidos `?ref=` + enlace en el panel.
+      Transparencia con Signals. **Analistas de la casa GRATIS por ahora** (puedeVer = casa) hasta que el dueño diga "cobrar".
+- [ ] Publicación de señales de traders con licencia (botón "Send" del panel): falta el almacén/worker de solo lectura que
+      entregue la señal completa comprobando `tieneAcceso`/`tieneAccesoSenal`; el sello on-chain (`sellarSenal`) ya existe.
+- [ ] Interfaz de Signals: el dueño prefiere la estética y la dinámica de Confidential Signals (sin firmas por señal); rehacer
+      Signals (señales, track record, publish, follow) con esa interfaz en una fase propia.
 - [ ] Los analistas de la casa aún no son eficientes (motor de señales): mejorar antes de abrir el cobro al público.
 
 ## Confidential Signals (hackathon, repo CyberSecureAID/decfreedom-confidential-signals)
