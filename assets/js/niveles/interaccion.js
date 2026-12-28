@@ -548,7 +548,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
       else if ((d.tipo === 'info' || d.tipo === 'angulo' || d.tipo === 'plano') && A && B) hit = distSeg(x, y, A.x, A.y, B.x, B.y) < 8 || (d.tipo === 'plano' && Math.abs(y - A.y) < 8 && x >= Math.min(A.x, B.x) && x <= Math.max(A.x, B.x));
       else if (d.tipo === 'regresion' && A && B && d._reg) { const R = d._reg; hit = [R.m, R.u, R.l].some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8); }
       else if ((d.tipo === 'horq' || d.tipo === 'schiff' || d.tipo === 'mschiff') && d._horq) hit = d._horq.some((L) => distSeg(x, y, L[0].x, L[0].y, L[1].x, L[1].y) < 8);
-      else if ((d.tipo === 'curva' || d.tipo === 'dcurva' || d.tipo === 'arco' || d.tipo === 'rrect' || d.tipo === 'poli') && d._poly) hit = d._poly.some((p, i) => i > 0 && distSeg(x, y, d._poly[i - 1].x, d._poly[i - 1].y, p.x, p.y) < 8);
+      else if ((d.tipo === 'curva' || d.tipo === 'dcurva' || d.tipo === 'arco' || d.tipo === 'rrect' || d.tipo === 'poli') && d._poly) hit = d._poly.some((p, i) => i > 0 && distSeg(x, y, d._poly[i - 1].x, d._poly[i - 1].y, p.x, p.y) < 12);   // [FIX] trazo curvo: 12px (no 8) para reseleccionar/agarrar sobre la curva visible (tiene glow); antes solo se cazaba por los puntos
       else if (d.tipo === 'rangoia' && A && B) { hit = x >= Math.min(A.x, B.x) - 8 && x <= Math.max(A.x, B.x) + 8; }   // TODA la zona del rango (manito para mover / reabrir el robot); los extremos redimensionan
       else if ((d.tipo === 'poslarga' || d.tipo === 'poscorta') && A && B) {
         // La tarjeta minimizada (d.oculto) solo oculta el cuadro de stats: las lineas, las zonas y la geometria
@@ -767,8 +767,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     const A = dibAxy(d.pts[0]), B = dibAxy(d.pts[1]);
     const anclaArriba = A.y <= B.y ? 0 : 1, anclaAbajo = anclaArriba === 0 ? 1 : 0;
     // línea SUPERIOR absoluta (p.ej. SL2 / 1.243) -> estira el ancla de arriba; línea INFERIOR -> la de abajo
-    if (Math.abs(y - d._fy0) < 6) { const P = dibAxy(d.pts[anclaArriba]); if (Math.hypot(x - P.x, y - P.y) > 9) return anclaArriba; }
-    if (Math.abs(y - d._fy1) < 6) { const P = dibAxy(d.pts[anclaAbajo]); if (Math.hypot(x - P.x, y - P.y) > 9) return anclaAbajo; }
+    if (Math.abs(y - d._fy0) < 9) { const P = dibAxy(d.pts[anclaArriba]); if (Math.hypot(x - P.x, y - P.y) > 9) return anclaArriba; }   // [FIX] banda 9 (>= pad de caja 8): ns-resize llega al borde, sin tira de manito que hacía parpadear el cursor
+    if (Math.abs(y - d._fy1) < 9) { const P = dibAxy(d.pts[anclaAbajo]); if (Math.hypot(x - P.x, y - P.y) > 9) return anclaAbajo; }
     return -1;
   };
   /* ¿el cursor está sobre el borde (banda sup/inf) de un canal? Permite estirar
