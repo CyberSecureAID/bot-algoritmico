@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+// Solo para SIMULAR en cadena (eth_call con state override). Nunca se despliega.
+import {ERC1967Proxy} from "@openzeppelin/contracts@5.0.2/proxy/ERC1967/ERC1967Proxy.sol";
+import {Senales} from "Senales.sol";
+
+contract Actor {
+    function sub(Senales s, address analista, uint8 plan, uint256 n, address ref) external payable { s.suscribir{value: msg.value}(analista, plan, n, address(0), ref); }
+    function senal(Senales s, address analista, bytes32 id) external payable { s.comprarSenal{value: msg.value}(analista, id, address(0), address(0)); }
+    receive() external payable {}
+}
+interface IStk { function origenAportado(address) external view returns (uint256); function fondoMes(uint256, address) external view returns (uint256); function mesActual() external view returns (uint256); }
+interface ICont { function generadoTotalUSD() external view returns (uint256); function operacionesTotal() external view returns (uint256); }
+
+contract SimHelper {
+    struct R { address impl; address proxy; uint256 licWei; uint256 pMes; uint256 pSen; uint256 stkDelta; uint256 fondoDelta; uint256 ownerDelta; uint256 refDelta; uint256 contOps; uint256 contUSD; bool accesoMes; bool accesoSenal; uint256 dias; uint256 sobra; }
+    R r; Senales s; Actor a1; Actor a2; Actor refw;
+    address ora; address cont; address stk; address owner;
+    function run(address _ora, address _cont, address _stk, address usdt, address _owner) external payable returns (R memory) {
+        ora = _ora; cont = _cont; stk = _stk; owner = _owner;
+        Senales impl = new Senales();
+        s = Senales(payable(address(new ERC1967Proxy(address(impl), abi.encodeWithSelector(Senales.initialize.selector, _owner, _owner, _ora, _cont, _stk, usdt)))));
+        r.impl = address(impl); r.proxy = address(s);
+        a1 = new Actor(); a2 = new Actor(); refw = new Actor();
+        r.stkDelta = IStk(stk).origenAportado(address(s)); r.fondoDelta = IStk(stk).fondoMes(IStk(stk).mesActual(), address(0));
+        r.ownerDelta = owner.balance; r.contOps = ICont(cont).operacionesTotal(); r.contUSD = ICont(cont).generadoTotalUSD(); r.refDelta = address(refw).balance;
+        _pasos();
+        r.stkDelta = IStk(stk).origenAportado(address(s)) - r.stkDelta;
+        r.fondoDelta = IStk(stk).fondoMes(IStk(stk).mesActual(), address(0)) - r.fondoDelta;
+        r.ownerDelta = owner.balance - r.ownerDelta;
+        r.contOps = ICont(cont).operacionesTotal() - r.contOps; r.contUSD = ICont(cont).generadoTotalUSD() - r.contUSD;
+        r.refDelta = address(refw).balance - r.refDelta;
+        r.accesoMes = s.tieneAcceso(address(a1), address(this)); r.accesoSenal = s.tieneAccesoSenal(address(a2), address(this), keccak256("sim-1"));
+        r.dias = s.diasRestantes(address(a1), address(this)); r.sobra = address(this).balance;
+        return r;
+    }
+    function _pasos() internal {
+        // 1) alta de analista (este helper) pagando licencia en BNB, sin referido -> 2 USD al staking real
+        r.licWei = s.precioLicenciaWei();
+        s.registrarAnalista{value: r.licWei}(3e18, 15e18, 99e18, "Sim", 1, address(0), address(0));
+        // 2) a1 se suscribe un mes sin referido -> 10 % al staking real
+        r.pMes = s.precioPlanToken(address(this), 1, address(0));
+        a1.sub{value: r.pMes}(s, address(this), 1, 1, address(0));
+        // 3) a2 compra una señal suelta sin referido -> staking; luego se suscribe con referido refw -> 10 % al referidor
+        r.pSen = s.precioPlanToken(address(this), 0, address(0));
+        a2.senal{value: r.pSen}(s, address(this), keccak256("sim-1"));
+        a2.sub{value: r.pMes}(s, address(this), 1, 1, address(refw));
+    }
+    receive() external payable {}
+}

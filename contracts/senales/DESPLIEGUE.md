@@ -1,29 +1,63 @@
-# Senales — mercado de señales (dic 2026)
+# Senales v2 — mercado de señales (desplegado el 28 dic 2026)
 
-Contrato nuevo, proxy UUPS propio (owner inmediato, SIN espera de 48 h).
+Proxy UUPS propio (OpenZeppelin 5), **upgrade inmediato por el owner, SIN espera de 48 h**. BNB o USDT.
+
+## Direcciones (BSC mainnet, chainId 56)
+
+| Qué | Dirección |
+|---|---|
+| **Proxy Senales (la que usa el front)** | `0x74a12c374f9bc02f79db053e4e47de54c42d1092` |
+| Implementación v2 | `0xccebffdfe09f5c180c4855c75e0beec6bfaeb6ff` |
+| Owner1 = Owner2 | `0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d` (desde el bloque cero; el deployer no es owner) |
+| Oráculo · Contabilidad · Staking · USDT | `0xf51bf11D8C8905bc044B7Fb3B002Bf3F84c977f3` · `0x7FdE85E0bD53208F380980cfE317A9D4982434Ab` · `0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4` · `0x55d398326f99059fF775485246999027B3197955` |
+
+Tx: impl `0xc3b5c868f71d32ac04e643975fa2feccae24d7a96f2a43b8de85e2d614fecbcd` · proxy `0x7936d7d42c1c2e3c5e36fbc9dccba0e1a96c63b4f70dc33310f8a489c239ebb7`. Detalle en `pruebas/desplegado.json`.
+
+## PENDIENTE del owner (solo tu wallet puede hacerlo; sin esto el cobro funciona igual, pero el staking no recibe su parte y Contabilidad no registra)
+
+1. **Staking** `0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4` → *Write as Proxy* → `autorizarContrato(0x74a12c374f9bc02f79db053e4e47de54c42d1092, true)`.
+2. **Contabilidad** `0x7FdE85E0bD53208F380980cfE317A9D4982434Ab` → *Write as Proxy* → `setReportador(0x74a12c374f9bc02f79db053e4e47de54c42d1092, true)`.
+
+Hasta que se haga el paso 1, el 10 % de referido de quien no tenga referidor cae a los owners (nunca se pierde ni se traba).
 
 ## Qué hace
-- El analista se da de alta con `registrarAnalista(precioUSD, alias)` (precio mensual en USD, 18 dec; `10e18` = 10 USD). Lo cambia con `setPrecioAnalista`. Puede pausar sus ventas (`setActivoAnalista(false)`).
-- El suscriptor paga en BNB con `suscribir(analista)` (precio USD convertido por el OraculoPrecios). 30 días, renovar suma, múltiplos compran varios meses (tope 24).
-- Reparto en la misma transacción: **80% al analista, 20% a la plataforma** (owner1/owner2 50/50). No custodial.
-- `tieneAcceso(suscriptor, analista)` → el worker de lectura entrega la señal completa solo con acceso.
-- `sellarSenal(hash)` (solo analista): emite un evento con el hash de la señal y la hora. Gas mínimo. Hace el ranking verificable.
-- Reporta a Contabilidad **solo el 20%** (lo que es ingreso real de la plataforma).
-- La plataforma no avala a ningún analista: lo deja claro el alta y el aviso de la sección.
 
-## Pruebas (deben terminar en `TODO OK`)
-- `pruebas/testSe.mjs`: EVM local, 31 comprobaciones (alta, precio, suscripción 80/20, acceso, acumulación, múltiplos, sello, pausa, bloqueo, comisión tope, upgrade owner-only).
+- **Licencia del analista:** 22 USD por semestre (180 días), hasta 4 semestres por transacción. 2 USD a quien lo refirió o, sin referido, al staking (`depositarRecompensaBNB` / `depositarRecompensa`, lo único que entra en su fondo mensual); 20 USD a owner1/owner2.
+- **Planes del seguidor** (precios en USD que fija cada analista, con mínimos de plataforma): plan 0 señal suelta (acceso permanente a ESA señal por su id, mín. 3 USD), plan 1 mensual 30 días (mín. 15), plan 2 anual 365 días (mín. 99). Reparto: **75 % analista · 10 % referido o staking · 15 % owners** (7,5 / 7,5). La plataforma nunca más del 30 % (tope en código).
+- **Referidos sticky y perpetuos:** se fijan la primera vez (`registrarReferido` o en el primer pago), sin auto referido; cobran en cada pago futuro del referido.
+- **Contabilidad:** reporta el USD **bruto** del pago (así el pagador pesa igual que en Análisis en las recompensas del staking) y el desglose staking / owners.
+- `tieneAcceso(suscriptor, analista)` (plan vigente) y `tieneAccesoSenal(suscriptor, analista, idSenal)` (plan o señal suelta): es lo único que pregunta el front/worker.
+- `sellarSenal(hash)`: evento con hash y hora; devuelve id correlativo. Requiere licencia vigente.
+- Sin keeper, sin custodia: el contrato reparte en la misma transacción; solo retiene lo que un destino no haya podido recibir (`retirar(token)`).
 
-## Despliegue (Remix, 0.8.24, 1 run, shanghai, bytecodeHash none)
-Archivo plano: `Senales_remix.sol`.
-1. Deploy de `Senales` con *Deploy with Proxy* DESMARCADO (solo la implementación). Anotar dirección.
-2. Deploy de `ERC1967Proxy` con:
-   - `implementation`: la dirección del paso 1
-   - `_data`: el encode de `initialize(owner1, owner2, oraculo, contabilidad)`
-     - owner1 = owner2 = `0x97e01a1C430E0cC826AcA6e9BE643721e45BCA7d`
-     - oraculo = `0xf51bf11D8C8905bc044B7Fb3B002Bf3F84c977f3`
-     - contabilidad = `0x7FdE85E0bD53208F380980cfE317A9D4982434Ab`
-3. En Contabilidad `0x7FdE…34Ab`: `setReportador(proxySenales, true)` (si no, el reporte falla en silencio y el cobro sigue).
-4. Actualizar `assets/js/contracts-data.js` (añadir `senales`) y subir `?v=`.
+## Pruebas (obligatorio antes de cualquier upgrade)
 
-Direcciones (rellenar al desplegar): impl `0x…`, proxy `0x…`.
+```bash
+cd contracts/senales/pruebas && npm i
+node compileSe.js && node testSe.mjs        # EVM local: debe terminar en "TODO OK" (121 comprobaciones)
+node flattenSe.js && node cmpSe.js          # regenera Senales_remix.sol y comprueba bytecode idéntico
+node compileSim.js && node simSe.mjs        # simulación contra oráculo, staking y Contabilidad REALES (eth_call + state override): "TODO OK"
+```
+
+## Upgrade (Remix, 0.8.24, optimizer 1 run, shanghai, bytecodeHash none)
+
+1. Pegar `Senales_remix.sol`, Deploy de `Senales` con *Deploy with Proxy* DESMARCADO (solo la implementación).
+2. En el proxy `0x74a1…1092` → *Write as Proxy* → `upgradeToAndCall(nuevaImpl, 0x)`. Inmediato.
+3. **Storage append only:** lo nuevo al final consumiendo `__gap[30]`. Correr `testSe.mjs` y `simSe.mjs` antes.
+
+## Operar (Remix "At Address" o BscScan "Write as Proxy")
+
+- Reparto: `setReparto(7500, 1000)` (analista bps, referido/staking bps; owners = resto).
+- Mínimos: `setMinimos(3e18, 15e18, 99e18)`. Licencia: `setLicencia(22e18, 2e18)`.
+- Bloquear analista: `setAnalistaBloqueado(addr, true)`. Pausa de emergencia: `setPausa(true)` (los accesos pagados siguen).
+- Cambiar owner: `proponerOwner(1|2, nueva)` y, desde la nueva, `aceptarOwner(1|2)`.
+
+## Lecturas del front (RPC)
+
+`pagina(desde, n)` (fichas), `preciosDe(analista)`, `precioPlanToken(analista, plan, token)`, `precioLicenciaToken(token)`, `tieneAcceso`, `tieneAccesoSenal`, `diasRestantes`, `diasLicencia`, `licenciaValida`, `referidoDe`, `refContar`, `ganadoRef(ref, token)`, `ingresoAnalista(analista, token)`, `saldoRetirable(wallet, token)`.
+
+## Escrituras
+
+- Analista: `registrarAnalista(pSenal, pMes, pAnio, alias, semestres, token, referidor)` payable · `renovarLicencia(semestres, token, referidor)` · `setPreciosAnalista` · `setPerfil` · `setActivoAnalista` · `sellarSenal(hash)`.
+- Seguidor: `suscribir(analista, plan 1|2, periodos, token, referidor)` payable · `comprarSenal(analista, idSenal, token, referidor)` payable · `registrarReferido(referidor)`.
+- `token = 0x0` paga en BNB con `value` (el pico se devuelve); `token = USDT` requiere `approve` previo y `value = 0`.

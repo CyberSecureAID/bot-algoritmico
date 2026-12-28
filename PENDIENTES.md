@@ -15,6 +15,15 @@
       (0x24E34b95dBd7786b0d11E00e7FA256A8763B6D05) en el staking con `autorizarContrato(addr, true)`.
 - [ ] AnalisisPagos no se conecta al staking por diseño (solo reporta a Contabilidad). Revisar si debe aportar.
 
+## Senales v2 (desplegado el 28 dic 2026, proxy 0x74a12c374f9bc02f79db053e4e47de54c42d1092, owner 0x97e0…CA7d)
+- [ ] **Owner:** `Staking.autorizarContrato(0x74a12c374f9bc02f79db053e4e47de54c42d1092, true)` y
+      `Contabilidad.setReportador(0x74a12c374f9bc02f79db053e4e47de54c42d1092, true)`. Sin esto el cobro funciona, pero el
+      10 % sin referido cae a owners en vez del staking y Contabilidad no registra.
+- [ ] Verificar código en BscScan (impl `0xcceb…b6ff` y proxy) vía la acción de GitHub con la clave de Etherscan.
+- [ ] Front de Signals: licencia "$22 / semestre" (hoy "$29/año"); conectar planes, licencia y referidos al proxy; añadir
+      `senales` a `assets/js/contracts-data.js` (Transparencia) con su `?v=`.
+- [ ] Los analistas de la casa aún no son eficientes (motor de señales): mejorar antes de abrir el cobro al público.
+
 ## Confidential Signals (hackathon, repo CyberSecureAID/decfreedom-confidential-signals)
 - [ ] Wallet del usuario (0x3E8186Af31B266bc29080f75A0e602cBD481A294) debe llamar `acceptOwnership` en:
       testnet v3 `0x2420bf707c22bfbe7f962c13c24fa70ab0ae36f1` y mainnet (pausado) `0xf27ddc3676421ddc776212a9b2182bd2c511a2d9`.

@@ -1,4 +1,4 @@
-# Modelo económico — Signals (decidido 26 dic 2026)
+# Modelo económico — Signals (decidido 26 dic 2026 · ampliado 28 dic 2026)
 
 > Decisiones del dueño. Esto guía el contrato (aún no desplegado).
 > Pagos en BNB o su equivalente en USDT, red BSC.
@@ -41,3 +41,16 @@ El pago es on-chain directo del usuario al contrato, que reparte en la misma tra
 ## Pendiente antes de desplegar el contrato de Signals
 - Dirección del contrato de staking (mañana).
 - Implementar: licencia $22 semestral + lógica de referido (2 → referido o staking; 20 → 10/10), suscripción 75/25, `setStaking`, tope de alias, y mantener `proponerOwner/aceptarOwner`.
+
+
+---
+
+## Ampliación del 28 dic 2026 (implementada en Senales v2, desplegado)
+
+- **Suscripciones también pagan referido:** del 25 % de plataforma, **10 % del total** va a quien refirió al pagador y, si no tiene referido, al **staking**; **15 % a owners** (7,5 / 7,5). Los owners siempre cobran su parte; solo cambia el destino del 10 %. Parametrizable con `setReparto`.
+- **Precios por analista:** señal suelta / mensual / anual los fija cada analista en USD, con mínimos de plataforma $3 / $15 / $99 (`setMinimos`). Señal suelta = acceso permanente a esa señal concreta (por id).
+- **BNB o USDT** (el front ya lo prometía). El staking recibe su parte por `depositarRecompensaBNB` / `depositarRecompensa` (lo único que entra en su fondo mensual; un envío simple NO cuenta).
+- **Referido sticky y perpetuo** para analistas y suscriptores (igual que el Terminal).
+- **Contabilidad recibe el USD bruto** del pago para que el pagador pese igual que en cualquier otro servicio en las recompensas del staking.
+- **Staking v2, cómo reparte (leído del contrato):** de cada comisión que entra, 50 % al instante a owner1/owner2 y 50 % al fondo del mes; participa quien pagó un servicio ese mes a prorrata de sus USD pagados; se cobra al cerrar el mes con `reclamarRecompensas()`; el peso se reinicia cada mes.
+- Front pendiente: la licencia dice "$29/año" y debe decir **$22 por semestre**; conectar los planes al proxy `0x74a12c374f9bc02f79db053e4e47de54c42d1092`.

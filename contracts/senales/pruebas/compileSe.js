@@ -9,4 +9,4 @@ const S=build(['../Senales.sol']).Senales;
 const M=build(['MocksSe.sol']);
 console.log('bytes Senales',(S.deployed.length-2)/2);
 const {ethers}=require('ethers'); console.log('keccak(senales)=',ethers.id('senales'));
-fs.writeFileSync('artifactsSe.json',JSON.stringify({S,Proxy1967:M.Proxy1967,MockOraculo:M.MockOraculo,MockContabilidad:M.MockContabilidad}));
+fs.writeFileSync('artifactsSe.json',JSON.stringify({S,Proxy1967:M.Proxy1967,MockOraculo:M.MockOraculo,MockContabilidad:M.MockContabilidad,MockStaking:M.MockStaking,MockUSDT:M.MockUSDT,Rechaza:M.Rechaza}));
