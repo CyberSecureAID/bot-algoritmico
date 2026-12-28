@@ -628,11 +628,16 @@
     .sg-tw{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:0}
     .sg-tw .lf{padding:24px 24px 18px;border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:16px}
     .sg-tw .hd{display:flex;gap:16px;align-items:flex-start}
-    .sg-tw .sg-ava.big{width:88px;height:88px;font-size:22px;box-shadow:0 0 0 4px rgba(232,184,75,.14)}
+    .sg-tw .sg-ava.big{width:96px;height:96px;font-size:24px;border-radius:24px;box-shadow:0 0 0 2px rgba(232,184,75,.45),0 14px 30px rgba(0,0,0,.6)} .sg-tw .sg-ava.big img{border-radius:24px}
+    .sg-tw .lf{background:radial-gradient(90% 40% at 0% 0%,rgba(232,184,75,.09),transparent 60%)}
+    .sg-tw .hd .hitbig{margin-left:auto;text-align:right;font-family:var(--disp);font-size:30px;line-height:1;flex:0 0 auto}
+    .sg-tw .hd .hitbig small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--ink4);margin-top:3px}
+    .sg-tw .hd .hitbig.up{color:var(--up)} .sg-tw .hd .hitbig.dn{color:var(--down)} .sg-tw .hd .hitbig.muted{color:var(--ink3)}
+    .sg-tw .ultima{display:grid;gap:6px} .sg-tw .ultima .l{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink3)} .sg-tw .ultima .l b{color:var(--ink)}
     .sg-tw h3{margin:0 0 6px;font-family:var(--disp);font-size:22px;display:flex;align-items:center;gap:8px}
     .sg-tw .hd p{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--ink2)}
     .sg-tw .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-    .sg-tw .st div{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+    .sg-tw .st div{padding:11px 12px;border:1.5px solid transparent;border-radius:12px;background:linear-gradient(180deg,rgba(22,28,36,.98),rgba(11,14,19,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.5) 0%,rgba(232,184,75,.12) 28%,rgba(0,0,0,.5) 60%,rgba(232,184,75,.28) 100%) border-box;box-shadow:0 10px 22px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.05) inset}
     .sg-tw .st small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin-bottom:4px}
     .sg-tw .st b{display:block;font-family:var(--disp);font-size:18px;line-height:1.1}
     .sg-tw .st i{display:block;font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink3);margin-top:3px}
@@ -659,12 +664,12 @@
     .sg-pay ul{margin:0 0 12px;padding-left:16px;font-size:12px;line-height:1.55;color:var(--ink3)}.sg-pay li{margin-bottom:6px}
     .sg-pay .ck{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:12px;cursor:pointer}.sg-pay .ck input{accent-color:var(--gold);width:16px;height:16px}
     .sg-pay .row{display:flex;justify-content:flex-end;gap:8px}.sg-pay .sg-btn[disabled]{opacity:.45}
-    .sg-tw .pl{padding:14px 10px;border:1px solid var(--line2);border-radius:14px;background:rgba(255,255,255,.02);text-align:center;color:inherit}
+    .sg-tw .pl{padding:14px 10px;border:1.5px solid transparent;border-radius:14px;background:linear-gradient(180deg,rgba(22,28,36,.98),rgba(11,14,19,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.5) 0%,rgba(232,184,75,.12) 28%,rgba(0,0,0,.5) 60%,rgba(232,184,75,.28) 100%) border-box;box-shadow:0 10px 22px rgba(0,0,0,.45);text-align:center;color:inherit;transition:transform .2s}
+    .sg-tw .pl:hover{transform:translateY(-2px)}
     .sg-tw .pl b{display:block;font-family:var(--disp);font-size:24px;color:var(--gold);line-height:1}
     .sg-tw .pl span{display:block;font-size:12.5px;font-weight:600;margin-top:6px}
     .sg-tw .pl small{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink3);margin-top:2px}
-    .sg-tw .pl:hover,.sg-tw .pl.on{border-color:var(--gold-lo);background:rgba(232,184,75,.08)}
-    .sg-tw .pl.best{border-color:rgba(232,184,75,.5);background:rgba(232,184,75,.07)}
+    .sg-tw .pl.on,.sg-tw .pl.best{box-shadow:0 0 0 1px rgba(232,184,75,.55),0 10px 22px rgba(0,0,0,.45),0 -12px 24px rgba(232,184,75,.08) inset}
     .sg-tw .msg{font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin:0 0 10px}
     .sg-tw .rec button{width:100%;display:grid;grid-template-columns:26px auto 1fr auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;text-align:left;margin-bottom:6px}
     .sg-tw .rec button:hover{border-color:var(--gold-lo)}
@@ -720,7 +725,7 @@
     .sg-adm .form .fh{position:relative;padding-right:130px;margin-bottom:14px}
     .sg-adm .form .fh h4{margin:0 0 2px}.sg-adm .form .fh p{margin:0;font-size:12.5px;color:var(--ink3)}
     .sg-otro[hidden]{display:none!important}
-    .sg-adm .blk1{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:rgba(0,0,0,.18)}
+    .sg-adm .blk1{border:1.5px solid transparent;border-radius:14px;padding:14px;margin-bottom:12px;background:linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.5) 0%,rgba(232,184,75,.12) 28%,rgba(0,0,0,.5) 60%,rgba(232,184,75,.28) 100%) border-box;box-shadow:0 12px 26px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.05) inset}
     .sg-adm .blk1 h5{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-family:var(--disp);font-size:14px}
     .sg-adm .blk1 h5 i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:rgba(232,184,75,.14);color:var(--gold);font:700 11px var(--mono);font-style:normal}
     .sg-adm .blk1 h5 em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink4);text-transform:uppercase;letter-spacing:.12em}
@@ -1593,8 +1598,9 @@
       const abiertas = sig.filter(activa).length;
       const rec = sig.slice().reverse().slice(0, 6);
       modal(`<div class="sg-tw">`
-        + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p></div></div>`
+        + `<div class="lf"><div class="hd">${ava(t, 'big')}<div><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">DecFreedom analyst</span>' : '<span class="sg-cert">Certified trader</span>'}<p>${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p></div><div class="hitbig ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${LANG === 'es' ? 'acierto' : 'hit rate'} · ${t.won}/${t.won + t.lost}</small></div></div>`
         + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x${rrA}</i></div>${t.casa && t.saldo ? `<div><small>${LANG === 'es' ? 'Saldo' : 'Balance'}</small><b style="color:${t.saldo >= t.saldo0 ? 'var(--up)' : 'var(--down)'}">${usd(t.saldo)}</b><i>${pct2(((t.saldo - t.saldo0) / t.saldo0) * 100)} ${LANG === 'es' ? 'desde' : 'since'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Riesgo por operación' : 'Risk per trade'}</small><b>${usd(t.saldo * 0.01)}</b><i>1 % · ${LANG === 'es' ? 'gana' : 'wins'} ${usd(t.saldo * 0.01 * rrA)}</i></div><div><small>${LANG === 'es' ? '7 días' : '7 days'}</small><b style="color:${t.pnlSemana > 0 ? 'var(--up)' : t.pnlSemana < 0 ? 'var(--down)' : 'inherit'}">${usd2(t.pnlSemana)}</b><i>${LANG === 'es' ? 'hoy' : 'today'} ${usd2(t.pnlHoy)}</i></div>` : ''}</div>`
+        + (() => { const u = SG.find((x) => x.tr === t.id); return u ? `<div class="ultima"><div class="l"><span>${LANG === 'es' ? 'Última señal' : 'Latest signal'} · <b>${esc(u.a)}</b> ${u.lado === 'Long' ? '<span style="color:var(--up)">LONG</span>' : '<span style="color:var(--down)">SHORT</span>'} · ${esc(hace(u.t))}</span>${etiquetaEstado(u)}</div><div class="mg-box" data-mini="0" data-ult="${esc(u.id)}"></div></div>` : ''; })()
         + (t.casa && t.mira ? `<div class="mira ${t.mira.estado}"><small>${LANG === 'es' ? 'Ahora mismo' : 'Watching now'}</small><p>${negritas(esc(LANG === 'es' ? t.mira.es : t.mira.en))}</p></div>` : '')
         + (CON_BT.has(t.id) ? `<button class="strat bt" type="button" id="tw-bt"><span class="ic">${I.chart}</span><div><b>Backtest</b><small>6 real months: capital, trades and performance charts. Downloadable.</small></div><span class="go">${I.arrow}</span></button>` : '')
         + (t.casa ? `<button class="strat" type="button" id="tw-strat"><span class="ic">${I.chart}</span><div><b>Strategy, step by step</b><small>Public rule with pictures: trend, pullback, entry, stop and target</small></div><span class="go">${I.arrow}</span></button>` : '')
@@ -1609,6 +1615,7 @@
       const st = $('tw-strat'); if (st) st.onclick = () => estrategia(id);
       const btw = $('tw-bt'); if (btw) btw.onclick = () => backtestPanel(id);
       enlazar($('sg-mcard'));
+      $('sg-mcard').querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const open = u.nube ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG }); });
     }
 
     /* Estrategia publica de un analista de la casa: cuatro esquemas dibujados y los pasos, en el idioma del perfil. */
