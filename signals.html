@@ -416,6 +416,104 @@
     .sg-fol:hover{background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:var(--on-gold)}
     .sg-fol.on{border-color:rgba(46,189,133,.5);background:rgba(46,189,133,.1);color:var(--up);box-shadow:none}
     .sg-fol svg{width:14px;height:14px}
+    /* ══ Fase 1 (28 dic 2026) · tarjetas al estilo Confidential Signals: bisel dorado, cabecera del par, caja de niveles,
+       línea de tiempo y acciones. La lógica (data-*) es la misma; solo cambia la presentación. ══ */
+    .sg-feed.v2{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
+    .sg-sig{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 14px 12px;overflow:visible;backdrop-filter:none;border:1.5px solid transparent;border-radius:14px;color:var(--ink);
+      background:radial-gradient(90% 60% at 0% 0%,rgba(232,184,75,.07),transparent 60%),linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,
+      linear-gradient(155deg,rgba(232,184,75,.62) 0%,rgba(232,184,75,.14) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.34) 100%) border-box;
+      box-shadow:0 16px 34px rgba(0,0,0,.6),0 2px 0 rgba(255,255,255,.05) inset,0 -14px 30px rgba(232,184,75,.05) inset;transition:transform .3s cubic-bezier(.22,.85,.3,1),box-shadow .3s}
+    .sg-sig::after{content:'';position:absolute;inset:0;border-radius:12px;pointer-events:none;background:linear-gradient(148deg,rgba(255,255,255,.06),transparent 34%,transparent 76%,rgba(0,0,0,.22))}
+    .sg-sig:hover{transform:translateY(-3px);box-shadow:0 22px 46px rgba(0,0,0,.7),0 2px 0 rgba(255,255,255,.06) inset}
+    .sg-sig > *{position:relative;z-index:1}
+    .sg-sig.done{filter:saturate(.35) brightness(.82)} .sg-sig.done:hover{filter:saturate(.7) brightness(.95)}
+    .sg-sig .hd{display:flex;justify-content:space-between;align-items:center;gap:6px 8px;flex-wrap:wrap}
+    .sg-sig .pair{display:flex;align-items:center;gap:8px;font-family:var(--disp);min-width:0}
+    .sg-sig .pair img,.sg-sig .pair .f{width:22px;height:22px;border-radius:50%;object-fit:cover;background:#0b0e13;box-shadow:0 0 0 1px var(--line2);flex:0 0 auto}
+    .sg-sig .pair .f{display:grid;place-items:center;font-family:var(--mono);font-size:8px;color:var(--ink2)}
+    .sg-sig .pair b{font-size:16px;white-space:nowrap}
+    .sg-sig .pair .side{font-size:12px;font-weight:700;letter-spacing:.5px}
+    .sg-sig .pair .tf{font-family:var(--mono);font-size:11px;color:var(--ink3);font-weight:500;white-space:nowrap}
+    .tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font-family:var(--mono);font-size:11px;font-weight:600;border:1px solid var(--line2);color:var(--ink2);background:rgba(255,255,255,.04);white-space:nowrap;flex-shrink:0}
+    .tag i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+    .tag.win{color:var(--up);border-color:rgba(46,189,133,.4);background:rgba(46,189,133,.1)}
+    .tag.loss{color:var(--down);border-color:rgba(246,70,93,.4);background:rgba(246,70,93,.1)}
+    .tag.open{color:var(--gold);border-color:var(--gold-lo);background:var(--gold-bg)}
+    .tag.open i{animation:sgBlink 1.4s ease-in-out infinite} @keyframes sgBlink{50%{opacity:.25}}
+    .tag.you{color:var(--gold);border-color:var(--gold-lo);background:var(--gold-bg);height:18px;font-size:10px}
+    .sg-sig .who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2)}
+    .sg-sig .who .avb{background:none;border:0;padding:0;cursor:pointer;display:inline-flex}
+    .sg-sig .who .avb .sg-ava{width:24px;height:24px;font-size:9px}
+    .sg-sig .who .nm{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:5px}
+    .sg-sig .who .nm:hover{color:var(--gold)}
+    .sg-sig .who .nm .sg-vf{width:13px;height:13px}
+    .sg-sig .who small{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+    .sg-sig .who .sg-casa,.sg-sig .who .sg-cert{height:18px;font-size:9px}
+    .sg-sig .who .sg-fol{margin-left:auto;height:28px;padding:0 10px;font-size:11.5px}
+    .sg-sig .tx{display:grid;gap:3px;min-width:0}
+    .sg-sig .tx .ttl{font-family:var(--disp);font-size:14px;color:var(--ink);line-height:1.3}
+    .sg-sig .tx .short{font-size:12.5px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .sg-sig .tx .more{justify-self:start;display:inline-flex;align-items:center;gap:5px;background:none;border:0;padding:0;font-family:var(--disp);font-weight:700;font-size:12px;color:var(--gold);cursor:pointer}
+    .sg-sig .tx .more svg{width:12px;height:12px}
+    .lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:relative;padding:10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px dashed var(--line2)}
+    .lv > span,.lv > button{display:grid;gap:2px;font-family:var(--mono);font-size:13px;color:var(--ink4);letter-spacing:1px;text-align:left;background:none;border:0;padding:0;min-width:0}
+    .lv > span i,.lv > button i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink4)}
+    .lv em{grid-column:1/-1;display:flex;align-items:center;gap:6px;justify-content:flex-end;font-style:normal;font-size:10.5px;color:var(--ink4);letter-spacing:.3px;margin-top:-2px}
+    .lv em svg{width:11px;height:11px}
+    .lv.clear{border-style:solid;border-color:rgba(232,184,75,.35);background:rgba(232,184,75,.05);grid-template-columns:repeat(3,1fr)}
+    .lv.clear > span,.lv.clear > button{color:var(--ink);letter-spacing:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .lv.clear > button{cursor:pointer;border-radius:6px;padding:2px 4px;margin:-2px -4px}
+    .lv.clear > button:hover{background:rgba(232,184,75,.12)} .lv.clear > button:disabled{cursor:default;opacity:.7}
+    .lv.clear > button:disabled:hover{background:none}
+    .lv .up{color:var(--up)} .lv .dn{color:var(--down)} .lv .gd{color:var(--gold)}
+    .tl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+    .tl li{position:relative;padding:8px 0 0;font-size:11px;color:var(--ink4);min-width:0}
+    .tl li::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;border-radius:2px;background:rgba(255,255,255,.08)}
+    .tl li.d::before{background:var(--up)} .tl li.bad::before{background:var(--down)}
+    .tl li.cur::before{background:var(--gold);box-shadow:0 0 8px var(--gold-lo)}
+    .tl li b{display:block;font-weight:600;color:var(--ink3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tl li.d b,.tl li.bad b{color:var(--ink2)} .tl li.cur b{color:var(--gold)}
+    .tl li span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sg-sig .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
+    .sg-sig .acts .sg-btn{height:30px;padding:0 10px;font-size:11.5px}
+    .sg-sig .acts .st{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3);white-space:nowrap}
+    .sg-sig .acts .st b{color:var(--ink);font-weight:600} .sg-sig .acts .st .up{color:var(--up)} .sg-sig .acts .st .dn{color:var(--down)}
+    .sg-prevtag{font-family:var(--mono);font-size:9.5px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+    @media(max-width:420px){.tl li span{display:none}.sg-sig .pair b{font-size:14px}}
+    /* ── Track record (fase 1): tarjetas de analista como en Confidential ── */
+    .sg-trk{padding:18px 18px 16px;overflow:auto}
+    .sg-trk .cab{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding-right:40px}
+    .sg-trk .cab h4{margin:0;font-size:22px} .sg-trk .cab h4 em{font-style:normal;background:linear-gradient(180deg,#f6d57a 0%,#e8b84b 45%,#b9842a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .sg-trk .cab p{margin:4px 0 0;font-size:12.5px;color:var(--ink3);max-width:60ch}
+    .sg-trk .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+    .fact{padding:12px 14px;border-radius:12px;border:1.5px solid transparent;background:linear-gradient(180deg,rgba(18,23,30,.97),rgba(10,13,18,.97)) padding-box,linear-gradient(155deg,rgba(232,184,75,.62) 0%,rgba(232,184,75,.14) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.34) 100%) border-box;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+    .fact b{display:block;font-family:var(--disp);font-size:22px;color:var(--gold)} .fact span{font-size:12px;color:var(--ink3)}
+    .sg-trk .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;align-items:start}
+    .an{position:relative;display:flex;flex-direction:column;gap:12px;padding:14px 16px 12px;border:1.5px solid transparent;border-radius:14px;
+      background:radial-gradient(140% 90% at 100% 0%,rgba(232,184,75,.10),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px),linear-gradient(180deg,rgba(18,23,30,.98),rgba(10,13,18,.98)) padding-box,
+      linear-gradient(155deg,rgba(232,184,75,.62) 0%,rgba(232,184,75,.14) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.34) 100%) border-box;
+      box-shadow:0 16px 34px rgba(0,0,0,.6),0 2px 0 rgba(255,255,255,.05) inset,0 -14px 30px rgba(232,184,75,.05) inset;transition:transform .3s cubic-bezier(.22,.85,.3,1),box-shadow .3s}
+    .an:hover{transform:translateY(-3px)} .an.subbed{box-shadow:0 0 0 1px rgba(46,189,133,.35),0 16px 34px rgba(0,0,0,.6)}
+    .an-top{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center}
+    .an-top .sg-ava{width:44px;height:44px;border-radius:12px;font-size:15px;cursor:pointer}
+    .an-id{min-width:0} .an-id b{font-family:var(--disp);font-size:15px;display:inline-flex;align-items:center;gap:5px;cursor:pointer} .an-id b:hover{color:var(--gold)}
+    .an-id .st{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+    .an-hit{text-align:right;font-family:var(--disp);font-size:26px;line-height:1}
+    .an-hit small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--ink4);letter-spacing:.3px;margin-top:3px}
+    .an-hit.muted{color:var(--ink3)} .an-hit.up,.sg-sig .side.up{color:var(--up)} .an-hit.dn,.sg-sig .side.dn{color:var(--down)}
+    .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;display:flex}
+    .bar i{display:block;height:100%} .bar .w{background:var(--up)} .bar .l{background:var(--down)} .bar .n{background:var(--ink4)}
+    .an-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 12px}
+    .an-grid span{display:grid;gap:3px;font-size:11px;color:var(--ink3);padding:10px 12px;border-radius:11px;border:1.5px solid transparent;
+      background:linear-gradient(180deg,rgba(22,28,36,.98),rgba(11,14,19,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.45) 0%,rgba(232,184,75,.1) 30%,rgba(0,0,0,.5) 60%,rgba(232,184,75,.25) 100%) border-box;
+      box-shadow:0 10px 22px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06) inset}
+    .an-grid b{font-family:var(--mono);font-size:17px;color:var(--ink)} .an-grid b.up{color:var(--up)} .an-grid b.dn{color:var(--down)}
+    .an .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto}
+    .an .acts .sg-btn{height:30px;padding:0 10px;font-size:11.5px}
+    .an .hist{display:grid;gap:10px;margin-top:2px}
+    .an .hist .sg-sig:hover{transform:none}
+    .an .hist .empty{font-size:12px;color:var(--ink3);text-align:center;padding:14px;border:1px dashed var(--line2);border-radius:10px}
+    @media(max-width:760px){.sg-trk .facts{grid-template-columns:1fr 1fr}.sg-trk{padding:14px 12px}.an-grid{gap:8px}.an-grid b{font-size:15px}}
     .sg-bt-chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(46,189,133,.5);background:rgba(46,189,133,.12);color:var(--up);font-family:var(--disp);font-weight:700;font-size:12.5px;white-space:nowrap;flex:0 0 auto;cursor:pointer;transition:transform .09s ease,background .12s ease}
     .sg-bt-chip:hover{background:rgba(46,189,133,.22)}
     .sg-bt-chip:active{transform:scale(.95)}
@@ -1010,26 +1108,44 @@
     const ring = (t) => { const p = t.hr; const v = p == null ? 0 : p; const r = 31, c = 2 * Math.PI * r; return `<span class="sg-ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="37" cy="37" r="${r}" fill="none" stroke="${v >= 60 ? '#2ebd85' : v >= 45 ? '#E8B84B' : '#f6465d'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 37 37)"/></svg><b>${hitTxt(t)}</b></span>`; };
     const chipTrader = (t) => `<button type="button" class="${t.casa ? 'sg-casa' : 'sg-cert'}" data-trader="${t.id}">${t.casa ? 'DecFreedom analyst' : 'Certified trader'}</button>`;
 
+    /* Línea de tiempo de una señal: publicada → entrada → resultado → puntuada (como en Confidential Signals). */
+    function lineaTiempo(s) {
+      const es = LANG === 'es'; const fecha = (t) => t ? new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      const fin = s.estado === 'won' || s.estado === 'lost' || s.estado === 'expired' || s.estado === 'cancelled';
+      const llenada = !!s.tFill || s.estado === 'active' || (fin && s.estado !== 'cancelled' && s.estado !== 'expired');
+      const vence = s.ttlH ? s.t + s.ttlH * 3600000 : null;
+      const R = s.pnlR != null ? s.pnlR : (s.estado === 'won' ? parseFloat(String(s.rrb || '').replace(/^1x/, '')) || 1 : s.estado === 'lost' ? -1 : null);
+      const pasos = [
+        { t: es ? 'Publicada' : 'Published', d: true, sub: fecha(s.t) },
+        { t: es ? 'Entrada' : 'Entry', d: llenada, bad: s.estado === 'cancelled' || (s.estado === 'expired' && !s.tFill), sub: llenada ? (es ? 'conectó' : 'filled') + (s.tFill ? ' · ' + fecha(s.tFill).split(' ').slice(-1)[0] : '') : s.estado === 'cancelled' ? (es ? 'retirada' : 'withdrawn') : s.estado === 'expired' ? (es ? 'no llegó' : 'never reached') : (es ? 'esperando' : 'waiting') + (vence ? ' · ' + (es ? 'vence ' : 'until ') + fecha(vence).split(' ').slice(-1)[0] : '') },
+        { t: es ? 'Resultado' : 'Outcome', d: fin && s.estado !== 'cancelled', bad: s.estado === 'lost', sub: s.estado === 'won' ? (es ? 'objetivo' : 'target hit') : s.estado === 'lost' ? (es ? 'stop' : 'stopped') : s.estado === 'expired' ? (es ? 'venció' : 'expired') : s.estado === 'cancelled' ? '—' : (es ? 'en curso' : 'running') },
+        { t: es ? 'Puntuada' : 'Scored', d: fin && R != null, bad: R != null && R < 0, sub: R != null && fin ? (R >= 0 ? '+' : '') + (Math.round(R * 10) / 10) + 'R' : (es ? 'al cerrar' : 'on close') },
+      ];
+      const cur = pasos.findIndex((x) => !x.d && !x.bad);
+      return `<ol class="tl">${pasos.map((x, i) => `<li class="${x.d ? 'd' : ''}${x.bad ? ' bad' : ''}${i === cur ? ' cur' : ''}"><b>${esc(x.t)}</b><span>${esc(x.sub)}</span></li>`).join('')}</ol>`;
+    }
+    const etiquetaEstado = (s) => { const es = LANG === 'es'; const m = { pending: ['open', es ? 'Esperando entrada' : 'Waiting for entry'], active: ['open', es ? 'Activa' : 'Active'], won: ['win', es ? 'Objetivo' : 'Target hit'], lost: ['loss', es ? 'Stop' : 'Stopped'], expired: ['', es ? 'Vencida' : 'Expired'], cancelled: ['', es ? 'Retirada' : 'Withdrawn'] }[s.estado] || ['open', 'Active']; return `<span class="tag ${m[0]}">${m[0] === 'open' ? '<i></i>' : ''}${m[1]}</span>`; };
     function card(s) {
-      const t = byId[s.tr]; const open = s.nube ? !s.bloqueada : puedeVer(t);
+      const t = byId[s.tr]; const open = s.nube ? !s.bloqueada : puedeVer(t); const on = activa(s); const es = LANG === 'es';
       const candado = s.nube && s.bloqueada && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual());   // tiene acceso pagado pero aún no firmó la sesión
-      const rr = `<span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>`;
-      const mid = open
-        ? `<div class="sg-mid">${alogo(s.a)}<div class="tx" data-par="${esc(s.a)}/USDT · ${tfTxt(s)}"><span class="ttl">${esc(L(s, 'title'))}</span><span class="short">${esc(L(s, 'short'))}</span><div class="meta2">${rr}${estadoHtml(s)}${distChip(s)}<button class="more" type="button" data-full="${s.id}">View full signal ${I.arrow}</button></div></div></div>`
-        : `<div class="sg-mid">${alogo(s.a)}<div class="tx" data-par="${esc(s.a)}/USDT · ${tfTxt(s)}"><span>New signal for <b>${esc(s.a)}</b></span><div class="meta2">${rr}${estadoHtml(s)}</div></div></div>`;
-      const sig = open
-        ? `<div class="sg-card__sig open"><div class="h">${I.open}Unlocked<span class="st">${esc(s.lado)}</span></div>`
-          + `<div class="g">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), ''], ['Leverage', levTxt(s), 'lev'], ['Side', s.lado, s.lado === 'Long' ? 'up' : 'dn']].map(([k, v, c]) => `<button type="button" ${activa(s) ? `data-copy="${esc(v)}" title="Copy ${k}"` : 'disabled title="This signal is over"'}><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div>`
-          + `<div class="acts">${activa(s) ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy</button>`}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}Full signal</button></div></div>`
-        : candado ? `<div class="sg-card__sig"><b>${LANG === 'es' ? 'Ya tienes acceso' : 'You have access'}</b><p>${LANG === 'es' ? 'Firma una vez con tu wallet (gratis) y se abre 30 días.' : 'Sign once with your wallet (free) and it opens for 30 days.'}</p><button class="sg-btn sm solid" type="button" data-unlock="1">${I.open}${LANG === 'es' ? 'Abrir' : 'Open'}</button></div>`
-        : `<div class="sg-card__sig"><b>Protected signal</b><p>Follow ${esc(t.n)} to see the full signal</p><button class="sg-btn sm solid" data-trader="${t.id}">${I.heart}Follow</button></div>`;
-      const prevTag = s.previa ? `<span class="sg-prevtag" title="Scored on real candles before the launch. It does not count in the record.">Before launch · not scored</span>` : '';
-      return `<article class="sg-card${activa(s) ? '' : ' done'}${s.previa ? ' prev' : ''}">`
-        + `<div class="sg-card__ring">${ring(t)}<small>${hitNota(t)}</small>${prevTag}</div>`
-        + `<div class="sg-card__main"><div class="sg-who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div class="wh"><button class="nm" type="button" data-trader="${t.id}">${esc(t.n)} ${VF}</button><div class="meta">${chipTrader(t)}<small>${esc(hace(s.t))} · ${esc(mkName(s.mk))}</small></div></div>${btnBt(t)}<button class="sg-fol${puedeVer(t) ? ' on' : ''}" type="button" data-trader="${t.id}">${puedeVer(t) ? I.ok + 'Following' : I.heart + 'Follow'}</button></div>`
-        + mid
-        + `<div class="sg-stats"><span><b>${t.sig}</b>Signals</span><span><b class="up">${t.won}</b>Won</span><span><b class="dn">${t.lost}</b>Lost</span>${saldoChip(t)}</div></div>`
-        + sig + `</article>`;
+      const par = s.a.includes('/') ? s.a : (s.mk && s.mk !== 'crypto' ? s.a : s.a + '/USDT');
+      const niveles = open
+        ? `<div class="lv clear">${[[es ? 'Entrada' : 'Entry', fmtP(s.e), 'gd'], [es ? 'Stop' : 'Stop', fmtP(s.sl), 'dn'], [es ? 'Objetivo' : 'Target', fmtP(s.tp), 'up'], ['RRB', rrbTxt(s.rrb), ''], [es ? 'Apalanc.' : 'Leverage', levTxt(s), ''], [es ? 'Lado' : 'Side', s.lado, s.lado === 'Long' ? 'up' : 'dn']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}" title="${es ? 'Copiar' : 'Copy'} ${esc(k)}"` : 'disabled'}><i>${esc(k)}</i><span class="${c}">${esc(v)}</span></button>`).join('')}</div>`
+        : `<div class="lv"><span><i>${es ? 'Entrada' : 'Entry'}</i>●●●●</span><span><i>Stop</i>●●●●</span><span><i>${es ? 'Objetivo' : 'Target'}</i>●●●●</span><em>${I.lock}${candado ? (es ? 'Ya tienes acceso · firma una vez para abrir' : 'You have access · sign once to open') : (es ? 'Sigue a ' + esc(t.n) + ' para abrirla' : 'Follow ' + esc(t.n) + ' to open it')}</em></div>`;
+      const texto = open
+        ? `<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span>${L(s, 'short') ? `<span class="short">${esc(L(s, 'short'))}</span>` : ''}${distChip(s) ? `<span>${distChip(s)}</span>` : ''}</div>`
+        : `<div class="tx"><span class="ttl">${es ? 'Nueva señal en ' : 'New signal on '}<b>${esc(par)}</b></span><span class="short">${es ? 'Entrada, objetivo y stop están protegidos. El resultado se publica solo cuando la señal cierra.' : 'Entry, target and stop are protected. The outcome goes public only when the signal closes.'}</span></div>`;
+      const acciones = open
+        ? `${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}${es ? 'Copiar' : 'Copy'}</button>` : ''}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}${es ? 'Señal completa' : 'Full signal'}</button>`
+        : candado ? `<button class="sg-btn solid" type="button" data-unlock="1">${I.open}${es ? 'Abrir (firma gratis)' : 'Open (free signature)'}</button>`
+        : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</button>${btnBt(t)}`;
+      const stats = `<span class="st"><b>${t.sig}</b> ${es ? 'señales' : 'signals'} · <span class="up">${t.won}W</span> <span class="dn">${t.lost}L</span>${t.hr != null ? ' · <b>' + t.hr + '%</b>' : ''}</span>`;
+      const prevTag = s.previa ? `<span class="sg-prevtag" title="${es ? 'Puntuada con velas reales antes del lanzamiento. No cuenta en el historial.' : 'Scored on real candles before the launch. It does not count in the record.'}">${es ? 'Antes del lanzamiento' : 'Before launch'}</span>` : '';
+      return `<article class="sg-card sg-sig${on ? '' : ' done'}${s.previa ? ' prev' : ''}">`
+        + `<div class="hd"><div class="pair">${alogo(s.a)}<b>${esc(par)}</b><span class="side ${s.lado === 'Long' ? 'up' : 'dn'}">${s.lado === 'Long' ? 'LONG' : 'SHORT'}</span><span class="tf">${esc(tfTxt(s))}</span></div>${prevTag}${etiquetaEstado(s)}</div>`
+        + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><button class="nm" type="button" data-trader="${t.id}">${esc(t.n)} ${VF}</button>${chipTrader(t)}<small>${esc(hace(s.t))} · ${esc(mkName(s.mk))}</small><button class="sg-fol${puedeVer(t) ? ' on' : ''}" type="button" data-trader="${t.id}">${puedeVer(t) ? I.ok + (es ? 'Siguiendo' : 'Following') : I.heart + (es ? 'Seguir' : 'Follow')}</button></div>`
+        + texto + niveles + lineaTiempo(s)
+        + `<div class="acts">${acciones}${stats}</div></article>`;
     }
 
     function lista() {
@@ -1081,6 +1197,7 @@
         const lg = $('mesa-lg'); if (lg) lg.onclick = () => { fijarIdioma(LANG === 'es' ? 'en' : 'es'); };
         return;
       }
+      $('sg-feed').classList.add('v2');
       $('sg-feed').innerHTML = (l.length ? l.map(card).join('')
         : `<div class="sg-empty">${errorCarga ? 'Market data could not be loaded: ' + esc(errorCarga) : tab === 'fol' ? 'You are not following any trader yet. To follow one: tap Follow on any card (or open the trader) and pick a plan: single signal, monthly or yearly. Their signals unlock here and the bell can alert you when they post.' : mk !== 'all' ? 'No signals in this market yet.' : 'No signals yet. The analysts only post when a setup appears.'}</div>`);
       enlazar($('sg-feed'));
@@ -1155,7 +1272,36 @@
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
       } catch (e) { console.warn('[signals] track record:', e); }
     }
-    { const bt = $('b-track'); if (bt) bt.onclick = () => abrirTrackRecord(); }
+    { const bt = $('b-track'); if (bt) bt.onclick = () => trackRecordCards(); }
+    /* Track record (fase 1, estilo Confidential): una tarjeta por analista con acierto, barra ganadas/perdidas, cifras y su
+       historial de señales desplegable. "Informe completo" abre la ventana de backtest/curva de capital que ya existía. */
+    let TRK_ABIERTO = null;
+    function trackRecordCards(abrir) {
+      REOPEN = () => trackRecordCards(TRK_ABIERTO);
+      if (abrir !== undefined) TRK_ABIERTO = abrir;
+      const es = LANG === 'es';
+      const top = [...TR].sort((a, b) => (b.wk - a.wk) || ((b.hr || 0) - (a.hr || 0)));
+      const totSig = TR.reduce((a, t) => a + t.sig, 0), totW = TR.reduce((a, t) => a + t.won, 0), totL = TR.reduce((a, t) => a + t.lost, 0);
+      const hitG = (totW + totL) ? Math.round(100 * totW / (totW + totL)) : null;
+      const tarjeta = (t) => {
+        const sc = t.won + t.lost; const hit = sc ? Math.round(100 * t.won / sc) : 0; const abierto = TRK_ABIERTO === t.id;
+        const hist = SG.filter((x) => x.tr === t.id).slice(0, 12);   // SG: objetos ya normalizados para card()
+        return `<article class="an${puedeVer(t) && !t.casa ? ' subbed' : ''}" data-an="${t.id}">
+          <div class="an-top"><span data-trader="${t.id}">${ava(t)}</span><div class="an-id"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b><div class="st">${chipTrader(t)}<span>${esc(t.estrategia || '')}${t.coin ? ' · ' + esc(t.coin) : ''}${t.iv ? ' · ' + esc(tfTxt({ iv: t.iv })) : ''}</span></div></div>
+            <div class="an-hit ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}${t.hr == null && sc < MIN_MUESTRA ? ' · ' + (es ? 'mín. ' : 'min ') + MIN_MUESTRA : ''}</small></div></div>
+          <div class="bar" title="${t.won} ${es ? 'ganadas' : 'wins'} · ${t.lost} ${es ? 'perdidas' : 'losses'}">${sc ? `<i class="w" style="width:${(t.won / sc) * 100}%"></i><i class="l" style="width:${(t.lost / sc) * 100}%"></i>` : '<i class="n" style="width:100%"></i>'}</div>
+          <div class="an-grid"><span><b>${t.sig}</b>${es ? 'señales' : 'signals'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'scored'}</span><span><b class="${t.wk >= 0 ? 'up' : 'dn'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b>${es ? 'esta semana' : 'this week'}</span><span><b class="up">${t.won}</b>${es ? 'ganadas' : 'wins'}</span><span><b class="dn">${t.lost}</b>${es ? 'perdidas' : 'losses'}</span>${t.casa && t.saldo ? `<span><b class="${t.saldo >= t.saldo0 ? 'up' : 'dn'}">${usd(t.saldo)}</b>${es ? 'saldo' : 'balance'} · ${pct2(((t.saldo - t.saldo0) / (t.saldo0 || 1)) * 100)}</span>` : `<span><b>${t.px && t.px.m ? '$' + t.px.m : '—'}</b>${es ? 'mensual' : 'monthly'}</span>`}</div>
+          <div class="acts"><button class="sg-btn ghost" type="button" data-hist="${t.id}">${I.chart}${abierto ? (es ? 'Ocultar historial' : 'Hide history') : (es ? 'Historial de señales' : 'Signal history')}</button><button class="sg-btn ghost" type="button" data-report="${t.id}">${I.panel}${es ? 'Informe completo' : 'Full report'}</button>${!t.casa && !puedeVer(t) ? `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir' : 'Follow'}</button>` : ''}</div>
+          ${abierto ? `<div class="hist">${hist.length ? hist.map(card).join('') : `<div class="empty">${es ? 'Aún no hay señales.' : 'No signals yet.'}</div>`}</div>` : ''}
+        </article>`;
+      };
+      modal(`<div class="sg-trk"><div class="cab"><div><h4>${es ? 'Historial <em>verificable</em>' : 'Verifiable <em>track record</em>'}</h4><p>${es ? 'Cada señal se puntúa contra las velas reales. Los analistas de la casa se recalculan en tu navegador; los traders con licencia publican firmando con su wallet.' : 'Every signal is scored against real candles. House analysts are recomputed in your browser; licensed traders publish by signing with their wallet.'}</p></div></div>`
+        + `<div class="facts"><div class="fact"><b>${TR.length}</b><span>${es ? 'analistas' : 'analysts'}</span></div><div class="fact"><b>${totSig}</b><span>${es ? 'señales publicadas' : 'signals published'}</span></div><div class="fact"><b>${hitG == null ? '—' : hitG + '%'}</b><span>${es ? 'acierto global (puntuadas)' : 'hit rate (settled)'}</span></div><div class="fact"><b>${totW}<span style="font-size:14px;color:var(--ink3)"> / </span><span style="color:var(--down)">${totL}</span></b><span>${es ? 'ganadas / perdidas' : 'won / lost'}</span></div></div>`
+        + `<div class="grid">${top.map(tarjeta).join('')}</div></div>`, true, true);
+      const root = $('sg-mcard'); enlazar(root);
+      root.querySelectorAll('[data-hist]').forEach((b) => b.onclick = () => { const id = b.dataset.hist; trackRecordCards(TRK_ABIERTO === id ? null : id); setTimeout(() => { const el = $('sg-mcard').querySelector(`[data-an="${id}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 50); });
+      root.querySelectorAll('[data-report]').forEach((b) => b.onclick = () => abrirTrackRecord(b.dataset.report));
+    }
     function pintarTodo() { pintarMk(); pintarFeed(); pintarRight(); pintarPro(); }
 
     async function cargar(silencioso) {
