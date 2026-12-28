@@ -1,0 +1,93 @@
+/* minigraf.js — minigráfica SVG de una señal para las tarjetas de Signals (estilo Confidential Signals).
+   Velas reales de Binance (spot, el feed-shim las lleva al espejo abierto en EE. UU.) alrededor del momento de la señal,
+   con las líneas de entrada / stop / objetivo, el punto donde conectó la entrada y el punto del resultado.
+   Carga perezosa (solo cuando la tarjeta se ve), caché por símbolo + temporalidad y como mucho 4 descargas a la vez. */
+const CACHE = new Map(); const COLA = []; let ACTIVAS = 0; const MAX = 4;
+const MS = { '1m': 6e4, '3m': 18e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5 };
+const N = 44;   // velas visibles
+
+function cola(fn) { return new Promise((ok, ko) => { COLA.push({ fn, ok, ko }); drenar(); }); }
+function drenar() { while (ACTIVAS < MAX && COLA.length) { const j = COLA.shift(); ACTIVAS++; j.fn().then(j.ok, j.ko).finally(() => { ACTIVAS--; drenar(); }); } }
+
+async function velas(sym, iv, fin, desde) {
+  const ms = MS[iv] || MS['15m']; const cubo = Math.floor((desde || fin) / ms) * ms; const k = `${sym}|${iv}|${desde ? 'd' : 'f'}${cubo}`;
+  if (CACHE.has(k)) return CACHE.get(k);
+  const p = cola(async () => {
+    const u = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(sym)}&interval=${iv}&${desde ? 'startTime=' + cubo : 'endTime=' + (cubo + ms - 1)}&limit=${N}`;
+    const r = await fetch(u); if (!r.ok) throw new Error('klines ' + r.status);
+    const j = await r.json(); if (!Array.isArray(j) || !j.length) throw new Error('sin velas');
+    return j.map((c) => ({ t: c[0], o: +c[1], h: +c[2], l: +c[3], c: +c[4] }));
+  });
+  CACHE.set(k, p); p.catch(() => CACHE.delete(k)); return p;
+}
+
+const fmt = (n) => { const a = Math.abs(n); return n.toLocaleString('en-US', { maximumFractionDigits: a >= 1000 ? 0 : a >= 1 ? 2 : a >= 0.01 ? 4 : 6 }); };
+
+/** Dibuja la minigráfica en `el`. cfg: {sym, iv, t, tFin, tFill, e, sl, tp, lado, estado, bloqueada, lang} */
+export function pintarMini(el, cfg) {
+  if (!el || el.dataset.mini === '1') return; el.dataset.mini = '1';
+  const es = cfg.lang === 'es';
+  el.innerHTML = `<div class="mg-wait">${es ? 'Cargando velas…' : 'Loading candles…'}</div>`;
+  const dibujar = async () => {
+    try {
+      const ms = MS[cfg.iv] || MS['15m'];
+      const fin = cfg.tFin ? cfg.tFin + ms * 6 : Date.now();
+      /* Ventana: termina poco después del cierre (o ahora). Si la señal es vieja y sigue abierta, la ventana arranca
+         un poco antes de la señal para que se vea su contexto (entrada, stop y objetivo junto a las velas). */
+      const vieja = !cfg.tFin && cfg.t && (Date.now() - cfg.t) > (N - 12) * ms;
+      const vs = await velas(cfg.sym, cfg.iv, Math.min(fin, Date.now()), vieja ? cfg.t - 10 * ms : 0);
+      el.innerHTML = svg(vs, cfg, es);
+    } catch (e) { el.innerHTML = `<div class="mg-wait">${es ? 'Sin gráfica ahora mismo' : 'No chart right now'}</div>`; }
+  };
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); dibujar(); } }, { rootMargin: '200px' }); io.observe(el); }
+  else dibujar();
+}
+
+function svg(vs, cfg, es) {
+  const W = 320, H = 96, PT = 6, PB = 6, PR = 52, PL = 4;
+  const abierta = !cfg.bloqueada && cfg.e > 0;
+  let lo = Math.min(...vs.map((v) => v.l)), hi = Math.max(...vs.map((v) => v.h));
+  if (abierta) { lo = Math.min(lo, cfg.sl, cfg.tp, cfg.e); hi = Math.max(hi, cfg.sl, cfg.tp, cfg.e); }
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const Y = (p) => PT + (hi - p) / (hi - lo) * (H - PT - PB);
+  const n = vs.length, paso = (W - PL - PR) / n, bw = Math.max(1.5, paso * 0.62);
+  const X = (i) => PL + i * paso + paso / 2;
+  const idxDe = (t) => { if (!t) return -1; let k = -1; vs.forEach((v, i) => { if (v.t <= t) k = i; }); return k; };
+  let out = `<svg class="mg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+  // rejilla ligera
+  for (let g = 1; g < 4; g++) { const y = PT + (H - PT - PB) * g / 4; out += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" class="mg-grid"/>`; }
+  // zona del momento de la señal
+  const i0 = idxDe(cfg.t); if (i0 >= 0) out += `<line x1="${X(i0)}" x2="${X(i0)}" y1="${PT}" y2="${H - PB}" class="mg-t"/>`;
+  // velas
+  vs.forEach((v, i) => { const up = v.c >= v.o; const x = X(i); const yo = Y(v.o), yc = Y(v.c);
+    out += `<line x1="${x}" x2="${x}" y1="${Y(v.h)}" y2="${Y(v.l)}" class="mg-w ${up ? 'u' : 'd'}"/><rect x="${x - bw / 2}" y="${Math.min(yo, yc)}" width="${bw}" height="${Math.max(1, Math.abs(yc - yo))}" class="mg-b ${up ? 'u' : 'd'}"/>`; });
+  if (abierta) {
+    const linea = (p, cls, txt) => `<line x1="${PL}" x2="${W - PR}" y1="${Y(p)}" y2="${Y(p)}" class="mg-lv ${cls}"/><text x="${W - PR + 4}" y="${Y(p) + 3}" class="mg-tx ${cls}">${txt} ${fmt(p)}</text>`;
+    out += linea(cfg.tp, 'tp', 'TP') + linea(cfg.e, 'e', 'E') + linea(cfg.sl, 'sl', 'SL');
+    // sombreado riesgo / recompensa desde la entrada
+    const iF = idxDe(cfg.tFill || cfg.t); const xF = iF >= 0 ? X(iF) : PL;
+    out += `<rect x="${xF}" y="${Math.min(Y(cfg.e), Y(cfg.tp))}" width="${W - PR - xF}" height="${Math.abs(Y(cfg.e) - Y(cfg.tp))}" class="mg-zona tp"/>`;
+    out += `<rect x="${xF}" y="${Math.min(Y(cfg.e), Y(cfg.sl))}" width="${W - PR - xF}" height="${Math.abs(Y(cfg.e) - Y(cfg.sl))}" class="mg-zona sl"/>`;
+    if (cfg.tFill && iF >= 0) out += `<circle cx="${X(iF)}" cy="${Y(cfg.e)}" r="3.5" class="mg-pt e"/>`;
+    if (cfg.tFin && (cfg.estado === 'won' || cfg.estado === 'lost')) { const iR = idxDe(cfg.tFin); if (iR >= 0) out += `<circle cx="${X(iR)}" cy="${Y(cfg.estado === 'won' ? cfg.tp : cfg.sl)}" r="4" class="mg-pt ${cfg.estado === 'won' ? 'tp' : 'sl'}"/>`; }
+  } else {
+    // bloqueada: las velas se ven (el precio es público), los niveles no
+    out += `<text x="${W - PR + 4}" y="${PT + 12}" class="mg-tx lock">${es ? 'niveles' : 'levels'}</text><text x="${W - PR + 4}" y="${PT + 24}" class="mg-tx lock">${es ? 'protegidos' : 'protected'}</text>`;
+  }
+  // último precio
+  const u = vs[vs.length - 1]; out += `<circle cx="${X(n - 1)}" cy="${Y(u.c)}" r="2.5" class="mg-pt now"/>`;
+  return out + '</svg>';
+}
+
+export const CSS_MINI = `
+.mg-box{position:relative;height:96px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06)}
+.mg-box svg.mg{width:100%;height:100%;display:block}
+.mg-wait{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono,monospace);font-size:10.5px;color:var(--ink4,#6b7280)}
+.mg-grid{stroke:rgba(255,255,255,.05);stroke-width:1}
+.mg-t{stroke:rgba(232,184,75,.35);stroke-width:1;stroke-dasharray:3 3}
+.mg-w{stroke-width:1} .mg-w.u,.mg-b.u{stroke:#2ebd85;fill:#2ebd85} .mg-w.d,.mg-b.d{stroke:#f6465d;fill:#f6465d}
+.mg-lv{stroke-width:1;stroke-dasharray:4 3} .mg-lv.e{stroke:#e8b84b} .mg-lv.tp{stroke:#2ebd85} .mg-lv.sl{stroke:#f6465d}
+.mg-tx{font-family:var(--mono,monospace);font-size:8.5px;font-weight:600} .mg-tx.e{fill:#e8b84b} .mg-tx.tp{fill:#2ebd85} .mg-tx.sl{fill:#f6465d} .mg-tx.lock{fill:rgba(255,255,255,.35)}
+.mg-zona.tp{fill:rgba(46,189,133,.08)} .mg-zona.sl{fill:rgba(246,70,93,.08)}
+.mg-pt.e{fill:#e8b84b;stroke:#0b0e13;stroke-width:1.5} .mg-pt.tp{fill:#2ebd85;stroke:#0b0e13;stroke-width:1.5} .mg-pt.sl{fill:#f6465d;stroke:#0b0e13;stroke-width:1.5} .mg-pt.now{fill:#fff}
+`;

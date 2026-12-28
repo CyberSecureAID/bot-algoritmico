@@ -295,6 +295,12 @@
     .sg-adm .side .me{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px}
     .sg-adm .side .me b{display:flex;align-items:center;gap:5px;font-size:13px}
     .sg-adm .side .me small{display:block;font-family:var(--mono);font-size:10px;color:var(--ink3)}
+    .sg-adm .side .blk{padding:12px;border:1px solid var(--line2);border-radius:12px;background:rgba(232,184,75,.04)}
+    .sg-adm .side .blk label{display:block;font-family:var(--disp);font-weight:700;font-size:13px;color:var(--ink)}
+    .sg-adm .side .blk .row{display:flex;align-items:center}
+    .sg-adm .side .blk input{height:34px;border-radius:9px;border:1px solid var(--line2);background:rgba(0,0,0,.35);color:var(--ink2);font-family:var(--mono);font-size:10.5px;padding:0 10px;outline:none}
+    .sg-adm .side .blk .sg-btn{height:34px}
+    .sg-adm .side .blk small.ok{color:var(--up)}
     .sg-adm .tool{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.02);color:inherit;text-align:left}
     .sg-adm .tool:hover{border-color:var(--gold-lo)}
     .sg-adm .tool .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:rgba(232,184,75,.1);color:var(--gold)}
@@ -418,8 +424,9 @@
     .sg-fol svg{width:14px;height:14px}
     /* ══ Fase 1 (28 dic 2026) · tarjetas al estilo Confidential Signals: bisel dorado, cabecera del par, caja de niveles,
        línea de tiempo y acciones. La lógica (data-*) es la misma; solo cambia la presentación. ══ */
-    .sg-feed.v2{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
-    .sg-sig{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 14px 12px;overflow:visible;backdrop-filter:none;border:1.5px solid transparent;border-radius:14px;color:var(--ink);
+    .sg-feed.v2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px;align-items:stretch}
+    .sg-feed.v3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px;align-items:stretch}
+    .sg-sig{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 14px 12px;overflow:visible;backdrop-filter:none;border:1.5px solid transparent;border-radius:14px;color:var(--ink);
       background:radial-gradient(90% 60% at 0% 0%,rgba(232,184,75,.07),transparent 60%),linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,
       linear-gradient(155deg,rgba(232,184,75,.62) 0%,rgba(232,184,75,.14) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.34) 100%) border-box;
       box-shadow:0 16px 34px rgba(0,0,0,.6),0 2px 0 rgba(255,255,255,.05) inset,0 -14px 30px rgba(232,184,75,.05) inset;transition:transform .3s cubic-bezier(.22,.85,.3,1),box-shadow .3s}
@@ -441,15 +448,20 @@
     .tag.open{color:var(--gold);border-color:var(--gold-lo);background:var(--gold-bg)}
     .tag.open i{animation:sgBlink 1.4s ease-in-out infinite} @keyframes sgBlink{50%{opacity:.25}}
     .tag.you{color:var(--gold);border-color:var(--gold-lo);background:var(--gold-bg);height:18px;font-size:10px}
-    .sg-sig .who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2)}
+    .sg-sig .who{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:12.5px;color:var(--ink2)}
+    .sg-sig .who .avb{grid-row:1/3}.sg-sig .who .avb .sg-ava{width:34px;height:34px;font-size:12px}
+    .sg-sig .who .ln{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+    .sg-sig .who .tag{grid-column:3;grid-row:1/3}
+    .sg-sig .pairrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .sg-sig .pairrow .sg-fol{height:28px;padding:0 10px;font-size:11.5px;flex:0 0 auto}
+    .sg-sig .tx .ttl{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+    .sg-sig .tx{min-height:58px}
     .sg-sig .who .avb{background:none;border:0;padding:0;cursor:pointer;display:inline-flex}
-    .sg-sig .who .avb .sg-ava{width:24px;height:24px;font-size:9px}
     .sg-sig .who .nm{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:5px}
     .sg-sig .who .nm:hover{color:var(--gold)}
     .sg-sig .who .nm .sg-vf{width:13px;height:13px}
     .sg-sig .who small{font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
     .sg-sig .who .sg-casa,.sg-sig .who .sg-cert{height:18px;font-size:9px}
-    .sg-sig .who .sg-fol{margin-left:auto;height:28px;padding:0 10px;font-size:11.5px}
     .sg-sig .tx{display:grid;gap:3px;min-width:0}
     .sg-sig .tx .ttl{font-family:var(--disp);font-size:14px;color:var(--ink);line-height:1.3}
     .sg-sig .tx .short{font-size:12.5px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -474,7 +486,7 @@
     .tl li b{display:block;font-weight:600;color:var(--ink3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .tl li.d b,.tl li.bad b{color:var(--ink2)} .tl li.cur b{color:var(--gold)}
     .tl li span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .sg-sig .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
+    .sg-sig .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:2px}
     .sg-sig .acts .sg-btn{height:30px;padding:0 10px;font-size:11.5px}
     .sg-sig .acts .st{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3);white-space:nowrap}
     .sg-sig .acts .st b{color:var(--ink);font-weight:600} .sg-sig .acts .st .up{color:var(--up)} .sg-sig .acts .st .dn{color:var(--down)}
@@ -509,6 +521,14 @@
       box-shadow:0 10px 22px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06) inset}
     .an-grid b{font-family:var(--mono);font-size:17px;color:var(--ink)} .an-grid b.up{color:var(--up)} .an-grid b.dn{color:var(--down)}
     .an .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto}
+    .an .bio{font-size:12.5px;line-height:1.5;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+    .an .bio b{color:var(--ink)}
+    .an .last{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+    .an .last b{color:var(--ink);font-weight:600}
+    .an .plans{display:flex;gap:6px;flex-wrap:wrap}
+    .an .plans span{font-family:var(--mono);font-size:10.5px;color:var(--ink3);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
+    .an .plans span b{color:var(--gold)}
+    .an .plans span.free{color:var(--up);border-color:rgba(46,189,133,.4)}
     .an .acts .sg-btn{height:30px;padding:0 10px;font-size:11.5px}
     .an .hist{display:grid;gap:10px;margin-top:2px}
     .an .hist .sg-sig:hover{transform:none}
@@ -902,7 +922,7 @@
           <div class="sg-tabs__scroll">
           <button class="sg-tab sg-tab--mesa" data-tab="mesa" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>DEX</button>
           <button class="sg-tab on" data-tab="all" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Global</button>
-          <button class="sg-tab" data-tab="fol" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.4-7 10-7 10z"/></svg>Following</button>
+          <button class="sg-tab" data-tab="fol" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.4-7 10-7 10z"/></svg> Follow</button>
           <button class="sg-pro" id="b-pro" type="button"></button>
           <button class="sg-tab sg-tab--tr" id="b-track" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>Track Record</button>
           </div>
@@ -945,7 +965,9 @@
     import * as wallet from './assets/js/wallet.js?v=130';
     import * as ethers from './assets/js/vendor/ethers-6.13.4.min.js?v=129';
     import * as SC from './assets/js/signals/contrato.js?v=2';   // puente con el contrato Senales v2 (proxy 0x74a1…1092)
-    import * as NB from './assets/js/signals/nube.js?v=1';       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
+    import * as NB from './assets/js/signals/nube.js?v=1';
+    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=1';   // minigráfica SVG por tarjeta (velas reales + niveles)
+    { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
     import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=48';
@@ -1133,19 +1155,53 @@
         ? `<div class="lv clear">${[[es ? 'Entrada' : 'Entry', fmtP(s.e), 'gd'], [es ? 'Stop' : 'Stop', fmtP(s.sl), 'dn'], [es ? 'Objetivo' : 'Target', fmtP(s.tp), 'up'], ['RRB', rrbTxt(s.rrb), ''], [es ? 'Apalanc.' : 'Leverage', levTxt(s), ''], [es ? 'Lado' : 'Side', s.lado, s.lado === 'Long' ? 'up' : 'dn']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}" title="${es ? 'Copiar' : 'Copy'} ${esc(k)}"` : 'disabled'}><i>${esc(k)}</i><span class="${c}">${esc(v)}</span></button>`).join('')}</div>`
         : `<div class="lv"><span><i>${es ? 'Entrada' : 'Entry'}</i>●●●●</span><span><i>Stop</i>●●●●</span><span><i>${es ? 'Objetivo' : 'Target'}</i>●●●●</span><em>${I.lock}${candado ? (es ? 'Ya tienes acceso · firma una vez para abrir' : 'You have access · sign once to open') : (es ? 'Sigue a ' + esc(t.n) + ' para abrirla' : 'Follow ' + esc(t.n) + ' to open it')}</em></div>`;
       const texto = open
-        ? `<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span>${L(s, 'short') ? `<span class="short">${esc(L(s, 'short'))}</span>` : ''}${distChip(s) ? `<span>${distChip(s)}</span>` : ''}</div>`
+        ? `<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span>${L(s, 'short') ? `<span class="short">${esc(L(s, 'short'))}</span>` : ''}</div>`
         : `<div class="tx"><span class="ttl">${es ? 'Nueva señal en ' : 'New signal on '}<b>${esc(par)}</b></span><span class="short">${es ? 'Entrada, objetivo y stop están protegidos. El resultado se publica solo cuando la señal cierra.' : 'Entry, target and stop are protected. The outcome goes public only when the signal closes.'}</span></div>`;
       const acciones = open
         ? `${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}${es ? 'Copiar' : 'Copy'}</button>` : ''}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}${es ? 'Señal completa' : 'Full signal'}</button>`
         : candado ? `<button class="sg-btn solid" type="button" data-unlock="1">${I.open}${es ? 'Abrir (firma gratis)' : 'Open (free signature)'}</button>`
-        : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</button>${btnBt(t)}`;
+        : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</button>`;
       const stats = `<span class="st"><b>${t.sig}</b> ${es ? 'señales' : 'signals'} · <span class="up">${t.won}W</span> <span class="dn">${t.lost}L</span>${t.hr != null ? ' · <b>' + t.hr + '%</b>' : ''}</span>`;
       const prevTag = s.previa ? `<span class="sg-prevtag" title="${es ? 'Puntuada con velas reales antes del lanzamiento. No cuenta en el historial.' : 'Scored on real candles before the launch. It does not count in the record.'}">${es ? 'Antes del lanzamiento' : 'Before launch'}</span>` : '';
-      return `<article class="sg-card sg-sig${on ? '' : ' done'}${s.previa ? ' prev' : ''}">`
-        + `<div class="hd"><div class="pair">${alogo(s.a)}<b>${esc(par)}</b><span class="side ${s.lado === 'Long' ? 'up' : 'dn'}">${s.lado === 'Long' ? 'LONG' : 'SHORT'}</span><span class="tf">${esc(tfTxt(s))}</span></div>${prevTag}${etiquetaEstado(s)}</div>`
-        + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><button class="nm" type="button" data-trader="${t.id}">${esc(t.n)} ${VF}</button>${chipTrader(t)}<small>${esc(hace(s.t))} · ${esc(mkName(s.mk))}</small><button class="sg-fol${puedeVer(t) ? ' on' : ''}" type="button" data-trader="${t.id}">${puedeVer(t) ? I.ok + (es ? 'Siguiendo' : 'Following') : I.heart + (es ? 'Seguir' : 'Follow')}</button></div>`
+      const conGraf = (s.mk || 'crypto') === 'crypto';
+      return `<article class="sg-card sg-sig${on ? '' : ' done'}${s.previa ? ' prev' : ''}" data-sig="${esc(s.id)}">`
+        /* 1) quién publica: foto, nombre, verificado · 2) la moneda con su par, dirección y temporalidad */
+        + `<div class="who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div class="ln"><button class="nm" type="button" data-trader="${t.id}">${esc(t.n)} ${VF}</button>${chipTrader(t)}</div><div class="ln"><small>${esc(hace(s.t))} · ${esc(mkName(s.mk))}</small>${prevTag}</div>${etiquetaEstado(s)}</div>`
+        + `<div class="pairrow"><div class="pair">${alogo(s.a)}<b>${esc(par)}</b><span class="side ${s.lado === 'Long' ? 'up' : 'dn'}">${s.lado === 'Long' ? 'LONG' : 'SHORT'}</span><span class="tf">${esc(tfTxt(s))}</span></div><button class="sg-fol${puedeVer(t) ? ' on' : ''}" type="button" data-trader="${t.id}">${puedeVer(t) ? I.ok + (es ? 'Siguiendo' : 'Following') : I.heart + (es ? 'Seguir' : 'Follow')}</button></div>`
+        + (conGraf ? `<div class="mg-box" data-mini="0"></div>` : '')
         + texto + niveles + lineaTiempo(s)
         + `<div class="acts">${acciones}${stats}</div></article>`;
+    }
+    /* Monta las minigráficas de las tarjetas que haya en `root` (carga perezosa al entrar en pantalla). */
+    function montarMinis(root) {
+      root.querySelectorAll('.sg-sig[data-sig]').forEach((el) => {
+        const box = el.querySelector('.mg-box'); if (!box || box.dataset.mini === '1') return;
+        const s = bySig[el.dataset.sig]; if (!s) return; const t = byId[s.tr]; const open = s.nube ? !s.bloqueada : puedeVer(t);
+        pintarMini(box, { sym: t.sym || (String(s.a).replace('/', '') + (String(s.a).includes('/') ? '' : 'USDT')), iv: s.iv || s.tf || t.iv || '15m', t: s.t, tFin: s.tFin || null, tFill: s.tFill || null, e: s.e, sl: s.sl, tp: s.tp, lado: s.lado, estado: s.estado, bloqueada: !open, lang: LANG });
+      });
+    }
+    /* Pestaña Follow: los traders como en Confidential Signals (estrategia, acierto, última señal con gráfica y planes). */
+    function pintarFollow() {
+      const es = LANG === 'es'; const feed = $('sg-feed'); feed.classList.add('v3');
+      let lst = [...TR].sort((a, b) => (b.wk - a.wk) || ((b.hr || 0) - (a.hr || 0)));
+      if (q) lst = lst.filter((t) => (t.n + ' ' + (t.coin || '') + ' ' + (t.estrategia || '')).toLowerCase().includes(q));
+      feed.innerHTML = lst.map((t) => {
+        const sc = t.won + t.lost; const ult = SG.find((x) => x.tr === t.id); const sigo = puedeVer(t);
+        const bio = (es ? (t.bio_es || t.bio) : t.bio) || '';
+        const planes = t.casa ? `<span class="free">${es ? 'Gratis durante el lanzamiento' : 'Free during launch'}</span>` : `<span>${es ? 'Señal' : 'Signal'} <b>$${t.px && t.px.s != null ? t.px.s : '—'}</b></span><span>${es ? 'Mes' : 'Month'} <b>$${t.px && t.px.m != null ? t.px.m : '—'}</b></span><span>${es ? 'Año' : 'Year'} <b>$${t.px && t.px.y != null ? t.px.y : '—'}</b></span>`;
+        return `<article class="an${sigo && !t.casa ? ' subbed' : ''}" data-an="${t.id}">
+          <div class="an-top"><span data-trader="${t.id}">${ava(t)}</span><div class="an-id"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b><div class="st">${chipTrader(t)}<span>${esc(t.estrategia || '')}${t.coin ? ' · ' + esc(t.coin) : ''}${t.iv ? ' · ' + esc(tfTxt({ iv: t.iv })) : ''}</span></div></div>
+            <div class="an-hit ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}</small></div></div>
+          ${bio ? `<p class="bio">${negritas(esc(bio))}</p>` : ''}
+          ${ult ? `<div class="last"><span>${es ? 'Última señal' : 'Latest signal'} · <b>${esc(ult.a)}</b> ${ult.lado === 'Long' ? '<span class="up">LONG</span>' : '<span class="dn">SHORT</span>'} · ${esc(hace(ult.t))}</span>${etiquetaEstado(ult)}</div><div class="mg-box" data-mini="0" data-ult="${esc(ult.id)}"></div>` : `<div class="last"><span>${es ? 'Sin señales todavía' : 'No signals yet'}</span></div>`}
+          <div class="an-grid"><span><b>${t.sig}</b>${es ? 'señales' : 'signals'}</span><span><b class="up">${t.won}</b>${es ? 'ganadas' : 'wins'}</span><span><b class="${t.wk >= 0 ? 'up' : 'dn'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b>${es ? 'esta semana' : 'this week'}</span></div>
+          <div class="plans">${planes}</div>
+          <div class="acts">${sigo ? `<button class="sg-fol on" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</button>`}<button class="sg-btn ghost" type="button" data-report="${t.id}">${I.chart}${es ? 'Historial' : 'Track record'}</button>${btnBt(t)}</div>
+        </article>`;
+      }).join('') || `<div class="sg-empty">${es ? 'No hay traders que coincidan.' : 'No traders match.'}</div>`;
+      enlazar(feed);
+      feed.querySelectorAll('[data-report]').forEach((b) => b.onclick = () => trackRecordCards(b.dataset.report));
+      feed.querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const t = byId[u.tr]; const open = u.nube ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG }); });
     }
 
     function lista() {
@@ -1189,6 +1245,7 @@
     function pintarFeed() {
       if (cargando) { $('sg-feed').innerHTML = `<div class="sg-load">Loading live signals from the market…</div>`; return; }
       const l = lista();
+      $('sg-feed').classList.remove('v2', 'v3');   // la rejilla de tarjetas solo se aplica a la lista de señales; DEX y Follow pintan lo suyo
       if (tab === 'mesa') {
         $('sg-feed').innerHTML = `<div class="sg-mesa"><div class="h">${I.clock}<b>${LANG === 'es' ? 'Mesa en vivo' : 'Live desk'}</b><button type="button" class="lg" id="mesa-lg" title="${LANG === 'es' ? 'Read in English' : 'Leer en español'}">${LANG === 'es' ? 'EN' : 'ES'}</button></div>`
           + `<div class="grid">` + TR.filter((t) => t.casa).map((t) => { const est = t.mira ? t.mira.estado : ''; const viva = est === 'abierta' || est === 'pendiente'; return `<div class="card ${est}"><div class="top"><button type="button" class="who" data-trader="${t.id}" title="${esc(t.n)}">${ava(t)}</button><div class="nm"><b>${esc(t.n)}</b><small>${esc(t.coin)}/USDT · ${tfTxt({ iv: t.iv })} · ${esc(t.estrategia || '')}</small></div><i class="dot"></i></div><p>${t.cargando ? (LANG === 'es' ? 'Leyendo velas…' : 'Reading candles…') : t.mira ? negritas(esc(LANG === 'es' ? t.mira.es : t.mira.en)) : (LANG === 'es' ? 'Sin datos de mercado ahora mismo.' : 'No market data right now.')}</p><button type="button" class="ver ${viva ? 'on' : ''}" data-ver="${t.id}" ${t.mira && (t.mira.plan || t.mira.nivel != null || (t.mira.marcas && t.mira.marcas.length)) ? '' : 'disabled'}>${I.eye}<span>${LANG === 'es' ? 'Ver análisis' : 'View analysis'}</span></button></div>`; }).join('') + `</div>`
@@ -1197,10 +1254,11 @@
         const lg = $('mesa-lg'); if (lg) lg.onclick = () => { fijarIdioma(LANG === 'es' ? 'en' : 'es'); };
         return;
       }
+      if (tab === 'fol') { pintarFollow(); return; }
       $('sg-feed').classList.add('v2');
       $('sg-feed').innerHTML = (l.length ? l.map(card).join('')
         : `<div class="sg-empty">${errorCarga ? 'Market data could not be loaded: ' + esc(errorCarga) : tab === 'fol' ? 'You are not following any trader yet. To follow one: tap Follow on any card (or open the trader) and pick a plan: single signal, monthly or yearly. Their signals unlock here and the bell can alert you when they post.' : mk !== 'all' ? 'No signals in this market yet.' : 'No signals yet. The analysts only post when a setup appears.'}</div>`);
-      enlazar($('sg-feed'));
+      enlazar($('sg-feed')); montarMinis($('sg-feed'));
     }
     function pintarMk() {
       const cnt = (k) => k === 'all' ? SG.length : SG.filter((s) => s.mk === k).length;
@@ -1298,7 +1356,7 @@
       modal(`<div class="sg-trk"><div class="cab"><div><h4>${es ? 'Historial <em>verificable</em>' : 'Verifiable <em>track record</em>'}</h4><p>${es ? 'Cada señal se puntúa contra las velas reales. Los analistas de la casa se recalculan en tu navegador; los traders con licencia publican firmando con su wallet.' : 'Every signal is scored against real candles. House analysts are recomputed in your browser; licensed traders publish by signing with their wallet.'}</p></div></div>`
         + `<div class="facts"><div class="fact"><b>${TR.length}</b><span>${es ? 'analistas' : 'analysts'}</span></div><div class="fact"><b>${totSig}</b><span>${es ? 'señales publicadas' : 'signals published'}</span></div><div class="fact"><b>${hitG == null ? '—' : hitG + '%'}</b><span>${es ? 'acierto global (puntuadas)' : 'hit rate (settled)'}</span></div><div class="fact"><b>${totW}<span style="font-size:14px;color:var(--ink3)"> / </span><span style="color:var(--down)">${totL}</span></b><span>${es ? 'ganadas / perdidas' : 'won / lost'}</span></div></div>`
         + `<div class="grid">${top.map(tarjeta).join('')}</div></div>`, true, true);
-      const root = $('sg-mcard'); enlazar(root);
+      const root = $('sg-mcard'); enlazar(root); montarMinis(root);
       root.querySelectorAll('[data-hist]').forEach((b) => b.onclick = () => { const id = b.dataset.hist; trackRecordCards(TRK_ABIERTO === id ? null : id); setTimeout(() => { const el = $('sg-mcard').querySelector(`[data-an="${id}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 50); });
       root.querySelectorAll('[data-report]').forEach((b) => b.onclick = () => abrirTrackRecord(b.dataset.report));
     }
@@ -1806,7 +1864,7 @@
       { sel: '#cco-wallet', en: { t: 'Your profile and wallet', p: 'Your photo opens the profile; the capsule shows the last 4 of your wallet. Tap it to switch or disconnect.' }, es: { t: 'Tu perfil y tu wallet', p: 'Tu foto abre el perfil; la cápsula muestra los últimos 4 de tu wallet. Tócala para cambiar o desconectar.' } },
       { sel: '.sg-tab--mesa', en: { t: 'Live desk', p: 'Open it to see what each analyst is watching right now: the level that would trigger their next signal, how far price is from it and roughly how long that is at today\'s pace. Tap a row to open the analyst.' }, es: { t: 'Mesa en vivo', p: 'Ábrela para ver qué vigila cada analista ahora mismo: el nivel que dispararía su próxima señal, a cuánto está el precio y cuánto es eso, más o menos, al ritmo de hoy. Toca una fila para abrir al analista.' } },
       { sel: '.sg-card .sg-fol', en: { t: 'Follow: this is where you pay', p: 'To follow a trader and unlock their full signals, tap Follow here (or on their name or photo). A window opens with the plans: single signal, monthly or yearly, paid from your wallet in BNB or USDT. After that their entry, target and stop open for you.' }, es: { t: 'Seguir: aquí es donde se paga', p: 'Para seguir a un trader y desbloquear sus señales completas, toca Follow aquí (o en su nombre o su foto). Se abre una ventana con los planes: señal suelta, mensual o anual, pagados desde tu wallet en BNB o USDT. Desde entonces su entrada, objetivo y stop se abren para ti.' } },
-      { sel: '.sg-tab:nth-child(3)', en: { t: 'Following', p: 'Your traders live here. Once you follow someone, this tab shows only their signals, unlocked.' }, es: { t: 'Following', p: 'Aquí viven tus traders. Cuando sigas a alguien, esta pestaña muestra solo sus señales, desbloqueadas.' } },
+      { sel: '.sg-tab:nth-child(3)', en: { t: 'Follow', p: 'All the traders in one place: their strategy, hit rate, latest signal with its chart and plans. Follow one from here.' }, es: { t: 'Follow', p: 'Todos los traders en un lugar: su estrategia, acierto, última señal con gráfica y planes. Sigue a uno desde aquí.' } },
       { sel: '#b-bell', en: { t: 'Alerts', p: 'Turn the bell on for the traders you follow and this browser will notify you the moment they post. Keep the tab open in the background.' }, es: { t: 'Alertas', p: 'Activa la campana para los traders que sigues y este navegador te avisará en cuanto publiquen. Deja la pestaña abierta en segundo plano.' } }
     ].concat(TUTORIALES.signals.pasos.filter((p) => p.sel !== '#b-bell'));
     $('b-how').onclick = () => { if (!tutorialVisto('signals')) iniciarTutorial({ clave: 'signals', pasos: PASOS_SG, alTerminar: () => {} }); else guia(); };
