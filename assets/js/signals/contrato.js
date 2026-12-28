@@ -35,7 +35,7 @@ const ABI = [
 const ERC20 = ['function allowance(address,address) view returns (uint256)', 'function approve(address,uint256) returns (bool)', 'function balanceOf(address) view returns (uint256)'];
 const REF_KEY = 'sg-ref';
 const lim = (pr, ms = 9000) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
-const cuentaDe = (wallet) => { try { return (wallet && wallet.cuentaActual && wallet.cuentaActual()) || ''; } catch (_) { return ''; } };
+export const cuentaDe = (wallet) => { try { return (wallet && wallet.cuentaActual && wallet.cuentaActual()) || ''; } catch (_) { return ''; } };
 function prov(wallet, ethers) { const p = (wallet && wallet.proveedorActivo && wallet.proveedorActivo()) || window.ethereum; return new ethers.BrowserProvider(p); }
 const lectura = (wallet, ethers) => new ethers.Contract(SENALES, ABI, prov(wallet, ethers));
 export const activo = () => /^0x[0-9a-fA-F]{40}$/.test(SENALES);

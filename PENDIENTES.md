@@ -21,8 +21,11 @@
 - [x] Front de Signals conectado al proxy (28 dic): licencia $22/semestre con formulario y pago real (BNB/USDT), Mis precios
       on-chain, planes de traders con licencia (suscribir/comprarSenal), tieneAcceso, referidos `?ref=` + enlace en el panel.
       Transparencia con Signals. **Analistas de la casa GRATIS por ahora** (puedeVer = casa) hasta que el dueño diga "cobrar".
-- [ ] Publicación de señales de traders con licencia (botón "Send" del panel): falta el almacén/worker de solo lectura que
-      entregue la señal completa comprobando `tieneAcceso`/`tieneAccesoSenal`; el sello on-chain (`sellarSenal`) ya existe.
+- [x] Publicación de señales de traders con licencia (28 dic): worker `decfreedom-senales` (Cloudflare + KV, `workers/senales/`)
+      desplegado por la API; el trader firma cada señal (gratis), el lector que pagó firma UNA vez cada 30 días; puntuación
+      automática cada 5 min; front en `assets/js/signals/nube.js`. Probado de extremo a extremo (31/31). **Pendiente del dueño:**
+      abrir `https://decfreedom-senales.yamicelanvivesqui.workers.dev/` en el navegador y confirmar que responde `{"ok":true…}`
+      (desde el entorno de Claude no se puede llegar a ese dominio). Opcional: dominio propio `senales.decfreedom.com`.
 - [ ] Interfaz de Signals: el dueño prefiere la estética y la dinámica de Confidential Signals (sin firmas por señal); rehacer
       Signals (señales, track record, publish, follow) con esa interfaz en una fase propia.
 - [ ] Los analistas de la casa aún no son eficientes (motor de señales): mejorar antes de abrir el cobro al público.

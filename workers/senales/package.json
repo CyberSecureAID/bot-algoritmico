@@ -1,0 +1,1 @@
+{ "name": "decfreedom-senales", "private": true, "type": "module", "scripts": { "build": "esbuild src/worker.js --bundle --format=esm --platform=browser --minify --outfile=dist/worker.js" }, "devDependencies": { "esbuild": "^0.24.0", "viem": "^2.21.0" } }

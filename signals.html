@@ -846,7 +846,8 @@
   <script type="module">
     import * as wallet from './assets/js/wallet.js?v=130';
     import * as ethers from './assets/js/vendor/ethers-6.13.4.min.js?v=129';
-    import * as SC from './assets/js/signals/contrato.js?v=1';   // puente con el contrato Senales v2 (proxy 0x74a1…1092)
+    import * as SC from './assets/js/signals/contrato.js?v=2';   // puente con el contrato Senales v2 (proxy 0x74a1…1092)
+    import * as NB from './assets/js/signals/nube.js?v=1';       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
     import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=48';
@@ -943,6 +944,7 @@
       const a = wallet.cuentaActual();
       try { LIC = a ? await SC.estadoAnalista(wallet, ethers, a) : { es: false, valida: false, dias: 0, px: null, alias: '' }; } catch (_) {}
       for (const t of TR.filter((x) => !x.casa && x.addr)) { try { const r = a ? await SC.accesoA(wallet, ethers, t.addr, a) : { acceso: false, dias: 0 }; t.sub = r.acceso; t.subDias = r.dias; } catch (_) {} }
+      await cargarNube();
       pintarPro(); pintarFeed(); pintarRight();
     }
     /* Traders con licencia leídos del contrato: entran en la lista con sus precios reales. */
@@ -958,6 +960,31 @@
       } catch (e) { console.warn('[signals] analistas on-chain:', e); }
     }
 
+    /* Señales de los traders con licencia, desde el worker. El worker decide qué llega abierto (sesión + contrato). */
+    async function cargarNube() {
+      if (!TR.some((t) => !t.casa)) return;
+      try {
+        const lst = await NB.traer('', wallet.cuentaActual());
+        SG = SG.filter((s) => !s.nube);
+        for (const t of TR.filter((x) => !x.casa)) { t.señales = []; t.sig = 0; t.won = 0; t.lost = 0; t.puntuadas = 0; t.hr = null; t.wk = 0; }
+        for (const x of lst) {
+          const tid = 'oc:' + String(x.trader).toLowerCase(); const t = byId[tid]; if (!t) continue;
+          const base = String(x.asset).replace(/USDT$/, ''); const tiene = x.e && x.sl && x.tp;
+          const rrb = tiene ? '1x' + (Math.abs(x.tp - x.e) / Math.abs(x.e - x.sl)).toFixed(1).replace(/\.0$/, '') : '';
+          const s = { id: 'nube:' + x.id, nube: true, nid: x.id, hash: x.hash, tr: tid, a: base, mk: x.mk || 'crypto', iv: x.tf, tf: x.tf, t: x.t, tFin: x.tFin || null, tFill: x.tFill || null, modo: x.modo, estado: x.estado, lado: x.side, e: x.e, tp: x.tp, sl: x.sl, rrb, lev: x.lev, pnlR: x.pnlR, bloqueada: !!x.bloqueada, title: x.title || (base + (x.mk === 'crypto' || !x.mk ? '/USDT' : '') + ' · ' + x.tf + ' · ' + x.side), short: String(x.text || '').slice(0, 150), full: x.text || '', foto: x.img || '', sellada: !!x.sellado };
+          SG.push(s); t.señales.push(s); t.sig++;
+          if (x.estado === 'won') { t.won++; t.puntuadas++; } else if (x.estado === 'lost') { t.lost++; t.puntuadas++; }
+          if (x.pnlR != null && x.tFin && Date.now() - x.tFin < 7 * 86400000) t.wk += x.pnlR;
+        }
+        for (const t of TR.filter((x) => !x.casa)) t.hr = t.puntuadas >= MIN_MUESTRA ? Math.round(100 * t.won / t.puntuadas) : null;
+        SG.sort((x, y) => y.t - x.t); bySig = Object.fromEntries(SG.concat(PREV).map((s) => [s.id, s]));
+      } catch (e) { console.warn('[signals] nube:', e); }
+    }
+    /* El lector que ya tiene acceso firma UNA vez (gratis) y sus señales pagadas se abren 30 días. */
+    async function desbloquear() {
+      try { await NB.abrirSesion(wallet, ethers); toast(LANG === 'es' ? 'Sesión abierta 30 días. Tus señales están desbloqueadas.' : 'Signed in for 30 days. Your signals are unlocked.'); await cargarNube(); pintarTodo(); if (REOPEN) REOPEN(); }
+      catch (e) { toast((e && e.mensaje) || (LANG === 'es' ? 'No se pudo firmar.' : 'Could not sign.')); }
+    }
     const hace = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); if (h < 24) return h + ' h ago'; const d = Math.floor(h / 24); return d + ' d ago'; };
     const fmtP = (v) => v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : v >= 10 ? v.toFixed(2) : v.toFixed(4);   // BTC sin decimales
     const rrbTxt = (r) => String(r || '').replace(':', 'x');   // "1x1.5", nunca "1:1.5"
@@ -965,7 +992,7 @@
     const negritas = (h) => String(h).replace(/\*\*(.+?)\*\*/g, '<b style="color:var(--ink)">$1</b>');   // **texto** del analista -> negrita (reglas obligatorias)
     const estadoHtml = (s, corto) => { const e = ESTADO[s.estado] || ESTADO.active; return `<span class="sg-st ${e[0]}"><i></i>${corto ? e[2] : e[1]}</span>`; };
     const activa = (s) => s.estado === 'active' || s.estado === 'pending';   // viva: en marcha o esperando la entrada
-    const tfTxt = (s) => (s && s.iv === '5m') ? '5 m' : '15 m';   // temporalidad del analista de esa señal
+    const tfTxt = (s) => (s && s.tf) ? s.tf : (s && s.iv === '5m') ? '5 m' : '15 m';   // temporalidad del analista de esa señal
     const usd = (v) => (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
     const usd2 = (v) => (v < 0 ? '-' : v > 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const pct2 = (v) => (v > 0 ? '+' : '') + v.toFixed(2) + ' %';
@@ -984,7 +1011,8 @@
     const chipTrader = (t) => `<button type="button" class="${t.casa ? 'sg-casa' : 'sg-cert'}" data-trader="${t.id}">${t.casa ? 'DecFreedom analyst' : 'Certified trader'}</button>`;
 
     function card(s) {
-      const t = byId[s.tr]; const open = puedeVer(t);
+      const t = byId[s.tr]; const open = s.nube ? !s.bloqueada : puedeVer(t);
+      const candado = s.nube && s.bloqueada && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual());   // tiene acceso pagado pero aún no firmó la sesión
       const rr = `<span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>`;
       const mid = open
         ? `<div class="sg-mid">${alogo(s.a)}<div class="tx" data-par="${esc(s.a)}/USDT · ${tfTxt(s)}"><span class="ttl">${esc(L(s, 'title'))}</span><span class="short">${esc(L(s, 'short'))}</span><div class="meta2">${rr}${estadoHtml(s)}${distChip(s)}<button class="more" type="button" data-full="${s.id}">View full signal ${I.arrow}</button></div></div></div>`
@@ -993,11 +1021,12 @@
         ? `<div class="sg-card__sig open"><div class="h">${I.open}Unlocked<span class="st">${esc(s.lado)}</span></div>`
           + `<div class="g">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), ''], ['Leverage', levTxt(s), 'lev'], ['Side', s.lado, s.lado === 'Long' ? 'up' : 'dn']].map(([k, v, c]) => `<button type="button" ${activa(s) ? `data-copy="${esc(v)}" title="Copy ${k}"` : 'disabled title="This signal is over"'}><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div>`
           + `<div class="acts">${activa(s) ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy</button>`}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}Full signal</button></div></div>`
+        : candado ? `<div class="sg-card__sig"><b>${LANG === 'es' ? 'Ya tienes acceso' : 'You have access'}</b><p>${LANG === 'es' ? 'Firma una vez con tu wallet (gratis) y se abre 30 días.' : 'Sign once with your wallet (free) and it opens for 30 days.'}</p><button class="sg-btn sm solid" type="button" data-unlock="1">${I.open}${LANG === 'es' ? 'Abrir' : 'Open'}</button></div>`
         : `<div class="sg-card__sig"><b>Protected signal</b><p>Follow ${esc(t.n)} to see the full signal</p><button class="sg-btn sm solid" data-trader="${t.id}">${I.heart}Follow</button></div>`;
       const prevTag = s.previa ? `<span class="sg-prevtag" title="Scored on real candles before the launch. It does not count in the record.">Before launch · not scored</span>` : '';
       return `<article class="sg-card${activa(s) ? '' : ' done'}${s.previa ? ' prev' : ''}">`
         + `<div class="sg-card__ring">${ring(t)}<small>${hitNota(t)}</small>${prevTag}</div>`
-        + `<div class="sg-card__main"><div class="sg-who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div class="wh"><button class="nm" type="button" data-trader="${t.id}">${esc(t.n)} ${VF}</button><div class="meta">${chipTrader(t)}<small>${esc(hace(s.t))} · ${esc(mkName(s.mk))}</small></div></div>${btnBt(t)}<button class="sg-fol${open ? ' on' : ''}" type="button" data-trader="${t.id}">${open ? I.ok + 'Following' : I.heart + 'Follow'}</button></div>`
+        + `<div class="sg-card__main"><div class="sg-who"><button type="button" class="avb" data-trader="${t.id}">${ava(t)}</button><div class="wh"><button class="nm" type="button" data-trader="${t.id}">${esc(t.n)} ${VF}</button><div class="meta">${chipTrader(t)}<small>${esc(hace(s.t))} · ${esc(mkName(s.mk))}</small></div></div>${btnBt(t)}<button class="sg-fol${puedeVer(t) ? ' on' : ''}" type="button" data-trader="${t.id}">${puedeVer(t) ? I.ok + 'Following' : I.heart + 'Follow'}</button></div>`
         + mid
         + `<div class="sg-stats"><span><b>${t.sig}</b>Signals</span><span><b class="up">${t.won}</b>Won</span><span><b class="dn">${t.lost}</b>Lost</span>${saldoChip(t)}</div></div>`
         + sig + `</article>`;
@@ -1033,6 +1062,13 @@
       root.querySelectorAll('[data-full]').forEach((b) => b.onclick = () => señalCompleta(b.dataset.full));
             root.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => copiar(b.dataset.copy, 'Copied: ' + b.dataset.copy));
       root.querySelectorAll('[data-copysig]').forEach((b) => b.onclick = () => copiarSeñal(b.dataset.copysig));
+      root.querySelectorAll('[data-unlock]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); desbloquear(); });
+      root.querySelectorAll('[data-cancel]').forEach((b) => b.onclick = () => cancelarNube(b.dataset.cancel));
+    }
+    async function cancelarNube(id) {
+      const s = bySig[id]; if (!s || !s.nube) return;
+      if (!confirm(LANG === 'es' ? '¿Retirar esta señal? Quedará como retirada en tu historial.' : 'Withdraw this signal? It stays in your record as withdrawn.')) return;
+      try { await NB.cancelar(wallet, ethers, s.nid); toast(LANG === 'es' ? 'Señal retirada.' : 'Signal withdrawn.'); await cargarNube(); pintarTodo(); cerrar(); } catch (e) { toast((e && e.mensaje) || 'Could not withdraw.'); }
     }
     function pintarFeed() {
       if (cargando) { $('sg-feed').innerHTML = `<div class="sg-load">Loading live signals from the market…</div>`; return; }
@@ -1135,7 +1171,7 @@
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
       } catch (e) { errorCarga = String(e && e.message || e); TR = []; SG = []; }
       byId = Object.fromEntries(TR.map((t) => [t.id, t])); bySig = Object.fromEntries(SG.concat(PREV).map((s) => [s.id, s]));
-      await traersOnChain();
+      await traersOnChain(); await cargarNube();
       cargando = false; pintarTodo();
       refrescarOnChain();
       // Resumen para el ranking del lobby (misma informacion, sin volver a descargar velas alli).
@@ -1177,7 +1213,9 @@
       REOPEN = () => señalCompleta(id);
       const s = bySig[id]; if (!s) return; const t = byId[s.tr]; const on = activa(s);
       // Señal VIVA de un analista al que no sigues: no se enseña ni la operacion ni la grafica; se abre su ficha con Follow.
-      if (on && !puedeVer(t)) { ventanaTrader(t.id); return; }
+      if (on && !(s.nube ? !s.bloqueada : puedeVer(t))) { if (s.nube && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual())) desbloquear(); else ventanaTrader(t.id); return; }
+      if (s.nube && s.bloqueada) { ventanaTrader(t.id); return; }
+      const mia = s.nube && cuentaLc() && s.tr === 'oc:' + cuentaLc();
       destruirGraf();
       modal(`<div class="sg-full">`
         + `<div class="lf"><div class="ph" id="sg-gph">${on ? `<span class="live${s.estado === 'pending' ? ' pend' : ''}"><i></i>${s.estado === 'pending' ? 'Waiting for entry' : 'Live'} · ${tfTxt(s)}</span>` : s.tFin ? `<span class="live done"><i></i>Resolved · ${tfTxt(s)}</span>` : `<div class="nophoto">${alogo(s.a)}<div><b>${esc(s.a)}</b><small>${esc(s.lado)} · ${tfTxt(s)} · RRB ${esc(rrbTxt(s.rrb))}</small><span class="sg-st ${(ESTADO[s.estado] || ESTADO.active)[0]}" style="margin-top:8px"><i></i>${(ESTADO[s.estado] || ESTADO.active)[1]}</span></div></div>`}</div>`
@@ -1185,12 +1223,12 @@
         + (t.casa && t.saldo ? `<div class="bal"><div><small>${LANG === 'es' ? 'Saldo del analista' : 'Analyst balance'}</small><b>${usd(t.saldo)}</b><i>${LANG === 'es' ? 'desde' : 'from'} ${usd(t.saldo0)}</i></div><div><small>${LANG === 'es' ? 'Esta operación' : 'This trade'}</small>${(s.estado === 'won' || s.estado === 'lost') && !s.previa ? `<b class="${s.pnl >= 0 ? 'up' : 'dn'}">${usd2(s.pnl)}</b><i>${pct2(s.pnlPct)} ${LANG === 'es' ? 'del saldo' : 'of balance'}</i>` : s.previa ? `<b>—</b><i>${LANG === 'es' ? 'anterior al lanzamiento' : 'before launch'}</i>` : `<b>${usd(s.riesgo || t.saldo * 0.01)}</b><i>${LANG === 'es' ? 'en riesgo (1 %) · gana' : 'at risk (1 %) · wins'} ${usd2((s.riesgo || t.saldo * 0.01) * 1.5)}</i>`}</div><div><small>${LANG === 'es' ? 'Hoy' : 'Today'}</small><b class="${t.pnlHoy > 0 ? 'up' : t.pnlHoy < 0 ? 'dn' : ''}">${usd2(t.pnlHoy)}</b><i>${LANG === 'es' ? '7 días' : '7 days'} ${usd2(t.pnlSemana)}</i></div></div>` : '')
         + `<div class="kv"><div><small>Status</small>${estadoHtml(s, true)}</div><div><small>RRB</small><b style="color:var(--gold)">${esc(rrbTxt(s.rrb))}</b></div><div><small>Side</small><b style="color:${s.lado === 'Long' ? 'var(--up)' : 'var(--down)'}">${esc(s.lado)}</b></div><div><small>Leverage</small><b>${esc(levTxt(s))}</b></div></div></div>`
         + `<div class="dt"><div class="cab"><div class="asset">${alogo(s.a)}<b>${esc(s.a)}</b><span class="sg-rrb">RRB <b>${esc(rrbTxt(s.rrb))}</b></span>${estadoHtml(s, true)}</div><div class="sub"><span>${esc(((ESTADO[s.estado] || ESTADO.active)[1].split('·')[1] || (ESTADO[s.estado] || ESTADO.active)[1]).trim())}</span>${distChip(s)}</div></div>`
-        + `<div><h3>${esc(L(s, 'title'))}</h3><p class="desc">${negritas(esc(L(s, 'full')))}</p>`
+        + `<div><h3>${esc(L(s, 'title'))}</h3><p class="desc">${negritas(esc(L(s, 'full')))}</p>${s.foto ? `<img src="${esc(s.foto)}" alt="" style="max-width:100%;border-radius:10px;margin:0 0 10px;border:1px solid var(--line)">` : ''}`
         + `<div class="pr">${[['Entry', fmtP(s.e), ''], ['Target', fmtP(s.tp), 'up'], ['Stop', fmtP(s.sl), 'dn'], ['RRB', rrbTxt(s.rrb), ''], ['Leverage', levTxt(s), 'lev']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}"` : 'disabled'}><small>${k}</small><b class="${c}">${esc(v)}</b></button>`).join('')}</div></div>`
         + (on ? '' : `<p style="font-family:var(--mono);font-size:11px;color:var(--ink3);margin:0 0 10px">This signal is no longer valid: ${ESTADO[s.estado][1].replace('Inactive · ', '').toLowerCase()}. ${s.previa ? 'It was scored on real candles before the launch and does not count in the record.' : 'It stays on the record.'}</p>`)
-        + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button></div></div></div>`, true, true);
+        + `<div class="foot">${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}Copy signal</button>` : `<button class="sg-btn green" type="button" disabled title="This signal is over">${I.copy}Copy signal</button>`}<button class="sg-btn ghost" type="button" data-trader="${t.id}">${esc(t.n)}</button>${mia && on ? `<button class="sg-btn ghost" type="button" data-cancel="${s.id}" style="margin-left:auto;color:var(--down)">${LANG === 'es' ? 'Retirar señal' : 'Withdraw signal'}</button>` : ''}</div></div></div>`, true, true);
       enlazar($('sg-mcard'));
-      if (on || s.tFin) import('./assets/js/signals/grafica-senal.js?v=26').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin, lang: LANG, viva: on, estado: s.estado, tFill: s.tFill || null, lev: s.lev || 1, color: (t.color || '232,184,75'), indicador: t.setup === 'verdict' ? 'verdict' : null, marcas: ((s.marcas && s.marcas.length) ? s.marcas : ((t.mira && ((t.mira.plan && t.mira.plan.marcas) || t.mira.marcas)) || [])).filter((m) => on || m.tipo !== 'zona').concat(s.zona && !on ? [{ tipo: 'zona', lo: s.zona.lo, hi: s.zona.hi, desde: s.t - 2 * 60000, color: t.color || '232,184,75', alfa: 0.4, texto: { en: 'Gap of this signal', es: 'Hueco de esta señal' } }] : []), velas: (t.mira && t.mira.velas) || null, otras: on ? SG.filter((o) => o.tr === s.tr && o.id !== s.id && activa(o)).map((o) => ({ lado: o.lado, e: o.e, tp: o.tp, sl: o.sl, t: o.t, zona: o.zona || null, estado: o.estado, tFill: o.tFill || null })) : [] })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
+      if ((on || s.tFin) && (s.mk || 'crypto') === 'crypto') import('./assets/js/signals/grafica-senal.js?v=26').then((m) => m.montarGraficaSenal($('sg-gph'), { sym: t.sym || (s.a + 'USDT'), iv: s.iv, lado: s.lado, t: s.t, e: s.e, tp: s.tp, sl: s.sl, hasta: on ? 0 : s.tFin, lang: LANG, viva: on, estado: s.estado, tFill: s.tFill || null, lev: s.lev || 1, color: (t.color || '232,184,75'), indicador: t.setup === 'verdict' ? 'verdict' : null, marcas: ((s.marcas && s.marcas.length) ? s.marcas : ((t.mira && ((t.mira.plan && t.mira.plan.marcas) || t.mira.marcas)) || [])).filter((m) => on || m.tipo !== 'zona').concat(s.zona && !on ? [{ tipo: 'zona', lo: s.zona.lo, hi: s.zona.hi, desde: s.t - 2 * 60000, color: t.color || '232,184,75', alfa: 0.4, texto: { en: 'Gap of this signal', es: 'Hueco de esta señal' } }] : []), velas: (t.mira && t.mira.velas) || null, otras: on ? SG.filter((o) => o.tr === s.tr && o.id !== s.id && activa(o)).map((o) => ({ lado: o.lado, e: o.e, tp: o.tp, sl: o.sl, t: o.t, zona: o.zona || null, estado: o.estado, tFill: o.tFill || null })) : [] })).then((g) => { GRAF = g; if (!$('sg-modal').classList.contains('on')) destruirGraf(); }).catch((e) => { const h = $('sg-gph'); if (h) h.innerHTML = `<div class="nophoto"><div><b>${esc(s.a)}</b><small>Chart could not load: ${esc(e && e.message || e)}</small></div></div>`; });
     }
 
     /* Ventana del trader, 16:9: quien es, cuanto lleva, cuanto publica, A QUE HORAS publica, su registro, su estrategia y como seguirlo. */
@@ -1228,9 +1266,10 @@
         if (k === 's') {
           const ult = (t.señales || [])[0];
           if (!ult) throw Object.assign(new Error('sin señal'), { mensaje: es ? 'Este trader aún no tiene señales: elige mensual o anual.' : 'This trader has no signals yet: pick monthly or yearly.' });
-          hash = await SC.pagarSenal(wallet, ethers, t.addr, ethers.id(String(ult.id || ult.t)), tok);
+          hash = await SC.pagarSenal(wallet, ethers, t.addr, ult.hash || ethers.id(String(ult.id || ult.t)), tok);
         } else hash = await SC.pagarPlan(wallet, ethers, t.addr, k, 1, tok);
         toast(es ? 'Pago confirmado. Acceso activado.' : 'Payment confirmed. Access unlocked.');
+        try { await NB.abrirSesion(wallet, ethers); } catch (_) {}   // una firma gratis: abre las señales pagadas 30 días
         await refrescarOnChain(); ventanaTrader(t.id);
         console.info('[signals] pago', hash);
       } catch (e) { const m = (e && e.mensaje) || (es ? 'No se pudo completar el pago.' : 'Payment could not be completed.'); if (msg) msg.textContent = m; toast(m); }
@@ -1509,7 +1548,7 @@
         + `<a class="tool" href="/app?abrir=analisis"><span class="ic">${I.demo}</span><div><b>Trading Demo</b><small>Practice without risk</small></div><span class="fr">Free</span></a>`
         + `<div class="blk" id="a-hrs"><label>Posting hours <em>required</em></label><div class="hrsel"><div class="sg-dd hdd" id="dd-h1"><button type="button"><span class="v">${H[9]}</span><span class="ch"></span></button><div class="sg-pop">${H.map((h, i) => `<button type="button" data-h="${i}" class="${i === 9 ? 'on' : ''}">${h}</button>`).join('')}</div><input type="hidden" id="a-h1" value="9"></div><span>to</span><div class="sg-dd hdd" id="dd-h2"><button type="button"><span class="v">${H[17]}</span><span class="ch"></span></button><div class="sg-pop">${H.map((h, i) => `<button type="button" data-h="${i}" class="${i === 17 ? 'on' : ''}">${h}</button>`).join('')}</div><input type="hidden" id="a-h2" value="17"></div></div><small>Shown on your profile. Followers pick traders by this.</small></div>`
         + `<button class="tool" type="button" id="a-plans"><span class="ic">${I.star}</span><div><b>My prices</b><small>Single, monthly, yearly</small></div></button>`
-        + `<div class="st"><div><small>Signals</small><b>0</b></div><div><small>Hit rate</small><b>—</b></div><div><small>Followers</small><b>0</b></div><div><small>Earned</small><b>$0</b></div></div></div>`
+        + (() => { const me = cta ? byId['oc:' + String(cta).toLowerCase()] : null; return `<div class="st"><div><small>Signals</small><b>${me ? me.sig : 0}</b></div><div><small>Hit rate</small><b>${me ? hitTxt(me) : '—'}</b></div><div><small>Followers</small><b>${me ? (me.seguidores || 0) : 0}</b></div><div><small>${LANG === 'es' ? 'Semana' : 'This week'}</small><b>${me ? (me.wk >= 0 ? '+' : '') + me.wk.toFixed(1) + 'R' : '—'}</b></div></div></div>`; })()
         + `<form class="form" id="a-form" autocomplete="off"><div class="fh"><h4>New signal</h4><p>Four blocks, top to bottom. Followers get it the second you send it; the public feed only sees the asset, the time and the RRB.</p></div>`
         + `<section class="blk1" id="a-sel"><h5><i>1</i>Asset</h5>`
         + `<div class="sg-cat" id="a-cat"><button type="button" data-c="cripto" class="on">${I.mk.crypto || ''}Crypto<span class="ch"></span></button><button type="button" data-c="divisa">${I.mk.forex || ''}Forex<span class="ch"></span></button><button type="button" data-c="otro">${I.edit || ''}Type it</button></div>`
@@ -1520,6 +1559,7 @@
         + `<div class="sg-in" style="margin-bottom:10px"><label>Timeframe</label><div class="sg-seg sg-tf6" id="a-tf">${['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1D', '1W'].map((x) => `<button type="button" data-tf="${x}" class="${x === '15m' ? 'on' : ''}">${x}</button>`).join('')}</div></div>`
         + `<div class="sg-g5" id="a-lvl" style="margin-bottom:10px"><div class="sg-in"><label>Entry</label><input id="a-e" inputmode="decimal" placeholder="0.00"></div><div class="sg-in"><label>Target</label><input id="a-tp" inputmode="decimal" placeholder="0.00"></div><div class="sg-in"><label>Stop</label><input id="a-sl" inputmode="decimal" placeholder="0.00"></div><div class="sg-in"><label>RRB <em style="font-style:normal;color:var(--ink4)">auto</em></label><input id="a-rrb" readonly placeholder="—"></div></div>`
         + `<div class="sg-in"><label><span>Leverage <em style="font-style:normal;color:var(--ink4)">1x = spot</em></span></label><div class="sg-seg sg-lev" id="a-levseg">${['1x', '2x', '3x', '5x', '10x', '20x', '50x', '100x'].map((v) => `<button type="button" data-lev="${v}" class="${v === '1x' ? 'on' : ''}">${v}</button>`).join('')}</div><input type="hidden" id="a-lev" value="1"></div>`
+        + `<div class="sg-g5" style="grid-template-columns:1fr 1fr;margin-top:10px"><div class="sg-in"><label>${LANG === 'es' ? 'Entrada' : 'Entry type'}</label><div class="sg-seg" id="a-modo" style="grid-template-columns:1fr 1fr"><button type="button" data-modo="limit" class="on">${LANG === 'es' ? 'Límite · espera el precio' : 'Limit · waits for price'}</button><button type="button" data-modo="market">${LANG === 'es' ? 'Mercado · ya dentro' : 'Market · already in'}</button></div></div><div class="sg-in"><label>${LANG === 'es' ? 'Válida durante' : 'Valid for'}</label><div class="sg-seg" id="a-val" style="grid-template-columns:repeat(6,1fr)">${[['6', '6h'], ['12', '12h'], ['24', '24h'], ['48', '48h'], ['72', '3d'], ['168', '7d']].map(([v, n]) => `<button type="button" data-ttl="${v}" class="${v === '24' ? 'on' : ''}">${n}</button>`).join('')}</div></div></div>`
         + `<p class="hint">RRB = target distance over stop distance. Followers see it before they open the signal.</p></section>`
         + `<section class="blk1" id="a-notes"><h5><i>3</i>Notes <em>optional</em></h5><div class="sg-f">`
         + `<label class="sg-drop" id="a-drop"><input type="file" id="a-img" accept="image/*" hidden><span class="av">${I.photo}<span class="plus">+</span></span><small>Chart screenshot<br>we make it light</small></label>`
@@ -1528,7 +1568,7 @@
         + `<section class="blk1" id="a-pubblk"><h5><i>4</i>Preview and send</h5>`
         + `<div class="sg-prev"><small>What followers see in the feed</small><div class="sg-mid" style="padding:0" id="a-prev"></div></div>`
         + `<div class="pub"><p>Encrypted for your followers. Revealed and scored when the window closes.</p><button class="sg-btn ghost" type="button" id="a-howmuch">How is it scored?</button><button class="sg-btn green big" type="submit" id="a-send">${I.sig}Send signal</button></div></section></form></div>`, true, false, () => tutorial(true));
-      const g = (id) => $(id); let asset = '', side = 'Long', tf = '15m', logoSel = '';
+      const g = (id) => $(id); let asset = '', side = 'Long', tf = '15m', logoSel = '', modo = 'limit', ttlH = 24, imgBlob = null;
       const num = (id) => parseFloat(String(g(id).value).replace(/,/g, ''));
       const rrbCalc = () => { const e = num('a-e'), tp = num('a-tp'), sl = num('a-sl'); const r = Math.abs(e - sl), p = Math.abs(tp - e); g('a-rrb').value = (r > 0 && p > 0) ? '1x' + (Math.abs(p / r - Math.round(p / r)) < 0.05 ? Math.round(p / r) : (p / r).toFixed(1)) : ''; };
       const activo = () => (asset || 'BTC').toUpperCase();
@@ -1557,7 +1597,9 @@
       const mercadoActual = () => cat === 'otro' ? mkOtro : cat === 'divisa' ? 'forex' : 'crypto';
       g('a-side').querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { side = b.dataset.s; g('a-side').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); prev(); });
       g('a-tf').querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { tf = b.dataset.tf; g('a-tf').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); prev(); });
-      g('a-img').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = await comprimir(f); const old = g('a-drop').querySelector('img.pv'); if (old) old.remove(); g('a-drop').insertAdjacentHTML('beforeend', `<img class="pv" src="${URL.createObjectURL(b)}" alt="">`); toast('Photo attached: ' + kb(f.size) + ' → ' + kb(b.size) + ', same visual quality.'); } catch (_) { toast('That image could not be read.'); } };
+      g('a-modo').querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => { modo = b.dataset.modo; g('a-modo').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
+      g('a-val').querySelectorAll('[data-ttl]').forEach((b) => b.onclick = () => { ttlH = +b.dataset.ttl; g('a-val').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
+      g('a-img').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = await comprimir(f); imgBlob = b; const old = g('a-drop').querySelector('img.pv'); if (old) old.remove(); g('a-drop').insertAdjacentHTML('beforeend', `<img class="pv" src="${URL.createObjectURL(b)}" alt="">`); toast('Photo attached: ' + kb(f.size) + ' → ' + kb(b.size) + ', same visual quality.'); } catch (_) { toast('That image could not be read.'); } };
       g('a-plans').onclick = () => { if (!LIC.es) { toast(LANG === 'es' ? 'Primero abre tu sala pagando la licencia.' : 'Open your room first by paying the licence.'); return; } formPrecios(); };
       { const r = g('a-renew'); if (r) r.onclick = formLicencia; }
       try { const cta2 = wallet.cuentaActual(); if (cta2) { const side = document.querySelector('#sg-mcard .sg-adm .side'); if (side && !g('a-ref')) { const d = document.createElement('div'); d.className = 'blk'; d.id = 'a-ref'; d.innerHTML = `<label>${LANG === 'es' ? 'Tu enlace de referido' : 'Your referral link'}</label><small style="display:block;color:var(--ink3);margin:2px 0 6px">${LANG === 'es' ? 'Cobras el 10 % de todo lo que paguen quienes lleguen por él, para siempre.' : 'You earn 10% of everything paid by whoever arrives through it, forever.'}</small><div class="row" style="gap:6px"><input readonly value="${esc(SC.enlaceReferido(cta2))}" style="flex:1;min-width:0"><button class="sg-btn sm solid" type="button" id="a-refcp">${LANG === 'es' ? 'Copiar' : 'Copy'}</button></div>`; side.appendChild(d); g('a-refcp').onclick = () => { try { navigator.clipboard.writeText(SC.enlaceReferido(cta2)); toast(LANG === 'es' ? 'Enlace copiado.' : 'Link copied.'); } catch (_) {} }; } } } catch (_) {}
@@ -1570,7 +1612,22 @@
       // Filtro de lenguaje: titulo y explicacion no pueden llevar palabras ofensivas (ES/EN). Se marca en vivo y bloquea el envio.
       const revisarTexto = (el) => { const m = malasPalabras(el.value); el.classList.toggle('bad', m.length > 0); let h = el.parentElement.querySelector('.sg-badword'); if (m.length) { if (!h) { h = document.createElement('small'); h.className = 'sg-badword'; el.parentElement.appendChild(h); } h.textContent = (LANG === 'es' ? 'Lenguaje no permitido: ' : 'Language not allowed: ') + m.slice(0, 3).join(', '); } else if (h) h.remove(); return m.length === 0; };
       ['a-ttl', 'a-full'].forEach((id) => { const el = g(id); if (el) el.addEventListener('input', () => revisarTexto(el)); });
-      g('a-form').onsubmit = (e) => { e.preventDefault(); if (!revisarTexto(g('a-ttl')) || !revisarTexto(g('a-full'))) { toast(LANG === 'es' ? 'Quita el lenguaje ofensivo del título o la explicación.' : 'Remove the offensive language from the title or the explanation.'); return; } if (!asset || !g('a-e').value.trim() || !g('a-sl').value.trim() || !g('a-tp').value.trim()) { toast('Asset, entry, target and stop are required.'); return; } if (+g('a-h1').value === +g('a-h2').value) { toast('Set your posting hours (from and to must differ).'); return; } toast('Sending opens when the Signals engine is live. Nothing was sent.'); };
+      g('a-form').onsubmit = async (e) => { e.preventDefault(); if (!revisarTexto(g('a-ttl')) || !revisarTexto(g('a-full'))) { toast(LANG === 'es' ? 'Quita el lenguaje ofensivo del título o la explicación.' : 'Remove the offensive language from the title or the explanation.'); return; } if (!asset || !g('a-e').value.trim() || !g('a-sl').value.trim() || !g('a-tp').value.trim()) { toast('Asset, entry, target and stop are required.'); return; } if (+g('a-h1').value === +g('a-h2').value) { toast('Set your posting hours (from and to must differ).'); return; }
+        if (!esTrader()) { toast(LANG === 'es' ? 'Necesitas la licencia de trader activa para publicar.' : 'You need an active trader licence to publish.'); return; }
+        const e0 = num('a-e'), sl0 = num('a-sl'), tp0 = num('a-tp');
+        if (side === 'Long' ? !(sl0 < e0 && tp0 > e0) : !(sl0 > e0 && tp0 < e0)) { toast(LANG === 'es' ? 'Long: stop por debajo de la entrada y objetivo por encima. Short: al revés.' : 'Long: stop below the entry and target above. Short: the other way round.'); return; }
+        const bt = g('a-send'); bt.disabled = true; const txt0 = bt.innerHTML; bt.textContent = LANG === 'es' ? 'Firma en tu wallet…' : 'Sign in your wallet…';
+        try {
+          let img = '';
+          if (imgBlob) { img = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = ko; r.readAsDataURL(imgBlob); }); if (img.length > 400 * 1024) { toast(LANG === 'es' ? 'La imagen pesa más de 400 KB: quítala o usa una más pequeña.' : 'The image is over 400 KB: remove it or use a smaller one.'); img = ''; } }
+          const a = activo(); const symbol = a.includes('/') ? a.replace('/', '') : (mercadoActual() === 'crypto' ? a + 'USDT' : a);
+          const r = await NB.publicar(wallet, ethers, { asset: symbol, mk: mercadoActual(), side, lev: (g('a-lev').value || '1') + 'x', tf, modo, e: e0, sl: sl0, tp: tp0, ttlH, title: g('a-ttl').value.trim() || tituloAuto(), text: g('a-full').value.trim(), img });
+          try { await NB.abrirSesion(wallet, ethers); } catch (_) {}
+          toast(LANG === 'es' ? 'Señal publicada. Tus seguidores ya la ven.' : 'Signal published. Your followers can see it now.');
+          console.info('[signals] publicada', r.id, r.hash);
+          await cargarNube(); pintarTodo(); cerrar();
+        } catch (err) { toast((err && err.mensaje) || (LANG === 'es' ? 'No se pudo publicar.' : 'Could not publish.')); }
+        finally { bt.disabled = false; bt.innerHTML = txt0; } };
       prev();
       setTimeout(() => tutorial(false), 500);
     }

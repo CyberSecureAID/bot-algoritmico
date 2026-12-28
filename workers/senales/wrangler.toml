@@ -1,0 +1,21 @@
+# Worker de Signals: guarda las señales de los traders con licencia y las puntúa cada 5 min.
+# Desplegado el 28 dic 2026 por la API de Cloudflare (misma configuración que aquí).
+# Para redesplegar a mano:  npm i && npm run build && npx wrangler deploy
+name = "decfreedom-senales"
+main = "dist/worker.js"
+compatibility_date = "2024-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+RPC = "https://bsc-dataseed.bnbchain.org"
+CONTRATO = "0x74a12c374f9bc02f79db053e4e47de54c42d1092"
+ORIGENES = "https://decfreedom.com,https://www.decfreedom.com,https://cybersecureaid.github.io,http://localhost:*,http://127.0.0.1:*"
+
+[[kv_namespaces]]
+binding = "SENALES_KV"
+id = "a3ac0ee6f10b4845a27235aa04daca8c"
+
+# Secreto (no va en el repo):  npx wrangler secret put CLAVE_CRON
