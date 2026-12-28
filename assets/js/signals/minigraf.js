@@ -5,6 +5,7 @@
 const CACHE = new Map(); const COLA = []; let ACTIVAS = 0; const MAX = 4;
 const MS = { '1m': 6e4, '3m': 18e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5 };
 const N = 44;   // velas visibles
+const MENOR = { '3m': '1m', '5m': '1m', '15m': '5m', '30m': '5m', '1h': '15m', '2h': '15m', '4h': '1h', '1d': '4h' };
 
 function cola(fn) { return new Promise((ok, ko) => { COLA.push({ fn, ok, ko }); drenar(); }); }
 function drenar() { while (ACTIVAS < MAX && COLA.length) { const j = COLA.shift(); ACTIVAS++; j.fn().then(j.ok, j.ko).finally(() => { ACTIVAS--; drenar(); }); } }
@@ -35,8 +36,16 @@ export function pintarMini(el, cfg) {
       /* Ventana: termina poco después del cierre (o ahora). Si la señal es vieja y sigue abierta, la ventana arranca
          un poco antes de la señal para que se vea su contexto (entrada, stop y objetivo junto a las velas). */
       const vieja = !cfg.tFin && cfg.t && (Date.now() - cfg.t) > (N - 12) * ms;
-      const vs = await velas(cfg.sym, cfg.iv, Math.min(fin, Date.now()), vieja ? cfg.t - 10 * ms : 0);
-      el.innerHTML = svg(vs, cfg, es, el.clientWidth || 320, el.clientHeight || 96);   // a tamaño real: nada se estira
+      let iv = cfg.iv, vs = await velas(cfg.sym, iv, Math.min(fin, Date.now()), vieja ? cfg.t - 10 * ms : 0);
+      /* Si la operación es muy pequeña frente a las velas de su temporalidad (stop y objetivo caben dentro de una
+         sola vela), se baja a una temporalidad menor para que la posición se vea con su tamaño real. */
+      if (cfg.e > 0 && cfg.sl > 0 && cfg.tp > 0 && !cfg.bloqueada) {
+        const span = Math.abs(Math.max(cfg.sl, cfg.tp, cfg.e) - Math.min(cfg.sl, cfg.tp, cfg.e));
+        const medio = vs.reduce((a, v) => a + (v.h - v.l), 0) / vs.length;
+        const menor = MENOR[iv];
+        if (menor && span < medio * 1.2) { const ms2 = MS[menor]; const fin2 = cfg.tFin ? cfg.tFin + ms2 * 6 : Date.now(); const vieja2 = !cfg.tFin && (Date.now() - cfg.t) > (N - 12) * ms2; try { vs = await velas(cfg.sym, menor, Math.min(fin2, Date.now()), vieja2 ? cfg.t - 10 * ms2 : 0); iv = menor; } catch (_) {} }
+      }
+      el.innerHTML = svg(vs, cfg, es, el.clientWidth || 320, el.clientHeight || 96) + (iv !== cfg.iv ? `<span class="mg-iv">${iv}</span>` : '');   // a tamaño real: nada se estira
     } catch (e) { el.innerHTML = `<div class="mg-wait">${es ? 'Sin gráfica ahora mismo' : 'No chart right now'}</div>`; }
   };
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); dibujar(); } }, { rootMargin: '200px' }); io.observe(el); }
@@ -89,6 +98,7 @@ function svg(vs, cfg, es, W, H) {
 export const CSS_MINI = `
 .mg-box{position:relative;height:96px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06)}
 .mg-box svg.mg{width:100%;height:100%;display:block}
+.mg-iv{position:absolute;left:6px;top:5px;font-family:var(--mono,monospace);font-size:9.5px;color:rgba(255,255,255,.45);background:rgba(0,0,0,.45);border-radius:5px;padding:1px 5px}
 .mg-wait{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono,monospace);font-size:10.5px;color:var(--ink4,#6b7280)}
 .mg-grid{stroke:rgba(255,255,255,.05);stroke-width:1}
 .mg-t{stroke:rgba(232,184,75,.35);stroke-width:1;stroke-dasharray:3 3}
