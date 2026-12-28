@@ -573,6 +573,7 @@
     .sg-verall{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;border-radius:14px;border:1.5px solid transparent;color:var(--gold);font-family:var(--disp);cursor:pointer;
       background:linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.7) 0%,rgba(232,184,75,.16) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.4) 100%) border-box;box-shadow:0 16px 34px rgba(0,0,0,.55);transition:transform .2s,box-shadow .2s}
     .sg-verall{animation:sgLlama 2.6s ease-in-out infinite} @keyframes sgLlama{0%,100%{transform:scale(1);box-shadow:0 16px 34px rgba(0,0,0,.55)}50%{transform:scale(1.025);box-shadow:0 22px 44px rgba(0,0,0,.65),0 0 28px rgba(232,184,75,.22)}}
+    .sg-verall{position:relative;overflow:hidden} .sg-verall::after{content:'';position:absolute;top:-40%;bottom:-40%;left:-30%;width:26%;transform:skewX(-22deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,236,170,.45),rgba(255,255,255,0));animation:sgBrillo 2.6s ease-in-out infinite;pointer-events:none} @keyframes sgBrillo{0%{left:-30%}55%,100%{left:130%}}
     .sg-verall:hover{animation-play-state:paused;transform:scale(1.03);box-shadow:0 22px 44px rgba(0,0,0,.65),0 0 28px rgba(232,184,75,.3)}
     @media(prefers-reduced-motion:reduce){.sg-verall{animation:none}} .sg-verall svg{width:18px;height:18px} .sg-verall b{font-size:15px} .sg-verall span{font-family:var(--mono);font-size:11px;color:var(--ink3)}
     .sg-todas{display:flex;flex-direction:column;min-height:0;height:100%}
@@ -593,7 +594,7 @@
     .an .plans span{font-family:var(--mono);font-size:10.5px;color:var(--ink3);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
     .an .plans span b{color:var(--gold)}
     .an .plans span.free{color:var(--up);border-color:rgba(46,189,133,.4)}
-    .an .acts .sg-btn{height:30px;padding:0 10px;font-size:11.5px}
+    .an .acts .sg-btn{height:32px;padding:0 10px;font-size:11.5px;flex:1 1 0;min-width:0;justify-content:center}
     .an.abierto{grid-column:1/-1} .an.clic{cursor:pointer} .an.clic:hover{box-shadow:0 0 0 1px rgba(232,184,75,.45),0 22px 46px rgba(0,0,0,.7)}
     .sg-trk .cab .sg-back{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 9px;border-radius:9px;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink2);background:rgba(255,255,255,.05);border:1px solid var(--line2);white-space:nowrap;align-self:center;margin-right:4px} .sg-trk .cab .sg-back svg{width:16px;height:16px} .sg-trk .cab .sg-back:hover{border-color:var(--gold-lo);color:var(--gold)}
     .sg-trk.sola .cab{align-items:center} .sg-trk.sola > .an{margin-bottom:12px} .sg-trk.sola .hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
@@ -1485,13 +1486,17 @@
     }
     /* Track Record: ventana compartida con el lobby. Todos los analistas (casa con backtest; traders registrados con su historial real). */
     let TRR = null;
+    let _abriendoBT = false;
     async function abrirTrackRecord(id) {
+      if (_abriendoBT) return; _abriendoBT = true;
+      const bts = document.querySelectorAll(`[data-report="${id}"]`); bts.forEach((b) => { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = (LANG === 'es' ? 'Abriendo…' : 'Opening…'); });
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=4');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=5');
         const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
-      } catch (e) { console.warn('[signals] track record:', e); }
+      } catch (e) { console.warn('[signals] track record:', e); toast(LANG === 'es' ? 'No se pudo abrir el backtest.' : 'Could not open the backtest.'); }
+      finally { _abriendoBT = false; bts.forEach((b) => { b.disabled = false; if (b.dataset.txt) b.innerHTML = b.dataset.txt; }); }
     }
     { const bt = $('b-track'); if (bt) bt.onclick = () => trackRecordCards(null); }
     /* Track record (fase 1, estilo Confidential): una tarjeta por analista con acierto, barra ganadas/perdidas, cifras y su
@@ -1511,7 +1516,7 @@
             <div class="an-hit ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}${t.hr == null && sc < MIN_MUESTRA ? ' · ' + (es ? 'mín. ' : 'min ') + MIN_MUESTRA : ''}</small></div></div>
           <div class="bar" title="${t.won} ${es ? 'ganadas' : 'wins'} · ${t.lost} ${es ? 'perdidas' : 'losses'}">${sc ? `<i class="w" style="width:${(t.won / sc) * 100}%"></i><i class="l" style="width:${(t.lost / sc) * 100}%"></i>` : '<i class="n" style="width:100%"></i>'}</div>
           <div class="an-grid"><span><b>${t.sig}</b>${es ? 'señales' : 'signals'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'scored'}</span><span><b class="${t.wk >= 0 ? 'up' : 'dn'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b>${es ? 'esta semana' : 'this week'}</span><span><b class="up">${t.won}</b>${es ? 'ganadas' : 'wins'}</span><span><b class="dn">${t.lost}</b>${es ? 'perdidas' : 'losses'}</span>${t.casa && t.saldo ? `<span><b class="${t.saldo >= t.saldo0 ? 'up' : 'dn'}">${usd(t.saldo)}</b>${es ? 'saldo' : 'balance'} · ${pct2(((t.saldo - t.saldo0) / (t.saldo0 || 1)) * 100)}</span>` : `<span><b>${t.px && t.px.m ? '$' + t.px.m : '—'}</b>${es ? 'mensual' : 'monthly'}</span>`}</div>
-          <div class="acts">${sola ? '' : `<button class="sg-btn ghost" type="button" data-hist="${t.id}">${I.chart}${es ? 'Historial de señales' : 'Signal history'}</button>`}${CON_BT.has(t.id) ? `<button class="sg-btn ghost" type="button" data-report="${t.id}">${I.panel}${es ? 'Backtest · 6 meses' : 'Backtest · 6 months'}</button>` : ''}${!t.casa && !puedeVer(t) ? `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir' : 'Follow'}</button>` : `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.eye}${es ? 'Perfil' : 'Profile'}</button>`}</div>
+          <div class="acts">${sola ? '' : `<button class="sg-btn ghost" type="button" data-hist="${t.id}">${I.chart}${es ? 'Historial' : 'History'}</button>`}${CON_BT.has(t.id) ? `<button class="sg-btn ghost" type="button" data-report="${t.id}">${I.panel}Backtest</button>` : ''}${!t.casa && !puedeVer(t) ? `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir' : 'Follow'}</button>` : `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.eye}${es ? 'Perfil' : 'Profile'}</button>`}</div>
         </article>`;
       };
       const t1 = TRK_ABIERTO ? byId[TRK_ABIERTO] : null;
@@ -1535,12 +1540,8 @@
       root.querySelectorAll('[data-report]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); abrirTrackRecord(b.dataset.report); });
     }
     function pintarTodo() { pintarMk(); pintarFeed(); pintarRight(); pintarPro(); }
-    /* Las señales de la casa se puntúan contra velas reales al cargar; sin esto, una página abierta un rato seguía diciendo
-       "en curso" cuando el precio ya había tocado el stop. Ahora se recalcula cada 5 minutos y al volver a la pestaña. */
-    let _ultRecalc = Date.now(), _recalculando = false;
-    async function recalcular() { if (_recalculando || cargando || document.hidden) return; _recalculando = true; try { await cargar(true); _ultRecalc = Date.now(); } catch (_) {} _recalculando = false; }
-    setInterval(recalcular, 5 * 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - _ultRecalc > 2 * 60000) recalcular(); });
+    /* El motor se vuelve a puntuar cada 60 s (abajo, cargar(true)) y también al volver a la pestaña. */
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !cargando) cargar(true); });
 
     async function cargar(silencioso) {
       cargando = !silencioso && !TR.length;

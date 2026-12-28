@@ -62,12 +62,13 @@ const CSS = `
 .trr-li .nm{font-weight:700;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trr-li .co{font:700 11px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;margin-left:6px}
 .trr-li .rt{margin-left:auto;font:700 12.5px 'IBM Plex Mono',ui-monospace,monospace}
-.trr-main{overflow:auto;padding:18px 20px 20px;min-width:0}
+.trr-main{overflow:auto;padding:18px 20px 20px;min-width:0;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.45) rgba(255,255,255,.04)}
+.trr-main::-webkit-scrollbar,.trr-tbl::-webkit-scrollbar,.trr-side::-webkit-scrollbar{width:8px;height:8px}.trr-main::-webkit-scrollbar-thumb,.trr-tbl::-webkit-scrollbar-thumb,.trr-side::-webkit-scrollbar-thumb{background:rgba(232,184,75,.4);border-radius:8px;border:2px solid #0b0e13}.trr-main::-webkit-scrollbar-track,.trr-tbl::-webkit-scrollbar-track,.trr-side::-webkit-scrollbar-track{background:rgba(255,255,255,.04)}
 .trr-hd{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .trr-hd img,.trr-hd .av{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#1a2230;display:grid;place-items:center;font:700 18px system-ui;color:#cbd5e1}
 .trr-hd h3{margin:0;font:800 21px 'Chakra Petch',system-ui,sans-serif;color:#fff}
 .trr-hd small{display:block;color:#8a93a0;font:600 11.5px 'IBM Plex Mono',ui-monospace,monospace;margin-top:3px}
-.trr-badge{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 9px;border-radius:999px;border:1px solid rgba(46,232,106,.4);color:#2ee86a;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em}
+.trr-badge{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 9px;border-radius:6px;border:1px solid rgba(46,232,106,.4);color:#2ee86a;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em}
 .trr-badge.live{border-color:rgba(232,184,75,.45);color:#E8B84B}
 .trr-acap{margin-left:auto;text-align:right}.trr-acap span{display:block;font:600 10px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;text-transform:uppercase;letter-spacing:.06em}.trr-acap b{font:800 22px 'IBM Plex Mono',ui-monospace,monospace;color:#fff}
 .trr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
@@ -80,7 +81,7 @@ const CSS = `
 .trr-ch h5{margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0}
 .trr-ch h5::after{content:' ⤢';color:#E8B84B}
 .trr-ch svg{width:100%;height:auto;display:block}
-.trr-tbl{border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:auto;max-height:340px;margin-bottom:14px}
+.trr-tbl{border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:auto;max-height:340px;margin-bottom:14px;scrollbar-width:thin;scrollbar-color:rgba(232,184,75,.45) rgba(255,255,255,.04)}
 .trr-tbl table{width:100%;border-collapse:collapse;font:500 11.5px 'IBM Plex Mono',ui-monospace,monospace}
 .trr-tbl th{position:sticky;top:0;background:#0d1117;color:#8a93a0;text-align:left;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.12)}
 .trr-tbl td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#c4cad3;white-space:nowrap}
@@ -99,7 +100,7 @@ const CSS = `
 @media(max-width:820px){.trr{height:min(900px,96vh)}.trr-body{grid-template-columns:1fr;grid-template-rows:1fr}.trr-side{border-right:0;padding:8px}.trr-li{padding:11px 10px}.trr-li img,.trr-li .av{width:40px;height:40px}.trr-li .nm{font-size:15px}.trr.v-detalle .trr-side{display:none}.trr.v-lista .trr-main{display:none}.trr-back{display:inline-flex;align-items:center;height:32px;padding:0 10px;margin:0 0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;font:700 12px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}.trr-hd{gap:12px;margin-bottom:12px}.trr-hd img,.trr-hd .av{width:48px;height:48px}.trr-hd h3{font-size:19px}.trr-hd small{font-size:11px;white-space:normal}.trr-badge{display:none}.trr-acap{display:none}.trr-st--cap{display:block}.trr-stats{grid-template-columns:1fr 1fr}.trr-main{padding:14px}.trr-charts{grid-template-columns:1fr}.trr-tbl{max-height:260px}.trr-acts .trr-btn{flex:1 1 100%}}
 `;
 
-let OV = null, SEL = null, CFG = null;
+let OV = null, SEL = null, CFG = null, _langAbierta = '';
 const $ = (s) => OV && OV.querySelector(s);
 const av = (a, cls) => a.foto ? `<img class="${cls || ''}" src="${esc(a.foto)}" alt="">` : `<span class="av ${cls || ''}">${esc((a.nombre || '?').slice(0, 2).toUpperCase())}</span>`;
 const resTxt = (o, L) => o.estado === 'won' ? L.won : o.estado === 'lost' ? L.lost : o.estado === 'cancelled' ? L.nofill : o.estado === 'expired' ? L.exp : o.estado;
@@ -152,10 +153,12 @@ async function pintar(id) {
   const bk = $('[data-act="back"]'); if (bk) bk.onclick = () => { vista('lista'); $('.trr-main').innerHTML = `<div class="trr-empty">${L.pick}</div>`; SEL = null; $('.trr-side').innerHTML = CFG.analistas.map((x) => filaLista(x, L)).join(''); OV.querySelectorAll('.trr-li').forEach((el) => { el.onclick = () => pintar(el.dataset.id); }); };
   OV.querySelectorAll('.trr-ch').forEach((ch) => { ch.onclick = () => { const z = document.createElement('div'); z.className = 'trr-zoom'; z.innerHTML = `<div class="zc">${ch.innerHTML}</div>`; z.onclick = () => z.remove(); document.body.appendChild(z); }; });
 }
-export function cerrar() { if (OV) { OV.remove(); OV = null; } document.documentElement.style.overflow = ''; }
+export function cerrar() { if (OV) { OV.remove(); OV = null; _langAbierta = ''; } document.documentElement.style.overflow = ''; }
 export async function abrirTrackRecord(cfg) {
   CFG = Object.assign({ lang: 'en', modo: 'lobby', analistas: [] }, cfg || {});
   if (!document.getElementById('trr-css')) { const s = document.createElement('style'); s.id = 'trr-css'; s.textContent = CSS; document.head.appendChild(s); }
+  if (OV && (!cfg || !cfg.lang || cfg.lang === _langAbierta)) { if (cfg && cfg.seleccionado && cfg.seleccionado !== SEL) pintar(cfg.seleccionado); return; }   // ya abierta: no se recrea (el scroll del usuario se respeta)
+  _langAbierta = CFG.lang;
   cerrar();
   const L = T[CFG.lang] || T.en;
   OV = document.createElement('div'); OV.className = 'trr-ov';
