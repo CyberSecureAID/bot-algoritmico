@@ -30,7 +30,7 @@ import { montarCapaCanvas } from '../indicadores/capa.js?v=22';
 import { montarAjustes, pintarVela, pintarGrid, colVela, cerrarVelas, tipoCanvas } from '../../assets/js/ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: velas reales Y proyectadas, cuadricula, cursor
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN del aviso
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -445,7 +445,7 @@ export async function abrirSuperScalper() {
   $('ss-sel').onclick = (e) => { e.stopPropagation(); menuPares(); };
   $('ss-ayuda').onclick = ayuda;
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la explicacion escrita.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/scalp.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('ss-cv') && !document.getElementById('ss-disc'); const hb = $('ss-ayuda'); if (!hb) return;
     hb.onclick = async (e) => { if (e) e.stopPropagation(); if (TU.primeraVez('scalp')) await TU.guiar({ id: 'scalp', pasos: G.pasos(), vivo }); else ayuda(); };

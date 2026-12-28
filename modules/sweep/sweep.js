@@ -22,7 +22,7 @@ import { streamVelas } from '../trading-demo/datos.js?v=3';   // MISMO stream We
 import { montarCapaInd } from '../indicadores/capa.js?v=22';   // MISMA capa de indicadores que Orderblock (icono + ventana emergente), para lightweight-charts
 import { guardarDib } from '../../assets/js/niveles/dibujo.js?v=35';   // persistir los dibujos del sistema universal (líneas de máx/mín que añade el usuario)
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // catálogo de logos SVG de divisas (€ £ …); mismo objeto que usa el selector compartido
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN del aviso
 
 /* Logos de divisa que faltaban en el catálogo (¥ JPY, A$ AUD): se añaden al MISMO objeto ICONOS que lee el
    selector compartido y la cabecera, con el mismo estilo de moneda que € y £. Así cada divisa tiene su logo,
@@ -347,7 +347,7 @@ export async function abrirSweep() {
   { const sb = $('sw-share'); if (sb) sb.onclick = (e) => { e.stopPropagation(); compartirSenal(); }; }
   { const hb = $('sw-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la estrategia escrita.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/sweep.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('sw-cvwrap'); const hb = $('sw-help'); if (!hb) return;
     hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('sweep')) await TU.guiar({ id: 'sweep', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };

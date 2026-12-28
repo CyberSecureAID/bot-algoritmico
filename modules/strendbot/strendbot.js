@@ -23,7 +23,7 @@ import * as EST from './estrategia.js?v=23';
 import { buscarInd, calcular, cfgInicial } from '../indicadores/libreria.js?v=8';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -312,7 +312,7 @@ export async function abrirSTrendBot(opts) {
   { const lb = $('stb-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); renderPanel(true); }; }
   { const hb = $('stb-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, el sistema escrito.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/strendbot.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('stb-cvwrap') && !document.querySelector('.stb-discov'); const hb = $('stb-help'); if (!hb) return;
     hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('strendbot')) await TU.guiar({ id: 'strendbot', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };
@@ -375,7 +375,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=52', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=53', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');

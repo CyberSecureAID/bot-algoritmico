@@ -20,7 +20,7 @@ import { montarAjustes, setTipo } from '../../assets/js/ajustes-grafica.js?v=6';
 import { buscarInd, leerConfluencia } from './indicadores.js?v=3';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN del aviso
 
 const LIB = new URL('../trading-demo/vendor/lightweight-charts.standalone.production.js', import.meta.url).href;
 function lib() { return window.LightweightCharts ? Promise.resolve(window.LightweightCharts) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIB; s.onload = () => res(window.LightweightCharts); s.onerror = rej; document.head.appendChild(s); }); }
@@ -267,7 +267,7 @@ export async function abrirConfluence(opts) {
   $('cf-back').onclick = cerrar;
   $('cf-help').onclick = (e) => { e.stopPropagation(); comoFunciona(); };
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia escrita.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/confluence.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('cf-cvwrap') && !document.querySelector('.cf-discov'); const hb = $('cf-help'); if (!hb) return;
     hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('confluence')) await TU.guiar({ id: 'confluence', pasos: G.pasos(), vivo }); else comoFunciona(); };
@@ -955,8 +955,9 @@ function comoFunciona() {
     <h4>More</h4><p>The timer at the top shows how long until the main chart's candle closes (a good moment to decide). The combos button cycles trios that work well together. The button in the bottom-right corner snaps you back to the present if you scrolled into history. Right-click = Spot. The "I" button adds indicators over price. Heikin Ashi candles (HA). Export saves the image with the logo and, if you draw a position, with Entry/Stop/Take Profit.</p>
     <div class="cf-modal-dis">This is not financial advice. Confluence raises the odds, it does not guarantee any result. Always trade with risk management.</div>`;
   const ov = document.createElement('div'); ov.className = 'cf-modal'; ov.id = 'cf-modal';
-  ov.innerHTML = `<div class="cf-modal-box"><div class="cf-modal-h"><b>Confluence · ${es ? 'cómo funciona' : 'how it works'}</b><div style="display:flex;gap:7px"><button class="cf-modal-x" id="cf-modal-lang">${es ? 'EN' : 'ES'}</button><button class="cf-modal-x" id="cf-modal-x">✕</button></div></div><div class="cf-modal-b">${cuerpo}</div></div>`;
+  ov.innerHTML = `<div class="cf-modal-box"><div class="cf-modal-h"><b>Confluence · ${es ? 'cómo funciona' : 'how it works'}</b><div style="display:flex;gap:7px">${(window.__dfTutor && window.__dfTutor.guiaActual()) ? `<button class="cf-modal-x" id="cf-modal-tour" title="${es ? 'Recorrido guiado' : 'Guided tour'}"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11l18-8-8 18-2-8z\"/></svg></button>` : ''}<button class="cf-modal-x" id="cf-modal-lang">${es ? 'EN' : 'ES'}</button><button class="cf-modal-x" id="cf-modal-x">✕</button></div></div><div class="cf-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov); ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); }); $('cf-modal-x').onclick = () => ov.remove();
+  const tb = $('cf-modal-tour'); if (tb) tb.onclick = (e) => { e.stopPropagation(); ov.remove(); try { window.__dfTutor.repetirGuia(); } catch (_) {} };   // [REGLA GLOBAL] relanzar el tutorial desde la ayuda
   $('cf-modal-lang').onclick = () => { S.lang = S.lang === 'es' ? 'en' : 'es'; pintarTf(); S._anKey = ''; renderAnalista(); comoFunciona(); };
 }
 

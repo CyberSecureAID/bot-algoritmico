@@ -5,7 +5,7 @@ const sw = (c) => `<i class="sw" style="background:${c}"></i>`;
 const $ = (id) => document.getElementById(id);
 const clic = (id) => { const b = $(id); if (b) b.click(); };
 let LQ = null;
-const lq = async () => { if (!LQ) { try { LQ = await import(new URL('../../liquidity.js?v=267', import.meta.url).href); } catch (_) {} } return LQ; };
+const lq = async () => { if (!LQ) { try { LQ = await import(new URL('../../liquidity.js?v=268', import.meta.url).href); } catch (_) {} } return LQ; };
 const hook = () => { try { return LQ && LQ.tutorLQ ? LQ.tutorLQ() : null; } catch (_) { return null; } };
 const tools = () => document.querySelector('#lq-overlay .nv-tools') || document.querySelector('.nv-tools');
 const abrirBarra = () => { const t = tools(); if (!t) return; t.classList.add('abierta', 'forz'); t.dataset.pop = '1'; t.dataset.tut = '1'; };

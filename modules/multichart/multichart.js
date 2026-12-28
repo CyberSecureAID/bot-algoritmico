@@ -21,7 +21,7 @@ import { INDICADORES, calcular, nombreInd as nomInd, cfgInicial, buscarInd, tran
 import { abrirBarraInd, cerrarBarraInd } from '../indicadores/ui.js?v=8';
 import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart), por panel
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN de la ventana de ayuda
 /* Instancias: la clave puede ser 'ema' o 'ema#2' (duplicados). baseId saca el id real. */
 const baseId = (k) => String(k).split('#')[0];
 const instN = (k) => { const m = String(k).split('#')[1]; return m ? +m : 1; };
@@ -170,7 +170,7 @@ export async function abrirMulti() {
   $('mc-save').onclick = guardarImagenTodas;
   $('mc-hw').onclick = ayudaMC;
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la presentacion clasica.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/multi.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('mc-grid'); const b = $('mc-hw'); if (!b) return;
     b.onclick = async () => { if (TU.primeraVez('multi')) await TU.guiar({ id: 'multi', pasos: G.pasos(), vivo }); else ayudaMC(); };

@@ -13,7 +13,7 @@
 import { PARES } from '../../assets/js/niveles/config.js?v=2';
 import { pintarLogoPar, operables } from '../../assets/js/niveles/selector-pares.js?v=12';
 import { evaluarVelas, estadoDe, referenciaDe, DEFAULTS, fmt } from '../strendbot/estrategia.js?v=23';
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN del aviso
 
 const $ = (id) => document.getElementById(id);
 const LOGO = new URL('../../assets/img/cco-full.webp', import.meta.url).href;
@@ -230,7 +230,7 @@ export async function abrirRadar() {
   $('rd-back').onclick = cerrar;
   $('rd-help').onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); };
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia escrita.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/radar.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('rd-wrap') && !document.querySelector('.rd-disc-card'); const hb = $('rd-help'); if (!hb) return;
     hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('radar')) await TU.guiar({ id: 'radar', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };
@@ -397,7 +397,7 @@ function sparkline(cv, f) {
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=90', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=91', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');
@@ -515,8 +515,9 @@ function abrirComoFunciona() {
     <h4>Open a coin</h4><p>Tap any row and I open it in S Trend 2.0 on this timeframe, with the analyst, Show me the entry and Split entries.</p>
     <div class="rd-modal-dis">This is not financial advice and guarantees no profit. Trading with leverage can cost you all of your capital. Every decision is yours.</div>`;
   const ov = document.createElement('div'); ov.className = 'rd-modal'; ov.id = 'rd-modal';
-  ov.innerHTML = `<div class="rd-modal-box"><div class="rd-modal-h"><b>Radar · ${es ? 'cómo funciona' : 'how it works'}</b><button class="rd-modal-x" id="rd-modal-x">✕</button></div><div class="rd-modal-b">${cuerpo}</div></div>`;
+  ov.innerHTML = `<div class="rd-modal-box"><div class="rd-modal-h"><b>Radar · ${es ? 'cómo funciona' : 'how it works'}</b>${(window.__dfTutor && window.__dfTutor.guiaActual()) ? `<button class="rd-modal-x" id="rd-modal-tour" title="${es ? 'Recorrido guiado' : 'Guided tour'}"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11l18-8-8 18-2-8z\"/></svg></button>` : ''}<button class="rd-modal-x" id="rd-modal-x">✕</button></div><div class="rd-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov); ov.addEventListener('click', (e) => { if (e.target === ov) cerrarComoFunciona(); }); $('rd-modal-x').onclick = cerrarComoFunciona;
+  const tb = $('rd-modal-tour'); if (tb) tb.onclick = (e) => { e.stopPropagation(); cerrarComoFunciona(); try { window.__dfTutor.repetirGuia(); } catch (_) {} };   // [REGLA GLOBAL] relanzar el tutorial desde la ayuda
 }
 
 /* ═══════════════ export: ficha PNG con las filas visibles (cabecera + marca, como las demás secciones) ═══════════════ */

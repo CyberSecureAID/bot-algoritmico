@@ -31,7 +31,7 @@ import { sma, ema, wma, hma, dema, tema, vwap, vwapBands, rsi, macd, bollinger, 
   vwma, alma, zlema, kama, envelopes, stochRsi, ppo, trix, vortex, aroon, fisher, cmo } from './indicadores.js?v=10';
 import { construirRasgos, capturarRasgos, coincideRasgos, escanearRasgos, cumpleRasgo, rasgoLabel, rasgosActivos, soportado as confSoportado } from './confluencia.js?v=15';
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN del aviso
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Confluence · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 
 /* La MISMA barra de dibujo de las otras secciones (Smart/Heat/Liquidity Pools):
@@ -154,7 +154,7 @@ export async function abrirInstitutional() {
   mostrarDisclaimer(false);
   // "How it works" guiado (26 dic): boton ? en la barra; 1ª vez recorrido completo (al entrar por primera vez, cuando el
   // disclaimer de la seccion ya esta aceptado); despues, la leyenda rapida.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/inst.js?v=1', import.meta.url).href);
     const top = ov.querySelector('.it-top-r'); if (!top) return;
     const vivo = () => !!document.getElementById('it-cv') && !document.getElementById('it-disc');

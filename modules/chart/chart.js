@@ -308,7 +308,7 @@ export async function abrirChart(opts = {}) {
   document.body.appendChild(ov);
   // "How it works" (26 dic): boton ? estandar en la barra superior + recorrido guiado completo la primera vez (y al entrar
   // por primera vez tras firmar el disclaimer). Motor compartido: assets/js/tutor/tutor.js; guia: tutor/guias/chart.js.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/chart.js?v=1', import.meta.url).href);
     const top = ov.querySelector('.ch-top'); if (!top) return;
     const vivo = () => !!document.getElementById('ch-overlay');
@@ -834,7 +834,7 @@ async function captura() {
 
 /* ─────────── Premium: las secciones de pago, dentro de la MISMA ventana de indicadores ─────────── */
 let _hub = null;
-async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=573', import.meta.url).href); return _hub; }
+async function hub() { if (!_hub) _hub = await import(new URL('../analysis/analisis.js?v=574', import.meta.url).href); return _hub; }
 function premiumLista() { try { return ((_hub && _hub.HERRAMIENTAS) || []).filter((h) => h.listo && !h.free && h.abre !== 'chart'); } catch (_) { return []; } }
 function renderPremium() {
   const lista = premiumLista();

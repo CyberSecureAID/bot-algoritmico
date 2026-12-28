@@ -22,7 +22,7 @@ import { serieVirtual, botonTipo, crearReplay, velasConReplay } from '../../asse
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';
 import { streamVelas } from '../trading-demo/datos.js?v=3';
 import { montarCapaInd } from '../indicadores/capa.js?v=22';
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';
 import * as ST from './smart-trend.js?v=2';   // motor Smart Trend Advanced
 
 const $ = (id) => document.getElementById(id);
@@ -220,7 +220,7 @@ export async function abrirVeredicto() {
   { const sh = $('vd-shared'); if (sh) sh.onclick = (e) => { e.stopPropagation(); toggleCompartidas(); }; }
   { const hb = $('vd-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia escrita.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/veredicto.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('vd-cvwrap') && !document.querySelector('.vd-discov'); const hb = $('vd-help'); if (!hb) return;
     hb.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('veredicto')) await TU.guiar({ id: 'veredicto', pasos: G.pasos(), vivo }); else abrirComoFunciona(); };
@@ -1064,11 +1064,12 @@ function abrirComoFunciona() {
     <p>Turn on the <b>bell</b> and it pings you (sound + notification) when a new signal appears. <b>Right-click</b> (or long-press on mobile) opens the menu to trade Spot, set an alert or place a position.</p>
     <div class="vd-modal-dis">This is analysis and support, not a promise. No result is guaranteed. Always use a stop and risk only what you can afford to lose.</div>`;
   const ov = document.createElement('div'); ov.className = 'vd-modal'; ov.id = 'vd-modal';
-  ov.innerHTML = `<div class="vd-modal-box"><div class="vd-modal-h"><b>${es ? 'The Verdict · cómo funciona' : 'The Verdict · how it works'}</b><button class="vd-modal-lang" id="vd-modal-lang" title="ES / EN">${es ? 'EN' : 'ES'}</button><button class="vd-modal-x" id="vd-modal-x">✕</button></div><div class="vd-modal-b">${cuerpo}</div></div>`;
+  ov.innerHTML = `<div class="vd-modal-box"><div class="vd-modal-h"><b>${es ? 'The Verdict · cómo funciona' : 'The Verdict · how it works'}</b>${(window.__dfTutor && window.__dfTutor.guiaActual()) ? `<button class="vd-modal-lang" id="vd-modal-tour" title="${es ? 'Recorrido guiado' : 'Guided tour'}"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11l18-8-8 18-2-8z\"/></svg></button>` : ''}<button class="vd-modal-lang" id="vd-modal-lang" title="ES / EN">${es ? 'EN' : 'ES'}</button><button class="vd-modal-x" id="vd-modal-x">✕</button></div><div class="vd-modal-b">${cuerpo}</div></div>`;
   document.body.appendChild(ov);
   ov.addEventListener('click', (e) => { if (e.target === ov) cerrarComoFunciona(); });
   const x = $('vd-modal-x'); if (x) x.onclick = cerrarComoFunciona;
   const lg = $('vd-modal-lang'); if (lg) lg.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; cerrarComoFunciona(); abrirComoFunciona(); };
+  const tb = $('vd-modal-tour'); if (tb) tb.onclick = (e) => { e.stopPropagation(); cerrarComoFunciona(); try { window.__dfTutor.repetirGuia(); } catch (_) {} };   // [REGLA GLOBAL] relanzar el tutorial desde la ayuda
 }
 
 /* ═══════════════ Disclaimer de entrada (una vez por navegador) ═══════════════ */

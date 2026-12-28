@@ -16,7 +16,7 @@ import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=
 import { pintarCruceta } from '../../assets/js/niveles/cruceta.js?v=8';   // cruceta UNIFORME de toda la seccion
 import { montarAjustes } from '../../assets/js/ajustes-grafica.js?v=6';   // ⚙ ajustes de gráfica compartidos
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de las ventanas de ayuda / avisos
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN de las ventanas de ayuda / avisos
 
 const WEB = 'decfreedom.com';
 const LOGO = new URL('../../assets/img/cco-marca.png', import.meta.url).href;
@@ -286,7 +286,7 @@ export async function abrirCycles() {
   $('cy-tfchip').onclick = (e) => { e.stopPropagation(); menuTf(); };
   $('cy-how').onclick = ayuda;
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (auto al entrar por primera vez); despues, la guia escrita.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/cycles.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('cy-graf'); const hb = $('cy-how'); if (!hb) return;
     hb.onclick = async (e) => { if (e) e.stopPropagation(); if (TU.primeraVez('cycles')) await TU.guiar({ id: 'cycles', pasos: G.pasos(), vivo }); else ayuda(); };

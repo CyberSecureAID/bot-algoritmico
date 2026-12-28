@@ -19,7 +19,7 @@ import { leerFootprint } from './analista.js?v=7';
 import { estilosFootprint } from './estilos.js?v=10';
 import { ICONOS } from '../../assets/js/niveles/config.js?v=2';   // monedas SVG de EUR/GBP, mismas que Liquidity Pools
 import { abrirSelectorPares } from '../../assets/js/niveles/selector-pares.js?v=12';   // selector de monedas compartido (el de Liquidity Pools)
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN del aviso
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN del aviso
 
 let _od = null, _fpZonas = [];
 /* Operar desde la grafica: clic derecho → Set Position / Alerta. Posiciones en Spot. */
@@ -363,7 +363,7 @@ function wire(ov) {
   const sb = $('fp-sound'); if (sb) { sb.onclick = toggleSound; sb.innerHTML = S.sound ? IC.sndOn : IC.sndOff; sb.classList.toggle('on', S.sound); sb.title = 'Alert sound (' + (S.sound ? 'on' : 'off') + ')'; }
   $('fp-help').onclick = (e) => { e.stopPropagation(); abrirHelp(); };
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (cuando el disclaimer propio ya esta aceptado); despues, la guia clasica.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('../../assets/js/tutor/guias/foot.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('fp-cv') && !document.querySelector('.fp-disc'); const b = $('fp-help'); if (!b) return;
     b.onclick = async (e) => { e.stopPropagation(); if (TU.primeraVez('foot')) await TU.guiar({ id: 'foot', pasos: G.pasos(), vivo }); else abrirHelp(); };

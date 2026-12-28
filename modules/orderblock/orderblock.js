@@ -19,7 +19,7 @@ import { montarBarra } from '../../assets/js/niveles/barra.js?v=78';   // barra 
 import { N as NIVOB } from '../../assets/js/niveles/estado.js?v=1';   // estado compartido (seccion para los dibujos de esta ventana)
 import { serieVirtual, botonTipo, crearReplay } from '../../assets/js/velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart) en la gráfica emergente
 import { decimales as decPrecio, fmtPrecio as fmtPrecioU, formatoLC, aplicarEjeLC } from '../../assets/js/precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
+import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN de la ventana de ayuda
 const PARMAP={}, NAME={}; try{ SP.forEach(p=>{ if(p.cg)PARMAP[p.id]=p.cg; NAME[p.id]=p.n||p.id; }); }catch(_){}
 const EXTOKEN={ Uniswap:'UNI', PancakeSwap:'CAKE', Curve:'CRV', Raydium:'RAY', KuCoin:'KCS', OKX:'OKB', Bitget:'BGB', Binance:'BNB' };
 const _symUrl={};
@@ -1246,7 +1246,7 @@ export async function abrirOrderBlock(){
   document.getElementById('ob-cam').onclick=exportar;
   document.getElementById('ob-info').onclick=abrirInfo;
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (auto al entrar por primera vez); despues, el walkthrough clasico.
-  import(new URL('../../assets/js/tutor/tutor.js?v=2', import.meta.url).href).then(async (TU)=>{
+  import(new URL('../../assets/js/tutor/tutor.js?v=3', import.meta.url).href).then(async (TU)=>{
     const G=await import(new URL('../../assets/js/tutor/guias/obliq.js?v=1', import.meta.url).href);
     const vivo=()=>!!document.getElementById('ob-cv'); const hb=document.getElementById('ob-info'); if(!hb)return;
     hb.onclick=async(e)=>{ if(e)e.stopPropagation(); if(TU.primeraVez('obliq')) await TU.guiar({ id:'obliq', pasos:G.pasos({ geo:tutorOB }), vivo }); else abrirInfo(); };

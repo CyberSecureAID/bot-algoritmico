@@ -21,7 +21,7 @@ import { abrirSelectorPares } from './niveles/selector-pares.js?v=12';   // sele
 import { montarAjustes, pintarVela, cerrarVelas, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay, velasConReplay } from './velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)   // ⚙ ajustes compartidos: SOLO velas y cursor (la cuadricula aqui la manda el mapa de calor)
 import { fmtPrecio as fmtPrecioU, pintarEjePrecio } from './precio.js?v=3';   // formato de precio y eje UNIFORMES de la plataforma
-import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=168';   // botón ES / EN de la ventana de ayuda
+import { discEs, botonIdiomaDisc } from './disc-idioma.js?v=169';   // botón ES / EN de la ventana de ayuda
 
 /* ══════════════════════════════════════════════════════════════
    SUSCRIPCIÓN A LAS HERRAMIENTAS PRO
@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=247');
+        const mu = await import('./muros.js?v=248');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=227');
+        const sl = await import('./niveles.js?v=228');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1043,8 +1043,8 @@ export async function abrirPools() {
     </div>`;
   document.body.appendChild(d);
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la ayuda clasica de siempre.
-  import(new URL('./tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
-    const G = await import(new URL('./tutor/guias/pools.js?v=3', import.meta.url).href);
+  import(new URL('./tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
+    const G = await import(new URL('./tutor/guias/pools.js?v=4', import.meta.url).href);
     const b = d.querySelector('#lq-ayuda'); if (!b) return;
     const vivo = () => !!document.getElementById('lq-cv');
     b.onclick = async () => { if (TU.primeraVez('pools')) await TU.guiar({ id: 'pools', pasos: G.pasos(), vivo }); else ayuda(); };

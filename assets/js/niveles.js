@@ -34,7 +34,7 @@ import { panelMarea } from './niveles/panel.js?v=5';
 import { T } from './niveles/i18n.js?v=11';
 import { analizar } from './niveles/asistente.js?v=8';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
-import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=20';
+import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=21';
 import { gestos } from './niveles/interaccion.js?v=66';
 import { BARRA_HTML } from './niveles/barra.js?v=78';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=16';
@@ -188,7 +188,7 @@ export async function abrirNiveles() {
   { const bk = $('nv-back'); if (bk) bk.onclick = cerrar; }
   $('nv-ayuda').onclick = () => ayuda();
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la guia clasica.
-  import(new URL('./tutor/tutor.js?v=2', import.meta.url).href).then(async (TU) => {
+  import(new URL('./tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
     const G = await import(new URL('./tutor/guias/levels.js?v=1', import.meta.url).href);
     const vivo = () => !!document.getElementById('nv-graf'); const b = $('nv-ayuda'); if (!b) return;
     b.onclick = async () => { if (TU.primeraVez('levels')) await TU.guiar({ id: 'levels', pasos: G.pasos(), vivo }); else ayuda(); };

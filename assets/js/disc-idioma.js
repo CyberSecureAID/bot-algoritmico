@@ -29,5 +29,8 @@ export function botonIdiomaDisc(card, es, reabrir, opts) {
   b.textContent = es ? 'EN' : 'ES'; b.title = es ? 'Read this notice in English' : 'Leer este aviso en español'; b.setAttribute('aria-label', b.title);
   b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); try { localStorage.setItem(KEY, es ? 'en' : 'es'); } catch (_) {} try { reabrir(); } catch (_) {} };
   card.appendChild(b);
+  // [REGLA GLOBAL tutoriales] en las ventanas de ayuda (alx: el botón va pegado a la X), junto al idioma va el botón
+  // "Recorrido guiado" que reactiva y lanza el tutorial de la sección. Nunca en un disclaimer (ahí no debe salir).
+  try { const TU = window.__dfTutor; if (TU && opts && opts.alx && !card.closest('[id*="disc"],[class*="disc"]')) TU.botonTour(card, { alx: true }); } catch (_) {}
   return b;
 }

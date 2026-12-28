@@ -1,8 +1,11 @@
 /* assets/js/tutor/tutor.js — Tutoriales guiados "How it works" para TODOS los servicios de Análisis.
    Misma lógica que gustó en Señales: foco sobre el elemento, tarjeta con título y explicación, línea punteada curva con
-   un punto desde la tarjeta hasta el elemento, EN/ES en la esquina de la tarjeta en todos los pasos, y sin forma de
-   cerrarlo antes del final (ni X ni Escape): si se toca "How it works" por primera vez, o al entrar por primera vez
-   tras firmar el disclaimer, se recorre entero. Las guías de cada servicio viven en assets/js/tutor/guias/<id>.js.
+   un punto desde la tarjeta hasta el elemento, EN/ES en la esquina de la tarjeta en todos los pasos.
+   REGLAS GLOBALES (28 dic 2026): nunca arranca con un disclaimer abierto (lo detecta en el DOM y espera a que se acepte);
+   ningún clic del recorrido llega a la página de detrás (los flyouts que enseña no se cierran); cada tarjeta tiene
+   "Exit · no mostrar más" abajo a la izquierda, que apaga los tutoriales en toda la plataforma (tut-off) hasta que el
+   usuario los pide a mano con el botón "Recorrido guiado" de la ventana de ayuda (botonTour). Las guías de cada
+   servicio viven en assets/js/tutor/guias/<id>.js.
 
    API:
      guiar({ id, pasos, idioma, alTerminar })      arranca la guía (devuelve una promesa que resuelve al terminar)
@@ -15,6 +18,51 @@
      antes/despues: preparar la pantalla (abrir un menú, una pestaña, un flyout) y deshacerlo. */
 
 const KEY = (id) => 'tut-visto:' + id;
+const OFF = 'tut-off';   // [REGLA GLOBAL] el usuario apagó los tutoriales (Exit / no mostrar más); solo se reactivan a mano
+export function toursApagados() { try { return localStorage.getItem(OFF) === '1'; } catch (_) { return false; } }
+export function apagarTours(v = true) { try { if (v) localStorage.setItem(OFF, '1'); else localStorage.removeItem(OFF); } catch (_) {} }
+/* ¿Hay un disclaimer (de la plataforma o de la sección) abierto en pantalla? Se detecta por el DOM, no por banderas:
+   cualquier elemento visible cuyo id/clase contenga "disc" y que cubra al menos un cuarto de la pantalla. */
+export function hayDisclaimerAbierto() {
+  try {
+    const A = innerWidth * innerHeight * 0.25;
+    for (const e of document.querySelectorAll('[id*="disc"],[class*="disc"]')) {
+      if (e.closest('#df-tut')) continue;
+      const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      const r = e.getBoundingClientRect(); if (r.width * r.height >= A) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+async function esperarSinDisclaimer(vivo) {
+  const t0 = Date.now();
+  while (hayDisclaimerAbierto()) { if (vivo && !vivo()) return false; if (Date.now() - t0 > 60 * 60 * 1000) return false; await esperar(400); }
+  return true;
+}
+/* Guía registrada de la sección actual: la usa el botón "Recorrido guiado" de la ventana de ayuda (Hot Keywords). */
+let _guia = null;
+export function registrarGuia(g) { if (g && g.id && g.pasos) _guia = g; }
+export function guiaActual() { return _guia; }
+export function repetirGuia() { if (!_guia) return false; apagarTours(false); guiar({ ..._guia, forzar: true }); return true; }
+const ICO_TOUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>';
+/* Botón "Recorrido guiado" para la esquina superior derecha de una ventana de ayuda, pegado al botón de idioma. */
+export function botonTour(card, opts) {
+  estilos(); if (!card || !_guia) return null;
+  try { if (getComputedStyle(card).position === 'static') card.style.position = 'relative'; } catch (_) {}
+  const old = card.querySelector(':scope > .df-tour-btn'); if (old) old.remove();
+  const es = idiomaActual() === 'es';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'df-tour-btn' + (opts && opts.alx ? ' alx' : '') + (opts && opts.izq ? ' izq' : '');
+  b.innerHTML = ICO_TOUR; b.title = es ? 'Volver a ver el recorrido guiado' : 'Replay the guided tour'; b.setAttribute('aria-label', b.title);
+  b.onclick = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    // cerrar la ventana de ayuda si es un overlay propio (hijo de body y fijo); si no, el recorrido sale encima igual
+    try { let n = card; while (n && n.parentElement && n.parentElement !== document.body) n = n.parentElement; if (n && n !== card && getComputedStyle(n).position === 'fixed') n.remove(); else if (opts && opts.cerrar) opts.cerrar(); } catch (_) {}
+    repetirGuia();
+  };
+  card.appendChild(b);
+  return b;
+}
+try { window.__dfTutor = { botonTour, repetirGuia, guiaActual, toursApagados }; } catch (_) {}
 export function primeraVez(id) { try { return !localStorage.getItem(KEY(id)); } catch (_) { return true; } }
 export function marcarVisto(id) { try { localStorage.setItem(KEY(id), String(Date.now())); } catch (_) {} }
 export function disclaimerFirmado() { try { return !!localStorage.getItem('an-disclaimer-ok'); } catch (_) {} return false; }
@@ -33,7 +81,14 @@ const CSS = `
 #df-tut .card ul{margin:0 0 10px;padding-left:16px;font-size:12px;color:#9aa4b2;line-height:1.5}
 #df-tut .card ul b{color:#e8ecf1}
 #df-tut .card .row{display:flex;align-items:center;gap:8px;margin-top:4px}
-#df-tut .card .n{margin-right:auto;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#6f7a88;letter-spacing:.08em}
+#df-tut .card .n{margin:0 auto;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#6f7a88;letter-spacing:.08em;white-space:nowrap}
+#df-tut .card .btn.exit{height:30px;padding:0 10px;font-size:11px;font-weight:700;color:#9aa4b2;border-color:rgba(255,255,255,.14);white-space:nowrap}
+#df-tut .card .btn.exit:hover{color:#ffb4b4;border-color:rgba(255,120,120,.5)}
+.df-tour-btn{position:absolute;top:12px;right:54px;z-index:6;width:34px;height:34px;border-radius:9px;border:1px solid #3a4250;background:#12161c;color:#E8B84B;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.df-tour-btn svg{width:16px;height:16px}
+.df-tour-btn:hover{border-color:#C9A84B;background:#1b1407;color:#ffd978}
+.df-tour-btn.alx{right:96px}
+.df-tour-btn.izq{right:auto;left:54px}
 #df-tut .card .btn{height:32px;padding:0 14px;border-radius:9px;border:1px solid #E8B84B;background:#E8B84B;color:#1a1300;font-weight:800;font-size:12px;cursor:pointer}
 #df-tut .card .btn.ghost{background:none;color:#c9d1dc;border-color:rgba(255,255,255,.18)}
 #df-tut .card .lang{position:absolute;top:10px;right:10px;display:inline-flex;border:1px solid rgba(255,255,255,.18);border-radius:8px;overflow:hidden}
@@ -64,14 +119,18 @@ export const ICO_HELP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 
 const el = (sel) => { if (!sel) return null; if (typeof sel === 'function') { try { return sel() || null; } catch (_) { return null; } } try { return document.querySelector(sel); } catch (_) { return null; } };
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-const T = { en: { of: 'of', next: 'Next', done: 'Done', guide: 'Guided tour' }, es: { of: 'de', next: 'Siguiente', done: 'Listo', guide: 'Recorrido guiado' } };
+const T = { en: { of: 'of', next: 'Next', done: 'Done', guide: 'Guided tour', exit: 'Exit · don\'t show again' }, es: { of: 'de', next: 'Siguiente', done: 'Listo', guide: 'Recorrido guiado', exit: 'Salir · no mostrar más' } };
 
 /* Arranca la guia. No se puede cerrar antes del final: no hay X, Escape no hace nada y el velo no cierra. */
-export function guiar({ id, pasos, idioma, alTerminar, vivo }) {
+export function guiar({ id, pasos, idioma, alTerminar, vivo, forzar }) {
   estilos();
-  return new Promise((resolver) => {
+  registrarGuia({ id, pasos, idioma, vivo });
+  return new Promise(async (resolver) => {
     const sigueVivo = () => { try { return !vivo || !!vivo(); } catch (_) { return true; } };
     if (!sigueVivo()) { resolver(false); return; }
+    // [REGLA GLOBAL] el recorrido nunca sale con un disclaimer abierto: espera a que el usuario lo acepte
+    if (!(await esperarSinDisclaimer(vivo))) { resolver(false); return; }
+    if (!forzar && toursApagados()) { resolver(false); return; }
     const viejo = document.getElementById('df-tut'); if (viejo) viejo.remove();
     let lang = idioma || idiomaActual(); let i = 0; let ctx = { lang };
     const root = document.createElement('div'); root.id = 'df-tut';
@@ -81,6 +140,23 @@ export function guiar({ id, pasos, idioma, alTerminar, vivo }) {
     const bloquear = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } };
     window.addEventListener('keydown', bloquear, true);
     let enPaso = false;
+    // [REGLA GLOBAL] escudo: ningún clic del recorrido llega a la página de detrás (así los flyouts que se están
+    // enseñando no se cierran al "tocar fuera"), y los botones de la tarjeta se atienden aquí, en captura, para que
+    // ningún otro manejador se les adelante (el Next era "una imagen plana" por eso).
+    const accion = (b) => {
+      if (b.dataset.l) { lang = b.dataset.l; try { localStorage.setItem('tut-idioma', lang); } catch (_) {} enPaso = false; pintar(); return; }
+      if (b.dataset.act === 'exit') { salir(); return; }
+      if (b.dataset.act === 'next') { siguiente(); }
+    };
+    const TIPOS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'contextmenu'];
+    const escudo = (e) => {
+      const t = e.target; if (!(t instanceof Node) || !root.contains(t)) return;
+      e.stopPropagation();
+      if (card.contains(t)) { if (e.type === 'click') { const b = t.closest('button'); if (b && card.contains(b)) { e.preventDefault(); accion(b); } } return; }
+      if (e.cancelable && e.type !== 'touchstart' && e.type !== 'touchend') e.preventDefault();
+    };
+    TIPOS.forEach((tp) => window.addEventListener(tp, escudo, true));
+    const quitarEscudo = () => TIPOS.forEach((tp) => window.removeEventListener(tp, escudo, true));
     const pintar = async () => {
       if (enPaso) return; enPaso = true;
       if (!sigueVivo()) { abortar(); return; }   // la seccion se cerro o no llego a cargar: fuera sin marcar como visto
@@ -95,7 +171,7 @@ export function guiar({ id, pasos, idioma, alTerminar, vivo }) {
       card.innerHTML = `<span class="lang"><button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">EN</button><button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">ES</button></span>`
         + `<p class="k">${p.k ? tx(p.k) : T[lang].guide}</p><h6>${tx(p.t)}</h6>${tx(p.d) ? `<p>${tx(p.d)}</p>` : ''}`
         + (lista && lista.length ? `<ul>${lista.map((x) => `<li>${x}</li>`).join('')}</ul>` : '')
-        + `<div class="row"><span class="n">${i + 1} ${T[lang].of} ${pasos.length}</span><button class="btn" type="button" id="df-tut-next">${last ? T[lang].done : T[lang].next}</button></div>`;
+        + `<div class="row"><button class="btn ghost exit" type="button" data-act="exit">${T[lang].exit}</button><span class="n">${i + 1} ${T[lang].of} ${pasos.length}</span><button class="btn" type="button" data-act="next" id="df-tut-next">${last ? T[lang].done : T[lang].next}</button></div>`;
       // Foco
       if (r) { spot.className = 'spot'; spot.style.left = (r.left - 6) + 'px'; spot.style.top = (r.top - 6) + 'px'; spot.style.width = (r.width + 12) + 'px'; spot.style.height = (r.height + 12) + 'px'; }
       else { spot.className = 'spot nada'; spot.style.left = '50%'; spot.style.top = '50%'; }
@@ -128,18 +204,24 @@ export function guiar({ id, pasos, idioma, alTerminar, vivo }) {
         pth.setAttribute('d', `M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b[0]},${b[1]}`);
         d1.setAttribute('r', 4); d1.setAttribute('cx', a[0]); d1.setAttribute('cy', a[1]); d2.setAttribute('r', 3.5); d2.setAttribute('cx', b[0]); d2.setAttribute('cy', b[1]);
       }
-      card.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('tut-idioma', lang); } catch (_) {} enPaso = false; pintar(); });
-      card.querySelector('#df-tut-next').onclick = async () => {
-        enPaso = false;
-        try { if (p.despues) await p.despues(ctx); } catch (_) {}
-        if (last) { terminar(); return; }
-        i++; pintar();
-      };
       enPaso = false;
     };
-    const abortar = () => { window.removeEventListener('keydown', bloquear, true); root.remove(); resolver(false); };
+    let avanzando = false;
+    const siguiente = async () => {
+      if (avanzando) return; avanzando = true;
+      const p = pasos[i]; const last = i === pasos.length - 1;
+      enPaso = false;
+      try { if (p.despues) await p.despues(ctx); } catch (_) {}
+      avanzando = false;
+      if (last) { terminar(); return; }
+      i++; pintar();
+    };
+    const limpiar = () => { window.removeEventListener('keydown', bloquear, true); quitarEscudo(); root.remove(); };
+    const abortar = () => { limpiar(); resolver(false); };
+    /* Exit: anula el recorrido y apaga los tutoriales en toda la plataforma hasta que el usuario los pida a mano. */
+    const salir = async () => { const p = pasos[i]; try { if (p.despues) await p.despues(ctx); } catch (_) {} apagarTours(true); marcarVisto(id); limpiar(); resolver(false); };
     const vigia = setInterval(() => { if (!document.getElementById('df-tut')) { clearInterval(vigia); return; } if (!sigueVivo()) { clearInterval(vigia); abortar(); } }, 700);
-    const terminar = () => { window.removeEventListener('keydown', bloquear, true); root.remove(); marcarVisto(id); try { alTerminar && alTerminar(); } catch (_) {} resolver(true); };
+    const terminar = () => { limpiar(); marcarVisto(id); try { alTerminar && alTerminar(); } catch (_) {} resolver(true); };
     const onResize = () => { if (document.getElementById('df-tut')) { enPaso = false; pintar(); } else window.removeEventListener('resize', onResize); };
     window.addEventListener('resize', onResize);
     pintar();
@@ -152,16 +234,21 @@ export function botonComoFunciona({ donde, id, pasos, clasico, idioma, antesDe, 
   const cont = typeof donde === 'string' ? document.querySelector(donde) : donde; if (!cont) return null;
   let b = cont.querySelector('.df-hb[data-tut="' + id + '"]');
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'df-hb'; b.dataset.tut = id; b.title = 'How it works'; b.setAttribute('aria-label', 'How it works'); b.innerHTML = ICO_HELP; if (antesDe && antesDe.parentNode === cont) cont.insertBefore(b, antesDe); else cont.appendChild(b); }
-  b.onclick = async () => { if (primeraVez(id) || !clasico) await guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma, vivo }); else { try { clasico(); } catch (_) {} } };
+  registrarGuia({ id, pasos, idioma, vivo });
+  b.onclick = async () => { if ((primeraVez(id) && !toursApagados()) || !clasico) await guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma, vivo, forzar: true }); else { try { clasico(); } catch (_) {} } };
   return b;
 }
 
 /* Arranque automatico al entrar por primera vez a un servicio (solo con el disclaimer firmado). Devuelve true si arranco. */
 export async function autoArrancar({ id, pasos, idioma, espera = 900, vivo }) {
-  if (!disclaimerFirmado() || !primeraVez(id)) return false;
+  registrarGuia({ id, pasos, idioma, vivo });
+  if (toursApagados() || !disclaimerFirmado() || !primeraVez(id)) return false;
   await esperar(espera);
+  if (!(await esperarSinDisclaimer(vivo))) return false;   // [REGLA GLOBAL] nunca antes ni durante el disclaimer
+  await esperar(250);
   if (document.getElementById('df-tut')) return false;
   if (vivo && !vivo()) return false;
+  if (toursApagados() || !primeraVez(id)) return false;
   await guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma, vivo });
   return true;
 }
@@ -179,7 +266,8 @@ export function mostrarLeyenda({ id, titulo, filas, pasos, idioma }) {
       + (pasos ? `<div class="pie"><button type="button" class="rep">${lang === 'es' ? 'Repetir el recorrido guiado' : 'Replay the guided tour'}</button></div>` : '') + '</div>';
     root.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('tut-idioma', lang); } catch (_) {} pintar(); });
     root.querySelector('.x').onclick = () => root.remove(); root.onclick = (e) => { if (e.target === root) root.remove(); };
-    const rep = root.querySelector('.rep'); if (rep) rep.onclick = () => { root.remove(); guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma: lang }); };
+    const rep = root.querySelector('.rep'); if (rep) rep.onclick = () => { root.remove(); apagarTours(false); guiar({ id, pasos: typeof pasos === 'function' ? pasos() : pasos, idioma: lang, forzar: true }); };
+    try { botonTour(root.querySelector('.box'), { alx: true }); } catch (_) {}
   };
   pintar();
 }
