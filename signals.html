@@ -88,19 +88,26 @@
     .sg-risk p{flex:1;margin:0;font-size:13px;line-height:1.5;color:var(--ink2)}
     .sg-risk p b{color:var(--gold);font-family:var(--disp);letter-spacing:.04em;margin-right:6px}
     .sg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 15px;border-radius:10px;font-family:var(--disp);font-weight:700;font-size:13px;border:1px solid var(--gold-lo);color:var(--gold);background:rgba(232,184,75,.06);white-space:nowrap}
-    .sg-btn:hover{background:rgba(232,184,75,.14)}
+    .sg-btn{transition:transform .18s cubic-bezier(.22,.85,.3,1),box-shadow .18s,background .15s,border-color .15s,color .15s;cursor:pointer}
+    .sg-btn:hover{background:rgba(232,184,75,.16);transform:translateY(-2px);box-shadow:0 10px 20px rgba(0,0,0,.45)}
+    .sg-btn:active{transform:translateY(0) scale(.97)}
     .sg-btn.solid{background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:var(--on-gold);border-color:transparent;box-shadow:0 6px 20px rgba(232,184,75,.18)}
     .sg-btn.solid:hover{filter:brightness(1.05)}
     .sg-btn.green{border-color:rgba(46,189,133,.5);color:var(--up);background:rgba(46,189,133,.08)}
     .sg-btn.green:hover{background:rgba(46,189,133,.16)}
     .sg-btn.ghost{border-color:var(--line2);color:var(--ink2);background:rgba(255,255,255,.03)}
-    .sg-btn.ghost:hover{color:var(--gold);border-color:var(--gold-lo)}
+    .sg-btn.ghost:hover{color:var(--gold);border-color:var(--gold-lo);background:rgba(232,184,75,.08)}
+    .sg-tab{transition:transform .18s,background .15s,border-color .15s,color .15s} .sg-tab:hover{border-color:var(--gold-lo);color:var(--gold);transform:translateY(-1px)}
+    .sg-fol{transition:transform .18s,background .15s,color .15s} .sg-fol:hover{transform:translateY(-1px)}
+    .sg-mk button,.sg-rk button,.sg-chip,.sg-pl,.pl{transition:transform .18s,background .15s,border-color .15s}
+    .sg-mk button:hover,.sg-rk button:hover{transform:translateX(2px)} .sg-chip:hover{border-color:var(--gold-lo);color:var(--gold)}
+    .an-grid span,.fact,.rkp .kpi span{transition:transform .25s,box-shadow .25s} .an-grid span:hover,.fact:hover,.rkp .kpi span:hover{transform:translateY(-3px)}
     .sg-btn.sm{height:32px;padding:0 12px;font-size:12px}
     .sg-btn svg{width:14px;height:14px}
 
     .sg-layout{display:grid;grid-template-columns:232px minmax(0,1fr) 300px;gap:14px;align-items:start}
     .sg-layout > *{min-width:0}
-    .sg-pane{border:1px solid var(--line2);border-radius:16px;background:var(--surf);backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+    .sg-pane{position:relative;border:1.5px solid transparent;border-radius:16px;background:radial-gradient(90% 50% at 0% 0%,rgba(232,184,75,.07),transparent 60%),repeating-linear-gradient(135deg,rgba(255,255,255,.016) 0 2px,transparent 2px 7px),linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.62) 0%,rgba(232,184,75,.14) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.34) 100%) border-box;box-shadow:0 20px 50px rgba(0,0,0,.5),0 2px 0 rgba(255,255,255,.05) inset,0 -14px 30px rgba(232,184,75,.04) inset}
     .sg-pane__h{display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid var(--line)}
     .sg-pane__h h3{margin:0;font-family:var(--disp);font-size:14px;letter-spacing:.02em}
     .sg-pane__h svg{width:17px;height:17px;color:var(--gold)}
@@ -109,8 +116,7 @@
     /* Izquierda */
     /* Laterales pegajosos pero con su propio scroll: si son más altos que la pantalla, se desplazan con la rueda encima
        de ellos y su parte de abajo (Compartir, Estadísticas, Publica tus señales) siempre se puede alcanzar. */
-    .sg-left{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:2px}
-    .sg-left::-webkit-scrollbar{display:none}
+    .sg-left{display:flex;flex-direction:column;gap:14px}
     .sg-mk{padding:8px}
     .sg-mk button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 10px;border:0;border-radius:11px;background:none;color:var(--ink2);text-align:left;font-size:13.5px;font-weight:600}
     .sg-mk button svg{width:17px;height:17px;flex:0 0 auto;color:var(--ink3)}
@@ -200,8 +206,7 @@
     .sg-toast.on{display:block}
 
     /* Derecha */
-    .sg-right{position:sticky;top:78px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:2px}
-    .sg-right::-webkit-scrollbar{display:none}
+    .sg-right{display:flex;flex-direction:column;gap:14px}
     .sg-rk{padding:6px 8px 8px}
     .sg-rk button{width:100%;display:grid;grid-template-columns:24px 34px 1fr auto;gap:9px;align-items:center;padding:8px;border:0;border-radius:11px;background:none;color:inherit;text-align:left}
     .sg-rk button:hover{background:rgba(255,255,255,.04)}
@@ -374,15 +379,16 @@
     @media(max-width:760px){.sg-card{grid-template-columns:1fr}.sg-card__ring{flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}}
 
     /* Estado de señal como texto, sin pildoras */
-    .sg-mesa{border:1px solid var(--line2);border-radius:16px;background:var(--surf);backdrop-filter:blur(10px);overflow:hidden;margin-bottom:12px}
+    .sg-mesa{border:1.5px solid transparent;border-radius:16px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.016) 0 2px,transparent 2px 7px),linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.62) 0%,rgba(232,184,75,.14) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.34) 100%) border-box;box-shadow:0 20px 50px rgba(0,0,0,.5),0 2px 0 rgba(255,255,255,.05) inset;overflow:hidden;margin-bottom:12px}
     .sg-mesa .h{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
     .sg-mesa .h svg{width:15px;height:15px;color:var(--gold)}.sg-mesa .h b{font-family:var(--disp);font-size:13px;white-space:nowrap}.sg-mesa .h small{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-left:auto;text-align:right;line-height:1.35}
     .sg-mesa .h .lg{margin-left:auto;flex:0 0 auto;width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--gold);font:700 11px var(--mono);cursor:pointer}.sg-mesa .h .lg:hover{border-color:var(--gold-lo)}
     .sg-mesa .nota{margin:0;padding:10px 14px;font-size:11.5px;line-height:1.5;color:var(--ink3);border-top:1px solid var(--line)}
     .sg-mesa .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
     @media(max-width:900px){.sg-mesa .grid{grid-template-columns:1fr}}
-    .sg-mesa .card{display:flex;flex-direction:column;gap:9px;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:rgba(0,0,0,.28);min-width:0}
-    .sg-mesa .card.pendiente,.sg-mesa .card.abierta{border-color:rgba(46,189,133,.4)}
+    .sg-mesa .card{display:flex;flex-direction:column;gap:9px;padding:12px 13px;border:1.5px solid transparent;border-radius:13px;background:linear-gradient(180deg,rgba(22,28,36,.98),rgba(11,14,19,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.45) 0%,rgba(232,184,75,.1) 30%,rgba(0,0,0,.5) 60%,rgba(232,184,75,.25) 100%) border-box;box-shadow:0 10px 22px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.05) inset;min-width:0;transition:transform .25s,box-shadow .25s}
+    .sg-mesa .card:hover{transform:translateY(-3px);box-shadow:0 16px 30px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.08) inset}
+    .sg-mesa .card.pendiente,.sg-mesa .card.abierta{box-shadow:0 0 0 1px rgba(46,189,133,.4),0 10px 22px rgba(0,0,0,.5)}
     .sg-mesa .card .top{display:flex;align-items:center;gap:10px;min-width:0}
     .sg-mesa .card .who{border:0;background:none;padding:0;flex:0 0 auto;cursor:pointer;display:block}
     .sg-mesa .card .sg-ava{width:38px;height:38px;font-size:12px}.sg-mesa .card .sg-ava img{width:38px;height:38px}
@@ -525,6 +531,26 @@
       box-shadow:0 10px 22px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06) inset}
     .an-grid b{font-family:var(--mono);font-size:17px;color:var(--ink)} .an-grid b.up{color:var(--up)} .an-grid b.dn{color:var(--down)}
     .an .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto}
+    .fh{display:grid;grid-template-columns:280px minmax(0,1fr);border-radius:18px;overflow:hidden;position:relative;border:1.5px solid transparent;margin-bottom:14px;
+      background:linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.7) 0%,rgba(232,184,75,.16) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.4) 100%) border-box;box-shadow:0 24px 50px rgba(0,0,0,.5)}
+    .fh .lf{padding:24px 22px;display:grid;justify-items:center;align-content:start;gap:12px;text-align:center;border-right:1px solid var(--line);background:radial-gradient(120% 80% at 50% 0%,rgba(232,184,75,.14),transparent 60%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px)}
+    .fh .lf .sg-ava.xl{width:128px;height:128px;border-radius:22px;font-size:44px;box-shadow:0 0 0 1.5px rgba(232,184,75,.6),0 0 0 6px rgba(232,184,75,.08),0 18px 40px rgba(0,0,0,.6);cursor:pointer} .fh .lf .sg-ava.xl img{border-radius:22px}
+    .fh .nm{display:grid;gap:4px;justify-items:center} .fh .nm b{font-family:var(--disp);font-size:20px;display:flex;align-items:center;gap:6px;cursor:pointer} .fh .nm b:hover{color:var(--gold)}
+    .fh .meta{display:flex;gap:14px;justify-content:center} .fh .meta span{display:grid;font-size:10.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.4px} .fh .meta b{font-family:var(--mono);font-size:16px;color:var(--ink);letter-spacing:0;text-transform:none}
+    .fh .meta b.up{color:var(--up)} .fh .meta b.dn{color:var(--down)}
+    .fh .lf .sg-btn{width:100%;justify-content:center} .fh .lf .st{font-size:12px;color:var(--up)} .fh .lf .st.free{color:var(--ink3)}
+    .fh .rt{position:relative;padding:22px 24px 20px;min-width:0;display:flex;flex-direction:column;gap:12px}
+    .fh .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+    .fh h2{font-family:var(--disp);font-size:19px;margin:0;line-height:1.2}
+    .fh .bio{margin:0;font-size:13px;line-height:1.55;color:var(--ink2)} .fh .bio b{color:var(--ink)}
+    .flow{list-style:none;margin:4px 0 0;padding:0;display:grid}
+    .flow li{position:relative;display:grid;grid-template-columns:32px 1fr;gap:14px;padding:0 0 14px} .flow li:last-child{padding-bottom:0}
+    .flow li::before{content:'';position:absolute;left:15px;top:34px;bottom:2px;width:2px;background:linear-gradient(180deg,rgba(232,184,75,.45),rgba(232,184,75,.06))} .flow li:last-child::before{display:none}
+    .flow li > i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-family:var(--disp);font-weight:800;font-size:13px;color:#1a1304;background:linear-gradient(180deg,#f6d57a,#c9933a);box-shadow:0 6px 14px rgba(232,184,75,.25)}
+    .flow li > div{min-width:0;padding-top:5px} .flow li > div > b{display:block;font-family:var(--disp);font-size:14px;margin-bottom:3px} .flow li p{margin:0;font-size:12.5px;color:var(--ink2);line-height:1.5}
+    .fh .ult{display:grid;gap:6px;margin-top:auto} .fh .ult .l{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink3)} .fh .ult .l b{color:var(--ink)}
+    .sg-feed .h2{font-family:var(--disp);font-size:18px;margin:6px 0 2px} .sg-feed .sub{margin:0 0 10px;font-size:12.5px;color:var(--ink3)}
+    @media(max-width:760px){.fh{grid-template-columns:1fr}.fh .lf{border-right:0;border-bottom:1px solid var(--line);padding:20px 16px}.fh .rt{padding:18px 16px 16px}}
     .an .bio{font-size:12.5px;line-height:1.5;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
     .an .bio b{color:var(--ink)}
     .an .last{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
@@ -534,7 +560,8 @@
     .an .plans span b{color:var(--gold)}
     .an .plans span.free{color:var(--up);border-color:rgba(46,189,133,.4)}
     .an .acts .sg-btn{height:30px;padding:0 10px;font-size:11.5px}
-    .an .hist{display:grid;gap:10px;margin-top:2px}
+    .an.abierto{grid-column:1/-1}
+    .an .hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px;margin-top:2px;align-items:stretch}
     .an .hist .sg-sig:hover{transform:none}
     .an .hist .empty{font-size:12px;color:var(--ink3);text-align:center;padding:14px;border:1px dashed var(--line2);border-radius:10px}
     @media(max-width:760px){.sg-trk .facts{grid-template-columns:1fr 1fr}.sg-trk{padding:14px 12px}.an-grid{gap:8px}.an-grid b{font-size:15px}}
@@ -773,7 +800,8 @@
     #sg-tut .card h6{margin:0 0 6px;font-family:var(--disp);font-size:15px}
     #sg-tut .card p{margin:0 0 8px;font-size:12.5px;line-height:1.5;color:var(--ink2)}
     #sg-tut .card ul{margin:0 0 10px;padding-left:16px;font-size:12px;color:var(--ink3);line-height:1.5}
-    #sg-tut .card .row{display:flex;align-items:center;gap:8px}
+    #sg-tut .card .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    #sg-tut .card{pointer-events:auto;z-index:2}
     #sg-tut .card .lang{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;margin-right:auto}
     #sg-tut .card .lang.esq{position:absolute;top:10px;right:10px;margin:0}
     #sg-tut .card .lang.esq button{height:24px;padding:0 8px;font-size:10px}
@@ -1004,7 +1032,7 @@
     import * as ethers from './assets/js/vendor/ethers-6.13.4.min.js?v=129';
     import * as SC from './assets/js/signals/contrato.js?v=2';   // puente con el contrato Senales v2 (proxy 0x74a1…1092)
     import * as NB from './assets/js/signals/nube.js?v=1';
-    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=2';   // minigráfica SVG por tarjeta (velas reales + niveles)
+    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=3';   // minigráfica SVG por tarjeta (velas reales + niveles)
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
@@ -1222,25 +1250,31 @@
     }
     /* Pestaña Follow: los traders como en Confidential Signals (estrategia, acierto, última señal con gráfica y planes). */
     function pintarFollow() {
-      const es = LANG === 'es'; const feed = $('sg-feed'); feed.classList.add('v3');
+      const es = LANG === 'es'; const feed = $('sg-feed'); feed.classList.remove('v2', 'v3');
       let lst = [...TR].sort((a, b) => (b.wk - a.wk) || ((b.hr || 0) - (a.hr || 0)));
       if (q) lst = lst.filter((t) => (t.n + ' ' + (t.coin || '') + ' ' + (t.estrategia || '')).toLowerCase().includes(q));
-      feed.innerHTML = lst.map((t) => {
-        const sc = t.won + t.lost; const ult = SG.find((x) => x.tr === t.id); const sigo = puedeVer(t);
+      const heroe = (t) => {
+        const sc = t.won + t.lost; const sigo = puedeVer(t); const ult = SG.find((x) => x.tr === t.id);
         const bio = (es ? (t.bio_es || t.bio) : t.bio) || '';
-        const planes = t.casa ? `<span class="free">${es ? 'Gratis durante el lanzamiento' : 'Free during launch'}</span>` : `<span>${es ? 'Señal' : 'Signal'} <b>$${t.px && t.px.s != null ? t.px.s : '—'}</b></span><span>${es ? 'Mes' : 'Month'} <b>$${t.px && t.px.m != null ? t.px.m : '—'}</b></span><span>${es ? 'Año' : 'Year'} <b>$${t.px && t.px.y != null ? t.px.y : '—'}</b></span>`;
-        return `<article class="an${sigo && !t.casa ? ' subbed' : ''}" data-an="${t.id}">
-          <div class="an-top"><span data-trader="${t.id}">${ava(t)}</span><div class="an-id"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b><div class="st">${chipTrader(t)}<span>${esc(t.estrategia || '')}${t.coin ? ' · ' + esc(t.coin) : ''}${t.iv ? ' · ' + esc(tfTxt({ iv: t.iv })) : ''}</span></div></div>
-            <div class="an-hit ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}</small></div></div>
-          ${bio ? `<p class="bio">${negritas(esc(bio))}</p>` : ''}
-          ${ult ? `<div class="last"><span>${es ? 'Última señal' : 'Latest signal'} · <b>${esc(ult.a)}</b> ${ult.lado === 'Long' ? '<span class="up">LONG</span>' : '<span class="dn">SHORT</span>'} · ${esc(hace(ult.t))}</span>${etiquetaEstado(ult)}</div><div class="mg-box" data-mini="0" data-ult="${esc(ult.id)}"></div>` : `<div class="last"><span>${es ? 'Sin señales todavía' : 'No signals yet'}</span></div>`}
-          <div class="an-grid"><span><b>${t.sig}</b>${es ? 'señales' : 'signals'}</span><span><b class="up">${t.won}</b>${es ? 'ganadas' : 'wins'}</span><span><b class="${t.wk >= 0 ? 'up' : 'dn'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b>${es ? 'esta semana' : 'this week'}</span></div>
-          <div class="plans">${planes}</div>
-          <div class="acts">${sigo ? `<button class="sg-fol on" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</button>`}<button class="sg-btn ghost" type="button" data-report="${t.id}">${I.chart}${es ? 'Historial' : 'Track record'}</button>${btnBt(t)}</div>
-        </article>`;
-      }).join('') || `<div class="sg-empty">${es ? 'No hay traders que coincidan.' : 'No traders match.'}</div>`;
-      enlazar(feed);
-      feed.querySelectorAll('[data-report]').forEach((b) => b.onclick = () => trackRecordCards(b.dataset.report));
+        const precio = t.casa ? (es ? 'Gratis durante el lanzamiento' : 'Free during launch') : `$${t.px && t.px.m != null ? t.px.m : '—'} / ${es ? '30 días' : '30 days'}`;
+        return `<section class="fh" data-an="${t.id}">
+          <div class="lf"><span data-trader="${t.id}">${ava(t, 'xl')}</span><div class="nm"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b>${chipTrader(t)}</div>
+            <div class="meta"><span><b>${t.sig}</b>${es ? 'publicadas' : 'published'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'settled'}</span><span><b class="${t.hr == null ? '' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}</b>${es ? 'acierto' : 'hit rate'}</span></div>
+            ${sigo ? `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button><span class="st${t.casa ? ' free' : ''}">${t.casa ? (es ? 'Analista de la casa · gratis por ahora' : 'House analyst · free for now') : (es ? 'Suscrito' : 'Subscribed')}</span>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Contratar' : 'Follow'} · ${esc(precio)}</button>`}</div>
+          <div class="rt"><div class="eyebrow">${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</div><h2>${esc(t.estrategia || (es ? 'Estrategia' : 'Strategy'))}${t.coin ? ` · ${esc(t.coin)}` : ''}${t.iv ? ` · ${esc(tfTxt({ iv: t.iv }))}` : ''}</h2>
+            ${bio ? `<p class="bio">${negritas(esc(bio))}</p>` : ''}
+            <ol class="flow">
+              <li><i>1</i><div><b>${es ? 'Elige un plan' : 'Pick a plan'}</b><p>${t.casa ? (es ? 'Los analistas de la casa son gratis durante el lanzamiento: sus señales ya están abiertas para ti.' : 'House analysts are free during the launch: their signals are already open for you.') : (es ? `Señal suelta $${t.px.s}, mes $${t.px.m} o año $${t.px.y}. Se paga desde tu wallet en BNB o USDT, una sola transacción.` : `Single signal $${t.px.s}, month $${t.px.m} or year $${t.px.y}. Paid from your wallet in BNB or USDT, one transaction.`)}</p></div></li>
+              <li><i>2</i><div><b>${es ? 'Se abren sus niveles' : 'The levels open'}</b><p>${es ? 'Entrada, stop y objetivo de cada señal, con la gráfica en vivo y alertas en este navegador cuando publique.' : 'Entry, stop and target of every signal, with the live chart and alerts in this browser when they post.'}</p></div></li>
+              <li><i>3</i><div><b>${es ? 'Todo verificable' : 'Everything verifiable'}</b><p>${es ? 'Cada señal se puntúa contra velas reales y queda en su historial público, gane o pierda.' : 'Every signal is scored against real candles and stays in the public record, win or lose.'}</p></div></li>
+            </ol>
+            ${ult ? `<div class="ult"><div class="l"><span>${es ? 'Última señal' : 'Latest signal'} · <b>${esc(ult.a)}</b> ${ult.lado === 'Long' ? '<span class="up">LONG</span>' : '<span class="dn">SHORT</span>'} · ${esc(hace(ult.t))}</span>${etiquetaEstado(ult)}</div><div class="mg-box" data-mini="0" data-ult="${esc(ult.id)}"></div></div>` : ''}
+          </div></section>`;
+      };
+      const seguidos = TR.filter((t) => puedeVer(t)); const deSeguidos = SG.filter((s) => seguidos.some((t) => t.id === s.tr) && activa(s)).slice(0, 12);
+      feed.innerHTML = (lst.map(heroe).join('') || `<div class="sg-empty">${es ? 'No hay traders que coincidan.' : 'No traders match.'}</div>`)
+        + (deSeguidos.length ? `<h2 class="h2">${es ? 'Señales de los traders que sigues' : 'Signals from traders you follow'}</h2><p class="sub">${es ? 'Abiertas para ti. Las de traders que no sigues se ven protegidas en Global.' : 'Open for you. Signals from traders you do not follow show protected in Global.'}</p><div class="sg-feed v2">${deSeguidos.map(card).join('')}</div>` : '');
+      enlazar(feed); montarMinis(feed);
       feed.querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const t = byId[u.tr]; const open = u.nube ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG }); });
     }
 
@@ -1413,7 +1447,7 @@
       const tarjeta = (t) => {
         const sc = t.won + t.lost; const hit = sc ? Math.round(100 * t.won / sc) : 0; const abierto = TRK_ABIERTO === t.id;
         const hist = SG.filter((x) => x.tr === t.id).slice(0, 12);   // SG: objetos ya normalizados para card()
-        return `<article class="an${puedeVer(t) && !t.casa ? ' subbed' : ''}" data-an="${t.id}">
+        return `<article class="an${puedeVer(t) && !t.casa ? ' subbed' : ''}${abierto ? ' abierto' : ''}" data-an="${t.id}">
           <div class="an-top"><span data-trader="${t.id}">${ava(t)}</span><div class="an-id"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b><div class="st">${chipTrader(t)}<span>${esc(t.estrategia || '')}${t.coin ? ' · ' + esc(t.coin) : ''}${t.iv ? ' · ' + esc(tfTxt({ iv: t.iv })) : ''}</span></div></div>
             <div class="an-hit ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}${t.hr == null && sc < MIN_MUESTRA ? ' · ' + (es ? 'mín. ' : 'min ') + MIN_MUESTRA : ''}</small></div></div>
           <div class="bar" title="${t.won} ${es ? 'ganadas' : 'wins'} · ${t.lost} ${es ? 'perdidas' : 'losses'}">${sc ? `<i class="w" style="width:${(t.won / sc) * 100}%"></i><i class="l" style="width:${(t.lost / sc) * 100}%"></i>` : '<i class="n" style="width:100%"></i>'}</div>
@@ -1787,7 +1821,7 @@
         setTimeout(() => {
           const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 1, top: innerHeight / 2 - 1, width: 2, height: 2 };
           spot.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px;opacity:${el ? 1 : 0}`;
-          card.innerHTML = `<p class="k">${esc(st.k)}</p><h6>${esc(st.h)}</h6><p>${esc(st.p)}</p>${st.l.length ? '<ul>' + st.l.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}<span class="lang esq"><button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">EN</button><button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">ES</button></span><div class="row"><span class="n">${i ? i + ' ' + T.of + ' ' + (T.tut.length - 1) : ''}</span><button class="sg-btn sm solid" type="button" id="tut-next">${last ? T.done : T.next}</button></div>`;
+          card.innerHTML = `<p class="k">${esc(st.k)}</p><h6>${esc(st.h)}</h6><p>${esc(st.p)}</p>${st.l.length ? '<ul>' + st.l.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : ''}<span class="lang esq"><button type="button" data-l="en" class="${lang === 'en' ? 'on' : ''}">EN</button><button type="button" data-l="es" class="${lang === 'es' ? 'on' : ''}">ES</button></span><div class="row"><button class="sg-btn sm ghost" type="button" id="tut-exit" style="margin-right:auto">${lang === 'es' ? 'Salir · no mostrar más' : 'Exit · don\'t show again'}</button><span class="n">${i ? i + ' ' + T.of + ' ' + (T.tut.length - 1) : ''}</span><button class="sg-btn sm solid" type="button" id="tut-next">${last ? T.done : T.next}</button></div>`;
           const cw = Math.min(340, innerWidth - 24); let left = el ? r.right + 40 : innerWidth / 2 - cw / 2; if (left + cw > innerWidth - 12) left = Math.max(12, r.left - cw - 40); if (!el || left < 12 || (el && r.width > innerWidth * .6)) left = Math.max(12, Math.min(innerWidth - cw - 12, (el ? r.left : innerWidth / 2 - cw / 2)));
           let top = el ? r.top : innerHeight / 2 - 120; if (el && (left + cw > r.left && left < r.right)) top = r.bottom + 14; if (top + 260 > innerHeight) top = Math.max(12, innerHeight - 270);
           card.style.left = left + 'px'; card.style.top = top + 'px';
@@ -1808,7 +1842,10 @@
             }
           } catch (_) {}
           card.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; paso(); });
-          $('tut-next').onclick = () => { if (last) { ov.classList.remove('on'); localStorage.setItem('sg-tut-panel', '1'); try { $('sg-mcard').scrollLeft = 0; $('sg-mcard').querySelector('.sg-adm').scrollLeft = 0; } catch (_) {} return; } i++; paso(); };
+          const cerrarTut = () => { ov.classList.remove('on'); localStorage.setItem('sg-tut-panel', '1'); try { $('sg-mcard').scrollLeft = 0; $('sg-mcard').querySelector('.sg-adm').scrollLeft = 0; } catch (_) {} };
+          const alToque = (el, fn) => { let hecho = false; el.onpointerup = (e) => { e.preventDefault(); e.stopPropagation(); if (hecho) return; hecho = true; fn(); setTimeout(() => { hecho = false; }, 300); }; el.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (hecho) return; hecho = true; fn(); setTimeout(() => { hecho = false; }, 300); }; };
+          alToque($('tut-next'), () => { if (last) { cerrarTut(); return; } i++; paso(); });
+          alToque($('tut-exit'), cerrarTut);
         }, el ? 260 : 0);
       };
       paso();

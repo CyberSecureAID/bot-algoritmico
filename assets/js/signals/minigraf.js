@@ -47,9 +47,14 @@ function svg(vs, cfg, es, W, H) {
   const PT = 6, PB = 6, PR = 56, PL = 4;
   const abierta = !cfg.bloqueada && cfg.e > 0;
   let lo = Math.min(...vs.map((v) => v.l)), hi = Math.max(...vs.map((v) => v.h));
-  if (abierta) { lo = Math.min(lo, cfg.sl, cfg.tp, cfg.e); hi = Math.max(hi, cfg.sl, cfg.tp, cfg.e); }
-  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
-  const Y = (p) => PT + (hi - p) / (hi - lo) * (H - PT - PB);
+  if (abierta) {
+    /* Zoom alrededor de la operación: el rango vertical lo manda la distancia entre stop y objetivo (la caja de la
+       posición ocupa ~1/3 del alto y no sale aplastada); las velas que queden fuera se recortan. */
+    const lMin = Math.min(cfg.sl, cfg.tp, cfg.e), lMax = Math.max(cfg.sl, cfg.tp, cfg.e), span = (lMax - lMin) || (cfg.e * 0.002);
+    lo = lMin - span; hi = lMax + span;
+  } else { const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad; }
+  const Yr = (p) => PT + (hi - p) / (hi - lo) * (H - PT - PB);
+  const Y = (p) => Math.max(PT - 2, Math.min(H - PB + 2, Yr(p)));   // recorta lo que quede fuera del rango
   const n = vs.length, paso = (W - PL - PR) / n, bw = Math.max(1.5, Math.min(7, paso * 0.62));
   const X = (i) => PL + i * paso + paso / 2;
   const idxDe = (t) => { if (!t) return -1; let k = -1; vs.forEach((v, i) => { if (v.t <= t) k = i; }); return k; };
@@ -59,15 +64,17 @@ function svg(vs, cfg, es, W, H) {
   // zona del momento de la señal
   const i0 = idxDe(cfg.t); if (i0 >= 0) out += `<line x1="${X(i0)}" x2="${X(i0)}" y1="${PT}" y2="${H - PB}" class="mg-t"/>`;
   // velas
-  vs.forEach((v, i) => { const up = v.c >= v.o; const x = X(i); const yo = Y(v.o), yc = Y(v.c);
+  vs.forEach((v, i) => { if (Math.min(v.o, v.c) > hi || Math.max(v.o, v.c) < lo) return; const up = v.c >= v.o; const x = X(i); const yo = Y(v.o), yc = Y(v.c);   // una vela totalmente fuera del rango no se pinta
     out += `<line x1="${x}" x2="${x}" y1="${Y(v.h)}" y2="${Y(v.l)}" class="mg-w ${up ? 'u' : 'd'}"/><rect x="${x - bw / 2}" y="${Math.min(yo, yc)}" width="${bw}" height="${Math.max(1, Math.abs(yc - yo))}" class="mg-b ${up ? 'u' : 'd'}"/>`; });
   if (abierta) {
     const linea = (p, cls, txt) => `<line x1="${PL}" x2="${W - PR}" y1="${Y(p)}" y2="${Y(p)}" class="mg-lv ${cls}"/><text x="${W - PR + 4}" y="${Y(p) + 3}" class="mg-tx ${cls}">${txt} ${fmt(p)}</text>`;
     out += linea(cfg.tp, 'tp', 'TP') + linea(cfg.e, 'e', 'E') + linea(cfg.sl, 'sl', 'SL');
-    // sombreado riesgo / recompensa desde la entrada
-    const iF = idxDe(cfg.tFill || cfg.t); const xF = iF >= 0 ? X(iF) : PL;
-    out += `<rect x="${xF}" y="${Math.min(Y(cfg.e), Y(cfg.tp))}" width="${W - PR - xF}" height="${Math.abs(Y(cfg.e) - Y(cfg.tp))}" class="mg-zona tp"/>`;
-    out += `<rect x="${xF}" y="${Math.min(Y(cfg.e), Y(cfg.sl))}" width="${W - PR - xF}" height="${Math.abs(Y(cfg.e) - Y(cfg.sl))}" class="mg-zona sl"/>`;
+    // herramienta de posición compacta: desde la vela de la señal (o la de entrada), 10 velas de ancho o hasta el cierre
+    const iF = idxDe(cfg.tFill || cfg.t); const xF = iF >= 0 ? X(iF) - paso / 2 : PL;
+    const iR = cfg.tFin ? idxDe(cfg.tFin) : -1; const xR = iR >= 0 ? X(iR) + paso / 2 : Math.min(W - PR, xF + paso * 10);
+    const wB = Math.max(paso * 3, xR - xF);
+    out += `<rect x="${xF}" y="${Math.min(Y(cfg.e), Y(cfg.tp))}" width="${wB}" height="${Math.abs(Y(cfg.e) - Y(cfg.tp))}" class="mg-zona tp"/>`;
+    out += `<rect x="${xF}" y="${Math.min(Y(cfg.e), Y(cfg.sl))}" width="${wB}" height="${Math.abs(Y(cfg.e) - Y(cfg.sl))}" class="mg-zona sl"/>`;
     if (cfg.tFill && iF >= 0) out += `<circle cx="${X(iF)}" cy="${Y(cfg.e)}" r="3.5" class="mg-pt e"/>`;
     if (cfg.tFin && (cfg.estado === 'won' || cfg.estado === 'lost')) { const iR = idxDe(cfg.tFin); if (iR >= 0) out += `<circle cx="${X(iR)}" cy="${Y(cfg.estado === 'won' ? cfg.tp : cfg.sl)}" r="4" class="mg-pt ${cfg.estado === 'won' ? 'tp' : 'sl'}"/>`; }
   } else {
@@ -88,6 +95,6 @@ export const CSS_MINI = `
 .mg-w{stroke-width:1} .mg-w.u,.mg-b.u{stroke:#2ebd85;fill:#2ebd85} .mg-w.d,.mg-b.d{stroke:#f6465d;fill:#f6465d}
 .mg-lv{stroke-width:1;stroke-dasharray:4 3} .mg-lv.e{stroke:#e8b84b} .mg-lv.tp{stroke:#2ebd85} .mg-lv.sl{stroke:#f6465d}
 .mg-tx{font-family:var(--mono,monospace);font-size:8.5px;font-weight:600} .mg-tx.e{fill:#e8b84b} .mg-tx.tp{fill:#2ebd85} .mg-tx.sl{fill:#f6465d} .mg-tx.lock{fill:rgba(255,255,255,.35)}
-.mg-zona.tp{fill:rgba(46,189,133,.08)} .mg-zona.sl{fill:rgba(246,70,93,.08)}
+.mg-zona.tp{fill:rgba(46,189,133,.16);stroke:rgba(46,189,133,.5);stroke-width:1} .mg-zona.sl{fill:rgba(246,70,93,.16);stroke:rgba(246,70,93,.5);stroke-width:1}
 .mg-pt.e{fill:#e8b84b;stroke:#0b0e13;stroke-width:1.5} .mg-pt.tp{fill:#2ebd85;stroke:#0b0e13;stroke-width:1.5} .mg-pt.sl{fill:#f6465d;stroke:#0b0e13;stroke-width:1.5} .mg-pt.now{fill:#fff}
 `;
