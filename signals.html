@@ -63,7 +63,6 @@
     .sg-app{position:relative;z-index:1;max-width:1420px;margin:0 auto;padding:16px 18px 40px}
     .sg-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
     .sg-search{position:relative;overflow:hidden;flex:1;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);backdrop-filter:blur(8px)}
-    .sg-search::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:url('assets/portada/img/sg-busqueda.webp') right center/auto 300% no-repeat;opacity:.55;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 35%,rgba(0,0,0,.45) 60%,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,transparent 35%,rgba(0,0,0,.45) 60%,#000 100%)}
     .sg-search > *{position:relative;z-index:1}
     .sg-search svg{width:17px;height:17px;color:var(--ink3);flex:0 0 auto}
     .sg-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-size:14px}
@@ -565,7 +564,7 @@
        es continuo, sin salto ni parpadeo al reiniciar. */
     .sg-fh .ch{position:absolute;width:110px;height:240%;top:-70%;opacity:.26;background:url('assets/portada/img/sg-cadena.webp') 0 0/110px 910px repeat-y;animation:sgChain 70s linear infinite;will-change:background-position}
     .sg-fh .ch.a{left:-34px;transform:rotate(16deg)} .sg-fh .ch.c{right:-26px;transform:rotate(-14deg);animation:sgChainR 80s linear infinite}
-    .sg-fh .coin{margin-top:auto;padding-top:14px;display:grid;place-items:center} .sg-fh .coin img,.sg-fh .coin .f{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#0b0e13;box-shadow:0 0 0 2px rgba(232,184,75,.35),0 22px 40px rgba(0,0,0,.7),0 0 40px rgba(232,184,75,.25);animation:sgFloat 4.5s ease-in-out infinite}
+    .sg-fh .coin{margin-top:auto;margin-bottom:auto;padding:18px 0 6px;display:grid;place-items:center} .sg-fh .coin img,.sg-fh .coin .f{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#0b0e13;box-shadow:0 0 0 2px rgba(232,184,75,.35),0 22px 40px rgba(0,0,0,.7),0 0 40px rgba(232,184,75,.25);animation:sgFloat 4.5s ease-in-out infinite}
     .sg-fh .coin .f{display:grid;place-items:center;font-family:var(--disp);font-size:22px;color:var(--gold)}
     @keyframes sgChain{from{background-position:0 0}to{background-position:0 910px}} @keyframes sgChainR{from{background-position:0 910px}to{background-position:0 0}} @keyframes sgFloat{50%{transform:translateY(-9px)}}
     @media(prefers-reduced-motion:reduce){.sg-fh .ch,.sg-fh .coin img{animation:none}}
@@ -1021,10 +1020,6 @@
           <p>Every unlock from the people you bring pays you 10%, for life.</p>
           <button class="sg-btn sm" id="b-ref" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/></svg>Referral link</button>
         </div>
-        <div class="sg-pane sg-cert-box sg-alert-box">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
-          <div><b>Never miss a signal</b><p>Turn on alerts and this browser tells you the moment a trader you follow posts.</p><button class="sg-btn sm" id="b-alert-box" type="button">Turn on alerts</button></div>
-        </div>
       </aside>
 
       <section>
@@ -1054,10 +1049,6 @@
         <div class="sg-pane">
           <div class="sg-pane__h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><h3>Overall stats</h3></div>
           <div class="sg-gs" id="sg-gs"></div>
-        </div>
-        <div class="sg-pane sg-cert-box">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.6L21 8.6l-4.5 4.3 1.1 6.1L12 16.8 6.4 19l1.1-6.1L3 8.6l6.4-1z"/></svg></div>
-          <div><b>Trade well? Post your signals here</b><p>Join the Pro Traders Program, open your room and keep 75% of every unlock.</p><button class="sg-btn sm solid" id="b-cert" type="button">Pro Traders Program</button></div>
         </div>
       </aside>
     </div>
@@ -1503,7 +1494,6 @@
       } catch (e) { console.warn('[signals] track record:', e); }
     }
     { const bt = $('b-track'); if (bt) bt.onclick = () => trackRecordCards(null); }
-    { const ab = $('b-alert-box'); if (ab) ab.onclick = () => { const bb = $('b-bell'); if (bb) bb.click(); }; }
     /* Track record (fase 1, estilo Confidential): una tarjeta por analista con acierto, barra ganadas/perdidas, cifras y su
        historial de señales desplegable. "Informe completo" abre la ventana de backtest/curva de capital que ya existía. */
     let TRK_ABIERTO = null;
@@ -2063,7 +2053,7 @@
       { sel: '#b-bell', en: { t: 'Alerts', p: 'Turn the bell on for the traders you follow and this browser will notify you the moment they post. Keep the tab open in the background.' }, es: { t: 'Alertas', p: 'Activa la campana para los traders que sigues y este navegador te avisará en cuanto publiquen. Deja la pestaña abierta en segundo plano.' } }
     ].concat(TUTORIALES.signals.pasos.filter((p) => p.sel !== '#b-bell'));
     $('b-how').onclick = () => { if (!tutorialVisto('signals')) iniciarTutorial({ clave: 'signals', pasos: PASOS_SG, alTerminar: () => {} }); else guia(); };
-    $('b-cert').onclick = programa;
+    { const bc = $('b-cert'); if (bc) bc.onclick = programa; }
     $('b-rank').onclick = (e) => { e.preventDefault(); rankingCompleto(); };
     const refLink = () => { const a = wallet.cuentaActual(); if (!a) { toast('Connect your wallet to get your referral link.'); return; } copiar(location.origin + '/signals?ref=' + a, 'Referral link copied. You earn 10% of every unlock from the people you bring.'); };
     $('b-ref').onclick = refLink; $('b-ref-sym').onclick = refLink;
