@@ -2126,7 +2126,7 @@
     let tt; function toast(m) { $('sg-toast').textContent = m; $('sg-toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('sg-toast').classList.remove('on'), 4200); }
 
     function iconoWallet() { try { const i = wallet.walletInfo ? wallet.walletInfo() : null; if (i && i.icon) return `<img class="dir-logo" src="${esc(i.icon)}" alt="">`; } catch (_) {} return '<span class="dir-punto"></span>'; }
-    async function abrirPerfil() { try { const m = await import('./assets/js/perfil.js?v=150'); await m.abrirPerfil(); } catch (e) { toast('The profile could not open. ' + (e && e.message ? e.message : '')); } }
+    async function abrirPerfil() { try { const m = await import('./assets/js/perfil.js?v=151'); await m.abrirPerfil(); } catch (e) { toast('The profile could not open. ' + (e && e.message ? e.message : '')); } }
     async function capsula() {
       const h = $('cco-wallet'); const a = wallet.cuentaActual();
       if (!a) { h.innerHTML = `<button class="dir dir-con" id="c-dir" type="button">${I.user}<span>Connect wallet</span></button>`; $('c-dir').querySelector('svg').style.cssText = 'width:15px;height:15px'; $('c-dir').onclick = () => wallet.conectar().then(capsula).catch(() => {}); pintarPro(); pintarFeed(); return; }

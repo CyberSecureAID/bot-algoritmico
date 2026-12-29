@@ -58,7 +58,7 @@ function estilos() {
   const s = document.createElement('style');
   s.id = 'perfil-css';
   s.textContent = `
-  #perfil-overlay{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;background:rgba(3,5,8,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:14px}
+  #perfil-overlay{position:fixed;inset:0;z-index:1000000;display:none;align-items:center;justify-content:center;background:rgba(3,5,8,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:14px}
   #perfil-overlay.show{display:flex}
   #perfil-overlay *{box-sizing:border-box}
   :root{--pf-gold:#E8B84B;--pf-ink:#eaecef;--pf-ink2:#b7bdc6;--pf-mut:#7d8794;--pf-line:#2b3139;--pf-green:#2ee86a;--pf-red:#f6465d;
@@ -181,7 +181,7 @@ function estilos() {
   #perfil-overlay .pf-gate-msg{font-size:12px;color:#f8b34b;margin-top:10px;min-height:14px}
 
   /* Menú idioma (fuera del overlay, al body) */
-  #pf-idi-menu{position:fixed;z-index:9820;min-width:184px;padding:6px;display:flex;flex-direction:column;gap:2px;background:linear-gradient(180deg,#1b2027,#0d1117);border:1px solid #C9A84B;border-radius:13px;box-shadow:0 16px 44px rgba(0,0,0,.72)}
+  #pf-idi-menu{position:fixed;z-index:1000010;min-width:184px;padding:6px;display:flex;flex-direction:column;gap:2px;background:linear-gradient(180deg,#1b2027,#0d1117);border:1px solid #C9A84B;border-radius:13px;box-shadow:0 16px 44px rgba(0,0,0,.72)}
   #pf-idi-menu .pf-idi{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border-radius:9px;min-height:46px;cursor:pointer;text-align:left;background:transparent;border:none;color:#b7bdc6}
   #pf-idi-menu .pf-idi:hover{background:rgba(255,255,255,.05)}
   #pf-idi-menu .pf-idi.on{background:rgba(232,184,75,.1);color:#E8B84B}
