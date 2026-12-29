@@ -106,6 +106,26 @@ function lineaDegenerada(v, L) {
 
 /* Traza y CONGELA la linea de la temporalidad actual. En 1h arranca el procedimiento; en
    15m, tras la confirmacion, valida que la nueva tendencia corresponda. ma20: array crudo. */
+/* Recorta la recta del Trend Shift cuando ancla DEMASIADO atras (cruzaba toda la grafica) y la
+   RE-AJUSTA sobre la ventana RECIENTE en su misma direccion, para que descanse sobre el precio de
+   AHORA, como la traza un trader. Si ya es reciente (ancla <= CAP) no se toca. En mercados laterales
+   los fallbacks del detector (regresion/forzada de 120-160 velas) la dibujaban de un extremo de la
+   pantalla al otro; esto lo corrige sin cambiar la deteccion de direccion ni afectar a otros modulos. */
+function recortarReciente(v, L) {
+  if (!L || !L.pts || !L.pts.length) return L;
+  const n = v.length, CAP = 70;
+  if ((n - 1) - L.pts[0].i <= CAP) return L;                                    // ya es reciente: no se toca
+  const sop = L.tipo === 'alcista', s0 = Math.max(0, n - CAP), W = n - s0;
+  if (W < 12) return L;
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  for (let i = s0; i < n; i++) { const x = i - s0, y = sop ? v[i].l : v[i].h; sx += x; sy += y; sxy += x * y; sxx += x * x; }
+  const den = W * sxx - sx * sx; if (!den) return L;
+  let m = (W * sxy - sx * sy) / den;
+  if (sop ? m <= 0 : m >= 0) m = L.m;                                           // si la reciente contradice la direccion, conserva la pendiente detectada
+  const b = (sy - m * sx) / W - m * s0;
+  return { ...L, m, b, pts: [{ i: s0, p: m * s0 + b }, { i: n - 1, p: m * (n - 1) + b }], _recortada: true };
+}
+
 export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
   const traza = () => { if (soft) { S1.trazo = 1; if (S1._anim) { cancelAnimationFrame(S1._anim); S1._anim = null; } } else animarTrazo(); };
   if (!velas || velas.length < 40) return;
@@ -133,6 +153,7 @@ export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
   // sin linea.
   if (cripto && _detCripto) L = _detCripto(v, zzC, atr, { cont15, nuevo: S1.nuevo });   // cripto usa la MISMA deteccion (inyectada)
   else L = detectarTendencia(v, zzC, atr, { cont15, nuevo: S1.nuevo });
+  L = recortarReciente(v, L);   // si la recta anclaba demasiado atras (cruzaba toda la grafica), se re-apoya en la ventana reciente
   if (!L || !L.pts || !L.pts.length) {
     // setup EN CURSO en esta temporalidad: una lectura puntual sin linea NO lo cancela (se conserva la
     // congelada); s1Evaluar la suelta (reArmar) cuando la señal madura. Solo se borra si no habia nada en marcha.
