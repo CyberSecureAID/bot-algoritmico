@@ -1073,8 +1073,8 @@
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=48';
-    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=23';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=49';
+    import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=24';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
     import { vigilarRegreso } from './assets/js/wallet-regreso.js?v=1';
@@ -1094,7 +1094,7 @@
     const TW = 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains';
     const LOGO = { BTC: TW + '/bitcoin/info/logo.png', ETH: TW + '/ethereum/info/logo.png', SOL: TW + '/solana/info/logo.png', BNB: TW + '/smartchain/info/logo.png', XRP: TW + '/ripple/info/logo.png', ADA: TW + '/cardano/info/logo.png' };
     const FOTO = { atlas: 'assets/img/analistas/atlas.webp', nova: 'assets/img/analistas/nova.webp', helios: 'assets/img/analistas/helios.webp?v=2', tide: 'assets/img/analistas/tide.webp', forge: 'assets/img/analistas/forge.webp', argos: 'assets/img/analistas/argos.webp' };
-    const VF = '<img class="sg-vf" src="assets/img/certificado.png" alt="Certified" title="Certified">';
+    const VF = '<img class="sg-vf" src="assets/img/certificado.png" alt="Verified" title="Verified">';
     /* Owners de la plataforma: ven el panel del trader y las señales de la casa desbloqueadas.
        Cuando el contrato de Signals este vivo, la lista de traders certificados saldra de la cadena. */
     const OWNERS = ['0x97e01a1c430e0cc826aca6e9be643721e45bca7d'];
@@ -1154,7 +1154,7 @@
     let LANG = idioma(); let REOPEN = null;
     const L = (s, k) => (LANG === 'es' && s[k + '_es']) ? s[k + '_es'] : s[k];
     let TR = [], SG = [], PREV = [], byId = {}, bySig = {}; let abiertoDesdeURL = false;   // PREV: señales resueltas antes del lanzamiento, solo relleno
-    const CON_BT = new Set(['helios']);   // analistas con backtest publicado (se extiende al asignar mas estrategias)
+    const CON_BT = new Set(['atlas', 'nova', 'helios', 'tide', 'argos', 'forge']);   // los 6 con backtest real publicado (28 dic)
     const btnBt = (t) => CON_BT.has(t.id) ? `<button class="sg-bt-chip" type="button" data-bt="${t.id}">${I.chart}Backtest</button>` : '';
     let tab = 'all', mk = 'all', fil = 'none', sort = 'recent', q = '', cargando = true, errorCarga = '';
     const PX_CASA = { s: 3, m: 15, y: 99 };   // plan basico de los analistas de la casa (lo fija la plataforma)
@@ -1237,7 +1237,7 @@
     const ava = (t, cls = '') => `<span class="sg-ava ${cls}">${t.foto ? `<img src="${esc(t.foto)}" alt="">` : esc(t.ini)}</span>`;
     const alogo = (a) => { const s = a.split('/')[0]; return LOGO[s] ? `<img src="${esc(LOGO[s])}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'f',textContent:'${esc(s.slice(0, 3))}'}))">` : `<span class="f">${esc(s.slice(0, 3))}</span>`; };
     const ring = (t) => { const p = t.hr; const v = p == null ? 0 : p; const r = 31, c = 2 * Math.PI * r; return `<span class="sg-ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="37" cy="37" r="${r}" fill="none" stroke="${v >= 60 ? '#2ebd85' : v >= 45 ? '#E8B84B' : '#f6465d'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 37 37)"/></svg><b>${hitTxt(t)}</b></span>`; };
-    const chipTrader = (t) => `<button type="button" class="${t.casa ? 'sg-casa' : 'sg-cert'}" data-trader="${t.id}">${t.casa ? 'Analyst' : 'Certified'}</button>`;
+    const chipTrader = (t) => `<button type="button" class="${t.casa ? 'sg-casa' : 'sg-cert'}" data-trader="${t.id}" title="${t.casa ? (LANG === 'es' ? 'Estrategia automática por reglas públicas, no una persona' : 'Automated strategy on public rules, not a person') : 'Certified trader'}">${t.casa ? (LANG === 'es' ? 'Automática' : 'Automated') : 'Certified'}</button>`;
 
     /* Línea de tiempo de una señal: publicada → entrada → resultado → puntuada (como en Confidential Signals). */
     function lineaTiempo(s) {
@@ -1322,7 +1322,7 @@
         const precio = `$${t.px && t.px.m != null ? t.px.m : '—'} / ${es ? '30 días' : '30 days'}`;
         return `<section class="sg-fh" data-an="${t.id}"><div class="deco"><i class="ch a"></i><i class="ch c"></i></div>
           <div class="lf"><span data-trader="${t.id}">${ava(t, 'xl')}</span><div class="nm"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b>${chipTrader(t)}</div>
-            <div class="meta"><span><b>${t.sig}</b>${es ? 'publicadas' : 'published'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'settled'}</span><span><b class="${t.hr == null ? '' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}</b>${es ? 'acierto' : 'hit rate'}</span></div>
+            <div class="meta"><span><b>${t.sig}</b>${es ? 'publicadas' : 'published'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'settled'}</span><span><b class="${t.hr == null ? '' : t.hr >= 40 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}</b>${es ? 'acierto' : 'hit rate'}</span></div>
             ${sigo ? `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button><span class="st">${es ? 'Suscrito' : 'Subscribed'}${t.subDias ? ' · ' + t.subDias + (es ? ' días' : ' days') : ''}</span>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Contratar' : 'Follow'} · ${esc(precio)}</button>`}${t.coin ? `<div class="coin" title="${esc(t.coin)}">${alogo(t.coin)}</div>` : ''}</div>
           <div class="rt"><button type="button" class="lg" data-lg="1" title="${es ? 'Read in English' : 'Leer en español'}">${es ? 'EN' : 'ES'}</button><div class="eyebrow">${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</div><h2>${esc(t.estrategia || (es ? 'Estrategia' : 'Strategy'))}${t.coin ? ` · ${esc(t.coin)}` : ''}${t.iv ? ` · ${esc(tfTxt({ iv: t.iv }))}` : ''}</h2>
             ${bio ? `<p class="bio">${negritas(esc(bio))}</p>` : ''}
@@ -1478,7 +1478,7 @@
         const boton = sigo ? `<button class="sg-fol on" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Contratar a ' : 'Hire '}${esc(t.n)}</button>`;
         return `<article class="rkp" data-an="${t.id}">
           <div class="lf"><span class="pos">${medalla(i + 1)}</span>${ava(t, 'xl')}<h3>${esc(t.n)} ${VF}</h3>${chipTrader(t)}
-            <div class="hit ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}</small></div>${precio}${boton}</div>
+            <div class="hit ${t.hr == null ? 'muted' : t.hr >= 40 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}</small></div>${precio}${boton}</div>
           <div class="rt"><div class="ttl"><b>${esc(t.estrategia || (es ? 'Estrategia' : 'Strategy'))}</b><small>${t.coin ? esc(t.coin) + ' · ' : ''}${t.iv ? esc(tfTxt({ iv: t.iv })) + ' · ' : ''}${t.sig} ${es ? 'señales' : 'signals'}</small></div>
             ${bio ? `<p class="bio">${negritas(esc(bio))}</p>` : ''}
             <div class="perf"><span class="lbl">${es ? '90 días' : '90 days'} · <b class="${d.ret >= 0 ? 'up' : 'dn'}" style="color:${d.ret >= 0 ? 'var(--up)' : 'var(--down)'}">${d.ret >= 0 ? '+' : ''}${d.ret.toFixed(1)}%</b></span><span class="demo">${es ? 'desempeño demo' : 'demo performance'}</span>${svgCurva(d.pts)}</div>
@@ -1524,7 +1524,7 @@
         const sc = t.won + t.lost;
         return `<article class="an${puedeVer(t) && !t.casa ? ' subbed' : ''}${sola ? ' abierto' : ' clic'}" data-an="${t.id}" ${sola ? '' : `data-hist="${t.id}" role="button" tabindex="0" title="${es ? 'Ver historial de señales' : 'See signal history'}"`}>
           <div class="an-top"><span>${ava(t)}</span><div class="an-id"><b>${esc(t.n)} ${VF}</b><div class="st">${chipTrader(t)}<span>${esc(t.estrategia || '')}${t.coin ? ' · ' + esc(t.coin) : ''}${t.iv ? ' · ' + esc(tfTxt({ iv: t.iv })) : ''}</span></div></div>
-            <div class="an-hit ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}${t.hr == null && sc < MIN_MUESTRA ? ' · ' + (es ? 'mín. ' : 'min ') + MIN_MUESTRA : ''}</small></div></div>
+            <div class="an-hit ${t.hr == null ? 'muted' : t.hr >= 40 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${es ? 'acierto' : 'hit rate'} · ${t.won}/${sc}${t.hr == null && sc < MIN_MUESTRA ? ' · ' + (es ? 'mín. ' : 'min ') + MIN_MUESTRA : ''}</small></div></div>
           <div class="bar" title="${t.won} ${es ? 'ganadas' : 'wins'} · ${t.lost} ${es ? 'perdidas' : 'losses'}">${sc ? `<i class="w" style="width:${(t.won / sc) * 100}%"></i><i class="l" style="width:${(t.lost / sc) * 100}%"></i>` : '<i class="n" style="width:100%"></i>'}</div>
           <div class="an-grid"><span><b>${t.sig}</b>${es ? 'señales' : 'signals'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'scored'}</span><span><b class="${t.wk >= 0 ? 'up' : 'dn'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b>${es ? 'esta semana' : 'this week'}</span><span><b class="up">${t.won}</b>${es ? 'ganadas' : 'wins'}</span><span><b class="dn">${t.lost}</b>${es ? 'perdidas' : 'losses'}</span>${t.casa && t.saldo ? `<span><b class="${t.saldo >= t.saldo0 ? 'up' : 'dn'}">${usd(t.saldo)}</b>${es ? 'saldo' : 'balance'} · ${pct2(((t.saldo - t.saldo0) / (t.saldo0 || 1)) * 100)}</span>` : `<span><b>${t.px && t.px.m ? '$' + t.px.m : '—'}</b>${es ? 'mensual' : 'monthly'}</span>`}</div>
           <div class="acts">${sola ? '' : `<button class="sg-btn ghost" type="button" data-hist="${t.id}">${I.chart}${es ? 'Historial' : 'History'}</button>`}${CON_BT.has(t.id) ? `<button class="sg-btn ghost" type="button" data-report="${t.id}">${I.panel}Backtest</button>` : ''}${!puedeVer(t) ? `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir' : 'Follow'}</button>` : `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.eye}${es ? 'Perfil' : 'Profile'}</button>`}</div>
@@ -1541,7 +1541,7 @@
         root.querySelectorAll('[data-report]').forEach((b) => b.onclick = () => abrirTrackRecord(b.dataset.report));
         return;
       }
-      modal(`<div class="sg-trk"><div class="cab"><div><h4>${es ? 'Historial <em>verificable</em>' : 'Verifiable <em>track record</em>'}</h4><p>${es ? 'Cada señal se puntúa contra las velas reales. Toca un analista para ver todas sus señales.' : 'Every signal is scored against real candles. Tap an analyst to see all of their signals.'}</p></div></div>`
+      modal(`<div class="sg-trk"><div class="cab"><div><h4>${es ? 'Historial <em>verificable</em>' : 'Verifiable <em>track record</em>'}</h4><p>${es ? 'Cada analista es una ESTRATEGIA AUTOMÁTICA por reglas públicas, no una persona. Cada señal se puntúa contra velas reales y se puede verificar. Toca un analista para ver todas sus señales.' : 'Each analyst is an AUTOMATED STRATEGY on public rules, not a person. Every signal is scored against real candles and can be verified. Tap an analyst to see all of their signals.'}</p></div></div>`
         + `<div class="facts"><div class="fact"><b>${TR.length}</b><span>${es ? 'analistas' : 'analysts'}</span></div><div class="fact"><b>${totSig}</b><span>${es ? 'señales publicadas' : 'signals published'}</span></div><div class="fact"><b>${hitG == null ? '—' : hitG + '%'}</b><span>${es ? 'acierto global (puntuadas)' : 'hit rate (settled)'}</span></div><div class="fact"><b>${totW}<span style="font-size:14px;color:var(--ink3)"> / </span><span style="color:var(--down)">${totL}</span></b><span>${es ? 'ganadas / perdidas' : 'won / lost'}</span></div></div>`
         + `<div class="grid">${top.map((t) => tarjeta(t, false)).join('')}</div></div>`, true, true);
       const root = $('sg-mcard'); enlazar(root);
@@ -1735,7 +1735,7 @@
       const abiertas = sig.filter(activa).length;
       const rec = sig.slice().reverse().slice(0, 6);
       modal(`<div class="sg-tw">`
-        + `<div class="lf"><div class="hd">${ava(t, 'big')}<div class="nm"><h3>${esc(t.n)} ${VF}</h3>${t.casa ? '<span class="sg-casa">Analyst</span>' : '<span class="sg-cert">Certified trader</span>'}</div><p class="bio">${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p><div class="hitbig ${t.hr == null ? 'muted' : t.hr >= 50 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${LANG === 'es' ? 'acierto' : 'hit rate'} · ${t.won}/${t.won + t.lost}</small></div></div>`
+        + `<div class="lf"><div class="hd">${ava(t, 'big')}<div class="nm"><h3>${esc(t.n)} ${VF}</h3>${t.casa ? ('<span class="sg-casa">' + (LANG === 'es' ? 'Automática' : 'Automated') + '</span>') : '<span class="sg-cert">Certified trader</span>'}</div><p class="bio">${esc((LANG === 'es' && t.bio_es) ? t.bio_es : (t.bio || ''))}</p><div class="hitbig ${t.hr == null ? 'muted' : t.hr >= 40 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}<small>${LANG === 'es' ? 'acierto' : 'hit rate'} · ${t.won}/${t.won + t.lost}</small></div></div>`
         + `<div class="st"><div><small>Since</small><b>${new Date(t.desde || INICIO).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><i>${dias} day${dias === 1 ? '' : 's'}</i></div><div><small>Signals</small><b>${t.sig}</b><i>${porDia}/day · ${porSem}/week</i></div><div><small>Open now</small><b style="color:${abiertas ? 'var(--up)' : 'var(--ink)'}">${abiertas}</b><i>active signal${abiertas === 1 ? '' : 's'}</i></div><div><small>Record</small><b><span style="color:var(--up)">${t.won}</span> / <span style="color:var(--down)">${t.lost}</span></b><i>won / lost</i></div><div><small>Hit rate</small><b>${hitTxt(t)}</b><i>${t.hr == null ? (t.puntuadas || 0) + '/' + MIN_MUESTRA + ' scored' : 'won over scored'}</i></div><div><small>This week</small><b style="color:${t.wk >= 0 ? 'var(--up)' : 'var(--down)'}">${t.wk >= 0 ? '+' : ''}${t.wk.toFixed(1)}R</b><i>net · RRB 1x${rrA}</i></div>${t.casa && t.saldo ? `<div><small>${LANG === 'es' ? 'Saldo' : 'Balance'}</small><b style="color:${t.saldo >= t.saldo0 ? 'var(--up)' : 'var(--down)'}">${usd(t.saldo)}</b><i>${pct2(((t.saldo - t.saldo0) / t.saldo0) * 100)} ${LANG === 'es' ? 'desde' : 'since'} ${usd(t.saldo0)}</i></div><div class="solo-web"><small>${LANG === 'es' ? 'Riesgo por operación' : 'Risk per trade'}</small><b>${usd(t.saldo * 0.01)}</b><i>1 % · ${LANG === 'es' ? 'gana' : 'wins'} ${usd(t.saldo * 0.01 * rrA)}</i></div><div><small>${LANG === 'es' ? '7 días' : '7 days'}</small><b style="color:${t.pnlSemana > 0 ? 'var(--up)' : t.pnlSemana < 0 ? 'var(--down)' : 'inherit'}">${usd2(t.pnlSemana)}</b><i>${LANG === 'es' ? 'hoy' : 'today'} ${usd2(t.pnlHoy)}</i></div>` : ''}</div>`
         + (() => { const u = SG.find((x) => x.tr === t.id); return u ? `<div class="ultima"><div class="l"><span>${LANG === 'es' ? 'Última señal' : 'Latest signal'} · <b>${esc(u.a)}</b> ${u.lado === 'Long' ? '<span style="color:var(--up)">LONG</span>' : '<span style="color:var(--down)">SHORT</span>'} · ${esc(hace(u.t))}</span>${etiquetaEstado(u)}</div><div class="mg-box" data-mini="0" data-ult="${esc(u.id)}"></div></div>` : ''; })()
         + (t.casa && t.mira ? `<div class="mira ${t.mira.estado}"><small>${LANG === 'es' ? 'Ahora mismo' : 'Watching now'}</small><p>${negritas(esc(LANG === 'es' ? t.mira.es : t.mira.en))}</p></div>` : '')

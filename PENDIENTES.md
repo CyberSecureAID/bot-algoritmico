@@ -37,3 +37,6 @@
       0x4b38ab60f87184bedcdeae098555e13674632b44 conserva ~0,0095 BNB reales (devolver o gastar en verificación).
 - [ ] Integración futura en DecFreedom: redesplegar el contrato con el token confidencial de producción y los feeds
       de mainnet; pedir clave de relayer de mainnet a Zama; cuotas del protocolo en ZAMA.
+
+## Alertas/alarmas de Signals (pendiente, 28 dic)
+Que el aviso de nueva señal funcione impecable a nivel de navegador: permiso de notificaciones bien pedido, sonido, que dispare aunque la pestaña esté en segundo plano (Notification API + posible Service Worker/Push), y que no se pierda ninguna señal nueva de los analistas que el usuario sigue.

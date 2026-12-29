@@ -1,0 +1,29 @@
+# Genera el backtest REAL de cada analista (6 meses de velas del espejo data-api.binance.vision) y lo commitea.
+# Mismo formato y método que el de Helios. Lo lee el panel de "Backtest" del front. Runner EE. UU. -> usa el espejo.
+name: senales-backtest
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '17 6 * * 1'   # lunes 06:17 UTC: mantiene los 6 meses al día
+permissions:
+  contents: write
+concurrency:
+  group: senales-backtest
+  cancel-in-progress: false
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Generar backtests (6 meses)
+        run: node tools/casa/backtest.mjs
+      - name: Commit si cambió
+        run: |
+          git config user.name "DecFreedom Bot"
+          git config user.email "bot@decfreedom.com"
+          git add assets/js/signals/backtests/*.json
+          git diff --cached --quiet || git commit -m "Backtests de la casa (6 meses, espejo Binance) [skip ci]"
+          git push
