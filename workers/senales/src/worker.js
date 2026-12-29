@@ -110,6 +110,56 @@ async function cancelar(req, env, h) {
   s.estado = 'cancelled'; s.tFin = Date.now(); await guardar(env, s); return json({ ok: true }, 200, h);
 }
 
+/* ───── analistas de la casa: se CALCULAN fuera (GitHub Actions, sin límite de CPU) y aquí SOLO se guardan
+   y se bloquean. El motor es demasiado pesado (≈300 ms) para el cron del plan gratis (límite 10 ms de CPU),
+   así que el worker no calcula nada: recibe el resultado ya hecho y aplica el mismo candado que a los traders. */
+const MAX_CASA = 3 * 1024 * 1024;   // blob de 6 analistas SIN velas (datos públicos pesados: el front las baja aparte)
+const CAMPOS_CASA_PUB = ['id', 'n', 'ini', 'coin', 'sym', 'iv', 'setup', 'estrategia', 'color', 'foto', 'won', 'lost', 'puntuadas', 'hit', 'rSemana', 'saldo0', 'saldo', 'pnlSemana', 'pnlHoy', 'ultimo', 'velas', 'pruebas', 'addr'];
+/* Una señal de la casa: completa (pagó / owner / ya resuelta → track record verificable) o solo el gancho. */
+function senalCasaVista(s, completa) {
+  if (completa || resuelta(s)) return s;
+  return { t: s.t, tFill: s.tFill || null, tFin: s.tFin || null, lado: s.lado, iv: s.iv, estado: s.estado, coin: s.coin, analista: s.analista, setup: s.setup, rrb: s.rrb, lev: s.lev, pub: s.pub ?? null, pnl: s.pnl ?? 0, bloqueada: true };
+}
+function analistaCasaVista(a, completa) {
+  const o = {}; for (const k of CAMPOS_CASA_PUB) if (a[k] !== undefined) o[k] = a[k];
+  o.casa = true; o.bloqueada = !completa;
+  o['señales'] = (a['señales'] || []).map((s) => senalCasaVista(s, completa));
+  o.previas = (a.previas || []).map((s) => senalCasaVista(s, completa));
+  o.mira = completa ? (a.mira || null) : (a.mira ? { estado: a.mira.estado } : null);   // la vigilancia (próximo nivel) también es de pago
+  return o;
+}
+/* ¿La wallet tiene acceso a un analista de la casa? (esOwner o suscripción vigente en el contrato; caché corta.) */
+async function accesoAnalista(env, wallet, addr) {
+  if (!wallet || !addr) return false;
+  const ck = `acc:${wallet.toLowerCase()}:${addr.toLowerCase()}`;
+  const c = await env.SENALES_KV.get(ck); if (c === '1') return true;
+  try {
+    if (await leer(env, 'esOwner', [wallet])) { await env.SENALES_KV.put(ck, '1', { expirationTtl: 300 }); return true; }
+    if (await leer(env, 'tieneAcceso', [wallet, addr])) { await env.SENALES_KV.put(ck, '1', { expirationTtl: 120 }); return true; }
+  } catch (_) {}
+  return false;
+}
+/* Ingesta desde GitHub Actions (autenticada con CLAVE_CRON). Guarda el blob ya calculado, sin velas. */
+async function ingestCasa(req, env, h) {
+  let b; try { b = await req.json(); } catch (_) { return json({ ok: false, error: 'json' }, 400, h); }
+  const arr = b && b.analistas; if (!Array.isArray(arr) || !arr.length) return json({ ok: false, error: 'vacio' }, 400, h);
+  for (const a of arr) {
+    if (!a || !a.addr || !isAddress(a.addr)) return json({ ok: false, error: 'addr' }, 400, h);
+    a.addr = getAddress(a.addr); if (a.mira) delete a.mira.velas;   // la vigilancia trae velas: fuera (el front las baja aparte)
+  }
+  const blob = JSON.stringify({ ts: Date.now(), analistas: arr });
+  if (blob.length > MAX_CASA) return json({ ok: false, error: 'grande', bytes: blob.length }, 413, h);
+  await env.SENALES_KV.put('casa:all', blob);
+  return json({ ok: true, n: arr.length, bytes: blob.length, ts: Date.now() }, 200, h);
+}
+/* Lectura pública: cada analista llega completo o con el gancho según el acceso de quien pregunta. */
+async function serveCasa(req, env, h) {
+  const blob = await env.SENALES_KV.get('casa:all'); if (!blob) return json({ ok: true, ts: 0, analistas: [] }, 200, h);
+  const data = JSON.parse(blob); const w = await quien(req); const cache = {}; const out = [];
+  for (const a of data.analistas) { const k = a.addr.toLowerCase(); if (cache[k] === undefined) cache[k] = w ? await accesoAnalista(env, w, a.addr) : false; out.push(analistaCasaVista(a, cache[k])); }
+  return json({ ok: true, ts: data.ts, wallet: w, analistas: out }, 200, h);
+}
+
 /* ───── puntuación contra Binance Spot (solo cripto con par USDT) ───── */
 async function velas(symbol, desde) {
   const u = `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=1m&startTime=${desde}&limit=1000`;
@@ -158,6 +208,8 @@ export default {
         const id = u.searchParams.get('id') || ''; const s = await env.SENALES_KV.get(`s:${id}`, 'json'); if (!s) return json({ ok: false, error: 'no' }, 404, h);
         const w = await quien(req); return json({ ok: true, senal: vista(s, await tieneAcceso(env, w, s)) }, 200, h);
       }
+      if (req.method === 'GET' && path === '/casa') return serveCasa(req, env, h);
+      if (req.method === 'POST' && path === '/casa' && u.searchParams.get('k') && u.searchParams.get('k') === env.CLAVE_CRON) return ingestCasa(req, env, h);
       if (req.method === 'POST' && path === '/publicar') return publicar(req, env, h);
       if (req.method === 'POST' && path === '/sellado') return sellado(req, env, h);
       if (req.method === 'POST' && path === '/cancelar') return cancelar(req, env, h);
