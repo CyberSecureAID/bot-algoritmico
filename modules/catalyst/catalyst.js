@@ -1006,24 +1006,18 @@ function lineaTendencia(velas, alza) {
   const pts = soporte ? lows : highs;
   if (pts.length < 2) return out;
   const Y = (i) => soporte ? velas[i].low : velas[i].high;
-  // casco monotono: inferior para soporte (deja todos los minimos por encima), superior para resistencia
-  const hull = [];
-  for (const i of pts) {
-    while (hull.length >= 2) {
-      const a = hull[hull.length - 2], b = hull[hull.length - 1];
-      const cross = (b.i - a.i) * (Y(i) - a.y) - (b.y - a.y) * (i - a.i);
-      if (soporte ? cross <= 0 : cross >= 0) hull.pop(); else break;
-    }
-    hull.push({ i, y: Y(i) });
-  }
-  if (hull.length < 2) return out;
-  // arista MAS RECIENTE del casco: es el soporte/resistencia vigente sobre el que descansa
-  // el precio AHORA. La version anterior tomaba el tramo mas ANCHO (casi siempre el mas viejo,
-  // anclado 120 de 140 velas atras) y por eso la recta cruzaba toda la grafica en diagonal.
-  const s1 = hull[hull.length - 2], s2 = hull[hull.length - 1];
-  const m = (s2.y - s1.y) / (s2.i - s1.i);
-  if (!isFinite(m)) return out;
-  for (let i = s1.i; i < n; i++) out[i].value = s1.y + m * (i - s1.i);   // prolongada hasta la vela actual
+  // Recta sobre los ULTIMOS pivotes swing (hasta 3) = la tendencia VIGENTE, como la traza
+  // un trader. El casco convexo de las 140 velas que se usaba antes llegaba siempre al
+  // extremo GLOBAL y su recta cruzaba toda la grafica (anclaba hasta 137 de 140 velas atras).
+  // Con los ultimos pivotes la recta queda corta y reciente (ancla ~30 velas, nunca toda la vista).
+  const use = pts.slice(-3);
+  let sx = 0, sy = 0, sxx = 0, sxy = 0; const k = use.length;
+  for (const i of use) { const y = Y(i); sx += i; sy += y; sxx += i * i; sxy += i * y; }
+  const den = k * sxx - sx * sx;
+  const m = den === 0 ? 0 : (k * sxy - sx * sy) / den;
+  const b = (sy - m * sx) / k;
+  if (!isFinite(m) || !isFinite(b)) return out;
+  for (let i = use[0]; i < n; i++) out[i].value = b + m * i;   // desde el primer pivote usado hasta la vela actual
   return out;
 }
 function recalc() {
