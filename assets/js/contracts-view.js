@@ -81,6 +81,17 @@
    +'@keyframes ccSweep{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}'
    +'@keyframes ccBlink{0%,100%{opacity:1}50%{opacity:.35}}'
    +'@media(prefers-reduced-motion:reduce){.cc-rtag.cc-live::after{animation:none;opacity:0}.cc-rtag.cc-live::before{animation:none}}';
+  /* Alarma global (banda roja fija + vigneta roja pulsante). No bloquea la pagina: solo la barra captura clics. */
+  css+='#cc-alarm{position:fixed;inset:0;z-index:2147483000;pointer-events:none}'
+   +'#cc-alarm::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px #ff2d43,inset 0 0 130px rgba(255,20,40,.5);animation:ccAlarmPulse 1s ease-in-out infinite}'
+   +'#cc-alarm .cc-alarm-bar{position:absolute;top:0;left:0;right:0;pointer-events:auto;display:flex;align-items:center;gap:14px;padding:12px 18px;background:linear-gradient(180deg,#b00018,#7a0010);color:#fff;font-family:"Chakra Petch",system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.6);border-bottom:2px solid #ff5b6e}'
+   +'#cc-alarm .cc-alarm-ico{font-size:26px;line-height:1;animation:ccBlink .7s step-start infinite}'
+   +'#cc-alarm .cc-alarm-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}'
+   +'#cc-alarm .cc-alarm-tx b{font-size:14px;letter-spacing:.02em}'
+   +'#cc-alarm .cc-alarm-tx span{font-size:12px;color:#ffd7db;font-family:"Plus Jakarta Sans",system-ui,sans-serif}'
+   +'#cc-alarm .cc-alarm-mute{flex:none;cursor:pointer;background:rgba(0,0,0,.28);border:1px solid #ff8b98;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700;font-size:12px;font-family:"Chakra Petch",system-ui,sans-serif}'
+   +'#cc-alarm .cc-alarm-mute:disabled{opacity:.5;cursor:default}'
+   +'@keyframes ccAlarmPulse{0%,100%{opacity:.35}50%{opacity:1}}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
   /* ── List: name + the two addresses, each on ONE aligned line ── */
@@ -101,23 +112,65 @@
         .then(function(r){return r.json();}).then(function(j){ if(!j.result) throw new Error('x'); return '0x'+j.result.slice(26); }).catch(go); }
     return go();
   }
-  var _scanTimer=null;
+  /* ── Alarma global: si el escaner CONFIRMA (doble lectura) que un proxy cambio de implementacion,
+        toda la pagina avisa: banda roja fija + sonido + parpadeo del titulo. No suspende servicios
+        (seria teatro, y un dato RPC erroneo congelaria a usuarios reales); es un cable trampa para el usuario honesto. ── */
+  var _alarmOn=false,_ac=null,_siren=null,_titleTimer=null,_titleOrig=null;
+  function alarmSound(on){
+    try{
+      if(on){
+        if(!_ac){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;_ac=new AC();}
+        if(_ac.state==='suspended')_ac.resume().catch(function(){});
+        if(_siren)return;
+        var beep=function(){try{var o=_ac.createOscillator(),g=_ac.createGain();o.type='square';o.connect(g);g.connect(_ac.destination);var t=_ac.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(600,t+0.18);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.34);o.start(t);o.stop(t+0.36);}catch(_){}};
+        beep();_siren=setInterval(beep,760);
+      }else if(_siren){clearInterval(_siren);_siren=null;}
+    }catch(_){}
+  }
+  function fireAlarm(){
+    if(_alarmOn)return;_alarmOn=true;
+    var el=document.createElement('div');el.id='cc-alarm';el.setAttribute('role','alert');
+    el.innerHTML='<div class="cc-alarm-bar"><span class="cc-alarm-ico">\u26A0</span><div class="cc-alarm-tx"><b>SECURITY ALERT \u2014 a contract implementation changed on-chain.</b><span>For your safety, do not operate, sign or deposit until this is resolved. This page verifies every DecFreedom contract on BNB Smart Chain in real time.</span></div><button type="button" class="cc-alarm-mute">Silence sound</button></div>';
+    document.body.appendChild(el);
+    el.querySelector('.cc-alarm-mute').addEventListener('click',function(e){e.stopPropagation();alarmSound(false);this.disabled=true;this.textContent='Sound off';});
+    try{document.addEventListener('pointerdown',function rz(){if(_ac&&_ac.state==='suspended')_ac.resume().catch(function(){});document.removeEventListener('pointerdown',rz);},{once:true});}catch(_){}
+    alarmSound(true);
+    try{if(_titleOrig===null)_titleOrig=document.title;var f=false;_titleTimer=setInterval(function(){document.title=(f=!f)?'\u26A0 SECURITY ALERT':(_titleOrig||'DecFreedom');},800);}catch(_){}
+  }
+  function clearAlarm(){
+    if(!_alarmOn)return;_alarmOn=false;
+    alarmSound(false);
+    var el=document.getElementById('cc-alarm');if(el&&el.parentNode)el.parentNode.removeChild(el);
+    if(_titleTimer){clearInterval(_titleTimer);_titleTimer=null;}
+    if(_titleOrig!==null){document.title=_titleOrig;_titleOrig=null;}
+  }
+  var _scanTimer=null,_state={};
   function scanImpl(el,D){
     var items=D.filter(function(c){return c.impl&&!c.lib;});
     if(!items.length) return;
+    function setBadge(c,st,live){
+      var tag=el.querySelector('[data-live-id="'+c.id+'"]');
+      if(tag){tag.classList.remove('cc-live-scan','cc-live-ok','cc-live-bad');
+        tag.classList.add(st==='ok'?'cc-live-ok':(st==='bad'?'cc-live-bad':'cc-live-scan'));
+        tag.title=st==='bad'?('LIVE SLOT MISMATCH: proxy points to '+live):(st==='ok'?'Live ERC-1967 slot matches the published implementation':'Re-reading the on-chain slot…');
+        tag.textContent=st==='bad'?('Live mismatch: '+String(live).slice(0,10)+'…'):(st==='ok'?'Live match':'Verifying on-chain');}
+      var card=el.querySelector('[data-id="'+c.id+'"]');
+      if(card){if(st==='bad')card.classList.add('cc-bad');else if(st==='ok')card.classList.remove('cc-bad');}
+    }
     function pass(){
-      if(!document.body.contains(el)){ if(_scanTimer){clearInterval(_scanTimer);_scanTimer=null;} return; }
+      if(!document.body.contains(el)){if(_scanTimer){clearInterval(_scanTimer);_scanTimer=null;}return;}
+      var pending=items.length;
+      function done(){ if(--pending>0)return; if(items.some(function(c){return _state[c.id]==='bad';})) fireAlarm(); else clearAlarm(); }
       items.forEach(function(c){
         rpcSlot(c.proxy).then(function(live){
-          var ok=live.toLowerCase()===String(c.impl).toLowerCase();
-          var tag=el.querySelector('[data-live-id="'+c.id+'"]'); if(!tag) return;
-          tag.classList.remove('cc-live-scan','cc-live-ok','cc-live-bad');
-          tag.classList.add(ok?'cc-live-ok':'cc-live-bad');
-          tag.title=ok?'Live ERC-1967 slot matches the published implementation':'LIVE SLOT MISMATCH: proxy points to '+live;
-          tag.textContent=ok?'Live match':'Live mismatch: '+live.slice(0,10)+'…';
-          var card=el.querySelector('[data-id="'+c.id+'"]');
-          if(card){ if(ok) card.classList.remove('cc-bad'); else card.classList.add('cc-bad'); }
-        }).catch(function(){});
+          if(String(live).toLowerCase()===String(c.impl).toLowerCase()){_state[c.id]='ok';setBadge(c,'ok',live);done();return;}
+          /* posible cambio: confirmar con una SEGUNDA lectura antes de alarmar */
+          rpcSlot(c.proxy).then(function(l2){
+            if(String(l2).toLowerCase()===String(c.impl).toLowerCase()){_state[c.id]='ok';setBadge(c,'ok',l2);}
+            else{_state[c.id]='bad';setBadge(c,'bad',l2);}
+            done();
+          }).catch(function(){done();});
+        }).catch(function(){done();});
       });
     }
     pass();
