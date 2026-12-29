@@ -44,7 +44,7 @@ async function cargarSignals(host) {
   try { const c = JSON.parse(localStorage.getItem('sg-resumen-v2') || 'null'); if (c && Date.now() - c.t < 30 * 60000 && Array.isArray(c.lista)) { SIG.lista = c.lista; SIG.pro = c.pro || []; SIG.estado = 'ok'; pintarVentana(host); return; } } catch (_) {}
   SIG.estado = 'cargando'; pintarVentana(host);
   try {
-    const m = await import('/assets/js/signals/analistas.js?v=48');
+    const m = await import('/assets/js/signals/analistas.js?v=50');
     const an = await m.cargarAnalistas();
     SIG.lista = an.map((a) => ({ id: a.id, nombre: a.n, foto: FOTO_SIG(a.id), hit: a.hit, pruebas: !!a.pruebas, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, coin: a.coin, iv: a.iv, estrategia: a.estrategia, capital: (m.CAPITAL && m.CAPITAL[a.id]) || null }));
     try { TRR = TRR || await import('/assets/js/signals/track-record.js?v=4'); await Promise.all(SIG.lista.map(async (t) => { const b = await TRR.backtestDe(t.id); if (b && b.resumen) t.ret = b.resumen.retornoPct; })); } catch (_) {}

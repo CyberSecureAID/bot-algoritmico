@@ -41,7 +41,7 @@ async function cargarBarra() {
   if (_montarBarra) return _montarBarra;
   try {
     const [mb, est, dib] = await Promise.all([
-      import(new URL('../../assets/js/niveles/barra.js?v=78', import.meta.url).href),
+      import(new URL('../../assets/js/niveles/barra.js?v=82', import.meta.url).href),
       import(new URL('../../assets/js/niveles/estado.js?v=1', import.meta.url).href),
       import(new URL('../../assets/js/niveles/dibujo.js?v=35', import.meta.url).href)
     ]);

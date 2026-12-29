@@ -36,7 +36,7 @@ import { analizar } from './niveles/asistente.js?v=8';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=21';
 import { gestos } from './niveles/interaccion.js?v=66';
-import { BARRA_HTML } from './niveles/barra.js?v=78';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
+import { BARRA_HTML } from './niveles/barra.js?v=82';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=16';
 import { dibujar, initRender } from './niveles/render.js?v=76';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';

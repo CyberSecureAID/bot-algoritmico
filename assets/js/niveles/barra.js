@@ -76,11 +76,15 @@ function cercaDeDibujo(x, y) {
     }
     // Regla: TODA su caja (borde e interior) captura, para poder agarrarla y ver su barra de ajustes (con papelera) en
     // cuanto el cursor entra en ella; antes solo capturaban sus dos esquinas y la diagonal, y parecía que no existía.
-    if (d.tipo === 'regla' && pts.length >= 2) {
-      const x0 = Math.min(pts[0].x, pts[1].x), x1 = Math.max(pts[0].x, pts[1].x), y0 = Math.min(pts[0].y, pts[1].y), y1 = Math.max(pts[0].y, pts[1].y);
+    // Regla Y Fibonacci: TODA su caja captura (borde e interior), igual que la selección real en interaccion.js
+    // (dibujoEn usa la caja completa). Antes el fib solo capturaba en el borde: desde DENTRO de su zona el ratón
+    // pasaba de largo y no se podía re-seleccionar ni ver la manito. Ahora los dos hit-test coinciden.
+    if ((d.tipo === 'regla' || d.tipo === 'fib') && pts.length >= 2) {
+      let x0 = Math.min(pts[0].x, pts[1].x), x1 = Math.max(pts[0].x, pts[1].x), y0 = Math.min(pts[0].y, pts[1].y), y1 = Math.max(pts[0].y, pts[1].y);
+      if (d.tipo === 'fib' && Number.isFinite(d._fy0) && Number.isFinite(d._fy1)) { y0 = Math.min(y0, d._fy0); y1 = Math.max(y1, d._fy1); }   // amplía con el rango real de niveles (1.243 / Gann), igual que dibujoEn
       if (x >= x0 - 8 && x <= x1 + 8 && y >= y0 - 8 && y <= y1 + 8) return true;
     }
-    if (d.tipo === 'rect' || d.tipo === 'poslarga' || d.tipo === 'poscorta' || d.tipo === 'fib') {
+    if (d.tipo === 'rect' || d.tipo === 'poslarga' || d.tipo === 'poscorta') {
       if (pts.length >= 2) {
         const x0 = Math.min(pts[0].x, pts[1].x), x1 = Math.max(pts[0].x, pts[1].x);
         const y0 = Math.min(pts[0].y, pts[1].y), y1 = Math.max(pts[0].y, pts[1].y);
