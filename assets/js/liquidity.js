@@ -12,7 +12,7 @@
 
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
-import { montarBarra } from './niveles/barra.js?v=82';   // la misma barra de herramientas de Smart Pools
+import { montarBarra } from './niveles/barra.js?v=83';   // la misma barra de herramientas de Smart Pools
 import { N } from './niveles/estado.js?v=1';            // estado compartido del dibujo (para aislar por sección)
 import { PARES, pintarIcono } from './niveles/config.js?v=2';        // catálogo ÚNICO de monedas (las tres secciones)
 import { montarCapaCanvas } from '../../modules/indicadores/capa.js?v=22';   // indicadores de Multichart (overlays + oscilador)
@@ -925,14 +925,14 @@ async function portada() {
     if (sv.id === 'pools') { abrirPools(); ocultarPortada(); return; }
     if (sv.id === 'libro') {
       try {
-        const mu = await import('./muros.js?v=253');
+        const mu = await import('./muros.js?v=254');
         mu.abrirMuros(); ocultarPortada();
       } catch (er) { console.warn('[CCO] radar:', er); }
       return;
     }
     if (sv.id === 'tercero') {
       try {
-        const sl = await import('./niveles.js?v=232');
+        const sl = await import('./niveles.js?v=233');
         sl.abrirNiveles(); ocultarPortada();
       } catch (er) { console.warn('[CCO] niveles:', er); }
     }
@@ -1044,7 +1044,7 @@ export async function abrirPools() {
   document.body.appendChild(d);
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, la ayuda clasica de siempre.
   import(new URL('./tutor/tutor.js?v=3', import.meta.url).href).then(async (TU) => {
-    const G = await import(new URL('./tutor/guias/pools.js?v=9', import.meta.url).href);
+    const G = await import(new URL('./tutor/guias/pools.js?v=10', import.meta.url).href);
     const b = d.querySelector('#lq-ayuda'); if (!b) return;
     const vivo = () => !!document.getElementById('lq-cv');
     b.onclick = async () => { if (TU.primeraVez('pools')) await TU.guiar({ id: 'pools', pasos: G.pasos(), vivo }); else ayuda(); };

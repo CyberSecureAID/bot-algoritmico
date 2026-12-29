@@ -575,6 +575,7 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
     }
     return -1;
   };
+  N._hitDibujo = dibujoEn;   // publica el hit-test AUTORITATIVO (el mismo de la seleccion) para que la barra de dibujo capture el raton sobre CUALQUIER herramienta (arco, curva, canal, pitchfork...), no solo las que conocia su copia aparte
   const estiloNuevo = (tipo) => {
     const e = { color: N.estilo.color, rgb: N.estilo.rgb || rgbDe(N.estilo.color), grosor: N.estilo.grosor, punteado: N.estilo.punteado, tam: N.estilo.tam };
     if (tipo === 'fib') {   // copia la configuración elegida (niveles, colores vivos, etiquetas SL/Entry/TP, franjas) al fib

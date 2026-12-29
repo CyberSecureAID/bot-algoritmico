@@ -20,7 +20,7 @@
    en Smart Pools: lo que trazas en una gráfica lo ves en las otras. */
 
 import { N } from './estado.js?v=1';
-import { gestos } from './interaccion.js?v=66';
+import { gestos } from './interaccion.js?v=67';
 import { dibujarHerramientas, guardarDib, cargarDib, dibAxy } from './dibujo.js?v=35';
 import { estilos } from './estilos.js?v=21';
 
@@ -59,6 +59,11 @@ function distSeg(px, py, ax, ay, bx, by) {
   return Math.hypot(px - x, py - y);
 }
 function cercaDeDibujo(x, y) {
+  // Hit-test AUTORITATIVO primero: el mismo que usa la seleccion real (dibujoEn en interaccion.js),
+  // publicado en N._hitDibujo. Cubre TODOS los tipos (arco, curva, canal, pitchfork, regresion, elipse...),
+  // asi el raton se captura y el cursor se vuelve manito sobre CUALQUIER herramienta, no solo las pocas que
+  // conocia esta copia. Lo de abajo queda como respaldo (extremos/puntos de control) y no quita nada.
+  if (typeof N._hitDibujo === 'function' && N._hitDibujo(x, y) >= 0) return true;
   const ds = N.dibujos || [];
   for (const d of ds) {
     const pts = (d.pts || []).map(dibAxy);
