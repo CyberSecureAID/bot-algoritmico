@@ -1017,9 +1017,10 @@ function lineaTendencia(velas, alza) {
     hull.push({ i, y: Y(i) });
   }
   if (hull.length < 2) return out;
-  // segmento dominante del casco (el de mayor recorrido): descansa sobre los pivotes alineados
-  let best = -1, s1 = hull[0], s2 = hull[1];
-  for (let k = 1; k < hull.length; k++) { const span = hull[k].i - hull[k - 1].i; if (span > best) { best = span; s1 = hull[k - 1]; s2 = hull[k]; } }
+  // arista MAS RECIENTE del casco: es el soporte/resistencia vigente sobre el que descansa
+  // el precio AHORA. La version anterior tomaba el tramo mas ANCHO (casi siempre el mas viejo,
+  // anclado 120 de 140 velas atras) y por eso la recta cruzaba toda la grafica en diagonal.
+  const s1 = hull[hull.length - 2], s2 = hull[hull.length - 1];
   const m = (s2.y - s1.y) / (s2.i - s1.i);
   if (!isFinite(m)) return out;
   for (let i = s1.i; i < n; i++) out[i].value = s1.y + m * (i - s1.i);   // prolongada hasta la vela actual
