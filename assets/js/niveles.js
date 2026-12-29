@@ -35,10 +35,10 @@ import { T } from './niveles/i18n.js?v=11';
 import { analizar } from './niveles/asistente.js?v=8';
 try { console.log('%cDecFreedom','color:#E8B84B;font-weight:700', 'Smart Pools · build 2026-11-03a'); } catch (_) {}   // marca de versión: confirma en consola que carga el código nuevo
 import { guiaIndicador, menuAlertas, abrirWidget, registrarIndicador, ponerLogos, ayuda } from './niveles/menus.js?v=21';
-import { gestos } from './niveles/interaccion.js?v=67';
-import { BARRA_HTML } from './niveles/barra.js?v=83';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
+import { gestos } from './niveles/interaccion.js?v=68';
+import { BARRA_HTML } from './niveles/barra.js?v=84';   // MISMA barra que el resto (AI Range, favoritos, flyouts): Smart Pools tenía la vieja
 import { burbujas, initBurbujas } from './niveles/burbujas.js?v=16';
-import { dibujar, initRender } from './niveles/render.js?v=77';
+import { dibujar, initRender } from './niveles/render.js?v=78';
 import { montarAjustes, tipoCanvas } from './ajustes-grafica.js?v=6';
 import { botonTipo, crearReplay } from './velas-replay.js?v=13';   // tipo de vela + replay (los mismos de Chart)
 import { abrirSelectorPares } from './niveles/selector-pares.js?v=12';   // selector de monedas compartido (misma lista en toda la seccion)   // ⚙ ajustes de gráfica compartidos

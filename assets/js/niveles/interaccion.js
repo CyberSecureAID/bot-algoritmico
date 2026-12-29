@@ -156,6 +156,8 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
        botón no hacía nada y la barra parecía rota. */
     // Duplicar (global, para CUALQUIER herramienta dibujada): deja una copia desplazada, no encima.
     if (objSel()) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-dup" data-a="dup" title="Duplicate"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>`;
+    // Invertir direccion (SOLO posiciones): larga <-> corta sin volver a la barra, junto a duplicate.
+    if (objSel() && esPos) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-inv" data-a="invertir" title="Invert direction (long / short)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18M8 3 4 7M8 3l4 4M16 21V3M16 21l-4-4M16 21l4-4"/></svg></button>`;
     if (objSel()) h += `<span class="nv-tb-sep"></span><button class="nv-tb-b nv-tb-del" data-a="del" title="Delete"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
     topbar.innerHTML = h; topbar.style.display = 'flex';
   };
@@ -513,6 +515,18 @@ export function gestos(cv, dibujar, burbujas, guardarDib) {
           if (copia.pTarget != null) copia.pTarget -= dp;
           if (copia.pStop != null) copia.pStop -= dp;
           N.dibujos.push(copia); N.sel = N.dibujos.length - 1;
+          guardarDib(); cerrarPopups(); construirTopbar(); dibujar();
+        }
+        return;
+      }
+      if (a === 'invertir') {
+        // Invierte una posicion larga<->corta IN SITU: mismo entry, el target se refleja al otro lado
+        // y el stop se recalcula (misma proporcion RR). No hay que volver a la barra a elegir la contraria.
+        const o = objSel();
+        if (o && (o.tipo === 'poslarga' || o.tipo === 'poscorta')) {
+          const pe = o.pts[0].p;
+          o.tipo = (o.tipo === 'poslarga') ? 'poscorta' : 'poslarga';
+          if (o.pTarget != null) { o.pTarget = 2 * pe - o.pTarget; o.pStop = pe - (o.pTarget - pe) * 0.5; }   // si no hay target propio, el render pone el default de la nueva direccion
           guardarDib(); cerrarPopups(); construirTopbar(); dibujar();
         }
         return;
