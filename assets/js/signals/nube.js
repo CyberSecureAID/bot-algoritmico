@@ -63,6 +63,10 @@ async function pedir(ruta, opts = {}, cuenta) {
 /** Señales (todas o de un trader). Si hay sesión válida, las pagadas llegan abiertas. */
 export async function traer(trader, cuenta) { const j = await pedir('/senales' + (trader ? '?trader=' + encodeURIComponent(trader) : ''), {}, cuenta); return j.senales || []; }
 
+/** Analistas de la casa: se calculan fuera (GitHub Actions) y el worker los sirve ya bloqueados según el acceso
+    on-chain de quien pregunta (con sesión válida, los pagados llegan completos; sin pagar, solo el gancho). */
+export async function traerCasa(cuenta) { const j = await pedir('/casa', {}, cuenta); return { ts: j.ts || 0, analistas: j.analistas || [] }; }
+
 /** Publica: firma el hash y lo manda. `senal` = {asset, mk, side, lev, tf, modo, e, sl, tp, ttlH, title, text, img}. */
 export async function publicar(wallet, ethers, senal) {
   const { signer, cuenta } = await firmante(wallet, ethers);
