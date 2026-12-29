@@ -7,6 +7,7 @@
   <!-- Datos de mercado por el espejo (regla 4): primer script del head -->
   <script src="assets/js/feed-shim.js?v=2"></script>
   <link rel="preload" as="image" href="assets/portada/img/signals-fondo.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/portada/img/sg-cadena.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -1320,7 +1321,7 @@
         const sc = t.won + t.lost; const sigo = puedeVer(t); const ult = SG.find((x) => x.tr === t.id);
         const bio = (es ? (t.bio_es || t.bio) : t.bio) || '';
         const precio = `$${t.px && t.px.m != null ? t.px.m : '—'} / ${es ? '30 días' : '30 days'}`;
-        return `<section class="sg-fh" data-an="${t.id}"><div class="deco"><i class="ch a"></i><i class="ch c"></i></div>
+        return `<section class="sg-fh" data-an="${t.id}"><div class="deco"><i class="ch a" style="animation-delay:${(-(Date.now()%70000)/1000).toFixed(2)}s"></i><i class="ch c" style="animation-delay:${(-(Date.now()%80000)/1000).toFixed(2)}s"></i></div>
           <div class="lf"><span data-trader="${t.id}">${ava(t, 'xl')}</span><div class="nm"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b>${chipTrader(t)}</div>
             <div class="meta"><span><b>${t.sig}</b>${es ? 'publicadas' : 'published'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'settled'}</span><span><b class="${t.hr == null ? '' : t.hr >= 40 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}</b>${es ? 'acierto' : 'hit rate'}</span></div>
             ${sigo ? `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button><span class="st">${es ? 'Suscrito' : 'Subscribed'}${t.subDias ? ' · ' + t.subDias + (es ? ' días' : ' days') : ''}</span>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Contratar' : 'Follow'} · ${esc(precio)}</button>`}${t.coin ? `<div class="coin" title="${esc(t.coin)}">${alogo(t.coin)}</div>` : ''}</div>
