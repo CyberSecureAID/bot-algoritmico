@@ -1,0 +1,23 @@
+# Calcula las 6 señales de la casa y las manda al worker (que solo las guarda y las bloquea).
+# El motor es pesado (~300 ms) y no cabe en el plan gratis del worker (10 ms CPU), así que corre aquí.
+# El runner de GitHub está en EE. UU.: las velas se piden al espejo data-api.binance.vision (no geobloqueado).
+name: senales-casa
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # cada 15 min (GitHub puede retrasarlo; las señales se refrescan algo más lento, nada se cae)
+  workflow_dispatch: {}       # botón para lanzarlo a mano
+concurrency:
+  group: senales-casa
+  cancel-in-progress: false
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Calcular y enviar
+        env:
+          CLAVE: ${{ secrets.CLAVE_CASA }}
+        run: node tools/casa/compute-casa.mjs
