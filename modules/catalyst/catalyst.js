@@ -2221,7 +2221,7 @@ function estilos() {
   #cat-overlay .nv-pf{height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#98a2ad;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;padding:0}
   #cat-overlay .nv-pf:hover{border-color:rgba(255,255,255,.3);color:#eaecef}
   #cat-overlay .nv-pf.on{background:rgba(232,184,75,.18);border-color:rgba(232,184,75,.5);color:#E8B84B}
-  #cat-overlay .nv-pop-fly{display:flex;flex-direction:column;gap:2px;width:158px}
+  #cat-overlay .nv-pop-fly{display:flex;flex-direction:column;gap:2px;width:196px;max-height:min(70vh,560px);overflow-y:auto;scrollbar-width:thin}
   #cat-overlay .nv-pop-menu{display:flex;flex-direction:column;gap:2px;width:180px}
   #cat-overlay .nv-pm{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:8px;border:none;background:transparent;color:#d7dde4;cursor:pointer;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:12.5px;font-weight:600;text-align:left}
   #cat-overlay .nv-pm:hover{background:rgba(255,255,255,.08)}
