@@ -38,7 +38,7 @@ const aMotor = (velas) => velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l
 const idxDe = (velas, t) => { let lo = 0, hi = velas.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].time === t) return m; if (velas[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 
 export function s1Reset() {
-  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0, _fuera: null, _directo: false, _hintT0: null, _hintDone: false });
+  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0, _fuera: null, _directo: false, _hintT0: null, _hintDone: false, _hintLang: false, _hintBtn: null });
   if (S1._anim) cancelAnimationFrame(S1._anim); S1._anim = null;
 }
 
@@ -113,17 +113,27 @@ function lineaDegenerada(v, L) {
    pantalla al otro; esto lo corrige sin cambiar la deteccion de direccion ni afectar a otros modulos. */
 function recortarReciente(v, L) {
   if (!L || !L.pts || !L.pts.length) return L;
-  const n = v.length, CAP = 70;
-  if ((n - 1) - L.pts[0].i <= CAP) return L;                                    // ya es reciente: no se toca
-  const sop = L.tipo === 'alcista', s0 = Math.max(0, n - CAP), W = n - s0;
-  if (W < 12) return L;
-  let sx = 0, sy = 0, sxy = 0, sxx = 0;
-  for (let i = s0; i < n; i++) { const x = i - s0, y = sop ? v[i].l : v[i].h; sx += x; sy += y; sxy += x * y; sxx += x * x; }
-  const den = W * sxx - sx * sx; if (!den) return L;
-  let m = (W * sxy - sx * sy) / den;
-  if (sop ? m <= 0 : m >= 0) m = L.m;                                           // si la reciente contradice la direccion, conserva la pendiente detectada
-  const b = (sy - m * sx) / W - m * s0;
-  return { ...L, m, b, pts: [{ i: s0, p: m * s0 + b }, { i: n - 1, p: m * (n - 1) + b }], _recortada: true };
+  const n = v.length, CAP = 80;
+  if ((n - 1) - L.pts[0].i <= CAP) return L;                                    // ya es reciente (lineaPorPivotes la apoyo bien): no se toca
+  // Pivotes swing RECIENTES del lado de la linea (maximos si resistencia bajista, minimos si soporte alcista).
+  const sop = L.tipo === 'alcista', R = 2, i0 = Math.max(R, n - CAP), piv = [];
+  for (let i = i0 + R; i < n - R; i++) {
+    let es = true;
+    for (let k = i - R; k <= i + R; k++) { if (k === i) continue; if (sop ? v[k].l < v[i].l : v[k].h > v[i].h) { es = false; break; } }
+    if (es) piv.push({ i, p: sop ? v[i].l : v[i].h });
+  }
+  if (piv.length < 2) return L;                                                 // sin swings recientes claros: se respeta lo detectado (no inventar)
+  // Recta que DESCANSA sobre los 2-3 pivotes MAS RECIENTES (como la traza un trader). Antes era una
+  // regresion sobre TODAS las velas de la ventana, que FLOTABA por encima/por debajo del precio
+  // (salia una diagonal que no tocaba nada): ese era el bug de "se proyecta pesimo".
+  const use = piv.slice(-3);
+  let sx = 0, sy = 0, sxx = 0, sxy = 0; const k = use.length;
+  for (const q of use) { sx += q.i; sy += q.p; sxx += q.i * q.i; sxy += q.i * q.p; }
+  const den = k * sxx - sx * sx;
+  const m = den === 0 ? 0 : (k * sxy - sx * sy) / den;
+  const b = (sy - m * sx) / k;
+  if (!isFinite(m) || !isFinite(b)) return L;
+  return { ...L, m, b, pts: [{ i: use[0].i, p: m * use[0].i + b }, { i: n - 1, p: m * (n - 1) + b }], _recortada: true };
 }
 
 export function s1Cargar(velas, tf, sym, ma20, soft, anyTf, cripto) {
@@ -405,6 +415,8 @@ const distSeg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, 
 const dentro = (x, y, r) => !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 /* Que hay bajo el cursor: 'cardBtn' (el menos), 'card' (recuadro), 'cap' (capsula), 'A', 'E', 'borde', 'banda' o null. */
 export function s1Hover(x, y) {
+  const B = S1._hintBtn;   // toggle de idioma del aviso (si esta visible): tiene prioridad
+  if (B && x >= B.x - 2 && x <= B.x + B.w + 2 && y >= B.y - 2 && y <= B.y + B.h + 2) return 'hintLang';
   const C = S1.card;
   if (!C.min && !C.anim && C.btn && Math.hypot(x - C.btn.x, y - C.btn.y) < 9) return 'cardBtn';
   if (!C.min && !C.anim && dentro(x, y, C.rect)) return 'card';
@@ -421,6 +433,7 @@ export function s1Hover(x, y) {
 }
 export function s1DragStart(x, y, chart, serie, velas) {
   const h = s1Hover(x, y); if (!h) return false;
+  if (h === 'hintLang') { S1._hintLang = !S1._hintLang; S1._hintT0 = performance.now(); return true; }   // cambia idioma del aviso (ES/EN) y reinicia sus 15s
   const C = S1.card;
   if (h === 'cardBtn') { C.anim = { tipo: 'min', t0: performance.now(), dur: 260, from: { ...C.rect } }; return true; }   // minimizar: se encoge dentro de la capsula
   if (h === 'cap') { C.min = false; C.anim = { tipo: 'max', t0: performance.now(), dur: 260 }; return true; }            // la capsula lo vuelve a sacar
@@ -615,34 +628,42 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
    un conector punteado curvo y un recuadro redondeado que invita a reajustar la proyeccion arrastrando
    los extremos. En ingles. Se desvanece al final y luego no vuelve (hasta re-entrar / s1Reset). */
 function dibujarHintS1(g, geo, W, H) {
-  if (S1._hintDone || !geo) return;
+  if (S1._hintDone || !geo) { S1._hintBtn = null; return; }
   const now = performance.now();
   if (!S1._hintT0) S1._hintT0 = now;
   const el = now - S1._hintT0;
-  if (el > 10000) { S1._hintDone = true; return; }
+  if (el > 15000) { S1._hintDone = true; S1._hintBtn = null; return; }   // 15 segundos
   let a = 1;                                            // aparece y se desvanece suave
-  if (el < 300) a = el / 300; else if (el > 8800) a = Math.max(0, (10000 - el) / 1200);
-  const { xA, yA, xE, yE } = geo;
-  const ax = xA + (xE - xA) * 0.34, ay = yA + (yE - yA) * 0.34;   // punto de anclaje sobre la linea
+  if (el < 300) a = el / 300; else if (el > 13500) a = Math.max(0, (15000 - el) / 1500);
+  const { xA, yA } = geo;
+  const es = !!S1._hintLang;
   const C = '232,184,75';                               // dorado DecFreedom
-  const bw = 236, bh = 50;
-  let bx = ax - bw * 0.3, by = ay - bh - 48;            // recuadro ARRIBA del punto
-  bx = Math.max(8, Math.min(W - bw - 8, bx));
-  by = Math.max(8, Math.min(H - bh - 8, by));
+  const bw = 240, bh = 50;
+  // Recuadro A LA IZQUIERDA y ARRIBA (franja despejada sobre las velas), nunca encima de la linea.
+  let bx = xA - bw - 36; if (bx < 12) bx = 12;
+  let by = Math.max(12, Math.min(yA - bh - 20, H - bh - 12)); if (by < 12) by = 12;
+  const ax = xA, ay = yA;                               // ancla: extremo izquierdo de la linea
   g.save(); g.globalAlpha = a;
-  // conector punteado curvo + punto sobre la linea
-  g.strokeStyle = `rgba(${C},.8)`; g.setLineDash([3, 4]); g.lineWidth = 1.3;
-  g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(ax, (ay + by + bh) / 2, bx + bw * 0.3, by + bh); g.stroke(); g.setLineDash([]);
+  // conector LEVEMENTE PANDEADO (curva suave) del recuadro hasta la linea
+  const fromX = bx + bw, fromY = by + bh * 0.6;
+  const cx = (fromX + ax) / 2, cy = Math.min(fromY, ay) - 30;   // control por encima -> pandeo hacia arriba
+  g.strokeStyle = `rgba(${C},.82)`; g.setLineDash([3, 4]); g.lineWidth = 1.3;
+  g.beginPath(); g.moveTo(fromX, fromY); g.quadraticCurveTo(cx, cy, ax, ay); g.stroke(); g.setLineDash([]);
   g.fillStyle = `rgb(${C})`; g.beginPath(); g.arc(ax, ay, 3, 0, 6.2832); g.fill();
   // recuadro
   g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 12; redondeado(g, bx, by, bw, bh, 10); g.fillStyle = 'rgba(10,13,18,.96)'; g.fill(); g.restore();
   redondeado(g, bx, by, bw, bh, 10); g.strokeStyle = `rgba(${C},.55)`; g.lineWidth = 1; g.stroke();
   g.fillStyle = `rgb(${C})`; redondeado(g, bx + 6, by + 8, 3, bh - 16, 2); g.fill();   // barra lateral
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.fillStyle = `rgb(${C})`; g.font = '800 8px "Saira Condensed","IBM Plex Mono",monospace'; g.fillText('AUTO TREND LINE', bx + 16, by + 16);
+  g.fillStyle = `rgb(${C})`; g.font = '800 8px "Saira Condensed","IBM Plex Mono",monospace'; g.fillText(es ? 'LINEA DE TENDENCIA' : 'AUTO TREND LINE', bx + 16, by + 16);
   g.fillStyle = 'rgba(221,229,237,.95)'; g.font = '600 11px "Plus Jakarta Sans",system-ui,sans-serif';
-  g.fillText('Not quite right? Drag the', bx + 16, by + 31);
-  g.fillText('end points to reshape it.', bx + 16, by + 44);
+  if (es) { g.fillText('¿No te convence? Arrastra', bx + 16, by + 31); g.fillText('los extremos para ajustarla.', bx + 16, by + 44); }
+  else { g.fillText('Not quite right? Drag the', bx + 16, by + 31); g.fillText('end points to reshape it.', bx + 16, by + 44); }
+  // toggle de idioma (esquina superior derecha): muestra el idioma AL QUE cambiarias
+  const lw = 22, lh = 15, lx = bx + bw - lw - 8, ly = by + 7;
+  redondeado(g, lx, ly, lw, lh, 4); g.fillStyle = `rgba(${C},.16)`; g.fill(); g.strokeStyle = `rgba(${C},.6)`; g.lineWidth = 0.8; redondeado(g, lx, ly, lw, lh, 4); g.stroke();
+  g.fillStyle = `rgb(${C})`; g.font = '800 8.5px "IBM Plex Mono",monospace'; g.textAlign = 'center'; g.fillText(es ? 'EN' : 'ES', lx + lw / 2, ly + 10.5); g.textAlign = 'left';
   g.restore();
+  S1._hintBtn = { x: lx, y: ly, w: lw, h: lh };          // rect del toggle (coords de pantalla) para el hit-test del clic
 }
 function redondeado(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }

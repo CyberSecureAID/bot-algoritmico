@@ -12,9 +12,9 @@ import { ESTRATEGIAS, porId } from './estrategias.js?v=5';
 import { sma, bollinger, worden } from './indicadores.js?v=2';
 import { leerCatalyst } from './analista.js?v=6';
 import { cadenaOpciones } from './datos-opciones.js?v=6';
-import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=50';
-import { mensajeCripto } from './analista-cripto.js?v=21';
-import { mensajeAcciones } from './analista-acciones.js?v=23';
+import { S1, s1Reset, s1Cargar, s1Evaluar, s1TiempoPerdido, s1Dibujar, s1FueraEval, zonaLimpia, ladoLimpio, s1Hover, s1DragStart, s1DragMove, s1DragEnd, s1SetDetectorCripto } from './estrategia1.js?v=51';
+import { mensajeCripto } from './analista-cripto.js?v=22';
+import { mensajeAcciones } from './analista-acciones.js?v=24';
 import { detectarLineaCripto } from './linea-cripto.js?v=14';
 import { dibujarMaxMinDia } from './maxmin-dia.js?v=4';
 import { dibujarVWAP, vwapRead, vwapNota, abrirVWAPWin } from './vwap.js?v=7';
@@ -388,7 +388,7 @@ async function montarChart() {
   // Manito sobre la linea de un indicador (dinamica de Multichart: hitInd). Con una
   // herramienta de dibujo activa manda la barra, asi que no se interfiere.
   const wrap = $('cat-cvwrap'), cvEl = $('cat-cv');
-  const CUR = { A: 'grab', E: 'grab', borde: 'ns-resize', banda: 'move', card: 'move', cardBtn: 'pointer', cap: 'pointer' };
+  const CUR = { A: 'grab', E: 'grab', borde: 'ns-resize', banda: 'move', card: 'move', cardBtn: 'pointer', cap: 'pointer', hintLang: 'pointer' };
   const ponCursor = (c) => { cvEl.classList.remove('hit', 'ed'); cvEl.style.removeProperty('--edcur'); if (c === 'pointer') cvEl.classList.add('hit'); else if (c) { cvEl.classList.add('ed'); cvEl.style.setProperty('--edcur', c); } };
   const enBarra = (e) => !!(e.target && e.target.closest && e.target.closest('.nv-tools,.nv-topbar,.nv-pop,.nv-tools-tab'));
   let _hvRaf = 0, _hvXY = null;   // coalescer del hover/hit pesado a 1 frame (ver abajo)
