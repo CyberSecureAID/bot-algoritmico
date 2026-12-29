@@ -72,7 +72,15 @@
    +'.cc-dep-v a{color:#E8B84B}'
    +'.cc-dep-view{display:block;margin-top:16px;text-align:center;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:12.5px;color:#241900;text-decoration:none;border:1px solid #c79426;border-radius:10px;padding:10px;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);box-shadow:0 3px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5)}'
    +'.cc-dep-view:hover{filter:brightness(1.06)}';
-  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rtag.cc-live-ok{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-live-bad{border-color:#ff5b6e;color:#ff8b98;background:rgba(255,91,110,.12)}.cc-card.cc-bad{border-color:#ff5b6e;box-shadow:0 0 0 1px rgba(255,91,110,.35)}.cc-rtag.cc-pay{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-infra{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-adm{margin-top:8px;border-top:1px dashed rgba(255,255,255,.08);padding-top:6px}.cc-adm summary{cursor:pointer;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9aa7b5;list-style:none}.cc-adm summary::-webkit-details-marker{display:none}.cc-adm summary::before{content:"+ ";color:#E8B84B}.cc-adm[open] summary::before{content:"\\2212  "}.cc-adm .cc-up{font-size:11px;color:#9aa7b5;margin:6px 0 4px}.cc-adm .cc-up b{color:#e6edf3;font-weight:600}.cc-adm ul{margin:4px 0 6px;padding-left:16px;font-size:11.5px;line-height:1.45}.cc-adm li{margin:2px 0}.cc-adm .cc-can li{color:#c9d2dc}.cc-adm .cc-can li::marker{color:#E8B84B}.cc-adm .cc-not li{color:#9fe0b6}.cc-adm .cc-not li::marker{color:#5fe39a}.cc-adm h5{margin:6px 0 0;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}.cc-adm h5.a{color:#E8B84B}.cc-adm h5.b{color:#5fe39a}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}@media(max-width:560px){.cc-card{padding:11px 11px}.cc-name{flex-wrap:wrap;gap:6px 8px}.cc-rtag{white-space:nowrap;margin-left:0}.cc-row{flex-wrap:wrap;gap:5px 8px}.cc-addr{flex:1 1 calc(100% - 50px);white-space:normal;word-break:break-all;line-height:1.35}.cc-btns{flex:1 1 100%;justify-content:flex-start;padding-left:50px}.cc-btn{height:26px;padding:0 9px;font-size:10.5px}.cc-adm ul{padding-left:14px;font-size:11px}}';
+  css+='.cc-card.cc-ret{opacity:.62}.cc-rtag{display:inline-block;margin-left:8px;padding:3px 8px;border-radius:6px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(232,184,75,.5);color:#E8B84B;vertical-align:middle}.cc-rtag.cc-live-ok{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-live-bad{border-color:#ff5b6e;color:#ff8b98;background:rgba(255,91,110,.12)}.cc-card.cc-bad{border-color:#ff5b6e;box-shadow:0 0 0 1px rgba(255,91,110,.35)}.cc-rtag.cc-pay{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-rtag.cc-infra{border-color:rgba(46,232,106,.5);color:#5fe39a}.cc-adm{margin-top:8px;border-top:1px dashed rgba(255,255,255,.08);padding-top:6px}.cc-adm summary{cursor:pointer;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#9aa7b5;list-style:none}.cc-adm summary::-webkit-details-marker{display:none}.cc-adm summary::before{content:"+ ";color:#E8B84B}.cc-adm[open] summary::before{content:"\\2212  "}.cc-adm .cc-up{font-size:11px;color:#9aa7b5;margin:6px 0 4px}.cc-adm .cc-up b{color:#e6edf3;font-weight:600}.cc-adm ul{margin:4px 0 6px;padding-left:16px;font-size:11.5px;line-height:1.45}.cc-adm li{margin:2px 0}.cc-adm .cc-can li{color:#c9d2dc}.cc-adm .cc-can li::marker{color:#E8B84B}.cc-adm .cc-not li{color:#9fe0b6}.cc-adm .cc-not li::marker{color:#5fe39a}.cc-adm h5{margin:6px 0 0;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}.cc-adm h5.a{color:#E8B84B}.cc-adm h5.b{color:#5fe39a}.cc-rethead{grid-column:1/-1;margin:18px 0 6px;padding:10px 12px;border-left:3px solid rgba(232,184,75,.6);background:rgba(232,184,75,.06);border-radius:0 8px 8px 0}.cc-rethead b{display:block;color:#E8B84B;margin-bottom:3px}.cc-rethead span{font-size:12px;color:#aab3bd;line-height:1.45}@media(max-width:560px){.cc-card{padding:11px 11px}.cc-name{flex-wrap:wrap;gap:6px 8px}.cc-rtag{white-space:nowrap;margin-left:0}.cc-row{flex-wrap:wrap;gap:5px 8px}.cc-addr{flex:1 1 calc(100% - 50px);white-space:normal;word-break:break-all;line-height:1.35}.cc-btns{flex:1 1 100%;justify-content:flex-start;padding-left:50px}.cc-btn{height:26px;padding:0 9px;font-size:10.5px}.cc-adm ul{padding-left:14px;font-size:11px}}';
+  /* Escáner en vivo: el badge barre de lado a lado sin parar (siempre vigilando) y su LED/color dice el estado. */
+  css+='.cc-rtag.cc-live{position:relative;overflow:hidden;padding-left:18px}'
+   +'.cc-rtag.cc-live::before{content:"";position:absolute;left:6px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;animation:ccBlink 1.3s ease-in-out infinite}'
+   +'.cc-rtag.cc-live::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:translateX(-120%);animation:ccSweep 2.2s linear infinite;pointer-events:none}'
+   +'.cc-rtag.cc-live-scan{border-color:rgba(232,184,75,.6);color:#E8B84B;background:rgba(232,184,75,.08)}'
+   +'@keyframes ccSweep{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}'
+   +'@keyframes ccBlink{0%,100%{opacity:1}50%{opacity:.35}}'
+   +'@media(prefers-reduced-motion:reduce){.cc-rtag.cc-live::after{animation:none;opacity:0}.cc-rtag.cc-live::before{animation:none}}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
   /* ── List: name + the two addresses, each on ONE aligned line ── */
@@ -80,7 +88,7 @@
     return '<div class="cc-row"><span class="cc-tag">'+tag+'</span>'
       +'<span class="cc-addr" title="'+addr+'">'+addr+'</span>'
       +'<span class="cc-btns"><button class="cc-btn" data-cp="'+addr+'">Copy</button>'
-      +'<a class="cc-btn" href="'+bs(addr)+'" target="_blank" rel="noopener">BscScan</a>'
+      +'<a class="cc-btn" href="'+bs(addr)+'" target="_blank" rel="noopener" title="Review this contract on BscScan">BSC</a>'
       +(extra?'<a class="cc-btn" href="'+extra+'" target="_blank" rel="noopener">Sourcify</a>':'')+'</span></div>';
   }
   /* ── Alarma en vivo: lee el slot ERC-1967 de cada proxy por RPC y lo compara con la implementacion publicada.
@@ -93,18 +101,28 @@
         .then(function(r){return r.json();}).then(function(j){ if(!j.result) throw new Error('x'); return '0x'+j.result.slice(26); }).catch(go); }
     return go();
   }
-  function vigilarImpl(el,D){
-    D.forEach(function(c){ if(!c.impl||c.lib) return;
-      rpcSlot(c.proxy).then(function(live){
-        var ok=live.toLowerCase()===String(c.impl).toLowerCase();
-        var card=el.querySelector('[data-id="'+c.id+'"]'); if(!card) return;
-        var tag=document.createElement('span'); tag.className='cc-rtag '+(ok?'cc-live-ok':'cc-live-bad');
-        tag.title=ok?'Live ERC-1967 slot matches the published implementation':'LIVE SLOT MISMATCH: proxy points to '+live;
-        tag.textContent=ok?'Live match':'Live mismatch: '+live.slice(0,10)+'…';
-        var nm=card.querySelector('.cc-name'); if(nm) nm.appendChild(tag);
-        if(!ok) card.classList.add('cc-bad');
-      }).catch(function(){});
-    });
+  var _scanTimer=null;
+  function scanImpl(el,D){
+    var items=D.filter(function(c){return c.impl&&!c.lib;});
+    if(!items.length) return;
+    function pass(){
+      if(!document.body.contains(el)){ if(_scanTimer){clearInterval(_scanTimer);_scanTimer=null;} return; }
+      items.forEach(function(c){
+        rpcSlot(c.proxy).then(function(live){
+          var ok=live.toLowerCase()===String(c.impl).toLowerCase();
+          var tag=el.querySelector('[data-live-id="'+c.id+'"]'); if(!tag) return;
+          tag.classList.remove('cc-live-scan','cc-live-ok','cc-live-bad');
+          tag.classList.add(ok?'cc-live-ok':'cc-live-bad');
+          tag.title=ok?'Live ERC-1967 slot matches the published implementation':'LIVE SLOT MISMATCH: proxy points to '+live;
+          tag.textContent=ok?'Live match':'Live mismatch: '+live.slice(0,10)+'…';
+          var card=el.querySelector('[data-id="'+c.id+'"]');
+          if(card){ if(ok) card.classList.remove('cc-bad'); else card.classList.add('cc-bad'); }
+        }).catch(function(){});
+      });
+    }
+    pass();
+    if(_scanTimer) clearInterval(_scanTimer);
+    _scanTimer=setInterval(pass,25000);
   }
   function renderList(el){
     var D=window.CONTRATOS||[],html="";
@@ -118,7 +136,8 @@
     };
     var card=function(c){
       var h='<div class="cc-card'+(c.retirado?' cc-ret':'')+'" data-id="'+c.id+'"><div class="cc-name"><span class="cc-dot" style="background:'+(COL[c.cat]||'#888')+'"></span>'+c.nombre+(c.retirado?' <span class="cc-rtag">Retired</span>':'')
-        +(c.fondos?' <span class="cc-rtag cc-pay" title="'+esc(c.fondos)+'">Takes payments</span>':' <span class="cc-rtag cc-infra">Infrastructure</span>')+'</div>';
+        +(c.fondos?' <span class="cc-rtag cc-pay" title="'+esc(c.fondos)+'">Takes payments</span>':' <span class="cc-rtag cc-infra">Infrastructure</span>')
+        +((c.impl&&!c.lib)?' <span class="cc-rtag cc-live cc-live-scan" data-live-id="'+c.id+'" title="Continuously re-reading the on-chain ERC-1967 implementation slot">Verifying on-chain</span>':'')+'</div>';
       h+=row(c.lib?'Library':(c.impl?'Proxy':'Addr'),c.proxy);
       if(c.impl)h+=row('Impl',c.impl,c.sourcify||('https://repo.sourcify.dev/56/'+c.impl));
       h+=admHTML(c);
@@ -128,7 +147,7 @@
     /* Los contratos retirados (librerías del GridBot sin fondos de usuarios) NO se listan: confundían (texto y tarjetas oscuras).
        Siguen en contracts-data.js con retirado:true solo como historial. */
     el.innerHTML=html;
-    try{ vigilarImpl(el,D.filter(function(c){return !c.retirado;})); }catch(_){}
+    try{ scanImpl(el,D.filter(function(c){return !c.retirado;})); }catch(_){}
     el.addEventListener("click",function(e){var b=e.target.closest("[data-cp]");if(!b)return;try{navigator.clipboard.writeText(b.getAttribute("data-cp"));var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t;},1200);}catch(_){}});
   }
 
