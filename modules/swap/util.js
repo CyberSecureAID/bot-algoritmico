@@ -88,12 +88,20 @@ const LOGO_DIR_UTIL = {
   UNI:'0xBf5140A22578168FD562DCcF235E5D43A02ce9B1', ATOM:'0x0Eb3a705fc54725037CC9e008bDede697f62F335',
   BUSD:'0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56'
 };
+/* Respaldo LOCAL de logos (modules/swap/img/logos/<id>.webp): se sirven desde nuestro
+   propio origen, no dependen de CoinGecko ni de GitHub, asi el icono NUNCA cae a la letra
+   aunque esos servicios fallen. Subir LOGO_LOCAL_VER si se reemplaza algun archivo. */
+const LOGO_LOCAL_VER = '1';
+const LOGO_LOCAL = {AAVE:1,ADA:1,ATOM:1,AVAX:1,BABYDOGE:1,BCH:1,BNB:1,BTCB:1,CAKE:1,DOGE:1,DOT:1,EOS:1,ETC:1,ETH:1,FIL:1,FLOKI:1,INJ:1,LINK:1,LTC:1,MATIC:1,NEAR:1,SHIB:1,SOL:1,TWT:1,UNI:1,USDC:1,USDT:1,XRP:1,XVS:1};
 export function icoInner(mo) {
   const letra = mo.icono || (mo.simbolo || '?')[0];
   const L = LOGOS[mo.id];
-  // 1) el logo ya cargado (con precio) si existe; 2) si no, se arma la URL de
-  //    Trust Wallet con la dirección de la moneda o la conocida por su símbolo.
-  let src = (L && L.img) ? L.img : '';
+  const lid = (mo.id === 'WBNB') ? 'BNB' : mo.id;
+  // 1) respaldo LOCAL primero: instantaneo, mismo origen, nunca cae a la letra.
+  let src = LOGO_LOCAL[lid] ? ('/modules/swap/img/logos/' + lid + '.webp?v=' + LOGO_LOCAL_VER) : '';
+  // 2) el logo remoto ya cargado con precio (CoinGecko), si existe.
+  if (!src && L && L.img) src = L.img;
+  // 3) ultimo recurso: Trust Wallet por direccion.
   if (!src) {
     const addr = mo.address || LOGO_DIR_UTIL[mo.id] || LOGO_DIR_UTIL[mo.simbolo];
     if (addr && /^0x[0-9a-fA-F]{40}$/.test(addr)) {

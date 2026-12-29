@@ -5,7 +5,7 @@
 
 import * as gb from './motor.js';
 import * as wallet from './wallet.js';
-import { num, escT, moneda, enCristiano, fmtPrecioUSD, icoInner, modalBusy, modalError, limpiarBusy } from './util.js';
+import { num, escT, moneda, enCristiano, fmtPrecioUSD, icoInner, modalBusy, modalError, limpiarBusy } from './util.js?v=1';
 import { LOGOS, LOGO_ST } from './estado.js';
 import { APP, BASES } from './config.js';
 // listing.js ya no se monta aqui: List Your Token vive en /modules/listing/listing (misma logica, pagina propia).

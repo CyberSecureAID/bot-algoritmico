@@ -5,7 +5,7 @@ import * as mercado from './mercado.js?v=2';
 import * as flogos from './firebase-logos.js';
 import * as wallet from './wallet.js';
 import * as ethers from './ethers.min.js';
-import { modalError } from './util.js';
+import { modalError } from './util.js?v=1';
 import { avisoListing } from './aviso.js?v=2';
 
 const $ = (id) => document.getElementById(id);
