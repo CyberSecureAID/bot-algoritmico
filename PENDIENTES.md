@@ -40,3 +40,25 @@
 
 ## Alertas/alarmas de Signals (pendiente, 28 dic)
 Que el aviso de nueva señal funcione impecable a nivel de navegador: permiso de notificaciones bien pedido, sonido, que dispare aunque la pestaña esté en segundo plano (Notification API + posible Service Worker/Push), y que no se pierda ninguna señal nueva de los analistas que el usuario sigue.
+
+## Idea: "Prueba tu estrategia" (servicio de pago en Signals) — pendiente, 28 dic
+Panel simple e intuitivo para que CUALQUIER usuario arme su estrategia (MA20/MA200 y cruce, RSI, CCI, condiciones
+sencillas en 15m, etc.), pulse "Pagar", y el sistema corra un backtest REAL de 6 meses con una animación de carga
+dramática y le diga si su estrategia es rentable. Todo testeable, nada ficticio ni placeholder. Sería otro servicio
+de pago dentro de Signals (o una pestaña arriba, al lado de Signals). Si se hace: bajar/mover la campanita superior
+y recortar la barra de búsqueda (es muy ancha) para ganar espacio. NO hacer ahora, solo anotado.
+
+## BUG (global, grave) — Fibonacci bloqueado en Análisis y Spot — 28 dic
+REGRESIÓN: un problema ya resuelto volvió. Al proyectar un Fibonacci de A a B, en cuanto se toca fuera de la gráfica
+queda BLOQUEADO: no se puede volver a seleccionar, el cursor no se vuelve manita dentro de su zona, y no se puede
+eliminar, mover ni cambiar su longitud. Afecta a TODA la sección de Análisis y a Spot. El que el usuario quiere
+pulir es el "dual entry" (dos zonas de entrada, un solo stop, parcial al 50% del take profit). ARREGLAR a nivel global.
+
+## BUG — Catalyst "Trend Shift" detecta mal la tendencia — 28 dic
+La estrategia Trend Shift de Catalyst parte la gráfica a la mitad / detecta fatal la tendencia. Revisar y arreglar.
+
+## Objetivo de los analistas (criterio firme del usuario, 28 dic)
+NO reducir señales. Cada analista debe publicar AL MENOS ~4 señales/semana (idealmente ~1/día), y ser rentable y
+verificable a 6 meses. Enfoque: determinar la tendencia con robustez y operar A FAVOR de ella (2-3 limit orders en
+la dirección predominante, RR ~1:2, stop ni muy corto ni muy largo para que la operación resuelva). Nada de cazar
+reversiones ni puntos de entrada "adivinados". Validar SIEMPRE con backtest real de 6 meses antes de poner en vivo.

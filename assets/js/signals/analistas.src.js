@@ -35,7 +35,7 @@ export const LEV = LEV_POR_TF['5m'];
 export function levDe(s, iv) { const base = LEV_POR_TF[iv] || LEV; const pct = s.e ? Math.abs(s.e - s.sl) / s.e * 100 : 0; if (iv === '15m') return base; if (pct > 0 && pct < 0.08) return 25; if (pct > 0 && pct < 0.12) return 20; if (pct > 0 && pct < 0.2) return 15; return base; }   // regla: la perdida al stop sobre el margen nunca pasa del 25 %
 export { RRB, MIN_MUESTRA, SETUPS };
 
-export const PRUEBAS = false;    // EN VIVO (28 dic): el historial, el acierto y los saldos cuentan. Cada analista con su estrategia rentable y su backtest.
+export const PRUEBAS = true;     // CALIBRACION (28 dic, noche): en revision. Solo 50 dias cortos daban falso positivo; a 6 meses solo Helios aguanta. No se cuenta historial ni saldo hasta validar estrategias de verdad.
 export const DIAS_PREVIOS = 0;   // (26 dic) sin relleno anterior al lanzamiento: el historial empieza en cero con la regla nueva
 export const INICIO = Date.UTC(2026, 11, 28, 0, 0);   // EN VIVO desde hoy: el historial rodante arranca ahora (sin fechar señales viejas como si fueran en directo). La prueba historica es el panel de backtest de 6 meses.
 export const DIAS_HISTORIAL = 30;                      // tope de la ventana rodante (5 m: 14 dias, 15 m: 30; PARAMS)
