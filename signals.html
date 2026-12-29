@@ -1662,7 +1662,7 @@
       try {
         if (msg) msg.textContent = es ? 'Confirma en tu wallet…' : 'Confirm in your wallet…';
         let hash;
-        try { const st = await SC.estadoAnalista(wallet, ethers, t.addr); if (!st.es) throw Object.assign(new Error('no registrado'), { mensaje: es ? 'Este analista todavía no está dado de alta en el contrato. Los pagos se abren con la actualización 2.1 del contrato (hoy).' : 'This analyst is not registered on the contract yet. Payments open with today\'s 2.1 contract update.' }); } catch (e) { if (e && e.mensaje) throw e; }
+        try { const st = await SC.estadoAnalista(wallet, ethers, t.addr); if (!st.es) throw Object.assign(new Error('no registrado'), { mensaje: es ? 'Este trader no está dado de alta en el contrato.' : 'This trader is not registered on the contract.' }); } catch (e) { if (e && e.mensaje) throw e; }
         if (k === 's') {
           const ult = (t.señales || [])[0];
           if (!ult) throw Object.assign(new Error('sin señal'), { mensaje: es ? 'Este trader aún no tiene señales: elige mensual o anual.' : 'This trader has no signals yet: pick monthly or yearly.' });
