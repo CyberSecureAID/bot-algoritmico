@@ -38,7 +38,7 @@ const aMotor = (velas) => velas.map((c) => ({ t: c.time, o: c.open, h: c.high, l
 const idxDe = (velas, t) => { let lo = 0, hi = velas.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (velas[m].time === t) return m; if (velas[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 
 export function s1Reset() {
-  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0, _fuera: null, _directo: false });
+  Object.assign(S1, { fase: 'leyendo', dir: null, nuevo: null, linea: null, trazo: 0, tfLinea: null, rotura: null, confirm: null, confirmAt: null, _usadoHasta: 0, entrada: null, _piv: null, _geo: null, hover: null, drag: null, card: { pos: null, min: false, anim: null, rect: null, btn: null }, _cap: null, _capEntrada: null, _bandP: 0, _fuera: null, _directo: false, _hintT0: null, _hintDone: false });
   if (S1._anim) cancelAnimationFrame(S1._anim); S1._anim = null;
 }
 
@@ -409,13 +409,14 @@ export function s1Hover(x, y) {
   if (!C.min && !C.anim && C.btn && Math.hypot(x - C.btn.x, y - C.btn.y) < 9) return 'cardBtn';
   if (!C.min && !C.anim && dentro(x, y, C.rect)) return 'card';
   if (C.min && !C.anim && dentro(x, y, S1._cap)) return 'cap';
-  const g = S1._geo; if (!g || S1.trazo < 1) return null;
-  if (Math.hypot(x - g.hxA, y - g.hyA) < 11) return 'A';
-  if (Math.hypot(x - g.xE, y - g.yE) < 11) return 'E';
-  if (x < g.hxA - 6 || x > g.xE + 6) return null;
+  const g = S1._geo; if (!g || S1.trazo <= 0) return null;   // interactiva en cuanto existe (antes exigia trazo>=1: durante la animacion no se podia agarrar)
+  if (Math.hypot(x - g.hxA, y - g.hyA) < 14) return 'A';     // extremos: zona de agarre mas amplia (antes 11)
+  if (Math.hypot(x - g.xE, y - g.yE) < 14) return 'E';
+  if (x < g.hxA - 8 || x > g.xE + 8) return null;
   const d = distSeg(x, y, g.xA, g.yA, g.xE, g.yE);
-  if (Math.abs(d - g.band) <= 5) return 'borde';
-  if (d < g.band) return 'banda';
+  const grab = Math.max(g.band, 12);                         // MINIMO 12px de zona agarrable aunque la banda sea fina (antes solo g.band, 6-16): por eso costaba atinarle a la linea
+  if (Math.abs(d - g.band) <= 6) return 'borde';
+  if (d < grab) return 'banda';
   return null;
 }
 export function s1DragStart(x, y, chart, serie, velas) {
@@ -607,6 +608,41 @@ export function s1Dibujar(g, W, H, velas, chart, serie, x1, ma20) {
       g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; redondeado(g, cx0 + 2, cy0 + 2, cwt - 4, ch - 4, Math.max(2, r - 2)); g.stroke();
     }
   }
+  try { dibujarHintS1(g, geo, W, H); } catch (_) {}   // aviso de 10s: "puedes reajustar la linea desde los extremos" (se dibuja al entrar a Catalyst con la tendencia proyectada)
+  g.restore();
+}
+/* Aviso guia (una vez por activacion de la estrategia, ~10s): un punto sobre la linea automatica,
+   un conector punteado curvo y un recuadro redondeado que invita a reajustar la proyeccion arrastrando
+   los extremos. En ingles. Se desvanece al final y luego no vuelve (hasta re-entrar / s1Reset). */
+function dibujarHintS1(g, geo, W, H) {
+  if (S1._hintDone || !geo) return;
+  const now = performance.now();
+  if (!S1._hintT0) S1._hintT0 = now;
+  const el = now - S1._hintT0;
+  if (el > 10000) { S1._hintDone = true; return; }
+  let a = 1;                                            // aparece y se desvanece suave
+  if (el < 300) a = el / 300; else if (el > 8800) a = Math.max(0, (10000 - el) / 1200);
+  const { xA, yA, xE, yE } = geo;
+  const ax = xA + (xE - xA) * 0.34, ay = yA + (yE - yA) * 0.34;   // punto de anclaje sobre la linea
+  const C = '232,184,75';                               // dorado DecFreedom
+  const bw = 236, bh = 50;
+  let bx = ax - bw * 0.3, by = ay - bh - 48;            // recuadro ARRIBA del punto
+  bx = Math.max(8, Math.min(W - bw - 8, bx));
+  by = Math.max(8, Math.min(H - bh - 8, by));
+  g.save(); g.globalAlpha = a;
+  // conector punteado curvo + punto sobre la linea
+  g.strokeStyle = `rgba(${C},.8)`; g.setLineDash([3, 4]); g.lineWidth = 1.3;
+  g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(ax, (ay + by + bh) / 2, bx + bw * 0.3, by + bh); g.stroke(); g.setLineDash([]);
+  g.fillStyle = `rgb(${C})`; g.beginPath(); g.arc(ax, ay, 3, 0, 6.2832); g.fill();
+  // recuadro
+  g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 12; redondeado(g, bx, by, bw, bh, 10); g.fillStyle = 'rgba(10,13,18,.96)'; g.fill(); g.restore();
+  redondeado(g, bx, by, bw, bh, 10); g.strokeStyle = `rgba(${C},.55)`; g.lineWidth = 1; g.stroke();
+  g.fillStyle = `rgb(${C})`; redondeado(g, bx + 6, by + 8, 3, bh - 16, 2); g.fill();   // barra lateral
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = `rgb(${C})`; g.font = '800 8px "Saira Condensed","IBM Plex Mono",monospace'; g.fillText('AUTO TREND LINE', bx + 16, by + 16);
+  g.fillStyle = 'rgba(221,229,237,.95)'; g.font = '600 11px "Plus Jakarta Sans",system-ui,sans-serif';
+  g.fillText('Not quite right? Drag the', bx + 16, by + 31);
+  g.fillText('end points to reshape it.', bx + 16, by + 44);
   g.restore();
 }
 function redondeado(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
