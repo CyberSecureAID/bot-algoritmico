@@ -54,5 +54,22 @@ contract SimHelper {
         a2.senal{value: r.pSen}(s, address(this), keccak256("sim-1"));
         a2.sub{value: r.pMes}(s, address(this), 1, 1, address(refw));
     }
+    /*──── v2.1 · casa: este helper debe ser owner2 (override de storage en la simulación) ────*/
+    struct RC { bool esCasa; bool licenciaOk; uint256 pMes; uint256 casaDelta; uint256 ownerDelta; uint256 stkDelta; uint256 helperDelta; bool acceso; uint256 nAntes; uint256 nDespues; }
+    function runCasa(address proxy, address _stk, address _owner, address[] calldata dirs, uint256[3][] calldata precios, string[] calldata alias_) external payable returns (RC memory c) {
+        s = Senales(payable(proxy)); stk = _stk; owner = _owner;
+        c.nAntes = s.numAnalistas();
+        s.registrarAnalistasCasa(dirs, precios, alias_);
+        c.nDespues = s.numAnalistas();
+        address d = dirs[0];
+        c.esCasa = s.esCasa(d); c.licenciaOk = s.licenciaValida(d);
+        c.pMes = s.precioPlanToken(d, 1, address(0));
+        Actor u = new Actor();
+        c.casaDelta = d.balance; c.ownerDelta = owner.balance; c.helperDelta = address(this).balance; c.stkDelta = IStk(stk).origenAportado(address(s));
+        u.sub{value: c.pMes}(s, d, 1, 1, address(0));
+        c.casaDelta = d.balance - c.casaDelta; c.ownerDelta = owner.balance - c.ownerDelta; c.helperDelta = address(this).balance + c.pMes - c.helperDelta;
+        c.stkDelta = IStk(stk).origenAportado(address(s)) - c.stkDelta;
+        c.acceso = s.tieneAcceso(address(u), d);
+    }
     receive() external payable {}
 }

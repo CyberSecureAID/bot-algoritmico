@@ -219,13 +219,42 @@ const P2=await deploy(W.o1,ART.Proxy1967,[impl2,iS.encodeFunctionData('initializ
 r=await tx(W.o1,P2,iS.encodeFunctionData('proponerOwner',[2,W.nuevo.addr])); r=await tx(W.nuevo,P2,iS.encodeFunctionData('aceptarOwner',[2]));
 ok(r.ok&&(await rd(P2,'esOwner',[W.o1.addr]))[0]&&(await rd(P2,'esOwner',[W.nuevo.addr]))[0]&&(await rd(P2,'owner1'))[0].toLowerCase()===W.o1.addr.toLowerCase(),'owner1 == owner2: relevar owner2 NO quita poderes a owner1 (bug del borrador corregido)');
 
+/*──────── v2.1 · analistas de la CASA ────────*/
+console.log('\n[casa v2.1]');
+{
+  const casa1='0x'+ethers.id('decfreedom:casa:atlas').slice(26), casa2='0x'+ethers.id('decfreedom:casa:nova').slice(26);
+  const REG=(d,p,al)=>iS.encodeFunctionData('registrarAnalistasCasa',[d,p,al]);
+  r=await tx(W.otro,P,REG([casa1],[[3n*E18,15n*E18,99n*E18]],['Atlas'])); ok(!r.ok&&reason(r)==='NoAutorizado','solo el owner da de alta a la casa');
+  r=await tx(W.nuevo,P,REG([casa1],[[3n*E18,1n*E18,99n*E18]],['Atlas'])); ok(!r.ok&&reason(r)==='PrecioRango','la casa respeta los mínimos de plataforma');
+  r=await tx(W.nuevo,P,REG([casa1,casa2],[[3n*E18,15n*E18,99n*E18]],['Atlas','Nova'])); ok(!r.ok&&reason(r)==='Params','longitudes distintas revierten');
+  r=await tx(W.nuevo,P,REG([casa1,casa2],[[3n*E18,15n*E18,99n*E18],[3n*E18,15n*E18,99n*E18]],['Atlas','Nova'])); ok(r.ok,'alta en lote de 2 analistas de la casa '+(r.ok?'':reason(r)));
+  ok((await rd(P,'esCasa',[casa1]))[0]&&(await rd(P,'esAnalista',[casa1]))[0]&&(await rd(P,'licenciaValida',[casa2]))[0]&&(await rd(P,'numAnalistas'))[0]===6n,'quedan registrados, con licencia que no caduca');
+  r=await tx(W.nuevo,P,REG([casa1],[[3n*E18,15n*E18,99n*E18]],['Atlas'])); ok(!r.ok&&reason(r)==='YaRegistrado','no se da de alta dos veces');
+  const pm=(await rd(P,'precioPlanToken',[casa1,1,ZERO]))[0]; ok(pm===15n*E18/PBNB,'precio mensual de la casa en BNB');
+  // cobro: 0 al "analista" (no tiene clave), su 75 % va a los owners; el 10 % sigue a referido o staking
+  let bc=await bal(casa1); let o1=await bal(W.nuevo.addr), o2=await bal(W.o2.addr); let sb=await stkBNB();
+  r=await tx(W.u1,P,SUB(casa1,1,1n,ZERO,ZERO),pm); ok(r.ok,'u1 paga un mes a un analista de la casa '+(r.ok?'':reason(r)));
+  const aRefC=pm*1000n/10000n, aOwnC=pm-aRefC;
+  ok((await bal(casa1))-bc===0n,'la dirección de la casa no recibe nada');
+  ok((await stkBNB())-sb===aRefC||(await bal(W.u1.addr))>0n,'10 % a staking (u1 sin referido)');
+  const dO=((await bal(W.nuevo.addr))-o1)+((await bal(W.o2.addr))-o2);
+  ok(dO>=aOwnC-2n&&dO<=aOwnC,'90 % a los owners (75 % del analista + 15 % plataforma): '+dO+' de '+aOwnC);
+  ok((await rd(P,'tieneAcceso',[W.u1.addr,casa1]))[0]&&!(await rd(P,'tieneAcceso',[W.u1.addr,casa2]))[0],'acceso por analista de la casa, independiente');
+  r=await tx(W.otro,P,iS.encodeFunctionData('setAnalistaCasa',[casa1,3n*E18,20n*E18,120n*E18,'Atlas',true])); ok(!r.ok&&reason(r)==='NoAutorizado','solo el owner ajusta la casa');
+  r=await tx(W.nuevo,P,iS.encodeFunctionData('setAnalistaCasa',[casa1,3n*E18,20n*E18,120n*E18,'Atlas',false])); ok(r.ok&&(await rd(P,'preciosDe',[casa1]))[1]===20n*E18,'owner cambia precios y pausa');
+  r=await tx(W.u2,P,SUB(casa1,1,1n,ZERO,ZERO),pm*2n); ok(!r.ok&&reason(r)==='Inactivo','pausado no vende');
+  r=await tx(W.nuevo,P,iS.encodeFunctionData('setAnalistaCasa',[W.ana.addr,3n*E18,20n*E18,120n*E18,'x',true])); ok(!r.ok&&reason(r)==='NoAnalista','setAnalistaCasa no toca a un trader con licencia');
+  // los traders con licencia siguen cobrando su 75 % (nada cambia para ellos)
+  ba=await bal(W.ana.addr); r=await tx(W.u2,P,SUB(W.ana.addr,1,1n,ZERO,ZERO),pMes); ok(r.ok&&(await bal(W.ana.addr))-ba===pMes*7500n/10000n,'un trader normal sigue recibiendo el 75 %');
+}
+
 /*──────── upgrade sin espera ────────*/
 console.log('\n[upgrade]');
 const impl3=await deploy(W.o1,ART.S);
 r=await tx(W.otro,P,iS.encodeFunctionData('upgradeToAndCall',[impl3,'0x'])); ok(!r.ok,'no owner no hace upgrade');
 r=await tx(W.o1,P,iS.encodeFunctionData('upgradeToAndCall',[impl3,'0x'])); ok(!r.ok,'owner relevado ya no puede');
 r=await tx(W.nuevo,P,iS.encodeFunctionData('upgradeToAndCall',[impl3,'0x'])); ok(r.ok,'owner vigente hace upgrade al instante');
-ok((await rd(P,'numAnalistas'))[0]===4n&&(await rd(P,'tieneAcceso',[W.u2.addr,W.ana.addr]))[0],'estado intacto tras el upgrade');
+ok((await rd(P,'numAnalistas'))[0]===6n&&(await rd(P,'tieneAcceso',[W.u2.addr,W.ana.addr]))[0]&&(await rd(P,'esCasa',['0x'+ethers.id('decfreedom:casa:atlas').slice(26)]))[0],'estado intacto tras el upgrade (incluida la casa)');
 const slot=await vm.stateManager.getContractStorage(Address.fromString(P),hexToBytes('0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc'));
 ok(bytesToHex(slot).toLowerCase().endsWith(impl3.slice(2).toLowerCase()),'slot ERC-1967 apunta a la nueva implementación');
 

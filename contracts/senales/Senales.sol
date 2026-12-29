@@ -2,7 +2,9 @@
 pragma solidity 0.8.24;
 
 /*═══════════════════════════════════════════════════════════════════════════
-  Senales v2 — mercado de señales de trading de DecFreedom (BSC · BNB o USDT)
+  Senales v2.1 — mercado de señales de trading de DecFreedom (BSC · BNB o USDT)
+  v2.1 (28 dic 2026): analistas de la CASA. El owner los da de alta sin licencia (son de la plataforma, no tienen
+  clave privada) y la parte del analista de cada cobro va a los owners. Storage: solo se añade `esCasa` al final.
   ═══════════════════════════════════════════════════════════════════════════
   Decisiones del dueño (26 y 28 dic 2026). Qué hace, y nada más:
 
@@ -116,10 +118,13 @@ contract Senales is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
     mapping(address => mapping(address => uint256)) public ganadoRef;                           // referidor => token => ganado
     mapping(address => mapping(address => uint256)) public saldoRetirable;                      // destino => token => lo que no pudo recibir
 
-    uint256[30] private __gap;
+    /*── v2.1 (append only) ──*/
+    mapping(address => bool) public esCasa;                                                    // analista de la casa: sin licencia, su parte va a los owners
+    uint256[29] private __gap;
 
     /*──────── Eventos ────────*/
     event AnalistaAlta(address indexed analista, uint256 pSenal, uint256 pMes, uint256 pAnio, string alias_);
+    event AnalistaCasa(address indexed analista, bool casa);
     event AnalistaPrecios(address indexed analista, uint256 pSenal, uint256 pMes, uint256 pAnio);
     event AnalistaPerfil(address indexed analista, string alias_);
     event AnalistaActivo(address indexed analista, bool activo);
@@ -184,6 +189,37 @@ contract Senales is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
         listaAnalistas.push(msg.sender);
         emit AnalistaAlta(msg.sender, pSenal, pMes, pAnio, alias_);
         _cobrarLicencia(a.licenciaExpira, semestres, token);
+    }
+
+    /** v2.1 · Alta de analistas de la CASA (solo owner, en lote). Sin licencia (no caduca), activos, y en cada cobro la
+        parte del analista va a los owners. Las direcciones son identificadores sin clave: nunca reciben fondos. */
+    function registrarAnalistasCasa(address[] calldata dirs, uint256[3][] calldata precios, string[] calldata alias_) external soloOwner {
+        uint256 n = dirs.length; if (n == 0 || precios.length != n || alias_.length != n) revert Params();
+        for (uint256 i = 0; i < n; i++) {
+            address d = dirs[i]; if (d == address(0)) revert Params();
+            Analista storage a = analistas[d];
+            if (a.precioMesUSD != 0) revert YaRegistrado();
+            _validarPrecios(precios[i][0], precios[i][1], precios[i][2]);
+            uint256 la = bytes(alias_[i]).length; if (la == 0 || la > MAX_ALIAS) revert Params();
+            a.desde = uint64(block.timestamp);
+            a.licenciaExpira = type(uint64).max;
+            a.precioSenalUSD = precios[i][0]; a.precioMesUSD = precios[i][1]; a.precioAnioUSD = precios[i][2]; a.activo = true; a.alias_ = alias_[i];
+            esCasa[d] = true;
+            listaAnalistas.push(d);
+            emit AnalistaAlta(d, precios[i][0], precios[i][1], precios[i][2], alias_[i]);
+            emit AnalistaCasa(d, true);
+        }
+    }
+    /** v2.1 · El owner ajusta precios, alias o pausa de un analista de la casa (no tiene clave propia). */
+    function setAnalistaCasa(address analista, uint256 pSenal, uint256 pMes, uint256 pAnio, string calldata alias_, bool activo_) external soloOwner {
+        if (!esCasa[analista]) revert NoAnalista();
+        _validarPrecios(pSenal, pMes, pAnio);
+        uint256 la = bytes(alias_).length; if (la == 0 || la > MAX_ALIAS) revert Params();
+        Analista storage a = analistas[analista];
+        a.precioSenalUSD = pSenal; a.precioMesUSD = pMes; a.precioAnioUSD = pAnio; a.alias_ = alias_; a.activo = activo_;
+        emit AnalistaPrecios(analista, pSenal, pMes, pAnio);
+        emit AnalistaPerfil(analista, alias_);
+        emit AnalistaActivo(analista, activo_);
     }
 
     /** Renovar/extender la licencia: suma semestres al vencimiento actual (o a hoy si ya venció). */
@@ -364,6 +400,7 @@ contract Senales is Initializable, UUPSUpgradeable, ReentrancyGuardUpgradeable {
         uint256 aAna = cobro * analistaBps / BPS;
         uint256 aRef = cobro * refBps / BPS;
         uint256 aOwn = cobro - aAna - aRef;
+        if (esCasa[analista]) { aOwn += aAna; aAna = 0; }   // v2.1: analista de la casa → su parte es de la plataforma
         (uint256 pagadoRef, uint256 aStk, uint256 sobrante) = _refOStaking(msg.sender, token, aRef);
         aOwn += sobrante;
         unchecked { ingresoAnalista[analista][token] += aAna; ingresoPlataforma[token] += aOwn; }

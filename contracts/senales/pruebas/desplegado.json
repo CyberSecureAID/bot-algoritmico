@@ -16,5 +16,11 @@
   "implTx": "0xc3b5c868f71d32ac04e643975fa2feccae24d7a96f2a43b8de85e2d614fecbcd",
   "proxyTx": "0x7936d7d42c1c2e3c5e36fbc9dccba0e1a96c63b4f70dc33310f8a489c239ebb7",
   "fecha": "2026-12-28T16:27:18.338Z",
-  "deployer": "0x4B38AB60F87184beDCdEaE098555E13674632B44"
+  "deployer": "0x4B38AB60F87184beDCdEaE098555E13674632B44",
+  "impl21": {
+    "impl": "0x232f2c4b59430F1F0052C7F61f709fF0f6C09FC5",
+    "tx": "0x96623807066336f10ee8dcdd898826ddc66f6d6d83868247b57e72bfff73c4b0",
+    "bloque": 142077317,
+    "fecha": "2026-12-29T00:08:47.394Z"
+  }
 }
