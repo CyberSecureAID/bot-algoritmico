@@ -163,9 +163,10 @@ export function simularVerdict(k0, S, P, C) {
    (modules/strendbot/estrategia.js, evaluarVelas). Trabaja en 45m: recibe velas de 15m y las agrega x3.
    Cada ciclo (giro a giro de la linea amarilla) genera: la MADRE en el giro, una ENTRADA DE REACCION por cada
    toque a la linea de reaccion (q.toques) y una DIARIA forzada los dias sin toque si el precio esta a <=6% del amarillo.
-   Todas se mantienen hasta el giro contrario (q.to). Stop en la linea amarilla, que TRAILEA (SuperTrend): se
-   sale cuando el precio la cruza (= la alerta contraria). Sin take profit fijo, sin break-even. Verificado
-   contra el backtest de 7 meses por moneda (DOGE, SOL, LINK, DOT, LTC, SEI). */
+   Se mantienen hasta que el precio pierde la LINEA DE REACCION (verde/roja), que trailea mas cerca del precio:
+   ahi se cierra, sin esperar al giro del amarillo (que, al estar lejano, devolvia casi toda la ganancia y era la
+   causa de los meses en rojo). Sin take profit fijo, sin break-even. El riesgo (R) se mide contra el amarillo de la
+   entrada. Verificado contra el backtest de 7 meses por moneda (DOGE, LINK, SOL, XRP, ADA, AAVE). */
 function agregarTF(k, tfMs) {
   const m = new Map();
   for (const r of k) { const b = Math.floor(r[0] / tfMs) * tfMs; let x = m.get(b); if (!x) { x = { time: b, open: r[1], high: r[2], low: r[3], close: r[4] }; m.set(b, x); } else { x.high = Math.max(x.high, r[2]); x.low = Math.min(x.low, r[3]); x.close = r[4]; } }
@@ -175,13 +176,16 @@ export function simularStrend(k0, S, P, C) {
   const tfMs = C.tfMs || 2700000;   // 45m
   const v = agregarTF(k0, tfMs); const n = v.length;
   if (n < 50) return { señales: [], won: 0, lost: 0, expired: 0, cancelled: 0, hit: 0, prep: { a: [], st: null } };
-  const st = evaluarStrend(v, C.in || STREND_DEF.in); const up = st.up, dn = st.dn, poss = st.poss;
+  const st = evaluarStrend(v, C.in || STREND_DEF.in); const up = st.up, dn = st.dn, rx = st.rx, poss = st.poss;
   const maxDist = C.maxDist || 0.06, coste = C.coste || 0.001, out = [];
   const unaOp = (ei, to, long, ref) => {
     const e = v[ei].close, yl0 = long ? up[ei] : dn[ei]; if (yl0 == null) return;
     const risk = Math.abs(e - yl0), rf = risk / e; if (!(rf > 0) || rf > 0.5 || rf < 0.0006) return;
     let exit = null, exitIdx = to, motivo = 'contraria'; const fin = to == null ? n - 1 : to;
-    for (let j = ei + 1; j <= fin; j++) { const ylj = long ? up[j] : dn[j]; if (ylj == null) continue; if (long ? v[j].low <= ylj : v[j].high >= ylj) { exit = ylj; exitIdx = j; motivo = 'stop'; break; } }
+    // SALIDA en la LINEA DE REACCION (verde/roja), no en el amarillo lejano: se cierra cuando el precio la pierde.
+    // El amarillo (mult 19) queda demasiado lejos y devuelve casi toda la ganancia antes de salir; la reaccion la bloquea.
+    // El riesgo (unidad R) se sigue midiendo contra el amarillo de la entrada (yl0). Si no hay reaccion, cae al amarillo.
+    for (let j = ei + 1; j <= fin; j++) { const ylj = long ? up[j] : dn[j]; const stj = (rx[j] != null) ? rx[j] : ylj; if (stj == null) continue; if (long ? v[j].low <= stj : v[j].high >= stj) { exit = stj; exitIdx = j; motivo = 'reaccion'; break; } }
     const t = v[ei].time;
     if (exit == null) {
       if (to == null) { out.push({ t, i: ei, lado: long ? 'Long' : 'Short', modo: 'market', e, sl: yl0, tp: null, zona: null, atr: 0, estado: 'active', tFill: t, tFin: null, ref, iv: S.iv, pub: e, riesgoAbs: risk, rrbNum: null }); return; }

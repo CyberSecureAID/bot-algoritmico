@@ -13,7 +13,7 @@ import { fmtPrecio } from '../precio.js?v=4';   // formato de precio unico de la
 const BT = {};
 const fetchBT = async (id) => {
   if (BT[id] !== undefined) return BT[id];
-  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=7'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
+  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=8'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
   return BT[id];
 };
 export const backtestDe = fetchBT;
@@ -182,8 +182,8 @@ export const ANALISTAS_CASA = [
   { id: 'atlas', nombre: 'Atlas', coin: 'DOGE', estrategia: 'S-Trend 2.0', iv: '45m' },
   { id: 'nova', nombre: 'Nova', coin: 'LINK', estrategia: 'S-Trend 2.0', iv: '45m' },
   { id: 'helios', nombre: 'Helios', coin: 'SOL', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'tide', nombre: 'Tide', coin: 'DOT', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'argos', nombre: 'Argos', coin: 'LTC', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'forge', nombre: 'Forge', coin: 'SEI', estrategia: 'S-Trend 2.0', iv: '45m' }
+  { id: 'tide', nombre: 'Tide', coin: 'XRP', estrategia: 'S-Trend 2.0', iv: '45m' },
+  { id: 'argos', nombre: 'Argos', coin: 'ADA', estrategia: 'S-Trend 2.0', iv: '45m' },
+  { id: 'forge', nombre: 'Forge', coin: 'AAVE', estrategia: 'S-Trend 2.0', iv: '45m' }
 ];
 export function abrirCasa(lang) { return abrirTrackRecord({ lang: lang || 'en', modo: 'lobby', analistas: ANALISTAS_CASA }); }
