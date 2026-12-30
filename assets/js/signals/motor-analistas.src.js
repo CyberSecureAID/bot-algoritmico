@@ -161,8 +161,8 @@ export function simularVerdict(k0, S, P, C) {
 
 /* ── S-Trend 2.0 (analistas de la casa nuevos): señales del indicador SuperTrend de la seccion S-Trend
    (modules/strendbot/estrategia.js, evaluarVelas). Trabaja en 45m: recibe velas de 15m y las agrega x3.
-   Cada ciclo (giro a giro de la linea amarilla) genera: la MADRE en el giro, un ROMBO por cada toque a la
-   linea de reaccion (q.toques) y una DIARIA forzada los dias sin toque si el precio esta a <=6% del amarillo.
+   Cada ciclo (giro a giro de la linea amarilla) genera: la MADRE en el giro, una ENTRADA DE REACCION por cada
+   toque a la linea de reaccion (q.toques) y una DIARIA forzada los dias sin toque si el precio esta a <=6% del amarillo.
    Todas se mantienen hasta el giro contrario (q.to). Stop en la linea amarilla, que TRAILEA (SuperTrend): se
    sale cuando el precio la cruza (= la alerta contraria). Sin take profit fijo, sin break-even. Verificado
    contra el backtest de 7 meses por moneda (DOGE, SOL, LINK, DOT, LTC, SEI). */
@@ -194,7 +194,7 @@ export function simularStrend(k0, S, P, C) {
     const long = q.side === 'long';
     unaOp(q.i, q.to, long, { madre: true, run: q.i });
     const tocadas = new Set((q.toques || []).map((idx) => Math.floor(v[idx].time / 86400000)));
-    for (const idx of (q.toques || [])) unaOp(idx, q.to, long, { rombo: true, run: q.i });
+    for (const idx of (q.toques || [])) unaOp(idx, q.to, long, { toque: true, run: q.i });
     const fin = q.to == null ? n - 1 : q.to; const vistos = new Set();
     for (let j = q.i + 1; j < fin; j++) { const day = Math.floor(v[j].time / 86400000); if (tocadas.has(day) || vistos.has(day)) continue; const yl = long ? up[j] : dn[j]; if (yl == null) continue; if (Math.abs(v[j].close - yl) / v[j].close > maxDist) continue; vistos.add(day); unaOp(j, q.to, long, { diaria: true, run: q.i }); }
   }

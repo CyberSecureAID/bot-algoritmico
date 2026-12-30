@@ -13,7 +13,7 @@
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
 import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=26';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=33';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=34';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -93,12 +93,12 @@ export function textos(s, k, p, coin, setup) {
     return { title, short, full, title_es, short_es, full_es };
   }
   if (setup === 'strend') {
-    const tipo = ref.diaria ? ['daily entry', 'entrada diaria'] : ref.rombo ? ['pullback to the reaction line', 'retroceso a la línea de reacción'] : ['trend flip, mother trade', 'giro de tendencia, operación madre'];
+    const tipo = ref.diaria ? ['daily entry', 'entrada diaria'] : ref.toque ? ['reaction-line entry', 'entrada de reacción'] : ['trend flip, mother trade', 'giro de tendencia, operación madre'];
     const col = long ? ['green', 'verde'] : ['red', 'roja'];
     title = `${coin}: S-Trend 2.0 ${long ? 'LONG' : 'SHORT'}, ${tipo[0]}`;
     title_es = `${coin}: S-Trend 2.0 ${long ? 'LONG' : 'SHORT'}, ${tipo[1]}`;
-    const donde = ref.madre ? `Mother trade opened at the flip at ${e}` : ref.rombo ? `Entry on the pullback to the ${col[0]} reaction line at ${e}` : `Daily entry at ${e}: no pullback to the line today and price is within 6% of the yellow threshold`;
-    const dondeEs = ref.madre ? `Operación madre abierta en el giro, en ${e}` : ref.rombo ? `Entrada en el retroceso a la línea de reacción ${col[1]}, en ${e}` : `Entrada diaria en ${e}: hoy no hubo retroceso a la línea y el precio está a menos del 6% del umbral amarillo`;
+    const donde = ref.madre ? `Mother trade opened at the flip at ${e}` : ref.toque ? `Entry on the pullback to the ${col[0]} reaction line at ${e}` : `Daily entry at ${e}: no pullback to the line today and price is within 6% of the yellow threshold`;
+    const dondeEs = ref.madre ? `Operación madre abierta en el giro, en ${e}` : ref.toque ? `Entrada en el retroceso a la línea de reacción ${col[1]}, en ${e}` : `Entrada diaria en ${e}: hoy no hubo retroceso a la línea y el precio está a menos del 6% del umbral amarillo`;
     detalle = `S-Trend 2.0 on the 45 minute chart: the yellow threshold (SuperTrend, ATR 2 mult 19) marks a ${long ? 'LONG' : 'SHORT'} cycle. ${donde}. Stop at the yellow line (${fmtP(s.sl)}); no fixed target, the trade is held until the opposite alert (when price crosses the yellow and the cycle flips).`;
     detalle_es = `S-Trend 2.0 en 45 minutos: el umbral amarillo (SuperTrend, ATR 2 mult 19) marca un ciclo ${long ? 'LONG' : 'SHORT'}. ${dondeEs}. Stop en la línea amarilla (${fmtP(s.sl)}); sin objetivo fijo, la operación se mantiene hasta la alerta contraria (cuando el precio cruza el amarillo y el ciclo gira).`;
     short = `S-Trend 2.0 ${long ? 'LONG' : 'SHORT'} on ${coin}: ${tipo[0]} at ${e}, stop at the yellow line, held to the opposite alert.`;
