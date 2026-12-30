@@ -1155,6 +1155,11 @@
     let LANG = idioma(); let REOPEN = null;
     const L = (s, k) => (LANG === 'es' && s[k + '_es']) ? s[k + '_es'] : s[k];
     let TR = [], SG = [], PREV = [], byId = {}, bySig = {}; let abiertoDesdeURL = false;   // PREV: señales resueltas antes del lanzamiento, solo relleno
+    const RETBT = {};   // retorno del backtest de 7 meses por analista (resumen.retornoPct), para la etiqueta "+X% · 7M" de las tarjetas
+    async function cargarRetornos() {
+      await Promise.all(ANALISTAS.map(async (a) => { try { const r = await fetch(`./assets/js/signals/backtests/${a.id}.json?v=6`); if (r.ok) { const b = await r.json(); if (b && b.resumen && b.resumen.retornoPct != null) RETBT[a.id] = b.resumen.retornoPct; } } catch (_) {} }));
+      try { pintarFeed(); } catch (_) {}
+    }
     const CON_BT = new Set(['helios']);   // EN REVISION (28 dic noche): a 6 meses los otros no son rentables; se ocultan hasta validar estrategias nuevas
     const btnBt = (t) => CON_BT.has(t.id) ? `<button class="sg-bt-chip" type="button" data-bt="${t.id}">${I.chart}Backtest</button>` : '';
     let tab = 'all', mk = 'all', fil = 'none', sort = 'recent', q = '', cargando = true, errorCarga = '';
@@ -1324,7 +1329,7 @@
         const precio = `$${t.px && t.px.m != null ? t.px.m : '—'} / ${es ? '30 días' : '30 days'}`;
         return `<section class="sg-fh" data-an="${t.id}"><div class="deco"><i class="ch a" style="animation-delay:${(-(Date.now()%70000)/1000).toFixed(2)}s"></i><i class="ch c" style="animation-delay:${(-(Date.now()%80000)/1000).toFixed(2)}s"></i></div>
           <div class="lf"><span data-trader="${t.id}">${ava(t, 'xl')}</span><div class="nm"><b data-trader="${t.id}">${esc(t.n)} ${VF}</b>${chipTrader(t)}</div>
-            <div class="meta"><span><b>${t.sig}</b>${es ? 'publicadas' : 'published'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'settled'}</span><span><b class="${t.hr == null ? '' : t.hr >= 40 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}</b>${es ? 'acierto' : 'hit rate'}</span></div>
+            <div class="meta"><span><b>${t.sig}</b>${es ? 'publicadas' : 'published'}</span><span><b>${sc}</b>${es ? 'puntuadas' : 'settled'}</span><span><b class="${t.hr == null ? '' : t.hr >= 40 ? 'up' : 'dn'}">${t.hr == null ? '—' : t.hr + '%'}</b>${es ? 'acierto' : 'hit rate'}</span>${RETBT[t.id] != null ? `<span><b class="${RETBT[t.id] >= 0 ? 'up' : 'dn'}">${RETBT[t.id] >= 0 ? '+' : ''}${Math.round(RETBT[t.id]).toLocaleString('en-US')}%</b>backtest 7M</span>` : ''}</div>
             ${sigo ? `<button class="sg-btn ghost" type="button" data-trader="${t.id}">${I.ok}${es ? 'Siguiendo' : 'Following'}</button><span class="st">${es ? 'Suscrito' : 'Subscribed'}${t.subDias ? ' · ' + t.subDias + (es ? ' días' : ' days') : ''}</span>` : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Contratar' : 'Follow'} · ${esc(precio)}</button>`}${t.coin ? `<div class="coin" title="${esc(t.coin)}">${alogo(t.coin)}</div>` : ''}</div>
           <div class="rt"><button type="button" class="lg" data-lg="1" title="${es ? 'Read in English' : 'Leer en español'}">${es ? 'EN' : 'ES'}</button><div class="eyebrow">${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</div><h2>${esc(t.estrategia || (es ? 'Estrategia' : 'Strategy'))}${t.coin ? ` · ${esc(t.coin)}` : ''}${t.iv ? ` · ${esc(tfTxt({ iv: t.iv }))}` : ''}</h2>
             ${bio ? `<p class="bio">${negritas(esc(bio))}</p>` : ''}
@@ -1813,7 +1818,7 @@
       REOPEN = () => backtestPanel(id);
       const t = byId[id]; if (!t) return; const es = LANG === 'es';
       modal(`<div class="sg-btp"><div class="ld" style="padding:30px;color:#8a93a0">${es ? 'Cargando backtest…' : 'Loading backtest…'}</div></div>`, true, true);
-      let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=4`).then((r) => r.ok ? r.json() : null); } catch (_) {}
+      let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=6`).then((r) => r.ok ? r.json() : null); } catch (_) {}
       const card = $('sg-mcard'); const box = card && card.querySelector('.sg-btp'); if (!box) return;
       if (!d || !d.resumen) { box.innerHTML = `<p style="padding:24px;color:#aab2bd">${es ? 'No hay backtest disponible.' : 'No backtest available.'}</p>`; return; }
       const R = Object.assign({ _periodo: d.meta.periodo }, d.resumen), M = d.meta, ops = d.operaciones;
@@ -2252,6 +2257,7 @@
     mostrarDisclaimer(false);
 
     cargar();
+    cargarRetornos();
     setInterval(() => cargar(true), 60 * 1000);
   </script>
 </body>
