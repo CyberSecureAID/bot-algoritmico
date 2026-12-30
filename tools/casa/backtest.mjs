@@ -23,6 +23,7 @@ const { simular, RRB } = await import(pathToFileURL(path.join(build, 'motor-anal
 
 const MS = { '5m': 300000, '15m': 900000 };
 async function velas(sym, iv) {
+  if (process.env.BT_DIR) { const c = sym.replace('USDT', ''); return JSON.parse(fs.readFileSync(`${process.env.BT_DIR}/${c}_5m.json`, 'utf8')); }   // sandbox: 7 meses de 5m locales (el motor agrega a 45m)
   if (LOCAL) { const c = sym.replace('USDT', ''); const f = `/tmp/sig6/${c}_${iv}.json`; return JSON.parse(fs.readFileSync(f, 'utf8')); }
   const desde = Date.now() - MESES * 30 * 86400000; const out = []; let t = desde;
   for (let i = 0; i < 300; i++) {
@@ -57,13 +58,10 @@ async function unAnalista(a) {
       if (s.rMult != null) { gross = s.rMult; R = s.rMult; }   // S-Trend 2.0: R variable (hold-to-flip); el motor ya resta 0,1% de comision (ida+vuelta)
       else { gross = gana ? (s.rrbNum || RRB) : -1; R = +(gross - feeR(s, gana)).toFixed(3); }
       const riesgo = cap * RIESGO_PCT; pnl = +(R * riesgo).toFixed(2); cap = +(cap + pnl).toFixed(2); grossSum += gross; netSum += R; gana ? won++ : lost++;
-      // P&L mensual MARK-TO-MARKET: se reparte por los meses que la operacion estuvo VIVA (no todo en el cierre),
-      // repartido segun el movimiento de precio de cada mes. Asi el mes a mes refleja lo que vivio la cuenta.
-      const dir = s.lado === 'Long' ? 1 : -1, risk0 = Math.abs(s.e - s.sl);
-      const exitP = s.rMult != null ? s.e + dir * s.rMult * risk0 : (gana ? s.tp : s.sl), totalMove = exitP - s.e;
-      const ei = idx45(s.t), xi = idx45(s.tFin || s.t);
-      if (!(Math.abs(totalMove) > 1e-9) || xi <= ei) { const mk = mesDe(s.tFin || s.t); porMes[mk] = (porMes[mk] || 0) + pnl; }
-      else { let prev = s.e; for (let j = ei + 1; j <= xi; j++) { const cur = j === xi ? exitP : v45[j].close; const mk = mesDe(v45[j].time); porMes[mk] = (porMes[mk] || 0) + pnl * ((cur - prev) / totalMove); prev = cur; } }
+      // P&L mensual REALIZADO al cierre: cada operacion suma su resultado en el mes en que se cerro (lo que la cuenta
+      // embolsa de verdad ese mes). Nada de mark-to-market: repartir por movimiento inventaba meses en rojo que en
+      // realidad fueron de ganancia (p.ej. un mes marcaba -777 cuando la cuenta habia ganado +1494 ese mes).
+      const mk = mesDe(s.tFin || s.t); porMes[mk] = (porMes[mk] || 0) + pnl;
     } else if (s.estado === 'cancelled') canc++; else exp++;
     peak = Math.max(peak, cap); dd = Math.min(dd, (cap - peak) / peak);
     ops.push({ t: s.tFin || s.t, lado: s.lado, e: +(+s.e).toFixed(s.e < 10 ? 4 : s.e < 1000 ? 2 : 4), sl: s.sl, tp: s.tp, estado: s.estado, R, pnl, capital: cap });
@@ -73,7 +71,7 @@ async function unAnalista(a) {
   let eqAcc = CAP0; for (const mm of mensual) { eqAcc += mm.pnl; mm.eq = +eqAcc.toFixed(2); }
   const mesesNeg = mensual.filter((x) => x.pnl < 0).length, mesesPos = mensual.filter((x) => x.pnl > 0).length;
   const resumen = { señales: r.señales.length, porDia: +(r.señales.length / dias).toFixed(2), llenadas: r.señales.length - canc, canceladas: canc, ganadas: won, perdidas: lost, aciertoPct: sc ? +(100 * won / sc).toFixed(1) : 0, expR_bruto: sc ? +(grossSum / sc).toFixed(3) : 0, netR: sc ? +(netSum / sc).toFixed(3) : 0, equilibrioPct: 40, capitalInicial: CAP0, capitalFinal: cap, retornoPct: +(100 * (cap / CAP0 - 1)).toFixed(2), ddMax: +(dd * 100).toFixed(2), mesesNeg, mesesPos, meses: mensual.length };
-  const meta = { analista: a.id, moneda: a.coin, par: a.sym, iv, estrategia: a.estrategia, rr: esStrendA ? 'hold-to-flip' : '1:' + RRB, periodo: new Date(k[0][0]).toISOString().slice(0, 10) + ' → ' + new Date(k[k.length - 1][0]).toISOString().slice(0, 10), velas: k.length, fuente: 'Binance ' + iv + ' (espejo data-api.binance.vision)', capitalInicial: CAP0, riesgoPorOp: +(CAP0 * RIESGO_PCT).toFixed(2), riesgoPct: RIESGO_PCT * 100, metodo: `Capital inicial $${CAP0}, riesgo del ${RIESGO_PCT * 100}% del saldo del momento por operacion (interes compuesto). ${a.estrategia}. ${esStrendA ? 'Hold-to-flip: la operacion madre y cada entrada añadida (los toques a la linea de reaccion + una diaria) se mantienen hasta la alerta contraria, sin objetivo fijo, con el stop en la linea amarilla que trailea; R variable, neto de 0,1% de comision ida+vuelta. Sin break-even. Como se abren varias entradas por tendencia, el 1% por entrada equivale a varios % por idea.' : 'Ganada +1,5R, perdida -1R, menos comision de FUTUROS (maker 0,02% entrada y objetivo, taker 0,05% stop). Primer toque SL/TP (empate en la misma vela = perdida).'} Mismo motor que publica en vivo.`, generado: new Date().toISOString().slice(0, 10) };
+  const meta = { analista: a.id, moneda: a.coin, par: a.sym, iv, estrategia: a.estrategia, rr: esStrendA ? 'salida en reaccion' : '1:' + RRB, periodo: new Date(k[0][0]).toISOString().slice(0, 10) + ' → ' + new Date(k[k.length - 1][0]).toISOString().slice(0, 10), velas: k.length, fuente: 'Binance ' + iv + ' (espejo data-api.binance.vision)', capitalInicial: CAP0, riesgoPorOp: +(CAP0 * RIESGO_PCT).toFixed(2), riesgoPct: RIESGO_PCT * 100, metodo: `Capital inicial $${CAP0}, riesgo del ${RIESGO_PCT * 100}% del saldo del momento por operacion (interes compuesto). ${a.estrategia}. ${esStrendA ? 'La operacion madre y cada entrada añadida (los toques a la linea de reaccion + una diaria cuando el precio esta a <=6% del amarillo) se CIERRAN cuando el precio pierde la linea de reaccion (verde/roja), no al giro del amarillo lejano: asi se bloquea la ganancia en vez de devolverla. Sin objetivo fijo, sin break-even; el riesgo (R) se mide contra el amarillo de la entrada, neto de 0,1% de comision ida+vuelta. Como se abren varias entradas por tendencia, el 1% por entrada equivale a varios % por idea.' : 'Ganada +1,5R, perdida -1R, menos comision de FUTUROS (maker 0,02% entrada y objetivo, taker 0,05% stop). Primer toque SL/TP (empate en la misma vela = perdida).'} Mismo motor que publica en vivo.`, generado: new Date().toISOString().slice(0, 10) };
   fs.writeFileSync(path.join(OUT, a.id + '.json'), JSON.stringify({ meta, resumen, mensual, operaciones: ops }));
   console.log(`${a.id.padEnd(7)} ${a.coin} ${a.setup} ${iv} · ${resumen.señales} señ, hit ${resumen.aciertoPct}%, netR ${resumen.netR}, ret ${resumen.retornoPct}% dd ${resumen.ddMax}% (${resumen.meses} meses, mesesNeg ${mesesNeg})`);
 }
