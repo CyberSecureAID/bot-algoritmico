@@ -11,16 +11,38 @@
 
 import { fmtPrecio } from '../precio.js?v=4';   // formato de precio unico de la plataforma (decimales segun magnitud, sin ceros de cola)
 const BT = {};
+const IDS_CASA = ['atlas', 'nova', 'helios', 'tide', 'argos', 'forge'];
+async function construirDesk() {   // Apex: los 6 analistas como un solo libro diversificado (suma real, no un promedio)
+  const parts = await Promise.all(IDS_CASA.map(fetchBT));
+  const live = parts.filter((b) => b && b.resumen);
+  if (!live.length) return null;
+  const mm = {};
+  live.forEach((b) => (b.mensual || []).forEach((x) => { mm[x.m] = (mm[x.m] || 0) + x.pnl; }));
+  const mensual = Object.keys(mm).sort().map((m) => ({ m, pnl: +mm[m].toFixed(2) }));
+  const cap0 = live.reduce((s, b) => s + (b.resumen.capitalInicial || 0), 0);
+  const ops = [];
+  live.forEach((b) => (b.operaciones || []).forEach((o) => ops.push(Object.assign({}, o, { par: (b.meta && (b.meta.moneda || b.meta.par)) || '' }))));
+  ops.sort((a, b) => (a.tFin || a.t) - (b.tFin || b.t));
+  let cap = cap0, peak = cap0, dd = 0;
+  ops.forEach((o) => { cap = +(cap + (o.pnl || 0)).toFixed(2); o.capital = cap; peak = Math.max(peak, cap); dd = Math.min(dd, (cap - peak) / peak); });
+  const won = ops.filter((o) => o.estado === 'won').length, lost = ops.filter((o) => o.estado === 'lost').length;
+  const mesesNeg = mensual.filter((x) => x.pnl < 0).length;
+  const t0 = ops.length ? (ops[0].t || ops[0].tFin) : 0, t1 = ops.length ? (ops[ops.length - 1].tFin || ops[ops.length - 1].t) : 0;
+  const dias = t1 > t0 ? (t1 - t0) / 86400000 : 1;
+  const resumen = { señales: ops.length, porDia: +(ops.length / dias).toFixed(2), ganadas: won, perdidas: lost, aciertoPct: (won + lost) ? +(100 * won / (won + lost)).toFixed(1) : 0, capitalInicial: cap0, capitalFinal: cap, retornoPct: +(100 * (cap / cap0 - 1)).toFixed(2), ddMax: +(dd * 100).toFixed(2), mesesNeg, mesesPos: mensual.length - mesesNeg, meses: mensual.length };
+  return { resumen, meta: { capitalInicial: cap0, par: '', estrategia: 'Cartera de 6 · S-Trend 2.0' }, operaciones: ops, mensual };
+}
 const fetchBT = async (id) => {
   if (BT[id] !== undefined) return BT[id];
+  if (id === 'desk') { BT.desk = await construirDesk(); return BT.desk; }
   try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=14'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
   return BT[id];
 };
 export const backtestDe = fetchBT;
 
 const T = {
-  en: { title: 'Track record', house: 'House analyst · 7-month backtest', live: 'Verified trader · live record', ret: 'Return', dd: 'Max drawdown', trades: 'Trades', hit: 'Hit rate', green: 'Green months', cap: 'Capital', acap: 'Analyst capital', eq: 'Equity curve', mon: 'Monthly P&L', hist: 'Trade history', open: 'Open in Signals', openA: 'Open analyst', dl: 'Download report', none: 'Track record in preparation for this analyst: the 7-month backtest is being built. Follow the live calls meanwhile.', note: '7 months of real Binance candles, 45m, net of 0.1 % round-trip fees. 2.5 % of the fund risked per entry, fixed size. Same engine that posts live; every browser can recompute it. Signals are analysis, not financial advice.', noteLive: 'Built from this trader\'s real published signals, scored against public candles. Not financial advice.', date: 'Date', side: 'Side', entry: 'Entry', exit: 'Exit', res: 'Result', pnl: 'P&L', won: 'Won', lost: 'Lost', nofill: 'No fill', exp: 'Expired', perDay: '/day', close: 'Close', wl: 'Won / lost', week: 'This week', back: 'Analysts', pick: 'Tap an analyst' },
-  es: { title: 'Track record', house: 'Analista de la casa · backtest 7 meses', live: 'Trader verificado · historial real', ret: 'Retorno', dd: 'Bajón máximo', trades: 'Operaciones', hit: 'Acierto', green: 'Meses verdes', cap: 'Capital', acap: 'Capital del analista', eq: 'Curva de capital', mon: 'Resultado mensual', hist: 'Historial de operaciones', open: 'Abrir en Signals', openA: 'Abrir analista', dl: 'Descargar informe', none: 'Track record en preparación para este analista: su backtest de 7 meses está en construcción. Mientras, sigue sus señales en vivo.', note: '7 meses de velas reales de Binance, 45m, neto de 0,1 % de comisión (ida y vuelta). Riesgo del 2,5 % del fondo por entrada (posición fija). Mismo motor que publica en vivo; cualquier navegador puede recomputarlo. Las señales son análisis, no asesoría financiera.', noteLive: 'Construido con las señales reales publicadas por este trader, puntuadas contra velas públicas. No es asesoría financiera.', date: 'Fecha', side: 'Lado', entry: 'Entrada', exit: 'Salida', res: 'Resultado', pnl: 'Ganancia', won: 'Ganada', lost: 'Perdida', nofill: 'No llenó', exp: 'Caducó', perDay: '/día', close: 'Cerrar', wl: 'Ganadas / perdidas', week: 'Esta semana', back: 'Analistas', pick: 'Toca un analista' }
+  en: { title: 'Track record', house: 'House analyst · verified backtest', live: 'Verified trader · live record', ret: 'Return', dd: 'Max drawdown', trades: 'Trades', hit: 'Hit rate', green: 'Green months', cap: 'Capital', acap: 'Analyst capital', eq: 'Equity curve', mon: 'Monthly P&L', hist: 'Trade history', open: 'Open in Signals', openA: 'Open analyst', dl: 'Download report', none: 'Track record in preparation for this analyst: the backtest is being built. Follow the live calls meanwhile.', note: 'Real Binance candles, 45m, net of 0.1 % round-trip fees. 2.5 % of the fund risked per entry, fixed size. Same engine that posts live; every browser can recompute it. Signals are analysis, not financial advice.', noteLive: 'Built from this trader\'s real published signals, scored against public candles. Not financial advice.', date: 'Date', side: 'Side', entry: 'Entry', exit: 'Exit', res: 'Result', pnl: 'P&L', won: 'Won', lost: 'Lost', nofill: 'No fill', exp: 'Expired', perDay: '/day', close: 'Close', wl: 'Won / lost', week: 'This week', back: 'Analysts', pick: 'Tap an analyst' },
+  es: { title: 'Track record', house: 'Analista de la casa · backtest verificado', live: 'Trader verificado · historial real', ret: 'Retorno', dd: 'Bajón máximo', trades: 'Operaciones', hit: 'Acierto', green: 'Meses verdes', cap: 'Capital', acap: 'Capital del analista', eq: 'Curva de capital', mon: 'Resultado mensual', hist: 'Historial de operaciones', open: 'Abrir en Signals', openA: 'Abrir analista', dl: 'Descargar informe', none: 'Track record en preparación para este analista: su backtest está en construcción. Mientras, sigue sus señales en vivo.', note: 'Velas reales de Binance, 45m, neto de 0,1 % de comisión (ida y vuelta). Riesgo del 2,5 % del fondo por entrada (posición fija). Mismo motor que publica en vivo; cualquier navegador puede recomputarlo. Las señales son análisis, no asesoría financiera.', noteLive: 'Construido con las señales reales publicadas por este trader, puntuadas contra velas públicas. No es asesoría financiera.', date: 'Fecha', side: 'Lado', entry: 'Entrada', exit: 'Salida', res: 'Resultado', pnl: 'Ganancia', won: 'Ganada', lost: 'Perdida', nofill: 'No llenó', exp: 'Caducó', perDay: '/día', close: 'Cerrar', wl: 'Ganadas / perdidas', week: 'Esta semana', back: 'Analistas', pick: 'Toca un analista' }
 };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const usd = (v) => '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -120,8 +142,8 @@ function panel(a, bt, L) {
   const acap = a.capital != null ? `<div class="trr-acap"><span>${L.acap}</span><b>${usd(a.capital)}</b></div>` : '';
   const back = `<button class="trr-back" type="button" data-act="back">‹ ${L.back}</button>`;
   const stCap = a.capital != null ? `<div class="trr-st trr-st--cap"><span>${L.acap}</span><b>${usd(a.capital)}</b></div>` : '';
-  const head = back + `<div class="trr-hd">${av(a)}<div><h3>${esc(a.nombre)}</h3><small>${esc(a.coin || '')}${a.estrategia ? ' · ' + esc(a.estrategia) : ''}${a.iv ? ' · ' + esc(a.iv) : ''}</small><span class="trr-badge${a.pro ? ' live' : ''}">${a.pro ? L.live : L.house}</span></div>${acap}</div>`;
-  const acts = `<div class="trr-acts">${CFG.modo === 'lobby' ? `<a class="trr-btn" href="/signals?trader=${encodeURIComponent(a.id)}">→ ${L.open}</a>` : `<button class="trr-btn" type="button" data-act="abrir">→ ${L.openA}</button>`}${bt && CFG.alDescargar ? `<button class="trr-btn ghost" type="button" data-act="dl">⬇ ${L.dl}</button>` : ''}</div>`;
+  const head = back + `<div class="trr-hd">${av(a)}<div><h3>${esc(a.nombre)}</h3><small>${esc(a.coin || '')}${a.estrategia ? ' · ' + esc(a.estrategia) : ''}${a.iv ? ' · ' + esc(a.iv) : ''}</small><span class="trr-badge${a.pro ? ' live' : ''}">${a.id === 'desk' ? (CFG.lang === 'es' ? 'Cartera · 6 analistas' : 'Portfolio · 6 analysts') : (a.pro ? L.live : L.house)}</span></div>${acap}</div>`;
+  const acts = `<div class="trr-acts">${a.id === 'desk' ? '' : (CFG.modo === 'lobby' ? `<a class="trr-btn" href="/signals?trader=${encodeURIComponent(a.id)}">→ ${L.open}</a>` : `<button class="trr-btn" type="button" data-act="abrir">→ ${L.openA}</button>`)}${bt && CFG.alDescargar ? `<button class="trr-btn ghost" type="button" data-act="dl">⬇ ${L.dl}</button>` : ''}</div>`;
   if (bt && bt.resumen) {
     const R = bt.resumen, M = bt.meta, up = R.retornoPct >= 0, ops = bt.operaciones;
     const st = (l, v, c) => `<div class="trr-st"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
@@ -179,6 +201,7 @@ export async function abrirTrackRecord(cfg) {
 }
 /* Atajo para abrir el Track Record con los 6 analistas de la casa (S-Trend 2.0), desde Radar / Trend Bot. */
 export const ANALISTAS_CASA = [
+  { id: 'desk', nombre: 'Apex', coin: '×6', estrategia: 'Cartera de 6 · S-Trend 2.0', iv: '45m' },
   { id: 'atlas', nombre: 'Atlas', coin: 'DOT', estrategia: 'S-Trend 2.0', iv: '45m' },
   { id: 'nova', nombre: 'Nova', coin: 'LINK', estrategia: 'S-Trend 2.0', iv: '45m' },
   { id: 'helios', nombre: 'Helios', coin: 'SOL', estrategia: 'S-Trend 2.0', iv: '45m' },
