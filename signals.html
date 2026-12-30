@@ -1509,7 +1509,7 @@
       if (_abriendoBT) return; _abriendoBT = true;
       const bts = document.querySelectorAll(`[data-report="${id}"]`); bts.forEach((b) => { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = (LANG === 'es' ? 'Abriendo…' : 'Opening…'); });
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=8');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=9');
         const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
