@@ -47,7 +47,7 @@ function monthlySVG(ops) {
 
 const CSS = `
 .trr-ov{position:fixed;inset:0;z-index:9000;background:rgba(3,5,9,.88);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(6px)}
-.trr{width:min(1180px,97vw);height:min(860px,94vh);background:#0b0e13;border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7);display:grid;grid-template-rows:auto 1fr;overflow:hidden;color:#e8edf2;font-family:Inter,system-ui,sans-serif}
+.trr{width:min(1180px,97vw);aspect-ratio:16/9;max-height:94vh;background:#0b0e13;border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.7);display:grid;grid-template-rows:auto 1fr;overflow:hidden;color:#e8edf2;font-family:Inter,system-ui,sans-serif}
 .trr-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
 .trr-top b{font:800 16px 'Chakra Petch',system-ui,sans-serif;color:#fff}
 .trr-top .n{font:600 11px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;margin-left:4px}
@@ -98,7 +98,7 @@ const CSS = `
 .trr-zoom .zc{width:min(1150px,96vw);background:#0b1017;border:1px solid #1c2530;border-radius:14px;padding:22px}
 .trr-zoom h5{margin:0 0 12px;font:700 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#E8B84B}
 .trr-zoom svg{width:100%;height:auto;display:block}
-@media(max-width:820px){.trr{height:min(900px,96vh)}.trr-body{grid-template-columns:1fr;grid-template-rows:1fr}.trr-side{border-right:0;padding:8px}.trr-li{padding:11px 10px}.trr-li img,.trr-li .av{width:40px;height:40px}.trr-li .nm{font-size:15px}.trr.v-detalle .trr-side{display:none}.trr.v-lista .trr-main{display:none}.trr-back{display:inline-flex;align-items:center;height:32px;padding:0 10px;margin:0 0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;font:700 12px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}.trr-hd{gap:12px;margin-bottom:12px}.trr-hd img,.trr-hd .av{width:48px;height:48px}.trr-hd h3{font-size:19px}.trr-hd small{font-size:11px;white-space:normal}.trr-badge{display:none}.trr-acap{display:none}.trr-st--cap{display:block}.trr-stats{grid-template-columns:1fr 1fr}.trr-main{padding:14px}.trr-charts{grid-template-columns:1fr}.trr-tbl{max-height:260px}.trr-acts .trr-btn{flex:1 1 100%}}
+@media(max-width:820px){.trr{aspect-ratio:auto;height:min(900px,96vh)}.trr-body{grid-template-columns:1fr;grid-template-rows:1fr}.trr-side{border-right:0;padding:8px}.trr-li{padding:11px 10px}.trr-li img,.trr-li .av{width:40px;height:40px}.trr-li .nm{font-size:15px}.trr.v-detalle .trr-side{display:none}.trr.v-lista .trr-main{display:none}.trr-back{display:inline-flex;align-items:center;height:32px;padding:0 10px;margin:0 0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;font:700 12px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}.trr-hd{gap:12px;margin-bottom:12px}.trr-hd img,.trr-hd .av{width:48px;height:48px}.trr-hd h3{font-size:19px}.trr-hd small{font-size:11px;white-space:normal}.trr-badge{display:none}.trr-acap{display:none}.trr-st--cap{display:block}.trr-stats{grid-template-columns:1fr 1fr}.trr-main{padding:14px}.trr-charts{grid-template-columns:1fr}.trr-tbl{max-height:260px}.trr-acts .trr-btn{flex:1 1 100%}}
 `;
 
 let OV = null, SEL = null, CFG = null, _langAbierta = '';
@@ -176,3 +176,13 @@ export async function abrirTrackRecord(cfg) {
   if (movil && !CFG.seleccionado) { vista('lista'); $('.trr-side').innerHTML = CFG.analistas.map((x) => filaLista(x, L)).join(''); $('.trr-main').innerHTML = `<div class="trr-empty">${L.pick}</div>`; OV.querySelectorAll('.trr-li').forEach((el) => { el.onclick = () => pintar(el.dataset.id); }); return; }
   pintar(CFG.seleccionado || (conBT && conBT.id) || (CFG.analistas[0] && CFG.analistas[0].id));
 }
+/* Atajo para abrir el Track Record con los 6 analistas de la casa (S-Trend 2.0), desde Radar / Trend Bot. */
+export const ANALISTAS_CASA = [
+  { id: 'atlas', nombre: 'Atlas', coin: 'DOGE', estrategia: 'S-Trend 2.0', iv: '45m' },
+  { id: 'nova', nombre: 'Nova', coin: 'LINK', estrategia: 'S-Trend 2.0', iv: '45m' },
+  { id: 'helios', nombre: 'Helios', coin: 'SOL', estrategia: 'S-Trend 2.0', iv: '45m' },
+  { id: 'tide', nombre: 'Tide', coin: 'DOT', estrategia: 'S-Trend 2.0', iv: '45m' },
+  { id: 'argos', nombre: 'Argos', coin: 'LTC', estrategia: 'S-Trend 2.0', iv: '45m' },
+  { id: 'forge', nombre: 'Forge', coin: 'SEI', estrategia: 'S-Trend 2.0', iv: '45m' }
+];
+export function abrirCasa(lang) { return abrirTrackRecord({ lang: lang || 'en', modo: 'lobby', analistas: ANALISTAS_CASA }); }
