@@ -9,7 +9,7 @@
      modo: 'lobby' (boton "Open in Signals" como enlace) | 'signals' (boton que llama alAbrir(id))
      alDescargar(id, datosBacktest): opcional; si existe se muestra "Download report". */
 
-import { fmtPrecio } from '../precio.js?v=3';   // formato de precio unico de la plataforma (decimales segun magnitud)
+import { fmtPrecio } from '../precio.js?v=4';   // formato de precio unico de la plataforma (decimales segun magnitud, sin ceros de cola)
 const BT = {};
 const fetchBT = async (id) => {
   if (BT[id] !== undefined) return BT[id];

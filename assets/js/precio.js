@@ -20,7 +20,7 @@ export function decimales(p) {
 export function fmtPrecio(p) {
   if (!isFinite(+p)) return '—';
   const d = decimales(p);
-  return (+p).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return (+p).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: d });   // sin ceros de cola: 0,4235 no 0,42350; 59.59 no 59.590
 }
 /* priceFormat de lightweight-charts para una serie cuyo último precio es `p`. */
 export function formatoLC(p) { const d = decimales(p); return { type: 'price', precision: d, minMove: d === 0 ? 1 : Math.pow(10, -d) }; }
