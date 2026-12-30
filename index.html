@@ -616,13 +616,13 @@ if ('serviceWorker' in navigator) {
     if(o<79&&trend<0){ trend=1; since=0; nextFlip=5+(Math.random()*4|0); flip=true; }
     if(flip&&closed.length) closed[closed.length-1].sig=trend;                 // etiqueta solo en el giro (extremo)
     var pull=(!flip)&&Math.random()<0.28, dir=pull?-trend:trend;
-    var body=(0.4+Math.random()*2.3)*(pull?0.5:1), tgt=o+dir*body;
-    // paseo browniano de o a tgt (bar replay REAL): el cierre va ticando y la mecha crece al tocar un extremo
-    var N=24, vol=Math.abs(tgt-o)*0.2+0.5, w=[0], i; for(i=1;i<=N;i++) w.push(w[i-1]+(Math.random()-0.5)*vol);
-    var path=new Array(N+1), hi=o, lo=o; for(i=0;i<=N;i++){ path[i]=o+(tgt-o)*(i/N)+(w[i]-w[N]*(i/N)); if(path[i]>hi)hi=path[i]; if(path[i]<lo)lo=path[i]; }
-    return {o:o,c:o,h:o,l:o,tgt:tgt,trend:trend,path:path,N:N,hi:hi,lo:lo}; }
-  function velaFinal(){ var f=nuevaForming(); precio=f.tgt; return {o:f.o,h:f.hi,l:f.lo,c:f.tgt,trend:f.trend}; }
-  function avanzar(p){ var f=forming, idx=Math.max(0,Math.min(f.N,Math.floor(p*f.N))), hi=f.o, lo=f.o, i; for(i=0;i<=idx;i++){ if(f.path[i]>hi)hi=f.path[i]; if(f.path[i]<lo)lo=f.path[i]; } f.c=f.path[idx]; f.h=hi; f.l=lo; }
+    var body=(0.4+Math.random()*2.3)*(pull?0.5:1), c=o+dir*body;
+    var wu=(0.15+Math.random()*1.0)*((flip&&trend<0)?2:1), wd=(0.15+Math.random()*1.0)*((flip&&trend>0)?2:1);
+    // Formacion bar-replay natural: el precio va a un extremo, luego al otro y cierra; 3 tramos suavizados (sin temblor)
+    var hF=Math.max(o,c)+wu, lF=Math.min(o,c)-wd, aH=Math.random()<0.5;
+    return {o:o,c:o,h:o,l:o,tgt:c,hF:hF,lF:lF,wp:[o, aH?hF:lF, aH?lF:hF, c],trend:trend}; }
+  function velaFinal(){ var f=nuevaForming(); precio=f.tgt; return {o:f.o,h:f.hF,l:f.lF,c:f.tgt,trend:f.trend}; }
+  function avanzar(p){ var f=forming, wp=f.wp, sp=p*3, si=Math.min(2,Math.floor(sp)), lp=Math.max(0,Math.min(1,sp-si)), e=lp<0.5?2*lp*lp:1-Math.pow(-2*lp+2,2)/2; f.c=wp[si]+(wp[si+1]-wp[si])*e; if(f.c>f.h)f.h=f.c; if(f.c<f.l)f.l=f.c; }
   function cerrar(now){ precio=forming.c; forming.born=now; closed.push(forming); if(closed.length>MAX)closed.shift(); detectar(now); forming=nuevaForming(); startT=now; }
   function yv(p){ return H-PADB-((p-pmin)/((pmax-pmin)||1))*(H-PADT-PADB); }
   function escala(all,p){ var lo=1e9,hi=-1e9,m=all.length,i; for(i=0;i<m;i++){ var x=xAt(i,m,p); if(x<-STEP||x>W+STEP)continue; var v=all[i]; if(v.l<lo)lo=v.l; if(v.h>hi)hi=v.h; } if(lo>hi){lo=pmin;hi=pmax;} var pad=(hi-lo)*0.16+1.5; lo-=pad; hi+=pad; pmin+=(lo-pmin)*0.08; pmax+=(hi-pmax)*0.08; }
@@ -636,7 +636,7 @@ if ('serviceWorker' in navigator) {
     ctx.fillStyle='#4a3208'; ctx.fillText(txt,x,ty-0.2);
     ctx.restore(); }
   function vela(v,x,ult,a){ var up=v.c>=v.o, cx=x+CW/2, yo=yv(v.o),yc=yv(v.c),top=Math.min(yo,yc),bh=Math.abs(yc-yo); if(!(isFinite(top)&&isFinite(bh)))return; ctx.globalAlpha=a;
-    ctx.strokeStyle=WICK; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(cx,yv(v.h)); ctx.lineTo(cx,yv(v.l)); ctx.stroke();
+    ctx.strokeStyle=WICK; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(cx,yv(v.h)); ctx.lineTo(cx,top); ctx.moveTo(cx,top+bh); ctx.lineTo(cx,yv(v.l)); ctx.stroke();   // mecha solo arriba y abajo del cuerpo (las huecas quedan sin linea dentro)
     if(ult){ctx.shadowColor=GOLD;ctx.shadowBlur=5;}
     if(bh<2.4){ ctx.fillStyle=GOLD; ctx.fillRect(x,top-(bh<1?0.6:0),CW,Math.max(1.4,bh)); }
     else if(up){ ctx.lineWidth=1.7; ctx.strokeStyle=GOLD; rr(x+0.9,top+0.9,CW-1.8,bh-1.8,2.2); ctx.stroke(); }
@@ -655,9 +655,10 @@ if ('serviceWorker' in navigator) {
     if(br<0.4 && uw>body*0.6 && lw>body*0.6) return {n:'Spinning Top', d:'Indecision', k:1};
     return null; }
   function detectar(now){ var n=closed.length; if(n<2) return; var v=closed[n-1]; if(v.sig) return; var pat=clasificar(closed, n-1); if(!pat) return;
-    var side = yv(v.c) < H/2 ? 'bot' : 'top';   // la vela va arriba -> cuadro abajo (y al reves): siempre en hueco libre
-    if(notas.some((z)=>z.side===side)) return; if(notas.some((z)=>now-z.born<1500)) return;
-    notas.push({ v:v, v2: pat.k===2?closed[n-2]:null, side:side, born:now, n:pat.n, d:pat.d, k:pat.k }); if(notas.length>2) notas.shift(); }
+    var hayTop=notas.some((z)=>z.side==='top'), hayBot=notas.some((z)=>z.side==='bot');
+    var side = !hayTop ? 'top' : (!hayBot ? 'bot' : null); if(!side) return;   // una arriba y otra abajo como mucho: nunca se pisan
+    if(notas.some((z)=>now-z.born<1600)) return;
+    notas.push({ v:v, v2: pat.k===2?closed[n-2]:null, side:side, born:now, n:pat.n, d:pat.d, k:pat.k }); }
   function qbez(t,a,b,c){ var u=1-t; return [u*u*a[0]+2*u*t*b[0]+t*t*c[0], u*u*a[1]+2*u*t*b[1]+t*t*c[1]]; }
   function dibujarNota(z, all, p, now){ var idx=all.indexOf(z.v); if(idx<0) return false; var age=now-z.born, LIFE=6800; if(age>LIFE) return false;
     var m=all.length, cx=xAt(idx,m,p)+CW/2; var bx0=cx-CW/2-3, bw=CW+6, top=yv(z.v.h), bot=yv(z.v.l);
@@ -666,9 +667,9 @@ if ('serviceWorker' in navigator) {
     ctx.save(); ctx.globalAlpha=a0;
     var pbox=Math.min(1, age/380), peri=2*(bw+bh)+24;
     ctx.strokeStyle=GOLD; ctx.lineWidth=1.6; ctx.setLineDash([peri]); ctx.lineDashOffset=peri*(1-pbox); rr(bx0,by0,bw,bh,6); ctx.stroke(); ctx.setLineDash([]);
-    if(age>=380){ var topSide=z.side==='top', ax=cx, ay=topSide?by0:by0+bh, lw=134, lh=38;
-      var lx=Math.max(6,Math.min(W-lw-6,cx-lw/2)), ly=topSide?Math.max(6,by0-56):Math.min(H-lh-6,by0+bh+24);
-      var tx=lx+lw/2, ty=topSide?ly+lh:ly, ctrl=[(ax+tx)/2+(topSide?26:-26),(ay+ty)/2+(topSide?-24:24)];
+    if(age>=380){ var topSide=z.side==='top', ax=cx, ay=topSide?by0:by0+bh, lw=140, lh=38;
+      var lx=Math.max(6,Math.min(W-lw-6,cx-lw/2)), ly=topSide?6:(H-lh-6);   // banda vacia (arriba/abajo de las velas), nunca encima
+      var tx=lx+lw/2, ty=topSide?ly+lh:ly, ctrl=[(ax+tx)/2,(ay+ty)/2+(topSide?-16:16)];
       var pl=Math.min(1,(age-380)/440); ctx.fillStyle=GOLD; for(var t=0;t<=pl;t+=0.045){ var q=qbez(t,[ax,ay],ctrl,[tx,ty]); ctx.beginPath(); ctx.arc(q[0],q[1],1.3,0,6.283); ctx.fill(); }
       if(age>=820 && isFinite(ly)){ var g=ctx.createLinearGradient(0,ly,0,ly+lh); g.addColorStop(0,'rgba(32,24,7,.94)'); g.addColorStop(1,'rgba(18,13,4,.94)'); ctx.fillStyle=g; rr(lx,ly,lw,lh,7); ctx.fill(); ctx.lineWidth=1.3; ctx.strokeStyle=GOLD; rr(lx,ly,lw,lh,7); ctx.stroke();
         ctx.textAlign='left'; ctx.textBaseline='alphabetic'; var nc=Math.min(z.n.length,Math.floor((age-820)/34));
