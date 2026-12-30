@@ -13,7 +13,7 @@ import { fmtPrecio } from '../precio.js?v=4';   // formato de precio unico de la
 const BT = {};
 const fetchBT = async (id) => {
   if (BT[id] !== undefined) return BT[id];
-  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=11'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
+  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=12'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
   return BT[id];
 };
 export const backtestDe = fetchBT;

@@ -45,6 +45,8 @@ const RIESGO_PCT = 0.025;   // riesgo FIJO del 2,5% del FONDO del analista por o
 async function unAnalista(a) {
   const CAP0 = CAPITAL[a.id] || 1000, riesgoFijo = +(CAP0 * RIESGO_PCT).toFixed(2);   // fondo real del analista y tamaño de posicion FIJO (2,5% del fondo), igual todos los meses
   const iv = SETUPS[a.setup].iv; const esStrendA = SETUPS[a.setup].motor === 'strend'; const k = await velas(a.sym, iv);
+  const FAC_ADD = 0.5;   // las RE-ENTRADAS (toques a la reaccion + diaria) se operan a MEDIA posicion; solo la MADRE (el giro) va a tamaño completo. Amortigua los meses laterales sin recortar operaciones.
+  const facDe = (s) => (esStrendA && !(s.ref && s.ref.madre)) ? FAC_ADD : 1;
   const dias = (k[k.length - 1][0] - k[0][0]) / 86400000;
   const r = simular(k, a.setup);
   const v45 = agg45(k), T45 = v45.map((x) => x.time);
@@ -59,7 +61,7 @@ async function unAnalista(a) {
     const mp = new Map();
     for (const s of cerradas) { const key = (s.ref && s.ref.run != null) ? s.ref.run : ('x' + s.t); let g = mp.get(key);
       if (!g) { g = { t: s.t, tFin: s.tFin || s.t, lado: s.lado, e: s.e, sl: s.sl, R: 0, nEnt: 0 }; mp.set(key, g); }
-      g.R += (s.rMult || 0); g.nEnt++; g.t = Math.min(g.t, s.t); g.tFin = Math.max(g.tFin, s.tFin || s.t);
+      g.R += (s.rMult || 0) * facDe(s); g.nEnt++; g.t = Math.min(g.t, s.t); g.tFin = Math.max(g.tFin, s.tFin || s.t);
       if (s.ref && s.ref.madre) { g.e = s.e; g.sl = s.sl; } }   // la entrada y el stop mostrados son los de la madre
     grupos = [...mp.values()];
   } else {
@@ -68,7 +70,7 @@ async function unAnalista(a) {
   grupos.sort((a, b) => a.tFin - b.tFin);
   // P&L mensual GRANULAR (por cada cierre real, en su mes): mantiene los 7 meses llenos y el dinero realmente embolsado.
   const porMes = {};
-  for (const s of cerradas) { const Rs = s.rMult != null ? s.rMult : ((s.estado === 'won' ? (s.rrbNum || RRB) : -1) - feeR(s, s.estado === 'won')); const mk = mesDe(s.tFin || s.t); porMes[mk] = (porMes[mk] || 0) + Rs * riesgoFijo; }
+  for (const s of cerradas) { const Rs = s.rMult != null ? s.rMult : ((s.estado === 'won' ? (s.rrbNum || RRB) : -1) - feeR(s, s.estado === 'won')); const mk = mesDe(s.tFin || s.t); porMes[mk] = (porMes[mk] || 0) + Rs * riesgoFijo * facDe(s); }
   const ops = []; let cap = CAP0, peak = CAP0, dd = 0, netSum = 0, won = 0, lost = 0;
   for (const g of grupos) { const R = +g.R.toFixed(3), pnl = +(R * riesgoFijo).toFixed(2); cap = +(cap + pnl).toFixed(2); netSum += R; (R >= 0 ? won++ : lost++);
     peak = Math.max(peak, cap); dd = Math.min(dd, (cap - peak) / peak);
@@ -78,7 +80,7 @@ async function unAnalista(a) {
   let eqAcc = CAP0; for (const mm of mensual) { eqAcc += mm.pnl; mm.eq = +eqAcc.toFixed(2); }
   const mesesNeg = mensual.filter((x) => x.pnl < 0).length, mesesPos = mensual.filter((x) => x.pnl > 0).length;
   const resumen = { señales: ops.length, porDia: +(ops.length / dias).toFixed(2), llenadas: ops.length, canceladas: canc, ganadas: won, perdidas: lost, aciertoPct: sc ? +(100 * won / sc).toFixed(1) : 0, expR_bruto: sc ? +(netSum / sc).toFixed(3) : 0, netR: sc ? +(netSum / sc).toFixed(3) : 0, equilibrioPct: 40, capitalInicial: CAP0, capitalFinal: cap, retornoPct: +(100 * (cap / CAP0 - 1)).toFixed(2), ddMax: +(dd * 100).toFixed(2), mesesNeg, mesesPos, meses: mensual.length };
-  const meta = { analista: a.id, moneda: a.coin, par: a.sym, iv, estrategia: a.estrategia, rr: esStrendA ? 'salida en reaccion' : '1:' + RRB, periodo: new Date(k[0][0]).toISOString().slice(0, 10) + ' → ' + new Date(k[k.length - 1][0]).toISOString().slice(0, 10), velas: k.length, fuente: 'Binance ' + iv + ' (espejo data-api.binance.vision)', capitalInicial: CAP0, riesgoPorOp: riesgoFijo, riesgoPct: RIESGO_PCT * 100, metodo: `Fondo $${CAP0.toLocaleString('en-US')}, riesgo FIJO del ${RIESGO_PCT * 100}% del fondo por operacion (posicion fija, no compuesta: cada mes es comparable). ${a.estrategia}. ${esStrendA ? 'La operacion MADRE (la del giro) corre toda la tendencia y sale en la linea amarilla (se engorda); cada entrada AÑADIDA (los toques a la linea de reaccion + una diaria cuando el precio esta a <=6% del amarillo) sale antes, al perder la linea de reaccion (verde/roja), para bloquear la ganancia en vez de devolverla. Sin objetivo fijo, sin break-even; el riesgo (R) se mide contra el amarillo de la entrada, neto de 0,1% de comision ida+vuelta. En el historial, cada tendencia es UNA operacion (la madre y sus añadidos escalados cuentan juntos), con el numero de entradas en la columna Entradas.' : 'Ganada +1,5R, perdida -1R, menos comision de FUTUROS (maker 0,02% entrada y objetivo, taker 0,05% stop). Primer toque SL/TP (empate en la misma vela = perdida).'} Mismo motor que publica en vivo.`, generado: new Date().toISOString().slice(0, 10) };
+  const meta = { analista: a.id, moneda: a.coin, par: a.sym, iv, estrategia: a.estrategia, rr: esStrendA ? 'salida en reaccion' : '1:' + RRB, periodo: new Date(k[0][0]).toISOString().slice(0, 10) + ' → ' + new Date(k[k.length - 1][0]).toISOString().slice(0, 10), velas: k.length, fuente: 'Binance ' + iv + ' (espejo data-api.binance.vision)', capitalInicial: CAP0, riesgoPorOp: riesgoFijo, riesgoPct: RIESGO_PCT * 100, metodo: `Fondo $${CAP0.toLocaleString('en-US')}, riesgo FIJO del ${RIESGO_PCT * 100}% del fondo por operacion (posicion fija, no compuesta: cada mes es comparable). ${a.estrategia}. ${esStrendA ? `La operacion MADRE (la del giro) corre toda la tendencia a tamaño completo y sale en la linea amarilla (se engorda); cada entrada AÑADIDA (los toques a la linea de reaccion + una diaria cuando el precio esta a <=6% del amarillo) se opera a MEDIA posicion (${FAC_ADD * 100}% del riesgo de la madre) y sale antes, al perder la linea de reaccion (verde/roja), para bloquear la ganancia en vez de devolverla. Arriesgar menos en las re-entradas amortigua los meses laterales sin dejar de piramidar en las tendencias buenas. Sin objetivo fijo, sin break-even; el riesgo (R) se mide contra el amarillo de la entrada, neto de 0,1% de comision ida+vuelta. En el historial, cada tendencia es UNA operacion (la madre y sus añadidos escalados cuentan juntos), con el numero de entradas en la columna Entradas.` : 'Ganada +1,5R, perdida -1R, menos comision de FUTUROS (maker 0,02% entrada y objetivo, taker 0,05% stop). Primer toque SL/TP (empate en la misma vela = perdida).'} Mismo motor que publica en vivo.`, generado: new Date().toISOString().slice(0, 10) };
   fs.writeFileSync(path.join(OUT, a.id + '.json'), JSON.stringify({ meta, resumen, mensual, operaciones: ops }));
   console.log(`${a.id.padEnd(7)} ${a.coin} ${a.setup} ${iv} · ${resumen.señales} señ, hit ${resumen.aciertoPct}%, netR ${resumen.netR}, ret ${resumen.retornoPct}% dd ${resumen.ddMax}% (${resumen.meses} meses, mesesNeg ${mesesNeg})`);
 }
