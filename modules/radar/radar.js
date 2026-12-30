@@ -207,6 +207,7 @@ export async function abrirRadar() {
       <span class="rd-sel rd-sel-static" id="rd-unisel" title="Only coins you can trade in Spot on chain from the chart (BSC contract)"><b id="rd-unisel-n">Spot coins</b></span>
       <input class="rd-search" id="rd-q" placeholder="Search coin…" autocomplete="off">
       <div class="rd-spacer"></div>
+      <button class="rd-chip" id="rd-track" title="7-month track record of the house analysts (S-Trend 2.0)">Track record</button>
       <button class="rd-ico" id="rd-bell" title="Alert me when a coin reaches an entry (fresh BUY / SELL, rejection, premium zone)">${IC_BELL}</button>
       <div class="rd-cd" id="rd-cd" title="Next scan · click to scan now"><span class="rd-cd-ring" id="rd-cd-ring"></span><b id="rd-cd-v">--:--</b></div>
       <button class="rd-ico rd-anbtn on" id="rd-an" title="Analyst (Jesús)"><img src="${AVATAR}" alt="" onerror="this.style.display='none'"></button>
@@ -240,6 +241,7 @@ export async function abrirRadar() {
   $('rd-q').oninput = () => { S.q = $('rd-q').value.trim().toUpperCase(); renderTabla(); };
   $('rd-cd').onclick = () => { if (!S.escaneando) escanear(); };
   $('rd-exp').onclick = exportar;
+  { const tb = $('rd-track'); if (tb) tb.onclick = async (e) => { e.stopPropagation(); try { const m = await import('../../assets/js/signals/track-record.js?v=10'); m.abrirCasa('en'); } catch (_) {} }; }
   $('rd-an').onclick = () => { const sd = $('rd-side'); if (sd) sd.style.display = sd.style.display === 'none' ? '' : 'none'; };
   { const bl = $('rd-bell'); bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; }
   { const lb = $('rd-lang'); lb.onclick = (e) => { e.stopPropagation(); S.lang = S.lang === 'en' ? 'es' : 'en'; renderTodo(); }; }
@@ -397,7 +399,7 @@ function sparkline(cv, f) {
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=98', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=99', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');
