@@ -1181,9 +1181,10 @@
     async function traersOnChain() {
       try {
         const oc = await SC.analistasOnChain(wallet, ethers);
+        const dirsCasa = new Set(TR.filter((t) => t.addr).map((t) => t.addr.toLowerCase()));   // los analistas de la casa tambien estan registrados on-chain: evita devolverlos de nuevo como "Licensed trader" (duplicados)
         for (const a of oc) {
           if (!a.activa) continue;
-          const id = 'oc:' + a.addr.toLowerCase(); if (byId[id] || TR.some((t) => t.id === id)) continue;
+          const dir = a.addr.toLowerCase(), id = 'oc:' + dir; if (dirsCasa.has(dir) || byId[id] || TR.some((t) => t.id === id)) continue;
           TR.push({ id, addr: a.addr, n: a.alias || ('Trader …' + a.addr.slice(-4)), ini: (a.alias || 'T').slice(0, 2).toUpperCase(), foto: '', casa: false, iv: '', setup: null, estrategia: 'Licensed trader', bio_es: '', hr: null, puntuadas: 0, sig: a.senales, won: 0, lost: 0, wk: 0, mk: ['crypto'], px: a.px, sub: false, señales: [], previas: [], mira: null, coin: '', saldo: 0, saldo0: 0, pnlSemana: 0, pnlHoy: 0, desde: Date.now(), seguidores: a.subs });
         }
         byId = Object.fromEntries(TR.map((t) => [t.id, t]));
