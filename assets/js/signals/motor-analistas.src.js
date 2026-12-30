@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=26';
+import { SETUPS } from './setups.js?v=27';
 import { computar as computarVerdict } from '../../../modules/veredicto/smart-trend.js?v=2';   // MISMO nucleo (y misma version) que la seccion The Verdict
 import { evaluarVelas as evaluarStrend, DEFAULTS as STREND_DEF } from '../../../modules/strendbot/estrategia.js?v=23';   // motor S-Trend 2.0 (SuperTrend): el mismo indicador que la seccion S-Trend y el Radar
 
@@ -200,6 +200,7 @@ export function simularStrend(k0, S, P, C) {
   for (const q of poss) {
     const long = q.side === 'long';
     unaOp(q.i, q.to, long, { madre: true, run: q.i });
+    if (C.soloMadre) continue;   // modo seguible: SOLO la operacion del giro (la madre que corre toda la tendencia), sin re-entradas; acierto ~44% y rachas cortas en vez de 40 perdidas seguidas
     const tocadas = new Set((q.toques || []).map((idx) => Math.floor(v[idx].time / 86400000)));
     for (const idx of (q.toques || [])) unaOp(idx, q.to, long, { toque: true, run: q.i });
     const fin = q.to == null ? n - 1 : q.to; const vistos = new Set();
