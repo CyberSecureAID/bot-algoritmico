@@ -605,33 +605,33 @@ if ('serviceWorker' in navigator) {
   var cv=document.getElementById('hero-velas'); if(!cv) return; var ctx=cv.getContext('2d'); if(!ctx) return;
   var GOLD='#e8b84b', GLT='#f8e3a0', GDP='#9a6f1e', WICK='#c9a040';
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var W=0,H=0,dpr=1, CW=10, STEP=15, INT=900, MAX=70, PADT=44, PADB=44;
+  var W=0,H=0,dpr=1, CW=10, STEP=17, INT=900, MAX=70, PADT=44, PADB=44;
   var closed=[], forming=null, startT=0, precio=100, trend=1, since=0, nextFlip=6, pmin=80, pmax=120, raf=0, seeded=false, notas=[];
   function resize(){ var r=cv.getBoundingClientRect(); if(!r.width){W=0;return;} dpr=Math.min(2,window.devicePixelRatio||1); W=r.width;H=r.height; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
   function xAt(i,m,p){ return W-24-(m-1-i)*STEP-p*STEP; }
   function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
   function nuevaForming(){ var o=precio, flip=false; since++;
-    if(since>=nextFlip){ trend=-trend; since=0; nextFlip=5+(Math.random()*4|0); flip=true; }
-    if(o>121&&trend>0){ trend=-1; since=0; nextFlip=5+(Math.random()*4|0); flip=true; }
-    if(o<79&&trend<0){ trend=1; since=0; nextFlip=5+(Math.random()*4|0); flip=true; }
+    if(since>=nextFlip){ trend=-trend; since=0; nextFlip=6+(Math.random()*5|0); flip=true; }
+    if(o>126&&trend>0){ trend=-1; since=0; nextFlip=6+(Math.random()*5|0); flip=true; }
+    if(o<74&&trend<0){ trend=1; since=0; nextFlip=6+(Math.random()*5|0); flip=true; }
     if(flip&&closed.length) closed[closed.length-1].sig=trend;                 // etiqueta solo en el giro (extremo)
-    var pull=(!flip)&&Math.random()<0.28, dir=pull?-trend:trend, sign=dir, rnd=Math.random();
+    var pull=(!flip)&&Math.random()<0.22, dir=pull?-trend:trend, sign=dir, rnd=Math.random();
     // Forma de vela segun contexto (para que la deteccion sea variada y real, no siempre lo mismo):
     // giro -> martillo (suelo) / estrella fugaz (techo); retroceso -> doji o spinning; tendencia -> marubozu o normal.
-    var shape = flip ? (trend>0?'hammer':'star') : pull ? (rnd<0.5?'doji':'spin') : (rnd<0.26?'maru': rnd<0.40?'spin': rnd<0.50?'doji':'normal');
-    var body, wu, wd;
-    if(shape==='maru'){ body=1.5+Math.random()*1.5; wu=0.04+Math.random()*0.16; wd=0.04+Math.random()*0.16; }
-    else if(shape==='hammer'){ body=0.3+Math.random()*0.5; wd=body*(2.6+Math.random()*1.6); wu=body*(0.05+Math.random()*0.3); sign=1; }
-    else if(shape==='star'){ body=0.3+Math.random()*0.5; wu=body*(2.6+Math.random()*1.6); wd=body*(0.05+Math.random()*0.3); sign=-1; }
-    else if(shape==='doji'){ body=0.06+Math.random()*0.12; wu=0.5+Math.random()*0.9; wd=0.5+Math.random()*0.9; }
-    else if(shape==='spin'){ body=0.35+Math.random()*0.45; wu=body*(1.3+Math.random()*1.2); wd=body*(1.3+Math.random()*1.2); }
-    else { body=0.7+Math.random()*1.1; wu=0.15+Math.random()*0.5; wd=0.15+Math.random()*0.5; }
+    var shape = flip ? (trend>0?'hammer':'star') : pull ? (rnd<0.5?'doji':'spin') : (rnd<0.34?'maru': rnd<0.46?'spin': rnd<0.54?'doji':'normal');
+    var body, wu, wd;   // cuerpos mas grandes y con mas varianza + mechas mas largas = mas volatilidad, sin engordar la vela (CW no cambia)
+    if(shape==='maru'){ body=2.2+Math.random()*2.2; wu=0.05+Math.random()*0.22; wd=0.05+Math.random()*0.22; }
+    else if(shape==='hammer'){ body=0.5+Math.random()*0.7; wd=body*(2.6+Math.random()*1.6); wu=body*(0.05+Math.random()*0.3); sign=1; }
+    else if(shape==='star'){ body=0.5+Math.random()*0.7; wu=body*(2.6+Math.random()*1.6); wd=body*(0.05+Math.random()*0.3); sign=-1; }
+    else if(shape==='doji'){ body=0.07+Math.random()*0.14; wu=0.7+Math.random()*1.1; wd=0.7+Math.random()*1.1; }
+    else if(shape==='spin'){ body=0.5+Math.random()*0.6; wu=body*(1.3+Math.random()*1.2); wd=body*(1.3+Math.random()*1.2); }
+    else { body=1.0+Math.random()*2.0; wu=0.3+Math.random()*1.0; wd=0.3+Math.random()*1.0; }
     var c=o+sign*body, hF=Math.max(o,c)+wu, lF=Math.min(o,c)-wd, aH=sign>0;
     // Formacion bar-replay: va a un extremo, luego al otro y cierra; 3 tramos suavizados (sin temblor)
     return {o:o,c:o,h:o,l:o,tgt:c,hF:hF,lF:lF,wp:[o, aH?lF:hF, aH?hF:lF, c],trend:trend}; }
   function velaFinal(){ var f=nuevaForming(); precio=f.tgt; return {o:f.o,h:f.hF,l:f.lF,c:f.tgt,trend:f.trend}; }
   function avanzar(p){ var f=forming, wp=f.wp, sp=p*3, si=Math.min(2,Math.floor(sp)), lp=Math.max(0,Math.min(1,sp-si)), e=lp<0.5?2*lp*lp:1-Math.pow(-2*lp+2,2)/2; f.c=wp[si]+(wp[si+1]-wp[si])*e; if(f.c>f.h)f.h=f.c; if(f.c<f.l)f.l=f.c; }
-  function cerrar(now){ precio=forming.c; forming.born=now; closed.push(forming); if(closed.length>MAX)closed.shift(); detectar(now); forming=nuevaForming(); startT=now; }
+  function cerrar(now){ precio=forming.c; forming.born=now; closed.push(forming); if(closed.length>MAX)closed.shift(); forming=nuevaForming(); detectar(now); startT=now; }   // nuevaForming primero: si esta vela es giro, ya tiene .sig antes de detectar
   function yv(p){ return H-PADB-((p-pmin)/((pmax-pmin)||1))*(H-PADT-PADB); }
   function escala(all,p){ var lo=1e9,hi=-1e9,m=all.length,i; for(i=0;i<m;i++){ var x=xAt(i,m,p); if(x<-STEP||x>W+STEP)continue; var v=all[i]; if(v.l<lo)lo=v.l; if(v.h>hi)hi=v.h; } if(lo>hi){lo=pmin;hi=pmax;} var pad=(hi-lo)*0.16+1.5; lo-=pad; hi+=pad; pmin+=(lo-pmin)*0.08; pmax+=(hi-pmax)*0.08; }
   function etiqueta(x,ybar,side,a,now){ var buy=side>0, txt=buy?'BUY':'SELL', bob=Math.sin(now/760+x*0.05)*1.8; ctx.save(); ctx.font="800 11px 'Plus Jakarta Sans',system-ui,sans-serif"; var w=ctx.measureText(txt).width+18, h=19, r=5, bx=x-w/2, by=(buy?ybar+11:ybar-11-h)+bob; ctx.globalAlpha=a;
@@ -662,29 +662,21 @@ if ('serviceWorker' in navigator) {
     if(br>0.86) return up?{n:'Bullish Marubozu', d:'Strong buying', k:1}:{n:'Bearish Marubozu', d:'Strong selling', k:1};
     if(br<0.4 && uw>body*0.6 && lw>body*0.6) return {n:'Spinning Top', d:'Indecision', k:1};
     return null; }
-  function detectar(now){ var n=closed.length; if(n<2) return; var v=closed[n-1]; if(v.sig) return; var pat=clasificar(closed, n-1); if(!pat) return;
-    var hayL=notas.some((z)=>z.side==='L'), hayR=notas.some((z)=>z.side==='R');
-    var side = !hayR ? 'R' : (!hayL ? 'L' : null); if(!side) return;   // la vela nace a la derecha: la nota nueva va a la derecha (linea corta al revelarse); dos como mucho, ambas arriba, lejos de los botones
-    if(notas.some((z)=>now-z.born<1600)) return;
-    notas.push({ v:v, v2: pat.k===2?closed[n-2]:null, side:side, born:now, n:pat.n, d:pat.d, k:pat.k }); }
-  function cbez(t,a,b,c,d){ var u=1-t,uu=u*u,tt=t*t; return [uu*u*a[0]+3*uu*t*b[0]+3*u*tt*c[0]+tt*t*d[0], uu*u*a[1]+3*uu*t*b[1]+3*u*tt*c[1]+tt*t*d[1]]; }
-  function dibujarNota(z, all, p, now){ var idx=all.indexOf(z.v); if(idx<0) return false; var age=now-z.born, LIFE=6800; if(age>LIFE) return false;
+  function cercaSenal(all, idx){ for(var k=idx-2;k<=idx+2;k++){ if(all[k]&&all[k].sig) return true; } return false; }   // la vela y sus vecinas: nunca encerrar donde hay o habra etiqueta BUY/SELL
+  function detectar(now){ var n=closed.length; if(n<3) return; var i=n-1, v=closed[i]; if(v.sig) return;
+    if(cercaSenal(closed, i)) return;                         // ni sobre ni pegada a una senal
+    var pat=clasificar(closed, i); if(!pat) return;
+    if(notas.length>=3) return;                               // solo algunas a la vez
+    if(notas.some((z)=>now-z.born<1100)) return;              // espaciadas en el tiempo
+    notas.push({ v:v, v2: pat.k===2?closed[i-1]:null, k:pat.k, born:now }); }
+  function dibujarNota(z, all, p, now){ var idx=all.indexOf(z.v); if(idx<0) return false; var age=now-z.born, LIFE=4200; if(age>LIFE) return false;
+    if(cercaSenal(all, idx)) return false;                    // si al desplazarse quedo junto a una etiqueta, se retira
     var m=all.length, cx=xAt(idx,m,p)+CW/2; var bx0=cx-CW/2-3, bw=CW+6, top=yv(z.v.h), bot=yv(z.v.l);
     if(z.k===2 && z.v2){ var i2=all.indexOf(z.v2); if(i2>=0){ var x2=xAt(i2,m,p); bx0=Math.min(bx0,x2-3); bw=(cx+CW/2+3)-bx0; top=Math.min(top,yv(z.v2.h)); bot=Math.max(bot,yv(z.v2.l)); } }
-    var by0=top-4, bh=(bot-top)+8, a0 = age>LIFE-600 ? Math.max(0,(LIFE-age)/600) : 1;
+    var by0=top-4, bh=(bot-top)+8, a0 = age>LIFE-700 ? Math.max(0,(LIFE-age)/700) : 1;
     ctx.save(); ctx.globalAlpha=a0;
-    var pbox=Math.min(1, age/380), peri=2*(bw+bh)+24;
+    var pbox=Math.min(1, age/420), peri=2*(bw+bh)+24;
     ctx.strokeStyle=GOLD; ctx.lineWidth=1.6; ctx.setLineDash([peri]); ctx.lineDashOffset=peri*(1-pbox); rr(bx0,by0,bw,bh,6); ctx.stroke(); ctx.setLineDash([]);
-    if(age>=380){ var lw=140, lh=38, ax=cx, ay=by0;
-      var lx=z.side==='L' ? 8 : (W-lw-8), ly=6;   // siempre en la banda de arriba, lejos de los botones; izquierda o derecha
-      var tx=lx+lw/2, ty=ly+lh;
-      var dx=tx-ax, dy=ty-ay, dist=Math.hypot(dx,dy)||1, px=-dy/dist, py=dx/dist, amp=Math.max(13,dist*0.17);   // joroba perpendicular proporcional a la distancia: nunca se endereza
-      var c1=[ax+dx*0.34+px*amp, ay+dy*0.34+py*amp], c2=[ax+dx*0.66-px*amp, ay+dy*0.66-py*amp];   // dos lomos opuestos = serpenteante
-      var pl=Math.min(1,(age-380)/440); ctx.fillStyle=GOLD; for(var t=0;t<=pl;t+=0.028){ var q=cbez(t,[ax,ay],c1,c2,[tx,ty]); ctx.beginPath(); ctx.arc(q[0],q[1],1.3,0,6.283); ctx.fill(); }
-      if(age>=820 && isFinite(ly)){ var g=ctx.createLinearGradient(0,ly,0,ly+lh); g.addColorStop(0,'rgba(32,24,7,.94)'); g.addColorStop(1,'rgba(18,13,4,.94)'); ctx.fillStyle=g; rr(lx,ly,lw,lh,7); ctx.fill(); ctx.lineWidth=1.3; ctx.strokeStyle=GOLD; rr(lx,ly,lw,lh,7); ctx.stroke();
-        ctx.textAlign='left'; ctx.textBaseline='alphabetic'; var nc=Math.min(z.n.length,Math.floor((age-820)/34));
-        ctx.fillStyle=GLT; ctx.font="800 12px 'Plus Jakarta Sans',system-ui,sans-serif"; ctx.fillText(z.n.slice(0,nc),lx+11,ly+17);
-        if(nc>=z.n.length){ var dc=Math.min(z.d.length,Math.floor((age-820-z.n.length*34)/26)); ctx.fillStyle='rgba(232,184,75,.74)'; ctx.font="500 10px 'Plus Jakarta Sans',system-ui,sans-serif"; ctx.fillText(z.d.slice(0,dc),lx+11,ly+31); } } }
     ctx.restore(); return true; }
   function dibujar(all,p,now){ ctx.clearRect(0,0,W,H);
     var m=all.length,i; for(i=0;i<m;i++){ var v=all[i], x=xAt(i,m,p); if(x<-STEP||x>W+STEP)continue; var a=x<46?Math.max(0,x/46):1; vela(v,x,i===m-1,a);
