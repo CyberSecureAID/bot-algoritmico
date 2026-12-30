@@ -190,20 +190,16 @@ if ('serviceWorker' in navigator) {
   <div class="pt-art" style="background-image:url('assets/portada/img/hero.webp')" aria-hidden="true"></div>
   <div class="pt-wrap">
     <div class="pt-hero__solo">
-      <!-- Teléfono + huecos orbitando (las tarjetas de bots se retiraron; la animación queda para las nuevas). -->
-      <!-- Velas animadas en stream con etiquetas BUY/SELL (reemplazan el telefono flotante del hero; el de Ecosystem se queda). -->
+      <!-- S-Trend 2.0 en vivo (bar replay): umbral amarillo, reaccion verde/roja y etiquetas BUY/SELL del indicador. Libre, sin capsula ni bordes. -->
       <style>
-        #pt .pt-hero-velas{position:relative;z-index:2;width:100%;max-width:320px;aspect-ratio:4/3;margin:0 0 24px;border-radius:18px;overflow:hidden;background:radial-gradient(130% 120% at 74% 6%,rgba(232,184,75,.09),transparent 55%),linear-gradient(180deg,rgba(21,26,35,.93),rgba(9,12,17,.97));border:1px solid rgba(232,184,75,.16);box-shadow:0 30px 55px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
+        #pt .pt-hero-velas{position:relative;z-index:2;width:100%;max-width:360px;height:358px;margin:4px 0 22px;filter:drop-shadow(0 20px 46px rgba(0,0,0,.5))}
         #pt .pt-hero-velas canvas{width:100%;height:100%;display:block}
-        #pt .pt-hero-velas::after{content:"LIVE";position:absolute;top:10px;left:12px;z-index:2;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.14em;color:#2ee86a;padding:3px 8px 3px 16px;border-radius:999px;background:rgba(46,232,106,.1);border:1px solid rgba(46,232,106,.28)}
-        #pt .pt-hero-velas::before{content:"";position:absolute;top:15px;left:18px;z-index:3;width:6px;height:6px;border-radius:50%;background:#2ee86a;box-shadow:0 0 8px #2ee86a;animation:ptPulse 1.6s ease-in-out infinite}
-        @keyframes ptPulse{0%,100%{opacity:1}50%{opacity:.3}}
       </style>
       <div class="pt-hero-velas"><canvas id="hero-velas" aria-hidden="true"></canvas></div>
       <div class="pt-acts pt-acts-3">
         <a class="pt-gbtn" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#blt"/></svg></span><span class="pt-gbtn__t">Analysis</span></a>
+        <a class="pt-gbtn" href="/signals"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6"/><path d="M15.8 8.2a5.4 5.4 0 0 1 0 7.6"/><path d="M5.3 5.3a9 9 0 0 0 0 13.4"/><path d="M18.7 5.3a9 9 0 0 1 0 13.4"/></svg></span><span class="pt-gbtn__t">Signals</span></a>
         <a class="pt-gbtn" href="/modules/shield/shield"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#shd"/></svg></span><span class="pt-gbtn__t">Shield</span></a>
-        <a class="pt-gbtn" href="/modules/spot/spot"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M6 15v6M18 3v5M18 16v5"/><rect x="3.5" y="7" width="5" height="8" rx="1.2"/><rect x="15.5" y="8" width="5" height="8" rx="1.2"/></svg></span><span class="pt-gbtn__t">Spot</span></a>
       </div>
     </div>
   </div>
@@ -600,27 +596,45 @@ if ('serviceWorker' in navigator) {
 <!-- Aviso de riesgo (general), sale una vez a cada visitante -->
 <script src="assets/js/disclaimer.js?v=8"></script>
 <script>
-/* Hero: velas animadas en stream con etiquetas BUY/SELL. Autonomo, sin dependencias; respeta reduced-motion y pausa fuera de vista. */
+/* Hero: S-Trend 2.0 en vivo. Velas que se forman (bar replay), linea de umbral amarilla (SuperTrend),
+   linea de reaccion verde/roja y etiquetas BUY/SELL identicas a las del indicador. Libre, sin capsula.
+   Autonomo; respeta reduced-motion y pausa fuera de vista. */
 (function(){
   var cv=document.getElementById('hero-velas'); if(!cv) return; var ctx=cv.getContext('2d'); if(!ctx) return;
-  var UP='#2ee86a', DN='#ff5b6e', reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var W=0,H=0,dpr=1, step=16, CW=10, velas=[], precio=100, trend=1, desde=0, prox=9, labels=[], pmin=70, pmax=130, acc=0, last=0, INT=430, raf=0;
-  function resize(){ var r=cv.getBoundingClientRect(); if(!r.width){W=0;return;} dpr=Math.min(2,window.devicePixelRatio||1); W=r.width; H=r.height; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
-  function nueva(){ var o=precio, c=o+trend*(0.7+Math.random())+(Math.random()-0.5)*1.7; if(c>130)trend=-1; if(c<70)trend=1; var v={o:o,c:c,h:Math.max(o,c)+Math.random()*1.5,l:Math.min(o,c)-Math.random()*1.5,flip:0}; precio=c; desde++; if(desde>=prox){trend=-trend;desde=0;prox=8+(Math.random()*8|0);v.flip=trend;} return v; }
-  function escala(){ var lo=1e9,hi=-1e9,i; for(i=0;i<velas.length;i++){ if(velas[i].l<lo)lo=velas[i].l; if(velas[i].h>hi)hi=velas[i].h; } if(lo>hi){lo=70;hi=130;} var m=(hi-lo)*0.12+1; lo-=m; hi+=m; pmin+=(lo-pmin)*0.08; pmax+=(hi-pmax)*0.08; }
-  function y(p){ return H-10-((p-pmin)/((pmax-pmin)||1))*(H-20); }
-  function rr(x,yy,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,yy); ctx.arcTo(x+w,yy,x+w,yy+h,r); ctx.arcTo(x+w,yy+h,x,yy+h,r); ctx.arcTo(x,yy+h,x,yy,r); ctx.arcTo(x,yy,x+w,yy,r); ctx.closePath(); }
-  function pill(cx,cy,txt,col){ ctx.font="700 9px 'IBM Plex Mono',ui-monospace,monospace"; var w=ctx.measureText(txt).width+12,h=15,x=cx-w/2,yy=cy-h/2; ctx.fillStyle=col; rr(x,yy,w,h,7); ctx.fill(); ctx.fillStyle='#0a0d12'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,cx,yy+h/2+0.5); ctx.textAlign='start'; ctx.textBaseline='alphabetic'; }
-  function dibujar(off){ ctx.clearRect(0,0,W,H); ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1; for(var g=1;g<4;g++){ var gy=H/4*g; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
-    var n=velas.length,i; for(i=0;i<n;i++){ var v=velas[i], x=W-(n-1-i)*step+off-8; if(x<-step||x>W+step)continue; var col=v.c>=v.o?UP:DN, yo=y(v.o),yc=y(v.c),top=Math.min(yo,yc),bh=Math.max(2,Math.abs(yc-yo)),ult=(i===n-1);
-      ctx.globalAlpha=x<18?Math.max(0,x/18):1; ctx.strokeStyle=col; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(x+CW/2,y(v.h)); ctx.lineTo(x+CW/2,y(v.l)); ctx.stroke();
-      if(ult){ctx.shadowColor=col;ctx.shadowBlur=12;} ctx.fillStyle=col; rr(x,top,CW,bh,2); ctx.fill(); ctx.shadowBlur=0; ctx.globalAlpha=1; }
-    var now=performance.now(); for(var k=labels.length-1;k>=0;k--){ var L=labels[k], idx=velas.indexOf(L.v); if(idx<0){labels.splice(k,1);continue;} var age=(now-L.t)/1500; if(age>=1){labels.splice(k,1);continue;} var lx=W-(n-1-idx)*step+off-8+CW/2, buy=L.dir>0, ly=(buy?y(L.v.l)+14:y(L.v.h)-14)-age*16; ctx.globalAlpha=1-age; pill(lx,ly,buy?'BUY':'SELL',buy?UP:DN); ctx.globalAlpha=1; } }
-  function tick(t){ if(!W){ resize(); if(!W){ raf=requestAnimationFrame(tick); return; } } var dt=last?Math.min(80,t-last):16; last=t; acc+=dt; var need=Math.ceil(W/step)+3; while(velas.length<need)velas.push(nueva()); if(acc>=INT){ acc-=INT; var v=nueva(); velas.push(v); if(v.flip)labels.push({v:v,dir:v.flip,t:performance.now()}); if(velas.length>need+1)velas.shift(); } escala(); dibujar(-(acc/INT)*step); raf=requestAnimationFrame(tick); }
-  window.addEventListener('resize',resize,{passive:true});
-  document.addEventListener('visibilitychange',function(){ if(document.hidden){ if(raf)cancelAnimationFrame(raf); raf=0; } else if(!raf&&!reduce){ last=0; raf=requestAnimationFrame(tick); } });
+  var UP='#01fe0a', DN='#ff0202', YEL='#fbff00', RXB='#00e676', RXS='#ff1b1b', BUY='#01fe0a', SELL='#ff0202', TXT='#eeff03';
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var W=0,H=0,dpr=1, CW=9, STEP=14, INT=720, MAX=70, MY=2.2, MR=1.2, PADT=34, PADB=20;
+  var closed=[], forming=null, startT=0, precio=100, trend=1, since=0, nextFlip=7, pmin=80, pmax=120, raf=0, seeded=false;
+  function resize(){ var r=cv.getBoundingClientRect(); if(!r.width){W=0;return;} dpr=Math.min(2,window.devicePixelRatio||1); W=r.width;H=r.height; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
+  function xAt(i,m,p){ return W-26-(m-1-i)*STEP-p*STEP; }
+  function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  function superT(a,mult){ var n=a.length,up=new Array(n),dn=new Array(n),tr=new Array(n),at=0,i; for(i=0;i<n;i++){ var c=a[i], pc=i?a[i-1].c:c.o, t=Math.max(c.h-c.l,Math.abs(c.h-pc),Math.abs(c.l-pc)); at=i?(at+t)/2:t; var src=(c.h+c.l)/2, bu=src-mult*at, bd=src+mult*at; if(i){ bu=(bu>up[i-1]||a[i-1].c<up[i-1])?bu:up[i-1]; bd=(bd<dn[i-1]||a[i-1].c>dn[i-1])?bd:dn[i-1]; } up[i]=bu; dn[i]=bd; tr[i]=i?(c.c>dn[i-1]?1:c.c<up[i-1]?-1:tr[i-1]):(c.c>=src?1:-1); } return {up:up,dn:dn,tr:tr}; }
+  function nuevaForming(){ var o=precio; since++; if(since>=nextFlip){ trend=-trend; since=0; nextFlip=4+(Math.random()*3|0); } if(o>122)trend=-1; if(o<78)trend=1; var drift=trend*(1.8+Math.random()*1.4); return {o:o,h:o,l:o,c:o,tgt:o+drift,wu:0.3+Math.random()*0.9,wd:0.3+Math.random()*0.9}; }
+  function velaFinal(){ var f=nuevaForming(); var c=f.tgt+(Math.random()-0.5)*0.5, hi=Math.max(f.o,c)+f.wu, lo=Math.min(f.o,c)-f.wd; precio=c; return {o:f.o,h:hi,l:lo,c:c}; }
+  function semilla(){ var need=Math.ceil(W/STEP)+6,i; precio=100;trend=1;since=0;nextFlip=7; closed.length=0; for(i=0;i<need+16;i++)closed.push(velaFinal()); while(closed.length>MAX)closed.shift(); var st=superT(closed,MY); for(i=1;i<closed.length;i++) if(st.tr[i]!==st.tr[i-1]) closed[i].sig=st.tr[i]>0?1:-1; forming=nuevaForming(); var all=closed.concat([forming]), sy=superT(all,MY), sr=superT(all,MR); for(i=0;i<60;i++)escala(all,sy,sr,0); startT=performance.now(); seeded=true; }
+  function avanzar(p){ var f=forming, pe=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2, base=f.o+(f.tgt-f.o)*pe, amp=Math.abs(f.tgt-f.o)*0.55+0.5, wob=Math.sin(p*Math.PI*3+f.o)*amp*(1-pe*0.75); f.c=base+wob; if(f.c>f.h)f.h=f.c; if(f.c<f.l)f.l=f.c; var ht=Math.max(f.o,f.c)+f.wu*pe, lt=Math.min(f.o,f.c)-f.wd*pe; if(ht>f.h)f.h=ht; if(lt<f.l)f.l=lt; }
+  function cerrar(now){ precio=forming.c; forming.born=now; closed.push(forming); if(closed.length>MAX)closed.shift(); var st=superT(closed,MY), n=closed.length; if(n>=2&&st.tr[n-1]!==st.tr[n-2]) closed[n-1].sig=st.tr[n-1]>0?1:-1; forming=nuevaForming(); startT=now; }
+  function yv(p){ return H-PADB-((p-pmin)/((pmax-pmin)||1))*(H-PADT-PADB); }
+  function escala(all,sy,sr,p){ var lo=1e9,hi=-1e9,m=all.length,i; for(i=0;i<m;i++){ var x=xAt(i,m,p); if(x<-STEP||x>W+STEP)continue; var v=all[i]; if(v.l<lo)lo=v.l; if(v.h>hi)hi=v.h; var a=sy.tr[i]>0?sy.up[i]:sy.dn[i]; if(a<lo)lo=a; if(a>hi)hi=a; var b=sr.tr[i]>0?sr.up[i]:sr.dn[i]; if(b<lo)lo=b; if(b>hi)hi=b; } if(lo>hi){lo=pmin;hi=pmax;} var pad=(hi-lo)*0.13+1; lo-=pad; hi+=pad; pmin+=(lo-pmin)*0.08; pmax+=(hi-pmax)*0.08; }
+  function linea(all,st,p,fijo,porTrend){ var m=all.length,i,prev=null; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.lineCap='round'; for(i=0;i<m;i++){ var x=xAt(i,m,p)+CW/2; if(x<-STEP||x>W+STEP){prev=null;continue;} var val=st.tr[i]>0?st.up[i]:st.dn[i], y=yv(val), a=x<46?Math.max(0,x/46):1; if(prev&&st.tr[i]===prev.tr){ var col=porTrend?(st.tr[i]>0?RXB:RXS):fijo; ctx.globalAlpha=a*0.95; ctx.strokeStyle=col; ctx.shadowColor=col; ctx.shadowBlur=porTrend?5:7; ctx.beginPath(); ctx.moveTo(prev.x,prev.y); ctx.lineTo(x,y); ctx.stroke(); } prev={x:x,y:y,tr:st.tr[i]}; } ctx.shadowBlur=0; ctx.globalAlpha=1; }
+  function etiqueta(x,ybar,side,a,now){ var buy=side>0, col=buy?BUY:SELL, txt=buy?'BUY':'SELL', bob=Math.sin(now/680+x*0.045)*2.4; ctx.save(); ctx.font="800 11px 'Plus Jakarta Sans',system-ui,sans-serif"; var w=ctx.measureText(txt).width+16, h=18, r=4, bx=x-w/2, by=(buy?ybar+9:ybar-9-h)+bob; ctx.globalAlpha=a; ctx.shadowColor=col; ctx.shadowBlur=9; ctx.fillStyle=col; rr(bx,by,w,h,r); ctx.fill(); ctx.beginPath(); if(buy){ctx.moveTo(x-4,by);ctx.lineTo(x+4,by);ctx.lineTo(x,by-5);}else{ctx.moveTo(x-4,by+h);ctx.lineTo(x+4,by+h);ctx.lineTo(x,by+h+5);} ctx.closePath(); ctx.fill(); ctx.shadowBlur=0; ctx.fillStyle=TXT; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,x,by+h/2+0.5); ctx.restore(); }
+  function dibujar(all,sy,sr,p,now){ ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(255,255,255,.035)'; ctx.lineWidth=1; for(var g=1;g<4;g++){ var gy=H/4*g; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+    linea(all,sr,p,null,true);
+    linea(all,sy,p,YEL,false);
+    var m=all.length,i; for(i=0;i<m;i++){ var v=all[i], x=xAt(i,m,p); if(x<-STEP||x>W+STEP)continue; var ult=(i===m-1), col=v.c>=v.o?UP:DN, a=x<46?Math.max(0,x/46):1, yo=yv(v.o),yc=yv(v.c),top=Math.min(yo,yc),bh=Math.max(2,Math.abs(yc-yo)); ctx.globalAlpha=a;
+      ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x+CW/2,yv(v.h)); ctx.lineTo(x+CW/2,yv(v.l)); ctx.stroke();
+      var glow=ult?14:(v.born?Math.max(0,1-(now-v.born)/240)*12:0); if(glow){ctx.shadowColor=col;ctx.shadowBlur=glow;} ctx.fillStyle=col; rr(x,top,CW,bh,2); ctx.fill(); ctx.shadowBlur=0; ctx.globalAlpha=1;
+      if(v.sig){ etiqueta(x+CW/2, v.sig>0?yv(v.l):yv(v.h), v.sig, a, now); } }
+    ctx.globalAlpha=1; ctx.save(); ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=4; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle=YEL; ctx.font="800 12px 'Plus Jakarta Sans',system-ui,sans-serif"; ctx.fillText('S-Trend 2.0',14,23);
+    ctx.fillStyle='rgba(255,255,255,.62)'; ctx.font="700 9px 'IBM Plex Mono',ui-monospace,monospace"; ctx.fillText('LIVE',14,36); ctx.restore();
+    var dp=0.45+0.45*Math.sin(now/420); ctx.fillStyle='rgba(1,254,10,'+dp+')'; ctx.beginPath(); ctx.arc(45,33,3,0,7); ctx.fill(); }
+  function tick(t){ if(!W){ resize(); if(!W){ raf=requestAnimationFrame(tick); return; } } if(!seeded)semilla(); var p=Math.min(1,(t-startT)/INT); avanzar(p); if(p>=1){ cerrar(t); p=0; } var all=closed.concat([forming]), sy=superT(all,MY), sr=superT(all,MR); escala(all,sy,sr,p); dibujar(all,sy,sr,p,t); raf=requestAnimationFrame(tick); }
+  window.addEventListener('resize',function(){ resize(); seeded=false; },{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden){ if(raf)cancelAnimationFrame(raf); raf=0; } else if(!raf&&!reduce){ startT=performance.now()-INT*0.001; raf=requestAnimationFrame(tick); } });
   resize();
-  if(reduce){ var need=Math.ceil((W||300)/step)+3; while(velas.length<need)velas.push(nueva()); for(var q=0;q<50;q++)escala(); dibujar(0); }
+  if(reduce){ if(!W)resize(); if(W){ semilla(); var all=closed.concat([forming]), sy=superT(all,MY), sr=superT(all,MR); dibujar(all,sy,sr,0,0); } }
   else raf=requestAnimationFrame(tick);
 })();
 </script>
