@@ -1,0 +1,28 @@
+# Chequeo de SOLO LECTURA: baja datos reales del espejo Binance (runner EE. UU.), incluido el mes en curso,
+# y imprime el P&L mensual de la MESA (los 6 analistas juntos). NO commitea nada (permissions: read).
+name: comprobar-mes
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  chk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Backtest ventana corta (incluye el mes actual)
+        run: MESES=3 SOLO=atlas,nova,helios,tide,argos,forge node tools/casa/backtest.mjs
+      - name: P&L mensual de la mesa
+        run: |
+          node -e '
+          const ids=["atlas","nova","helios","tide","argos","forge"];
+          const mp={}; let baseTot=0; const porId={};
+          for(const id of ids){ const j=require("./assets/js/signals/backtests/"+id+".json"); baseTot+=j.resumen.capitalInicial; porId[id]={}; j.mensual.forEach(x=>{ mp[x.m]=(mp[x.m]||0)+x.pnl; porId[id][x.m]=x.pnl; }); }
+          console.log("FONDO_MESA "+baseTot);
+          for(const m of Object.keys(mp).sort()){ console.log("MESA "+m+"  "+Math.round(mp[m])+"  ("+(100*mp[m]/baseTot).toFixed(1)+"%)"); }
+          console.log("--- por analista ---");
+          for(const id of ids){ console.log(id+"  "+Object.keys(porId[id]).sort().map(m=>m+":"+Math.round(porId[id][m])).join("  ")); }
+          '
