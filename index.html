@@ -191,16 +191,15 @@ if ('serviceWorker' in navigator) {
   <div class="pt-wrap">
     <div class="pt-hero__solo">
       <!-- Teléfono + huecos orbitando (las tarjetas de bots se retiraron; la animación queda para las nuevas). -->
-      <div class="pt-hero-escena" aria-hidden="true">
-        <div class="pt-hero-fono">
-          <img src="assets/portada/img/hero-phone.webp" alt="">
-        </div>
-        <!-- Huecos flotantes (misma animacion). Las tarjetas de los bots se quitaron; aqui iran las nuevas imagenes. -->
-        <span class="pt-card pt-card--grid" aria-hidden="true"></span>
-        <span class="pt-card pt-card--dca" aria-hidden="true"></span>
-        <span class="pt-card pt-card--cashout" aria-hidden="true"></span>
-        <span class="pt-card pt-card--acum" aria-hidden="true"></span>
-      </div>
+      <!-- Velas animadas en stream con etiquetas BUY/SELL (reemplazan el telefono flotante del hero; el de Ecosystem se queda). -->
+      <style>
+        #pt .pt-hero-velas{position:relative;z-index:2;width:100%;max-width:320px;aspect-ratio:4/3;margin:0 0 24px;border-radius:18px;overflow:hidden;background:radial-gradient(130% 120% at 74% 6%,rgba(232,184,75,.09),transparent 55%),linear-gradient(180deg,rgba(21,26,35,.93),rgba(9,12,17,.97));border:1px solid rgba(232,184,75,.16);box-shadow:0 30px 55px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05)}
+        #pt .pt-hero-velas canvas{width:100%;height:100%;display:block}
+        #pt .pt-hero-velas::after{content:"LIVE";position:absolute;top:10px;left:12px;z-index:2;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.14em;color:#2ee86a;padding:3px 8px 3px 16px;border-radius:999px;background:rgba(46,232,106,.1);border:1px solid rgba(46,232,106,.28)}
+        #pt .pt-hero-velas::before{content:"";position:absolute;top:15px;left:18px;z-index:3;width:6px;height:6px;border-radius:50%;background:#2ee86a;box-shadow:0 0 8px #2ee86a;animation:ptPulse 1.6s ease-in-out infinite}
+        @keyframes ptPulse{0%,100%{opacity:1}50%{opacity:.3}}
+      </style>
+      <div class="pt-hero-velas"><canvas id="hero-velas" aria-hidden="true"></canvas></div>
       <div class="pt-acts pt-acts-3">
         <a class="pt-gbtn" href="/app?abrir=analisis" data-abrir="analisis"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#blt"/></svg></span><span class="pt-gbtn__t">Analysis</span></a>
         <a class="pt-gbtn" href="/modules/shield/shield"><span class="pt-gbtn__i"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#shd"/></svg></span><span class="pt-gbtn__t">Shield</span></a>
@@ -600,6 +599,31 @@ if ('serviceWorker' in navigator) {
 
 <!-- Aviso de riesgo (general), sale una vez a cada visitante -->
 <script src="assets/js/disclaimer.js?v=8"></script>
+<script>
+/* Hero: velas animadas en stream con etiquetas BUY/SELL. Autonomo, sin dependencias; respeta reduced-motion y pausa fuera de vista. */
+(function(){
+  var cv=document.getElementById('hero-velas'); if(!cv) return; var ctx=cv.getContext('2d'); if(!ctx) return;
+  var UP='#2ee86a', DN='#ff5b6e', reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var W=0,H=0,dpr=1, step=16, CW=10, velas=[], precio=100, trend=1, desde=0, prox=9, labels=[], pmin=70, pmax=130, acc=0, last=0, INT=430, raf=0;
+  function resize(){ var r=cv.getBoundingClientRect(); if(!r.width){W=0;return;} dpr=Math.min(2,window.devicePixelRatio||1); W=r.width; H=r.height; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
+  function nueva(){ var o=precio, c=o+trend*(0.7+Math.random())+(Math.random()-0.5)*1.7; if(c>130)trend=-1; if(c<70)trend=1; var v={o:o,c:c,h:Math.max(o,c)+Math.random()*1.5,l:Math.min(o,c)-Math.random()*1.5,flip:0}; precio=c; desde++; if(desde>=prox){trend=-trend;desde=0;prox=8+(Math.random()*8|0);v.flip=trend;} return v; }
+  function escala(){ var lo=1e9,hi=-1e9,i; for(i=0;i<velas.length;i++){ if(velas[i].l<lo)lo=velas[i].l; if(velas[i].h>hi)hi=velas[i].h; } if(lo>hi){lo=70;hi=130;} var m=(hi-lo)*0.12+1; lo-=m; hi+=m; pmin+=(lo-pmin)*0.08; pmax+=(hi-pmax)*0.08; }
+  function y(p){ return H-10-((p-pmin)/((pmax-pmin)||1))*(H-20); }
+  function rr(x,yy,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,yy); ctx.arcTo(x+w,yy,x+w,yy+h,r); ctx.arcTo(x+w,yy+h,x,yy+h,r); ctx.arcTo(x,yy+h,x,yy,r); ctx.arcTo(x,yy,x+w,yy,r); ctx.closePath(); }
+  function pill(cx,cy,txt,col){ ctx.font="700 9px 'IBM Plex Mono',ui-monospace,monospace"; var w=ctx.measureText(txt).width+12,h=15,x=cx-w/2,yy=cy-h/2; ctx.fillStyle=col; rr(x,yy,w,h,7); ctx.fill(); ctx.fillStyle='#0a0d12'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,cx,yy+h/2+0.5); ctx.textAlign='start'; ctx.textBaseline='alphabetic'; }
+  function dibujar(off){ ctx.clearRect(0,0,W,H); ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1; for(var g=1;g<4;g++){ var gy=H/4*g; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+    var n=velas.length,i; for(i=0;i<n;i++){ var v=velas[i], x=W-(n-1-i)*step+off-8; if(x<-step||x>W+step)continue; var col=v.c>=v.o?UP:DN, yo=y(v.o),yc=y(v.c),top=Math.min(yo,yc),bh=Math.max(2,Math.abs(yc-yo)),ult=(i===n-1);
+      ctx.globalAlpha=x<18?Math.max(0,x/18):1; ctx.strokeStyle=col; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(x+CW/2,y(v.h)); ctx.lineTo(x+CW/2,y(v.l)); ctx.stroke();
+      if(ult){ctx.shadowColor=col;ctx.shadowBlur=12;} ctx.fillStyle=col; rr(x,top,CW,bh,2); ctx.fill(); ctx.shadowBlur=0; ctx.globalAlpha=1; }
+    var now=performance.now(); for(var k=labels.length-1;k>=0;k--){ var L=labels[k], idx=velas.indexOf(L.v); if(idx<0){labels.splice(k,1);continue;} var age=(now-L.t)/1500; if(age>=1){labels.splice(k,1);continue;} var lx=W-(n-1-idx)*step+off-8+CW/2, buy=L.dir>0, ly=(buy?y(L.v.l)+14:y(L.v.h)-14)-age*16; ctx.globalAlpha=1-age; pill(lx,ly,buy?'BUY':'SELL',buy?UP:DN); ctx.globalAlpha=1; } }
+  function tick(t){ if(!W){ resize(); if(!W){ raf=requestAnimationFrame(tick); return; } } var dt=last?Math.min(80,t-last):16; last=t; acc+=dt; var need=Math.ceil(W/step)+3; while(velas.length<need)velas.push(nueva()); if(acc>=INT){ acc-=INT; var v=nueva(); velas.push(v); if(v.flip)labels.push({v:v,dir:v.flip,t:performance.now()}); if(velas.length>need+1)velas.shift(); } escala(); dibujar(-(acc/INT)*step); raf=requestAnimationFrame(tick); }
+  window.addEventListener('resize',resize,{passive:true});
+  document.addEventListener('visibilitychange',function(){ if(document.hidden){ if(raf)cancelAnimationFrame(raf); raf=0; } else if(!raf&&!reduce){ last=0; raf=requestAnimationFrame(tick); } });
+  resize();
+  if(reduce){ var need=Math.ceil((W||300)/step)+3; while(velas.length<need)velas.push(nueva()); for(var q=0;q<50;q++)escala(); dibujar(0); }
+  else raf=requestAnimationFrame(tick);
+})();
+</script>
 
 
 </body>

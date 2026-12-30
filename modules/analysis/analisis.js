@@ -126,6 +126,8 @@ export const HERRAMIENTAS = [
 ];
 /* Las imagenes del catalogo tambien se resuelven desde la raiz del sitio, para
    que no se rompan en la pagina propia de Analisis (ver nota en LOGO/RAIZ). */
+// S Trend 2.0 primero en el catalogo (a la izquierda de Chart): decision de producto. Orden estable, el resto no cambia.
+HERRAMIENTAS.sort((a, b) => (a.id === 'strendbot') ? -1 : (b.id === 'strendbot') ? 1 : 0);
 HERRAMIENTAS.forEach((s) => { if (s.img && s.img.indexOf('assets/') === 0) s.img = RAIZ + s.img; });
 const CAT_NOMBRE = { strategy:'Strategy', indicator:'Indicator', analysis:'Analysis', trading:'Trading' };
 
