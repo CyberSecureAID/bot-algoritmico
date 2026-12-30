@@ -163,10 +163,11 @@ export function simularVerdict(k0, S, P, C) {
    (modules/strendbot/estrategia.js, evaluarVelas). Trabaja en 45m: recibe velas de 15m y las agrega x3.
    Cada ciclo (giro a giro de la linea amarilla) genera: la MADRE en el giro, una ENTRADA DE REACCION por cada
    toque a la linea de reaccion (q.toques) y una DIARIA forzada los dias sin toque si el precio esta a <=6% del amarillo.
-   Se mantienen hasta que el precio pierde la LINEA DE REACCION (verde/roja), que trailea mas cerca del precio:
-   ahi se cierra, sin esperar al giro del amarillo (que, al estar lejano, devolvia casi toda la ganancia y era la
-   causa de los meses en rojo). Sin take profit fijo, sin break-even. El riesgo (R) se mide contra el amarillo de la
-   entrada. Verificado contra el backtest de 7 meses por moneda (DOGE, LINK, SOL, XRP, ADA, AAVE). */
+   Salida en DOS velocidades: la MADRE (la del giro) corre toda la tendencia y sale en el amarillo (se engorda);
+   cada entrada AÑADIDA (toque + diaria) sale antes, al perder la LINEA DE REACCION (verde/roja), que trailea mas
+   cerca. Salir todo en el amarillo (lejano) devolvia casi toda la ganancia y era la causa de los meses en rojo.
+   Sin take profit fijo, sin break-even. El riesgo (R) se mide contra el amarillo de la entrada. Verificado contra
+   el backtest de 7 meses por moneda (DOGE, LINK, SOL, XRP, ADA, AAVE). */
 function agregarTF(k, tfMs) {
   const m = new Map();
   for (const r of k) { const b = Math.floor(r[0] / tfMs) * tfMs; let x = m.get(b); if (!x) { x = { time: b, open: r[1], high: r[2], low: r[3], close: r[4] }; m.set(b, x); } else { x.high = Math.max(x.high, r[2]); x.low = Math.min(x.low, r[3]); x.close = r[4]; } }
@@ -182,10 +183,12 @@ export function simularStrend(k0, S, P, C) {
     const e = v[ei].close, yl0 = long ? up[ei] : dn[ei]; if (yl0 == null) return;
     const risk = Math.abs(e - yl0), rf = risk / e; if (!(rf > 0) || rf > 0.5 || rf < 0.0006) return;
     let exit = null, exitIdx = to, motivo = 'contraria'; const fin = to == null ? n - 1 : to;
-    // SALIDA en la LINEA DE REACCION (verde/roja), no en el amarillo lejano: se cierra cuando el precio la pierde.
-    // El amarillo (mult 19) queda demasiado lejos y devuelve casi toda la ganancia antes de salir; la reaccion la bloquea.
-    // El riesgo (unidad R) se sigue midiendo contra el amarillo de la entrada (yl0). Si no hay reaccion, cae al amarillo.
-    for (let j = ei + 1; j <= fin; j++) { const ylj = long ? up[j] : dn[j]; const stj = (rx[j] != null) ? rx[j] : ylj; if (stj == null) continue; if (long ? v[j].low <= stj : v[j].high >= stj) { exit = stj; exitIdx = j; motivo = 'reaccion'; break; } }
+    // SALIDA en dos velocidades: la MADRE (la del giro) corre toda la tendencia y sale en el amarillo (se engorda);
+    // cada entrada AÑADIDA (toque a la reaccion / diaria) sale antes, en la LINEA DE REACCION (verde/roja), para
+    // bloquear la ganancia en vez de devolverla. El amarillo solo (mult 19) queda lejos y era la causa de los meses
+    // en rojo. El riesgo (unidad R) se mide contra el amarillo de la entrada (yl0). Si no hay reaccion, cae al amarillo.
+    const esMadre = ref && ref.madre;
+    for (let j = ei + 1; j <= fin; j++) { const ylj = long ? up[j] : dn[j]; const stj = esMadre ? ylj : ((rx[j] != null) ? rx[j] : ylj); if (stj == null) continue; if (long ? v[j].low <= stj : v[j].high >= stj) { exit = stj; exitIdx = j; motivo = esMadre ? 'amarillo' : 'reaccion'; break; } }
     const t = v[ei].time;
     if (exit == null) {
       if (to == null) { out.push({ t, i: ei, lado: long ? 'Long' : 'Short', modo: 'market', e, sl: yl0, tp: null, zona: null, atr: 0, estado: 'active', tFill: t, tFin: null, ref, iv: S.iv, pub: e, riesgoAbs: risk, rrbNum: null }); return; }
