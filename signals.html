@@ -1074,7 +1074,7 @@
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=54';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=55';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=24';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -1157,7 +1157,7 @@
     let TR = [], SG = [], PREV = [], byId = {}, bySig = {}; let abiertoDesdeURL = false;   // PREV: señales resueltas antes del lanzamiento, solo relleno
     const RETBT = {};   // retorno del backtest de 7 meses por analista (resumen.retornoPct), para la etiqueta "+X% · 7M" de las tarjetas
     async function cargarRetornos() {
-      await Promise.all(ANALISTAS.map(async (a) => { try { const r = await fetch(`./assets/js/signals/backtests/${a.id}.json?v=9`); if (r.ok) { const b = await r.json(); if (b && b.resumen && b.resumen.retornoPct != null) RETBT[a.id] = b.resumen.retornoPct; } } catch (_) {} }));
+      await Promise.all(ANALISTAS.map(async (a) => { try { const r = await fetch(`./assets/js/signals/backtests/${a.id}.json?v=10`); if (r.ok) { const b = await r.json(); if (b && b.resumen && b.resumen.retornoPct != null) RETBT[a.id] = b.resumen.retornoPct; } } catch (_) {} }));
       try { pintarFeed(); } catch (_) {}
     }
     const CON_BT = new Set(['helios']);   // EN REVISION (28 dic noche): a 6 meses los otros no son rentables; se ocultan hasta validar estrategias nuevas
@@ -1509,7 +1509,7 @@
       if (_abriendoBT) return; _abriendoBT = true;
       const bts = document.querySelectorAll(`[data-report="${id}"]`); bts.forEach((b) => { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = (LANG === 'es' ? 'Abriendo…' : 'Opening…'); });
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=13');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=14');
         const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
@@ -1818,7 +1818,7 @@
       REOPEN = () => backtestPanel(id);
       const t = byId[id]; if (!t) return; const es = LANG === 'es';
       modal(`<div class="sg-btp"><div class="ld" style="padding:30px;color:#8a93a0">${es ? 'Cargando backtest…' : 'Loading backtest…'}</div></div>`, true, true);
-      let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=9`).then((r) => r.ok ? r.json() : null); } catch (_) {}
+      let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=10`).then((r) => r.ok ? r.json() : null); } catch (_) {}
       const card = $('sg-mcard'); const box = card && card.querySelector('.sg-btp'); if (!box) return;
       if (!d || !d.resumen) { box.innerHTML = `<p style="padding:24px;color:#aab2bd">${es ? 'No hay backtest disponible.' : 'No backtest available.'}</p>`; return; }
       const R = Object.assign({ _periodo: d.meta.periodo }, d.resumen), M = d.meta, ops = d.operaciones;
