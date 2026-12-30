@@ -1074,7 +1074,7 @@
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=58';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=59';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=24';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -1509,7 +1509,7 @@
       if (_abriendoBT) return; _abriendoBT = true;
       const bts = document.querySelectorAll(`[data-report="${id}"]`); bts.forEach((b) => { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = (LANG === 'es' ? 'Abriendo…' : 'Opening…'); });
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=21');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=22');
         const lista = [{ id: 'desk', nombre: 'Apex', foto: '', coin: '×6', estrategia: 'Cartera de 6 · S-Trend 2.0', iv: '45m', capital: null, pro: false }].concat(TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) })));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
@@ -2067,7 +2067,7 @@
     function guia() {
       REOPEN = guia;
       modal(`<h4>How Signals works</h4><p>A marketplace of trading signals: house analysts and licensed traders post calls, paying followers unlock them, and every result is verified against the real market.</p>`
-        + `<h5>The house analysts</h5><p style="font-size:12.5px">Atlas (BTC), Nova (ETH), Helios (SOL), Tide (XRP) and Forge (BNB) trade the same written rule, each on his own coin on the 5 minute chart: a displacement candle leaves a fair value gap, the signal is published the moment the gap forms, and the entry is the first candle that dips into the gap and closes back out. What differs is the lens each one reads the gap through (structure, liquidity, volatility, VWAP, order blocks), which you see in View analysis. Reward to risk is always 1x1.5. One long and one short a day per coin. The record starts at zero on launch day and is recomputed from public candles by every browser, so it cannot be edited. The hit rate is shown from the first scored signal, with the count next to it.</p>`
+        + `<h5>The house analysts</h5><p style="font-size:12.5px">Atlas (DOT), Nova (LINK), Helios (SOL), Tide (BTC), Argos (ADA) and Forge (AAVE) trade the same written rule, each on his own coin: S-Trend 2.0 on the 45-minute chart, one trade per trend. You enter when the SuperTrend flips (the yellow line), the stop sits on the yellow, and you hold the whole trend until it flips back — no scaling and no re-entries, so no long losing streaks. Together they form the Apex desk. The record is recomputed from public Binance candles by every browser, so it cannot be edited, and you can review it trade by trade.</p>`
         + `<h5>If you follow signals</h5><div class="sg-how">`
         + `<div><i>1</i><div><b>Choose a market and a trader</b><span>Markets on the left; search and Filters at the top. Tap a name, a photo or Follow to open the trader: days active, signals per day and week, record, and the hours they post in.</span></div></div>`
         + `<div><i>2</i><div><b>What is public</b><span>The asset, the time and the RRB ("New signal for BTC · RRB 1x1.5"). Entry, target, stop, side and the explanation are encrypted for followers.</span></div></div>`

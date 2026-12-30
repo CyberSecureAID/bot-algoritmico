@@ -241,7 +241,7 @@ export async function abrirRadar() {
   $('rd-q').oninput = () => { S.q = $('rd-q').value.trim().toUpperCase(); renderTabla(); };
   $('rd-cd').onclick = () => { if (!S.escaneando) escanear(); };
   $('rd-exp').onclick = exportar;
-  { const tb = $('rd-track'); if (tb) tb.onclick = async (e) => { e.stopPropagation(); try { const m = await import('../../assets/js/signals/track-record.js?v=21'); m.abrirCasa('en'); } catch (_) {} }; }
+  { const tb = $('rd-track'); if (tb) tb.onclick = async (e) => { e.stopPropagation(); try { const m = await import('../../assets/js/signals/track-record.js?v=22'); m.abrirCasa('en'); } catch (_) {} }; }
   $('rd-an').onclick = () => { const sd = $('rd-side'); if (sd) sd.style.display = sd.style.display === 'none' ? '' : 'none'; };
   { const bl = $('rd-bell'); bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; }
   { const lb = $('rd-lang'); lb.onclick = (e) => { e.stopPropagation(); S.lang = S.lang === 'en' ? 'es' : 'en'; renderTodo(); }; }
