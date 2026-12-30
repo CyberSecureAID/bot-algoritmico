@@ -9,6 +9,7 @@
      modo: 'lobby' (boton "Open in Signals" como enlace) | 'signals' (boton que llama alAbrir(id))
      alDescargar(id, datosBacktest): opcional; si existe se muestra "Download report". */
 
+import { fmtPrecio } from '../precio.js?v=3';   // formato de precio unico de la plataforma (decimales segun magnitud)
 const BT = {};
 const fetchBT = async (id) => {
   if (BT[id] !== undefined) return BT[id];
@@ -111,7 +112,7 @@ function filaLista(a, L) {
   return `<div class="trr-li${a.id === SEL ? ' on' : ''}" data-id="${esc(a.id)}">${av(a)}<span class="nm">${esc(a.nombre)}</span><span class="co">${esc(a.coin || '')}</span><span class="rt ${r == null ? '' : r >= 0 ? 'up' : 'dn'}" style="color:${r == null ? '#8a93a0' : r >= 0 ? UP : DN}">${txt}</span></div>`;
 }
 function tabla(ops, L) {
-  const rows = ops.map((o) => { const dt = new Date(o.t).toISOString().slice(0, 16).replace('T', ' '); const rc = o.estado === 'won' ? UP : o.estado === 'lost' ? DN : '#8a93a0'; const pc = o.pnl > 0 ? UP : o.pnl < 0 ? DN : '#8a93a0'; return `<tr><td>${dt}</td><td>${esc(o.par || '')}${o.par ? ' ' : ''}${esc(o.lado)}</td><td>${o.e ?? ''}</td><td>${o.sl ?? ''}</td><td>${o.tp ?? ''}</td><td style="color:${rc}">${resTxt(o, L)}</td><td style="color:${pc};font-weight:700">${o.pnl ? money(o.pnl) : '—'}</td><td>${o.capital != null ? usd(o.capital) : ''}</td></tr>`; }).join('');
+  const rows = ops.map((o) => { const dt = new Date(o.t).toISOString().slice(0, 16).replace('T', ' '); const rc = o.estado === 'won' ? UP : o.estado === 'lost' ? DN : '#8a93a0'; const pc = o.pnl > 0 ? UP : o.pnl < 0 ? DN : '#8a93a0'; return `<tr><td>${dt}</td><td>${esc(o.par || '')}${o.par ? ' ' : ''}${esc(o.lado)}</td><td>${o.e != null ? fmtPrecio(o.e) : ''}</td><td>${o.sl != null ? fmtPrecio(o.sl) : ''}</td><td>${o.tp != null ? fmtPrecio(o.tp) : ''}</td><td style="color:${rc}">${resTxt(o, L)}</td><td style="color:${pc};font-weight:700">${o.pnl ? money(o.pnl) : '—'}</td><td>${o.capital != null ? usd(o.capital) : ''}</td></tr>`; }).join('');
   return `<div class="trr-tbl"><table><thead><tr><th>${L.date}</th><th>${L.side}</th><th>${L.entry}</th><th>SL</th><th>TP</th><th>${L.res}</th><th>${L.pnl}</th><th>${L.cap}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function panel(a, bt, L) {
