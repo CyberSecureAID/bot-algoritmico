@@ -278,6 +278,7 @@ export async function abrirSTrendBot(opts) {
       <div class="stb-spacer"></div>
       <div class="stb-an-verdict" id="stb-an-verdict">Analyzing</div>
       <button class="stb-radar" id="stb-radar" title="Radar: scan the whole market with this system">${IC_RADAR}<b>Radar</b></button>
+      <button class="stb-radar" id="stb-track" title="7-month track record of the house analysts (S-Trend 2.0)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 4-5"/></svg><b>Track record</b></button>
       <button class="stb-ico" id="stb-bell" title="Signal alerts (BUY / SELL)">${IC_BELL}</button>
       <div class="stb-cd" id="stb-cd" title="Next candle"><span class="stb-cd-ring" id="stb-cd-ring"></span><b id="stb-cd-v">--:--</b></div>
       <button class="stb-ico ob-indbtn" id="stb-ind" data-ind title="Indicators">I</button>
@@ -309,6 +310,7 @@ export async function abrirSTrendBot(opts) {
   $('stb-an').onclick = () => { renderAnalista({ typ: true }); };
   { const bl = $('stb-bell'); if (bl) { bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; } }
   { const rb = $('stb-radar'); if (rb) rb.onclick = (e) => { e.stopPropagation(); irARadar(); }; }
+  { const tb = $('stb-track'); if (tb) tb.onclick = async (e) => { e.stopPropagation(); try { const m = await import('../../assets/js/signals/track-record.js?v=10'); m.abrirCasa('en'); } catch (_) {} }; }
   { const lb = $('stb-an-lang'); if (lb) lb.onclick = (e) => { e.stopPropagation(); S.lang = (S.lang === 'en') ? 'es' : 'en'; renderAnalista({ typ: true }); renderPanel(true); }; }
   { const hb = $('stb-help'); if (hb) hb.onclick = (e) => { e.stopPropagation(); abrirComoFunciona(); }; }
   // "How it works" guiado (26 dic): 1ª vez recorrido completo (y al entrar por primera vez tras el disclaimer); despues, el sistema escrito.
@@ -375,7 +377,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=60', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=61', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
