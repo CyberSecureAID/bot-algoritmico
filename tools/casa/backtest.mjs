@@ -13,9 +13,10 @@ const SOLO = (process.env.SOLO || '').split(',').filter(Boolean);   // ids a gen
 
 // motor (quitando ?v=)
 const build = fs.mkdtempSync(path.join(os.tmpdir(), 'bt-'));
-const limpiar = (t) => t.replace(/\.js\?v=\d+/g, '.js').replace(/\.\.\/\.\.\/\.\.\/modules\/veredicto\/smart-trend\.js/g, './smart-trend.js');
+const limpiar = (t) => t.replace(/\.js\?v=\d+/g, '.js').replace(/\.\.\/\.\.\/\.\.\/modules\/veredicto\/smart-trend\.js/g, './smart-trend.js').replace(/\.\.\/\.\.\/\.\.\/modules\/strendbot\/estrategia\.js/g, './estrategia.js');
 for (const f of ['setups', 'motor-analistas', 'analistas']) fs.writeFileSync(path.join(build, f + '.js'), limpiar(fs.readFileSync(path.join(SRC, f + '.src.js'), 'utf8')));
 fs.copyFileSync(path.join(RAIZ, 'modules', 'veredicto', 'smart-trend.js'), path.join(build, 'smart-trend.js'));
+fs.copyFileSync(path.join(RAIZ, 'modules', 'strendbot', 'estrategia.js'), path.join(build, 'estrategia.js'));
 const { ANALISTAS } = await import(pathToFileURL(path.join(build, 'analistas.js')).href);
 const { SETUPS } = await import(pathToFileURL(path.join(build, 'setups.js')).href);
 const { simular, RRB } = await import(pathToFileURL(path.join(build, 'motor-analistas.js')).href);
@@ -36,18 +37,21 @@ async function velas(sym, iv) {
 // comisión de futuros en R: entrada maker 0,02% + salida (objetivo maker 0,02% / stop taker 0,05%), sobre el nocional (riesgo/stop%).
 function feeR(s, gana) { const stopPct = Math.abs(s.e - s.sl) / s.e; if (!(stopPct > 0)) return 0; const exit = gana ? 0.0002 : 0.0005; return (0.0002 + exit) / stopPct; }
 
-const RIESGO_FIJO = 25, CAP0 = 1000;
+const RIESGO_PCT = 0.01, CAP0 = 1000;   // riesgo 1% del SALDO del momento (compuesto). S-Trend abre varias entradas por tendencia (madre + rombos + diaria), asi que ~1% por entrada equivale a varios % por idea. A 2,5% por entrada el interes compuesto se dispara (irreal) y el bajon pasa del -90%.
 async function unAnalista(a) {
-  const iv = SETUPS[a.setup].iv; const k = await velas(a.sym, iv);
+  const iv = SETUPS[a.setup].iv; const esStrendA = SETUPS[a.setup].motor === 'strend'; const k = await velas(a.sym, iv);
   const dias = (k[k.length - 1][0] - k[0][0]) / 86400000;
   const r = simular(k, a.setup);
   const ops = []; let cap = CAP0, peak = CAP0, dd = 0; const porMes = {};
   let grossSum = 0, netSum = 0, won = 0, lost = 0, canc = 0, exp = 0;
   for (const s of [...r.señales].sort((x, y) => (x.tFin || x.t) - (y.tFin || y.t))) {
+    if (s.estado === 'active') continue;   // operacion aun abierta al final de la ventana: no puntua en el backtest cerrado
     let R = 0, pnl = 0;
     if (s.estado === 'won' || s.estado === 'lost') {
-      const gana = s.estado === 'won'; const gross = gana ? (s.rrbNum || RRB) : -1; R = +(gross - feeR(s, gana)).toFixed(3);
-      pnl = +(R * RIESGO_FIJO).toFixed(2); cap = +(cap + pnl).toFixed(2); grossSum += gross; netSum += R; gana ? won++ : lost++;
+      const gana = s.estado === 'won'; let gross;
+      if (s.rMult != null) { gross = s.rMult; R = s.rMult; }   // S-Trend 2.0: R variable (hold-to-flip); el motor ya resta 0,1% de comision (ida+vuelta)
+      else { gross = gana ? (s.rrbNum || RRB) : -1; R = +(gross - feeR(s, gana)).toFixed(3); }
+      const riesgo = cap * RIESGO_PCT; pnl = +(R * riesgo).toFixed(2); cap = +(cap + pnl).toFixed(2); grossSum += gross; netSum += R; gana ? won++ : lost++;
       const mk = new Date(s.tFin || s.t).toISOString().slice(0, 7); porMes[mk] = (porMes[mk] || 0) + pnl;
     } else if (s.estado === 'cancelled') canc++; else exp++;
     peak = Math.max(peak, cap); dd = Math.min(dd, (cap - peak) / peak);
@@ -55,7 +59,7 @@ async function unAnalista(a) {
   }
   const sc = won + lost; const mesesNeg = Object.values(porMes).filter((v) => v < 0).length;
   const resumen = { señales: r.señales.length, porDia: +(r.señales.length / dias).toFixed(2), llenadas: r.señales.length - canc, canceladas: canc, ganadas: won, perdidas: lost, aciertoPct: sc ? +(100 * won / sc).toFixed(1) : 0, expR_bruto: sc ? +(grossSum / sc).toFixed(3) : 0, netR: sc ? +(netSum / sc).toFixed(3) : 0, equilibrioPct: 40, capitalInicial: CAP0, capitalFinal: cap, retornoPct: +(100 * (cap / CAP0 - 1)).toFixed(2), ddMax: +(dd * 100).toFixed(2), mesesNeg, meses: +(dias / 30).toFixed(1) };
-  const meta = { analista: a.id, moneda: a.coin, par: a.sym, iv, estrategia: a.estrategia, rr: '1:' + RRB, periodo: new Date(k[0][0]).toISOString().slice(0, 10) + ' → ' + new Date(k[k.length - 1][0]).toISOString().slice(0, 10), velas: k.length, fuente: 'Binance ' + iv + ' (espejo data-api.binance.vision)', capitalInicial: CAP0, riesgoPorOp: RIESGO_FIJO, riesgoPct: 2.5, metodo: `Capital inicial $${CAP0}, riesgo fijo del 2,5% del capital inicial ($${RIESGO_FIJO}) por operacion. ${a.estrategia}. Ganada +1,5R, perdida -1R, menos comision de FUTUROS (maker 0,02% entrada y objetivo, taker 0,05% stop). Primer toque SL/TP (empate en la misma vela = perdida). Mismo motor que publica en vivo.`, generado: new Date().toISOString().slice(0, 10) };
+  const meta = { analista: a.id, moneda: a.coin, par: a.sym, iv, estrategia: a.estrategia, rr: esStrendA ? 'hold-to-flip' : '1:' + RRB, periodo: new Date(k[0][0]).toISOString().slice(0, 10) + ' → ' + new Date(k[k.length - 1][0]).toISOString().slice(0, 10), velas: k.length, fuente: 'Binance ' + iv + ' (espejo data-api.binance.vision)', capitalInicial: CAP0, riesgoPorOp: +(CAP0 * RIESGO_PCT).toFixed(2), riesgoPct: RIESGO_PCT * 100, metodo: `Capital inicial $${CAP0}, riesgo del ${RIESGO_PCT * 100}% del saldo del momento por operacion (interes compuesto). ${a.estrategia}. ${esStrendA ? 'Hold-to-flip: la operacion madre y cada entrada añadida (rombos en la linea de reaccion + una diaria) se mantienen hasta la alerta contraria, sin objetivo fijo, con el stop en la linea amarilla que trailea; R variable, neto de 0,1% de comision ida+vuelta. Sin break-even. Como se abren varias entradas por tendencia, el 1% por entrada equivale a varios % por idea.' : 'Ganada +1,5R, perdida -1R, menos comision de FUTUROS (maker 0,02% entrada y objetivo, taker 0,05% stop). Primer toque SL/TP (empate en la misma vela = perdida).'} Mismo motor que publica en vivo.`, generado: new Date().toISOString().slice(0, 10) };
   fs.writeFileSync(path.join(OUT, a.id + '.json'), JSON.stringify({ meta, resumen, operaciones: ops }));
   console.log(`${a.id.padEnd(7)} ${a.coin} ${a.setup} ${iv} · ${resumen.señales} señ, hit ${resumen.aciertoPct}%, netR ${resumen.netR}, ret ${resumen.retornoPct}% dd ${resumen.ddMax}% (${resumen.meses} meses, mesesNeg ${mesesNeg})`);
 }
