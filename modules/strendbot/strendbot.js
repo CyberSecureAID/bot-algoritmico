@@ -375,7 +375,7 @@ async function irARadar() {
   if (document.getElementById('rd-overlay')) { cerrar(); return; }
   S._radarAbriendo = true; const ov = $('stb-overlay');
   try {
-    const m = await import(new URL('../radar/radar.js?v=59', import.meta.url).href);
+    const m = await import(new URL('../radar/radar.js?v=60', import.meta.url).href);
     if (ov) ov.style.display = 'none';
     await m.abrirRadar();
     if (!document.getElementById('rd-overlay')) throw new Error('radar sin overlay');
@@ -924,16 +924,28 @@ async function paginaBinance(sym, iv, endTime, limit) {
   catch (e) { _ultErr = (e && e.name === 'AbortError') ? 'timeout' : 'network'; return null; } finally { clearTimeout(to); }
 }
 const aVela = (j) => j.map((c) => ({ time: Math.floor(c[0] / 1000), open: +c[1], high: +c[2], low: +c[3], close: +c[4], volume: +(c[5] || 0) })).filter((x) => x.close > 0);
-/* Devuelve { velas } de la primera página y, si paginas > 1, una promesa `resto` con el historial anterior (en paralelo). */
+/* Devuelve { velas } de la primera página y, si paginas > 1, una promesa `resto` con el historial profundo.
+   Historial PAGINADO POR CURSOR: cada página fija su endTime en la vela más antigua ya recibida. Así funciona con
+   CUALQUIER tamaño de página del espejo (data-api.binance.vision no siempre devuelve 1000 como api.binance.com; asumirlo
+   truncaba el histórico, sobre todo en 45m que agrega desde 15m). En serie, no en ráfaga, para no provocar rate-limit. */
 async function velasBinance(sym, tf, paginas) {
-  const ex = BIN_EXTRA[tf], iv = ex ? ex.base : (BIN_NATIVO[tf] || '1h'), sec = SEC_BASE[iv] || 3600, mult = ex ? Math.round(ex.sec / sec) : 1;
-  let j0 = await paginaBinance(sym, iv, null, 400); if (!j0 || !j0.length) j0 = await paginaBinance(sym, iv, null, 150);   // segundo intento inmediato, más ligero
-  if (!j0 || !j0.length) return { velas: [], resto: null };
-  const first = j0[0][0], total = Math.min(8, Math.max(1, paginas * mult));
+  const ex = BIN_EXTRA[tf], iv = ex ? ex.base : (BIN_NATIVO[tf] || '1h'), mult = ex ? Math.max(1, Math.round(ex.sec / (SEC_BASE[iv] || 3600))) : 1;
   const arma = (base) => ex ? agregarVelas(base, ex.sec) : base;
-  if (total <= 1 || j0.length < 150) return { velas: arma(aVela(j0)), resto: null };
-  const resto = Promise.all(Array.from({ length: total - 1 }, (_, k) => paginaBinance(sym, iv, first - 1 - k * 1000 * sec * 1000)))
-    .then((pags) => { let todas = []; for (const j of pags) { if (!j || !j.length) break; todas = aVela(j).concat(todas); if (j.length < 1000) break; } return arma(todas.concat(aVela(j0))); });   // páginas contiguas; se corta en la primera que falte
+  let j0 = await paginaBinance(sym, iv, null, 1000); if (!j0 || !j0.length) j0 = await paginaBinance(sym, iv, null, 400);   // segundo intento inmediato, más ligero
+  if (!j0 || !j0.length) return { velas: [], resto: null };
+  if ((paginas || 1) <= 1 || j0.length < 150) return { velas: arma(aVela(j0)), resto: null };   // recarga suave o poca data: solo primera página
+  const objetivoBase = Math.min(8000, Math.max(1000, (paginas || 1) * 1000 * mult));   // VELAS BASE objetivo (p. ej. 45m pide 3x porque agrega 15m)
+  const resto = (async () => {
+    let todas = aVela(j0), endTime = j0[0][0] - 1;
+    for (let p = 0; p < 12 && todas.length < objetivoBase; p++) {
+      const j = await paginaBinance(sym, iv, endTime, 1000); if (!j || !j.length) break;
+      const v = aVela(j); if (!v.length) break;
+      const antes = todas[0].time; todas = v.concat(todas);
+      if (todas[0].time >= antes) break;   // no retrocedió: fin del histórico disponible
+      endTime = j[0][0] - 1;               // cursor: justo antes de la vela más antigua recibida
+    }
+    return arma(todas);
+  })();
   return { velas: arma(aVela(j0)), resto };
 }
 function fusionar(prev, nuevas) {   // mezcla por tiempo: reemplaza las que coinciden, agrega las nuevas al final; conserva el historial profundo
