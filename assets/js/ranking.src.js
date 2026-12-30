@@ -44,10 +44,10 @@ async function cargarSignals(host) {
   try { const c = JSON.parse(localStorage.getItem('sg-resumen-v2') || 'null'); if (c && Date.now() - c.t < 30 * 60000 && Array.isArray(c.lista)) { SIG.lista = c.lista; SIG.pro = c.pro || []; SIG.estado = 'ok'; pintarVentana(host); return; } } catch (_) {}
   SIG.estado = 'cargando'; pintarVentana(host);
   try {
-    const m = await import('/assets/js/signals/analistas.js?v=58');
+    const m = await import('/assets/js/signals/analistas.js?v=59');
     const an = await m.cargarAnalistas();
     SIG.lista = an.map((a) => ({ id: a.id, nombre: a.n, foto: FOTO_SIG(a.id), hit: a.hit, pruebas: !!a.pruebas, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, coin: a.coin, iv: a.iv, estrategia: a.estrategia, capital: (m.CAPITAL && m.CAPITAL[a.id]) || null }));
-    try { TRR = TRR || await import('/assets/js/signals/track-record.js?v=21'); await Promise.all(SIG.lista.map(async (t) => { const b = await TRR.backtestDe(t.id); if (b && b.resumen) t.ret = b.resumen.retornoPct; })); } catch (_) {}
+    try { TRR = TRR || await import('/assets/js/signals/track-record.js?v=22'); await Promise.all(SIG.lista.map(async (t) => { const b = await TRR.backtestDe(t.id); if (b && b.resumen) t.ret = b.resumen.retornoPct; })); } catch (_) {}
     SIG.estado = 'ok';
     try { localStorage.setItem('sg-resumen-v2', JSON.stringify({ t: Date.now(), lista: SIG.lista, pro: [] })); } catch (_) {}
   } catch (e) { console.warn('[ranking] signals:', e); SIG.estado = 'error'; }
@@ -313,7 +313,7 @@ function cerrarModal() { const ov = $('trk-ov'); if (ov) ov.style.display = 'non
 /* ───────── Track record de analistas: ventana compartida (assets/js/signals/track-record.js) ───────── */
 let TRR = null;
 async function abrirModalAnalista(id) {
-  try { TRR = TRR || await import('/assets/js/signals/track-record.js?v=21'); TRR.abrirTrackRecord({ analistas: SIG.lista, seleccionado: id, lang: 'en', modo: 'lobby' }); }
+  try { TRR = TRR || await import('/assets/js/signals/track-record.js?v=22'); TRR.abrirTrackRecord({ analistas: SIG.lista, seleccionado: id, lang: 'en', modo: 'lobby' }); }
   catch (e) { console.warn('[ranking] track record:', e); location.href = '/signals?trader=' + encodeURIComponent(id); }
 }
 

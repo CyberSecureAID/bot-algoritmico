@@ -35,7 +35,7 @@ async function construirDesk() {   // Apex: los 6 analistas como un solo libro d
 const fetchBT = async (id) => {
   if (BT[id] !== undefined) return BT[id];
   if (id === 'desk') { BT.desk = await construirDesk(); return BT.desk; }
-  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=16'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
+  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=17'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
   return BT[id];
 };
 export const backtestDe = fetchBT;
@@ -205,7 +205,7 @@ export const ANALISTAS_CASA = [
   { id: 'atlas', nombre: 'Atlas', coin: 'DOT', estrategia: 'S-Trend 2.0', iv: '45m' },
   { id: 'nova', nombre: 'Nova', coin: 'LINK', estrategia: 'S-Trend 2.0', iv: '45m' },
   { id: 'helios', nombre: 'Helios', coin: 'SOL', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'tide', nombre: 'Tide', coin: 'XRP', estrategia: 'S-Trend 2.0', iv: '45m' },
+  { id: 'tide', nombre: 'Tide', coin: 'BTC', estrategia: 'S-Trend 2.0', iv: '45m' },
   { id: 'argos', nombre: 'Argos', coin: 'ADA', estrategia: 'S-Trend 2.0', iv: '45m' },
   { id: 'forge', nombre: 'Forge', coin: 'AAVE', estrategia: 'S-Trend 2.0', iv: '45m' }
 ];
