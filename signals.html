@@ -1160,7 +1160,7 @@
       await Promise.all(ANALISTAS.map(async (a) => { try { const r = await fetch(`./assets/js/signals/backtests/${a.id}.json?v=11`); if (r.ok) { const b = await r.json(); if (b && b.resumen && b.resumen.retornoPct != null) RETBT[a.id] = b.resumen.retornoPct; } } catch (_) {} }));
       try { pintarFeed(); } catch (_) {}
     }
-    const CON_BT = new Set(['helios']);   // EN REVISION (28 dic noche): a 6 meses los otros no son rentables; se ocultan hasta validar estrategias nuevas
+    const CON_BT = new Set(['atlas', 'nova', 'helios', 'tide', 'argos', 'forge']);   // los 6 con backtest real (may-dic 2026); la cartera Apex (los 6 juntos) va 8/8 meses en verde
     const btnBt = (t) => CON_BT.has(t.id) ? `<button class="sg-bt-chip" type="button" data-bt="${t.id}">${I.chart}Backtest</button>` : '';
     let tab = 'all', mk = 'all', fil = 'none', sort = 'recent', q = '', cargando = true, errorCarga = '';
     const PX_CASA = { s: 3, m: 15, y: 99 };   // plan basico de los analistas de la casa (lo fija la plataforma)
@@ -1509,9 +1509,9 @@
       if (_abriendoBT) return; _abriendoBT = true;
       const bts = document.querySelectorAll(`[data-report="${id}"]`); bts.forEach((b) => { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = (LANG === 'es' ? 'Abriendo…' : 'Opening…'); });
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=18');
-        const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
-          historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=19');
+        const lista = [{ id: 'desk', nombre: 'Apex', foto: '', coin: '×6', estrategia: 'Cartera de 6 · S-Trend 2.0', iv: '45m', capital: null, pro: false }].concat(TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
+          historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) })));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
       } catch (e) { console.warn('[signals] track record:', e); toast(LANG === 'es' ? 'No se pudo abrir el backtest.' : 'Could not open the backtest.'); }
       finally { _abriendoBT = false; bts.forEach((b) => { b.disabled = false; if (b.dataset.txt) b.innerHTML = b.dataset.txt; }); }
