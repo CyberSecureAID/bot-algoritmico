@@ -8,8 +8,9 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=25';
+import { SETUPS } from './setups.js?v=26';
 import { computar as computarVerdict } from '../../../modules/veredicto/smart-trend.js?v=2';   // MISMO nucleo (y misma version) que la seccion The Verdict
+import { evaluarVelas as evaluarStrend, DEFAULTS as STREND_DEF } from '../../../modules/strendbot/estrategia.js?v=23';   // motor S-Trend 2.0 (SuperTrend): el mismo indicador que la seccion S-Trend y el Radar
 
 export const RRB = 1.5;            // objetivo a 1,5 veces el riesgo, en todos los analistas
 export const MIN_MUESTRA = 1;      // el % de acierto se muestra desde la primera señal puntuada (antes 10; el usuario quiere verlo desde el principio)
@@ -158,8 +159,53 @@ export function simularVerdict(k0, S, P, C) {
   return { señales: out, won, lost, expired: 0, cancelled: 0, hit: won + lost ? won / (won + lost) : 0, prep: { a: new Array(n).fill(0), st: res } };
 }
 
+/* ── S-Trend 2.0 (analistas de la casa nuevos): señales del indicador SuperTrend de la seccion S-Trend
+   (modules/strendbot/estrategia.js, evaluarVelas). Trabaja en 45m: recibe velas de 15m y las agrega x3.
+   Cada ciclo (giro a giro de la linea amarilla) genera: la MADRE en el giro, un ROMBO por cada toque a la
+   linea de reaccion (q.toques) y una DIARIA forzada los dias sin toque si el precio esta a <=6% del amarillo.
+   Todas se mantienen hasta el giro contrario (q.to). Stop en la linea amarilla, que TRAILEA (SuperTrend): se
+   sale cuando el precio la cruza (= la alerta contraria). Sin take profit fijo, sin break-even. Verificado
+   contra el backtest de 7 meses por moneda (DOGE, SOL, LINK, DOT, LTC, SEI). */
+function agregarTF(k, tfMs) {
+  const m = new Map();
+  for (const r of k) { const b = Math.floor(r[0] / tfMs) * tfMs; let x = m.get(b); if (!x) { x = { time: b, open: r[1], high: r[2], low: r[3], close: r[4] }; m.set(b, x); } else { x.high = Math.max(x.high, r[2]); x.low = Math.min(x.low, r[3]); x.close = r[4]; } }
+  return [...m.values()].sort((a, b) => a.time - b.time);
+}
+export function simularStrend(k0, S, P, C) {
+  const tfMs = C.tfMs || 2700000;   // 45m
+  const v = agregarTF(k0, tfMs); const n = v.length;
+  if (n < 50) return { señales: [], won: 0, lost: 0, expired: 0, cancelled: 0, hit: 0, prep: { a: [], st: null } };
+  const st = evaluarStrend(v, C.in || STREND_DEF.in); const up = st.up, dn = st.dn, poss = st.poss;
+  const maxDist = C.maxDist || 0.06, coste = C.coste || 0.001, out = [];
+  const unaOp = (ei, to, long, ref) => {
+    const e = v[ei].close, yl0 = long ? up[ei] : dn[ei]; if (yl0 == null) return;
+    const risk = Math.abs(e - yl0), rf = risk / e; if (!(rf > 0) || rf > 0.5 || rf < 0.0006) return;
+    let exit = null, exitIdx = to, motivo = 'contraria'; const fin = to == null ? n - 1 : to;
+    for (let j = ei + 1; j <= fin; j++) { const ylj = long ? up[j] : dn[j]; if (ylj == null) continue; if (long ? v[j].low <= ylj : v[j].high >= ylj) { exit = ylj; exitIdx = j; motivo = 'stop'; break; } }
+    const t = v[ei].time;
+    if (exit == null) {
+      if (to == null) { out.push({ t, i: ei, lado: long ? 'Long' : 'Short', modo: 'market', e, sl: yl0, tp: null, zona: null, atr: 0, estado: 'active', tFill: t, tFin: null, ref, iv: S.iv, pub: e, riesgoAbs: risk, rrbNum: null }); return; }
+      exit = v[to].close; exitIdx = to; motivo = 'contraria';
+    }
+    const r = ((long ? (exit - e) : (e - exit)) / risk) - coste / rf; const rMult = +Math.max(-1, r).toFixed(3);
+    out.push({ t, i: ei, lado: long ? 'Long' : 'Short', modo: 'market', e, sl: yl0, tp: null, zona: null, atr: 0, estado: rMult >= 0 ? 'won' : 'lost', tFill: t, tFin: v[exitIdx].time, motivo, ref, iv: S.iv, pub: e, riesgoAbs: risk, rrbNum: null, rMult });
+  };
+  for (const q of poss) {
+    const long = q.side === 'long';
+    unaOp(q.i, q.to, long, { madre: true, run: q.i });
+    const tocadas = new Set((q.toques || []).map((idx) => Math.floor(v[idx].time / 86400000)));
+    for (const idx of (q.toques || [])) unaOp(idx, q.to, long, { rombo: true, run: q.i });
+    const fin = q.to == null ? n - 1 : q.to; const vistos = new Set();
+    for (let j = q.i + 1; j < fin; j++) { const day = Math.floor(v[j].time / 86400000); if (tocadas.has(day) || vistos.has(day)) continue; const yl = long ? up[j] : dn[j]; if (yl == null) continue; if (Math.abs(v[j].close - yl) / v[j].close > maxDist) continue; vistos.add(day); unaOp(j, q.to, long, { diaria: true, run: q.i }); }
+  }
+  out.sort((a, b) => a.t - b.t);
+  const won = out.filter((s) => s.estado === 'won').length, lost = out.filter((s) => s.estado === 'lost').length;
+  return { señales: out, won, lost, expired: 0, cancelled: 0, hit: won + lost ? won / (won + lost) : 0, prep: { a: new Array(n).fill(0), st } };
+}
+
 export function simular(k, setupId, opts = {}) {
   const S = SETUPS[setupId];
+  if (S.motor === 'strend') return simularStrend(k, S, Object.assign({}, PARAMS[S.iv], opts.params || {}), Object.assign({}, S.cfg || {}, opts.cfg || {}));
   if (S.motor === 'verdict') return simularVerdict(k, S, Object.assign({}, PARAMS[S.iv], opts.params || {}), Object.assign({}, S.cfg || {}, opts.cfg || {})); const P = Object.assign({}, PARAMS[S.iv], opts.params || {}); const C = Object.assign({}, S.cfg || {}, opts.cfg || {}); const p = S.prep(k);
   const out = []; let ultima = null, porDia = {}, viva = null; const vivas = { Long: [], Short: [] }, ultimaLado = {};
   // porLado (setups de zonas, como el FVG): una señal viva POR LADO (un largo y un corto a la vez), tope diario por lado y
