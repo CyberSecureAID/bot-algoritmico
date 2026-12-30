@@ -13,7 +13,7 @@ import { fmtPrecio } from '../precio.js?v=4';   // formato de precio unico de la
 const BT = {};
 const fetchBT = async (id) => {
   if (BT[id] !== undefined) return BT[id];
-  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=6'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
+  try { const r = await fetch('/assets/js/signals/backtests/' + id + '.json?v=7'); BT[id] = r.ok ? await r.json() : null; } catch (_) { BT[id] = null; }
   return BT[id];
 };
 export const backtestDe = fetchBT;
@@ -36,10 +36,11 @@ function equitySVG(ops, cap0) {
   const fin = pts[pts.length - 1], col = fin >= cap0 ? UP : DN;
   return `<svg viewBox="0 0 ${W} ${H}"><line x1="${pad}" y1="${Y(cap0).toFixed(1)}" x2="${W - pad}" y2="${Y(cap0).toFixed(1)}" stroke="rgba(255,255,255,.2)" stroke-dasharray="3 4"/><path d="${line} L${X(pts.length - 1).toFixed(1)},${Y(mn).toFixed(1)} L${X(0).toFixed(1)},${Y(mn).toFixed(1)} Z" fill="${col}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/><text x="${pad}" y="15" fill="#8a93a0" font-family="IBM Plex Mono,monospace" font-size="10">${usd(cap0)}</text><text x="${W - pad}" y="16" text-anchor="end" fill="${col}" font-family="IBM Plex Mono,monospace" font-size="15" font-weight="700">${usd(fin)}</text></svg>`;
 }
-function monthlySVG(ops) {
-  const W = 640, H = 200, pad = 30; const by = {};
-  ops.forEach((o) => { if (!o.pnl) return; const m = new Date(o.t).toISOString().slice(0, 7); by[m] = (by[m] || 0) + o.pnl; });
-  const ms = Object.keys(by).sort(); if (!ms.length) return '';
+function monthlySVG(bt) {
+  const W = 640, H = 200, pad = 30; const by = {}; let ms;
+  if (bt && bt.mensual && bt.mensual.length) { bt.mensual.forEach((x) => { by[x.m] = x.pnl; }); ms = bt.mensual.map((x) => x.m); }   // mark-to-market: P&L repartido por los meses que la operacion estuvo viva
+  else { (bt && bt.operaciones || []).forEach((o) => { if (!o.pnl) return; const m = new Date(o.t).toISOString().slice(0, 7); by[m] = (by[m] || 0) + o.pnl; }); ms = Object.keys(by).sort(); }
+  if (!ms.length) return '';
   const mx = Math.max(1, ...ms.map((m) => Math.abs(by[m]))), bw = (W - 2 * pad) / ms.length, zY = H / 2;
   const bars = ms.map((m, i) => { const v = by[m], h = (Math.abs(v) / mx) * (H / 2 - pad), x = pad + i * bw + bw * .15, w = bw * .7, y = v >= 0 ? zY - h : zY, col = v >= 0 ? UP : DN; return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="2" fill="${col}" fill-opacity=".85"/><text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#8a93a0" font-family="IBM Plex Mono,monospace" font-size="9">${m.slice(5)}</text><text x="${(x + w / 2).toFixed(1)}" y="${(v >= 0 ? y - 4 : y + h + 10).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="IBM Plex Mono,monospace" font-size="9">${v >= 0 ? '+' : '-'}$${Math.abs(Math.round(v))}</text>`; }).join('');
   return `<svg viewBox="0 0 ${W} ${H}"><line x1="${pad}" y1="${zY}" x2="${W - pad}" y2="${zY}" stroke="rgba(255,255,255,.2)"/>${bars}</svg>`;
@@ -75,7 +76,7 @@ const CSS = `
 .trr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
 .trr-st{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:9px 12px}
 .trr-st span{display:block;font:600 9.5px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;text-transform:uppercase;letter-spacing:.06em}
-.trr-st b{font:700 15px 'IBM Plex Mono',ui-monospace,monospace;color:#E8B84B}.trr-st b.up{color:#2ee86a}.trr-st b.dn{color:#ff5b6e}
+.trr-st{min-width:0}.trr-st b{display:block;font:700 14px 'IBM Plex Mono',ui-monospace,monospace;color:#E8B84B;overflow-wrap:anywhere;line-height:1.25}.trr-st b.up{color:#2ee86a}.trr-st b.dn{color:#ff5b6e}
 .trr-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .trr-ch{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;cursor:zoom-in}
 .trr-ch:hover{border-color:rgba(232,184,75,.4)}
@@ -127,8 +128,8 @@ function panel(a, bt, L) {
     return head + acts + `<div class="trr-stats">` + stCap
       + st(L.ret, (up ? '+' : '') + R.retornoPct + '%', up ? 'up' : 'dn') + st(L.dd, R.ddMax + '%', 'dn')
       + st(L.trades, R.señales + ' · ' + R.porDia + L.perDay) + st(L.hit, R.aciertoPct + '%')
-      + st(L.green, ((R.meses || 0) - (R.mesesNeg || 0)) + '/' + (R.meses || 0), 'up') + st(L.cap, usd(M.capitalInicial) + ' → ' + usd(R.capitalFinal), up ? 'up' : 'dn')
-      + `</div><div class="trr-charts"><div class="trr-ch"><h5>${L.eq}</h5>${equitySVG(ops, M.capitalInicial)}</div><div class="trr-ch"><h5>${L.mon}</h5>${monthlySVG(ops)}</div></div>`
+      + st(L.green, (R.mesesPos != null ? R.mesesPos : (R.meses || 0) - (R.mesesNeg || 0)) + '/' + (R.meses || 0), 'up') + st(L.cap, usd(M.capitalInicial) + ' → ' + usd(R.capitalFinal), up ? 'up' : 'dn')
+      + `</div><div class="trr-charts"><div class="trr-ch"><h5>${L.eq}</h5>${equitySVG(ops, M.capitalInicial)}</div><div class="trr-ch"><h5>${L.mon}</h5>${monthlySVG(bt)}</div></div>`
       + `<h5 style="margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0">${L.hist} (${ops.length})</h5>` + tabla(ops, L) + `<p class="trr-note">${L.note}</p>`;
   }
   // Trader sin backtest: historial real

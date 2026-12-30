@@ -1157,7 +1157,7 @@
     let TR = [], SG = [], PREV = [], byId = {}, bySig = {}; let abiertoDesdeURL = false;   // PREV: señales resueltas antes del lanzamiento, solo relleno
     const RETBT = {};   // retorno del backtest de 7 meses por analista (resumen.retornoPct), para la etiqueta "+X% · 7M" de las tarjetas
     async function cargarRetornos() {
-      await Promise.all(ANALISTAS.map(async (a) => { try { const r = await fetch(`./assets/js/signals/backtests/${a.id}.json?v=6`); if (r.ok) { const b = await r.json(); if (b && b.resumen && b.resumen.retornoPct != null) RETBT[a.id] = b.resumen.retornoPct; } } catch (_) {} }));
+      await Promise.all(ANALISTAS.map(async (a) => { try { const r = await fetch(`./assets/js/signals/backtests/${a.id}.json?v=7`); if (r.ok) { const b = await r.json(); if (b && b.resumen && b.resumen.retornoPct != null) RETBT[a.id] = b.resumen.retornoPct; } } catch (_) {} }));
       try { pintarFeed(); } catch (_) {}
     }
     const CON_BT = new Set(['helios']);   // EN REVISION (28 dic noche): a 6 meses los otros no son rentables; se ocultan hasta validar estrategias nuevas
@@ -1509,7 +1509,7 @@
       if (_abriendoBT) return; _abriendoBT = true;
       const bts = document.querySelectorAll(`[data-report="${id}"]`); bts.forEach((b) => { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = (LANG === 'es' ? 'Abriendo…' : 'Opening…'); });
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=10');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=11');
         const lista = TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) }));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
@@ -1789,9 +1789,9 @@
       return `<svg viewBox="0 0 ${W} ${H}"><line x1="${pad}" y1="${baseY.toFixed(1)}" x2="${W - pad}" y2="${baseY.toFixed(1)}" stroke="rgba(255,255,255,.22)" stroke-dasharray="3 4"/><path d="${area}" fill="${col}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.3" stroke-linejoin="round"/><text x="${pad}" y="15" fill="#8a93a0" font-family="IBM Plex Mono,monospace" font-size="10">$${cap0.toLocaleString('en-US')}</text><text x="${W - pad}" y="16" text-anchor="end" fill="${col}" font-family="IBM Plex Mono,monospace" font-size="15" font-weight="700">$${fin.toLocaleString('en-US')}</text></svg>`;
     }
     /* Ganancia/pérdida por mes en dinero ($), barras verdes/rojas. */
-    function monthlySVG(ops) {
+    function monthlySVG(src) {
       const W = 620, H = 190, pad = 30;
-      const by = {}; ops.forEach((o) => { if (!o.pnl) return; const m = new Date(o.t).toISOString().slice(0, 7); by[m] = (by[m] || 0) + o.pnl; });
+      const by = {}; if (src && src.mensual && src.mensual.length) { src.mensual.forEach((x) => { by[x.m] = x.pnl; }); } else { (src && src.operaciones || src || []).forEach((o) => { if (!o.pnl) return; const m = new Date(o.t).toISOString().slice(0, 7); by[m] = (by[m] || 0) + o.pnl; }); }
       const ms = Object.keys(by).sort(); if (!ms.length) return `<svg viewBox="0 0 ${W} ${H}"></svg>`;
       const mx = Math.max(1, ...ms.map((m) => Math.abs(by[m]))), bw = (W - 2 * pad) / ms.length, zY = H / 2;
       const bars = ms.map((m, i) => { const v = by[m], h = (Math.abs(v) / mx) * (H / 2 - pad), x = pad + i * bw + bw * 0.15, w = bw * 0.7, y = v >= 0 ? zY - h : zY, col = v >= 0 ? '#2ee86a' : '#ff5b6e'; return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="2" fill="${col}" fill-opacity=".85"/><text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#8a93a0" font-family="IBM Plex Mono,monospace" font-size="8">${m.slice(5)}</text><text x="${(x + w / 2).toFixed(1)}" y="${(v >= 0 ? y - 3 : y + h + 9).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="IBM Plex Mono,monospace" font-size="7.5">${v >= 0 ? '+' : '-'}$${Math.abs(Math.round(v))}</text>`; }).join('');
@@ -1810,7 +1810,7 @@
       [es ? 'Bajón máximo' : 'Max drawdown', (R.ddMax != null ? R.ddMax : 0) + '%', 'dn'],
       [es ? 'Señales' : 'Signals', R.señales + ' · ' + R.porDia + (es ? '/día' : '/day'), ''],
       [es ? 'Acierto' : 'Hit rate', R.aciertoPct + '%', ''],
-      [es ? 'Meses verdes' : 'Green months', ((R.meses || 0) - (R.mesesNeg || 0)) + '/' + (R.meses || 0), 'up'],
+      [es ? 'Meses verdes' : 'Green months', (R.mesesPos != null ? R.mesesPos : (R.meses || 0) - (R.mesesNeg || 0)) + '/' + (R.meses || 0), 'up'],
     ];
 
     /* Panel grande del backtest: estadisticas + graficas de rendimiento + historial con scroll + informe descargable. */
@@ -1818,7 +1818,7 @@
       REOPEN = () => backtestPanel(id);
       const t = byId[id]; if (!t) return; const es = LANG === 'es';
       modal(`<div class="sg-btp"><div class="ld" style="padding:30px;color:#8a93a0">${es ? 'Cargando backtest…' : 'Loading backtest…'}</div></div>`, true, true);
-      let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=6`).then((r) => r.ok ? r.json() : null); } catch (_) {}
+      let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=7`).then((r) => r.ok ? r.json() : null); } catch (_) {}
       const card = $('sg-mcard'); const box = card && card.querySelector('.sg-btp'); if (!box) return;
       if (!d || !d.resumen) { box.innerHTML = `<p style="padding:24px;color:#aab2bd">${es ? 'No hay backtest disponible.' : 'No backtest available.'}</p>`; return; }
       const R = Object.assign({ _periodo: d.meta.periodo }, d.resumen), M = d.meta, ops = d.operaciones;
@@ -1826,7 +1826,7 @@
       box.innerHTML = `<style>.sg-btp{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;width:100%;max-width:100%}.sg-btp .hd{display:flex;align-items:center;gap:12px;padding-right:96px}.sg-btp .hd .ti h3{margin:0;font:800 20px 'Chakra Petch',system-ui,sans-serif;color:#fff}.sg-btp .hd .ti small{color:#8a93a0;font:500 11px 'IBM Plex Mono',ui-monospace,monospace}.sg-btp .bk{flex:0 0 auto;height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;cursor:pointer;font:600 12px 'Chakra Petch',system-ui,sans-serif;transition:transform .09s ease}.sg-btp .bk:active{transform:scale(.96)}.sg-btp .chips{display:flex;flex-wrap:wrap;gap:8px}.sg-btp .chips div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:7px 11px;flex:1 1 92px}.sg-btp .chips i{display:block;font:600 9px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;text-transform:uppercase;letter-spacing:.5px}.sg-btp .chips b{font:700 14px 'IBM Plex Mono',ui-monospace,monospace;color:#E8B84B}.sg-btp .chips b.up{color:#2ee86a}.sg-btp .chips b.dn{color:#ff5b6e}.sg-btp .dl{position:absolute;top:12px;right:88px;z-index:4;height:30px;padding:0 13px;border-radius:8px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 12px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1;transition:transform .1s ease,filter .1s ease}.sg-btp .dl:hover{filter:brightness(1.06)}.sg-btp .dl:active{transform:scale(.95)}.sg-btp .charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}.sg-btp .ch{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;cursor:zoom-in;position:relative}.sg-btp .ch:hover{border-color:rgba(232,184,75,.4)}.sg-btp .ch h5{margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0}.sg-btp .ch h5::after{content:' ⤢';color:#E8B84B}.sg-btp .ch svg{width:100%;height:auto;display:block}.sg-zoomov{position:fixed;inset:0;z-index:200;background:rgba(3,5,9,.93);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.sg-zoomov .zc{width:min(1150px,96vw);background:#0b1017;border:1px solid #1c2530;border-radius:14px;padding:22px}.sg-zoomov h5{margin:0 0 12px;font:700 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#E8B84B}.sg-zoomov svg{width:100%;height:auto;display:block}.sg-zoomov .zx{position:fixed;top:18px;right:18px;color:#c4cad3;font:700 13px system-ui;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:7px 13px;cursor:pointer}.sg-btp .tbl{max-height:320px;overflow:auto;border:1px solid rgba(255,255,255,.08);border-radius:10px}.sg-btp table{width:100%;border-collapse:collapse;font:500 11.5px 'IBM Plex Mono',ui-monospace,monospace}.sg-btp th{position:sticky;top:0;background:#0d1117;color:#8a93a0;text-align:left;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.12)}.sg-btp td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#c4cad3;white-space:nowrap}.sg-btp .onlymob{display:none;color:#8a93a0;font-size:12px;padding:12px;border:1px dashed rgba(255,255,255,.14);border-radius:10px;text-align:center}.sg-btp .met{font-size:11px;color:#6b7280;line-height:1.5;margin:0}@media(max-width:760px){.sg-btp{padding:16px 14px}.sg-btp .hd{padding-right:84px}.sg-btp .dl{position:static;margin:2px auto 6px;height:40px;padding:0 22px;font-size:13.5px}.sg-btp .charts{grid-template-columns:1fr}.sg-btp .tbl{display:none}.sg-btp .onlymob{display:block}}</style>`
         + `<button class="dl" type="button" id="bt-dl">⬇ ${es ? 'Descargar informe' : 'Download report'}</button><div class="hd"><button class="bk" type="button" id="bt-back">${es ? '← Estrategia' : '← Strategy'}</button><div class="ti"><h3>Backtest</h3><small>${esc(NOMBRE[M.moneda] || M.moneda)} · ${esc(ivTxt(M.iv))}</small></div></div>`
         + `<div class="chips">` + btChips(R, M, es).map((c) => `<div><i>${esc(c[0])}</i><b class="${c[2]}">${esc(String(c[1]))}</b></div>`).join('') + `</div>`
-        + `<div class="charts"><div class="ch"><h5>${es ? 'Curva de capital ($)' : 'Equity curve ($)'}</h5>${equitySVG(ops, M.capitalInicial)}</div><div class="ch"><h5>${es ? 'Ganancia por mes ($)' : 'Monthly P&amp;L ($)'}</h5>${monthlySVG(ops)}</div></div>`
+        + `<div class="charts"><div class="ch"><h5>${es ? 'Curva de capital ($)' : 'Equity curve ($)'}</h5>${equitySVG(ops, M.capitalInicial)}</div><div class="ch"><h5>${es ? 'Ganancia por mes ($)' : 'Monthly P&amp;L ($)'}</h5>${monthlySVG(d)}</div></div>`
         + `<div class="tbl"><table><thead><tr><th>${es ? 'Fecha' : 'Date'}</th><th>${es ? 'Lado' : 'Side'}</th><th>${es ? 'Entrada' : 'Entry'}</th><th>SL</th><th>TP</th><th>${es ? 'Resultado' : 'Result'}</th><th>${es ? 'Ganancia' : 'P&amp;L'}</th><th>Capital</th></tr></thead><tbody>${rows}</tbody></table></div>`
         + `<div class="onlymob">${es ? 'Historial completo (' + ops.length + ' operaciones) dentro del informe descargable.' : 'Full history (' + ops.length + ' trades) inside the downloadable report.'}</div>`
         + `<p class="met">${esc(M.metodo)}</p>`;
@@ -1846,7 +1846,7 @@
         + `<h1>Backtest · ${esc(M.moneda)} · ${esc(M.iv)} · ${esc(M.rr)}</h1><p class="sub">${esc(M.estrategia)} · ${esc(M.periodo)} · ${esc(M.fuente)}</p>`
         + `<div class="chips">${chipsH}</div>`
         + `<h2>${es ? 'Curva de capital ($)' : 'Equity curve ($)'}</h2>${equitySVG(ops, M.capitalInicial)}`
-        + `<h2>${es ? 'Ganancia por mes ($)' : 'Monthly P&amp;L ($)'}</h2>${monthlySVG(ops)}`
+        + `<h2>${es ? 'Ganancia por mes ($)' : 'Monthly P&amp;L ($)'}</h2>${monthlySVG(d)}`
         + `<h2>${es ? 'Historial' : 'History'} (${ops.length})</h2><table><thead><tr><th>${es ? 'Fecha' : 'Date'}</th><th>${es ? 'Lado' : 'Side'}</th><th>${es ? 'Entrada' : 'Entry'}</th><th>SL</th><th>TP</th><th>${es ? 'Resultado' : 'Result'}</th><th>${es ? 'Ganancia' : 'P&amp;L'}</th><th>Capital</th></tr></thead><tbody>${rows}</tbody></table>`
         + `<p class="met">${esc(M.metodo)}<br>${es ? 'Datos reales de Binance. Mismo motor que publica en vivo: puedes recomputarlo tú mismo. Las señales son análisis, no asesoría financiera.' : 'Real Binance data. Same engine that posts live: you can recompute it yourself. Signals are analysis, not financial advice.'}</p>`
         + `</div></body></html>`;
