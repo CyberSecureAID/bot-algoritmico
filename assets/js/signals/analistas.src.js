@@ -443,6 +443,9 @@ export async function cargarAnalistas() {
       const dirNow = stNow ? (stNow.up[stNow.up.length - 1] != null ? 'Long' : (stNow.dn[stNow.dn.length - 1] != null ? 'Short' : null)) : null;
       const señales = crudas.filter((s) => s.t >= desde).sort((x, y) => x.t - y.t).map(conTexto)
         .filter((s) => !(dirNow && s.setup === 'strend' && (s.estado === 'active' || s.estado === 'pending') && s.lado !== dirNow));
+      // (c) Aviso de reemplazo: la operacion madre activa abrio cuando la anterior (del lado opuesto) cerro en el giro.
+      const madreActiva = señales.find((s) => s.setup === 'strend' && s.estado === 'active' && s.ref && s.ref.madre);
+      if (madreActiva) { const previa = [...señales].reverse().find((s) => s.setup === 'strend' && (s.estado === 'won' || s.estado === 'lost') && s.ref && s.ref.madre && s.lado !== madreActiva.lado && s.t < madreActiva.t); if (previa) madreActiva.reemplaza = { lado: previa.lado }; }
       const previas = DIAS_PREVIOS > 0 ? crudas.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).sort((x, y) => x.t - y.t).slice(-12).map((s) => ({ ...conTexto(s), previa: true })) : [];
       const won = señales.filter((s) => s.estado === 'won').length, lost = señales.filter((s) => s.estado === 'lost').length;
       const sem = Date.now() - 7 * 86400000;
