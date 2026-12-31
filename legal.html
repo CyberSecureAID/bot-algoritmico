@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="preload" as="image" href="assets/portada/img/footer-cueva.webp" fetchpriority="high">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="index,follow">
+  <title>Legal · DecFreedom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="icon" type="image/png" href="assets/img/cco-32.png">
+  <link rel="apple-touch-icon" href="assets/img/aurex-apple.png">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/cinta.css?v=5">
+  <style>
+    :root{--gold:#E8B84B;--gold-lo:rgba(232,184,75,.5);--ink:#eaf1ff;--ink2:#c4ccd8;--ink3:#8a93a0;--ink4:#5a6472;--line:#1d2530;--line2:#2a3340;--panel:#0b0e13;--mono:'IBM Plex Mono',ui-monospace,monospace;--disp:'Plus Jakarta Sans',system-ui,sans-serif}
+    html,body{margin:0;padding:0;background:#05070a!important;color:var(--ink);font-family:var(--disp);-webkit-font-smoothing:antialiased}
+    *{box-sizing:border-box}
+    #lg-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:#05070a;
+      background-image:radial-gradient(120% 70% at 50% 0%,rgba(232,184,75,.06),transparent 58%),linear-gradient(180deg,rgba(5,7,10,.35),rgba(5,7,10,.6) 60%,rgba(5,7,10,.85)),url('assets/portada/img/footer-cueva.webp');
+      background-size:auto,auto,cover;background-position:center,center,center bottom;background-repeat:no-repeat}
+    canvas#lg-fx{position:fixed;inset:0;z-index:1;pointer-events:none}
+    #cco-volver{position:sticky;top:0;z-index:60}
+    #lg-app{position:relative;z-index:2;min-height:100vh}
+    .lg-wrap{max-width:900px;margin:0 auto;padding:28px 20px 90px}
+    @media(max-width:560px){.lg-wrap{padding:16px 13px 70px}}
+    /* idioma */
+    .lg-lang{position:fixed;top:14px;right:14px;z-index:70;height:34px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--gold-lo);border-radius:9px;background:rgba(232,184,75,.1);color:var(--gold);font-family:var(--mono);font-size:11.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+    .lg-lang:hover{background:rgba(232,184,75,.2)}
+    body.es [data-l="en"]{display:none} body:not(.es) [data-l="es"]{display:none}
+    /* hero */
+    .lg-hero{text-align:center;padding:30px 0 10px}
+    .lg-hero .eye{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+    .lg-hero h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 12px;letter-spacing:-.01em}
+    .lg-hero p{max-width:60ch;margin:0 auto;color:var(--ink2);font-size:15px;line-height:1.6}
+    /* nav secciones */
+    .lg-nav{position:sticky;top:64px;z-index:30;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:22px 0 10px;padding:10px;border:1px solid var(--line);border-radius:14px;background:rgba(8,11,16,.82);backdrop-filter:blur(10px)}
+    .lg-nav a{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);text-decoration:none;padding:6px 11px;border-radius:8px;border:1px solid transparent;transition:color .15s,border-color .15s,background .15s}
+    .lg-nav a:hover{color:var(--gold);border-color:var(--gold-lo);background:rgba(232,184,75,.07)}
+    /* secciones */
+    .lg-sec{scroll-margin-top:130px;margin:26px 0;padding:24px 22px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,rgba(14,18,24,.72),rgba(8,11,16,.82));box-shadow:0 20px 50px rgba(0,0,0,.45)}
+    .lg-sec h2{display:flex;align-items:center;gap:10px;font-size:20px;margin:0 0 6px;letter-spacing:-.01em}
+    .lg-sec h2 .n{font-family:var(--mono);font-size:12px;color:var(--gold);border:1px solid var(--gold-lo);border-radius:7px;padding:3px 8px;background:rgba(232,184,75,.08)}
+    .lg-sec .upd{font-family:var(--mono);font-size:10.5px;color:var(--ink4);margin:0 0 14px;letter-spacing:.03em}
+    .lg-sec h3{font-size:14px;color:var(--gold);margin:18px 0 6px}
+    .lg-sec p,.lg-sec li{font-size:13.5px;line-height:1.7;color:var(--ink2)}
+    .lg-sec ul{margin:6px 0 6px;padding-left:20px} .lg-sec li{margin:4px 0}
+    .lg-sec strong{color:var(--ink)}
+    .lg-note{margin-top:14px;padding:12px 14px;border-left:3px solid var(--gold-lo);background:rgba(232,184,75,.05);border-radius:0 10px 10px 0;font-size:12.5px;color:var(--ink2)}
+    .lg-foot-note{text-align:center;color:var(--ink4);font-size:11.5px;font-family:var(--mono);margin-top:26px;line-height:1.6}
+  </style>
+</head>
+<body>
+  <div id="lg-bg" aria-hidden="true"></div>
+  <canvas id="lg-fx" aria-hidden="true"></canvas>
+  <button class="lg-lang" id="lg-lang" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="lg-lang-tx">Español</span></button>
+
+  <div id="lg-app">
+    <div id="cco-volver">
+      <header class="pt-hdr"><div class="pt-hdr__in">
+        <a class="sw-back" href="/" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span data-l="en">Back</span><span data-l="es">Atrás</span></a>
+        <a class="pt-logo" href="/" aria-label="DecFreedom"><img src="assets/img/cco-full.webp" alt="DecFreedom" width="150" height="30"></a>
+      </div></header>
+    </div>
+
+    <div class="lg-wrap">
+      <div class="lg-hero">
+        <p class="eye" data-l="en">Legal &amp; Transparency</p><p class="eye" data-l="es">Legal y transparencia</p>
+        <h1 data-l="en">The terms of a non-custodial platform</h1><h1 data-l="es">Las condiciones de una plataforma no custodial</h1>
+        <p data-l="en">DecFreedom never holds your funds. Your assets stay in your own wallet and move only when you sign. These documents explain, in plain and corporate terms, what we provide, what we do not, and how we keep the platform honest.</p>
+        <p data-l="es">DecFreedom nunca retiene tus fondos. Tus activos permanecen en tu propia wallet y solo se mueven cuando tú firmas. Estos documentos explican, en términos claros y corporativos, qué ofrecemos, qué no, y cómo mantenemos la plataforma honesta.</p>
+      </div>
+
+      <nav class="lg-nav">
+        <a href="#terminos"><span data-l="en">Terms of Service</span><span data-l="es">Términos de servicio</span></a>
+        <a href="#privacidad"><span data-l="en">Privacy</span><span data-l="es">Privacidad</span></a>
+        <a href="#seguridad"><span data-l="en">Security</span><span data-l="es">Seguridad</span></a>
+        <a href="#aml"><span data-l="en">AML</span><span data-l="es">AML</span></a>
+        <a href="#reembolsos"><span data-l="en">Refunds</span><span data-l="es">Reembolsos</span></a>
+      </nav>
+
+      <!-- TERMS -->
+      <section class="lg-sec" id="terminos">
+        <h2><span class="n">01</span><span data-l="en">Terms of Service</span><span data-l="es">Términos de servicio</span></h2>
+        <p class="upd">DecFreedom · BNB Smart Chain</p>
+        <div data-l="en">
+          <p>By accessing or using DecFreedom (the "Platform"), you agree to these Terms of Service. If you do not agree, do not use the Platform.</p>
+          <h3>1. What DecFreedom is</h3>
+          <p>DecFreedom is a <strong>non-custodial</strong> software interface to public smart contracts deployed on BNB Smart Chain. It organizes, displays and helps you execute on-chain operations that <strong>you</strong> authorize and sign from your own wallet. DecFreedom is not a broker, exchange, bank, custodian, money transmitter or investment adviser.</p>
+          <h3>2. Non-custodial by design</h3>
+          <p>We never take custody of your assets or private keys. Funds remain in your wallet at all times and move only through transactions you sign. We cannot freeze, reverse, recover or access your funds, and we never ask for your seed phrase.</p>
+          <h3>3. No financial advice, no guarantees</h3>
+          <p>All analysis, signals, rankings, scores and tools are <strong>information and opinion, not financial, investment, legal or tax advice</strong>. Past results never guarantee future results. Trading digital assets carries a high risk of loss; you may lose part or all of what you commit. You are solely responsible for your decisions.</p>
+          <h3>4. Your responsibilities</h3>
+          <ul>
+            <li>You are the sole custodian of your wallet, keys and transactions.</li>
+            <li>You confirm you are legally allowed to use the Platform where you live and that you are of legal age.</li>
+            <li>You will not use the Platform for unlawful activity, market manipulation or to infringe third-party rights.</li>
+            <li>You are responsible for any taxes that apply to you.</li>
+          </ul>
+          <h3>5. Fees</h3>
+          <p>Any fee is disclosed in-interface before you sign and is charged on-chain within the same transaction you authorize. There are no hidden charges off-chain.</p>
+          <h3>6. Third parties</h3>
+          <p>Market data, wallet providers, RPC endpoints and independent traders are third parties. We verify published signals against public prices; we do not endorse, employ or answer for independent traders' judgment or results.</p>
+          <h3>7. Availability and changes</h3>
+          <p>The Platform is provided "as is" and "as available". We may update, suspend or discontinue features at any time. We may amend these Terms; continued use after changes constitutes acceptance.</p>
+          <h3>8. Limitation of liability</h3>
+          <p>To the maximum extent permitted by law, DecFreedom and its contributors are not liable for any loss arising from your use of the Platform, from on-chain transactions you sign, from third-party services, or from market movements. Nothing here excludes liability that cannot be excluded by law.</p>
+        </div>
+        <div data-l="es">
+          <p>Al acceder o usar DecFreedom (la "Plataforma") aceptas estos Términos de servicio. Si no estás de acuerdo, no uses la Plataforma.</p>
+          <h3>1. Qué es DecFreedom</h3>
+          <p>DecFreedom es una interfaz de software <strong>no custodial</strong> hacia contratos inteligentes públicos desplegados en BNB Smart Chain. Organiza, muestra y te ayuda a ejecutar operaciones on-chain que <strong>tú</strong> autorizas y firmas desde tu propia wallet. DecFreedom no es un bróker, exchange, banco, custodio, transmisor de dinero ni asesor de inversiones.</p>
+          <h3>2. No custodial por diseño</h3>
+          <p>Nunca tomamos custodia de tus activos ni de tus claves privadas. Los fondos permanecen en tu wallet en todo momento y solo se mueven mediante transacciones que tú firmas. No podemos congelar, revertir, recuperar ni acceder a tus fondos, y nunca te pedimos tu frase semilla.</p>
+          <h3>3. No es asesoría financiera, sin garantías</h3>
+          <p>Todo análisis, señal, ranking, puntuación y herramienta es <strong>información y opinión, no asesoría financiera, de inversión, legal ni fiscal</strong>. Los resultados pasados nunca garantizan resultados futuros. Operar con activos digitales conlleva un alto riesgo de pérdida; puedes perder parte o la totalidad de lo que comprometas. Eres el único responsable de tus decisiones.</p>
+          <h3>4. Tus responsabilidades</h3>
+          <ul>
+            <li>Eres el único custodio de tu wallet, tus claves y tus transacciones.</li>
+            <li>Confirmas que la ley de tu lugar de residencia te permite usar la Plataforma y que tienes la edad legal.</li>
+            <li>No usarás la Plataforma para actividades ilícitas, manipulación de mercado ni para infringir derechos de terceros.</li>
+            <li>Eres responsable de los impuestos que te correspondan.</li>
+          </ul>
+          <h3>5. Comisiones</h3>
+          <p>Toda comisión se muestra en la interfaz antes de que firmes y se cobra on-chain dentro de la misma transacción que autorizas. No hay cargos ocultos fuera de la cadena.</p>
+          <h3>6. Terceros</h3>
+          <p>Los datos de mercado, los proveedores de wallet, los nodos RPC y los traders independientes son terceros. Verificamos las señales publicadas contra precios públicos; no respaldamos, empleamos ni respondemos por el criterio o los resultados de los traders independientes.</p>
+          <h3>7. Disponibilidad y cambios</h3>
+          <p>La Plataforma se ofrece "tal cual" y "según disponibilidad". Podemos actualizar, suspender o retirar funciones en cualquier momento. Podemos modificar estos Términos; el uso continuado tras los cambios implica su aceptación.</p>
+          <h3>8. Limitación de responsabilidad</h3>
+          <p>En la máxima medida permitida por la ley, DecFreedom y sus colaboradores no son responsables de ninguna pérdida derivada de tu uso de la Plataforma, de las transacciones on-chain que firmes, de servicios de terceros o de los movimientos del mercado. Nada de lo aquí dispuesto excluye responsabilidades que la ley no permita excluir.</p>
+        </div>
+      </section>
+
+      <!-- PRIVACY -->
+      <section class="lg-sec" id="privacidad">
+        <h2><span class="n">02</span><span data-l="en">Privacy Policy</span><span data-l="es">Política de privacidad</span></h2>
+        <p class="upd">DecFreedom</p>
+        <div data-l="en">
+          <p>DecFreedom is built to need as little personal data as technically possible.</p>
+          <h3>1. No account, no sign-up</h3>
+          <p>You do not create an account or give us your name, email or documents to use the core Platform. Your wallet address is your identity.</p>
+          <h3>2. What is inherently public</h3>
+          <p>Transactions, balances and on-chain activity live on a public blockchain. Anyone, including us, can read them. We do not control and cannot delete on-chain data.</p>
+          <h3>3. What your browser handles locally</h3>
+          <p>Preferences, alerts and similar conveniences are stored in your own browser (local storage), not on our servers. Clearing your browser clears them.</p>
+          <h3>4. What third parties may see</h3>
+          <p>Wallet providers, RPC nodes and market-data sources may receive technical data (such as your IP or requests) under their own policies. We do not sell personal data.</p>
+          <h3>5. Communication</h3>
+          <p>We only communicate through the official channels listed on our site. We never contact you privately asking for your seed phrase or keys.</p>
+        </div>
+        <div data-l="es">
+          <p>DecFreedom está diseñada para necesitar los menos datos personales técnicamente posibles.</p>
+          <h3>1. Sin cuenta, sin registro</h3>
+          <p>No creas una cuenta ni nos das tu nombre, correo o documentos para usar el núcleo de la Plataforma. La dirección de tu wallet es tu identidad.</p>
+          <h3>2. Lo que es público por naturaleza</h3>
+          <p>Las transacciones, saldos y la actividad on-chain viven en una blockchain pública. Cualquiera, nosotros incluidos, puede leerlos. No controlamos ni podemos borrar los datos on-chain.</p>
+          <h3>3. Lo que tu navegador maneja en local</h3>
+          <p>Preferencias, alertas y comodidades similares se guardan en tu propio navegador (almacenamiento local), no en nuestros servidores. Si limpias el navegador, se borran.</p>
+          <h3>4. Lo que pueden ver terceros</h3>
+          <p>Los proveedores de wallet, los nodos RPC y las fuentes de datos de mercado pueden recibir datos técnicos (como tu IP o tus peticiones) bajo sus propias políticas. No vendemos datos personales.</p>
+          <h3>5. Comunicación</h3>
+          <p>Solo nos comunicamos por los canales oficiales indicados en nuestro sitio. Nunca te contactamos en privado para pedirte tu frase semilla o tus claves.</p>
+        </div>
+      </section>
+
+      <!-- SECURITY -->
+      <section class="lg-sec" id="seguridad">
+        <h2><span class="n">03</span><span data-l="en">Security</span><span data-l="es">Seguridad</span></h2>
+        <p class="upd">DecFreedom</p>
+        <div data-l="en">
+          <p>DecFreedom moves nothing of yours: it only helps you sign your own transactions. We prefer to explain security with facts rather than slogans.</p>
+          <h3>1. Public, verifiable contracts</h3>
+          <p>The logic that executes operations lives in smart contracts <strong>deployed and publicly verifiable on BNB Smart Chain</strong>. Anyone can read what they do on a block explorer. We publish them for trust and accountability, not to disclose anything that would help an attacker.</p>
+          <h3>2. You hold the keys</h3>
+          <p>Because the Platform is non-custodial, the single most important security control is in your hands: your wallet and your seed phrase. We will never ask for them, and no genuine member of our team ever will.</p>
+          <h3>3. Signed intent</h3>
+          <p>Nothing moves without a transaction you review and sign. Amounts, limits and fees are shown before you authorize them, and the contracts respect the limits you set.</p>
+          <h3>4. Operational security</h3>
+          <p>We maintain additional protective measures around the Platform. As a matter of policy we do not describe them in detail, because publishing a security checklist only helps those who would attack the system, not those who use it honestly.</p>
+          <div class="lg-note">Stay safe: we only use the official channels listed on this site. Anyone contacting you privately, offering "support" that asks for your seed phrase, or promising guaranteed returns, is not us.</div>
+        </div>
+        <div data-l="es">
+          <p>DecFreedom no mueve nada tuyo: solo te ayuda a firmar tus propias transacciones. Preferimos explicar la seguridad con hechos y no con eslóganes.</p>
+          <h3>1. Contratos públicos y verificables</h3>
+          <p>La lógica que ejecuta las operaciones vive en contratos inteligentes <strong>desplegados y verificables públicamente en BNB Smart Chain</strong>. Cualquiera puede leer lo que hacen en un explorador de bloques. Los publicamos para dar confianza y rendir cuentas, no para revelar nada que pueda ayudar a un atacante.</p>
+          <h3>2. Las claves son tuyas</h3>
+          <p>Como la Plataforma es no custodial, el control de seguridad más importante está en tus manos: tu wallet y tu frase semilla. Nunca te las pediremos, y ningún miembro real de nuestro equipo lo hará jamás.</p>
+          <h3>3. Intención firmada</h3>
+          <p>Nada se mueve sin una transacción que tú revisas y firmas. Los importes, límites y comisiones se muestran antes de que los autorices, y los contratos respetan los límites que tú estableces.</p>
+          <h3>4. Seguridad operativa</h3>
+          <p>Mantenemos medidas de protección adicionales alrededor de la Plataforma. Por política no las describimos en detalle, porque publicar una lista de seguridad solo ayuda a quien quiere atacar el sistema, no a quien lo usa con honestidad.</p>
+          <div class="lg-note">Mantente seguro: solo usamos los canales oficiales indicados en este sitio. Quien te contacte en privado, te ofrezca "soporte" pidiéndote tu frase semilla o te prometa ganancias garantizadas, no somos nosotros.</div>
+        </div>
+      </section>
+
+      <!-- AML -->
+      <section class="lg-sec" id="aml">
+        <h2><span class="n">04</span><span data-l="en">AML Policy</span><span data-l="es">Política AML</span></h2>
+        <p class="upd">DecFreedom</p>
+        <div data-l="en">
+          <p>DecFreedom is a non-custodial software interface and does not take custody of, transmit or exchange funds on behalf of users. Even so, we do not tolerate the use of the Platform for money laundering, terrorist financing, sanctions evasion or any criminal activity.</p>
+          <ul>
+            <li>You agree not to use the Platform with proceeds of crime or to conceal the origin of funds.</li>
+            <li>You agree not to use the Platform if you are subject to applicable sanctions or located in a prohibited jurisdiction.</li>
+            <li>Because activity settles on a public blockchain, it is permanently auditable by anyone, including competent authorities.</li>
+            <li>We cooperate with lawful requests to the extent legally required, within the limits of a non-custodial design in which we hold no user funds.</li>
+          </ul>
+        </div>
+        <div data-l="es">
+          <p>DecFreedom es una interfaz de software no custodial y no toma custodia, no transmite ni intercambia fondos en nombre de los usuarios. Aun así, no toleramos el uso de la Plataforma para blanqueo de capitales, financiación del terrorismo, evasión de sanciones ni ninguna actividad delictiva.</p>
+          <ul>
+            <li>Te comprometes a no usar la Plataforma con fondos de origen delictivo ni para ocultar el origen de fondos.</li>
+            <li>Te comprometes a no usar la Plataforma si estás sujeto a sanciones aplicables o te encuentras en una jurisdicción prohibida.</li>
+            <li>Como la actividad se liquida en una blockchain pública, es auditable de forma permanente por cualquiera, incluidas las autoridades competentes.</li>
+            <li>Cooperamos con requerimientos legítimos en la medida en que la ley lo exija, dentro de los límites de un diseño no custodial en el que no retenemos fondos de usuarios.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- REFUNDS -->
+      <section class="lg-sec" id="reembolsos">
+        <h2><span class="n">05</span><span data-l="en">Refunds &amp; Returns</span><span data-l="es">Devoluciones y reembolsos</span></h2>
+        <p class="upd">DecFreedom</p>
+        <div data-l="en">
+          <p><strong>DecFreedom does not offer refunds or returns.</strong> Our paid features are digital services that you begin to consume the moment you unlock them (a signal, a subscription period, a listing, access to a tool). Once access is granted on-chain, the service has been delivered and cannot be returned.</p>
+          <ul>
+            <li>Payments are made on-chain and are final and irreversible by the nature of the blockchain.</li>
+            <li>Unlocking a signal, starting a subscription, or using any paid tool is considered immediate consumption of the service.</li>
+            <li>No refund is due for market outcomes, losses, or dissatisfaction with analysis or signals, which are information and opinion, not advice.</li>
+            <li>Before paying, every paid service shows a disclaimer you must accept; accepting it confirms you understand that the service is non-refundable.</li>
+          </ul>
+        </div>
+        <div data-l="es">
+          <p><strong>DecFreedom no ofrece devoluciones ni reembolsos.</strong> Nuestras funciones de pago son servicios digitales que empiezas a consumir en el momento en que los desbloqueas (una señal, un periodo de suscripción, un listado, el acceso a una herramienta). Una vez concedido el acceso on-chain, el servicio se ha prestado y no puede devolverse.</p>
+          <ul>
+            <li>Los pagos se hacen on-chain y son finales e irreversibles por la naturaleza de la blockchain.</li>
+            <li>Desbloquear una señal, iniciar una suscripción o usar cualquier herramienta de pago se considera consumo inmediato del servicio.</li>
+            <li>No procede reembolso por resultados de mercado, pérdidas, ni por insatisfacción con el análisis o las señales, que son información y opinión, no asesoría.</li>
+            <li>Antes de pagar, cada servicio de pago muestra un descargo que debes aceptar; al aceptarlo confirmas que entiendes que el servicio no es reembolsable.</li>
+          </ul>
+        </div>
+      </section>
+
+      <p class="lg-foot-note" data-l="en">These documents form part of your agreement with DecFreedom. © 2026 DecFreedom · Non-custodial · BNB Smart Chain.</p>
+      <p class="lg-foot-note" data-l="es">Estos documentos forman parte de tu acuerdo con DecFreedom. © 2026 DecFreedom · No custodial · BNB Smart Chain.</p>
+    </div>
+  </div>
+
+  <script>
+    /* Idioma: un solo botón. Recuerda la elección en este navegador. */
+    (function () {
+      var b = document.getElementById('lg-lang'), tx = document.getElementById('lg-lang-tx');
+      function set(es) { document.body.classList.toggle('es', es); document.documentElement.lang = es ? 'es' : 'en'; if (tx) tx.textContent = es ? 'English' : 'Español'; try { localStorage.setItem('df-lang', es ? 'es' : 'en'); } catch (e) {} }
+      var ini = 'en'; try { ini = localStorage.getItem('df-lang') || 'en'; } catch (e) {}
+      set(ini === 'es');
+      if (b) b.onclick = function () { set(!document.body.classList.contains('es')); };
+    })();
+    /* Partículas de polvo (mismas que el resto del sitio). */
+    (async function () {
+      try {
+        var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var lienzo = document.getElementById('lg-fx');
+        if (!quieto && lienzo) { var mod = await import('./assets/portada/chispas.js?v=200'); var brasas = mod.brasas; brasas(lienzo); [50, 200, 500, 1000].forEach(function (t) { setTimeout(function () { if (brasas._remedir) brasas._remedir(); }, t); }); }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
