@@ -220,6 +220,7 @@ if ('serviceWorker' in navigator) {
 <style>
   #verificable .pt-wrap{display:block}
   #verificable .pt-eye{text-align:center}
+  .pt-eye{display:none}   /* etiquetas gris de seccion ocultas por pedido (Transparency, Trading, Spot, Ecosistema, Ranking, Public ledger) */
   .ccx{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;margin:14px 0 22px}
   .ccx .cc-scroll{max-height:360px}
   .ccx-brain{display:flex;justify-content:center;align-items:center}
@@ -577,7 +578,7 @@ if ('serviceWorker' in navigator) {
 <script type="module" src="assets/portada/portada.js?v=622"></script>
 <script type="module">
   /* Ranking (lobby). Defensivo: si falla la carga, la seccion queda vacia pero el lobby NO se rompe. */
-  import('/assets/js/ranking.js?v=92').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
+  import('/assets/js/ranking.js?v=94').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
 </script>
 <script src="assets/js/contracts-data.js?v=31"></script>
 <script src="assets/js/contracts-view.js?v=22"></script>
