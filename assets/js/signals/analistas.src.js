@@ -414,7 +414,13 @@ export async function cargarAnalistas() {
       const tag = (arr, su) => arr.map((s) => (s.setup ? s : Object.assign(s, { setup: su })));
       const conTexto = (s) => ({ ...s, ...textos(s, k, s.setup === 'breakout' ? pB : p, a.coin, s.setup), rrb: '1:' + (s.rrbNum || RRB), coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv), marcas: s.setup === 'breakout' ? marcasBreakout(s, k) : undefined });
       const crudas = [...tag(sim.señales, a.setup), ...tag(simB.señales, 'breakout')];
-      const señales = crudas.filter((s) => s.t >= desde).sort((x, y) => x.t - y.t).map(conTexto);
+      // Direccion actual del SuperTrend (ultima vela de 45m). Una senal VIVA (activa o pendiente) del S-Trend en
+      // direccion contraria a la tendencia actual es una sobra de un ciclo anterior que no se cerro al girar: no se
+      // muestra en vivo. No toca las cerradas (won/lost) ni el backtest; es solo un filtro de visualizacion.
+      const stNow = (S.motor === 'strend' && p && p.st && p.st.up && p.st.dn) ? p.st : null;
+      const dirNow = stNow ? (stNow.up[stNow.up.length - 1] != null ? 'Long' : (stNow.dn[stNow.dn.length - 1] != null ? 'Short' : null)) : null;
+      const señales = crudas.filter((s) => s.t >= desde).sort((x, y) => x.t - y.t).map(conTexto)
+        .filter((s) => !(dirNow && s.setup === 'strend' && (s.estado === 'active' || s.estado === 'pending') && s.lado !== dirNow));
       const previas = DIAS_PREVIOS > 0 ? crudas.filter((s) => s.t < desde && s.t >= desdePrevias && (s.estado === 'won' || s.estado === 'lost')).sort((x, y) => x.t - y.t).slice(-12).map((s) => ({ ...conTexto(s), previa: true })) : [];
       const won = señales.filter((s) => s.estado === 'won').length, lost = señales.filter((s) => s.estado === 'lost').length;
       const sem = Date.now() - 7 * 86400000;
