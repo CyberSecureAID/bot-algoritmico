@@ -63,7 +63,10 @@
     /* ── App ── */
     .sg-app{position:relative;z-index:1;max-width:1420px;margin:0 auto;padding:16px 18px 40px}
     .sg-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-    .sg-search{position:relative;overflow:hidden;flex:1;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);backdrop-filter:blur(8px)}
+    .sg-search{position:relative;overflow:hidden;flex:0 1 440px;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);backdrop-filter:blur(8px)}
+    .sg-top .sg-bell{flex:0 0 auto;width:44px;height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);display:grid;place-items:center;color:var(--ink2);position:relative;cursor:pointer;transition:color .15s,border-color .15s}
+    .sg-top .sg-bell:hover{color:var(--gold);border-color:var(--gold-lo)} .sg-top .sg-bell svg{width:18px;height:18px}
+    .sg-top .sg-bell.on{color:var(--gold);border-color:var(--gold-lo)} .sg-top .sg-bell .dot{position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(232,184,75,.8)}
     .sg-search > *{position:relative;z-index:1}
     .sg-search svg{width:17px;height:17px;color:var(--ink3);flex:0 0 auto}
     .sg-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-size:14px}
@@ -991,7 +994,6 @@
       </nav>
       <div class="pt-hdr__a">
         <div id="cco-wallet"></div>
-        <button class="c-ico" id="b-bell" type="button" title="Signal alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
         <button class="c-ico c-help" id="b-how" type="button" title="How Signals works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
         <a class="c-contratos" href="/transparency">Contracts</a>
       </div>
@@ -1001,6 +1003,7 @@
   <main class="sg-app">
     <div class="sg-top">
       <label class="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sg-q" type="search" placeholder="Search traders or assets" autocomplete="off"></label>
+      <button class="c-ico sg-bell" id="b-bell" type="button" title="Signal alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
       <div class="sg-dd" id="dd-fil">
         <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="fil-lb">Filters</span></button>
         <div class="sg-pop"></div>
