@@ -562,15 +562,17 @@
        el anillo girando en la esquina superior derecha y la moneda del analista flotando bajo su ficha. */
     .sg-fh{overflow:hidden} .sg-fh .lf,.sg-fh .rt{position:relative;z-index:1}
     .sg-fh .deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-    /* La cadena se repite con un tile de altura ENTERA (110x910 px) y la animación recorre exactamente un tile: el bucle
-       es continuo, sin salto ni parpadeo al reiniciar. */
-    .sg-fh .ch{position:absolute;width:110px;height:240%;top:-70%;opacity:.26;background:url('assets/portada/img/sg-cadena.webp') 0 0/110px 910px repeat-y;animation:sgChain 70s linear infinite;will-change:background-position}
-    .sg-fh .ch.a{left:-34px;transform:rotate(16deg)} .sg-fh .ch.c{right:-26px;transform:rotate(-14deg);animation:sgChainR 80s linear infinite}
+    /* La cadena scrollea con transform (compuesto por GPU): no repinta ni re-decodifica la imagen, asi que el bucle es
+       perpetuo, sin salto ni parpadeo al reiniciar. El pseudo-elemento lleva un tile (910px) de buffer y recorre exactamente
+       un tile, que con repeat-y es identico al inicio: el reinicio es invisible. */
+    .sg-fh .ch{position:absolute;width:110px;height:240%;top:-70%;opacity:.26;overflow:hidden}
+    .sg-fh .ch::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(100% + 910px);background:url('assets/portada/img/sg-cadena.webp') 0 0/110px 910px repeat-y;animation:sgChain 70s linear infinite;will-change:transform;backface-visibility:hidden}
+    .sg-fh .ch.a{left:-34px;transform:rotate(16deg)} .sg-fh .ch.c{right:-26px;transform:rotate(-14deg)} .sg-fh .ch.c::before{animation-name:sgChainR;animation-duration:80s}
     .sg-fh .coin{margin-top:auto;margin-bottom:auto;padding:18px 0 6px;display:grid;place-items:center} .sg-fh .coin img,.sg-fh .coin .f{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#0b0e13;box-shadow:0 0 0 2px rgba(232,184,75,.35),0 22px 40px rgba(0,0,0,.7),0 0 40px rgba(232,184,75,.25);animation:sgFloat 4.5s ease-in-out infinite}
     .sg-fh .coin .f{display:grid;place-items:center;font-family:var(--disp);font-size:22px;color:var(--gold)}
-    @keyframes sgChain{from{background-position:0 0}to{background-position:0 910px}} @keyframes sgChainR{from{background-position:0 910px}to{background-position:0 0}} @keyframes sgFloat{50%{transform:translateY(-9px)}}
-    @media(prefers-reduced-motion:reduce){.sg-fh .ch,.sg-fh .coin img{animation:none}}
-    @media(max-width:760px){.sg-fh .ch{width:64px;background-size:64px 530px;opacity:.22}@keyframes sgChain{from{background-position:0 0}to{background-position:0 530px}}@keyframes sgChainR{from{background-position:0 530px}to{background-position:0 0}}}
+    @keyframes sgChain{from{transform:translateY(0)}to{transform:translateY(-910px)}} @keyframes sgChainR{from{transform:translateY(-910px)}to{transform:translateY(0)}} @keyframes sgFloat{50%{transform:translateY(-9px)}}
+    @media(prefers-reduced-motion:reduce){.sg-fh .ch::before,.sg-fh .coin img{animation:none}}
+    @media(max-width:760px){.sg-fh .ch{width:64px;opacity:.22}.sg-fh .ch::before{background-size:64px 530px;height:calc(100% + 530px)}@keyframes sgChain{from{transform:translateY(0)}to{transform:translateY(-530px)}}@keyframes sgChainR{from{transform:translateY(-530px)}to{transform:translateY(0)}}}
     .sg-fh .ult{display:grid;gap:6px;margin-top:auto} .sg-fh .ult .l{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink3)} .sg-fh .ult .l b{color:var(--ink)}
     .sg-verall{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;border-radius:14px;border:1.5px solid transparent;color:var(--gold);font-family:var(--disp);cursor:pointer;
       background:linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.7) 0%,rgba(232,184,75,.16) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.4) 100%) border-box;box-shadow:0 16px 34px rgba(0,0,0,.55);transition:transform .2s,box-shadow .2s}
