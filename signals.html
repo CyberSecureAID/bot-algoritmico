@@ -69,6 +69,7 @@
     .sg-top .sg-bell.on{color:var(--gold);border-color:var(--gold-lo)} .sg-top .sg-bell .dot{position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(232,184,75,.8)}
     .sg-take{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 9px;border-radius:7px;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.02em;border:1px solid rgba(240,185,11,.35);background:rgba(240,185,11,.08);color:#e8b84b;line-height:1.3}
     .sg-take.on{border-color:rgba(46,189,133,.4);background:rgba(46,189,133,.1);color:#2ebd85} .sg-take svg{width:13px;height:13px;flex:0 0 auto}
+    .sg-sup{display:block;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.02em;color:var(--ink3)}
     .sg-search > *{position:relative;z-index:1}
     .sg-search svg{width:17px;height:17px;color:var(--ink3);flex:0 0 auto}
     .sg-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-size:14px}
@@ -1081,7 +1082,7 @@
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=63';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=64';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=24';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -1280,8 +1281,9 @@
       const takeBadge = (open && s.entrada) ? (s.entrada.tomable
         ? `<span class="sg-take on">${I.ok}${es ? 'Se puede tomar ahora' : 'Takeable now'}</span>`
         : `<span class="sg-take">${es ? 'La entrada ya corrió +' + s.entrada.corrido + '%, espera un retroceso o el próximo giro' : 'Entry ran +' + s.entrada.corrido + '%, wait for a pullback or the next flip'}</span>`) : '';
+      const supNote = (open && s.reemplaza) ? `<span class="sg-sup">${es ? 'Reemplaza la ' + (s.reemplaza.lado === 'Long' ? 'LONG' : 'SHORT') + ' anterior, cerrada en el giro' : 'Replaces the previous ' + (s.reemplaza.lado === 'Long' ? 'LONG' : 'SHORT') + ', closed at the flip'}</span>` : '';
       const texto = open
-        ? `<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span>${L(s, 'short') ? `<span class="short">${esc(L(s, 'short'))}</span>` : ''}${takeBadge}</div>`
+        ? `<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span>${L(s, 'short') ? `<span class="short">${esc(L(s, 'short'))}</span>` : ''}${takeBadge}${supNote}</div>`
         : `<div class="tx"><span class="ttl">${es ? 'Nueva señal en ' : 'New signal on '}<b>${esc(par)}</b></span><span class="short">${es ? 'Entrada, objetivo y stop están protegidos. El resultado se publica solo cuando la señal cierra.' : 'Entry, target and stop are protected. The outcome goes public only when the signal closes.'}</span></div>`;
       const acciones = open
         ? `${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}${es ? 'Copiar' : 'Copy'}</button>` : ''}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}${es ? 'Señal completa' : 'Full signal'}</button>`
@@ -1591,7 +1593,7 @@
           an = await cargarAnalistas();
         }
         TR = an.map((a) => ({ id: a.id, n: a.n, ini: a.ini, foto: FOTO[a.id] || '', casa: true, addr: addrCasa(a.id), pruebas: !!a.pruebas, iv: a.iv, mira: a.mira || null, color: a.color || '', saldo0: a.saldo0 || 0, saldo: a.saldo || 0, pnlSemana: a.pnlSemana || 0, pnlHoy: a.pnlHoy || 0, ultimo: a.ultimo != null ? a.ultimo : null, setup: a.setup, estrategia: a.estrategia, bio_es: BIO_ES[a.id] || '', hr: a.hit, puntuadas: a.puntuadas, sig: a.señales.length, won: a.won, lost: a.lost, wk: a.rSemana, mk: ['crypto'], px: PX_CASA, sub: false, bio: a.bio, coin: a.coin, sym: a.sym, desde: INICIO, señales: a.señales, error: a.error }));
-        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t + ':' + s.lado + ':' + s.e, tr: a.id, w: CASA_W, bloqueada: s.bloqueada, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, tFill: s.tFill, modo: s.modo, zona: s.zona, pub: s.pub, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, pnl: s.pnl || 0, pnlPct: s.pnlPct || 0, riesgo: s.riesgo || 0, saldoTras: s.saldoTras || null, entrada: s.entrada || null, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
+        SG = an.flatMap((a) => a.señales.map((s) => ({ id: a.id + ':' + s.t + ':' + s.lado + ':' + s.e, tr: a.id, w: CASA_W, bloqueada: s.bloqueada, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, tFill: s.tFill, modo: s.modo, zona: s.zona, pub: s.pub, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, pnl: s.pnl || 0, pnlPct: s.pnlPct || 0, riesgo: s.riesgo || 0, saldoTras: s.saldoTras || null, entrada: s.entrada || null, reemplaza: s.reemplaza || null, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         PREV = an.flatMap((a) => (a.previas || []).map((s) => ({ id: 'prev:' + a.id + ':' + s.t, tr: a.id, w: CASA_W, bloqueada: s.bloqueada, a: a.coin, mk: 'crypto', iv: s.iv, t: s.t, tFin: s.tFin, previa: true, estado: s.estado, lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, rrb: s.rrb, lev: s.lev, pnl: s.pnl || 0, pnlPct: s.pnlPct || 0, riesgo: s.riesgo || 0, saldoTras: s.saldoTras || null, title: s.title, short: s.short, full: s.full, title_es: s.title_es, short_es: s.short_es, full_es: s.full_es, foto: '' }))).sort((x, y) => y.t - x.t);
         const fallos = an.filter((a) => a.error); errorCarga = fallos.length === an.length ? fallos[0].error : '';
       } catch (e) { errorCarga = String(e && e.message || e); TR = []; SG = []; }
