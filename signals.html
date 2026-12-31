@@ -1093,7 +1093,7 @@
        (No activar sin el OK de ops. Ver /ops/cancun/diagnostico.) */
 
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+    const esc = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
     const TW = 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains';
     const LOGO = { BTC: TW + '/bitcoin/info/logo.png', ETH: TW + '/ethereum/info/logo.png', SOL: TW + '/solana/info/logo.png', BNB: TW + '/smartchain/info/logo.png', XRP: TW + '/ripple/info/logo.png', ADA: TW + '/cardano/info/logo.png' };
     const FOTO = { atlas: 'assets/img/analistas/atlas.webp', nova: 'assets/img/analistas/nova.webp', helios: 'assets/img/analistas/helios.webp?v=2', tide: 'assets/img/analistas/tide.webp', forge: 'assets/img/analistas/forge.webp', argos: 'assets/img/analistas/argos.webp' };
@@ -1244,7 +1244,7 @@
     const hitNota = (t) => 'Hit rate';
 
     const ava = (t, cls = '') => `<span class="sg-ava ${cls}">${t.foto ? `<img src="${esc(t.foto)}" alt="">` : esc(t.ini)}</span>`;
-    const alogo = (a) => { const s = a.split('/')[0]; return LOGO[s] ? `<img src="${esc(LOGO[s])}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'f',textContent:'${esc(s.slice(0, 3))}'}))">` : `<span class="f">${esc(s.slice(0, 3))}</span>`; };
+    const alogo = (a) => { const s = a.split('/')[0]; const ini = esc(s.slice(0, 3)); return LOGO[s] ? `<img src="${esc(LOGO[s])}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display=''"><span class="f" style="display:none">${ini}</span>` : `<span class="f">${ini}</span>`; };   // onerror SIN datos incrustados (JS estatico): las iniciales van en un nodo de texto escapado, no dentro del handler
     const ring = (t) => { const p = t.hr; const v = p == null ? 0 : p; const r = 31, c = 2 * Math.PI * r; return `<span class="sg-ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="37" cy="37" r="${r}" fill="none" stroke="${v >= 60 ? '#2ebd85' : v >= 45 ? '#E8B84B' : '#f6465d'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 37 37)"/></svg><b>${hitTxt(t)}</b></span>`; };
     const chipTrader = (t) => `<button type="button" class="${t.casa ? 'sg-casa' : 'sg-cert'}" data-trader="${t.id}" title="${t.casa ? (LANG === 'es' ? 'Estrategia automática por reglas públicas, no una persona' : 'Automated strategy on public rules, not a person') : 'Certified trader'}">${t.casa ? (LANG === 'es' ? 'Automática' : 'Automated') : 'Certified'}</button>`;
 
