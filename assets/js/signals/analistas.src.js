@@ -12,8 +12,8 @@
    las cinco monedas juntas): FVG 49 % (165 publicadas, la mitad confirma), barrido 50 % (45, 84 % ejecutadas),
    compresion 51 % (163, 54 % confirman), VWAP 47 % (144, 79 % ejecutadas), order block 47 % (340 publicadas, 29 %
    confirman). TODAS las señales se publican ANTES de la entrada, en cuanto aparece el setup (motor-analistas.js). Equilibrio a 40 % con RRB 1:1.5. Ventaja modesta; nada de promesas. */
-import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=27';
-import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=37';
+import { SETUPS, VIGILA, huecosVivos, ema, bollinger, vwapBandas, atr } from './setups.js?v=28';
+import { simular, RRB, MIN_MUESTRA, MS, PARAMS } from './motor-analistas.js?v=38';
 /* Apalancamiento que indican las señales de la casa, por temporalidad (decision de producto, 26 dic): en 5 m el recorrido
    es de decimas de punto y sin apalancamiento no compensa seguirlas. Es una indicacion para el seguidor: no cambia como se
    puntua (la señal gana o pierde por precio). Con 10x, una señal 1:1,5 con stop del 1,6 % es +25 % / -16 % sobre el margen. */
@@ -43,7 +43,7 @@ export const DIAS_HISTORIAL = 30;                      // tope de la ventana rod
 /* 28 dic: cada analista con la estrategia que SI es rentable en SU moneda (backtest real). Cinco operan el pullback de
    tendencia en 15 m (la regla probada de Helios), cada uno en su moneda; Argos opera VWAP reclaim en 5 m sobre ADA. Todo
    verificable en su panel de backtest. */
-const bioStrendEn = (coin) => `${coin} desk. S-Trend 2.0 on the 45-minute chart: one trade per trend. You enter when the SuperTrend flips (the yellow line), the stop sits on the yellow, and you hold the whole trend until it flips back. No scaling, no re-entries, so no long losing streaks. Backed by a multi-month backtest you can open and verify, trade by trade.`;
+const bioStrendEn = (coin) => `${coin} desk. S-Trend 2.0, trend following on the 45-minute chart. You enter when the SuperTrend flips (the yellow line) and re-enter on pullbacks inside the same trend, stop always on the yellow, holding until it flips back. You win about one trade in four: losers are cut tiny (~0.2R on the yellow), winners run the whole trend (several R), so a single winner pays for a long run of small losses. Backed by a multi-month backtest you can open and verify, trade by trade.`;
 export const ANALISTAS = [
   { id: 'atlas',  n: 'Atlas',  ini: 'AT', coin: 'DOT', sym: 'DOTUSDT', setup: 'strend', estrategia: 'S-Trend 2.0', lente: 'tendencia', color: '232,184,75',  bio: bioStrendEn('DOT') },
   { id: 'nova',   n: 'Nova',   ini: 'NV', coin: 'LINK', sym: 'LINKUSDT', setup: 'strend', estrategia: 'S-Trend 2.0', lente: 'tendencia', color: '136,150,190', bio: bioStrendEn('LINK') },
@@ -52,7 +52,7 @@ export const ANALISTAS = [
   { id: 'argos',  n: 'Argos',  ini: 'AR', coin: 'ADA', sym: 'ADAUSDT', setup: 'strend', estrategia: 'S-Trend 2.0', lente: 'tendencia', color: '51,120,255', bio: bioStrendEn('ADA') },
   { id: 'forge',  n: 'Forge',  ini: 'FG', coin: 'AAVE', sym: 'AAVEUSDT', setup: 'strend', estrategia: 'S-Trend 2.0', lente: 'tendencia', color: '240,185,11', bio: bioStrendEn('AAVE') }
 ];
-const bioStrendEs = (moneda) => `Mesa de ${moneda}. S-Trend 2.0 en el gráfico de 45 minutos: una sola operación por tendencia. Entras cuando el SuperTrend gira (la línea amarilla), el stop va en la amarilla y mantienes toda la tendencia hasta que gira de vuelta. Sin escalar y sin re-entradas, así que sin rachas largas de pérdidas. Respaldado por un backtest verificable, operación por operación.`;
+const bioStrendEs = (moneda) => `Mesa de ${moneda}. S-Trend 2.0, seguimiento de tendencia en el gráfico de 45 minutos. Entras cuando el SuperTrend gira (la línea amarilla) y vuelves a entrar en los retrocesos de la misma tendencia, con el stop siempre en la amarilla, hasta que gira de vuelta. Ganas una de cada cuatro operaciones: las perdedoras se cortan minúsculas (~0,2R en la amarilla) y las ganadoras corren toda la tendencia (varios R), así que una sola ganadora paga una racha larga de pérdidas pequeñas. Respaldado por un backtest verificable, operación por operación.`;
 export const BIO_ES = {
   atlas: bioStrendEs('Polkadot (DOT)'),
   nova: bioStrendEs('Chainlink (LINK)'),

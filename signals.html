@@ -1074,7 +1074,7 @@
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=59';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=60';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=24';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -1509,7 +1509,7 @@
       if (_abriendoBT) return; _abriendoBT = true;
       const bts = document.querySelectorAll(`[data-report="${id}"]`); bts.forEach((b) => { b.disabled = true; b.dataset.txt = b.innerHTML; b.innerHTML = (LANG === 'es' ? 'Abriendo…' : 'Opening…'); });
       try {
-        TRR = TRR || await import('./assets/js/signals/track-record.js?v=22');
+        TRR = TRR || await import('./assets/js/signals/track-record.js?v=23');
         const lista = [{ id: 'desk', nombre: 'Apex', foto: '', coin: '×6', estrategia: 'Cartera de 6 · S-Trend 2.0', iv: '45m', capital: null, pro: false }].concat(TR.map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, coin: t.coin, estrategia: t.estrategia, iv: t.iv, capital: t.casa ? (CAPITAL[t.id] || null) : null, pro: !t.casa, hit: t.hr, won: t.won, lost: t.lost, sig: t.sig, wk: t.wk, saldo0: t.saldo0, saldo: t.saldo,
           historial: t.casa ? [] : (t.señales || []).filter((s) => s.estado === 'won' || s.estado === 'lost' || s.estado === 'cancelled' || s.estado === 'expired').map((s) => ({ t: s.t, par: s.a, lado: s.lado, e: s.e, sl: s.sl, tp: s.tp, estado: s.estado, pnl: s.pnl || 0 })) })));
         TRR.abrirTrackRecord({ analistas: lista, seleccionado: id || null, lang: LANG, modo: 'signals', alAbrir: (aid) => ventanaTrader(aid), alDescargar: (aid, bt) => bt && descargarInforme(bt, LANG === 'es') });
@@ -2067,7 +2067,7 @@
     function guia() {
       REOPEN = guia;
       modal(`<h4>How Signals works</h4><p>A marketplace of trading signals: house analysts and licensed traders post calls, paying followers unlock them, and every result is verified against the real market.</p>`
-        + `<h5>The house analysts</h5><p style="font-size:12.5px">Atlas (DOT), Nova (LINK), Helios (SOL), Tide (BTC), Argos (ADA) and Forge (AAVE) trade the same written rule, each on his own coin: S-Trend 2.0 on the 45-minute chart, one trade per trend. You enter when the SuperTrend flips (the yellow line), the stop sits on the yellow, and you hold the whole trend until it flips back — no scaling and no re-entries, so no long losing streaks. Together they form the Apex desk. The record is recomputed from public Binance candles by every browser, so it cannot be edited, and you can review it trade by trade.</p>`
+        + `<h5>The house analysts</h5><p style="font-size:12.5px">Atlas (DOT), Nova (LINK), Helios (SOL), Tide (BTC), Argos (ADA) and Forge (AAVE) trade the same written rule, each on his own coin: S-Trend 2.0 on the 45-minute chart, trend following. You enter when the SuperTrend flips (the yellow line) and re-enter on pullbacks inside the trend, the stop always on the yellow, holding until it flips back. Most trades are tiny losses cut on the yellow; the few winners run the whole trend and pay for them many times over, so the Apex desk (the six together) closes every month in the green. The record is recomputed from public Binance candles by every browser, so it cannot be edited, and you can review it trade by trade.</p>`
         + `<h5>If you follow signals</h5><div class="sg-how">`
         + `<div><i>1</i><div><b>Choose a market and a trader</b><span>Markets on the left; search and Filters at the top. Tap a name, a photo or Follow to open the trader: days active, signals per day and week, record, and the hours they post in.</span></div></div>`
         + `<div><i>2</i><div><b>What is public</b><span>The asset, the time and the RRB ("New signal for BTC · RRB 1x1.5"). Entry, target, stop, side and the explanation are encrypted for followers.</span></div></div>`
@@ -2080,6 +2080,7 @@
         + `<h5>Questions</h5><div class="sg-faq">`
         + `<details><summary>Is this financial advice?</summary><p>No. Every signal is an opinion and analysis, from a house analyst's rule or an independent trader. You decide, and you can lose part or all of what you invest.</p></details>`
         + `<details><summary>Can anyone fake a hit rate?</summary><p>No. Scores come from the revealed signal against the real Binance spot price. House analysts' records are recomputed by every browser from the same public candles.</p></details>`
+        + `<details><summary>Why is the house hit rate around 22%?</summary><p>Because it is trend following: losers are cut tiny (about 0.2R on the yellow) and the few winners run the whole trend (several R), so one winner covers a long run of small losses. Judge it by the equity curve and the monthly P&L, where the Apex desk is green every month, not by the hit rate alone.</p></details>`
         + `<details><summary>What if someone leaks a paid signal?</summary><p>Each follower's copy carries an invisible mark. A leaked signal identifies the wallet, which is banned on-chain for good.</p></details></div>`
         + `<div class="row" style="margin-top:12px"><button class="sg-btn sm solid" id="g-ok" type="button">Got it</button><button class="sg-btn sm" id="g-pro" type="button">Pro Traders Program</button></div>`);
       $('g-ok').onclick = cerrar; $('g-pro').onclick = programa;
