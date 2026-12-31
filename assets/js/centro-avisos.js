@@ -15,6 +15,8 @@
   var LS_LANG   = 'df-avisos-lang';       // 'es' | 'en'
   var LS_SIG_V  = 'df-avisos-sig-vistos'; // ids de señales ya vistas
   var LS_FEED_S = 'df-feed-signals';      // lo escribe signals.html (ya filtrado por pago)
+  var LS_ANA_V  = 'df-avisos-ana-visto';  // ultimo aviso de Analysis visto
+  var UMBRAL_ANA = 3 * 86400;             // avisar cuando queden 3 dias o menos de Analysis
   var ORO = '#E8B84B';
 
   /* ---- datos ---- */
@@ -52,7 +54,35 @@
 
   function fechaCorta(ms) { try { return new Date(ms).toISOString().slice(0, 10); } catch (_) { return ''; } }
 
-  /* Avisos reales por servicio. Signals ya cableado; Analysis/Sale se cablearan on-chain. */
+  /* ---- Analysis: vencimiento de la suscripcion (on-chain, reutiliza la funcion probada del
+     modulo; a prueba de fallos: cualquier error -> 0 -> sin aviso, el lobby nunca se rompe) ---- */
+  var anaSeg = null; // null = sin leer; number = segundos restantes
+  async function leerSegAnalysis() {
+    try {
+      if (!window.ethereum) return 0; // sin wallet no hay nada que leer
+      var base = document.baseURI;
+      var mods = await Promise.all([
+        import(new URL('assets/js/wallet.js?v=130', base).href),            // misma version que el lobby (singleton)
+        import(new URL('assets/js/vendor/ethers-6.13.4.min.js?v=129', base).href),
+        import(new URL('modules/analysis/analisis-pro.js', base).href)
+      ]);
+      var wallet = mods[0], ethers = mods[1], ana = mods[2];
+      var cta = wallet.cuentaActual && wallet.cuentaActual();
+      if (!cta) return 0;
+      return await ana.segundosAnalisis(wallet, ethers);
+    } catch (_) { return 0; }
+  }
+  function anaNotif() {
+    if (typeof anaSeg !== 'number' || anaSeg <= 0 || anaSeg > UMBRAL_ANA) return null;
+    var dias = Math.max(1, Math.ceil(anaSeg / 86400));
+    return { id: 'ana-exp-' + dias, dias: dias };
+  }
+  function anaVisto()      { try { return localStorage.getItem(LS_ANA_V) || ''; } catch (_) { return ''; } }
+  function anaNoVisto()    { var n = anaNotif(); return !!(n && n.id !== anaVisto()); }
+  function marcarAnaVisto(){ var n = anaNotif(); if (n) { try { localStorage.setItem(LS_ANA_V, n.id); } catch (_) {} } }
+  function refrescarAnalysis() { leerSegAnalysis().then(function (seg) { anaSeg = seg; if (back) pintar(); refrescarDot(); }); }
+
+  /* Avisos reales por servicio. Signals y Analysis cableados; Sale espera metodo on-chain. */
   function avisosDe(id) {
     if (id === 'signals') {
       var L = lang();
@@ -62,6 +92,15 @@
         var b = (L === 'es' ? 'Señal de ' : 'Signal from ') + (s.an || '') + (L === 'es' ? ' en ' : ' on ') + (s.a || '') + ' (' + dir + ').';
         return { id: s.id, t: t, b: b, fecha: fechaCorta(s.t) };
       });
+    }
+    if (id === 'analysis') {
+      var n = anaNotif(); if (!n) return [];
+      var es = lang() === 'es';
+      var tx = es ? 'Tu plan de Analysis vence pronto' : 'Your Analysis plan expires soon';
+      var dd = es ? (n.dias === 1 ? '1 día' : n.dias + ' días') : (n.dias === 1 ? '1 day' : n.dias + ' days');
+      var bx = es ? ('Te quedan ' + dd + ' de Analysis. Renueva para no perder el acceso.')
+                  : (dd + ' of Analysis left. Renew to keep your access.');
+      return [{ id: n.id, t: tx, b: bx, fecha: fechaCorta(Date.now()) }];
     }
     return [];
   }
@@ -132,10 +171,13 @@
   }
 
   function refrescarDot() {
-    var hay = noVistos().length > 0 || sigNoVistos().length > 0;
+    var hay = noVistos().length > 0 || sigNoVistos().length > 0 || anaNoVisto();
     bell.classList.toggle('on', hay);
   }
   refrescarDot();
+  // lectura inicial del vencimiento de Analysis (on-chain) para que el punto pueda encenderse
+  // sin abrir el centro; si no hay wallet o falla, devuelve 0 y no pasa nada.
+  setTimeout(refrescarAnalysis, 2500);
 
   /* ---- ventana ---- */
   var back = null, selServicio = null;
@@ -174,7 +216,7 @@
     // Avisos por servicio
     html += '<div class="dfav-sep"></div><div class="dfav-lbl">' + t.tus + '</div><div class="dfav-chips">';
     SERVICIOS.forEach(function (s) {
-      var hay = (s.id === 'signals') ? (sigNoVistos().length > 0) : (avisosDe(s.id).length > 0);
+      var hay = (s.id === 'signals') ? (sigNoVistos().length > 0) : (s.id === 'analysis') ? anaNoVisto() : (avisosDe(s.id).length > 0);
       html += '<button class="dfav-chip' + (hay ? ' hay' : '') + (selServicio === s.id ? ' sel' : '') + '" type="button" data-s="' + s.id + '">'
         + esc(s.nom) + '<span class="cdot"></span></button>';
     });
@@ -196,6 +238,7 @@
         var id = b.getAttribute('data-s');
         selServicio = (selServicio === id) ? null : id;
         if (selServicio === 'signals') marcarSigVistos();
+        if (selServicio === 'analysis') marcarAnaVisto();
         pintar(); refrescarDot();
       };
     });
@@ -227,7 +270,7 @@
     selServicio = null;
     for (var i = 0; i < SERVICIOS.length; i++) {
       var sid = SERVICIOS[i].id;
-      var nuevo = (sid === 'signals') ? sigNoVistos().length : avisosDe(sid).length;
+      var nuevo = (sid === 'signals') ? sigNoVistos().length : (sid === 'analysis') ? (anaNoVisto() ? 1 : 0) : avisosDe(sid).length;
       if (nuevo) { selServicio = sid; break; }
     }
     back = document.createElement('div'); back.className = 'dfav-back';
@@ -239,6 +282,7 @@
     // marcar eventos y señales como vistos (como al abrir cualquier bandeja)
     var ids = eventos().map(function (e) { return e.id; });
     guardarVistos(ids); marcarSigVistos();
+    refrescarAnalysis(); // lee el vencimiento on-chain; su aviso se marca visto al abrir su chip
     setTimeout(refrescarDot, 60);
   }
   function cerrar() {
