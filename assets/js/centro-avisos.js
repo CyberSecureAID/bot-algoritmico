@@ -11,8 +11,10 @@
 (function () {
   if (window.__dfAvisos) return; window.__dfAvisos = true;
 
-  var LS_VISTOS = 'df-avisos-vistos';   // ids de eventos ya vistos
-  var LS_LANG   = 'df-avisos-lang';     // 'es' | 'en'
+  var LS_VISTOS = 'df-avisos-vistos';     // ids de eventos ya vistos
+  var LS_LANG   = 'df-avisos-lang';       // 'es' | 'en'
+  var LS_SIG_V  = 'df-avisos-sig-vistos'; // ids de señales ya vistas
+  var LS_FEED_S = 'df-feed-signals';      // lo escribe signals.html (ya filtrado por pago)
   var ORO = '#E8B84B';
 
   /* ---- datos ---- */
@@ -42,10 +44,27 @@
     { id:'analysis', nom:'Analysis', vacio:'vacioAna'  },
     { id:'sale',     nom:'Sale',     vacio:'vacioSale' }
   ];
-  /* Avisos reales por servicio. v1: vacio. Luego devolvera [{t,b,fecha}] leyendo
-     lo que el usuario ya puede ver (Signals pagados) y el estado on-chain. */
-  function avisosDe(/* servicioId */) { return []; }
-  function totalServicio() { var n = 0; SERVICIOS.forEach(function (s) { n += avisosDe(s.id).length; }); return n; }
+  /* ---- feed de Signals (lo escribe signals.html, ya filtrado por lo que el usuario paga) ---- */
+  function feedSignals() { try { var f = JSON.parse(localStorage.getItem(LS_FEED_S) || 'null'); return (f && Array.isArray(f.lista)) ? f.lista : []; } catch (_) { return []; } }
+  function sigVistos()   { try { return JSON.parse(localStorage.getItem(LS_SIG_V) || '[]'); } catch (_) { return []; } }
+  function sigNoVistos() { var v = sigVistos(); return feedSignals().filter(function (s) { return v.indexOf(s.id) < 0; }); }
+  function marcarSigVistos() { try { localStorage.setItem(LS_SIG_V, JSON.stringify(feedSignals().map(function (s) { return s.id; }))); } catch (_) {} }
+
+  function fechaCorta(ms) { try { return new Date(ms).toISOString().slice(0, 10); } catch (_) { return ''; } }
+
+  /* Avisos reales por servicio. Signals ya cableado; Analysis/Sale se cablearan on-chain. */
+  function avisosDe(id) {
+    if (id === 'signals') {
+      var L = lang();
+      return feedSignals().slice(0, 12).map(function (s) {
+        var dir = (s.lado === 'Long') ? 'LONG' : 'SHORT';
+        var t = (s.an || '') + '  ·  ' + (s.a || '') + '  ' + dir;
+        var b = (L === 'es' ? 'Señal de ' : 'Signal from ') + (s.an || '') + (L === 'es' ? ' en ' : ' on ') + (s.a || '') + ' (' + dir + ').';
+        return { id: s.id, t: t, b: b, fecha: fechaCorta(s.t) };
+      });
+    }
+    return [];
+  }
 
   /* ---- estilos ---- */
   var CSS = ''
@@ -113,7 +132,7 @@
   }
 
   function refrescarDot() {
-    var hay = noVistos().length > 0 || totalServicio() > 0;
+    var hay = noVistos().length > 0 || sigNoVistos().length > 0;
     bell.classList.toggle('on', hay);
   }
   refrescarDot();
@@ -155,7 +174,7 @@
     // Avisos por servicio
     html += '<div class="dfav-sep"></div><div class="dfav-lbl">' + t.tus + '</div><div class="dfav-chips">';
     SERVICIOS.forEach(function (s) {
-      var hay = avisosDe(s.id).length > 0;
+      var hay = (s.id === 'signals') ? (sigNoVistos().length > 0) : (avisosDe(s.id).length > 0);
       html += '<button class="dfav-chip' + (hay ? ' hay' : '') + (selServicio === s.id ? ' sel' : '') + '" type="button" data-s="' + s.id + '">'
         + esc(s.nom) + '<span class="cdot"></span></button>';
     });
@@ -176,7 +195,8 @@
       b.onclick = function () {
         var id = b.getAttribute('data-s');
         selServicio = (selServicio === id) ? null : id;
-        pintar();
+        if (selServicio === 'signals') marcarSigVistos();
+        pintar(); refrescarDot();
       };
     });
   }
@@ -205,16 +225,20 @@
     if (back) return;
     // servicio con avisos se auto-despliega
     selServicio = null;
-    for (var i = 0; i < SERVICIOS.length; i++) { if (avisosDe(SERVICIOS[i].id).length) { selServicio = SERVICIOS[i].id; break; } }
+    for (var i = 0; i < SERVICIOS.length; i++) {
+      var sid = SERVICIOS[i].id;
+      var nuevo = (sid === 'signals') ? sigNoVistos().length : avisosDe(sid).length;
+      if (nuevo) { selServicio = sid; break; }
+    }
     back = document.createElement('div'); back.className = 'dfav-back';
     document.body.appendChild(back);
     pintar();
     back.onclick = function (e) { if (e.target === back) cerrar(); };
     void back.offsetWidth; back.classList.add('on');
     document.addEventListener('keydown', escCerrar);
-    // marcar eventos como vistos
+    // marcar eventos y señales como vistos (como al abrir cualquier bandeja)
     var ids = eventos().map(function (e) { return e.id; });
-    guardarVistos(ids);
+    guardarVistos(ids); marcarSigVistos();
     setTimeout(refrescarDot, 60);
   }
   function cerrar() {
@@ -233,5 +257,8 @@
   function icoInfo() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.6" r="0.9" fill="currentColor" stroke="none"/></svg>'; }
 
   // por si el usuario cambia el idioma global del sitio
-  window.addEventListener('storage', function (e) { if (e.key === LS_LANG && back) pintar(); });
+  window.addEventListener('storage', function (e) {
+    if (e.key === LS_LANG && back) pintar();
+    if (e.key === LS_FEED_S) { refrescarDot(); if (back) pintar(); }
+  });
 })();

@@ -1606,6 +1606,15 @@
       refrescarOnChain();
       // Resumen para el ranking del lobby (misma informacion, sin volver a descargar velas alli).
       try { localStorage.setItem('sg-resumen', JSON.stringify({ t: Date.now(), lista: TR.filter((t) => t.casa).map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, hit: t.hr, puntuadas: t.puntuadas, sig: t.sig, won: t.won, lost: t.lost, wk: t.wk, coin: t.coin, iv: t.iv, estrategia: t.estrategia })), pro: TR.filter((t) => !t.casa).map((t) => ({ id: t.id, nombre: t.n, foto: t.foto, hit: t.hr, puntuadas: t.puntuadas, sig: t.sig, won: t.won, lost: t.lost, wk: t.wk })) })); } catch (_) {}
+      // Feed de avisos para el centro del lobby: SOLO las señales que este usuario ya puede ver
+      // (acceso on-chain, puedeVer). El punto rojo de la campanita avisa de las nuevas. No se
+      // descarga nada en el lobby: solo lee este resumen ya filtrado por pago.
+      try {
+        const vis = SG.filter((s) => { const t = byId[s.tr]; return t && puedeVer(t); })
+          .slice(0, 30)
+          .map((s) => ({ id: s.id, an: (byId[s.tr] && byId[s.tr].n) || s.tr, a: s.a, lado: s.lado, t: s.t, estado: s.estado }));
+        localStorage.setItem('df-feed-signals', JSON.stringify({ t: Date.now(), lista: vis }));
+      } catch (_) {}
       // Llegada desde el lobby: /signals?trader=atlas abre la ficha de ese trader.
       try { const q = new URLSearchParams(location.search).get('trader'); if (q && byId[q] && !abiertoDesdeURL) { abiertoDesdeURL = true; ventanaTrader(q); } } catch (_) {}
     }
