@@ -200,13 +200,14 @@ export async function abrirTrackRecord(cfg) {
   pintar(CFG.seleccionado || (conBT && conBT.id) || (CFG.analistas[0] && CFG.analistas[0].id));
 }
 /* Atajo para abrir el Track Record con los 6 analistas de la casa (S-Trend 2.0), desde Radar / Trend Bot. */
+// Rutas de foto ABSOLUTAS: este modulo se abre tambien desde /modules/strendbot y /modules/radar, donde una ruta relativa fallaria.
 export const ANALISTAS_CASA = [
   { id: 'desk', nombre: 'Apex', coin: '×6', estrategia: 'Cartera de 6 · S-Trend 2.0', iv: '45m' },
-  { id: 'atlas', nombre: 'Atlas', coin: 'DOT', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'nova', nombre: 'Nova', coin: 'LINK', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'helios', nombre: 'Helios', coin: 'SOL', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'tide', nombre: 'Tide', coin: 'BTC', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'argos', nombre: 'Argos', coin: 'ADA', estrategia: 'S-Trend 2.0', iv: '45m' },
-  { id: 'forge', nombre: 'Forge', coin: 'AAVE', estrategia: 'S-Trend 2.0', iv: '45m' }
+  { id: 'atlas', nombre: 'Atlas', coin: 'DOT', estrategia: 'S-Trend 2.0', iv: '45m', foto: '/assets/img/analistas/atlas.webp' },
+  { id: 'nova', nombre: 'Nova', coin: 'LINK', estrategia: 'S-Trend 2.0', iv: '45m', foto: '/assets/img/analistas/nova.webp' },
+  { id: 'helios', nombre: 'Helios', coin: 'SOL', estrategia: 'S-Trend 2.0', iv: '45m', foto: '/assets/img/analistas/helios.webp?v=2' },
+  { id: 'tide', nombre: 'Tide', coin: 'BTC', estrategia: 'S-Trend 2.0', iv: '45m', foto: '/assets/img/analistas/tide.webp' },
+  { id: 'argos', nombre: 'Argos', coin: 'ADA', estrategia: 'S-Trend 2.0', iv: '45m', foto: '/assets/img/analistas/argos.webp' },
+  { id: 'forge', nombre: 'Forge', coin: 'AAVE', estrategia: 'S-Trend 2.0', iv: '45m', foto: '/assets/img/analistas/forge.webp' }
 ];
 export function abrirCasa(lang) { return abrirTrackRecord({ lang: lang || 'en', modo: 'lobby', analistas: ANALISTAS_CASA }); }
