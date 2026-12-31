@@ -39,25 +39,35 @@
           sinEventos:'No hay novedades por ahora.',
           vacioSig:'Aqui apareceran tus alertas de Signals de los analistas que sigues.',
           vacioAna:'Aqui te avisaremos cuando tu plan de Analysis este por vencer.',
-          vacioSale:'Aqui te avisaremos cuando termine el periodo de garantia de tu token.' },
+          vacioShield:'Aqui te avisaremos de amenazas detectadas en tu wallet (Shield).' },
     en: { titulo:'Notifications', eventos:'News', tus:'Your alerts', cerrar:'Close', pick:'Tap a service to see its alerts',
           sinEventos:'No news right now.',
           vacioSig:'Your Signals alerts from the analysts you follow will appear here.',
           vacioAna:'We will let you know here when your Analysis plan is about to expire.',
-          vacioSale:'We will let you know here when your token guarantee period ends.' }
+          vacioShield:'We will alert you here about threats detected in your wallet (Shield).' }
   };
   // Categorias de eventos, bilingues (lo que escribas en avisos-eventos.js se traduce aqui)
   var CAT = { novedad:{es:'Novedad',en:'News'}, mercado:{es:'Mercado',en:'Market'}, mantenimiento:{es:'Mantenimiento',en:'Maintenance'}, aviso:{es:'Aviso',en:'Notice'} };
   function catTxt(c, L) { if (!c) return ''; var k = String(c).toLowerCase(); return (CAT[k] && CAT[k][L]) || c; }
 
   var SERVICIOS = [
-    { id:'signals',  nom:'Signals',  vacio:'vacioSig'  },
-    { id:'analysis', nom:'Analysis', vacio:'vacioAna'  },
-    { id:'sale',     nom:'Sale',     vacio:'vacioSale' }
+    { id:'signals',  nom:'Signals',  vacio:'vacioSig'    },
+    { id:'analysis', nom:'Analysis', vacio:'vacioAna'    },
+    { id:'shield',   nom:'Shield',   vacio:'vacioShield' }
   ];
 
-  /* ---- feed de Signals (lo escribe signals.html, ya filtrado por lo que el usuario paga) ---- */
-  function feedSignals() { try { var f = JSON.parse(localStorage.getItem(LS_FEED_S) || 'null'); return (f && Array.isArray(f.lista)) ? f.lista : []; } catch (_) { return []; } }
+  /* ---- feed de Signals (lo escribe signals.html, ya filtrado por lo que el usuario paga) ----
+     UNA sola señal por analista: la mas reciente. Una señal de ayer se anula cuando llega la de hoy,
+     asi el feed no crece al infinito (maximo: una por analista). */
+  function feedSignals() {
+    try {
+      var f = JSON.parse(localStorage.getItem(LS_FEED_S) || 'null');
+      var lista = (f && Array.isArray(f.lista)) ? f.lista : [];
+      var porAn = {};
+      lista.forEach(function (s) { var k = s.an || s.id; if (!porAn[k] || (s.t || 0) > (porAn[k].t || 0)) porAn[k] = s; });
+      return Object.keys(porAn).map(function (k) { return porAn[k]; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+    } catch (_) { return []; }
+  }
   function sigVistos()   { try { return JSON.parse(localStorage.getItem(LS_SIG_V) || '[]'); } catch (_) { return []; } }
   function sigNoVistos() { var v = sigVistos(); return feedSignals().filter(function (s) { return v.indexOf(s.id) < 0; }); }
   function marcarSigVistos() { try { localStorage.setItem(LS_SIG_V, JSON.stringify(feedSignals().map(function (s) { return s.id; }))); } catch (_) {} }
@@ -164,8 +174,8 @@
     + '.dfav-chip{position:relative;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(232,184,75,.3);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));color:#cfd6df;padding:8px 14px;cursor:pointer;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:12.5px;letter-spacing:.2px;box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07);transition:background .15s,color .15s,border-color .15s,transform .1s}'
     + '.dfav-chip:hover{background:rgba(232,184,75,.12);transform:translateY(-1px)}'
     + '.dfav-chip.sel{background:rgba(232,184,75,.18);border-color:' + ORO + ';color:' + ORO + '}'
-    + '.dfav-chip .cdot{width:7px;height:7px;border-radius:50%;background:#ff3b3b;display:none;box-shadow:0 0 6px rgba(255,59,59,.8)}'
-    + '.dfav-chip.hay .cdot{display:inline-block}'
+    + '.dfav-cn{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:rgba(232,184,75,.22);color:' + ORO + ';font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10.5px;font-weight:700}'
+    + '.dfav-cn.nuevo{background:#ff3b3b;color:#fff;box-shadow:0 0 7px rgba(255,59,59,.7)}'
     // ventana vertical de detalle del servicio
     + '.dfav-det{flex:1 1 auto;border:1px solid rgba(232,184,75,.16);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.12));padding:14px;overflow-y:auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 26px rgba(0,0,0,.4)}'
     + '.dfav-vacio{display:flex;align-items:flex-start;gap:11px;color:#9aa4b2;font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.5}'
@@ -201,21 +211,24 @@
   refrescarDot();
   setTimeout(refrescarAnalysis, 2500); // lectura inicial del vencimiento, para encender el punto sin abrir
 
-  /* ---- tutorial (mismo sistema que Analisis: tutor.js, descartable) ---- */
-  function pasosTutorial() {
-    return [
-      { sel: '.dfav-bell', en: { t: 'The notifications bell', p: 'A red dot appears here when there is something new for you: a signal from an analyst you follow, or a plan about to expire.' },
-                           es: { t: 'La campanita de avisos', p: 'Aqui aparece un punto rojo cuando tienes algo nuevo: una señal de un analista que sigues, o un plan por vencer.' } },
-      { sel: '.dfav-nov',  en: { t: 'News', p: 'Platform announcements for everyone show up in this column.' },
-                           es: { t: 'Novedades', p: 'En esta columna salen los anuncios de la plataforma para todos.' } },
-      { sel: '.dfav-chips',en: { t: 'Your alerts', p: 'Your per-service alerts. Tap a service to open its details on the right.' },
-                           es: { t: 'Tus avisos', p: 'Tus alertas por servicio. Toca un servicio para ver su detalle a la derecha.' } }
-    ];
-  }
+  /* ---- "como funciona": panel de explicacion (mismo sistema de Analisis: tutor.js, descartable).
+     Usamos mostrarLeyenda (panel centrado) y no guiar (el tour con foco se comprime sobre el modal). ---- */
   function abrirTutorial() {
     try {
       import(new URL('assets/js/tutor/tutor.js?v=3', document.baseURI).href).then(function (m) {
-        if (m && m.guiar) m.guiar({ id: 'avisos', idioma: lang(), forzar: true, pasos: pasosTutorial() });
+        if (!m || !m.mostrarLeyenda) return;
+        m.mostrarLeyenda({
+          id: 'avisos', idioma: lang(),
+          titulo: { en: 'How notifications work', es: 'Cómo funcionan los avisos' },
+          filas: [
+            { color: '#ff3b3b', en: 'A red dot on the bell means something new: a signal from an analyst you follow, or a plan about to expire.',
+                                 es: 'Un punto rojo en la campanita significa algo nuevo: una señal de un analista que sigues, o un plan por vencer.' },
+            { color: '#E8B84B', en: 'News (left column): platform announcements for everyone.',
+                                 es: 'Novedades (columna izquierda): anuncios de la plataforma para todos.' },
+            { color: '#2ebd85', en: 'Your alerts: tap a service (Signals, Analysis, Shield) to see its details. The number shows how many you have; only the latest per analyst is kept.',
+                                 es: 'Tus avisos: toca un servicio (Signals, Analysis, Shield) para ver su detalle. El número indica cuántos tienes; solo se guarda la última por analista.' }
+          ]
+        });
       }, function () {});
     } catch (_) {}
   }
@@ -256,9 +269,10 @@
     // Columna derecha: servicios (fila horizontal arriba) + detalle (vertical)
     html += '<div class="dfav-right"><div class="dfav-lbl">' + t.tus + '</div><div class="dfav-chips">';
     SERVICIOS.forEach(function (s) {
-      var hay = hayNuevo(s.id);
-      html += '<button class="dfav-chip' + (hay ? ' hay' : '') + (selServicio === s.id ? ' sel' : '') + '" type="button" data-s="' + s.id + '">'
-        + esc(s.nom) + '<span class="cdot"></span></button>';
+      var n = avisosDe(s.id).length;          // cuantos avisos hay (se ve sin tener que tocar)
+      var nuevo = hayNuevo(s.id);             // hay alguno sin ver -> contador en rojo
+      html += '<button class="dfav-chip' + (selServicio === s.id ? ' sel' : '') + '" type="button" data-s="' + s.id + '">'
+        + esc(s.nom) + (n ? '<span class="dfav-cn' + (nuevo ? ' nuevo' : '') + '">' + n + '</span>' : '') + '</button>';
     });
     html += '</div><div class="dfav-det" id="dfav-det"></div></div>';
 
@@ -303,9 +317,9 @@
 
   function abrir() {
     if (back) return;
-    // el servicio con un aviso nuevo se auto-despliega
+    // al abrir, se despliega solo el primer servicio CON avisos (asi nunca sale vacio)
     selServicio = null;
-    for (var i = 0; i < SERVICIOS.length; i++) { if (hayNuevo(SERVICIOS[i].id)) { selServicio = SERVICIOS[i].id; break; } }
+    for (var i = 0; i < SERVICIOS.length; i++) { if (avisosDe(SERVICIOS[i].id).length) { selServicio = SERVICIOS[i].id; break; } }
     back = document.createElement('div'); back.className = 'dfav-back';
     back.setAttribute('data-no-i18n', ''); // el traductor global del lobby no toca esta ventana
     document.body.appendChild(back);
