@@ -28,8 +28,9 @@
     .lg-wrap{max-width:900px;margin:0 auto;padding:28px 20px 90px}
     @media(max-width:560px){.lg-wrap{padding:16px 13px 70px}}
     /* idioma */
-    .lg-lang{position:fixed;top:14px;right:14px;z-index:70;height:34px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--gold-lo);border-radius:9px;background:rgba(232,184,75,.1);color:var(--gold);font-family:var(--mono);font-size:11.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.6)}
-    .lg-lang:hover{background:rgba(232,184,75,.2)}
+    /* Boton de idioma: el cuadradito unico aprobado (igual que los disclaimers), muestra el OTRO idioma */
+    .lg-lang{position:fixed;top:14px;right:14px;z-index:70;width:34px;height:34px;display:grid;place-items:center;border:1px solid #3a4250;border-radius:9px;background:#12161c;color:var(--gold);font-family:var(--mono),ui-monospace,monospace;font-size:12px;font-weight:800;letter-spacing:.04em;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+    .lg-lang:hover{border-color:#C9A84B;background:#1b1407;color:#ffd978}
     body.es [data-l="en"]{display:none} body:not(.es) [data-l="es"]{display:none}
     /* hero */
     .lg-hero{text-align:center;padding:30px 0 10px}
@@ -56,7 +57,7 @@
 <body>
   <div id="lg-bg" aria-hidden="true"></div>
   <canvas id="lg-fx" aria-hidden="true"></canvas>
-  <button class="lg-lang" id="lg-lang" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="lg-lang-tx">Español</span></button>
+  <button class="lg-lang" id="lg-lang" type="button" title="Leer en español" aria-label="Cambiar idioma"><span id="lg-lang-tx">ES</span></button>
 
   <div id="lg-app">
     <div id="cco-volver">
@@ -255,8 +256,8 @@
     /* Idioma: un solo botón. Recuerda la elección en este navegador. */
     (function () {
       var b = document.getElementById('lg-lang'), tx = document.getElementById('lg-lang-tx');
-      function set(es) { document.body.classList.toggle('es', es); document.documentElement.lang = es ? 'es' : 'en'; if (tx) tx.textContent = es ? 'English' : 'Español'; try { localStorage.setItem('df-lang', es ? 'es' : 'en'); } catch (e) {} }
-      var ini = 'en'; try { ini = localStorage.getItem('df-lang') || 'en'; } catch (e) {}
+      function set(es) { document.body.classList.toggle('es', es); document.documentElement.lang = es ? 'es' : 'en'; if (tx) tx.textContent = es ? 'EN' : 'ES'; if (b) b.title = es ? 'Read in English' : 'Leer en español'; try { localStorage.setItem('df-disc-lang', es ? 'es' : 'en'); } catch (e) {} }
+      var ini = 'en'; try { ini = localStorage.getItem('df-disc-lang') || 'en'; } catch (e) {}
       set(ini === 'es');
       if (b) b.onclick = function () { set(!document.body.classList.contains('es')); };
     })();
