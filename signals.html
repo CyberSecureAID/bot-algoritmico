@@ -28,6 +28,7 @@
     #sg-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:#05070a;
       background-image:linear-gradient(180deg,rgba(5,7,10,.3),rgba(5,7,10,.45) 60%,rgba(5,7,10,.78)),url('assets/portada/img/signals-fondo.webp');
       background-size:auto,cover;background-position:center,center bottom;background-repeat:no-repeat}
+    #sg-fx{position:fixed;inset:0;z-index:0;pointer-events:none}   /* particulas de polvo (mismas que el resto del sitio), encima del fondo y debajo del contenido */
 
     /* ── Cinta: esquina derecha con la MISMA capsula de los modulos ── */
     #cco-volver{position:sticky;top:0;z-index:60}
@@ -979,6 +980,7 @@
 </head>
 <body>
   <div id="sg-bg" aria-hidden="true"></div>
+  <canvas id="sg-fx" aria-hidden="true"></canvas>
 
   <div id="cco-volver">
     <header class="pt-hdr"><div class="pt-hdr__in">
@@ -2273,6 +2275,21 @@
     cargar();
     cargarRetornos();
     setInterval(() => cargar(true), 60 * 1000);
+  </script>
+  <script>
+    /* Partículas de polvo compartidas (mismas que portada y módulos). */
+    (async function () {
+      try {
+        var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var lienzo = document.getElementById('sg-fx');
+        if (!quieto && lienzo) {
+          var mod = await import('./assets/portada/chispas.js?v=200');
+          var brasas = mod.brasas;
+          brasas(lienzo);
+          [50, 200, 500, 1000].forEach(function (t) { setTimeout(function () { if (brasas._remedir) brasas._remedir(); }, t); });
+        }
+      } catch (e) {}
+    })();
   </script>
 </body>
 </html>
