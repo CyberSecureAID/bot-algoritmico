@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="preload" as="image" href="assets/portada/img/footer-cueva.webp" fetchpriority="high">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="index,follow">
+  <title>Guide · DecFreedom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="icon" type="image/png" href="assets/img/cco-32.png">
+  <link rel="apple-touch-icon" href="assets/img/aurex-apple.png">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/cinta.css?v=5">
+  <style>
+    :root{--gold:#E8B84B;--gold-lo:rgba(232,184,75,.5);--ink:#eaf1ff;--ink2:#c4ccd8;--ink3:#8a93a0;--ink4:#5a6472;--line:#1d2530;--line2:#2a3340;--mono:'IBM Plex Mono',ui-monospace,monospace;--disp:'Plus Jakarta Sans',system-ui,sans-serif}
+    html,body{margin:0;padding:0;background:#05070a!important;color:var(--ink);font-family:var(--disp);-webkit-font-smoothing:antialiased}
+    *{box-sizing:border-box}
+    #gd-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:#05070a;
+      background-image:radial-gradient(130% 80% at 50% -10%,rgba(232,184,75,.08),transparent 60%),linear-gradient(180deg,rgba(5,7,10,.4),rgba(5,7,10,.7) 60%,rgba(5,7,10,.92)),url('assets/portada/img/footer-cueva.webp');
+      background-size:auto,auto,cover;background-position:center,center,center bottom;background-repeat:no-repeat}
+    canvas#gd-fx{position:fixed;inset:0;z-index:1;pointer-events:none}
+    #cco-volver{position:sticky;top:0;z-index:60}
+    #gd-app{position:relative;z-index:2;min-height:100vh}
+    .gd-wrap{max-width:980px;margin:0 auto;padding:30px 20px 100px}
+    @media(max-width:560px){.gd-wrap{padding:16px 13px 70px}}
+    .gd-lang{position:fixed;top:14px;right:14px;z-index:70;height:34px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--gold-lo);border-radius:9px;background:rgba(232,184,75,.1);color:var(--gold);font-family:var(--mono);font-size:11.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+    .gd-lang:hover{background:rgba(232,184,75,.2)}
+    body.es [data-l="en"]{display:none} body:not(.es) [data-l="es"]{display:none}
+    /* hero */
+    .gd-hero{text-align:center;padding:36px 0 8px}
+    .gd-hero .eye{font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
+    .gd-hero h1{font-size:clamp(28px,5vw,46px);line-height:1.08;margin:0 0 14px;letter-spacing:-.015em}
+    .gd-hero p{max-width:58ch;margin:0 auto;color:var(--ink2);font-size:15.5px;line-height:1.65}
+    .gd-scroll-hint{margin-top:26px;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink4);animation:gdpulse 2.4s ease-in-out infinite}
+    @keyframes gdpulse{50%{opacity:.4}}
+    /* pilar central (el hilo no custodial) */
+    .gd-core{margin:40px auto;max-width:720px;text-align:center;padding:26px 24px;border:1px solid var(--gold-lo);border-radius:18px;background:linear-gradient(180deg,rgba(232,184,75,.08),rgba(8,11,16,.6));box-shadow:0 22px 60px rgba(0,0,0,.5)}
+    .gd-core h2{font-size:22px;margin:0 0 10px} .gd-core p{color:var(--ink2);font-size:14px;line-height:1.7;margin:0}
+    /* tarjetas reveladas al hacer scroll */
+    .gd-steps{position:relative;margin:50px 0 0}
+    .gd-steps::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:linear-gradient(180deg,transparent,rgba(232,184,75,.35) 8%,rgba(232,184,75,.35) 92%,transparent)}
+    @media(max-width:720px){.gd-steps::before{left:19px}}
+    .gd-card{position:relative;width:calc(50% - 40px);margin:0 0 34px;padding:22px 22px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,rgba(14,18,24,.82),rgba(8,11,16,.9));box-shadow:0 20px 50px rgba(0,0,0,.5);opacity:0;transform:translateY(30px) translateX(var(--fromx,0));transition:opacity .6s ease,transform .6s cubic-bezier(.22,.85,.3,1)}
+    .gd-card.in{opacity:1;transform:none}
+    .gd-card.left{--fromx:-40px;margin-right:auto}
+    .gd-card.right{--fromx:40px;margin-left:auto}
+    .gd-card .dot{position:absolute;top:26px;width:15px;height:15px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(232,184,75,.15),0 0 16px rgba(232,184,75,.7)}
+    .gd-card.left .dot{right:-48px} .gd-card.right .dot{left:-48px}
+    @media(max-width:720px){.gd-card{width:100%;margin-left:38px}.gd-card.left .dot,.gd-card.right .dot{left:-27px;right:auto}}
+    .gd-card .gd-num{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.14em}
+    .gd-card h3{font-size:18px;margin:6px 0 4px;letter-spacing:-.01em}
+    .gd-card .svc{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink4);margin:0 0 10px}
+    .gd-card p{color:var(--ink2);font-size:13.5px;line-height:1.65;margin:0}
+    .gd-card .ico{width:38px;height:38px;border-radius:10px;border:1px solid var(--gold-lo);background:rgba(232,184,75,.08);display:grid;place-items:center;color:var(--gold);margin-bottom:10px}
+    .gd-card .ico svg{width:20px;height:20px}
+    .gd-out{margin:50px auto 0;max-width:760px;text-align:center;padding:28px 24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(14,18,24,.7),rgba(8,11,16,.85))}
+    .gd-out h2{font-size:22px;margin:0 0 10px} .gd-out p{color:var(--ink2);font-size:14px;line-height:1.7;margin:0 0 16px}
+    .gd-out a{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:11px;border:1px solid var(--gold-lo);background:rgba(232,184,75,.12);color:var(--gold);font-weight:700;text-decoration:none;transition:background .15s,transform .15s}
+    .gd-out a:hover{background:rgba(232,184,75,.22);transform:translateY(-2px)}
+  </style>
+</head>
+<body>
+  <div id="gd-bg" aria-hidden="true"></div>
+  <canvas id="gd-fx" aria-hidden="true"></canvas>
+  <button class="gd-lang" id="gd-lang" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="gd-lang-tx">Español</span></button>
+
+  <div id="gd-app">
+    <div id="cco-volver">
+      <header class="pt-hdr"><div class="pt-hdr__in">
+        <a class="sw-back" href="/" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span data-l="en">Back</span><span data-l="es">Atrás</span></a>
+        <a class="pt-logo" href="/" aria-label="DecFreedom"><img src="assets/img/cco-full.webp" alt="DecFreedom" width="150" height="30"></a>
+      </div></header>
+    </div>
+
+    <div class="gd-wrap">
+      <div class="gd-hero">
+        <p class="eye" data-l="en">The whole platform, end to end</p><p class="eye" data-l="es">Toda la plataforma, de principio a fin</p>
+        <h1 data-l="en">How DecFreedom works, from zero to a hundred</h1><h1 data-l="es">Cómo funciona DecFreedom, de cero a cien</h1>
+        <p data-l="en">One idea runs through everything here: you keep your money, we give you the tools. Scroll down and watch the whole structure unfold, piece by piece, and how every piece connects.</p>
+        <p data-l="es">Una sola idea atraviesa todo esto: tú conservas tu dinero, nosotros te damos las herramientas. Baja y mira cómo se despliega toda la estructura, pieza por pieza, y cómo cada pieza se conecta.</p>
+        <p class="gd-scroll-hint" data-l="en">Scroll to begin ↓</p><p class="gd-scroll-hint" data-l="es">Desliza para empezar ↓</p>
+      </div>
+
+      <div class="gd-core reveal">
+        <h2 data-l="en">The foundation: non-custodial</h2><h2 data-l="es">La base: no custodial</h2>
+        <p data-l="en">DecFreedom never holds your funds. Everything runs on public smart contracts on BNB Smart Chain, and your assets stay in your own wallet. Nothing moves unless you sign it. That single rule is why every service below can be trusted: we organize and execute, you own and authorize.</p>
+        <p data-l="es">DecFreedom nunca retiene tus fondos. Todo corre sobre contratos inteligentes públicos en BNB Smart Chain, y tus activos permanecen en tu propia wallet. Nada se mueve si tú no lo firmas. Esa única regla es la razón por la que puedes confiar en cada servicio de abajo: nosotros organizamos y ejecutamos, tú eres el dueño y quien autoriza.</p>
+      </div>
+
+      <div class="gd-steps" id="gd-steps">
+        <!-- 1 Wallet -->
+        <article class="gd-card left reveal"><span class="dot"></span>
+          <span class="gd-num">01</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 6V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V6"/><circle cx="16.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+          <h3 data-l="en">You connect your wallet</h3><h3 data-l="es">Conectas tu wallet</h3>
+          <p class="svc">Start</p>
+          <p data-l="en">No account, no email, no documents. Your wallet is your identity, and it never leaves your control. From here, every service reads only what is public and asks you to sign only what you choose.</p>
+          <p data-l="es">Sin cuenta, sin correo, sin documentos. Tu wallet es tu identidad y nunca sale de tu control. Desde aquí, cada servicio solo lee lo que es público y solo te pide firmar lo que tú elijas.</p>
+        </article>
+
+        <!-- 2 Swap -->
+        <article class="gd-card right reveal"><span class="dot"></span>
+          <span class="gd-num">02</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></div>
+          <h3 data-l="en">Swap</h3><h3 data-l="es">Swap</h3>
+          <p class="svc">Exchange</p>
+          <p data-l="en">Exchange one token for another at the best available route, straight from your wallet. The swap contract finds the path with the most output; you confirm the amount and sign. No deposits, no intermediaries holding your coins.</p>
+          <p data-l="es">Intercambia un token por otro por la mejor ruta disponible, directo desde tu wallet. El contrato de swap busca la ruta con más salida; tú confirmas el importe y firmas. Sin depósitos, sin intermediarios que guarden tus monedas.</p>
+        </article>
+
+        <!-- 3 Spot -->
+        <article class="gd-card left reveal"><span class="dot"></span>
+          <span class="gd-num">03</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M6 15v6M18 3v5M18 16v5"/><rect x="3.5" y="7" width="5" height="8" rx="1.2"/><rect x="15.5" y="8" width="5" height="8" rx="1.2"/></svg></div>
+          <h3 data-l="en">Spot</h3><h3 data-l="es">Spot</h3>
+          <p class="svc">Trade</p>
+          <p data-l="en">Open and close real spot positions on-chain. The Spot contract routes across PancakeSwap V2 and V3 and picks the route with the most output. Only you can close your position, and your results are verifiable on the blockchain, trade by trade.</p>
+          <p data-l="es">Abre y cierra posiciones spot reales on-chain. El contrato de Spot rutea por PancakeSwap V2 y V3 y elige la ruta con más salida. Solo tú puedes cerrar tu posición, y tus resultados son verificables en la blockchain, operación por operación.</p>
+        </article>
+
+        <!-- 4 Analysis -->
+        <article class="gd-card right reveal"><span class="dot"></span>
+          <span class="gd-num">04</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg></div>
+          <h3 data-l="en">Analysis</h3><h3 data-l="es">Analysis</h3>
+          <p class="svc">Decide</p>
+          <p data-l="en">A full suite of professional charting and analysis tools over live market data. It is where you study the market before you act. Analysis informs your decisions; it never takes them for you, and it is information, not advice.</p>
+          <p data-l="es">Un conjunto completo de herramientas profesionales de gráficas y análisis sobre datos de mercado en vivo. Es donde estudias el mercado antes de actuar. Analysis informa tus decisiones; nunca las toma por ti, y es información, no asesoría.</p>
+        </article>
+
+        <!-- 5 Signals -->
+        <article class="gd-card left reveal"><span class="dot"></span>
+          <span class="gd-num">05</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6"/><path d="M15.8 8.2a5.4 5.4 0 0 1 0 7.6"/><path d="M5.3 5.3a9 9 0 0 0 0 13.4"/><path d="M18.7 5.3a9 9 0 0 1 0 13.4"/></svg></div>
+          <h3 data-l="en">Signals</h3><h3 data-l="es">Signals</h3>
+          <p class="svc">Follow</p>
+          <p data-l="en">A marketplace of trading signals: house analysts that run a written, backtested rule, and verified independent traders. Every record is recomputed from public candles by your own browser, so it cannot be faked. You follow whom you choose, and you decide.</p>
+          <p data-l="es">Un mercado de señales de trading: analistas de la casa que siguen una regla escrita y con backtest, y traders independientes verificados. Cada historial lo recalcula tu propio navegador desde velas públicas, así que no se puede falsear. Sigues a quien eliges, y tú decides.</p>
+        </article>
+
+        <!-- 6 Launchpad -->
+        <article class="gd-card right reveal"><span class="dot"></span>
+          <span class="gd-num">06</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3 4.5 7 4.5 10L12 21l-4.5-8C7.5 10 9 6 12 3Z"/><circle cx="12" cy="10" r="1.6"/></svg></div>
+          <h3 data-l="en">Launchpad</h3><h3 data-l="es">Launchpad</h3>
+          <p class="svc">Create</p>
+          <p data-l="en">Create your own cryptocurrency on-chain, with its contract deployed and public from minute one. No code required. What you create is yours, on the blockchain, from the moment it exists.</p>
+          <p data-l="es">Crea tu propia criptomoneda on-chain, con su contrato desplegado y público desde el primer minuto. Sin programar. Lo que creas es tuyo, en la blockchain, desde que existe.</p>
+        </article>
+
+        <!-- 7 Sale / List your token -->
+        <article class="gd-card left reveal"><span class="dot"></span>
+          <span class="gd-num">07</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></div>
+          <h3 data-l="en">Sale · List your token</h3><h3 data-l="es">Sale · Lista tu token</h3>
+          <p class="svc">Sell</p>
+          <p data-l="en">List a token for sale with on-chain rules that protect both sides. The contract holds the terms, not us: when the conditions are met, you withdraw the funds you earned, directly from the chain.</p>
+          <p data-l="es">Lista un token a la venta con reglas on-chain que protegen a ambas partes. El contrato guarda las condiciones, no nosotros: cuando se cumplen, retiras los fondos que ganaste, directo de la cadena.</p>
+        </article>
+
+        <!-- 8 Terminal -->
+        <article class="gd-card right reveal"><span class="dot"></span>
+          <span class="gd-num">08</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></div>
+          <h3 data-l="en">Terminal</h3><h3 data-l="es">Terminal</h3>
+          <p class="svc">Discover</p>
+          <p data-l="en">A live feed of new tokens appearing on-chain, with the data you need to judge them fast. It is the discovery edge of the platform, where opportunities surface the moment they exist.</p>
+          <p data-l="es">Un flujo en vivo de tokens nuevos que aparecen on-chain, con los datos que necesitas para juzgarlos rápido. Es el filo de descubrimiento de la plataforma, donde las oportunidades salen a la luz en cuanto existen.</p>
+        </article>
+
+        <!-- 9 Shield -->
+        <article class="gd-card left reveal"><span class="dot"></span>
+          <span class="gd-num">09</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3 data-l="en">Shield</h3><h3 data-l="es">Shield</h3>
+          <p class="svc">Protect</p>
+          <p data-l="en">A wallet watcher that keeps an eye on what matters on-chain, so you act with your guard up. Security on DecFreedom is not a slogan: the logic is in public contracts, and the keys are always yours.</p>
+          <p data-l="es">Un vigilante de wallet que cuida lo que importa on-chain, para que actúes con la guardia alta. La seguridad en DecFreedom no es un eslogan: la lógica está en contratos públicos, y las claves son siempre tuyas.</p>
+        </article>
+
+        <!-- 10 Rewards -->
+        <article class="gd-card right reveal"><span class="dot"></span>
+          <span class="gd-num">10</span>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m8 14-2 7 6-3 6 3-2-7"/></svg></div>
+          <h3 data-l="en">Rewards</h3><h3 data-l="es">Rewards</h3>
+          <p class="svc">Earn</p>
+          <p data-l="en">Use the platform and earn as you go. Rewards ties the whole ecosystem together: the more you do with the tools that are yours to control, the more you get back, all settled on-chain.</p>
+          <p data-l="es">Usa la plataforma y gana mientras lo haces. Rewards une todo el ecosistema: cuanto más haces con las herramientas que tú controlas, más recibes, todo liquidado on-chain.</p>
+        </article>
+      </div>
+
+      <div class="gd-out reveal">
+        <h2 data-l="en">Everything connects, and nothing holds your money</h2><h2 data-l="es">Todo se conecta, y nada retiene tu dinero</h2>
+        <p data-l="en">Discover in Terminal, study in Analysis, follow in Signals, act in Swap and Spot, create in Launchpad, sell in Sale, protect with Shield, earn in Rewards. Every step is on-chain, every step is yours to sign, and every result is public and verifiable. That is the whole platform.</p>
+        <p data-l="es">Descubre en Terminal, estudia en Analysis, sigue en Signals, actúa en Swap y Spot, crea en Launchpad, vende en Sale, protege con Shield, gana en Rewards. Cada paso es on-chain, cada paso lo firmas tú, y cada resultado es público y verificable. Esa es toda la plataforma.</p>
+        <a href="/" data-l="en">Enter DecFreedom</a><a href="/" data-l="es">Entrar a DecFreedom</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var b = document.getElementById('gd-lang'), tx = document.getElementById('gd-lang-tx');
+      function set(es) { document.body.classList.toggle('es', es); document.documentElement.lang = es ? 'es' : 'en'; if (tx) tx.textContent = es ? 'English' : 'Español'; try { localStorage.setItem('df-lang', es ? 'es' : 'en'); } catch (e) {} }
+      var ini = 'en'; try { ini = localStorage.getItem('df-lang') || 'en'; } catch (e) {}
+      set(ini === 'es');
+      if (b) b.onclick = function () { set(!document.body.classList.contains('es')); };
+    })();
+    /* Revelado al hacer scroll (tarjetas que entran de los lados). */
+    (function () {
+      var els = document.querySelectorAll('.reveal');
+      var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (quieto || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+      var io = new IntersectionObserver(function (ents) { ents.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }); }, { threshold: 0.18 });
+      els.forEach(function (e) { io.observe(e); });
+    })();
+    /* Partículas de polvo. */
+    (async function () {
+      try {
+        var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var lienzo = document.getElementById('gd-fx');
+        if (!quieto && lienzo) { var mod = await import('./assets/portada/chispas.js?v=200'); var brasas = mod.brasas; brasas(lienzo); [50, 200, 500, 1000].forEach(function (t) { setTimeout(function () { if (brasas._remedir) brasas._remedir(); }, t); }); }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
