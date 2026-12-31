@@ -424,7 +424,17 @@ export async function cargarAnalistas() {
       const sim = simular(k, a.setup, { params: { inicio: INICIO } }); const p = sim.prep;
       const simB = (S.iv === '5m') ? simular(k, 'breakout', { params: { inicio: INICIO } }) : { señales: [], prep: null }; const pB = simB.prep;   // Breakout GLOBAL solo en 5m (su calibracion es de 5m); los de 15m no lo corren sobre sus velas
       const tag = (arr, su) => arr.map((s) => (s.setup ? s : Object.assign(s, { setup: su })));
-      const conTexto = (s) => ({ ...s, ...textos(s, k, s.setup === 'breakout' ? pB : p, a.coin, s.setup), rrb: '1:' + (s.rrbNum || RRB), coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv), marcas: s.setup === 'breakout' ? marcasBreakout(s, k) : undefined });
+      const precioAhora = k.length ? k[k.length - 1][4] : null;
+      const conTexto = (s) => {
+        const o = { ...s, ...textos(s, k, s.setup === 'breakout' ? pB : p, a.coin, s.setup), rrb: '1:' + (s.rrbNum || RRB), coin: a.coin, analista: a.id, iv: S.iv, lev: levDe(s, S.iv), marcas: s.setup === 'breakout' ? marcasBreakout(s, k) : undefined };
+        // (c) Accionabilidad: en una señal viva del S-Trend, cuanto ha corrido el precio DESDE la entrada a favor de la
+        // operacion. <=2% -> todavia se puede tomar cerca de la entrada; >2% -> ya corrio, mejor esperar un retroceso o el proximo giro.
+        if (s.setup === 'strend' && (s.estado === 'active' || s.estado === 'pending') && precioAhora && s.e) {
+          const corrido = (s.lado === 'Long' ? (precioAhora - s.e) / s.e : (s.e - precioAhora) / s.e) * 100;
+          o.entrada = corrido <= 2 ? { tomable: true } : { tomable: false, corrido: +corrido.toFixed(1) };
+        }
+        return o;
+      };
       const crudas = [...tag(sim.señales, a.setup), ...tag(simB.señales, 'breakout')];
       // Direccion actual del SuperTrend (ultima vela de 45m). Una senal VIVA (activa o pendiente) del S-Trend en
       // direccion contraria a la tendencia actual es una sobra de un ciclo anterior que no se cerro al girar: no se
