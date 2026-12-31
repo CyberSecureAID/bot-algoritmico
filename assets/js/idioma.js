@@ -1477,6 +1477,7 @@ const DIC = {
     'Contratos': 'Contracts',
     'Aplicación móvil': 'Mobile app',
     'Cómo funciona': 'How it works',
+    'Ver la guía completa': 'See the full guide',
     '1. Conecta tu wallet': '1. Connect your wallet',
     'Sin cuenta ni correo. Tu wallet es tu identidad.': 'No account, no email. Your wallet is your identity.',
     '2. Firma cada operación': '2. Sign every trade',
