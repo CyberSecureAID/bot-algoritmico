@@ -12,7 +12,6 @@
   if (window.__dfAvisos) return; window.__dfAvisos = true;
 
   var LS_VISTOS = 'df-avisos-vistos';     // ids de eventos ya vistos
-  var LS_LANG   = 'df-avisos-lang';       // 'es' | 'en'
   var LS_SIG_V  = 'df-avisos-sig-vistos'; // ids de señales ya vistas
   var LS_FEED_S = 'df-feed-signals';      // lo escribe signals.html (ya filtrado por pago)
   var LS_ANA_V  = 'df-avisos-ana-visto';  // ultimo aviso de Analysis visto
@@ -25,8 +24,19 @@
   function guardarVistos(a){ try { localStorage.setItem(LS_VISTOS, JSON.stringify(a)); } catch (_) {} }
   function noVistos()     { var v = vistos(); return eventos().filter(function (e) { return v.indexOf(e.id) < 0; }); }
 
-  function lang()    { try { var l = localStorage.getItem(LS_LANG); if (l) return l; } catch (_) {} return (document.documentElement.lang === 'es') ? 'es' : 'en'; }
-  function setLang(l){ try { localStorage.setItem(LS_LANG, l); } catch (_) {} }
+  /* Idioma: lo manda el sistema global del lobby (idioma.js), INGLES por defecto. Renderizamos
+     SIEMPRE en el idioma activo, asi el traductor global nunca retraduce la ventana (si pintaramos
+     español con el lobby en ingles, idioma.js cambiaria "Eventos" por "Events"). El cuadradito
+     unico cambia el idioma global, igual que el boton del lobby (volver a español recarga, como en
+     toda la web). No inventamos idioma propio ni tocamos idioma.js. */
+  var IDI = null;
+  function cargarIdi() {
+    if (IDI) return Promise.resolve(IDI);
+    try { return import(new URL('assets/js/idioma.js?v=180', document.baseURI).href).then(function (m) { IDI = m; return m; }, function () { return null; }); }
+    catch (_) { return Promise.resolve(null); }
+  }
+  function lang()          { try { return (IDI && IDI.idiomaActual && IDI.idiomaActual() === 'es') ? 'es' : 'en'; } catch (_) { return 'en'; } }
+  function cambiarIdioma() { try { if (IDI && IDI.cambiarIdioma) IDI.cambiarIdioma(lang() === 'es' ? 'en' : 'es'); } catch (_) {} }
 
   var T = {
     es: { titulo:'Avisos', eventos:'Eventos', tus:'Tus avisos', cerrar:'Cerrar', idioma:'ES',
@@ -122,9 +132,8 @@
     + '.dfav-hd{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid rgba(232,184,75,.18);flex:0 0 auto}'
     + '.dfav-hd h2{margin:0;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;font-size:17px;letter-spacing:.3px;color:' + ORO + ';text-shadow:0 1px 4px rgba(0,0,0,.9)}'
     + '.dfav-hd .dfav-sp{flex:1 1 auto}'
-    + '.dfav-lang{display:inline-flex;border:1px solid rgba(232,184,75,.4);border-radius:8px;overflow:hidden;font-family:"IBM Plex Mono",monospace;font-size:11px}'
-    + '.dfav-lang button{border:0;background:transparent;color:#9aa4b2;padding:5px 9px;cursor:pointer;font:inherit}'
-    + '.dfav-lang button.sel{background:rgba(232,184,75,.18);color:' + ORO + '}'
+    + '.dfav-lang{width:34px;height:34px;border-radius:9px;border:1px solid #3a4250;background:#12161c;color:' + ORO + ';font:800 12px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}'
+    + '.dfav-lang:hover{border-color:#C9A84B;background:#1b1407;color:#ffd978}'
     + '.dfav-x{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.06);color:#cfd6df;cursor:pointer;font-size:18px;line-height:1}'
     + '.dfav-x:hover{background:rgba(255,255,255,.12);color:#fff}'
     + '.dfav-body{flex:1 1 auto;overflow-y:auto;padding:16px 18px 20px}'
@@ -139,7 +148,7 @@
     + '.dfav-ev p{margin:0;font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.5;color:#c3ccd7}'
     + '.dfav-sep{height:1px;background:rgba(232,184,75,.14);margin:16px 0}'
     + '.dfav-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}'
-    + '.dfav-chip{position:relative;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(232,184,75,.3);border-radius:999px;background:rgba(255,255,255,.03);color:#cfd6df;padding:7px 14px;cursor:pointer;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:12.5px;letter-spacing:.2px;transition:background .15s,color .15s,border-color .15s}'
+    + '.dfav-chip{position:relative;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(232,184,75,.3);border-radius:10px;background:rgba(255,255,255,.03);color:#cfd6df;padding:8px 14px;cursor:pointer;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:12.5px;letter-spacing:.2px;transition:background .15s,color .15s,border-color .15s}'
     + '.dfav-chip:hover{background:rgba(232,184,75,.1)}'
     + '.dfav-chip.sel{background:rgba(232,184,75,.16);border-color:' + ORO + ';color:' + ORO + '}'
     + '.dfav-chip .cdot{width:7px;height:7px;border-radius:50%;background:#ff3b3b;display:none}'
@@ -175,6 +184,7 @@
     bell.classList.toggle('on', hay);
   }
   refrescarDot();
+  cargarIdi(); // tener listo el idioma global del lobby para pintar en el idioma correcto
   // lectura inicial del vencimiento de Analysis (on-chain) para que el punto pueda encenderse
   // sin abrir el centro; si no hay wallet o falla, devuelve 0 y no pasa nada.
   setTimeout(refrescarAnalysis, 2500);
@@ -191,10 +201,7 @@
       + '<div class="dfav-panel" role="dialog" aria-modal="true" aria-label="' + t.titulo + '"><div class="dfav-in">'
       + '<div class="dfav-hd">'
       +   '<h2>' + t.titulo + '</h2><span class="dfav-sp"></span>'
-      +   '<span class="dfav-lang">'
-      +     '<button type="button" data-l="es"' + (L === 'es' ? ' class="sel"' : '') + '>ES</button>'
-      +     '<button type="button" data-l="en"' + (L === 'en' ? ' class="sel"' : '') + '>EN</button>'
-      +   '</span>'
+      +   '<button class="dfav-lang" type="button" title="' + (L === 'es' ? 'Read in English' : 'Leer en español') + '">' + (L === 'es' ? 'EN' : 'ES') + '</button>'
       +   '<button class="dfav-x" type="button" aria-label="' + t.cerrar + '">&times;</button>'
       + '</div>'
       + '<div class="dfav-body">';
@@ -230,9 +237,7 @@
 
     // eventos de UI
     back.querySelector('.dfav-x').onclick = cerrar;
-    back.querySelectorAll('.dfav-lang button').forEach(function (b) {
-      b.onclick = function () { setLang(b.getAttribute('data-l')); pintar(); };
-    });
+    back.querySelector('.dfav-lang').onclick = function () { cambiarIdioma(); pintar(); };
     back.querySelectorAll('.dfav-chip').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-s');
@@ -276,6 +281,7 @@
     back = document.createElement('div'); back.className = 'dfav-back';
     document.body.appendChild(back);
     pintar();
+    cargarIdi().then(function () { if (back) pintar(); }); // repinta en el idioma global si llego tarde
     back.onclick = function (e) { if (e.target === back) cerrar(); };
     void back.offsetWidth; back.classList.add('on');
     document.addEventListener('keydown', escCerrar);
@@ -302,7 +308,6 @@
 
   // por si el usuario cambia el idioma global del sitio
   window.addEventListener('storage', function (e) {
-    if (e.key === LS_LANG && back) pintar();
     if (e.key === LS_FEED_S) { refrescarDot(); if (back) pintar(); }
   });
 })();
