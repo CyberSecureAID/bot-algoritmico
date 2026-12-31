@@ -681,7 +681,7 @@ try {
 (async () => {
   let idi;
   try {
-    idi = await import(J + 'idioma.js?v=181');
+    idi = await import(J + 'idioma.js?v=182');
     idi.arrancarIdioma();
   } catch (e) {
     console.warn('[portada] idioma:', e);
