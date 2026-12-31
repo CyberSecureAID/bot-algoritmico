@@ -262,6 +262,18 @@ function marcasDe(setup, k, p, i, v, lado, ms, a, vivas = []) {
     M.push({ tipo: 'leyenda', color: '30,242,87', alfa: 0.9, texto: { en: 'LONG tag and green diamonds', es: 'Etiqueta LONG y rombos verdes' } });
     return M;
   }
+  if (setup === 'strend' && p.st && p.st.up && p.st.dn) {
+    // EL INDICADOR del S-Trend: la LINEA AMARILLA (SuperTrend de 45m, que es tendencia y stop) y la linea de reaccion.
+    // st.up/dn/rx estan indexados al agregado de 45m; se reconstruyen los tiempos de esos cubos desde k (15m) para alinear.
+    const st = p.st, tf = 2700000, buckets = [], seen = new Set();
+    for (const r of k) { const b = Math.floor(r[0] / tf) * tf; if (!seen.has(b)) { seen.add(b); buckets.push(b); } }
+    buckets.sort((x, y) => x - y);
+    const n = Math.min(buckets.length, st.up.length), linea = [], reac = [];
+    for (let j = 0; j < n; j++) { const yv = st.up[j] != null ? st.up[j] : (st.dn[j] != null ? st.dn[j] : null); if (yv != null) linea.push([buckets[j], yv]); if (st.rx && st.rx[j] != null) reac.push([buckets[j], st.rx[j]]); }
+    if (reac.length > 1) M.push({ tipo: 'serie', pts: reac, color: '#5fa8ff', texto: { en: 'Reaction line (early exit)', es: 'Línea de reacción (salida temprana)' }, ancho: 1, punteada: true });
+    if (linea.length > 1) M.push({ tipo: 'serie', pts: linea, color: '#e8b84b', texto: { en: 'SuperTrend (yellow) · trend and stop', es: 'SuperTrend (amarillo) · tendencia y stop' }, ancho: 2 });
+    return M;
+  }
   const serie = (arr, desde, color, texto, ancho = 1) => { const pts = []; for (let j = Math.max(0, desde); j <= i; j++) if (!isNaN(arr[j])) pts.push([k[j][0], arr[j]]); if (pts.length > 1) M.push({ tipo: 'serie', pts, color, texto, ancho }); };
   const up = lado === 'Long';
   if (setup === 'fvg' && v.j != null) {
