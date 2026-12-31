@@ -577,12 +577,12 @@ if ('serviceWorker' in navigator) {
 <script type="module" src="assets/portada/portada.js?v=622"></script>
 <script type="module">
   /* Ranking (lobby). Defensivo: si falla la carga, la seccion queda vacia pero el lobby NO se rompe. */
-  import('/assets/js/ranking.js?v=87').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
+  import('/assets/js/ranking.js?v=88').then((m) => { const el = document.getElementById('rk-mount'); if (el && m.montarRanking) m.montarRanking(el); }).catch(() => {});
 </script>
 <script src="assets/js/contracts-data.js?v=31"></script>
 <script src="assets/js/contracts-view.js?v=22"></script>
 <script src="assets/js/ledger.js?v=2"></script>
-<script src="assets/js/menu-ctx.js?v=3" defer></script>
+<script src="assets/js/menu-ctx.js?v=4" defer></script>
 <script>try{if(window.Ledger)Ledger.montar("libro");}catch(e){}</script>
 <script>try{if(window.CCView){
   var _l=document.getElementById("ccx-list"); if(_l) CCView.renderList(_l);
