@@ -3739,6 +3739,9 @@ function traducirNodo(raiz) {
            de las gráficas de los bots. */
         const et = p.tagName;
         if (et === 'SCRIPT' || et === 'STYLE' || et === 'CANVAS') return NodeFilter.FILTER_REJECT;
+        // Opt-out: un componente puede marcar su subarbol con data-no-i18n para gestionar su propio
+        // idioma (p. ej. el centro de avisos). Aditivo: no afecta a nada que no lleve el atributo.
+        if (p.closest && p.closest('[data-no-i18n]')) return NodeFilter.FILTER_REJECT;
         return n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
     });
@@ -3765,10 +3768,12 @@ function traducirNodo(raiz) {
 
     // Los marcadores de posición y los títulos emergentes
     raiz.querySelectorAll('[placeholder]').forEach((el) => {
+      if (el.closest('[data-no-i18n]')) return;
       const v = d[el.placeholder];
       if (v) el.placeholder = v;
     });
     raiz.querySelectorAll('[title]').forEach((el) => {
+      if (el.closest('[data-no-i18n]')) return;
       const v = d[el.title];
       if (v) el.title = v;
     });
