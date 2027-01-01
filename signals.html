@@ -2112,8 +2112,8 @@
         + `<details><summary>Can anyone fake a hit rate?</summary><p>No. Scores come from the revealed signal against the real Binance spot price. House analysts' records are recomputed by every browser from the same public candles.</p></details>`
         + `<details><summary>Why is the house hit rate around 22%?</summary><p>Because it is trend following: losers are cut tiny (about 0.2R on the yellow) and the few winners run the whole trend (several R), so one winner covers a long run of small losses. Judge it by the equity curve and the monthly P&L, where the Apex desk is green every month, not by the hit rate alone.</p></details>`
         + `<details><summary>What if someone leaks a paid signal?</summary><p>Each follower's copy carries an invisible mark. A leaked signal identifies the wallet, which is banned on-chain for good.</p></details></div>`
-        + `<div class="row" style="margin-top:12px"><button class="sg-btn sm solid" id="g-ok" type="button">Got it</button><button class="sg-btn sm" id="g-pro" type="button">Pro Traders Program</button></div>`);
-      $('g-ok').onclick = cerrar; $('g-pro').onclick = programa;
+        + `<div class="row" style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="sg-btn sm" id="g-exit" type="button" style="margin-right:auto">${LANG === 'es' ? 'Salir' : 'Exit'}</button><button class="sg-btn sm solid" id="g-ok" type="button">Got it</button><button class="sg-btn sm" id="g-pro" type="button">Pro Traders Program</button></div>`);
+      $('g-ok').onclick = cerrar; $('g-pro').onclick = programa; { const ge = $('g-exit'); if (ge) ge.onclick = cerrar; }
       const bt = document.createElement('button'); bt.className = 'sg-btn sm'; bt.type = 'button'; bt.textContent = LANG === 'es' ? 'Ver otra vez el recorrido guiado' : 'Watch the guided tour again';
       bt.onclick = () => { cerrar(); iniciarTutorial({ clave: 'signals', pasos: PASOS_SG }); };
       $('g-pro').after(bt);
