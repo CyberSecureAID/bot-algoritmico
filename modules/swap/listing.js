@@ -563,7 +563,7 @@ function tipComo() {
     <div style="font-weight:700;color:var(--gold);margin-bottom:6px">Why buying here is safe</div>
     <p style="margin:0 0 14px">Two protections guard every buyer. First, anyone who buys can return their tokens and get their BNB back, and only the same wallet that bought can do it. Second, your earnings stay locked for 30 days after you list, shown by a visible countdown, so buyers always have time and a way out. This is what makes an open marketplace trustworthy.</p>
     <div style="font-weight:700;color:var(--gold);margin-bottom:6px">Good to know</div>
-    <p style="margin:0">These tokens are only swapped here, never traded in Futures or Spot. The platform does not endorse any listed token; each buyer decides for themselves.</p>
+    <p style="margin:0">These tokens are only swapped here, never traded in Futures or Spot. The platform does not endorse any listed token; each buyer decides for themselves. To create a token instead, with its own liquidity pool, a verified contract and an admin panel, use <b>Launchpad</b>.</p>
   </div></div>`;
   const { cerrar } = _tipDialog(html);
   const x = document.querySelector('#lt-tip .lt-tx'); if (x) x.onclick = cerrar;
