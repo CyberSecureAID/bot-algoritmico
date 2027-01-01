@@ -1450,7 +1450,8 @@
        (pendiente de activacion o plan provisional del nivel que vigila) frente al precio actual. */
     function analisisVivo(id) {
       REOPEN = () => analisisVivo(id);
-      const t = byId[id]; if (!t || !t.mira) return; const M = t.mira, P = M.plan; const es = LANG === 'es';
+      const t = byId[id]; if (!t) return; if (!t.mira) { ventanaTrader(id); return; }   // sin datos de vigilancia: abrir la ficha del trader en vez de morir en silencio (evita "View analysis" muerto)
+      const M = t.mira, P = M.plan; const es = LANG === 'es';
       // Ver analisis es de pago: sin seguir al analista (o ser el owner) se abre su ficha con el boton Follow.
       if (!puedeVer(t)) { ventanaTrader(id); return; }
       destruirGraf();
