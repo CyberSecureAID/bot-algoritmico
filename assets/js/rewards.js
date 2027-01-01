@@ -101,7 +101,7 @@ export function montarRewards(cont){
     <div class="rw-kpis">
       <div class="rw-k"><small id="rw-k1t">Distributed · last 7 days</small><b id="rw-k1">…</b><span id="rw-k1s"></span></div>
       <div class="rw-k"><small id="rw-k2t">Distributed · this month</small><b id="rw-k2">…</b><span id="rw-k2s"></span></div>
-      <div class="rw-k"><small id="rw-k3t">Distributed · last 12 months</small><b id="rw-k3">…</b><span id="rw-k3s"></span></div>
+      <div class="rw-k"><small id="rw-k3t">Distributed · 12 months</small><b id="rw-k3">…</b><span id="rw-k3s"></span></div>
       <div class="rw-k"><small id="rw-k4t">Return on spend</small><b id="rw-k4">…</b><span id="rw-k4s"></span></div>
     </div>
     <div class="rw-mid">
@@ -140,7 +140,7 @@ async function cargar(){
     k(1,bnb(semana),px?('≈ '+usd(semana*px)+' · pro rata of this month'):'pro rata of this month');
     k(2,bnb(mesPool),(px?'≈ '+usd(mesUSD)+' · ':'')+'closes '+nomMes(mes)+' · '+usd(paidMes)+' paid by users');
     k(3,bnb(anio),(px?'≈ '+usd(anioUSD)+' · ':'')+'pool created across the last 12 months');
-    k(4,ros==null?'first month running':pct(ros),ros==null?'available once a full month closes':'last closed month: pool ÷ what users paid','Return on spend');
+    k(4,ros==null?'—':pct(ros),ros==null?'first month running · available once a full month closes':'last closed month: pool ÷ what users paid','Return on spend');   // valor corto (—) para no truncar; el texto largo va al subtitulo
     grafica(meses,revN,poolsUSD);
     await libro(c,px,mes);
   } else {
