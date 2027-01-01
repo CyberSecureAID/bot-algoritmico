@@ -275,7 +275,7 @@ export function arrancar() {
     <div class="tm-topbar">
       <span class="tm-topbar-sp"></span>
       <div class="tm-search"><span class="tm-search-ico">${ICO_SEARCH}</span><input id="tm-search" type="text" autocomplete="off" spellcheck="false" placeholder="Search token, contract or address…"></div>
-      <div class="tm-topbar-r"><button class="tm-bell" id="tm-bell" type="button" aria-label="Price alerts">${ICO_BELL}<span class="tm-bell-badge" id="tm-bell-badge" hidden></span></button><button class="tm-poswidget empty" id="tm-poswidget" type="button" disabled><span class="tm-pw-dot"></span>No active positions</button></div>
+      <div class="tm-topbar-r"><button class="tm-bell" id="tm-bell" type="button" aria-label="How it works" title="How it works"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button><button class="tm-poswidget empty" id="tm-poswidget" type="button" disabled><span class="tm-pw-dot"></span>No active positions</button></div>
     </div>
     <div class="tm-lobby">
       <aside class="tm-side">
@@ -335,7 +335,7 @@ export function arrancar() {
       resolverContrato(raw).then((it) => { if (mine !== _lobResolN) return; _lobResuelto = it || 'none'; pintar(); }).catch(() => { if (mine === _lobResolN) { _lobResuelto = 'none'; pintar(); } });
     } else { _lobResuelto = null; _lobResolQ = ''; pintar(); }
   };
-  const bell = $('tm-bell'); if (bell) bell.onclick = () => { try { abrirGrande(_sel || null, ctxGrande(), { alerta: true }); } catch (_) {} };
+  const bell = $('tm-bell'); if (bell) bell.onclick = () => { try { comoFunciona(); } catch (_) {} };   // la campana (que abria mal el chart grande) es ahora el boton How-it-Works; las alertas viven en el nav "Alerts"
   try { pintarBell(); } catch (_) {}
   try { montarTicker(); } catch (_) {}
   const tabs3 = $('tm-tabs3');
