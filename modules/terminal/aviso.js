@@ -121,9 +121,10 @@ function mostrarInfo({ titulo, cuerpo, ok, clave }) {
       ov.innerHTML = ''
         + '<section class="av-box">' + (clave ? '<button class="av-lang" type="button" title="' + (es ? 'Read in English' : 'Leer en español') + '">' + (es ? 'EN' : 'ES') + '</button>' : '') + '<div class="av-scroll">'
         +   '<div class="av-h">' + SHIELD + T.titulo + '</div>' + T.cuerpo
-        +   '<div class="av-foot"><div class="av-a"><button class="av-btn av-lbl" type="button" id="av-ok" data-t="' + T.ok + '"></button></div></div>'
+        +   '<div class="av-foot"><div class="av-a"><button class="ti-exit" type="button" style="flex:0 0 auto;margin-right:auto;height:46px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:none;color:#a7b0bb;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer">' + (es ? 'Salir' : 'Exit') + '</button><button class="av-btn av-lbl" type="button" id="av-ok" data-t="' + T.ok + '"></button></div></div>'
         + '</div></section>';
       ov.querySelector('#av-ok').addEventListener('click', cerrar);
+      { const _ex = ov.querySelector('.ti-exit'); if (_ex) _ex.addEventListener('click', cerrar); }
       const lg = ov.querySelector('.av-lang'); if (lg) lg.onclick = (e) => { e.preventDefault(); e.stopPropagation(); try { localStorage.setItem('df-disc-lang', es ? 'en' : 'es'); } catch (_) {} render(); };
     };
     const render = () => { if (esActivo() && clave) cargarES().then((t) => pintar(t ? Object.assign({}, EN, t) : EN, !!t)); else pintar(EN, false); };
