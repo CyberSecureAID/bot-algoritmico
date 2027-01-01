@@ -1,0 +1,95 @@
+REGLAS DE FIRESTORE — RESPALDO (proyecto: criptocuba-logos)
+============================================================
+Copia de respaldo de las reglas de seguridad de Firestore de DecFreedom.
+Auditadas el 01-ene-2027 contra TODAS las escrituras del código. Resultado: CORRECTAS.
+
+Colecciones que el código escribe y su regla (todas cubiertas):
+  - logos       (swap/firebase-logos.js guardarLogo)        POST create, logo<90KB            OK
+  - perfiles    (launchpad|terminal/perfil.js guardarPerfil) PATCH create/update {nombre,foto,ts} OK
+  - monedas     (launchpad/firebase-tokens.js guardarMoneda) PATCH create/update {logo,redes,ts}  OK
+  - ocultos     (por wallet)                                  PATCH create/update {lista,ts}       OK
+  - historial   (launchpad/firebase-tokens.js guardarHistorial) PATCH create/update {trades,...}  OK
+  - eliminados  (launchpad/firebase-tokens.js guardarEliminado) POST create write-once {firma,firmante,ts} OK
+
+NOTA IMPORTANTE (01-ene-2027): el borrado de tokens NO fallaba por estas reglas. Fallaba porque el
+código escribía /eliminados/ con PATCH (que Firestore trata como update y rechaza en una colección
+write-once). Se corrigió el código para usar POST+documentId (create explícito), igual que guardarLogo.
+Con este código + estas reglas desplegadas, el borrado persiste. Estas reglas NO necesitan cambios;
+solo hay que asegurarse de que sean EXACTAMENTE las desplegadas en la consola de Firebase.
+
+============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Logos de tokens listados (ya lo teníamos)
+    match /logos/{tokenId} {
+      allow read: if true;
+      allow create: if request.resource.data.logo is string
+                    && request.resource.data.logo.size() < 90000;
+      allow update, delete: if false;
+    }
+
+    // Perfiles de usuario por wallet (nombre + foto)
+    match /perfiles/{wallet} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['nombre', 'foto', 'ts'])
+                    && (!('nombre' in request.resource.data) || (request.resource.data.nombre is string && request.resource.data.nombre.size() < 60))
+                    && (!('foto' in request.resource.data) || (request.resource.data.foto is string && request.resource.data.foto.size() < 90000));
+      allow delete: if false;
+    }
+
+    // Perfil público de una moneda del launchpad (logo + redes), por dirección del token.
+    match /monedas/{token} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['logo','web','x','telegram','discord','instagram','linkedin','reddit','youtube','tiktok','facebook','github','medium','ts'])
+                    && (!('logo' in request.resource.data) || (request.resource.data.logo is string && request.resource.data.logo.size() < 90000))
+                    && (!('web' in request.resource.data) || (request.resource.data.web is string && request.resource.data.web.size() < 300))
+                    && (!('x' in request.resource.data) || (request.resource.data.x is string && request.resource.data.x.size() < 300))
+                    && (!('telegram' in request.resource.data) || (request.resource.data.telegram is string && request.resource.data.telegram.size() < 300))
+                    && (!('discord' in request.resource.data) || (request.resource.data.discord is string && request.resource.data.discord.size() < 300))
+                    && (!('instagram' in request.resource.data) || (request.resource.data.instagram is string && request.resource.data.instagram.size() < 300))
+                    && (!('linkedin' in request.resource.data) || (request.resource.data.linkedin is string && request.resource.data.linkedin.size() < 300))
+                    && (!('reddit' in request.resource.data) || (request.resource.data.reddit is string && request.resource.data.reddit.size() < 300))
+                    && (!('youtube' in request.resource.data) || (request.resource.data.youtube is string && request.resource.data.youtube.size() < 300))
+                    && (!('tiktok' in request.resource.data) || (request.resource.data.tiktok is string && request.resource.data.tiktok.size() < 300))
+                    && (!('facebook' in request.resource.data) || (request.resource.data.facebook is string && request.resource.data.facebook.size() < 300))
+                    && (!('github' in request.resource.data) || (request.resource.data.github is string && request.resource.data.github.size() < 300))
+                    && (!('medium' in request.resource.data) || (request.resource.data.medium is string && request.resource.data.medium.size() < 300));
+      allow delete: if false;
+    }
+
+    // Monedas que cada wallet quitó de su panel (My Coins). Clave = wallet, solo los campos lista + ts.
+    match /ocultos/{wallet} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['lista','ts'])
+                    && request.resource.data.lista is list
+                    && request.resource.data.lista.size() < 5000;
+      allow delete: if false;
+    }
+
+    // CACHÉ del historial del panel (velas, 24h, volumen, transacciones) por token.
+    match /historial/{token} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['trades','apertura','bloque','ts'])
+                    && request.resource.data.trades is string
+                    && request.resource.data.trades.size() < 400000;
+      allow delete: if false;
+    }
+
+    // Monedas ELIMINADAS globalmente por su creador (write-once). Clave = dirección del token.
+    match /eliminados/{token} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['firma','firmante','ts'])
+                    && request.resource.data.firma is string && request.resource.data.firma.size() < 300
+                    && request.resource.data.firmante is string && request.resource.data.firmante.size() < 60
+                    && request.resource.data.ts is int;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
