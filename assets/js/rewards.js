@@ -46,15 +46,15 @@ function estilos(){ if($('rw-css'))return; const s=document.createElement('style
   #rw .rw-bell{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid rgba(232,184,75,.45);background:transparent;color:var(--gold);cursor:pointer}
   #rw .rw-bell.on{background:rgba(232,184,75,.14);box-shadow:0 0 14px rgba(232,184,75,.25)}
   #rw .rw-bell svg{width:18px;height:18px}
-  #rw .rw-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;border:1px solid #c79426;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);color:#241900;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 4px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 0 rgba(255,255,255,.28);white-space:nowrap}
-  #rw .rw-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8f6a1a}
+  #rw .rw-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;border:1px solid #c79426;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);color:#241900;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 0 rgba(255,255,255,.28);white-space:nowrap}
+  #rw .rw-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #8f6a1a}
   #rw .rw-btn.g{background:transparent;color:var(--gold);box-shadow:none;border-color:rgba(232,184,75,.45);text-shadow:none}
   #rw .rw-btn:disabled{opacity:.45;cursor:default;transform:none}
   #rw .rw-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-  #rw .rw-k{position:relative;border:1px solid rgba(232,184,75,.22);border-radius:14px;padding:16px 16px 14px;background:linear-gradient(160deg,rgba(14,17,22,.94),rgba(5,7,10,.96));box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden}
+  #rw .rw-k{position:relative;border:1px solid rgba(232,184,75,.32);border-radius:14px;padding:15px 16px 13px;background:linear-gradient(160deg,rgba(14,17,22,.94),rgba(5,7,10,.96));box-shadow:0 14px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;min-width:0}
   #rw .rw-k::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(232,184,75,.14),transparent 65%)}
   #rw .rw-k small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7d8794}
-  #rw .rw-k b{display:block;font-family:var(--mono);font-size:clamp(20px,2vw,27px);color:var(--gold);margin-top:8px;letter-spacing:-.01em;line-height:1.1}
+  #rw .rw-k b{display:block;font-family:var(--mono);font-size:clamp(18px,1.7vw,23px);color:var(--gold);margin-top:8px;letter-spacing:-.01em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #rw .rw-k span{display:block;font-size:12px;color:#9aa4af;margin-top:6px}
   #rw .rw-mid{display:grid;grid-template-columns:1.25fr .75fr;gap:10px;margin-top:10px}
   #rw .rw-card{border:1px solid var(--line);border-radius:14px;background:rgba(8,11,15,.9);padding:16px;backdrop-filter:blur(6px)}
@@ -203,7 +203,7 @@ const KBELL=a=>'rw-bell-'+(a||'').toLowerCase();
 function bellOn(){ const a=cuenta(); return !!(a&&localStorage.getItem(KBELL(a))==='1'&&'Notification' in window&&Notification.permission==='granted'); }
 function pintarCampana(){ const b=$('rw-bell'); if(!b)return; b.classList.toggle('on',bellOn()); b.title=bellOn()?'Notifications on for this wallet in this browser. Click to turn off.':'Notify me in this browser when this wallet receives a payment'; }
 async function campana(){
-  const a=cuenta(); if(!a){ try{await wallet.conectar();}catch(_){ } chipWallet(); if(!cuenta())return; }
+  const a=cuenta(); if(!a){ try{await wallet.conectar();}catch(_){ } chipWallet(); if(!cuenta()){ toast('Connect your wallet to turn on alerts.'); return; } }
   if(bellOn()){ localStorage.removeItem(KBELL(cuenta())); pintarCampana(); toast('Notifications off.'); return; }
   if(!('Notification' in window)){ toast('This browser does not support notifications.'); return; }
   let p=Notification.permission; if(p!=='granted') p=await Notification.requestPermission();
