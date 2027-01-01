@@ -219,7 +219,8 @@ export async function saldoTotalUSD(cuenta) {
       '0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82': 18, // CAKE
       '0x2170ed0880ac9a755fd29b2688956bd959f933f8': 18, // ETH
       '0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c': 18, // BTCB
-      '0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3': 18  // DAI
+      '0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3': 18, // DAI
+      '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c': 18  // WBNB (token envuelto; se revisa SIEMPRE on-chain, no dependia de BscScan y por eso faltaba en el total)
     };
     for (const a in COMUNES) toks.set(a, { address: a, decimals: COMUNES[a] });
     // Etherscan tokentx: AÑADE otros tokens que la wallet haya movido (si responde).
