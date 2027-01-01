@@ -231,7 +231,7 @@ export function abrirSwap() {
     <div class="sw-wrap">
     <div class="sw-bg" id="sw-bg"></div>
     <div class="sw-box">
-      <div class="cm-head"><span class="cm-title">Intercambio</span><div style="display:flex;align-items:center"><button class="sw-listbtn" id="sw-listbtn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>List your token</button><button class="cm-x" id="sw-x" aria-label="Cerrar">${x}</button></div></div>
+      <div class="cm-head"><span class="cm-title">Intercambio</span><div style="display:flex;align-items:center"><button class="sw-listbtn" id="sw-listbtn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>List your token</button><button class="cm-x" id="sw-how" type="button" aria-label="How it works" title="How it works"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button><button class="cm-x" id="sw-x" aria-label="Cerrar">${x}</button></div></div>
       <div class="sw-find">
         <div class="sw-find-bar">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -262,6 +262,7 @@ export function abrirSwap() {
   </div>`;
   host.appendChild(el.firstElementChild);
   $('sw-x').onclick = cerrarSwap; $('sw-bg').onclick = cerrarSwap;
+  { const _h = $('sw-how'); if (_h) _h.onclick = () => { const c = document.getElementById('pt-hdr-a'); if (c && c._ccCab && c._ccCab.ayuda) c._ccCab.ayuda(); }; }   // How-it-Works dentro de la tarjeta de Swap (junto a la X de cerrar)
   if ($('sw-find-inp')) $('sw-find-inp').addEventListener('input', swFindInput);
   // Precargar un token si se llegó con ?token=CONTRATO (p.ej. desde Wallet Watcher).
   try {
