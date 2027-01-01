@@ -54,8 +54,8 @@ export function pintarMini(el, cfg) {
       else el.innerHTML = `<div class="mg-wait">${es ? 'Sin gráfica ahora mismo' : 'No chart right now'}</div>`;
     }
   };
-  if ('IntersectionObserver' in window) { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); dibujar(); } }, { rootMargin: '200px' }); io.observe(el); }
-  else dibujar();
+  if (cfg.eager || !('IntersectionObserver' in window)) { dibujar(); }   // eager: dibuja ya (hero de Follow / detalle, donde la grafica puede quedar bajo el pliegue y el lazy la dejaba en "Cargando velas")
+  else { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); dibujar(); } }, { rootMargin: '200px' }); io.observe(el); }
 }
 
 function svg(vs, cfg, es, W, H) {
