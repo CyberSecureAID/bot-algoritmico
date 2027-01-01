@@ -160,7 +160,7 @@ export async function montarCabecera(host, opts = {}) {
 
   async function render() {
     const L = idioma(), t = T[L]; const cta = wallet && wallet.cuentaActual ? wallet.cuentaActual() : null;
-    const how = (opts.como || opts.tutorial) ? `<button class="cc-ico cc-how" type="button" title="${t.how}">${I.help}</button>` : '';
+    const how = ((opts.como || opts.tutorial) && !opts.howInline) ? `<button class="cc-ico cc-how" type="button" title="${t.how}">${I.help}</button>` : '';
     const con = opts.contratos === null ? '' : `<a class="cc-con" href="${esc(opts.contratos || (raiz + 'transparency'))}">${t.contracts}</a>`;
     if (!cta) {
       box.innerHTML = `<button class="cc-dir con" type="button">${I.user.replace('<svg', '<svg style="width:15px;height:15px"')}<span>${t.connect}</span></button>${how}${con}`;
@@ -218,7 +218,7 @@ export async function montarCabecera(host, opts = {}) {
   setInterval(() => { const id = idioma(); if (id !== idiomaPrev) { idiomaPrev = id; render(); } }, 1500);
   try { wallet.alCambiar && wallet.alCambiar(() => render()); } catch (_) {}
   render();
-  const api = { actualizar: render, destruir() { clearInterval(vig); } };
+  const api = { actualizar: render, ayuda: abrirAyuda, destruir() { clearInterval(vig); } };
   host._ccCab = api;
   return api;
 }
