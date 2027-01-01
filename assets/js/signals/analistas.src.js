@@ -99,12 +99,41 @@ export function textos(s, k, p, coin, setup) {
     const col = long ? ['green', 'verde'] : ['red', 'roja'];
     title = `${coin}: S-Trend 2.0 ${long ? 'LONG' : 'SHORT'}, ${tipo[0]}`;
     title_es = `${coin}: S-Trend 2.0 ${long ? 'LONG' : 'SHORT'}, ${tipo[1]}`;
-    const donde = ref.madre ? `Mother trade opened at the flip at ${e}` : ref.toque ? `Entry on the pullback to the ${col[0]} reaction line at ${e}` : `Daily entry at ${e}: no pullback to the line today and price is within 6% of the yellow threshold`;
-    const dondeEs = ref.madre ? `Operación madre abierta en el giro, en ${e}` : ref.toque ? `Entrada en el retroceso a la línea de reacción ${col[1]}, en ${e}` : `Entrada diaria en ${e}: hoy no hubo retroceso a la línea y el precio está a menos del 6% del umbral amarillo`;
-    detalle = `S-Trend 2.0 on the 45 minute chart: the yellow threshold (SuperTrend, ATR 2 mult 19) marks a ${long ? 'LONG' : 'SHORT'} cycle. ${donde}. Stop at the yellow line (${fmtP(s.sl)}); no fixed target, the trade is held until the opposite alert (when price crosses the yellow and the cycle flips).`;
-    detalle_es = `S-Trend 2.0 en 45 minutos: el umbral amarillo (SuperTrend, ATR 2 mult 19) marca un ciclo ${long ? 'LONG' : 'SHORT'}. ${dondeEs}. Stop en la línea amarilla (${fmtP(s.sl)}); sin objetivo fijo, la operación se mantiene hasta la alerta contraria (cuando el precio cruza el amarillo y el ciclo gira).`;
-    short = `S-Trend 2.0 ${long ? 'LONG' : 'SHORT'} on ${coin}: ${tipo[0]} at ${e}, stop at the yellow line, held to the opposite alert.`;
-    short_es = `S-Trend 2.0 ${long ? 'LONG' : 'SHORT'} en ${coin}: ${tipo[1]} en ${e}, stop en la línea amarilla, hasta la alerta contraria.`;
+    const L = long ? 'LONG' : 'SHORT';
+    const donde = ref.madre ? `the mother trade opened at the flip at ${e}` : ref.toque ? `entry on the pullback to the ${col[0]} reaction line at ${e}` : `a daily entry at ${e}, with no pullback to the line today and price within 6% of the yellow threshold`;
+    const dondeEs = ref.madre ? `la operación madre abierta en el giro, en ${e}` : ref.toque ? `la entrada en el retroceso a la línea de reacción ${col[1]}, en ${e}` : `una entrada diaria en ${e}, sin retroceso a la línea hoy y con el precio a menos del 6% del umbral amarillo`;
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    // Semilla estable por señal: la MISMA señal siempre el mismo texto, pero cada señal uno distinto (repertorio amplio; solo varía la redacción, nunca los datos).
+    const sd = Math.abs((Math.floor((s.t || 0) / 60000) + ((coin || 'X').charCodeAt(0) || 88) + (long ? 17 : 41) + (ref.madre ? 5 : ref.toque ? 11 : 23)) | 0);
+    const pick = (arr) => arr[sd % arr.length];
+    short = pick([
+      `S-Trend 2.0 ${L} on ${coin}: ${tipo[0]} at ${e}, stop on the yellow line, held to the opposite alert.`,
+      `${coin} ${L} (S-Trend 2.0). ${cap(tipo[0])} at ${e}; the yellow line is the stop and there is no fixed target.`,
+      `S-Trend 2.0 fires a ${L} on ${coin} — ${tipo[0]} at ${e}. It runs until the trend flips; risk capped at the yellow line.`,
+      `${coin}: ${tipo[0]} ${L} at ${e}. Held to the opposite alert, stop riding the yellow threshold.`,
+      `${L} on ${coin} via S-Trend 2.0, ${tipo[0]} at ${e}. No target price — out on the opposite flip, the yellow is the stop.`,
+      `S-Trend 2.0 reads a ${L} cycle on ${coin}: ${tipo[0]} at ${e}. Exit only when the yellow flips; that line is also the stop.`
+    ]);
+    short_es = pick([
+      `S-Trend 2.0 ${L} en ${coin}: ${tipo[1]} en ${e}, stop en la línea amarilla, hasta la alerta contraria.`,
+      `${coin} ${L} (S-Trend 2.0). ${cap(tipo[1])} en ${e}; la línea amarilla es el stop y no hay objetivo fijo.`,
+      `S-Trend 2.0 dispara un ${L} en ${coin} — ${tipo[1]} en ${e}. Corre hasta que la tendencia gire; riesgo topado en la amarilla.`,
+      `${coin}: ${tipo[1]} ${L} en ${e}. Se mantiene hasta la alerta contraria, stop sobre el umbral amarillo.`,
+      `${L} en ${coin} con S-Trend 2.0, ${tipo[1]} en ${e}. Sin precio objetivo — sale en el giro contrario, la amarilla es el stop.`,
+      `S-Trend 2.0 lee un ciclo ${L} en ${coin}: ${tipo[1]} en ${e}. Salida solo cuando la amarilla gira; esa línea es también el stop.`
+    ]);
+    detalle = pick([
+      `S-Trend 2.0 on the 45-minute chart: the yellow threshold (SuperTrend, ATR 2 mult 19) marks a ${L} cycle, and this is ${donde}. The stop sits on the yellow line (${fmtP(s.sl)}); there is no fixed target, the trade is held until the opposite alert, when price crosses the yellow and the cycle flips.`,
+      `On the 45-minute chart, S-Trend 2.0 reads a ${L} cycle off the yellow SuperTrend threshold (ATR 2, mult 19). This one is ${donde}. No profit target is set: the position runs until price closes back across the yellow and the cycle flips, which is also where the stop lives (${fmtP(s.sl)}).`,
+      `${cap(donde)}. S-Trend 2.0 (45-minute, SuperTrend ATR 2 mult 19) is in a ${L} cycle: the yellow line doubles as the stop (${fmtP(s.sl)}) and as the exit, so the trade is carried to the opposite alert rather than to any fixed price.`,
+      `A ${L} cycle on the 45-minute S-Trend 2.0 (yellow threshold = SuperTrend, ATR 2 mult 19), with ${donde}. The idea has no fixed target; it is held until the cycle flips across the yellow, and the stop rests on that same yellow line (${fmtP(s.sl)}).`
+    ]);
+    detalle_es = pick([
+      `S-Trend 2.0 en 45 minutos: el umbral amarillo (SuperTrend, ATR 2 mult 19) marca un ciclo ${L}, y esta es ${dondeEs}. El stop va en la línea amarilla (${fmtP(s.sl)}); no hay objetivo fijo, la operación se mantiene hasta la alerta contraria, cuando el precio cruza el amarillo y el ciclo gira.`,
+      `En 45 minutos, S-Trend 2.0 lee un ciclo ${L} desde el umbral amarillo SuperTrend (ATR 2, mult 19). Esta es ${dondeEs}. No se fija objetivo: la posición corre hasta que el precio cierre de vuelta cruzando el amarillo y el ciclo gire, que es también donde está el stop (${fmtP(s.sl)}).`,
+      `${cap(dondeEs)}. S-Trend 2.0 (45 minutos, SuperTrend ATR 2 mult 19) está en un ciclo ${L}: la línea amarilla es a la vez el stop (${fmtP(s.sl)}) y la salida, así que la operación se lleva hasta la alerta contraria, no a un precio fijo.`,
+      `Un ciclo ${L} en el S-Trend 2.0 de 45 minutos (umbral amarillo = SuperTrend, ATR 2 mult 19), con ${dondeEs}. La idea no tiene objetivo fijo; se mantiene hasta que el ciclo gira cruzando el amarillo, y el stop descansa en esa misma línea amarilla (${fmtP(s.sl)}).`
+    ]);
     const regla = ' **Rule: the mother trade (the flip) is held to the opposite alert and exits on the yellow line, which is also the stop. Every added entry (reaction-line touch or daily) closes earlier, when price loses the reaction line. A minimum of one trade a day while the trend is active and price is within 6% of the yellow.**';
     const regla_es = ' **Regla: la operación madre (el giro) se mantiene hasta la alerta contraria y sale en la línea amarilla, que es también el stop. Cada entrada añadida (toque a la reacción o diaria) cierra antes, al perder la línea de reacción. Mínimo una operación al día mientras la tendencia esté activa y el precio a menos del 6% del amarillo.**';
     return { title, short, full: detalle + regla, title_es, short_es, full_es: detalle_es + regla_es };
