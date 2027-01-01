@@ -370,6 +370,7 @@ function pintarPortada() {
         </div>
         <div class="lpl-searchrow">
           <label class="lpl-search">${LPL_LUPA}<input id="lpl-q" type="text" autocomplete="off" spellcheck="false" placeholder="Search by token name, symbol or contract address..."><div class="lpl-q-res" id="lpl-q-res"></div></label>
+          <button class="lpl-how" id="lpl-how" type="button" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
           <button class="lpl-imgbtn lpl-mycoins" id="lpl-mycoins" type="button" aria-label="My coins">${lplImgBtn('btn-my-coins', 'My coins')}</button>
         </div>
       </section>
@@ -384,6 +385,7 @@ function pintarPortada() {
   $('lpl-create').onclick = () => abrirAsistente();
   $('lpl-learn').onclick = () => abrirInfo();
   $('lpl-mycoins').onclick = () => pintarMios();
+  { const _lh = $('lpl-how'); if (_lh) _lh.onclick = () => abrirInfo(); }   // How-it-Works junto al buscador: abre los beneficios de crear token
   // Buscador EN VIVO: mientras se escribe sale un desplegable con las coincidencias (nombre, simbolo o
   // contrato), incluidos los listados. Enter abre la ventana completa. Antes solo reaccionaba a Enter.
   const q = $('lpl-q');
