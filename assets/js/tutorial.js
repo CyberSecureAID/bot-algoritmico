@@ -40,7 +40,9 @@ const CSS = `
   #tut .card h4{margin:0 0 6px;font:700 16px 'Chakra Petch',system-ui,sans-serif;color:#fff}
   #tut .card p{margin:0;font-size:13px;line-height:1.6;color:#c4cad3}
   #tut .card .bar{display:flex;align-items:center;gap:8px;margin-top:12px}
-  #tut .card .dots{display:flex;gap:4px;flex:1}
+  #tut .card .salir{height:34px;padding:0 13px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:none;color:#8a93a0;cursor:pointer;font:700 12px 'Chakra Petch',system-ui,sans-serif;transition:color .12s,border-color .12s}
+.salir:hover{color:#eaecef;border-color:rgba(255,255,255,.3)}
+.dots{display:flex;gap:4px;flex:1}
   #tut .card .dots i{width:6px;height:6px;border-radius:2px;background:rgba(255,255,255,.14)}
   #tut .card .dots i.on{background:#E8B84B}
   #tut .card button.next{height:34px;padding:0 16px;border-radius:9px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 12.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;transition:transform .09s ease,filter .09s ease,box-shadow .09s ease}
@@ -71,8 +73,9 @@ export function iniciarTutorial(opts) {
 
   function tarjeta(p) {
     const L = idioma(), t = T[L], tx = p[L] || p.en;
-    card.innerHTML = `<div class="top"><span class="n">${i + 1} ${t.of} ${pasos.length}</span><button class="lg" type="button">${L === 'es' ? 'EN' : 'ES'}</button><button class="x" type="button" aria-label="${t.close}">${X}</button></div><h4>${esc(tx.t)}</h4><p>${esc(tx.p)}</p><div class="bar"><div class="dots">${pasos.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><button class="next" type="button" data-t="${siguienteValido(i + 1) < 0 ? t.done : t.next}"></button></div>`;
+    card.innerHTML = `<div class="top"><span class="n">${i + 1} ${t.of} ${pasos.length}</span><button class="lg" type="button">${L === 'es' ? 'EN' : 'ES'}</button><button class="x" type="button" aria-label="${t.close}">${X}</button></div><h4>${esc(tx.t)}</h4><p>${esc(tx.p)}</p><div class="bar"><button class="salir" type="button">${L === 'es' ? 'Salir' : 'Exit'}</button><div class="dots">${pasos.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><button class="next" type="button" data-t="${siguienteValido(i + 1) < 0 ? t.done : t.next}"></button></div>`;
     card.querySelector('.x').onclick = () => salir(false);
+    card.querySelector('.salir').onclick = () => salir(false);
     card.querySelector('.lg').onclick = () => { fijarIdioma(L === 'es' ? 'en' : 'es'); tarjeta(p); pintar(); };
     card.querySelector('.next').onclick = () => { const k = siguienteValido(i + 1); if (k < 0) salir(true); else ir(k); };
   }
