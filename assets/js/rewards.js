@@ -3,7 +3,7 @@
    entonces se enseñan las cifras REALES de Contabilidad y una proyección etiquetada como tal. Nunca inventa. */
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
-import { montarCabecera } from './cabecera-comun.js?v=9';
+import { montarCabecera } from './cabecera-comun.js?v=10';
 
 const REWARDS='0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4';
 const CONTAB ='0x7FdE85E0bD53208F380980cfE317A9D4982434Ab';
@@ -96,7 +96,7 @@ export function montarRewards(cont){
     <div class="rw-top">
       <div><p class="rw-eye">Rewards</p><h1>Revenue shared with the wallets that use the platform.</h1>
         <p class="rw-sub">Every service sends part of its fee to this contract. Half goes to the team at once; the other half is the month's pool, split among the wallets that paid that month in proportion to what they paid. No deposits, nothing locked.</p></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rw-pill" id="rw-state">Reading the chain…</span><button class="rw-btn" id="rw-claim">Claim</button><button class="rw-bell" id="rw-bell" title="Notify me in this browser when I receive a payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rw-pill" id="rw-state">Reading the chain…</span><button class="rw-btn" id="rw-claim">Claim</button><button class="rw-bell" id="rw-bell" title="Notify me in this browser when I receive a payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button><button class="rw-bell rw-how" id="rw-how" type="button" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.4 1.3c0 1.5-2 1.9-2 3"/><path d="M12 17h.01"/></svg></button></div>
     </div>
     <div class="rw-kpis">
       <div class="rw-k"><small id="rw-k1t">Distributed · last 7 days</small><b id="rw-k1">…</b><span id="rw-k1s"></span></div>
@@ -110,15 +110,16 @@ export function montarRewards(cont){
     </div>
     <div class="rw-card rw-ledger"><h3>Who is earning <em id="rw-led-t">public ledger, live</em></h3><div id="rw-tabla"><div class="rw-empty">Reading the chain…</div></div></div>
   </div>`;
-  $('rw-claim').onclick=reclamar; $('rw-bell').onclick=campana; pintarCampana(); setInterval(vigilar,60000);
+  $('rw-claim').onclick=reclamar; $('rw-bell').onclick=campana; { const _hw=$('rw-how'); if(_hw) _hw.onclick=()=>{ if(_rwCab&&_rwCab.ayuda) _rwCab.ayuda(); }; } pintarCampana(); setInterval(vigilar,60000);
   chipWallet();
   (async()=>{ await elegirRPC(); cargar(); tu(); })();
   (async()=>{ try{ if(!cuenta()&&wallet.reconectarSiProcede) await wallet.reconectarSiProcede(); }catch(_){} chipWallet(); tu(); })();
   if(wallet.alCambiar) wallet.alCambiar(()=>{chipWallet();tu();cargar();pintarCampana();vigilar(true);});
 }
+let _rwCab=null;   // api de la cabecera compartida: dispara el tutorial desde el boton junto a la campana
 async function chipWallet(){ const h=$('pt-hdr-a'); if(!h)return;
   const ganado=async(a)=>{ try{ if(!(await esV2())) return null; const c=new ethers.Contract(REWARDS,ABI,lector()); const px=await precioBNB(); const [pB,pW]=await Promise.all([c.pagadoA(a,CERO),c.pagadoA(a,WBNB)]); return { texto: usd(Number(ethers.formatEther(pB+pW))*(px||0)) }; }catch(_){ return null; } };
-  montarCabecera(h,{ wallet, nombre:'Rewards', raiz:'/', suscripcion: ganado, tutorial: 'rewards' }); }
+  _rwCab = await montarCabecera(h,{ wallet, nombre:'Rewards', raiz:'/', suscripcion: ganado, tutorial: 'rewards', howInline:true }); }   // howInline: el How-it-Works vive junto a la campana, no en la esquina
 async function precioBNB(){ if(_px)return _px; try{ _px=Number(ethers.formatUnits(await new ethers.Contract(ORACULO,ABI_O,lector()).precioUSD(CERO),18)); }catch(_){ _px=0; } return _px; }
 async function esV2(){ if(_v2!==null)return _v2; try{ await new ethers.Contract(REWARDS,ABI,lector()).nParticipantes(); _v2=true; }catch(_){ _v2=false; } return _v2; }
 const k=(n,v,s,t)=>{ $('rw-k'+n).textContent=v; $('rw-k'+n+'s').textContent=s||''; if(t)$('rw-k'+n+'t').textContent=t; };
