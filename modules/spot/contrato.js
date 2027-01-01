@@ -4,7 +4,7 @@
    misma transaccion. El usuario aprueba (approve) el token UNA sola vez (ilimitado) y
    desde ahi cada apertura o cierre es UNA firma. Pagando con BNB siempre es una firma.
 
-   SPOT 2.0 (implementacion 0x474e5cCFE4fd899Bf017c3C9D4998d87589C1C09 tras el proxy):
+   SPOT 2.0 (implementacion actual 0xBf2924DC65C4340D5F4421A9cd36Dc356bf0223b tras el proxy 0x18f8d4BCE71CF169Abf3fd7ba799b76069B0CfC6; NO usar 0x474e5cCF… OZ 4.9, es incompatible con el proxy):
    - Sin comisiones (ni apertura ni sobre ganancia). Sin ordenes limite, sin keeper, sin TP/SL.
    - Ruteo PancakeSwap V2 + V3: este front cotiza TODAS las rutas candidatas (V2 directa / via
      WBNB / via USDT; V3 por fee tier directo y via WBNB) en UNA llamada Multicall3, manda al
