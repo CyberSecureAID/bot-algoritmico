@@ -2129,7 +2129,7 @@
       { sel: '.sg-tab:nth-child(3)', en: { t: 'Follow', p: 'All the traders in one place: their strategy, hit rate, latest signal with its chart and plans. Follow one from here.' }, es: { t: 'Follow', p: 'Todos los traders en un lugar: su estrategia, acierto, última señal con gráfica y planes. Sigue a uno desde aquí.' } },
       { sel: '#b-bell', en: { t: 'Alerts', p: 'Turn the bell on for the traders you follow and this browser will notify you the moment they post. Keep the tab open in the background.' }, es: { t: 'Alertas', p: 'Activa la campana para los traders que sigues y este navegador te avisará en cuanto publiquen. Deja la pestaña abierta en segundo plano.' } }
     ].concat(TUTORIALES.signals.pasos.filter((p) => p.sel !== '#b-bell'));
-    $('b-how').onclick = () => { if (!tutorialVisto('signals')) iniciarTutorial({ clave: 'signals', pasos: PASOS_SG, alTerminar: () => {} }); else guia(); };
+    $('b-how').onclick = () => { iniciarTutorial({ clave: 'signals', pasos: PASOS_SG, alTerminar: () => {} }); };   // SIEMPRE el recorrido guiado (resalta cada elemento), no el rectangulo
     { const bc = $('b-cert'); if (bc) bc.onclick = programa; }
     $('b-rank').onclick = (e) => { e.preventDefault(); rankingCompleto(); };
     const refLink = () => { const a = wallet.cuentaActual(); if (!a) { toast('Connect your wallet to get your referral link.'); return; } copiar(location.origin + '/signals?ref=' + a, 'Referral link copied. You earn 10% of every unlock from the people you bring.'); };

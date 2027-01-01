@@ -335,7 +335,7 @@ export function arrancar() {
       resolverContrato(raw).then((it) => { if (mine !== _lobResolN) return; _lobResuelto = it || 'none'; pintar(); }).catch(() => { if (mine === _lobResolN) { _lobResuelto = 'none'; pintar(); } });
     } else { _lobResuelto = null; _lobResolQ = ''; pintar(); }
   };
-  const bell = $('tm-bell'); if (bell) bell.onclick = () => { try { comoFunciona(); } catch (_) {} };   // la campana (que abria mal el chart grande) es ahora el boton How-it-Works; las alertas viven en el nav "Alerts"
+  const bell = $('tm-bell'); if (bell) bell.onclick = () => { try { if (window.lanzarTutorial) window.lanzarTutorial('terminal'); } catch (_) {} };   // campana -> How-it-Works: recorrido guiado; las alertas viven en el nav "Alerts"
   try { pintarBell(); } catch (_) {}
   try { montarTicker(); } catch (_) {}
   const tabs3 = $('tm-tabs3');
