@@ -1082,7 +1082,7 @@
     import * as ethers from './assets/js/vendor/ethers-6.13.4.min.js?v=129';
     import * as SC from './assets/js/signals/contrato.js?v=2';   // puente con el contrato Senales v2 (proxy 0x74a1…1092)
     import * as NB from './assets/js/signals/nube.js?v=2';
-    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=4';   // minigráfica SVG por tarjeta (velas reales + niveles)
+    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=5';   // minigráfica SVG por tarjeta (velas reales + niveles)
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
@@ -1105,7 +1105,7 @@
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
     const TW = 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains';
-    const LOGO = { BTC: TW + '/bitcoin/info/logo.png', ETH: TW + '/ethereum/info/logo.png', SOL: TW + '/solana/info/logo.png', BNB: TW + '/smartchain/info/logo.png', XRP: TW + '/ripple/info/logo.png', ADA: TW + '/cardano/info/logo.png' };
+    const LOGO = { BTC: TW + '/bitcoin/info/logo.png', ETH: TW + '/ethereum/info/logo.png', SOL: TW + '/solana/info/logo.png', BNB: TW + '/smartchain/info/logo.png', XRP: TW + '/ripple/info/logo.png', ADA: TW + '/cardano/info/logo.png', DOT: TW + '/polkadot/info/logo.png', LINK: TW + '/ethereum/assets/0x514910771AF9Ca656af840dff83E8264EcF986CA/logo.png', AAVE: TW + '/ethereum/assets/0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9/logo.png' };   // DOT/LINK/AAVE faltaban: sus analistas (Atlas, Nova, Forge) salian con iniciales en vez de logo
     const FOTO = { atlas: 'assets/img/analistas/atlas.webp', nova: 'assets/img/analistas/nova.webp', helios: 'assets/img/analistas/helios.webp?v=2', tide: 'assets/img/analistas/tide.webp', forge: 'assets/img/analistas/forge.webp', argos: 'assets/img/analistas/argos.webp' };
     const VF = '<img class="sg-vf" src="assets/img/certificado.png" alt="Verified" title="Verified">';
     /* Owners de la plataforma: ven el panel del trader y las señales de la casa desbloqueadas.
