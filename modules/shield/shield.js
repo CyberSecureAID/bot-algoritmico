@@ -213,6 +213,17 @@ function inyectarCSS() {
   #shd .shd-card-btn:hover{background:rgba(246,70,93,.16)}
   #shd .shd-card-btn.gold{border-color:var(--gold-md,#cf9f2e);background:linear-gradient(180deg,#f4d089,#E8B84B 55%,#cf9f2e);color:#241900}
   #shd .shd-card-btn.gold:hover{filter:brightness(1.06)}
+  /* Lobby de entrada (sin conectar): Connect arriba + las 8 tarjetas como teaser bloqueado */
+  #shd .shd-lobby{max-width:860px;margin:0 auto;padding:8px 16px 40px;text-align:center}
+  #shd .shd-lobby-sub{font-size:13.5px;color:#c9d2dc;line-height:1.6;max-width:560px;margin:0 auto 18px}
+  #shd .shd-lobby-hint{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:#8b94a0;margin:14px 0 16px}
+  /* cristal/bisel sutil en las tarjetas (sin subir la intensidad visual) */
+  #shd .shd-card{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 26px rgba(0,0,0,.34)}
+  #shd .shd-cards-locked{text-align:left}
+  #shd .shd-cards-locked .shd-card{position:relative;cursor:pointer;transition:transform .15s,border-color .15s}
+  #shd .shd-cards-locked .shd-card:hover{transform:translateY(-2px);border-color:rgba(232,184,75,.35)}
+  #shd .shd-cards-locked .shd-card-btn{pointer-events:none}
+  #shd .shd-lock-badge{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:rgba(232,184,75,.12);border:1px solid rgba(232,184,75,.3);color:var(--gold,#E8B84B)}
   
   /* Escaneo (radar dorado) */
   #shd .shd-scanning{max-width:520px;margin:0 auto;padding:22px}
@@ -759,7 +770,8 @@ const IC = {
   hash: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>',
   poison: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2s6 5 6 11a6 6 0 0 1-12 0c0-6 6-11 6-11z"/><path d="M9 13h6M12 10v6"/></svg>',
   gas: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22h12V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M15 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3M6 6h6"/></svg>',
-  check2: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#2ebd85" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+  check2: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#2ebd85" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
 };
 
 /* ═══════════ Abrir Wallet Shield ═══════════ */
@@ -841,64 +853,51 @@ async function pintarSuscripcion() {
   if (_subTimer) clearInterval(_subTimer);
   _subTimer = setInterval(() => { const c = host._ccCab; if (c && $('pt-hdr-a')) c.actualizar(); else clearInterval(_subTimer); }, 60000);
 }
+/* Las 8 tarjetas de servicio: UN solo sitio, usado por el lobby (bloqueadas) y por la home conectada (activas). */
+function tarjetasServiciosHTML() {
+  return ''
+    + `<div class="shd-card"><div class="shd-card-ic">${IC.shield}</div><b>Permission scan</b><span>See every approval your wallet gave and revoke the risky ones.</span><button class="shd-card-btn gold" id="shd-scan">Scan</button></div>`
+    + `<div class="shd-card"><div class="shd-card-ic">${IC.search}</div><b>Contract check</b><span>Paste any contract before you sign and we tell you if it's safe.</span><button class="shd-card-btn gold" id="shd-sim">Check</button></div>`
+    + `<div class="shd-card shd-card-red"><div class="shd-card-ic">${IC.alert}</div><b>Emergency evacuation</b><span>If your wallet is at risk, move all your tokens to a safe wallet fast.</span><button class="shd-card-btn" id="shd-emerg">Open</button></div>`
+    + `<div class="shd-card shd-card-watch"><div class="shd-card-ic">${IC.eye}</div><b>Wallet Watcher</b><span>Track any wallet on the chain: see all its tokens, balance and live moves.</span><button class="shd-card-btn watch" id="shd-watch">Open</button></div>`
+    + `<div class="shd-card shd-card-hash"><div class="shd-card-ic">${IC.hash}</div><b>Verify a transaction</b><span>Paste a transaction hash and confirm it really went through, who sent what to whom, and how much.</span><button class="shd-card-btn hash" id="shd-hash">Verify</button></div>`
+    + `<div class="shd-card shd-card-poison"><div class="shd-card-ic">${IC.poison}</div><b>Address poison check</b><span>Scan a wallet for fake lookalike addresses planted by scammers to trick you into sending funds to them.</span><button class="shd-card-btn poison" id="shd-poison">Scan</button></div>`
+    + `<div class="shd-card shd-card-gas"><div class="shd-card-ic">${IC.gas}</div><b>Free gas</b><span>Out of BNB and stuck? Claim a small amount of gas to move your funds. Free, once a month.</span><button class="shd-card-btn gas" id="shd-gas">Get gas</button></div>`
+    + `<div class="shd-card shd-card-lista"><div class="shd-card-ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><b>Wallet blacklist</b><span>Check any wallet against scam reports from the community and public threat data before you send. Were you scammed? Report the wallet.</span><button class="shd-card-btn lista" id="shd-lista">Check</button></div>`;
+}
+
+/* Conectar y entrar: si ya tiene acceso pagado (u owner) entra; si no, pantalla de pago. Reutilizado por el boton Connect y por las tarjetas bloqueadas del lobby. */
+async function conectarYEntrar() {
+  try {
+    let cuenta = wallet.cuentaActual && wallet.cuentaActual();
+    if (!cuenta) { await wallet.conectar(); cuenta = wallet.cuentaActual && wallet.cuentaActual(); }
+    if (!cuenta) return;
+    const acceso = await pago.tieneAcceso(cuenta);
+    if (acceso) { pintarInicio(cuenta); } else { pintarPago(cuenta); }
+  } catch (_) {}
+}
+
 function pintarConectar() {
   $('shd-barslot').innerHTML = cabecera();
   const IMG = './img/';
   $('shd-in').innerHTML = `
-    <div class="shd-portada">
+    <div class="shd-lobby">
       <img class="shd-portada-hero" src="${IMG}shield-hero.webp" alt="Wallet Shield">
       <h1 class="shd-portada-title"><span class="g">Protect</span> your wallet</h1>
-      <p class="shd-portada-p">Most wallets are never hacked. They are quietly drained. It happens through an approval you signed months ago and forgot, an address that looks almost identical to one you trust, or a contract that asked for more than it let on. None of it surfaces until the funds are already gone. Wallet Shield reads your wallet the way an attacker would size it up, shows you exactly what is already exposed, and lets you shut each door in a single tap, whether this is your first wallet or your fiftieth.</p>
-      <p class="shd-portada-cost"><b>Full access to all seven tools for 30 days.</b> One small payment in BNB, taken only when you connect. Connect to see the exact amount.</p>
+      <p class="shd-lobby-sub">Eight tools to keep your wallet safe on BNB Smart Chain. Connect to unlock them all for 30 days, with one small payment in BNB taken only when you connect.</p>
       <button class="shd-connect-btn" id="shd-conn"><img src="${IMG}shield-connect.webp" alt="Connect your wallet"></button>
-      <button class="shd-pw-toggle" id="shd-pw-tog" aria-expanded="false"><span class="shd-pw-toglbl">See everything inside</span> <span class="shd-pw-chev">▾</span></button>
-      <div class="shd-pw-more" id="shd-pw-more" style="display:none">
-        <p class="shd-pw-deep">Most crypto losses do not come from dramatic hacks. They come from the quiet things that stay invisible until it is too late. A permission left open. An address that is not what it seems. A wallet watched by the wrong eyes. Wallet Shield exists to make the invisible visible. It inspects your wallet the way a seasoned security analyst would, across more than one network, and turns what normally demands deep technical skill into something you can read and act on in seconds, without ever handing over custody of your funds. Nothing here is a generic checklist. Each tool is its own engine, built to answer one hard question with a precision that is very difficult to match.</p>
-        <div class="shd-pw-head"><span class="shd-pw-lbl">Seven instruments, one wallet. Three of them:</span><span class="shd-pw-plus">+4</span></div>
-        <div class="shd-pw-cards">
-          <div class="shd-pw-card">
-            <div class="shd-pw-vis"><div class="shd-pw-ic">${IC.shield}</div><img class="shd-pw-img" src="${IMG}card-permissions.webp" alt="Permission scan" loading="lazy" onerror="this.remove()"></div>
-            <b>Permission scan</b>
-            <span>Every time you touch a dapp you quietly hand it a key to your tokens, and almost nobody ever takes those keys back. The forgotten ones are exactly how wallets get emptied months later, long after you felt safe. Permission Scan finds every key your wallet has ever given away, judges how much damage each one could do, and lets you take it back in a single tap.</span>
-          </div>
-          <div class="shd-pw-card">
-            <div class="shd-pw-vis"><div class="shd-pw-ic">${IC.poison}</div><img class="shd-pw-img" src="${IMG}card-poison.webp" alt="Address poison check" loading="lazy" onerror="this.remove()"></div>
-            <b>Address poison check</b>
-            <span>Thieves no longer need to break into your wallet. They plant an address that looks almost identical to one you already trust and wait for you to copy the wrong one by accident. It is one of the fastest growing scams in crypto because it defeats careful, experienced people. Address Poison Check studies the company your wallet keeps and flags the impostors wearing a familiar face before a single coin leaves your hands.</span>
-          </div>
-          <div class="shd-pw-card">
-            <div class="shd-pw-vis"><div class="shd-pw-ic">${IC.eye}</div><img class="shd-pw-img" src="${IMG}card-watcher.webp" alt="Wallet Watcher" loading="lazy" onerror="this.remove()"></div>
-            <b>Wallet Watcher</b>
-            <span>A wallet is never still. Money moves, new tokens appear, balances shift, and most of it happens while you are looking elsewhere. Wallet Watcher lets you follow any wallet on the chain in full detail, every token it holds, what it is truly worth, and every move the instant it happens. Guard your own, study a stranger before you trust them, or see exactly what a partner is doing. It is the kind of visibility that used to belong only to professionals.</span>
-          </div>
-        </div>
-        <p class="shd-pw-plusline">And three more, held to the same standard. Verify a Transaction proves a payment truly happened and who it really reached. Contract Check reads a contract before you ever sign it. Emergency Evacuation moves your funds to safety the moment a wallet is compromised.</p>
-        <p class="shd-pw-plusline">And if a wallet ever runs dry and cannot move its own funds, Free Gas steps in so you are never left stranded.</p>
+      <div class="shd-lobby-hint">${IC.lock} Connect to use any tool below</div>
+      <div class="shd-cards shd-cards-locked" aria-label="Tools, locked until you connect">
+        ${tarjetasServiciosHTML()}
       </div>
     </div>`;
   wireBack();
-  wireTilt();
-  const _tog = $('shd-pw-tog');
-  if (_tog) _tog.onclick = function () {
-    const m = $('shd-pw-more'); if (!m) return;
-    const abrir = (m.style.display === 'none' || !m.style.display);
-    m.style.display = abrir ? 'block' : 'none';
-    _tog.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-    _tog.classList.toggle('open', abrir);
-    const lbl = _tog.querySelector('.shd-pw-toglbl');
-    if (lbl) lbl.textContent = abrir ? 'Hide details' : 'See everything inside';
-  };
-  $('shd-conn').onclick = async () => {
-    try {
-      // conectar solo si no lo está ya (en el móvil suele estar conectada)
-      let cuenta = wallet.cuentaActual && wallet.cuentaActual();
-      if (!cuenta) { await wallet.conectar(); cuenta = wallet.cuentaActual && wallet.cuentaActual(); }
-      if (!cuenta) return;
-      // ¿ya tiene acceso pagado (u owner)? → entra. Si no → pantalla de pago.
-      const acceso = await pago.tieneAcceso(cuenta);
-      if (acceso) { pintarInicio(cuenta); } else { pintarPago(cuenta); }
-    } catch (_) {}
-  };
+  $('shd-conn').onclick = conectarYEntrar;
+  // Todo el lobby esta bloqueado: cualquier clic en una tarjeta lleva a conectar/pagar. Se marca cada una con un candado.
+  $('shd-in').querySelectorAll('.shd-cards-locked .shd-card').forEach((c) => {
+    c.onclick = conectarYEntrar; c.style.cursor = 'pointer';
+    c.insertAdjacentHTML('afterbegin', `<div class="shd-lock-badge">${IC.lock}</div>`);
+  });
 }
 function pintarFaucet(cuenta) {
   $('shd-barslot').innerHTML = cabecera();
@@ -1037,14 +1036,7 @@ function pintarInicio(cuenta) {
       <p>Everything you need to keep your wallet safe, in one place. Pick a tool below.</p>
     </div>
     <div class="shd-cards">
-      <div class="shd-card"><div class="shd-card-ic">${IC.shield}</div><b>Permission scan</b><span>See every approval your wallet gave and revoke the risky ones.</span><button class="shd-card-btn gold" id="shd-scan">Scan</button></div>
-      <div class="shd-card"><div class="shd-card-ic">${IC.search}</div><b>Contract check</b><span>Paste any contract before you sign and we tell you if it's safe.</span><button class="shd-card-btn gold" id="shd-sim">Check</button></div>
-      <div class="shd-card shd-card-red"><div class="shd-card-ic">${IC.alert}</div><b>Emergency evacuation</b><span>If your wallet is at risk, move all your tokens to a safe wallet fast.</span><button class="shd-card-btn" id="shd-emerg">Open</button></div>
-      <div class="shd-card shd-card-watch"><div class="shd-card-ic">${IC.eye}</div><b>Wallet Watcher</b><span>Track any wallet on the chain: see all its tokens, balance and live moves.</span><button class="shd-card-btn watch" id="shd-watch">Open</button></div>
-      <div class="shd-card shd-card-hash"><div class="shd-card-ic">${IC.hash}</div><b>Verify a transaction</b><span>Paste a transaction hash and confirm it really went through, who sent what to whom, and how much.</span><button class="shd-card-btn hash" id="shd-hash">Verify</button></div>
-      <div class="shd-card shd-card-poison"><div class="shd-card-ic">${IC.poison}</div><b>Address poison check</b><span>Scan a wallet for fake lookalike addresses planted by scammers to trick you into sending funds to them.</span><button class="shd-card-btn poison" id="shd-poison">Scan</button></div>
-      <div class="shd-card shd-card-gas"><div class="shd-card-ic">${IC.gas}</div><b>Free gas</b><span>Out of BNB and stuck? Claim a small amount of gas to move your funds. Free, once a month.</span><button class="shd-card-btn gas" id="shd-gas">Get gas</button></div>
-      <div class="shd-card shd-card-lista"><div class="shd-card-ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><b>Wallet blacklist</b><span>Check any wallet against scam reports from the community and public threat data before you send. Were you scammed? Report the wallet.</span><button class="shd-card-btn lista" id="shd-lista">Check</button></div>
+      ${tarjetasServiciosHTML()}
     </div>`;
   wireBack();
   $('shd-scan').onclick = () => pintarSelectorScan(cuenta);
