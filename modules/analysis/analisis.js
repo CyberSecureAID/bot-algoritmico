@@ -189,7 +189,7 @@ function actualizarCart() { const n = document.querySelector('#an-sel .an-cartn'
 const NAV = [
   ['Swap', 'modules/swap/swap'],
   ['Launchpad', 'modules/launchpad/launchpad'],
-  ['List Your Token', 'modules/listing/listing'],
+  ['List Token', 'modules/listing/listing'],
   ['Terminal', 'modules/terminal/terminal'],
   ['Analysis', null],
   ['Spot', 'modules/spot/spot'],
