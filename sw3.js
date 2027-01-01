@@ -8,7 +8,7 @@
    navegador con normalidad. Defensivo: si la red falla, cae al fetch normal y, en ultimo caso, a
    un error de red (igual que sin service worker). Se mantiene registrado para que la PWA siga
    siendo instalable ("Install app"). Al ACTIVARSE borra TODAS las caches viejas. */
-const VERSION = 'netonly-3';
+const VERSION = 'netonly-4';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -23,10 +23,12 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;                        // solo GET; POST/otros sin tocar
-  // HTML (navegacion): siempre fresco de la red.
+  // HTML (navegacion): REVALIDADO (no-cache). El servidor responde 304 si no cambio (diminuto, rapido) y se
+  // usa el del navegador; si cambio, baja el nuevo. Igual de fresco que 'reload' pero sin re-descargar el HTML
+  // entero en cada navegacion (signals.html pesa ~317 KB): eso era la causa de que cambiar de seccion fuera lento.
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
-      try { return await fetch(req, { cache: 'reload' }); }
+      try { return await fetch(req, { cache: 'no-cache' }); }
       catch (_) { try { return await fetch(req); } catch (_2) { return Response.error(); } }
     })());
     return;
