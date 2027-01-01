@@ -64,7 +64,7 @@
     /* ── App ── */
     .sg-app{position:relative;z-index:1;max-width:1420px;margin:0 auto;padding:16px 18px 40px}
     .sg-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-    .sg-search{position:relative;overflow:hidden;flex:1;max-width:520px;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);backdrop-filter:blur(8px)}
+    .sg-search{position:relative;overflow:hidden;flex:1;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);backdrop-filter:blur(8px)}
     .sg-top .sg-bell{flex:0 0 auto;width:44px;height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--surf);display:grid;place-items:center;color:var(--ink2);position:relative;cursor:pointer;transition:color .15s,border-color .15s}
     .sg-top .sg-bell:hover{color:var(--gold);border-color:var(--gold-lo)} .sg-top .sg-bell svg{width:18px;height:18px}
     .sg-top .sg-bell.on{color:var(--gold);border-color:var(--gold-lo)} .sg-top .sg-bell .dot{position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(232,184,75,.8)}
@@ -150,8 +150,9 @@
 
     /* Centro */
     .sg-tabs{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-    .sg-tabs__scroll{display:flex;align-items:center;gap:8px;flex:1;min-width:0;flex-wrap:wrap}
-    .sg-tab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:11px;border:1px solid var(--line2);background:var(--surf);color:var(--ink2);font-family:var(--disp);font-weight:700;font-size:13px}
+    .sg-tabs__scroll{display:flex;align-items:center;gap:8px;flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.sg-tabs__scroll::-webkit-scrollbar{display:none}
+    .sg-tab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:11px;border:1px solid var(--line2);background:var(--surf);color:var(--ink2);font-family:var(--disp);font-weight:700;font-size:13px;white-space:nowrap;flex:0 0 auto}
     .sg-tab svg{width:15px;height:15px}
     .sg-tab.on{background:rgba(232,184,75,.12);border-color:rgba(232,184,75,.5);color:var(--gold)}
     .sg-pro{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:11px;border:1px solid rgba(46,189,133,.45);background:rgba(46,189,133,.08);color:var(--up);font-family:var(--disp);font-weight:700;font-size:13px;white-space:nowrap}
@@ -583,6 +584,7 @@
     .sg-fh .ult{display:grid;gap:6px;margin-top:auto} .sg-fh .ult .l{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink3)} .sg-fh .ult .l b{color:var(--ink)}
     .sg-verall{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;border-radius:14px;border:1.5px solid transparent;color:var(--gold);font-family:var(--disp);cursor:pointer;
       background:linear-gradient(180deg,rgba(17,22,29,.98),rgba(9,12,17,.98)) padding-box,linear-gradient(155deg,rgba(232,184,75,.7) 0%,rgba(232,184,75,.16) 26%,rgba(0,0,0,.55) 58%,rgba(232,184,75,.4) 100%) border-box;box-shadow:0 16px 34px rgba(0,0,0,.55);transition:transform .2s,box-shadow .2s}
+    .sg-verall .sg-verall-n{margin-left:auto;flex:0 0 auto;display:grid;place-items:center;min-width:27px;height:27px;padding:0 7px;border-radius:8px;background:#e5484d;color:#ffd84d;font-family:var(--mono);font-weight:800;font-size:13px;line-height:1;box-shadow:0 2px 9px rgba(229,72,77,.55)}
     .sg-verall{animation:sgLlama 2.6s ease-in-out infinite} @keyframes sgLlama{0%,100%{transform:scale(1);box-shadow:0 16px 34px rgba(0,0,0,.55)}50%{transform:scale(1.025);box-shadow:0 22px 44px rgba(0,0,0,.65),0 0 28px rgba(232,184,75,.22)}}
     .sg-verall{position:relative;overflow:hidden} .sg-verall::after{content:'';position:absolute;top:-40%;bottom:-40%;left:-30%;width:26%;transform:skewX(-22deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,236,170,.45),rgba(255,255,255,0));animation:sgBrillo 2.6s ease-in-out infinite;pointer-events:none} @keyframes sgBrillo{0%{left:-30%}55%,100%{left:130%}}
     .sg-verall:hover{animation-play-state:paused;transform:scale(1.03);box-shadow:0 22px 44px rgba(0,0,0,.65),0 0 28px rgba(232,184,75,.3)}
@@ -1428,7 +1430,7 @@
       $('sg-feed').classList.add('v2');
       const MAX_FEED = 2;   // una fila de dos junto a los laterales; el resto, en la ventana grande (botón de abajo)
       const vis = l.slice(0, MAX_FEED);
-      $('sg-feed').innerHTML = (l.length ? vis.map(card).join('') + (l.length > MAX_FEED ? `<button type="button" class="sg-verall" id="b-verall">${I.eye}<b>${LANG === 'es' ? 'Ver todas las señales' : 'See all signals'}</b><span>${l.length} ${LANG === 'es' ? 'señales · buscador y filtros' : 'signals · search and filters'}</span></button>` : '')
+      $('sg-feed').innerHTML = (l.length ? vis.map(card).join('') + (l.length > MAX_FEED ? `<button type="button" class="sg-verall" id="b-verall">${I.eye}<b>${LANG === 'es' ? 'Ver todas las señales' : 'See all signals'}</b><span>${l.length} ${LANG === 'es' ? 'señales · buscador y filtros' : 'signals · search and filters'}</span><span class="sg-verall-n" title="${l.length} ${LANG === 'es' ? 'señales' : 'signals'}">${l.length}</span></button>` : '')
         : `<div class="sg-empty">${errorCarga ? 'Market data could not be loaded: ' + esc(errorCarga) : tab === 'fol' ? 'You are not following any trader yet. To follow one: tap Follow on any card (or open the trader) and pick a plan: single signal, monthly or yearly. Their signals unlock here and the bell can alert you when they post.' : mk !== 'all' ? 'No signals in this market yet.' : 'No signals yet. The analysts only post when a setup appears.'}</div>`);
       enlazar($('sg-feed')); montarMinis($('sg-feed'));
       { const b = $('b-verall'); if (b) b.onclick = () => todasLasSenales(); }
