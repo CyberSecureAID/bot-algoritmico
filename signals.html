@@ -1337,6 +1337,12 @@
       const es = LANG === 'es'; const feed = $('sg-feed'); feed.classList.remove('v2', 'v3');
       let lst = [...TR].sort((a, b) => (b.wk - a.wk) || ((b.hr || 0) - (a.hr || 0)));
       if (q) lst = lst.filter((t) => (t.n + ' ' + (t.coin || '') + ' ' + (t.estrategia || '')).toLowerCase().includes(q));
+      // Firma del contenido: si el refresco de 60s (o el de idioma) no trae cambios reales, NO reconstruir el feed.
+      // Reconstruirlo recreaba los <i class="ch"> y el navegador re-decodificaba sg-cadena.webp = parpadeo de las cadenas,
+      // y redibujaba todas las minigraficas. Sin reconstruir, el bucle de las cadenas es de verdad perpetuo y continuo.
+      const firma = LANG + '|' + q + '|' + lst.map((t) => { const u = SG.find((x) => x.tr === t.id); return [t.id, puedeVer(t) ? 1 : 0, t.subDias || '', t.sig, t.won, t.lost, t.hr == null ? '' : t.hr, u ? u.id + ':' + u.estado : ''].join('·'); }).join(',');
+      if (feed._folFirma === firma && feed.querySelector('.sg-fh')) return;
+      feed._folFirma = firma;
       const heroe = (t) => {
         const sc = t.won + t.lost; const sigo = puedeVer(t); const ult = SG.find((x) => x.tr === t.id);
         const bio = (es ? (t.bio_es || t.bio) : t.bio) || '';
@@ -1400,9 +1406,9 @@
       try { await NB.cancelar(wallet, ethers, s.nid); toast(LANG === 'es' ? 'Señal retirada.' : 'Signal withdrawn.'); await cargarNube(); pintarTodo(); cerrar(); } catch (e) { toast((e && e.mensaje) || 'Could not withdraw.'); }
     }
     function pintarFeed() {
+      $('sg-feed').classList.remove('v2', 'v3');   // SIEMPRE primero: si el feed venia en rejilla (grid), la caja de carga caia como celda (esquina, chiquita) en vez de centrada full-width
       if (cargando) { $('sg-feed').innerHTML = `<div class="sg-load">Loading live signals from the market…</div>`; return; }
       const l = lista();
-      $('sg-feed').classList.remove('v2', 'v3');   // la rejilla de tarjetas solo se aplica a la lista de señales; DEX y Follow pintan lo suyo
       if (tab === 'mesa' && !hayAcceso()) {
         const es = LANG === 'es';
         $('sg-feed').innerHTML = `<div class="sg-mesa sg-mesa-lock"><div class="h">${I.clock}<b>${es ? 'Mesa en vivo' : 'Live desk'}</b></div><div class="lockbox">${I.lock}<h4>${es ? 'La mesa en vivo es para suscriptores' : 'The live desk is for subscribers'}</h4><p>${es ? 'Aquí los analistas cuentan en tiempo real qué estructura vigilan, el nivel que tiene que ceder y cuánto falta para la entrada. Sigue a cualquier analista y se abre.' : 'Here the analysts tell you in real time what structure they watch, the level that has to give and how far the entry is. Follow any analyst and it opens.'}</p><button class="sg-btn solid" type="button" data-tab-go="fol">${I.heart}${es ? 'Elegir analista' : 'Pick an analyst'}</button></div></div>`;
