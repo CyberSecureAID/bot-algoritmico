@@ -1378,7 +1378,7 @@
       const RELLENO = 5;
       // (26 dic) El feed enseña las señales PENDIENTES (la entrada aun no conecto). Una operacion ya conectada deja de ser señal:
       // se sigue en la mesa y en Ver analisis. Las grises solo rellenan cuando no hay ninguna viva.
-      const act = l.filter((s) => s.estado === 'pending' || (s.estado === 'active' && s.modo === 'market'));
+      const act = l.filter((s) => activa(s));   // TODA señal viva (pendiente o activa, cualquier modo): nunca mostrar resueltas si hay vivas
       if (act.length) return act;
       let f = PREV.filter((s) => (mk === 'all' || s.mk === mk) && byId[s.tr] && (tab === 'all' || puedeVer(byId[s.tr])));
       if (q) f = f.filter((s) => (byId[s.tr].n + ' ' + s.a).toLowerCase().includes(q));
