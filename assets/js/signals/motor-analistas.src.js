@@ -8,7 +8,7 @@
      won/lost  objetivo o stop tocados (ambos en la misma vela: lost, conservador)
      expired   activa sin tocar ninguno en `caduca`: caduca sin puntuar
      cancelled la entrada nunca se toco: no puntua */
-import { SETUPS } from './setups.js?v=28';
+import { SETUPS } from './setups.js?v=29';
 import { computar as computarVerdict } from '../../../modules/veredicto/smart-trend.js?v=2';   // MISMO nucleo (y misma version) que la seccion The Verdict
 import { evaluarVelas as evaluarStrend, DEFAULTS as STREND_DEF } from '../../../modules/strendbot/estrategia.js?v=23';   // motor S-Trend 2.0 (SuperTrend): el mismo indicador que la seccion S-Trend y el Radar
 
