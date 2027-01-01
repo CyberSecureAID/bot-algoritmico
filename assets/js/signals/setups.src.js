@@ -288,5 +288,16 @@ export const VIGILA = {
     if (!up && !dn) return null;
     return up ? { lado: 'Long', nivel: ef, dist: Math.max(0, (c - ef) / c) }
              : { lado: 'Short', nivel: ef, dist: Math.max(0, (ef - c) / c) };
+  },
+  // S-Trend 2.0: la mesa vigila el ciclo del SuperTrend. La linea amarilla (st.up/dn del ultimo cubo de 45m) es
+  // tendencia Y stop; el ciclo aguanta mientras el precio no la cruce. nivel = linea amarilla; dist = cuanto dista el precio.
+  strend: (k, i, p) => {
+    const st = p.st; if (!st || !st.up || !st.dn) return null;
+    let j = Math.min(st.up.length, st.dn.length) - 1;
+    while (j >= 0 && st.up[j] == null && st.dn[j] == null) j--;
+    if (j < 0) return null;
+    const long = st.up[j] != null, nivel = long ? st.up[j] : st.dn[j], c = k[i][4];
+    if (!(nivel > 0)) return null;
+    return { lado: long ? 'Long' : 'Short', nivel, dist: Math.abs(c - nivel) / c };
   }
 };
