@@ -88,10 +88,13 @@ export async function guardarEliminado(token, firma, firmante) {
   if (!token || !firma) return false;
   const id = String(token).toLowerCase();
   const fields = { firma: { stringValue: String(firma) }, firmante: { stringValue: String(firmante || '').toLowerCase() }, ts: { integerValue: String(Date.now()) } };
-  const mask = 'updateMask.fieldPaths=firma&updateMask.fieldPaths=firmante&updateMask.fieldPaths=ts';
+  // CREATE EXPLICITO (POST + documentId), igual que guardarLogo. La regla de /eliminados/ es write-once
+  // (allow create, NO update). El PATCH+updateMask que habia aqui Firestore lo trataba como update y lo
+  // RECHAZABA, por eso el borrado no persistia y el token reaparecia. POST crea el doc y dispara la regla
+  // create. Si ya existia (409) tambien es exito: ya estaba eliminado (write-once, no se sobrescribe).
   try {
-    const r = await fetch(`${BASE_ELIM}/${id}?${mask}&key=${API_KEY}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
-    return r.ok;
+    const r = await fetch(`${BASE_ELIM}?documentId=${id}&key=${API_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+    return r.ok || r.status === 409;
   } catch (_) { return false; }
 }
 
