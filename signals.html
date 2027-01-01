@@ -1082,7 +1082,7 @@
     import * as ethers from './assets/js/vendor/ethers-6.13.4.min.js?v=129';
     import * as SC from './assets/js/signals/contrato.js?v=2';   // puente con el contrato Senales v2 (proxy 0x74a1…1092)
     import * as NB from './assets/js/signals/nube.js?v=2';
-    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=5';   // minigráfica SVG por tarjeta (velas reales + niveles)
+    import { pintarMini, CSS_MINI } from './assets/js/signals/minigraf.js?v=6';   // minigráfica SVG por tarjeta (velas reales + niveles)
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
@@ -1366,7 +1366,7 @@
       feed.innerHTML = lst.map(heroe).join('') || `<div class="sg-empty">${es ? 'No hay traders que coincidan.' : 'No traders match.'}</div>`;   // en Follow SOLO los analistas; las señales viven en Global
       enlazar(feed);
       feed.querySelectorAll('[data-lg]').forEach((b) => b.onclick = () => cambiarIdioma(LANG === 'es' ? 'en' : 'es'));
-      feed.querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const t = byId[u.tr]; const open = (u.nube || u.w) ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG }); });
+      feed.querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const t = byId[u.tr]; const open = (u.nube || u.w) ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG, eager: true }); });
     }
 
     function lista() {
@@ -1791,7 +1791,7 @@
       const st = $('tw-strat'); if (st) st.onclick = () => estrategia(id);
       const btw = $('tw-bt'); if (btw) btw.onclick = () => backtestPanel(id);
       enlazar($('sg-mcard'));
-      $('sg-mcard').querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const open = (u.nube || u.w) ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG }); });
+      $('sg-mcard').querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const open = (u.nube || u.w) ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG, eager: true }); });
     }
 
     /* Estrategia publica de un analista de la casa: cuatro esquemas dibujados y los pasos, en el idioma del perfil. */
