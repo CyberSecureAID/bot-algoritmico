@@ -1234,7 +1234,7 @@
       catch (e) { toast((e && e.mensaje) || (LANG === 'es' ? 'No se pudo firmar.' : 'Could not sign.')); }
     }
     const hace = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); if (h < 24) return h + ' h ago'; const d = Math.floor(h / 24); return d + ' d ago'; };
-    const fmtP = (v) => v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : v >= 10 ? v.toFixed(2) : v.toFixed(4);   // BTC sin decimales
+    const fmtP = (v) => (v == null || isNaN(v)) ? '—' : v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : v >= 10 ? v.toFixed(2) : v.toFixed(4);   // BTC sin decimales; null/NaN -> '—' (p.ej. señales S-Trend sin objetivo fijo: tp null) para no romper TODO el render del feed
     const rrbTxt = (r) => String(r || '').replace(':', 'x');   // "1x1.5", nunca "1:1.5"
     const ESTADO = { pending: ['pend', 'Pending · waiting for entry', 'Pending'], active: ['on', 'Active', 'Active'], won: ['won', 'Inactive · Target hit', 'Target hit'], lost: ['lost', 'Inactive · Stopped', 'Stopped'], expired: ['', 'Inactive · Expired', 'Expired'], cancelled: ['', 'Withdrawn · entry never reached', 'Withdrawn'] };
     const negritas = (h) => String(h).replace(/\*\*(.+?)\*\*/g, '<b style="color:var(--ink)">$1</b>');   // **texto** del analista -> negrita (reglas obligatorias)
