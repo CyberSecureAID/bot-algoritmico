@@ -306,7 +306,7 @@ export async function montarListing(cont, opts = {}) {
   </div>`;
   // eventos de cabecera
   const back = $('lt-back'); if (back && opts.onBack) back.onclick = opts.onBack;
-  $('lt-how').onclick = () => tipComo();
+  $('lt-how').onclick = () => { if (window.lanzarTutorial) window.lanzarTutorial('listing'); };   // How-it-Works -> recorrido guiado (resalta cada elemento); funciona sin wallet
   cont.addEventListener('click', (e) => {
     const ib = e.target.closest && e.target.closest('.lt-i'); if (ib) { tip(ib.dataset.tip); return; }
     const cp = e.target.closest && e.target.closest('.lt-copy'); if (cp) { copiar(cp.dataset.copy); return; }

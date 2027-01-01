@@ -151,6 +151,16 @@ function modalComo(nombre, como, tut, lanzarTut) {
   document.body.appendChild(hostM);
 }
 
+/* Dispara el recorrido guiado (resalta cada elemento y explica que es) SIN depender de que la
+   cabecera este montada: sirve para los botones How-it-Works del lobby, donde aun no hay wallet. */
+export function lanzarTutorial(clave) {
+  const tut = TUTORIALES[clave];
+  if (!tut) return false;
+  iniciarTutorial({ clave, pasos: PASOS_CINTA.concat(tut.pasos || []) });
+  return true;
+}
+if (typeof window !== 'undefined') window.lanzarTutorial = lanzarTutorial;
+
 export async function montarCabecera(host, opts = {}) {
   if (!host) return null;
   if (host._ccCab) { host._ccCab.actualizar(); return host._ccCab; }
@@ -186,9 +196,9 @@ export async function montarCabecera(host, opts = {}) {
   const clave = typeof opts.tutorial === 'string' ? opts.tutorial : (nombre || 'seccion').toLowerCase();
   const lanzarTut = tut ? () => { cerrarFlotantes(); iniciarTutorial({ clave, pasos: PASOS_CINTA.concat(tut.pasos || []) }); } : null;
   function abrirAyuda() {
-    if (tut && !tutorialVisto(clave)) return lanzarTut();          // primera vez: recorrido guiado
-    if (typeof opts.como === 'function') return opts.como();       // la seccion tiene su propia ventana
-    modalComo(nombre, opts.como, tut, lanzarTut);                  // ventana completa: que es y que hace cada boton
+    if (tut) return lanzarTut();                                   // SIEMPRE el recorrido guiado (resalta cada elemento y explica que es); nunca el rectangulo
+    if (typeof opts.como === 'function') return opts.como();
+    modalComo(nombre, opts.como, tut, lanzarTut);
   }
   function menuWallet(ancla) {
     const L = idioma(), t = T[L];

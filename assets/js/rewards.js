@@ -3,7 +3,7 @@
    entonces se enseñan las cifras REALES de Contabilidad y una proyección etiquetada como tal. Nunca inventa. */
 import * as ethers from './vendor/ethers-6.13.4.min.js?v=129';
 import * as wallet from './wallet.js?v=130';
-import { montarCabecera } from './cabecera-comun.js?v=11';
+import { montarCabecera } from './cabecera-comun.js?v=12';
 
 const REWARDS='0xdC4802d8871cEf57A34e4e0E3b1a87226a4A84C4';
 const CONTAB ='0x7FdE85E0bD53208F380980cfE317A9D4982434Ab';
@@ -110,7 +110,7 @@ export function montarRewards(cont){
     </div>
     <div class="rw-card rw-ledger"><h3>Who is earning <em id="rw-led-t">public ledger, live</em></h3><div id="rw-tabla"><div class="rw-empty">Reading the chain…</div></div></div>
   </div>`;
-  $('rw-claim').onclick=reclamar; $('rw-bell').onclick=campana; { const _hw=$('rw-how'); if(_hw) _hw.onclick=()=>{ if(_rwCab&&_rwCab.ayuda) _rwCab.ayuda(); }; } pintarCampana(); setInterval(vigilar,60000);
+  $('rw-claim').onclick=reclamar; $('rw-bell').onclick=campana; { const _hw=$('rw-how'); if(_hw) _hw.onclick=()=>{ if(window.lanzarTutorial) window.lanzarTutorial('rewards'); }; } pintarCampana(); setInterval(vigilar,60000);
   chipWallet();
   (async()=>{ await elegirRPC(); cargar(); tu(); })();
   (async()=>{ try{ if(!cuenta()&&wallet.reconectarSiProcede) await wallet.reconectarSiProcede(); }catch(_){} chipWallet(); tu(); })();

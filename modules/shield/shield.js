@@ -14,7 +14,7 @@ import * as hashmod from './shield-hash.js';
 import * as poison from './shield-poison.js';
 import * as pago from './shield-pago.js';
 import * as lista from './shield-lista.js';
-import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=11';
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 let _css = false;
@@ -43,10 +43,9 @@ function inyectarCSS() {
   #shd .shd-bar-t span{color:var(--gold,#E8B84B)}
   #shd .shd-in{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;z-index:1;width:100%;max-width:820px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom,0px));position:relative;z-index:2}
   /* Wallet conectada */
-  #shd .shd-wallet{display:flex;align-items:center;gap:12px;background:rgba(14,19,25,.78);border:1px solid #1c232b;border-radius:14px;padding:14px 16px;margin-bottom:18px}
-  #shd .shd-how{flex:none;margin-left:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:11px;border:1px solid #29313b;background:rgba(255,255,255,.04);color:#a7b0bb;cursor:pointer;transition:color .15s,border-color .15s}
-  #shd .shd-how:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
-  #shd .shd-how svg{width:19px;height:19px}
+  #shd .shd-howbtn{flex:none;align-self:center;width:40px;height:40px;display:grid;place-items:center;border-radius:11px;border:1px solid #29313b;background:rgba(255,255,255,.05);color:#a7b0bb;cursor:pointer;margin:0 14px;transition:color .15s,border-color .15s}
+  #shd .shd-howbtn:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
+  #shd .shd-howbtn svg{width:18px;height:18px;display:block}
   #shd .shd-wava{width:38px;height:38px;border-radius:50%;background:#12161c;display:grid;place-items:center;flex:none;color:var(--gold,#E8B84B)}
   #shd .shd-wava svg{width:24px;height:24px} #shd .shd-wava img{width:26px;height:26px;border-radius:6px;object-fit:cover}
   #shd .shd-wava img{width:100%;height:100%;object-fit:cover}
@@ -889,7 +888,6 @@ function pintarConectar() {
       <h1 class="shd-portada-title"><span class="g">Protect</span> your wallet</h1>
       <p class="shd-lobby-sub">Eight tools to keep your wallet safe on BNB Smart Chain. Connect to unlock them all for 30 days, with one small payment in BNB taken only when you connect.</p>
       <button class="shd-connect-btn" id="shd-conn"><img src="${IMG}shield-connect.webp" alt="Connect your wallet"></button>
-      <div class="shd-lobby-hint">${IC.lock} Connect to use any tool below</div>
       <div class="shd-cards shd-cards-locked" aria-label="Tools, locked until you connect">
         ${tarjetasServiciosHTML()}
       </div>
@@ -1033,7 +1031,8 @@ function pintarInicio(cuenta) {
       <div class="shd-wcell shd-wright">
         <small>Total balance</small><b id="shd-bal">…</b>
       </div>
-      <button class="shd-how" id="shd-how" type="button" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.4 1.3c0 1.5-2 1.9-2 3"/><path d="M12 17h.01"/></svg></button>
+      <div class="shd-wsep"></div>
+      <button class="shd-howbtn" id="shd-how" type="button" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.4 1.3c0 1.5-2 1.9-2 3"/><path d="M12 17h.01"/></svg></button>
     </div>
     <div class="shd-hero" style="padding-bottom:14px">
       <h1>Wallet Shield</h1>
@@ -1052,7 +1051,7 @@ function pintarInicio(cuenta) {
   const gb = $('shd-gas'); if (gb) gb.onclick = () => pintarFaucet(cuenta);
   const lb = $('shd-lista'); if (lb) lb.onclick = () => lista.pintar(cuenta, { cabecera, wireBack, IC, volver: () => pintarInicio(cuenta) });
   const cp = $('shd-copy'); if (cp) cp.onclick = async () => { const ok = await datos.copiar(cuenta); cp.innerHTML = ok ? IC.check2 : IC.copy; setTimeout(() => { cp.innerHTML = IC.copy; }, 1400); };
-  const hw = $('shd-how'); if (hw) hw.onclick = () => { const c = $('pt-hdr-a'); if (c && c._ccCab && c._ccCab.ayuda) c._ccCab.ayuda(); };   // tutorial desde el boton junto a la barra de wallet
+  const hw = $('shd-how'); if (hw) hw.onclick = () => { if (window.lanzarTutorial) window.lanzarTutorial('shield'); };   // recorrido guiado desde el boton junto a la barra de wallet
   // saldo (async)
   datos.saldoTotalUSD(cuenta).then(b => { const e = $('shd-bal'); if (e) e.textContent = b; });
 }

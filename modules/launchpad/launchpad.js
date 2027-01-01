@@ -385,7 +385,7 @@ function pintarPortada() {
   $('lpl-create').onclick = () => abrirAsistente();
   $('lpl-learn').onclick = () => abrirInfo();
   $('lpl-mycoins').onclick = () => pintarMios();
-  { const _lh = $('lpl-how'); if (_lh) _lh.onclick = () => abrirInfo(); }   // How-it-Works junto al buscador: abre los beneficios de crear token
+  { const _lh = $('lpl-how'); if (_lh) _lh.onclick = () => { if (window.lanzarTutorial) window.lanzarTutorial('launchpad'); }; }   // How-it-Works: recorrido guiado (resalta cada elemento); funciona sin wallet
   // Buscador EN VIVO: mientras se escribe sale un desplegable con las coincidencias (nombre, simbolo o
   // contrato), incluidos los listados. Enter abre la ventana completa. Antes solo reaccionaba a Enter.
   const q = $('lpl-q');

@@ -22,7 +22,7 @@ import { brasas } from './chispas.js';
 import { abrirCobroAnalisis, tieneAccesoAnalisis, segundosAnalisis, esOwnerAnalisis } from './analisis-pro.js?v=8';
 import { discEs, botonIdiomaDisc } from '../../assets/js/disc-idioma.js?v=169';   // botón ES / EN del aviso
 import * as SUB from './suscripcion.js?v=3';
-import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=11';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
+import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=12';   // contrato AnalisisPagos: acceso, precios y pago de TODA la sección
 
 /* Rutas de imagen RESUELTAS DESDE EL MODULO (import.meta.url), no desde el
    documento: asi funcionan tanto si Analisis se monta como overlay sobre la
@@ -824,7 +824,7 @@ export function abrirSelector(origen, wallet, ethers) {
   });
 
   const cartBtn = $('#an-cartbtn');
-  if (cartBtn) cartBtn.onclick = abrirComoFunciona;
+  if (cartBtn) cartBtn.onclick = () => { if (window.lanzarTutorial) window.lanzarTutorial('analysis'); };   // recorrido guiado (resalta cada elemento); funciona en el lobby sin wallet
 
   const colabBtn = $('#an-colab');
   if (colabBtn) colabBtn.onclick = abrirColaboracion;

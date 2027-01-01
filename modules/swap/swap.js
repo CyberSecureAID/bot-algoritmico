@@ -262,7 +262,7 @@ export function abrirSwap() {
   </div>`;
   host.appendChild(el.firstElementChild);
   $('sw-x').onclick = cerrarSwap; $('sw-bg').onclick = cerrarSwap;
-  { const _h = $('sw-how'); if (_h) _h.onclick = () => { const c = document.getElementById('pt-hdr-a'); if (c && c._ccCab && c._ccCab.ayuda) c._ccCab.ayuda(); }; }   // How-it-Works dentro de la tarjeta de Swap (junto a la X de cerrar)
+  { const _h = $('sw-how'); if (_h) _h.onclick = () => { if (window.lanzarTutorial) window.lanzarTutorial('swap'); }; }   // How-it-Works dentro de la tarjeta de Swap: recorrido guiado (funciona sin wallet)
   if ($('sw-find-inp')) $('sw-find-inp').addEventListener('input', swFindInput);
   // Precargar un token si se llegó con ?token=CONTRATO (p.ej. desde Wallet Watcher).
   try {

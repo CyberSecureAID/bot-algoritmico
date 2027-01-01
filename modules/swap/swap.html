@@ -89,11 +89,11 @@
 <script>window.__botLogoFail = function (img, ini) { var d = document.createElement("div"); d.className = "pio-mono"; d.textContent = ini; img.replaceWith(d); };</script>
 <script type="module">
   import * as wallet from './wallet.js';
-  import { initSwap, abrirSwap } from './swap.js?v=5';
+  import { initSwap, abrirSwap } from './swap.js?v=6';
   import { arrancarIdioma } from './idioma.js';
   import { brasas } from './chispas.js';
   import { avisoSwap } from './aviso.js?v=2';
-  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=11';
+  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=12';
   try { avisoSwap(); } catch (e) { console.warn('[swap] aviso:', e); }   // terminos del swap, una vez por navegador
 
   /* Particulas del lobby, exactamente las mismas (chispas.js copiado tal cual). */
