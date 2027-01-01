@@ -14,9 +14,12 @@ if (!CLAVE) { console.error('falta CLAVE'); process.exit(1); }
 
 // 1) build/: copia el motor quitando ?v= y apuntando smart-trend al mismo build
 const build = fs.mkdtempSync(path.join(os.tmpdir(), 'casa-'));
-const limpiar = (s) => s.replace(/\.js\?v=\d+/g, '.js').replace(/\.\.\/\.\.\/\.\.\/modules\/veredicto\/smart-trend\.js/g, './smart-trend.js');
+const limpiar = (s) => s.replace(/\.js\?v=\d+/g, '.js')
+  .replace(/\.\.\/\.\.\/\.\.\/modules\/veredicto\/smart-trend\.js/g, './smart-trend.js')
+  .replace(/\.\.\/\.\.\/\.\.\/modules\/strendbot\/estrategia\.js/g, './estrategia.js');
 for (const f of ['setups', 'motor-analistas', 'analistas']) fs.writeFileSync(path.join(build, f + '.js'), limpiar(fs.readFileSync(path.join(SRC, f + '.src.js'), 'utf8')));
 fs.copyFileSync(path.join(RAIZ, 'modules', 'veredicto', 'smart-trend.js'), path.join(build, 'smart-trend.js'));
+fs.copyFileSync(path.join(RAIZ, 'modules', 'strendbot', 'estrategia.js'), path.join(build, 'estrategia.js'));   // motor S-Trend 2.0 (entró con el cambio a strend; sin esto el workflow fallaba con MODULE_NOT_FOUND)
 
 // 2) las velas: al espejo (no geobloqueado). El motor pide a api.binance.com; lo reescribimos aquí.
 const fetchReal = globalThis.fetch;
