@@ -206,25 +206,29 @@ export function simularStrend(k0, S, P, C) {
     const fin = q.to == null ? n - 1 : q.to; const vistos = new Set();
     for (let j = q.i + 1; j < fin; j++) { const day = Math.floor(v[j].time / 86400000); if (tocadas.has(day) || vistos.has(day)) continue; const yl = long ? up[j] : dn[j]; if (yl == null) continue; if (Math.abs(v[j].close - yl) / v[j].close > maxDist) continue; vistos.add(day); unaOp(j, q.to, long, { diaria: true, run: q.i }); }
   }
-  // ORDEN LIMITE PENDIENTE VIVA (la accionable que el usuario ve al entrar a Signals): mientras la ultima racha siga
-  // abierta (el amarillo aun no ha girado), se deja una entrada ESPERANDO en la linea de reaccion (rx), con el stop en
-  // el amarillo (up/dn), si el precio esta a <=6% del amarillo y todavia por encima (long) / por debajo (short) de la
-  // reaccion: hay un retroceso que esperar. Asi SIEMPRE hay una entrada esperando en su nivel (orden limite, "al
-  // mercado, no a mercado"), no solo operaciones ya resueltas. No cuenta en won/lost: es la orden viva del dia.
+  // ORDENES LIMITE PENDIENTES VIVAS (1-2 al dia, las accionables que el usuario copia): mientras la tendencia del
+  // SuperTrend este activa, el analista deja una o dos entradas ESPERANDO dentro del rango valido, con el stop en el
+  // amarillo (up/dn). El rango va desde el amarillo hasta un 6% del amarillo; el 6% es el MAXIMO del rango (lo mas
+  // extendido que se puede tomar), NO donde tiene que estar el precio. Las entradas se colocan a una fraccion de la
+  // distancia amarillo->precio (quedan a 1-5% del amarillo, por debajo del precio en long / encima en short: son
+  // ordenes que esperan el retroceso). Toda moneda con tendencia activa publica a diario. No cuentan en won/lost.
   if (!C.sinPendiente) {
     const j = n - 1;
-    // Direccion ACTUAL del SuperTrend en la ultima vela (up o dn activo), NO la del ultimo ciclo de poss, que puede
-    // estar "stale" (una sobra de un ciclo que no cerro al girar). Asi la pendiente siempre va a favor de la tendencia
-    // vigente y sobrevive el filtro de direccion del front (analistas: una señal viva contraria a dirNow se oculta).
+    // Direccion ACTUAL del SuperTrend en la ultima vela (up o dn activo), NO la del ultimo ciclo de poss (puede estar
+    // "stale"). Asi la orden va a favor de la tendencia vigente y sobrevive el filtro de direccion del front.
     const long = up[j] != null ? true : (dn[j] != null ? false : null);
-    if (long !== null) {
-      const yl = long ? up[j] : dn[j]; const rxj = rx[j]; const px = v[j].close;
-      if (yl != null && rxj != null && px != null) {
-        const e = rxj; const risk = Math.abs(e - yl); const rf = risk / e;
-        const esperaRetroceso = long ? px > e : px < e;            // la entrada queda al otro lado del precio: es una orden que espera, no una ya tocada
-        const cerca = Math.abs(px - yl) / px <= maxDist;           // a <=6% del amarillo
-        if (rf > 0.0006 && rf < 0.5 && esperaRetroceso && cerca) {
-          const runI = poss.length ? poss[poss.length - 1].i : j;
+    const yl = long === true ? up[j] : (long === false ? dn[j] : null);
+    const px = v[j].close;
+    if (long !== null && yl != null && px != null && yl > 0) {
+      const pd = long ? (px / yl - 1) : (1 - px / yl);   // distancia actual del precio al amarillo (fraccion)
+      if (pd > 0.003) {                                  // hay separacion para esperar un retroceso (si no, el precio ya esta pegado al amarillo, sin entrada sensata)
+        const cap = Math.min(pd, maxDist);               // las entradas nunca mas alla del 6% ni mas lejos que el precio actual
+        const runI = poss.length ? poss[poss.length - 1].i : j;
+        for (const d of [cap * 0.66, cap * 0.34]) {      // una o dos entradas en rango, por debajo del precio (long) / encima (short)
+          if (d < 0.002) continue;                       // demasiado pegada al amarillo: se descarta (queda solo la otra)
+          const e = long ? yl * (1 + d) : yl * (1 - d);
+          const risk = Math.abs(e - yl); const rf = risk / e;
+          if (!(rf > 0.0006 && rf < 0.5)) continue;
           out.push({ t: v[j].time, i: j, lado: long ? 'Long' : 'Short', modo: 'limit', e, sl: yl, tp: null, zona: null, atr: 0, estado: 'pending', tFill: null, tFin: null, ref: { diaria: true, run: runI, viva: true }, iv: S.iv, pub: px, riesgoAbs: risk, rrbNum: null });
         }
       }
