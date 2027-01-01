@@ -14,7 +14,7 @@
      raiz: '/'                     // base de la plataforma (para perfil y wallet compartida)
    }) -> { actualizar() } */
 
-import { iniciarTutorial, tutorialVisto } from './tutorial.js?v=2';
+import { iniciarTutorial, tutorialVisto } from './tutorial.js?v=3';
 import { TUTORIALES, PASOS_CINTA } from './tutoriales.js?v=1';
 
 const KEY_IDIOMA = 'cco-idioma';
@@ -48,6 +48,8 @@ const CSS_MODAL = `
   .cc-modal li{display:grid;gap:2px;padding:9px 11px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.025)}
   .cc-modal li b{font-size:13px;color:#f3f5f7}.cc-modal li span{font-size:12.5px;line-height:1.5;color:#aab2bd}
   .cc-modal .pie{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:14px;flex-wrap:wrap}
+.salirc{margin-right:auto;height:38px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:none;color:#9aa4af;font:700 12.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;transition:color .12s,border-color .12s}
+.salirc:hover{color:#eaecef;border-color:rgba(255,255,255,.3)}
   .cc-modal button.tut{height:38px;padding:0 14px;border-radius:10px;border:1px solid rgba(232,184,75,.5);background:rgba(232,184,75,.08);color:#E8B84B;font:700 12.5px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
   .cc-modal .ok::after{content:attr(data-t)}
   .cc-modal button.ok{margin-top:0;height:38px;padding:0 16px;border-radius:10px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 13px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
@@ -140,8 +142,8 @@ function modalComo(nombre, como, tut, lanzarTut) {
     const pasos = tut ? PASOS_CINTA.concat(tut.pasos || []) : [];
     m.innerHTML = `<div class="card"><button class="x" type="button" aria-label="Close">${I.x}</button><button class="lg" type="button">${L === 'es' ? 'EN' : 'ES'}</button><h4>${esc(titulo)}</h4>${intro.map((p) => `<p>${p}</p>`).join('')}`
       + (pasos.length ? `<h5>${t.queHace}</h5><ul>${pasos.map((p) => { const x = p[L] || p.en; return `<li><b>${esc(x.t)}</b><span>${esc(x.p)}</span></li>`; }).join('')}</ul>` : '')
-      + `<div class="pie">${lanzarTut ? `<button class="tut" type="button">${t.verTut}</button>` : ''}<button class="ok" type="button" data-t="${t.ok}"></button></div></div>`;
-    m.querySelector('.x').onclick = () => hostM.remove(); m.querySelector('.ok').onclick = () => hostM.remove();
+      + `<div class="pie"><button class="salirc" type="button">${L === 'es' ? 'Salir' : 'Exit'}</button>${lanzarTut ? `<button class="tut" type="button">${t.verTut}</button>` : ''}<button class="ok" type="button" data-t="${t.ok}"></button></div></div>`;
+    m.querySelector('.x').onclick = () => hostM.remove(); m.querySelector('.ok').onclick = () => hostM.remove(); m.querySelector('.salirc').onclick = () => hostM.remove();
     m.querySelector('.lg').onclick = () => { fijarIdioma(L === 'es' ? 'en' : 'es'); pintar(); };
     const bt = m.querySelector('.tut'); if (bt) bt.onclick = () => { hostM.remove(); lanzarTut(); };
   };
