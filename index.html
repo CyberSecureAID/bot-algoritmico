@@ -90,7 +90,7 @@
    sw.js que usa app.html. */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw2.js').then((reg) => {
+    navigator.serviceWorker.register('sw3.js').then((reg) => {
       reg.update().catch(() => {});
     }).catch(() => {});
   });
