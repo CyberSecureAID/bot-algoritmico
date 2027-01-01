@@ -46,7 +46,13 @@ export function pintarMini(el, cfg) {
         if (menor && span < medio * 1.2) { const ms2 = MS[menor]; const fin2 = cfg.tFin ? cfg.tFin + ms2 * 6 : Date.now(); const vieja2 = !cfg.tFin && (Date.now() - cfg.t) > (N - 12) * ms2; try { vs = await velas(cfg.sym, menor, Math.min(fin2, Date.now()), vieja2 ? cfg.t - 10 * ms2 : 0); iv = menor; } catch (_) {} }
       }
       el.innerHTML = svg(vs, cfg, es, el.clientWidth || 320, el.clientHeight || 96) + (iv !== cfg.iv ? `<span class="mg-iv">${iv}</span>` : '');   // a tamaño real: nada se estira
-    } catch (e) { el.innerHTML = `<div class="mg-wait">${es ? 'Sin gráfica ahora mismo' : 'No chart right now'}</div>`; }
+    } catch (e) {
+      // Un fallo de red puntual (data-api lenta o un corte) dejaba la grafica en "Sin grafica" para siempre
+      // por el guard data-mini='1'. Reintentamos hasta 2 veces antes de rendirnos.
+      const n = +(el.dataset.mr || 0);
+      if (n < 2) { el.dataset.mr = n + 1; el.innerHTML = `<div class="mg-wait">${es ? 'Cargando velas…' : 'Loading candles…'}</div>`; setTimeout(dibujar, 1800 * (n + 1)); }
+      else el.innerHTML = `<div class="mg-wait">${es ? 'Sin gráfica ahora mismo' : 'No chart right now'}</div>`;
+    }
   };
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); dibujar(); } }, { rootMargin: '200px' }); io.observe(el); }
   else dibujar();
