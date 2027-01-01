@@ -17,6 +17,7 @@
 
   var LS_VISTOS = 'df-avisos-vistos';     // ids de eventos ya vistos
   var LS_SIG_V  = 'df-avisos-sig-vistos'; // ids de señales ya vistas
+  var LS_SIG_DESC = 'df-avisos-sig-descartados'; // ids descartados con "Limpiar" (persiste; una señal NUEVA del analista reaparece)
   var LS_FEED_S = 'df-feed-signals';      // lo escribe signals.html (ya filtrado por pago)
   var LS_ANA_V  = 'df-avisos-ana-visto';  // ultimo aviso de Analysis visto
   var LS_LANG   = 'df-disc-lang';         // idioma compartido con los disclaimers
@@ -59,7 +60,7 @@
   /* ---- feed de Signals (lo escribe signals.html, ya filtrado por lo que el usuario paga) ----
      UNA sola señal por analista: la mas reciente. Una señal de ayer se anula cuando llega la de hoy,
      asi el feed no crece al infinito (maximo: una por analista). */
-  function feedSignals() {
+  function feedSignalsRaw() {
     try {
       var f = JSON.parse(localStorage.getItem(LS_FEED_S) || 'null');
       var lista = (f && Array.isArray(f.lista)) ? f.lista : [];
@@ -68,6 +69,11 @@
       return Object.keys(porAn).map(function (k) { return porAn[k]; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
     } catch (_) { return []; }
   }
+  function sigDescartados() { try { return JSON.parse(localStorage.getItem(LS_SIG_DESC) || '[]'); } catch (_) { return []; } }
+  /* Feed visible = una por analista MENOS las descartadas con "Limpiar". Una señal nueva (otro id) reaparece sola. */
+  function feedSignals() { var d = sigDescartados(); return feedSignalsRaw().filter(function (s) { return d.indexOf(s.id) < 0; }); }
+  /* "Limpiar": descarta exactamente las señales que se ven ahora. Reescribe la lista (no crece: maximo una por analista). */
+  function limpiarSignals() { try { localStorage.setItem(LS_SIG_DESC, JSON.stringify(feedSignalsRaw().map(function (s) { return s.id; }))); } catch (_) {} }
   function sigVistos()   { try { return JSON.parse(localStorage.getItem(LS_SIG_V) || '[]'); } catch (_) { return []; } }
   function sigNoVistos() { var v = sigVistos(); return feedSignals().filter(function (s) { return v.indexOf(s.id) < 0; }); }
   function marcarSigVistos() { try { localStorage.setItem(LS_SIG_V, JSON.stringify(feedSignals().map(function (s) { return s.id; }))); } catch (_) {} }
@@ -169,6 +175,9 @@
     + '.dfav-ev .fe{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:#8b94a1}'
     + '.dfav-ev h3{margin:0 0 3px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:700;font-size:14px;color:#eef2f7;text-shadow:0 1px 3px rgba(0,0,0,.7)}'
     + '.dfav-ev p{margin:0;font-family:Inter,system-ui,sans-serif;font-size:12.5px;line-height:1.5;color:#c3ccd7}'
+    + '.dfav-barra{display:flex;justify-content:flex-end;margin:0 0 10px}'
+    + '.dfav-limpiar{height:30px;padding:0 14px;border-radius:9px;border:1px solid rgba(232,184,75,.32);background:rgba(232,184,75,.08);color:' + ORO + ';font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:700;font-size:12.5px;cursor:pointer;transition:background .15s}'
+    + '.dfav-limpiar:hover{background:rgba(232,184,75,.16)}'
     // fila de servicios (rectangulos redondeados con bisel)
     + '.dfav-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;flex:0 0 auto}'
     + '.dfav-chip{position:relative;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(232,184,75,.3);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));color:#cfd6df;padding:8px 14px;cursor:pointer;font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600;font-size:12.5px;letter-spacing:.2px;box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07);transition:background .15s,color .15s,border-color .15s,transform .1s}'
@@ -309,10 +318,14 @@
       det.innerHTML = '<div class="dfav-vacio">' + icoInfo() + '<span>' + t[s.vacio] + '</span></div>';
       return;
     }
-    det.innerHTML = lista.map(function (a) {
+    var limpiar = (s.id === 'signals')
+      ? '<div class="dfav-barra"><button type="button" class="dfav-limpiar" data-no-i18n>' + (L === 'es' ? 'Limpiar' : 'Clear') + '</button></div>'
+      : '';
+    det.innerHTML = limpiar + lista.map(function (a) {
       return '<div class="dfav-ev"><div class="m"><span class="fe">' + esc(a.fecha || '') + '</span></div>'
         + '<h3>' + esc(a.t || '') + '</h3><p>' + esc(a.b || '') + '</p></div>';
     }).join('');
+    if (s.id === 'signals') { var bl = det.querySelector('.dfav-limpiar'); if (bl) bl.onclick = function () { limpiarSignals(); marcarSigVistos(); pintar(); refrescarDot(); }; }
   }
 
   function abrir() {
