@@ -155,6 +155,7 @@ function plantilla() {
           <div class="sp-in"><em>TP</em><input type="number" id="sp-tp" placeholder="price" step="any"><button type="button" class="sp-unit" id="sp-tpunit" title="Toggle price / percent">$</button></div>
           <div class="sp-in"><em>SL</em><input type="number" id="sp-sl" placeholder="price" step="any"><button type="button" class="sp-unit" id="sp-slunit" title="Toggle price / percent">$</button></div>
         </div>
+        <div class="sp-tpsl-note" style="margin:6px 2px 0;font-size:11px;line-height:1.4;color:#8b95a1">TP/SL are price <b style="color:#c9a84b">alerts</b>, not automatic orders: we notify you when the price is reached and you close from Positions (your wallet signs).</div>
         <div class="sp-proj" id="sp-proj">
           <div class="sp-proj-c tp"><span>If TP hits</span><b id="sp-proj-tp">—</b><i id="sp-proj-tpr"></i></div>
           <div class="sp-proj-c sl"><span>If SL hits</span><b id="sp-proj-sl">—</b><i id="sp-proj-slr"></i></div>
