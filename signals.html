@@ -1086,7 +1086,7 @@
     { const st = document.createElement('style'); st.textContent = CSS_MINI; document.head.appendChild(st); }       // puente con el worker que guarda las señales de los traders (firma por señal al publicar; el lector firma 1 vez / 30 días)
     SC.capturarReferido();   // ?ref=0x… del enlace de referido, se guarda una vez
     import { leerPerfil } from './assets/js/firebase-perfil.js?v=5';
-    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=67';
+    import { cargarAnalistas, MIN_MUESTRA, INICIO, BIO_ES, ANALISTAS, SETUPS, CAPITAL } from './assets/js/signals/analistas.js?v=68';
     import { ESTRATEGIAS, textoEstrategia } from './assets/js/signals/estrategias.js?v=24';
     import { malasPalabras } from './assets/js/signals/filtro-palabras.js?v=2';
     import { abrirSelectorPares, pintarLogoPar, cerrarSelector } from './assets/js/niveles/selector-pares.js?v=12';
@@ -1276,11 +1276,11 @@
     }
     const etiquetaEstado = (s) => { const es = LANG === 'es'; const m = { pending: ['open', es ? 'Esperando entrada' : 'Waiting for entry'], active: ['open', es ? 'Activa' : 'Active'], won: ['win', es ? 'Objetivo' : 'Target hit'], lost: ['loss', es ? 'Stop' : 'Stopped'], expired: ['', es ? 'Vencida' : 'Expired'], cancelled: ['', es ? 'Retirada' : 'Withdrawn'] }[s.estado] || ['open', 'Active']; return `<span class="tag ${m[0]}">${m[0] === 'open' ? '<i></i>' : ''}${m[1]}</span>`; };
     function card(s) {
-      const t = byId[s.tr]; const open = (s.nube || s.w) ? !s.bloqueada : puedeVer(t); const on = activa(s); const es = LANG === 'es';
+      const t = byId[s.tr]; const open = (s.nube || s.w) ? !s.bloqueada : puedeVer(t); const on = activa(s); const pend = s.estado === 'pending'; const es = LANG === 'es';
       const candado = (s.nube || s.w) && s.bloqueada && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual());   // tiene acceso pagado pero aún no firmó la sesión
       const par = s.a.includes('/') ? s.a : (s.mk && s.mk !== 'crypto' ? s.a : s.a + '/USDT');
       const niveles = open
-        ? `<div class="sg-lv clear">${[[es ? 'Entrada' : 'Entry', fmtP(s.e), 'gd'], [es ? 'Stop' : 'Stop', fmtP(s.sl), 'dn'], [es ? 'Objetivo' : 'Target', fmtP(s.tp), 'up'], ['RRB', rrbTxt(s.rrb), ''], [es ? 'Apalanc.' : 'Leverage', levTxt(s), ''], [es ? 'Lado' : 'Side', s.lado, s.lado === 'Long' ? 'up' : 'dn']].map(([k, v, c]) => `<button type="button" ${on ? `data-copy="${esc(v)}" title="${es ? 'Copiar' : 'Copy'} ${esc(k)}"` : 'disabled'}><i>${esc(k)}</i><span class="${c}">${esc(v)}</span></button>`).join('')}</div>`
+        ? `<div class="sg-lv clear">${[[es ? 'Entrada' : 'Entry', pend ? fmtP(s.e) : (es ? 'conectó' : 'filled'), 'gd', pend], [es ? 'Stop' : 'Stop', fmtP(s.sl), 'dn', true], [es ? 'Objetivo' : 'Target', fmtP(s.tp), 'up', true], ['RRB', rrbTxt(s.rrb), '', true], [es ? 'Apalanc.' : 'Leverage', levTxt(s), '', true], [es ? 'Lado' : 'Side', s.lado, s.lado === 'Long' ? 'up' : 'dn', true]].map(([k, v, c, cp]) => `<button type="button" ${(on && cp) ? `data-copy="${esc(v)}" title="${es ? 'Copiar' : 'Copy'} ${esc(k)}"` : 'disabled'}><i>${esc(k)}</i><span class="${c}">${esc(v)}</span></button>`).join('')}</div>`
         : `<div class="sg-lv"><span><i>${es ? 'Entrada' : 'Entry'}</i>●●●●</span><span><i>Stop</i>●●●●</span><span><i>${es ? 'Objetivo' : 'Target'}</i>●●●●</span><em>${I.lock}${candado ? (es ? 'Ya tienes acceso · firma una vez para abrir' : 'You have access · sign once to open') : (es ? 'Sigue a ' + esc(t.n) + ' para abrirla' : 'Follow ' + esc(t.n) + ' to open it')}</em></div>`;
       const takeBadge = (open && s.entrada) ? (s.entrada.tomable
         ? `<span class="sg-take on">${I.ok}${es ? 'Se puede tomar ahora' : 'Takeable now'}</span>`
@@ -1290,7 +1290,7 @@
         ? `<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span>${L(s, 'short') ? `<span class="short">${esc(L(s, 'short'))}</span>` : ''}${takeBadge}${supNote}</div>`
         : `<div class="tx"><span class="ttl">${es ? 'Nueva señal en ' : 'New signal on '}<b>${esc(par)}</b></span><span class="short">${es ? 'Entrada, objetivo y stop están protegidos. El resultado se publica solo cuando la señal cierra.' : 'Entry, target and stop are protected. The outcome goes public only when the signal closes.'}</span></div>`;
       const acciones = open
-        ? `${on ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}${es ? 'Copiar' : 'Copy'}</button>` : ''}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}${es ? 'Señal completa' : 'Full signal'}</button>`
+        ? `${pend ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}${es ? 'Copiar' : 'Copy'}</button>` : ''}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}${es ? 'Señal completa' : 'Full signal'}</button>`
         : candado ? `<button class="sg-btn solid" type="button" data-unlock="1">${I.open}${es ? 'Abrir (firma gratis)' : 'Open (free signature)'}</button>`
         : `<button class="sg-btn solid" type="button" data-trader="${t.id}">${I.heart}${es ? 'Seguir a ' : 'Follow '}${esc(t.n)}</button>`;
       const stats = `<span class="st"><b>${t.sig}</b> ${es ? 'señales' : 'signals'} · <span class="up">${t.won}W</span> <span class="dn">${t.lost}L</span>${t.hr != null ? ' · <b>' + t.hr + '%</b>' : ''}</span>`;
