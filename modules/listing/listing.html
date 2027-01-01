@@ -109,10 +109,10 @@
 <script type="module">
   import * as wallet from '../swap/wallet.js';
   import * as mercado from '../swap/mercado.js?v=2';
-  import { montarListing, inyectarCSS } from '../swap/listing.js?v=6';
+  import { montarListing, inyectarCSS } from '../swap/listing.js?v=7';
   import { avisoListing } from '../swap/aviso.js?v=2';
   import { brasas } from './chispas.js';
-  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=9';
+  import { montarCabecera } from '../../assets/js/cabecera-comun.js?v=10';
 
   /* Particulas: las mismas de la antigua seccion Bots y del lobby. */
   try {
@@ -134,7 +134,7 @@
     const t = dias >= 1 ? (dias + 'd') : (Math.max(1, Math.ceil(restante / 3600)) + 'h');
     return { texto: t, clase: dias <= 3 ? 'warn' : '' };
   };
-  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'List Your Token', raiz: '/', suscripcion: garantia, tutorial: 'listing' }); } catch (e) { console.warn('[listing] cabecera:', e); } };
+  const pinta = () => { try { montarCabecera(document.getElementById('pt-hdr-a'), { wallet, nombre: 'List Token', raiz: '/', suscripcion: garantia, tutorial: 'listing', howInline: true }); } catch (e) { console.warn('[listing] cabecera:', e); } };
 
   const slot = document.getElementById('lt-slot');
   const montar = async () => {
