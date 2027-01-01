@@ -370,7 +370,8 @@ async function cargarDatos() {
   const mi = ++_cargaSeq;
   const spin = $('sp-spin'); if (spin) spin.style.display = 'grid';
   const dex = esDex(S.par), par = S.par;
-  $('sp-coin-id').textContent = dex ? (par.simbolo || par.coin || par.id) : (par.coin || par.id); $('sp-pair').textContent = dex ? (par.disp || par.id) : par.s; aplicarLogo($('sp-coin-ico'), par);
+  const _cid = $('sp-coin-id'); if (!_cid) return;   // el overlay ya no esta en el DOM (race de navegacion: se cambio de seccion durante await cargarLib): no crashear toda la seccion
+  _cid.textContent = dex ? (par.simbolo || par.coin || par.id) : (par.coin || par.id); const _cp = $('sp-pair'); if (_cp) _cp.textContent = dex ? (par.disp || par.id) : par.s; aplicarLogo($('sp-coin-ico'), par);
   sincronActiva();
   try {
     const [v, t] = dex
@@ -1097,7 +1098,7 @@ function renderPos() {
   try { dibujarLimites(); } catch (_) {}   // lineas de las ordenes limite puestas, sobre la grafica
   const pos = M.posiciones(), ord = M.ordenes(), hist = M.historial();
   const alTodas = _alTodas(); const nAl = Object.keys(alTodas).reduce((n, k) => n + (Array.isArray(alTodas[k]) ? alTodas[k].length : 0), 0);
-  $('sp-npos').textContent = pos.length; $('sp-nord').textContent = nAl + ord.length + (S.limites || []).length; $('sp-nhist').textContent = hist.length;
+  { const a = $('sp-npos'), b = $('sp-nord'), c = $('sp-nhist'); if (a) a.textContent = pos.length; if (b) b.textContent = nAl + ord.length + (S.limites || []).length; if (c) c.textContent = hist.length; }
   const r = $('sp-pos-r'); if (r) r.innerHTML = '';
   const body = $('sp-pos-body'); if (!body) return;
   if (S.tab === 'pos') {
@@ -1913,7 +1914,7 @@ function ayuda() {
   m.querySelector('.sp-hlp-bg').onclick = ce; $('sp-help-x').onclick = ce;
   $('sp-hlp-lang').onclick = () => {
     _spLang = _spLang === 'en' ? 'es' : 'en';
-    $('sp-hlp-lang').textContent = _spLang.toUpperCase();
+    { const hl = $('sp-hlp-lang'); if (hl) hl.textContent = _spLang.toUpperCase(); }
     pintarPasoSP();   // si estamos en el paso de audio, recarga pista e idioma del texto
   };
   pintarPasoSP();
