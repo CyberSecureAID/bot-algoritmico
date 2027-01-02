@@ -241,7 +241,7 @@ export async function abrirRadar() {
   $('rd-q').oninput = () => { S.q = $('rd-q').value.trim().toUpperCase(); renderTabla(); };
   $('rd-cd').onclick = () => { if (!S.escaneando) escanear(); };
   $('rd-exp').onclick = exportar;
-  { const tb = $('rd-track'); if (tb) tb.onclick = async (e) => { e.stopPropagation(); try { const m = await import('../../assets/js/signals/track-record.js?v=23'); m.abrirCasa('en'); } catch (_) {} }; }
+  { const tb = $('rd-track'); if (tb) tb.onclick = async (e) => { e.stopPropagation(); try { const m = await import('../../assets/js/signals/track-record.js?v=26'); m.abrirCasa('en'); } catch (_) {} }; }
   $('rd-an').onclick = () => { const sd = $('rd-side'); if (sd) sd.style.display = sd.style.display === 'none' ? '' : 'none'; };
   { const bl = $('rd-bell'); bl.classList.toggle('on', !!S.alertOn); bl.onclick = (e) => { e.stopPropagation(); toggleAlerta(bl); }; }
   { const lb = $('rd-lang'); lb.onclick = (e) => { e.stopPropagation(); S.lang = S.lang === 'en' ? 'es' : 'en'; renderTodo(); }; }
@@ -399,7 +399,7 @@ function sparkline(cv, f) {
 async function abrirEnBot(id) {
   if (S._abriendo) return; S._abriendo = true; const ov = $('rd-overlay');
   try {
-    const m = await import(new URL('../strendbot/strendbot.js?v=99', import.meta.url).href);
+    const m = await import(new URL('../strendbot/strendbot.js?v=100', import.meta.url).href);
     if (ov) ov.style.display = 'none'; cerrarMenu(); cerrarComoFunciona();
     await m.abrirSTrendBot({ par: id, tf: S.tf });
     if (!document.getElementById('stb-overlay')) throw new Error('bot sin overlay');
