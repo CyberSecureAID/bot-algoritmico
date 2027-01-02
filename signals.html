@@ -592,6 +592,7 @@
     .sg-verall{position:relative;overflow:hidden} .sg-verall::after{content:'';position:absolute;top:-40%;bottom:-40%;left:-30%;width:26%;transform:skewX(-22deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,236,170,.45),rgba(255,255,255,0));animation:sgBrillo 2.6s ease-in-out infinite;pointer-events:none} @keyframes sgBrillo{0%{left:-30%}55%,100%{left:130%}}
     .sg-verall:hover{animation-play-state:paused;transform:scale(1.03);box-shadow:0 22px 44px rgba(0,0,0,.65),0 0 28px rgba(232,184,75,.3)}
     @media(prefers-reduced-motion:reduce){.sg-verall{animation:none}} .sg-verall svg{width:18px;height:18px} .sg-verall b{font-size:15px} .sg-verall span{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+    @media(max-width:480px){.sg-verall{gap:9px;padding:0 14px} .sg-verall b{font-size:13.5px} .sg-verall span:not(.sg-verall-n){display:none}}
     .sg-todas{display:flex;flex-direction:column;min-height:0;height:100%}
     .sg-todas .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:16px 18px 12px;border-bottom:1px solid var(--line);padding-right:100px}
     .sg-todas .top h4{margin:0 10px 0 0;font-size:20px} .sg-todas .top h4 em{font-style:normal;background:linear-gradient(180deg,#f6d57a 0%,#e8b84b 45%,#b9842a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
