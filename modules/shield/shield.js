@@ -45,9 +45,9 @@ function inyectarCSS() {
   /* Wallet conectada */
   #shd .shd-howbtn{flex:none;align-self:center;width:40px;height:40px;display:grid;place-items:center;border-radius:11px;border:1px solid #29313b;background:rgba(255,255,255,.05);color:#a7b0bb;cursor:pointer;margin:0 14px;transition:color .15s,border-color .15s}
   #shd .shd-howbtn:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
-  #shd .shd-lobby-how{display:inline-flex;align-items:center;gap:8px;margin:14px auto 0;padding:0 18px;height:42px;border-radius:12px;border:1px solid var(--gold-soft,#C9A84B);background:rgba(232,184,75,.08);color:var(--gold,#E8B84B);font-weight:700;font-size:13.5px;cursor:pointer;transition:background .15s,transform .12s}
-  #shd .shd-lobby-how:hover{background:rgba(232,184,75,.16);transform:translateY(-1px)}
-  #shd .shd-lobby-how svg{width:17px;height:17px}
+  #shd .shd-lobby-how{display:flex;width:-moz-fit-content;width:fit-content;align-items:center;gap:7px;margin:14px auto 2px;padding:6px 6px;border:0;background:none;color:#aab3bf;font-weight:600;font-size:13px;cursor:pointer;transition:color .15s}
+  #shd .shd-lobby-how:hover{color:var(--gold,#E8B84B)}
+  #shd .shd-lobby-how svg{width:16px;height:16px;opacity:.85}
   #shd .shd-howbtn svg{width:18px;height:18px;display:block}
   #shd .shd-wava{width:38px;height:38px;border-radius:50%;background:#12161c;display:grid;place-items:center;flex:none;color:var(--gold,#E8B84B)}
   #shd .shd-wava svg{width:24px;height:24px} #shd .shd-wava img{width:26px;height:26px;border-radius:6px;object-fit:cover}
