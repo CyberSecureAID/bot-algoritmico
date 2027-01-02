@@ -101,14 +101,14 @@ export const TUTORIALES = {
   },
   analysis: {
     intro: {
-      en: ['Analysis is the toolbox: charts, indicators and strategies, each with its own card. Some are free; the premium ones open with one subscription for the whole section.', 'Open a card to use the tool. Nothing here is financial advice.'],
-      es: ['Analysis es la caja de herramientas: gráficas, indicadores y estrategias, cada una con su tarjeta. Algunas son gratis; las premium se abren con una sola suscripción para toda la sección.', 'Abre una tarjeta para usar la herramienta. Nada de esto es asesoría financiera.']
+      en: ['Welcome to the DecFreedom analysis desk: professional, high-frequency tools, each with its own card. Pay for one and every premium tool unlocks for your whole subscription; Chart and Trading Demo are always free.', 'Trend, liquidity, swing zones, pivots and VWAP, each one a tap away. Nothing here is financial advice.'],
+      es: ['Bienvenido a la mesa de análisis de DecFreedom: herramientas profesionales de alta frecuencia, cada una con su tarjeta. Paga una y se abren todas las premium durante tu suscripción; Chart y Trading Demo son siempre gratis.', 'Tendencia, liquidez, zonas swing, pivotes y VWAP, cada una a un toque. Nada de esto es asesoría financiera.']
     },
     pasos: [
       P('#an-q', 'Search', 'Find a tool, indicator or strategy by name.', 'Buscar', 'Encuentra una herramienta, indicador o estrategia por nombre.'),
       P('#an-colab', 'Referral', 'Your referral link for Analysis.', 'Referidos', 'Tu enlace de referido de Analysis.'),
-      P('.an-card', 'A tool card', 'FREE or PREMIUM, with a short description. Tap to open it. Chart and Trading Demo are free.', 'Una tarjeta', 'GRATIS o PREMIUM, con una descripción corta. Tócala para abrirla. Chart y Trading Demo son gratis.'),
-      P('#an-grid', 'The catalogue', 'All the tools. One subscription opens every premium one; your days left show in the wallet capsule at the top.', 'El catálogo', 'Todas las herramientas. Una suscripción abre todas las premium; tus días restantes salen en la cápsula de la wallet arriba.'),
+      P('.an-card', 'S-Trend 2.0, Chart, Trading Demo', 'S-Trend 2.0 detects the trend at high frequency (best traded on 45m). Chart is free technical analysis with AI-assisted ranges. Trading Demo is free practice with limit, stop and take-profit and your own track record.', 'S-Trend 2.0, Chart, Trading Demo', 'S-Trend 2.0 detecta la tendencia a alta frecuencia (mejor operarla en 45m). Chart es análisis técnico gratis con rangos asistidos por IA. Trading Demo es práctica gratis con órdenes límite, stop y take-profit y tu propio historial.'),
+      P('#an-grid', 'The premium catalogue', 'One subscription opens them all: Liquidity Pool reads where liquidity sits; Hair Pool marks swing zones where price tends to reverse; Smart Pool gives trends, pivots and support and resistance; VWAP Pro trades the VWAP with an assistant; Reacting Zone maps reaction zones; Multi chart shows several live charts down to one-second candles.', 'El catálogo premium', 'Una suscripción las abre todas: Liquidity Pool lee dónde está la liquidez; Hair Pool marca zonas swing donde el precio suele revertir; Smart Pool da tendencias, pivotes y soportes y resistencias; VWAP Pro opera el VWAP con un asistente; Reacting Zone mapea zonas de reacción; Multi chart muestra varias gráficas en vivo hasta velas de un segundo.'),
       P('#an-disc-link', 'Disclaimer', 'Read it again any time.', 'Aviso legal', 'Vuelve a leerlo cuando quieras.')
     ]
   },
