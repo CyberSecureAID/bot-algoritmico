@@ -110,12 +110,12 @@ const LENTE_SVGS = {};
 
 /* Lo que cada mesa añade a la MISMA regla (solo lectura del contexto; la señal es el hueco). */
 export const LENTES = {
-  atlas: { en: '', es: '', pasos_en: [], pasos_es: [] },
-  nova: { en: '', es: '', pasos_en: [], pasos_es: [] },
-  helios: { en: '', es: '', pasos_en: [], pasos_es: [] },
-  tide: { en: '', es: '', pasos_en: [], pasos_es: [] },
-  argos: { en: '', es: '', pasos_en: [], pasos_es: [] },
-  forge: { en: '', es: '', pasos_en: [], pasos_es: [] }
+  atlas: { en: 'Atlas maps the Polkadot trend like terrain: the yellow line is the ridge he will not cross against. He is patient with the slow DOT swings, leaving the daily limit a touch further from the line and letting the mother trade breathe until the ridge flips.', es: 'Atlas cartografía la tendencia de Polkadot como un terreno: la línea amarilla es la cima que no cruza en contra. Es paciente con los giros lentos de DOT, deja la orden límite un poco más lejos de la línea y deja respirar la operación madre hasta que la cima gira.', pasos_en: [], pasos_es: [] },
+  nova: { en: 'Nova reads Chainlink for momentum: when the yellow line flips she wants in early, so her limit sits close to it on the first pullback. LINK runs in bursts, and she lets the winner stretch the whole move instead of trimming it.', es: 'Nova lee Chainlink por momentum: cuando la línea amarilla gira quiere entrar temprano, así que su límite se pone cerca en el primer retroceso. LINK corre a ráfagas, y deja que la ganadora estire todo el movimiento en vez de recortarla.', pasos_en: [], pasos_es: [] },
+  helios: { en: 'Helios trades Solana at pace: SOL moves fast, so he keeps the daily limit tight to the yellow and expects the fill quickly. The stop on the line is his only brake, and he never argues with a flip.', es: 'Helios opera Solana a ritmo: SOL se mueve rápido, así que mantiene el límite diario pegado a la amarilla y espera que se llene pronto. El stop en la línea es su único freno, y nunca discute con un giro.', pasos_en: [], pasos_es: [] },
+  tide: { en: 'Tide follows Bitcoin like a current: the yellow line is the waterline, and he waits for the pullback rather than chasing. BTC trends run long, so his mother trade often holds for days until the tide turns.', es: 'Tide sigue a Bitcoin como una corriente: la línea amarilla es la marca del agua, y espera el retroceso en vez de perseguir. Las tendencias de BTC son largas, así que su operación madre suele aguantar días hasta que la marea cambia.', pasos_en: [], pasos_es: [] },
+  argos: { en: 'Argos watches Cardano with many eyes: he is strict about the valid range, never taking an entry past 6% from the yellow. ADA fakes out often, so he trusts only the line and lets small losses go without flinching.', es: 'Argos vigila Cardano con muchos ojos: es estricto con el rango válido, nunca toma una entrada más allá del 6% de la amarilla. ADA engaña seguido, así que solo confía en la línea y deja ir las pérdidas pequeñas sin inmutarse.', pasos_en: [], pasos_es: [] },
+  forge: { en: 'Forge works Aave in the heat of its volatility: the big candles are where he sets the daily limit, close to the yellow so the swing pays. He holds the mother trade through the noise, and only the flip takes him out.', es: 'Forge trabaja Aave en el calor de su volatilidad: las velas grandes son donde pone el límite diario, cerca de la amarilla para que el swing pague. Aguanta la operación madre entre el ruido y solo el giro lo saca.', pasos_en: [], pasos_es: [] }
 };
 export function textoEstrategia(E, lang, coin, id) {
   const X = E[lang] || E.en; const L = LENTES[id] || { en: '', es: '' }; const extra = (lang === 'es' ? L.pasos_es : L.pasos_en) || [];
