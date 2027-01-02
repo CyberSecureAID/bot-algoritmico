@@ -51,11 +51,13 @@ function estilos(){ if($('rw-css'))return; const s=document.createElement('style
   #rw .rw-btn.g{background:transparent;color:var(--gold);box-shadow:none;border-color:rgba(232,184,75,.45);text-shadow:none}
   #rw .rw-btn:disabled{opacity:.45;cursor:default;transform:none}
   #rw .rw-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-  #rw .rw-k{position:relative;border:1px solid rgba(232,184,75,.32);border-radius:14px;padding:15px 16px 13px;background:linear-gradient(160deg,rgba(14,17,22,.94),rgba(5,7,10,.96));box-shadow:0 14px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;min-width:0}
-  #rw .rw-k::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(232,184,75,.14),transparent 65%)}
-  #rw .rw-k small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7d8794}
-  #rw .rw-k b{display:block;font-family:var(--mono);font-size:clamp(18px,1.7vw,23px);color:var(--gold);margin-top:8px;letter-spacing:-.01em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #rw .rw-k span{display:block;font-size:12px;color:#9aa4af;margin-top:6px}
+  #rw .rw-k{position:relative;border:1px solid rgba(232,184,75,.30);border-radius:16px;padding:18px 18px 16px;background:linear-gradient(158deg,rgba(19,23,30,.97),rgba(6,8,12,.98));box-shadow:0 18px 42px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden;min-width:0;transition:transform .25s ease,box-shadow .25s ease}
+  #rw .rw-k:hover{transform:translateY(-3px);box-shadow:0 28px 58px rgba(0,0,0,.6),0 0 34px rgba(232,184,75,.14)}
+  #rw .rw-k::before{content:"";position:absolute;left:14px;right:14px;top:0;height:2px;background:linear-gradient(90deg,transparent,rgba(232,184,75,.85),transparent)}
+  #rw .rw-k::after{content:"";position:absolute;right:-36px;top:-36px;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,rgba(232,184,75,.18),transparent 62%);pointer-events:none}
+  #rw .rw-k small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8b95a1}
+  #rw .rw-k b{display:block;font-family:var(--mono);font-size:clamp(25px,2.5vw,36px);font-weight:800;color:var(--gold);margin-top:10px;letter-spacing:-.01em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 22px rgba(232,184,75,.30)}
+  #rw .rw-k span{display:block;font-size:11.5px;color:#aab2bd;margin-top:9px;line-height:1.4}
   #rw .rw-mid{display:grid;grid-template-columns:1.25fr .75fr;gap:10px;margin-top:10px}
   #rw .rw-card{border:1px solid var(--line);border-radius:14px;background:rgba(8,11,15,.9);padding:16px;backdrop-filter:blur(6px)}
   #rw .rw-card h3{margin:0;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -99,9 +101,9 @@ export function montarRewards(cont){
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rw-pill" id="rw-state">Reading the chain…</span><button class="rw-btn" id="rw-claim">Claim</button><button class="rw-bell" id="rw-bell" title="Notify me in this browser when I receive a payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button><button class="rw-bell rw-how" id="rw-how" type="button" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.4 1.3c0 1.5-2 1.9-2 3"/><path d="M12 17h.01"/></svg></button></div>
     </div>
     <div class="rw-kpis">
-      <div class="rw-k"><small id="rw-k1t">Distributed · last 7 days</small><b id="rw-k1">…</b><span id="rw-k1s"></span></div>
-      <div class="rw-k"><small id="rw-k2t">Distributed · this month</small><b id="rw-k2">…</b><span id="rw-k2s"></span></div>
-      <div class="rw-k"><small id="rw-k3t">Distributed · 12 months</small><b id="rw-k3">…</b><span id="rw-k3s"></span></div>
+      <div class="rw-k"><small id="rw-k1t">Last 7 days</small><b id="rw-k1">…</b><span id="rw-k1s"></span></div>
+      <div class="rw-k"><small id="rw-k2t">This month</small><b id="rw-k2">…</b><span id="rw-k2s"></span></div>
+      <div class="rw-k"><small id="rw-k3t">12 months</small><b id="rw-k3">…</b><span id="rw-k3s"></span></div>
       <div class="rw-k"><small id="rw-k4t">Return on spend</small><b id="rw-k4">…</b><span id="rw-k4s"></span></div>
     </div>
     <div class="rw-mid">
@@ -149,9 +151,9 @@ async function cargar(){
     let gen=0n,stk=0n,ops=0n,wal=0n; try{ [gen,stk,ops,wal]=await Promise.all([cb.generadoTotalUSD(),cb.aStakingTotalUSD(),cb.operacionesTotal(),cb.walletsUnicas()]); }catch(_){}
     const genN=Number(ethers.formatEther(gen)), stkN=Number(ethers.formatEther(stk));
     const mesesAct=Math.max(1,revN.filter(v=>v>0).length); const poolMes=stkN/2/mesesAct;
-    k(1,usd(poolMes*7/30),'projection from activity to date','Projected pool · 7 days');
-    k(2,usd(poolMes),'projection: half of what services sent to Rewards, per active month','Projected pool · monthly');
-    k(3,usd(poolMes*12),'projection at current activity','Projected pool · 12 months');
+    k(1,usd(poolMes*7/30),'projection from activity to date','7-day pool');
+    k(2,usd(poolMes),'projection: half of what services sent to Rewards, per active month','Monthly pool');
+    k(3,usd(poolMes*12),'projection at current activity','12-month pool');
     k(4,genN>0?pct(stkN/2/genN*100):'0.00%','projected: pool ÷ what users paid, to date','Projected return on spend');
     const share=genN>0?stkN/2/genN:0; grafica(meses,revN,revN.map(v=>v*share));
     $('rw-ch-t').textContent='platform revenue (real) and projected pool';
