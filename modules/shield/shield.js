@@ -45,6 +45,9 @@ function inyectarCSS() {
   /* Wallet conectada */
   #shd .shd-howbtn{flex:none;align-self:center;width:40px;height:40px;display:grid;place-items:center;border-radius:11px;border:1px solid #29313b;background:rgba(255,255,255,.05);color:#a7b0bb;cursor:pointer;margin:0 14px;transition:color .15s,border-color .15s}
   #shd .shd-howbtn:hover{border-color:var(--gold-soft,#C9A84B);color:var(--gold,#E8B84B)}
+  #shd .shd-lobby-how{display:inline-flex;align-items:center;gap:8px;margin:14px auto 0;padding:0 18px;height:42px;border-radius:12px;border:1px solid var(--gold-soft,#C9A84B);background:rgba(232,184,75,.08);color:var(--gold,#E8B84B);font-weight:700;font-size:13.5px;cursor:pointer;transition:background .15s,transform .12s}
+  #shd .shd-lobby-how:hover{background:rgba(232,184,75,.16);transform:translateY(-1px)}
+  #shd .shd-lobby-how svg{width:17px;height:17px}
   #shd .shd-howbtn svg{width:18px;height:18px;display:block}
   #shd .shd-wava{width:38px;height:38px;border-radius:50%;background:#12161c;display:grid;place-items:center;flex:none;color:var(--gold,#E8B84B)}
   #shd .shd-wava svg{width:24px;height:24px} #shd .shd-wava img{width:26px;height:26px;border-radius:6px;object-fit:cover}
@@ -888,12 +891,14 @@ function pintarConectar() {
       <h1 class="shd-portada-title"><span class="g">Protect</span> your wallet</h1>
       <p class="shd-lobby-sub">Eight tools to keep your wallet safe on BNB Smart Chain. Connect to unlock them all for 30 days, with one small payment in BNB taken only when you connect.</p>
       <button class="shd-connect-btn" id="shd-conn"><img src="${IMG}shield-connect.webp" alt="Connect your wallet"></button>
+      <button class="shd-lobby-how" id="shd-lobby-how" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.4 1.3c0 1.5-2 1.9-2 3"/><path d="M12 17h.01"/></svg>How it works</button>
       <div class="shd-cards shd-cards-locked" aria-label="Tools, locked until you connect">
         ${tarjetasServiciosHTML()}
       </div>
     </div>`;
   wireBack();
   $('shd-conn').onclick = conectarYEntrar;
+  { const h = $('shd-lobby-how'); if (h) h.onclick = () => { if (window.lanzarTutorial) window.lanzarTutorial('shield'); }; }   // How-it-Works ANTES de conectar: dispara el tutorial que vende la seccion
   // Todo el lobby esta bloqueado: cualquier clic en una tarjeta lleva a conectar/pagar. Se marca cada una con un candado.
   $('shd-in').querySelectorAll('.shd-cards-locked .shd-card').forEach((c) => {
     c.onclick = conectarYEntrar; c.style.cursor = 'pointer';
