@@ -1167,6 +1167,8 @@
 
     /* ── Estado ── */
     let LANG = idioma(); let REOPEN = null;
+    // Navegacion mas rapida: al pasar el raton (o tocar) un enlace interno, se precarga su pagina (prefetch) para que al pulsar la descarga ya este lista y no tranque con pantalla negra.
+    try { const _pf = new Set(); const _pref = (h) => { try { const u = new URL(h, location.href); if (u.origin === location.origin && !_pf.has(u.href)) { _pf.add(u.href); const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u.href; document.head.appendChild(l); } } catch (_) {} }; document.addEventListener('pointerover', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && a.href) _pref(a.href); }, { passive: true }); } catch (_) {}
     const L = (s, k) => (LANG === 'es' && s[k + '_es']) ? s[k + '_es'] : s[k];
     let TR = [], SG = [], PREV = [], byId = {}, bySig = {}; let abiertoDesdeURL = false;   // PREV: señales resueltas antes del lanzamiento, solo relleno
     const RETBT = {};   // retorno del backtest de 7 meses por analista (resumen.retornoPct), para la etiqueta "+X% · 7M" de las tarjetas
