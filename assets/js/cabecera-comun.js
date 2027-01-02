@@ -15,7 +15,7 @@
    }) -> { actualizar() } */
 
 import { iniciarTutorial, tutorialVisto } from './tutorial.js?v=128';
-import { TUTORIALES, PASOS_CINTA } from './tutoriales.js?v=2';
+import { TUTORIALES, PASOS_CINTA } from './tutoriales.js?v=3';
 
 const KEY_IDIOMA = 'cco-idioma';
 const idioma = () => { try { return localStorage.getItem(KEY_IDIOMA) === 'es' ? 'es' : 'en'; } catch (_) { return 'en'; } };

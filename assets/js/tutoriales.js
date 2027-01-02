@@ -40,8 +40,8 @@ export const TUTORIALES = {
   },
   listing: {
     intro: {
-      en: ['List your token with its logo, set the price and sell it straight from the Swap.', 'The contract holds what you earn for 30 days: in that window any buyer can return what they bought and get their BNB back. After the lock, you withdraw your earnings with a 5% fee.'],
-      es: ['Publica tu token con su logo, fija el precio y véndelo directamente desde el Swap.', 'El contrato retiene lo que ganas durante 30 días: en esa ventana cualquier comprador puede devolver lo que compró y recuperar su BNB. Pasado el candado, retiras tus ganancias con una comisión del 5 %.']
+      en: ['A special presale for coin creators with no liquidity: list your token with its logo and sell it straight from the platform at a fixed starting price that rises with the impact of each buy.', 'Guaranteed for the buyer: for 30 days only the person who bought can reverse their own purchase and get their BNB back, and no later seller can drain the liquidity from under them. After the lock, you withdraw your earnings with a 5% fee.'],
+      es: ['Una preventa especial para creadores de monedas sin liquidez: publica tu token con su logo y véndelo directo desde la plataforma a un precio fijo inicial que sube con el impacto de cada compra.', 'Con garantía para el comprador: durante 30 días solo quien compró puede revertir su propia compra y recuperar su BNB, y ningún vendedor posterior puede dejarlo sin liquidez. Pasado el candado, retiras tus ganancias con una comisión del 5 %.']
     },
     pasos: [
       P('#lt-toggle', 'My tokens', 'Switches to the list of tokens you already listed: sales, lock time left and withdrawals.', 'Mis tokens', 'Cambia a la lista de tokens que ya publicaste: ventas, tiempo de candado restante y retiros.'),
