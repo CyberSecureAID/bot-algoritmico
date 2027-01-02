@@ -1594,6 +1594,7 @@
       try {
         let an, CASA_W = false;
         try {
+          if (esOwner()) throw 'owner-local';   // el owner usa el motor local (cargarAnalistas): ve el texto ampliado y los niveles reales sin el gateo del worker
           // Fuente real: el worker sirve las señales de la casa YA bloqueadas según el acceso on-chain (sin pagar, solo el gancho).
           const casa = await NB.traerCasa(wallet.cuentaActual());
           if (!casa.analistas || !casa.analistas.length) throw new Error('vacío');
@@ -1662,7 +1663,7 @@
       const s = bySig[id]; if (!s) return; const t = byId[s.tr]; const on = activa(s);
       // Señal VIVA de un analista al que no sigues: no se enseña ni la operacion ni la grafica; se abre su ficha con Follow.
       if (on && !((s.nube || s.w) ? (esOwner() || !s.bloqueada) : puedeVer(t))) { if ((s.nube || s.w) && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual())) desbloquear(); else ventanaTrader(t.id); return; }
-      if ((s.nube || s.w) && s.bloqueada) { ventanaTrader(t.id); return; }
+      if ((s.nube || s.w) && s.bloqueada && !esOwner()) { ventanaTrader(t.id); return; }
       const mia = s.nube && cuentaLc() && s.tr === 'oc:' + cuentaLc();
       destruirGraf();
       modal(`<div class="sg-full">`
