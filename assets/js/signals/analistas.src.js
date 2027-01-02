@@ -368,7 +368,23 @@ function vigilancia(a, S, k, p, señales) {
     const iP = Math.max(0, k.findIndex((x) => x[0] >= pend.t)); const vP = pend.zona ? { nivel: pend.e, hasta: pend.lado === 'Long' ? pend.zona.lo : pend.zona.hi, j: Math.max(1, iP - 1) } : { nivel: pend.e };
     const marcasP = marcasDe(a.setup, k, p, i, vP, pend.lado, MS[S.iv], a, vivasL);
     const otrasP = vivasL.filter((s) => s !== pend).map((s) => ({ lado: s.lado, e: s.e, tp: s.tp, sl: s.sl, t: s.t, zona: s.zona || null, estado: s.estado, tFill: s.tFill || null }));
-    return { estado: 'pendiente', lado: pend.lado, nivel: pend.e, dist: d, min: min0, plan: { e: pend.e, sl: pend.sl, tp: pend.tp, lado: pend.lado, t: pend.t, zona: pend.zona || null, id: pend.t, marcas: marcasP, otras: otrasP }, en: `Signal published: ${pend.lado} on ${a.coin} with the entry waiting at ${fmtP(pend.e)}. Price is ${pct0} away, ${lleg[0]}.${pend.modo === 'confirm' ? ' It fills when price comes back to the edge of the gap.' : ' It activates when price touches the level.'}`, es: `Señal publicada: ${pend.lado} en ${a.coin} con la entrada esperando en ${fmtP(pend.e)}. El precio está a ${pct0}, ${lleg[1]}.${pend.modo === 'confirm' ? ' Se activa con la primera vela que toca la zona y cierra de vuelta fuera.' : ' Se activa cuando el precio toca el nivel.'}` };
+    const vsd = Math.abs((a.id.charCodeAt(0) + a.id.length * 7 + (pend.lado === 'Long' ? 3 : 11)) | 0), vpk = (arr) => arr[vsd % arr.length];
+    const modoEn = pend.modo === 'confirm' ? ' It fills when price comes back to the edge of the gap.' : '', modoEs = pend.modo === 'confirm' ? ' Se activa con la primera vela que toca la zona y cierra de vuelta fuera.' : '';
+    const pendEn = vpk([
+      `Signal published: I am ${pend.lado} on ${a.coin}, my limit order waiting at ${fmtP(pend.e)}. Price is ${pct0} away, ${lleg[0]}. It activates the moment price connects.`,
+      `My ${pend.lado} on ${a.coin} is placed but price has not connected yet — ${pct0} from my entry at ${fmtP(pend.e)}. I stay within the logical range to flow with the trend, no rushed entry.`,
+      `By my strategy, ${a.coin} is ${pct0} from my limit orders right now. I am ${pend.lado}, entry at ${fmtP(pend.e)}, waiting for the activation.`,
+      `I positioned ${pend.lado} on ${a.coin} at ${fmtP(pend.e)} and I am waiting: price sits ${pct0} away, ${lleg[0]}. It connects when it reaches my level.`,
+      `${pend.lado} order live on ${a.coin}. I hold my entry at ${fmtP(pend.e)}, ${pct0} from price, and let it come to me rather than chase.`
+    ]) + modoEn;
+    const pendEs = vpk([
+      `Señal publicada: voy ${pend.lado} en ${a.coin}, con mi orden límite esperando en ${fmtP(pend.e)}. El precio está a ${pct0}, ${lleg[1]}. Se activa en cuanto el precio conecta.`,
+      `Mi ${pend.lado} en ${a.coin} está puesto pero el precio aún no ha conectado — a ${pct0} de mi entrada en ${fmtP(pend.e)}. Me mantengo dentro del rango lógico para fluir con la tendencia, sin entrada apresurada.`,
+      `Según mi estrategia, ${a.coin} está a ${pct0} de mis órdenes límite ahora mismo. Voy ${pend.lado}, entrada en ${fmtP(pend.e)}, en espera de su activación.`,
+      `Me posicioné ${pend.lado} en ${a.coin} en ${fmtP(pend.e)} y estoy en espera: el precio está a ${pct0}, ${lleg[1]}. Conecta cuando llega a mi nivel.`,
+      `Orden ${pend.lado} viva en ${a.coin}. Mantengo mi entrada en ${fmtP(pend.e)}, a ${pct0} del precio, y dejo que venga a mí en vez de perseguir.`
+    ]) + modoEs;
+    return { estado: 'pendiente', lado: pend.lado, nivel: pend.e, dist: d, min: min0, plan: { e: pend.e, sl: pend.sl, tp: pend.tp, lado: pend.lado, t: pend.t, zona: pend.zona || null, id: pend.t, marcas: marcasP, otras: otrasP }, en: pendEn, es: pendEs };
   }
   if (a.setup === 'verdict') {
     const st = p.st; const ult = st && st.senales.length ? st.senales[st.senales.length - 1] : null; const dir = ult ? (ult.side === 'long' ? 'LONG' : 'SHORT') : null; const nK = ult ? ult.k + 1 : 0;
