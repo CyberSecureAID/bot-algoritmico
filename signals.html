@@ -1276,7 +1276,7 @@
     }
     const etiquetaEstado = (s) => { const es = LANG === 'es'; const m = { pending: ['open', es ? 'Esperando entrada' : 'Waiting for entry'], active: ['open', es ? 'Activa' : 'Active'], won: ['win', es ? 'Objetivo' : 'Target hit'], lost: ['loss', es ? 'Stop' : 'Stopped'], expired: ['', es ? 'Vencida' : 'Expired'], cancelled: ['', es ? 'Retirada' : 'Withdrawn'] }[s.estado] || ['open', 'Active']; return `<span class="tag ${m[0]}">${m[0] === 'open' ? '<i></i>' : ''}${m[1]}</span>`; };
     function card(s) {
-      const t = byId[s.tr]; const open = (s.nube || s.w) ? !s.bloqueada : puedeVer(t); const on = activa(s); const pend = s.estado === 'pending'; const es = LANG === 'es';
+      const t = byId[s.tr]; const open = (s.nube || s.w) ? (esOwner() || !s.bloqueada) : puedeVer(t); const on = activa(s); const pend = s.estado === 'pending'; const es = LANG === 'es';
       const candado = (s.nube || s.w) && s.bloqueada && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual());   // tiene acceso pagado pero aún no firmó la sesión
       const par = s.a.includes('/') ? s.a : (s.mk && s.mk !== 'crypto' ? s.a : s.a + '/USDT');
       const niveles = open
@@ -1330,7 +1330,7 @@
     function montarMinis(root) {
       root.querySelectorAll('.sg-sig[data-sig]').forEach((el) => {
         const box = el.querySelector('.mg-box'); if (!box || box.dataset.mini === '1') return;
-        const s = bySig[el.dataset.sig]; if (!s) return; const t = byId[s.tr]; const open = (s.nube || s.w) ? !s.bloqueada : puedeVer(t);
+        const s = bySig[el.dataset.sig]; if (!s) return; const t = byId[s.tr]; const open = (s.nube || s.w) ? (esOwner() || !s.bloqueada) : puedeVer(t);
         pintarMini(box, { sym: t.sym || (String(s.a).replace('/', '') + (String(s.a).includes('/') ? '' : 'USDT')), iv: s.iv || s.tf || t.iv || '15m', t: s.t, tFin: s.tFin || null, tFill: s.tFill || null, e: s.e, sl: s.sl, tp: s.tp, lado: s.lado, estado: s.estado, bloqueada: !open, lang: LANG });
       });
     }
@@ -1366,7 +1366,7 @@
       feed.innerHTML = lst.map(heroe).join('') || `<div class="sg-empty">${es ? 'No hay traders que coincidan.' : 'No traders match.'}</div>`;   // en Follow SOLO los analistas; las señales viven en Global
       enlazar(feed);
       feed.querySelectorAll('[data-lg]').forEach((b) => b.onclick = () => cambiarIdioma(LANG === 'es' ? 'en' : 'es'));
-      feed.querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const t = byId[u.tr]; const open = (u.nube || u.w) ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG, eager: true }); });
+      feed.querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const t = byId[u.tr]; const open = (u.nube || u.w) ? (esOwner() || !u.bloqueada) : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG, eager: true }); });
     }
 
     function lista() {
@@ -1661,7 +1661,7 @@
       REOPEN = () => señalCompleta(id);
       const s = bySig[id]; if (!s) return; const t = byId[s.tr]; const on = activa(s);
       // Señal VIVA de un analista al que no sigues: no se enseña ni la operacion ni la grafica; se abre su ficha con Follow.
-      if (on && !((s.nube || s.w) ? !s.bloqueada : puedeVer(t))) { if ((s.nube || s.w) && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual())) desbloquear(); else ventanaTrader(t.id); return; }
+      if (on && !((s.nube || s.w) ? (esOwner() || !s.bloqueada) : puedeVer(t))) { if ((s.nube || s.w) && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual())) desbloquear(); else ventanaTrader(t.id); return; }
       if ((s.nube || s.w) && s.bloqueada) { ventanaTrader(t.id); return; }
       const mia = s.nube && cuentaLc() && s.tr === 'oc:' + cuentaLc();
       destruirGraf();
@@ -1791,7 +1791,7 @@
       const st = $('tw-strat'); if (st) st.onclick = () => estrategia(id);
       const btw = $('tw-bt'); if (btw) btw.onclick = () => backtestPanel(id);
       enlazar($('sg-mcard'));
-      $('sg-mcard').querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const open = (u.nube || u.w) ? !u.bloqueada : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG, eager: true }); });
+      $('sg-mcard').querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const open = (u.nube || u.w) ? (esOwner() || !u.bloqueada) : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG, eager: true }); });
     }
 
     /* Estrategia publica de un analista de la casa: cuatro esquemas dibujados y los pasos, en el idioma del perfil. */
