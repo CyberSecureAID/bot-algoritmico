@@ -39,11 +39,11 @@ function estilos(){ if($('rw-css'))return; const s=document.createElement('style
   #rw{color:#eaecef;font-family:var(--display);text-align:left}
   #rw .rw-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:4px 0 16px}
   #rw .rw-eye{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
-  #rw h1{font-size:clamp(26px,3vw,36px);line-height:1.05;margin:0;letter-spacing:-.02em}
-  #rw .rw-sub{font-size:13.5px;color:#9aa4af;margin:8px 0 0;max-width:70ch;line-height:1.5}
-  #rw .rw-pill{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(8,11,15,.9);font-size:12.5px;color:#c9d1d9;white-space:nowrap}
+  #rw h1{font-size:clamp(26px,3vw,36px);line-height:1.05;margin:0;letter-spacing:-.02em;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+  #rw .rw-sub{font-size:13.5px;color:#b8c0c9;margin:8px 0 0;max-width:70ch;line-height:1.5;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+  #rw .rw-pill{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(8,11,15,.9);font-size:12.5px;color:#c9d1d9;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}
   #rw .rw-pill.wait{color:#f7db8d;border-color:rgba(232,184,75,.35)}
-  #rw .rw-bell{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid rgba(232,184,75,.45);background:transparent;color:var(--gold);cursor:pointer}
+  #rw .rw-bell{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid rgba(232,184,75,.45);background:transparent;color:var(--gold);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
   #rw .rw-bell.on{background:rgba(232,184,75,.14);box-shadow:0 0 14px rgba(232,184,75,.25)}
   #rw .rw-bell svg{width:18px;height:18px}
   #rw .rw-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:10px;border:1px solid #c79426;background:linear-gradient(180deg,#f7db8d,#E8B84B 46%,#c79426);color:#241900;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 0 #8f6a1a,inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 0 rgba(255,255,255,.28);white-space:nowrap}
@@ -94,7 +94,7 @@ export function montarRewards(cont){
   estilos();
   cont.innerHTML=`<div id="rw">
     <div class="rw-top">
-      <div><p class="rw-eye">Rewards</p><h1>Revenue shared with the wallets that use the platform.</h1>
+      <div><h1>Revenue shared with the wallets that use the platform.</h1>
         <p class="rw-sub">Every service sends part of its fee to this contract. Half goes to the team at once; the other half is the month's pool, split among the wallets that paid that month in proportion to what they paid. No deposits, nothing locked.</p></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rw-pill" id="rw-state">Reading the chain…</span><button class="rw-btn" id="rw-claim">Claim</button><button class="rw-bell" id="rw-bell" title="Notify me in this browser when I receive a payment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button><button class="rw-bell rw-how" id="rw-how" type="button" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.4 1.3c0 1.5-2 1.9-2 3"/><path d="M12 17h.01"/></svg></button></div>
     </div>
