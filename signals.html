@@ -1282,6 +1282,20 @@
       return `<ol class="tl">${pasos.map((x, i) => `<li class="${x.d ? 'd' : ''}${x.bad ? ' bad' : ''}${i === cur ? ' cur' : ''}"><b>${esc(x.t)}</b><span>${esc(x.sub)}</span></li>`).join('')}</ol>`;
     }
     const etiquetaEstado = (s) => { const es = LANG === 'es'; const m = { pending: ['open', es ? 'Esperando entrada' : 'Waiting for entry'], active: ['open', es ? 'Activa' : 'Active'], won: ['win', es ? 'Objetivo' : 'Target hit'], lost: ['loss', es ? 'Stop' : 'Stopped'], expired: ['', es ? 'Vencida' : 'Expired'], cancelled: ['', es ? 'Retirada' : 'Withdrawn'] }[s.estado] || ['open', 'Active']; return `<span class="tag ${m[0]}">${m[0] === 'open' ? '<i></i>' : ''}${m[1]}</span>`; };
+    /* Teaser de una señal BLOQUEADA: dice la estrategia y el método (SIN números), para que se vea viva y
+       valiosa sin revelar entrada/stop/objetivo, que siguen siendo de pago. No afecta la monetización. */
+    function teaseLock(s, t, es) {
+      const estr = (t && t.estrategia) || 'S-Trend 2.0';
+      const metodo = {
+        strend: es ? 'a favor del SuperTrend de 45 m; entra en el retroceso a la línea y sale en el giro contrario' : 'with the 45m SuperTrend; enters on the pullback to the line and exits on the opposite flip',
+        fvg: es ? 'hueco de valor justo tras un impulso; entra en el retest del hueco' : 'fair value gap after an impulse; enters on the retest of the gap',
+        pullback: es ? 'retroceso de tendencia con medias alineadas; entra en la EMA 20' : 'trend pullback with aligned averages; enters at the 20 EMA',
+        breakout: es ? 'ruptura de rango con retest de la zona' : 'range breakout with a retest of the zone',
+        orderblock: es ? 'bloque de órdenes antes de un impulso; entra al volver al bloque' : 'order block before an impulse; enters on the return to the block',
+      }[s.setup] || (es ? 'configuración en vivo por reglas públicas' : 'live setup on public rules');
+      const dir = s.lado === 'Long' ? (es ? 'LARGO' : 'LONG') : (es ? 'CORTO' : 'SHORT');
+      return `${estr} · ${dir}: ${metodo}.`;
+    }
     function card(s) {
       const t = byId[s.tr]; const open = (s.nube || s.w) ? (esOwner() || !s.bloqueada) : puedeVer(t); const on = activa(s); const pend = s.estado === 'pending'; const es = LANG === 'es';
       const candado = (s.nube || s.w) && s.bloqueada && puedeVer(t) && !NB.cabeceraSesion(wallet.cuentaActual());   // tiene acceso pagado pero aún no firmó la sesión
@@ -1295,7 +1309,7 @@
       const supNote = (open && s.reemplaza) ? `<span class="sg-sup">${es ? 'Reemplaza la ' + (s.reemplaza.lado === 'Long' ? 'LONG' : 'SHORT') + ' anterior, cerrada en el giro' : 'Replaces the previous ' + (s.reemplaza.lado === 'Long' ? 'LONG' : 'SHORT') + ', closed at the flip'}</span>` : '';
       const texto = open
         ? `<div class="tx"><span class="ttl">${esc(L(s, 'title'))}</span>${L(s, 'short') ? `<span class="short">${esc(L(s, 'short'))}</span>` : ''}${takeBadge}${supNote}</div>`
-        : `<div class="tx"><span class="ttl">${es ? 'Nueva señal en ' : 'New signal on '}<b>${esc(par)}</b></span><span class="short">${es ? 'Entrada, objetivo y stop están protegidos. El resultado se publica solo cuando la señal cierra.' : 'Entry, target and stop are protected. The outcome goes public only when the signal closes.'}</span></div>`;
+        : `<div class="tx"><span class="ttl">${es ? 'Nueva señal en ' : 'New signal on '}<b>${esc(par)}</b></span><span class="short">${teaseLock(s, t, es)}</span></div>`;
       const acciones = open
         ? `${pend ? `<button class="sg-btn green" type="button" data-copysig="${s.id}">${I.copy}${es ? 'Copiar' : 'Copy'}</button>` : ''}<button class="sg-btn ghost" type="button" data-full="${s.id}">${I.eye}${es ? 'Señal completa' : 'Full signal'}</button>`
         : candado ? `<button class="sg-btn solid" type="button" data-unlock="1">${I.open}${es ? 'Abrir (firma gratis)' : 'Open (free signature)'}</button>`
