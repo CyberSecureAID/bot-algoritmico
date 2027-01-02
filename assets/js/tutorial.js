@@ -54,7 +54,7 @@ const CSS = `
   @media(max-width:520px){#tut .card{width:calc(100vw - 24px)}}`;
 
 export function iniciarTutorial(opts) {
-  const pasos = (opts.pasos || []).filter((p) => p && p.sel);
+  const pasos = (opts.pasos || []).filter((p) => p && (p.sel || p.centro));   // centro: paso de bienvenida centrado, sin elemento
   if (!pasos.length) return null;
   const old = document.getElementById('tut-host'); if (old) old.remove();
   const host = document.createElement('div'); host.id = 'tut-host';
@@ -69,7 +69,7 @@ export function iniciarTutorial(opts) {
 
   const salir = (fin) => { cancelAnimationFrame(raf); window.removeEventListener('resize', pintar); window.removeEventListener('scroll', pintar, true); host.remove(); marcarVisto(opts.clave); if (opts.alTerminar) opts.alTerminar(!!fin); };
   const buscar = (p) => { try { const e = document.querySelector(p.sel); if (!e) return null; const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return null; const st = getComputedStyle(e); if (st.visibility === 'hidden' || st.display === 'none') return null; return e; } catch (_) { return null; } };
-  const siguienteValido = (desde) => { for (let k = desde; k < pasos.length; k++) { if (buscar(pasos[k])) return k; } return -1; };
+  const siguienteValido = (desde) => { for (let k = desde; k < pasos.length; k++) { if (pasos[k].centro || buscar(pasos[k])) return k; } return -1; };
 
   function tarjeta(p) {
     const L = idioma(), t = T[L], tx = p[L] || p.en;
@@ -88,6 +88,13 @@ export function iniciarTutorial(opts) {
   }
   let intentoScroll = 0;
   function pintar() {
+    if (pasos[i] && pasos[i].centro) {   // bienvenida: tarjeta centrada, sin hueco ni linea
+      hueco.setAttribute('width', 0); hueco.setAttribute('height', 0); aro.setAttribute('width', 0); aro.setAttribute('height', 0);
+      linea.setAttribute('d', ''); pto.setAttribute('cx', -99); pto2.setAttribute('cx', -99);
+      const W = innerWidth, H = innerHeight, cw = card.offsetWidth || Math.min(380, W - 24), ch = card.offsetHeight || 200;
+      card.style.left = Math.round((W - cw) / 2) + 'px'; card.style.top = Math.round((H - ch) / 2) + 'px';
+      return;
+    }
     if (!el || !el.isConnected) {
       // La seccion pudo repintar su panel: se vuelve a buscar el mismo elemento; si no esta, el siguiente que exista.
       el = buscar(pasos[i]);
@@ -149,7 +156,9 @@ export function iniciarTutorial(opts) {
   }
 
   function ir(k) {
-    i = k; intentoScroll = 0; el = buscar(pasos[k]); if (!el) { const n = siguienteValido(k + 1); if (n < 0) return salir(true); return ir(n); }
+    i = k; intentoScroll = 0;
+    if (pasos[k].centro) { el = null; tarjeta(pasos[k]); let m = 0; const lc = () => { pintar(); if (m++ < 6) raf = requestAnimationFrame(lc); }; cancelAnimationFrame(raf); lc(); return; }
+    el = buscar(pasos[k]); if (!el) { const n = siguienteValido(k + 1); if (n < 0) return salir(true); return ir(n); }
     try { const alto = el.getBoundingClientRect().height > innerHeight * .55; el.scrollIntoView({ block: alto ? 'start' : 'center', inline: 'nearest', behavior: 'auto' }); if (alto) { const sc = scrollerDe(el); sc.scrollTop -= 70; } } catch (_) {}
     tarjeta(pasos[k]);
     let n = 0; const loop = () => { pintar(); if (n++ < 40) raf = requestAnimationFrame(loop); }; cancelAnimationFrame(raf); loop();

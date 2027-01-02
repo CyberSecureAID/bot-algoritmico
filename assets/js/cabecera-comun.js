@@ -14,7 +14,7 @@
      raiz: '/'                     // base de la plataforma (para perfil y wallet compartida)
    }) -> { actualizar() } */
 
-import { iniciarTutorial, tutorialVisto } from './tutorial.js?v=3';
+import { iniciarTutorial, tutorialVisto } from './tutorial.js?v=128';
 import { TUTORIALES, PASOS_CINTA } from './tutoriales.js?v=1';
 
 const KEY_IDIOMA = 'cco-idioma';
@@ -151,12 +151,22 @@ function modalComo(nombre, como, tut, lanzarTut) {
   document.body.appendChild(hostM);
 }
 
+/* Construye los pasos del recorrido con una BIENVENIDA centrada al inicio (vende la seccion con su
+   intro), antes del preambulo comun (perfil/wallet/contracts) y de los pasos de la seccion. */
+function pasosTut(tut) {
+  const intro = tut && tut.intro;
+  const bienv = intro ? [{ centro: true,
+    en: { t: 'Welcome to DecFreedom', p: (intro.en || []).join(' ') },
+    es: { t: 'Bienvenido a DecFreedom', p: (intro.es || []).join(' ') } }] : [];
+  return bienv.concat(PASOS_CINTA, tut.pasos || []);
+}
+
 /* Dispara el recorrido guiado (resalta cada elemento y explica que es) SIN depender de que la
    cabecera este montada: sirve para los botones How-it-Works del lobby, donde aun no hay wallet. */
 export function lanzarTutorial(clave) {
   const tut = TUTORIALES[clave];
   if (!tut) return false;
-  iniciarTutorial({ clave, pasos: PASOS_CINTA.concat(tut.pasos || []) });
+  iniciarTutorial({ clave, pasos: pasosTut(tut) });
   return true;
 }
 if (typeof window !== 'undefined') window.lanzarTutorial = lanzarTutorial;
@@ -194,7 +204,7 @@ export async function montarCabecera(host, opts = {}) {
 
   const tut = typeof opts.tutorial === 'string' ? TUTORIALES[opts.tutorial] : opts.tutorial;
   const clave = typeof opts.tutorial === 'string' ? opts.tutorial : (nombre || 'seccion').toLowerCase();
-  const lanzarTut = tut ? () => { cerrarFlotantes(); iniciarTutorial({ clave, pasos: PASOS_CINTA.concat(tut.pasos || []) }); } : null;
+  const lanzarTut = tut ? () => { cerrarFlotantes(); iniciarTutorial({ clave, pasos: pasosTut(tut) }); } : null;
   function abrirAyuda() {
     if (tut) return lanzarTut();                                   // SIEMPRE el recorrido guiado (resalta cada elemento y explica que es); nunca el rectangulo
     if (typeof opts.como === 'function') return opts.como();
