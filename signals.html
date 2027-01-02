@@ -368,14 +368,15 @@
     .sg-adm .pub{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
     .sg-adm .pub p{margin:0;font-family:var(--mono);font-size:10.5px;color:var(--ink4)}
 
-    .sg-chips{display:none;gap:8px;flex-wrap:wrap;padding:2px 0 10px}
+    .sg-chips{display:none;padding:2px 0 10px}
     .sg-chips::-webkit-scrollbar{display:none}
+    .sg-mkdd{width:100%} .sg-mkdd > button{width:100%;justify-content:flex-start;gap:8px;height:42px} .sg-mkdd .mk-lb{margin-right:auto} .sg-mkdd .sg-pop{left:0;right:0;width:auto}
     .sg-chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);background:var(--surf);color:var(--ink2);font-size:12.5px;font-weight:600;white-space:nowrap;flex:0 0 auto}
     .sg-chip svg{width:14px;height:14px}
     .sg-chip.on{border-color:rgba(232,184,75,.5);background:rgba(232,184,75,.1);color:var(--gold)}
 
     @media(max-width:1240px){.sg-layout{grid-template-columns:210px minmax(0,1fr) 270px}.sg-card{grid-template-columns:104px minmax(0,1fr) 224px}}
-    @media(max-width:1040px){.sg-layout{grid-template-columns:minmax(0,1fr) 270px}.sg-left{display:none}.sg-chips{display:flex}}
+    @media(max-width:1040px){.sg-layout{grid-template-columns:minmax(0,1fr) 270px}.sg-left{display:none}.sg-chips{display:block}}
     @media(max-width:900px){.sg-mcard.wide{aspect-ratio:auto;height:92vh}.sg-prog .body{overflow:visible}.sg-prog .cta small{max-width:none;flex-basis:100%}.sg-full .pr{grid-template-columns:1fr 1fr}.sg-adm{display:flex;flex-direction:column;overflow:auto}.sg-adm .form{order:-1;flex:0 0 auto}.sg-adm .side{flex:0 0 auto;overflow:visible;border-top:1px solid var(--line)}.sg-adm .side{border-right:0;border-bottom:1px solid var(--line)}.sg-adm .form{overflow:visible}.sg-f{grid-template-columns:1fr}.sg-g4{grid-template-columns:1fr 1fr}}
     @media(max-width:800px){
       .sg-layout{grid-template-columns:1fr}.sg-right{display:none}
@@ -388,7 +389,7 @@
       /* Movil: una sola fila que se desliza (pestañas + Trader panel), el orden a la derecha fijo; los mercados en otra fila deslizable. Nada apilado en tres filas. */
       .sg-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sg-tabs__scroll{display:contents}.sg-tabs .sg-dd{margin-left:0;width:100%}.sg-tabs .sg-dd > button{width:100%}
       .sg-tab,.sg-pro{width:100%;justify-content:center;white-space:nowrap;padding:0 8px}
-      .sg-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:2px 0 10px}.sg-chip{width:100%;justify-content:center;white-space:nowrap;padding:0 6px;font-size:12px}.sg-chip:first-child{grid-column:span 2}
+      .sg-chips{display:block;padding:2px 0 10px}
       .sg-stats{gap:12px;font-size:10.5px}
     }
     @media(max-width:760px){.sg-card{grid-template-columns:1fr}.sg-card__ring{flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}}
@@ -1438,8 +1439,10 @@
     function pintarMk() {
       const cnt = (k) => k === 'all' ? SG.length : SG.filter((s) => s.mk === k).length;
       $('sg-mk').innerHTML = MK.map(([k, n]) => `<button type="button" data-mk="${k}" class="${mk === k ? 'on' : ''}">${I.mk[k]}${n}<span class="n">${cnt(k)}</span></button>`).join('');
-      $('sg-chips').innerHTML = MK.map(([k, n]) => `<button type="button" data-mk="${k}" class="sg-chip ${mk === k ? 'on' : ''}">${I.mk[k]}${n}</button>`).join('');
-      document.querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => { mk = b.dataset.mk; pintarMk(); pintarFeed(); });
+      // Movil: markets como DESPLEGABLE (antes era un bloque de chips que se mezclaba con las pestanas).
+      $('sg-chips').innerHTML = `<div class="sg-dd sg-mkdd" id="sg-mkdd"><button type="button">${I.mk[mk] || ''}<span class="mk-lb">${esc((MK.find(([k]) => k === mk) || ['', 'Markets'])[1])}</span><span class="n">${cnt(mk)}</span><i class="ch"></i></button><div class="sg-pop"></div></div>`;
+      $('sg-mk').querySelectorAll('[data-mk]').forEach((b) => b.onclick = () => { mk = b.dataset.mk; pintarMk(); pintarFeed(); });
+      dropdown('sg-mkdd', MK, () => mk, (k) => { mk = k; pintarMk(); pintarFeed(); });
     }
     function pintarRight() {
       const top = [...TR].sort((a, b) => b.wk - a.wk).slice(0, 6);
