@@ -50,12 +50,16 @@ export function pintarMini(el, cfg) {
       // Un fallo de red puntual (data-api lenta o un corte) dejaba la grafica en "Sin grafica" para siempre
       // por el guard data-mini='1'. Reintentamos hasta 2 veces antes de rendirnos.
       const n = +(el.dataset.mr || 0);
-      if (n < 2) { el.dataset.mr = n + 1; el.innerHTML = `<div class="mg-wait">${es ? 'Cargando velas…' : 'Loading candles…'}</div>`; setTimeout(dibujar, 1800 * (n + 1)); }
+      if (n < 4) { el.dataset.mr = n + 1; el.innerHTML = `<div class="mg-wait">${es ? 'Cargando velas…' : 'Loading candles…'}</div>`; setTimeout(dibujar, 1800 * (n + 1)); }
       else el.innerHTML = `<div class="mg-wait">${es ? 'Sin gráfica ahora mismo' : 'No chart right now'}</div>`;
     }
   };
-  if (cfg.eager || !('IntersectionObserver' in window)) { dibujar(); }   // eager: dibuja ya (hero de Follow / detalle, donde la grafica puede quedar bajo el pliegue y el lazy la dejaba en "Cargando velas")
-  else { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); dibujar(); } }, { rootMargin: '200px' }); io.observe(el); }
+  // Red de seguridad: si el IntersectionObserver no dispara (tarjeta pegada al pliegue, movil, re-render),
+  // la minigrafica se quedaba en "Cargando velas" para siempre. `started` evita doble dibujo.
+  let started = false;
+  const go = () => { if (started) return; started = true; dibujar(); };
+  if (cfg.eager || !('IntersectionObserver' in window)) { go(); }   // eager: dibuja ya (hero de Follow / detalle)
+  else { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '200px' }); io.observe(el); setTimeout(() => { io.disconnect(); go(); }, 5000); }
 }
 
 function svg(vs, cfg, es, W, H) {
