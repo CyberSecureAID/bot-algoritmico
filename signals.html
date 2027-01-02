@@ -880,6 +880,7 @@
     .sg-estw .lf i{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
     .sg-estw .lf p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink2)}
     .sg-estw .lf .fin{margin-top:auto;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.3);font-size:12px;line-height:1.55;color:var(--ink3)}
+    .sg-estw .lf > .sg-btn.sm{align-self:flex-start;height:34px;padding:0 14px;font-size:12.5px}
     .sg-estw .rt{padding:22px 22px 22px;overflow:auto;scrollbar-width:thin}
     .sg-estw .pasos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
     .sg-estw .paso{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.02);display:flex;flex-direction:column}
@@ -1387,12 +1388,8 @@
       const RELLENO = 5;
       // (26 dic) El feed enseña las señales PENDIENTES (la entrada aun no conecto). Una operacion ya conectada deja de ser señal:
       // se sigue en la mesa y en Ver analisis. Las grises solo rellenan cuando no hay ninguna viva.
-      const act = l.filter((s) => activa(s));   // TODA señal viva (pendiente o activa, cualquier modo): nunca mostrar resueltas si hay vivas
-      if (act.length) return act;
-      let f = PREV.filter((s) => (mk === 'all' || s.mk === mk) && byId[s.tr] && (tab === 'all' || puedeVer(byId[s.tr])));
-      if (q) f = f.filter((s) => (byId[s.tr].n + ' ' + s.a).toLowerCase().includes(q));
-      const res = l.filter((s) => s.tFin).sort((x, y) => y.t - x.t).concat(f.sort((x, y) => y.t - x.t));
-      return res.slice(0, RELLENO);
+      const act = l.filter((s) => activa(s));   // SOLO vivas (pendiente/activa). Una señal RESUELTA (TP/SL/expirada/cancelada) NUNCA queda en el feed: se ve en Record. Si no hay vivas, el feed queda vacio con su mensaje, no con grises.
+      return act;
     }
     function enlazar(root) {
       root.querySelectorAll('[data-trader]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); ventanaTrader(b.dataset.trader); });
@@ -1793,7 +1790,7 @@
       const b = $('m-con'); if (b) b.onclick = () => wallet.conectar().then(() => { capsula(); ventanaTrader(id); }).catch(() => {});
       $('sg-mcard').querySelectorAll('.pl').forEach((p) => p.onclick = () => { $('sg-mcard').querySelectorAll('.pl').forEach((x) => x.classList.toggle('on', x === p)); if (!cta) { $('pl-msg').textContent = 'Connect your wallet to follow.'; return; } confirmarPago(t, p.dataset.k, (tok) => pagarPlanUI(t, p.dataset.k, tok)); });
       const st = $('tw-strat'); if (st) st.onclick = () => estrategia(id);
-      const btw = $('tw-bt'); if (btw) btw.onclick = () => backtestPanel(id);
+      const btw = $('tw-bt'); if (btw) btw.onclick = () => backtestPanel(id, () => ventanaTrader(id));
       enlazar($('sg-mcard'));
       $('sg-mcard').querySelectorAll('.mg-box[data-ult]').forEach((box) => { const u = bySig[box.dataset.ult]; if (!u) return; const open = (u.nube || u.w) ? (esOwner() || !u.bloqueada) : puedeVer(t); pintarMini(box, { sym: t.sym || (u.a + 'USDT'), iv: u.iv || u.tf || t.iv || '15m', t: u.t, tFin: u.tFin || null, tFill: u.tFill || null, e: u.e, sl: u.sl, tp: u.tp, lado: u.lado, estado: u.estado, bloqueada: !open, lang: LANG, eager: true }); });
     }
@@ -1851,8 +1848,8 @@
     ];
 
     /* Panel grande del backtest: estadisticas + graficas de rendimiento + historial con scroll + informe descargable. */
-    async function backtestPanel(id) {
-      REOPEN = () => backtestPanel(id);
+    async function backtestPanel(id, volver) {
+      REOPEN = () => backtestPanel(id, volver);
       const t = byId[id]; if (!t) return; const es = LANG === 'es';
       modal(`<div class="sg-btp"><div class="ld" style="padding:30px;color:#8a93a0">${es ? 'Cargando backtest…' : 'Loading backtest…'}</div></div>`, true, true);
       let d = null; try { d = await fetch(`./assets/js/signals/backtests/${t.id}.json?v=11`).then((r) => r.ok ? r.json() : null); } catch (_) {}
@@ -1861,13 +1858,13 @@
       const R = Object.assign({ _periodo: d.meta.periodo }, d.resumen), M = d.meta, ops = d.operaciones;
       const rows = ops.map((o) => { const dt = new Date(o.t).toISOString().slice(0, 16).replace('T', ' '); const rc = o.estado === 'won' ? '#2ee86a' : o.estado === 'lost' ? '#ff5b6e' : '#8a93a0'; const pc = o.pnl > 0 ? '#2ee86a' : o.pnl < 0 ? '#ff5b6e' : '#8a93a0'; const pnl = o.pnl ? money(o.pnl) : '—'; return `<tr><td>${dt}</td><td>${o.lado}</td><td>${o.e}</td><td>${o.sl}</td><td>${o.px != null ? o.px : '—'}</td><td style="color:${rc}">${btRes(o, es)}</td><td style="color:${pc};font-weight:700">${pnl}</td><td>$${o.capital.toLocaleString('en-US')}</td></tr>`; }).join('');
       box.innerHTML = `<style>.sg-btp{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;width:100%;max-width:100%}.sg-btp .hd{display:flex;align-items:center;gap:12px;padding-right:96px}.sg-btp .hd .ti h3{margin:0;font:800 20px 'Chakra Petch',system-ui,sans-serif;color:#fff}.sg-btp .hd .ti small{color:#8a93a0;font:500 11px 'IBM Plex Mono',ui-monospace,monospace}.sg-btp .bk{flex:0 0 auto;height:34px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:none;color:#c4cad3;cursor:pointer;font:600 12px 'Chakra Petch',system-ui,sans-serif;transition:transform .09s ease}.sg-btp .bk:active{transform:scale(.96)}.sg-btp .chips{display:flex;flex-wrap:wrap;gap:8px}.sg-btp .chips div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:7px 11px;flex:1 1 92px}.sg-btp .chips i{display:block;font:600 9px 'IBM Plex Mono',ui-monospace,monospace;color:#8a93a0;text-transform:uppercase;letter-spacing:.5px}.sg-btp .chips b{font:700 14px 'IBM Plex Mono',ui-monospace,monospace;color:#E8B84B}.sg-btp .chips b.up{color:#2ee86a}.sg-btp .chips b.dn{color:#ff5b6e}.sg-btp .dl{position:absolute;top:12px;right:88px;z-index:4;height:30px;padding:0 13px;border-radius:8px;border:0;background:linear-gradient(180deg,#f3cd6a,#d9a63a);color:#141004;font:700 12px 'Chakra Petch',system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1;transition:transform .1s ease,filter .1s ease}.sg-btp .dl:hover{filter:brightness(1.06)}.sg-btp .dl:active{transform:scale(.95)}.sg-btp .charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}.sg-btp .ch{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px;cursor:zoom-in;position:relative}.sg-btp .ch:hover{border-color:rgba(232,184,75,.4)}.sg-btp .ch h5{margin:0 0 8px;font:700 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a93a0}.sg-btp .ch h5::after{content:' ⤢';color:#E8B84B}.sg-btp .ch svg{width:100%;height:auto;display:block}.sg-zoomov{position:fixed;inset:0;z-index:200;background:rgba(3,5,9,.93);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.sg-zoomov .zc{width:min(1150px,96vw);background:#0b1017;border:1px solid #1c2530;border-radius:14px;padding:22px}.sg-zoomov h5{margin:0 0 12px;font:700 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#E8B84B}.sg-zoomov svg{width:100%;height:auto;display:block}.sg-zoomov .zx{position:fixed;top:18px;right:18px;color:#c4cad3;font:700 13px system-ui;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:7px 13px;cursor:pointer}.sg-btp .tbl{max-height:320px;overflow:auto;border:1px solid rgba(255,255,255,.08);border-radius:10px}.sg-btp table{width:100%;border-collapse:collapse;font:500 11.5px 'IBM Plex Mono',ui-monospace,monospace}.sg-btp th{position:sticky;top:0;background:#0d1117;color:#8a93a0;text-align:left;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.12)}.sg-btp td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#c4cad3;white-space:nowrap}.sg-btp .onlymob{display:none;color:#8a93a0;font-size:12px;padding:12px;border:1px dashed rgba(255,255,255,.14);border-radius:10px;text-align:center}.sg-btp .met{font-size:11px;color:#6b7280;line-height:1.5;margin:0}@media(max-width:760px){.sg-btp{padding:16px 14px}.sg-btp .hd{padding-right:84px}.sg-btp .dl{position:static;margin:2px auto 6px;height:40px;padding:0 22px;font-size:13.5px}.sg-btp .charts{grid-template-columns:1fr}.sg-btp .tbl{display:none}.sg-btp .onlymob{display:block}}</style>`
-        + `<button class="dl" type="button" id="bt-dl">⬇ ${es ? 'Descargar informe' : 'Download report'}</button><div class="hd"><button class="bk" type="button" id="bt-back">${es ? '← Estrategia' : '← Strategy'}</button><div class="ti"><h3>Backtest</h3><small>${esc(NOMBRE[M.moneda] || M.moneda)} · ${esc(ivTxt(M.iv))}</small></div></div>`
+        + `<button class="dl" type="button" id="bt-dl">⬇ ${es ? 'Descargar informe' : 'Download report'}</button><div class="hd"><button class="bk" type="button" id="bt-back">${es ? '← Atrás' : '← Back'}</button>${ava(t)}<div class="ti"><h3>${esc(t.n)} ${VF} · Backtest</h3><small>${esc(NOMBRE[M.moneda] || M.moneda)} · ${esc(ivTxt(M.iv))}</small></div></div>`
         + `<div class="chips">` + btChips(R, M, es).map((c) => `<div><i>${esc(c[0])}</i><b class="${c[2]}">${esc(String(c[1]))}</b></div>`).join('') + `</div>`
         + `<div class="charts"><div class="ch"><h5>${es ? 'Curva de capital ($)' : 'Equity curve ($)'}</h5>${equitySVG(ops, M.capitalInicial)}</div><div class="ch"><h5>${es ? 'Ganancia por mes ($)' : 'Monthly P&amp;L ($)'}</h5>${monthlySVG(d)}</div></div>`
         + `<div class="tbl"><table><thead><tr><th>${es ? 'Fecha' : 'Date'}</th><th>${es ? 'Lado' : 'Side'}</th><th>${es ? 'Entrada' : 'Entry'}</th><th>SL</th><th>${es ? 'Salida' : 'Exit'}</th><th>${es ? 'Resultado' : 'Result'}</th><th>${es ? 'Ganancia' : 'P&amp;L'}</th><th>Capital</th></tr></thead><tbody>${rows}</tbody></table></div>`
         + `<div class="onlymob">${es ? 'Historial completo (' + ops.length + ' operaciones) dentro del informe descargable.' : 'Full history (' + ops.length + ' trades) inside the downloadable report.'}</div>`
         + `<p class="met">${esc(M.metodo)}</p>`;
-      const bk = $('bt-back'); if (bk) bk.onclick = () => estrategia(id);
+      const bk = $('bt-back'); if (bk) bk.onclick = volver || (() => estrategia(id));
       const dl = $('bt-dl'); if (dl) dl.onclick = () => descargarInforme(d, es);
       box.querySelectorAll('.ch').forEach((ch) => ch.onclick = () => { const ov = document.createElement('div'); ov.className = 'sg-zoomov'; ov.innerHTML = `<button class="zx" type="button">${es ? 'Cerrar' : 'Close'} ✕</button><div class="zc">${ch.innerHTML}</div>`; ov.onclick = () => ov.remove(); document.body.appendChild(ov); });
     }
