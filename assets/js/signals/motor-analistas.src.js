@@ -224,7 +224,7 @@ export function simularStrend(k0, S, P, C) {
       if (pd > 0.003) {                                  // hay separacion para esperar un retroceso (si no, el precio ya esta pegado al amarillo, sin entrada sensata)
         const cap = Math.min(pd, maxDist);               // las entradas nunca mas alla del 6% ni mas lejos que el precio actual
         const runI = poss.length ? poss[poss.length - 1].i : j;
-        for (const d of [cap * 0.66, cap * 0.34]) {      // una o dos entradas en rango, por debajo del precio (long) / encima (short)
+        for (const d of [cap * 0.9, cap * 0.5]) {        // dos entradas REPARTIDAS en el rango: una cerca del precio (0.9 del rango, ~5.4% si el rango es 6%) que llena con un retroceso pequeno, y otra mas profunda (0.5, ~3%) de respaldo. Ambas por debajo del precio (long) / encima (short), stop en el amarillo.
           if (d < 0.002) continue;                       // demasiado pegada al amarillo: se descarta (queda solo la otra)
           const e = long ? yl * (1 + d) : yl * (1 - d);
           const risk = Math.abs(e - yl); const rf = risk / e;
