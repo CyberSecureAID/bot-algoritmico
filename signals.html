@@ -619,7 +619,7 @@
     .sg-bt-chip:hover{background:rgba(46,189,133,.22)}
     .sg-bt-chip:active{transform:scale(.95)}
     .sg-bt-chip svg{width:14px;height:14px}
-    .sg-load{padding:40px 16px;text-align:center;color:var(--ink3);font-family:var(--mono);font-size:12px;letter-spacing:.08em;border:1px dashed var(--line2);border-radius:16px}
+    .sg-load{grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:200px;padding:40px 16px;color:var(--ink3);font-family:var(--mono);font-size:12px;letter-spacing:.08em;border:1px dashed var(--line2);border-radius:16px}
     /* Medallas: las mismas del ranking del lobby */
     .rk-rank{width:26px;height:30px;display:block}
     .sg-rk button{grid-template-columns:26px 34px 1fr auto}
@@ -1806,6 +1806,7 @@
         + `<div class="rt"><div class="pasos">` + X.pasos.map((pz, k) => `<div class="paso">${(X.svgs || E.svgs)[k] || ''}<div><i>${esc(pz[0])}</i><b>${esc(pz[1])}</b><span>${negritas(esc(pz[2]))}</span></div></div>`).join('') + `</div></div></div>`, true, true);
       enlazar($('sg-mcard'));
       const ob = $('sg-btopen'); if (ob) ob.onclick = () => backtestPanel(id);
+      { const x = $('sg-mcard').querySelector('.x'); if (x) x.onclick = () => ventanaTrader(id); }   // la X de la estrategia vuelve a la ventana del trader (follow-alert), no al lobby
     }
 
     /* Curva de capital: R acumulada sobre las operaciones decididas (ganada +, perdida -). SVG escalable. */
